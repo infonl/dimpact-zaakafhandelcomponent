@@ -21,6 +21,7 @@ import nl.info.zac.websocket.SubscriptionType.DELETE_ALL
 import nl.info.zac.websocket.SubscriptionType.SubscriptionMessage
 import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSION
 import java.io.IOException
+import java.util.UUID
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -30,21 +31,27 @@ import java.util.logging.Logger
     decoders = [WebSocketSubscriptionMessageDecoder::class]
 )
 class WebSocketServerEndPoint @Inject constructor(
-    private val sessionRegistry: SessionRegistry
+    private val sessionRegistry: SessionRegistry,
+    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry
 ) {
     companion object {
         private val LOG = Logger.getLogger(WebSocketServerEndPoint::class.java.name)
+        const val CLIENT_ID_PARAMETER = "clientId"
     }
 
     @OnOpen
     fun open(session: Session, conf: EndpointConfig) {
         val httpSession = conf.userProperties[HTTP_SESSION] as? HttpSession
         val loggedInUser = httpSession?.let(::getLoggedInUser)
-        if (loggedInUser == null) {
+        if (httpSession == null || loggedInUser == null) {
             denyAccess(session, "no logged in user")
         } else {
             session.userProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] = loggedInUser.username
             sessionRegistry.addSession(session)
+            screenEventConnectionRegistry.register(
+                session,
+                WebSocketScreenEventConnection(session, httpSession, tabId(session))
+            )
             LOG.fine { "WebSocket open for ${user(session)}" }
         }
     }
@@ -67,6 +74,7 @@ class WebSocketServerEndPoint @Inject constructor(
     fun close(session: Session, reason: CloseReason) {
         LOG.fine { "WebSocket closed for ${user(session)} (${CloseReason.CloseCodes.getCloseCode(reason.closeCode.code)})" }
         sessionRegistry.removeSession(session)
+        screenEventConnectionRegistry.unregister(session)
         // Prevent resource leaks by always processing a fictitious DELETE_ALL message when closing.
         processMessage(DELETE_ALL.message(), session)
     }
@@ -80,6 +88,10 @@ class WebSocketServerEndPoint @Inject constructor(
             log(session, ioException)
         }
     }
+
+    private fun tabId(session: Session) =
+        parseTabId(session.requestParameterMap[CLIENT_ID_PARAMETER]?.firstOrNull())
+            ?: UUID.randomUUID().toString()
 
     private fun user(session: Session): String {
         val medewerker = session.userProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] as String?

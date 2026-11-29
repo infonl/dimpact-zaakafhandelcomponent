@@ -7,11 +7,13 @@ package nl.info.zac.websocket
 
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
+import io.mockk.slot
 import io.mockk.verify
 import jakarta.servlet.http.HttpSession
 import jakarta.websocket.CloseReason
@@ -20,10 +22,22 @@ import jakarta.websocket.Session
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.LOGGED_IN_USER_SESSION_ATTRIBUTE
 import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSION
+import java.util.UUID
 
 class WebSocketServerEndPointTest : BehaviorSpec({
     val sessionRegistry = mockk<SessionRegistry>()
-    val endpoint = WebSocketServerEndPoint(sessionRegistry)
+    val screenEventConnectionRegistry = mockk<ScreenEventConnectionRegistry>()
+    val endpoint = WebSocketServerEndPoint(sessionRegistry, screenEventConnectionRegistry)
+
+    val loggedInUser = LoggedInUser(
+        username = "user-123",
+        firstName = "Test",
+        lastName = "User",
+        displayName = null,
+        email = null,
+        roles = emptySet(),
+        groupIds = emptySet()
+    )
 
     afterEach {
         checkUnnecessaryStub()
@@ -97,24 +111,19 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         }
     }
 
-    given("a WebSocket open event with an authenticated HTTP session") {
+    given("a WebSocket open event with an authenticated HTTP session and a tab id") {
         val wsSession = mockk<Session>(relaxed = true)
         val endpointConfig = mockk<EndpointConfig>()
         val httpSession = mockk<HttpSession>()
         val wsUserProperties = mutableMapOf<String, Any>()
-        val loggedInUser = LoggedInUser(
-            username = "user-123",
-            firstName = "Test",
-            lastName = "User",
-            displayName = null,
-            email = null,
-            roles = emptySet(),
-            groupIds = emptySet()
-        )
+        val tabId = "6a7d5c7e-2f43-4f8e-9d0a-3c1b2e4f5a6b"
+        val connection = slot<ScreenEventConnection>()
         every { wsSession.userProperties } returns wsUserProperties
+        every { wsSession.requestParameterMap } returns mapOf("clientId" to listOf(tabId))
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
         every { sessionRegistry.addSession(wsSession) } just runs
+        every { screenEventConnectionRegistry.register(wsSession, capture(connection)) } just runs
 
         `when`("open is called") {
             endpoint.open(wsSession, endpointConfig)
@@ -125,6 +134,53 @@ class WebSocketServerEndPointTest : BehaviorSpec({
 
             then("the session is registered in the session registry so it can receive heartbeats") {
                 verify(exactly = 1) { sessionRegistry.addSession(wsSession) }
+            }
+
+            then("a connection with the tab id and the user of the HTTP session is registered") {
+                connection.captured.tabId shouldBe tabId
+                connection.captured.loggedInUser() shouldBe loggedInUser
+            }
+        }
+    }
+
+    given("a WebSocket open event with an authenticated HTTP session and a tab id that is not a UUID") {
+        val wsSession = mockk<Session>(relaxed = true)
+        val endpointConfig = mockk<EndpointConfig>()
+        val httpSession = mockk<HttpSession>()
+        val connection = slot<ScreenEventConnection>()
+        every { wsSession.requestParameterMap } returns mapOf("clientId" to listOf("<script>"))
+        every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
+        every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
+        every { sessionRegistry.addSession(wsSession) } just runs
+        every { screenEventConnectionRegistry.register(wsSession, capture(connection)) } just runs
+
+        `when`("open is called") {
+            endpoint.open(wsSession, endpointConfig)
+
+            then("the connection gets a generated tab id instead") {
+                connection.captured.tabId shouldNotBe "<script>"
+                UUID.fromString(connection.captured.tabId).toString() shouldBe connection.captured.tabId
+            }
+        }
+    }
+
+    given("a WebSocket open event with an authenticated HTTP session and no tab id") {
+        val wsSession = mockk<Session>(relaxed = true)
+        val endpointConfig = mockk<EndpointConfig>()
+        val httpSession = mockk<HttpSession>()
+        val connections = mutableListOf<ScreenEventConnection>()
+        every { wsSession.requestParameterMap } returns emptyMap()
+        every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
+        every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
+        every { sessionRegistry.addSession(wsSession) } just runs
+        every { screenEventConnectionRegistry.register(wsSession, capture(connections)) } just runs
+
+        `when`("open is called twice") {
+            endpoint.open(wsSession, endpointConfig)
+            endpoint.open(wsSession, endpointConfig)
+
+            then("each connection gets its own generated tab id") {
+                connections.map { it.tabId }.toSet().size shouldBe 2
             }
         }
     }
@@ -160,6 +216,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         val closeReason = CloseReason(CloseReason.CloseCodes.NORMAL_CLOSURE, "normal close")
         every { sessionRegistry.deleteAll(wsSession) } just runs
         every { sessionRegistry.removeSession(wsSession) } just runs
+        every { screenEventConnectionRegistry.unregister(wsSession) } just runs
 
         `when`("close is called") {
             endpoint.close(wsSession, closeReason)
@@ -170,6 +227,10 @@ class WebSocketServerEndPointTest : BehaviorSpec({
 
             then("the session is removed from the session registry so it no longer receives heartbeats") {
                 verify(exactly = 1) { sessionRegistry.removeSession(wsSession) }
+            }
+
+            then("its connection no longer receives screen events") {
+                verify(exactly = 1) { screenEventConnectionRegistry.unregister(wsSession) }
             }
         }
     }
