@@ -18,7 +18,7 @@ to REST calls.
 
 ### Requirement: ZAC sends every screen event to the connections that may read the resource
 
-With routed delivery on, ZAC SHALL send each screen event to every connection whose user may read the resource of
+ZAC SHALL send each screen event to every connection whose user may read the resource of
 the event, whether or not the client subscribed to it, and to no other connection. A user may read a zaak, taak or
 besluit event when the policy `lezen` allows the user to read the zaak, and a document event when they may read one
 of the zaken of the document.
@@ -44,9 +44,9 @@ of the zaken of the document.
 - **WHEN** a taak of zaak Z changes
 - **THEN** ZAC sends the `TAAK` event to the connections of the users who may read zaak Z
 
-#### Scenario: A client asks to subscribe
-- **WHEN** a client sends a `CREATE` or `DELETE` subscription message while routed delivery is on
-- **THEN** ZAC ignores the message and keeps delivering by audience
+#### Scenario: An older frontend asks to subscribe
+- **WHEN** a tab that runs an older frontend sends a `CREATE` or `DELETE` subscription message
+- **THEN** ZAC ignores the message, keeps the connection open and keeps delivering by audience
 
 ### Requirement: Configuration events go to every connection
 
