@@ -23,7 +23,6 @@ import {
 } from "@tanstack/angular-query-experimental";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { IdentityService } from "../../identity/identity.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { DashboardCard } from "../model/dashboard-card";
@@ -67,9 +66,6 @@ describe(ZaakWaarschuwingenCardComponent.name, () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideTanStackQuery(testQueryClient),
-        // useValue: real WebsocketService opens a websocket connection in its
-        // constructor; the cards only need addListener as a no-op in tests.
-        { provide: WebsocketService, useValue: { addListener: jest.fn() } },
       ],
     }).compileComponents();
 

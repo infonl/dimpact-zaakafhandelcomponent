@@ -30,7 +30,7 @@ import {
 } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
+import { ReceivedScreenEvent } from "../../core/websocket/model/received-screen-event";
 import { IdentityService } from "../../identity/identity.service";
 import { BatchProcessService } from "../../shared/batch-progress/batch-process.service";
 import { TabelGegevens } from "../../shared/dynamic-table/model/tabel-gegevens";
@@ -484,7 +484,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
       skippedTaken.forEach(({ id }) =>
         batchProcessOptions.progressSubscription.onNotification?.(
           id,
-          fromPartial<ScreenEvent>({ opcode: "SKIPPED" }),
+          fromPartial<ReceivedScreenEvent>({ opcode: "SKIPPED" }),
         ),
       );
       batchProcessOptions.finally();

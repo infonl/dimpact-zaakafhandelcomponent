@@ -27,6 +27,7 @@ import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { sleep, testQueryClient } from "../setupJest";
+import { ScreenEventSync } from "./app/core/websocket/screen-event-sync";
 import { provideZacDateAdapter } from "./app/date-time";
 import { GeneratedType } from "./app/shared/utils/generated-types";
 import { ZoekenService } from "./app/zoeken/zoeken.service";
@@ -331,4 +332,22 @@ export function expectedSearchFor(filter: WerklijstColumnFilter) {
         },
       };
   }
+}
+
+/**
+ * Hands a screen event to `ScreenEventSync`, as the websocket does, so that a spec shows how a screen follows it
+ * through `SCREEN_EVENT_MAP`.
+ */
+export function receiveScreenEvent(
+  objectType: GeneratedType<"ScreenEventType">,
+  resource: string,
+  options: { detail?: string | null; byYou?: boolean } = {},
+) {
+  return TestBed.inject(ScreenEventSync).apply({
+    opcode: "UPDATED",
+    objectType,
+    objectId: { resource, detail: options.detail ?? null },
+    timestamp: 0,
+    byYou: options.byYou,
+  });
 }

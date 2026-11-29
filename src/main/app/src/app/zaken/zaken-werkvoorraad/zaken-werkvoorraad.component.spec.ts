@@ -24,10 +24,8 @@ import {
 } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
+
 import { WebsocketService } from "../../core/websocket/websocket.service";
-import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
 import { TabelGegevens } from "../../shared/dynamic-table/model/tabel-gegevens";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
@@ -590,43 +588,20 @@ describe(ZakenWerkvoorraadComponent.name, () => {
         return { stop, load, finished };
       }
 
-      it("reloads the zaken only after the pending changes are committed to the search index", async () => {
+      it("ends the batch without committing the search index itself, as the list reads again on the ZOEKINDEX event", async () => {
         const { stop, load, finished } = await finishBatch();
-
-        const request = httpTestingController.expectOne(commitUrl);
-        expect(request.request.method).toBe("POST");
-        expect(load).not.toHaveBeenCalled();
-        expect(stop).not.toHaveBeenCalled();
-
-        request.flush(null);
         await finished;
 
-        expect(load).toHaveBeenCalledWith();
+        httpTestingController.expectNone(commitUrl);
+        expect(load).not.toHaveBeenCalled();
         expect(stop).toHaveBeenCalled();
         expect(component["selection"].isEmpty()).toBe(true);
         expect(component["zakenLoading"]()).toBe(false);
-      });
-
-      it("leaves the zaken as they are when the commit to the search index fails", async () => {
-        const { stop, load, finished } = await finishBatch();
-        jest
-          .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
-          .mockReturnValue(EMPTY);
-
-        httpTestingController
-          .expectOne(commitUrl)
-          .flush(null, { status: 500, statusText: "Server Error" });
-
-        await expect(finished).rejects.toBeDefined();
-        expect(load).not.toHaveBeenCalled();
-        expect(stop).not.toHaveBeenCalled();
-        expect(component["selection"].isEmpty()).toBe(false);
       });
     });
   });
 
   describe("following ZAC's own events in a batch verdelen or vrijgeven", () => {
-    const commitUrl = "/rest/indexeren/commit-pending-changes-to-search-index";
     const eersteZaak = fromPartial<ZaakZoekObject>({
       id: "zaak-1",
       groepId: "groupA",
@@ -646,43 +621,18 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       medewerker: { username: "user3", naam: "Derde Gebruiker" },
     };
 
-    type Listener = {
-      opcode: GeneratedType<"Opcode">;
-      objectType: GeneratedType<"ScreenEventType">;
-      objectId: string;
-      callback: (event: ScreenEvent) => void;
-    };
-
-    let listeners: Listener[];
     let openSnackbar: jest.SpyInstance;
-    let load: jest.SpyInstance;
     let screenEventResourceId: string;
 
     async function startBatch(release = false) {
       await setup();
-      listeners = [];
-      const websocketService = TestBed.inject(WebsocketService);
-      jest
-        .spyOn(websocketService, "addListener")
-        .mockImplementation((opcode, objectType, objectId, callback) => {
-          listeners.push({ opcode, objectType, objectId, callback });
-          return new WebsocketListener(
-            new ScreenEvent(opcode, objectType, {
-              resource: objectId,
-              detail: null,
-            }),
-            callback,
-          );
-        });
-      jest.spyOn(websocketService, "removeListener").mockReturnValue();
-      jest.spyOn(websocketService, "removeListeners").mockReturnValue();
       const utilService = TestBed.inject(UtilService);
       jest.spyOn(utilService, "openProgressDialog").mockReturnValue(EMPTY);
       jest.spyOn(utilService, "closeProgressDialog").mockReturnValue();
       openSnackbar = jest
         .spyOn(utilService, "openSnackbar")
         .mockImplementation(() => undefined);
-      load = jest
+      jest
         .spyOn(component["dataSource"], "load")
         .mockImplementation(() => undefined);
       jest
@@ -712,15 +662,12 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       resource: string,
       detail: string | null = null,
     ) {
-      const event = new ScreenEvent(opcode, objectType, { resource, detail });
-      listeners
-        .filter(
-          (listener) =>
-            (listener.opcode === "ANY" || listener.opcode === opcode) &&
-            listener.objectType === objectType &&
-            listener.objectId === resource,
-        )
-        .forEach((listener) => listener.callback(event));
+      TestBed.inject(WebsocketService).messages$.next({
+        opcode,
+        objectType,
+        objectId: { resource, detail },
+        timestamp: 0,
+      });
     }
 
     async function finishWithFailedCount(
@@ -729,8 +676,6 @@ describe(ZakenWerkvoorraadComponent.name, () => {
     ) {
       emit("UPDATED", objectType, screenEventResourceId, failedCount);
       await sleep();
-      httpTestingController.expectOne(commitUrl).flush(null);
-      await sleep();
     }
 
     beforeEach(() => {
@@ -738,34 +683,6 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       eersteZaak.behandelaarGebruikersnaam = "user2";
       tweedeZaak.groepId = "groupA";
       tweedeZaak.behandelaarGebruikersnaam = "user2";
-    });
-
-    it("subscribes to the ZAKEN_VERDELEN event of each zaak and of the batch", async () => {
-      await startBatch();
-
-      expect(
-        listeners.map(({ opcode, objectType, objectId }) => ({
-          opcode,
-          objectType,
-          objectId,
-        })),
-      ).toEqual([
-        { opcode: "ANY", objectType: "ZAKEN_VERDELEN", objectId: "zaak-1" },
-        { opcode: "ANY", objectType: "ZAKEN_VERDELEN", objectId: "zaak-2" },
-        {
-          opcode: "UPDATED",
-          objectType: "ZAKEN_VERDELEN",
-          objectId: screenEventResourceId,
-        },
-      ]);
-    });
-
-    it("subscribes to the ZAKEN_VRIJGEVEN events when releasing", async () => {
-      await startBatch(true);
-
-      expect(
-        listeners.every(({ objectType }) => objectType === "ZAKEN_VRIJGEVEN"),
-      ).toBe(true);
     });
 
     it("shows the new groep and behandelaar on the row of a zaak as soon as ZAC reports it", async () => {
@@ -794,9 +711,6 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       emit("UPDATED", "ZAAK_ROLLEN", "zaak-1");
 
       expect(eersteZaak.behandelaarGebruikersnaam).toBe("user2");
-      expect(
-        listeners.some(({ objectType }) => objectType === "ZAAK_ROLLEN"),
-      ).toBe(false);
     });
 
     it("does not end the batch when every zaak is reported but the final event has not arrived", async () => {
@@ -806,17 +720,17 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       emit("UPDATED", "ZAKEN_VERDELEN", "zaak-2");
       await sleep();
 
-      httpTestingController.expectNone(commitUrl);
+      expect(component["zakenLoading"]()).toBe(true);
     });
 
-    it("ends the batch and reloads the zaken without extra wait on the final event", async () => {
+    it("ends the batch without extra wait on the final event", async () => {
       await startBatch();
       emit("UPDATED", "ZAKEN_VERDELEN", "zaak-1");
       emit("UPDATED", "ZAKEN_VERDELEN", "zaak-2");
 
       await finishWithFailedCount("ZAKEN_VERDELEN", "0");
 
-      expect(load).toHaveBeenCalledWith();
+      expect(component["zakenLoading"]()).toBe(false);
       expect(openSnackbar).not.toHaveBeenCalled();
     });
 
@@ -826,7 +740,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
 
       await finishWithFailedCount("ZAKEN_VERDELEN", "0");
 
-      expect(load).toHaveBeenCalledWith();
+      expect(component["zakenLoading"]()).toBe(false);
       expect(openSnackbar).not.toHaveBeenCalled();
     });
 

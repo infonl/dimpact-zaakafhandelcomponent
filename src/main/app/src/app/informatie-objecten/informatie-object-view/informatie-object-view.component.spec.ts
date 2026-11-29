@@ -20,11 +20,9 @@ import { notifyManager } from "@tanstack/query-core";
 import { screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of, ReplaySubject } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { Breadcrumb } from "../../core/breadcrumbs/route-title";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { ConfirmDialogData } from "../../shared/confirm-dialog/confirm-dialog.component";
 import { RedenDialogData } from "../../shared/dialog/reden-dialog-form/reden-dialog-form.component";
@@ -55,10 +53,6 @@ describe(InformatieObjectViewComponent.name, () => {
   let fixture: ComponentFixture<typeof component>;
   let loader: HarnessLoader;
   let httpTestingController: HttpTestingController;
-  let addListener: jest.SpyInstance<
-    ReturnType<WebsocketService["addListener"]>,
-    Parameters<WebsocketService["addListener"]>
-  >;
 
   const mockActivatedRoute = {
     data: new ReplaySubject<{
@@ -151,8 +145,10 @@ describe(InformatieObjectViewComponent.name, () => {
   }
 
   function sendDocumentUpdate() {
-    const [, , , callback] = addListener.mock.lastCall!;
-    callback(fromPartial<ScreenEvent>({}));
+    void receiveScreenEvent(
+      "ENKELVOUDIG_INFORMATIEOBJECT",
+      enkelvoudigInformatieobject.uuid!,
+    );
   }
 
   beforeEach(async () => {
@@ -174,7 +170,6 @@ describe(InformatieObjectViewComponent.name, () => {
       .compileComponents();
 
     httpTestingController = TestBed.inject(HttpTestingController);
-    addListener = jest.spyOn(TestBed.inject(WebsocketService), "addListener");
   });
 
   afterEach(() =>
@@ -251,7 +246,7 @@ describe(InformatieObjectViewComponent.name, () => {
       expect(await screen.findByText("fakeUserName")).toBeInTheDocument();
     });
 
-    it("shows the latest version also when an older version was opened", async () => {
+    it("keeps showing the older version that the user opened", async () => {
       await openView(
         { laatsteVersie: { ...enkelvoudigInformatieobject, versie: 2 } },
         { ...enkelvoudigInformatieobject, versie: 1, titel: "fakeOudeTitel" },
@@ -267,8 +262,7 @@ describe(InformatieObjectViewComponent.name, () => {
         },
       });
 
-      expect(screen.queryByText("fakeOudeTitel")).not.toBeInTheDocument();
-      expect(screen.getAllByText("fakeNieuweTitel").length).toBeGreaterThan(0);
+      expect(screen.getAllByText("fakeOudeTitel").length).toBeGreaterThan(0);
     });
   });
 

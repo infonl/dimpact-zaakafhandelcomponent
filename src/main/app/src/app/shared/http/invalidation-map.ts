@@ -17,7 +17,7 @@ const RESPONSE_IS_CACHED = "the caller puts the response in the cache";
 /** The API types an id as optional in some bodies, and a rule must not fail a write that succeeded. */
 type OptionalId = string | null | undefined;
 
-const zaak = (uuid: OptionalId) =>
+export const zaak = (uuid: OptionalId) =>
   uuid
     ? [
         read("/rest/zaken/zaak/{uuid}", { path: { uuid } }),
@@ -25,13 +25,13 @@ const zaak = (uuid: OptionalId) =>
       ]
     : [];
 
-const opschorting = (uuid: string) =>
+export const opschorting = (uuid: string) =>
   read("/rest/zaken/zaak/{uuid}/opschorting", { path: { uuid } });
 
-const takenVanZaak = (zaakUUID: OptionalId) =>
+export const takenVanZaak = (zaakUUID: OptionalId) =>
   zaakUUID ? [read("/rest/taken/zaak/{zaakUUID}", { path: { zaakUUID } })] : [];
 
-const planItems = (uuid: OptionalId) =>
+export const planItems = (uuid: OptionalId) =>
   uuid
     ? [
         read("/rest/planitems/zaak/{uuid}/humanTaskPlanItems", {
@@ -49,7 +49,7 @@ const zaakProces = (uuid: OptionalId) => [
   ...planItems(uuid),
 ];
 
-const documentenVanZaak = (zaakUUID: OptionalId) =>
+export const documentenVanZaak = (zaakUUID: OptionalId) =>
   zaakUUID
     ? [
         search("/rest/informatieobjecten/informatieobjectenList", { zaakUUID }),
@@ -60,7 +60,7 @@ const documentenVanZaak = (zaakUUID: OptionalId) =>
       ]
     : [];
 
-const document = (uuid: string) => [
+export const document = (uuid: string) => [
   read("/rest/informatieobjecten/informatieobject/{uuid}", { path: { uuid } }),
   read("/rest/informatieobjecten/informatieobject/{uuid}/huidigeversie", {
     path: { uuid },
@@ -84,18 +84,18 @@ const documentAction = (
     : [search("/rest/informatieobjecten/informatieobjectenList")]),
 ];
 
-const zaakLijsten = () => [
+export const zaakLijsten = () => [
   search("/rest/zoeken/list"),
   search("/rest/signaleringen/zaken/{type}"),
   read("/rest/zaken/waarschuwing"),
 ];
 
-const taakLijsten = () => [
+export const taakLijsten = () => [
   search("/rest/zoeken/list"),
   read("/rest/signaleringen/taken/{type}"),
 ];
 
-const bagObjecten = (zaakUuid: OptionalId) =>
+export const bagObjecten = (zaakUuid: OptionalId) =>
   zaakUuid
     ? [
         read("/rest/bag/zaak/{zaakUuid}", { path: { zaakUuid } }),
@@ -103,18 +103,18 @@ const bagObjecten = (zaakUuid: OptionalId) =>
       ]
     : [];
 
-const mailtemplates = () => [
+export const mailtemplates = () => [
   read("/rest/beheer/mailtemplates"),
   read("/rest/beheer/mailtemplates/koppelbaar"),
   read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
 ];
 
-const mailtemplateKoppelingen = () => [
+export const mailtemplateKoppelingen = () => [
   read("/rest/beheer/mailtemplatekoppeling"),
   read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
 ];
 
-const processDefinitions = () => [
+export const processDefinitions = () => [
   read("/rest/bpmn-process-definitions"),
   read("/rest/zaakafhandelparameters/process-definitions"),
 ];
@@ -141,10 +141,10 @@ const SYSTEM_REFERENTIETABELLEN: Partial<Record<string, () => ReadTarget[]>> = {
   ],
 };
 
-const besluitHistorie = (uuid: OptionalId) =>
+export const besluitHistorie = (uuid: OptionalId) =>
   uuid ? [read("/rest/zaken/besluit/{uuid}/historie", { path: { uuid } })] : [];
 
-const geautoriseerdeMedewerkers = (uuid: string) => [
+export const geautoriseerdeMedewerkers = (uuid: string) => [
   read("/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers", {
     path: { uuid },
   }),

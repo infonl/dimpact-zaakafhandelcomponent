@@ -52,6 +52,7 @@ import { ZacTitleStrategy } from "./core/breadcrumbs/zac-title-strategy";
 import { provideStartupPrefetch } from "./core/startup-prefetch";
 import { createCacheBustingTranslateLoader } from "./core/translate-loader.service";
 import { clientIdInterceptor } from "./core/websocket/client-id.interceptor";
+import { ScreenEventSync } from "./core/websocket/screen-event-sync";
 import { provideZacDateAdapter } from "./date-time";
 import { RouteReuseStrategyService } from "./informatie-objecten/route-reuse-strategy.service";
 import { QUERY_CLIENT } from "./shared/http/query-client";
@@ -71,6 +72,7 @@ export const appConfig: ApplicationConfig = {
     // root url. Keep the url the user asked for, so a reload retries it. This listens to the
     // public router events because they fire after that reset; withNavigationErrorHandler
     // runs before it, so its url change would be overwritten.
+    provideEnvironmentInitializer(() => inject(ScreenEventSync)),
     provideEnvironmentInitializer(() => {
       const router = inject(Router);
       router.events.subscribe((event) => {

@@ -4,10 +4,10 @@
  */
 
 import { Injectable, computed, effect, inject, signal } from "@angular/core";
+import { Subscription } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
-import { WebsocketListener } from "src/app/core/websocket/model/websocket-listener";
 import { WebsocketService } from "src/app/core/websocket/websocket.service";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
+import { ReceivedScreenEvent } from "../../core/websocket/model/received-screen-event";
 import { GeneratedType } from "../utils/generated-types";
 
 type SubscriptionType = {
@@ -25,11 +25,11 @@ type ProgressTimeout = {
 type Options = {
   ids: string[];
   progressSubscription: SubscriptionType & {
-    onNotification?: (id: string, event: ScreenEvent) => void;
+    onNotification?: (id: string, event: ReceivedScreenEvent) => void;
   };
   finalSubscription?: SubscriptionType & {
     screenEventResourceId: string;
-    onNotification?: (event: ScreenEvent) => void;
+    onNotification?: (event: ReceivedScreenEvent) => void;
   };
   finally: () => void | Promise<void>;
 };
@@ -49,7 +49,7 @@ export class BatchProcessService {
       ? Math.round((v.filter((done) => done).length / v.length) * 100)
       : 0;
   });
-  private subscriptions: WebsocketListener[] = [];
+  private messages?: Subscription;
   private options?: Options;
   private timeout?: ReturnType<typeof setTimeout>;
   private progressTimeout?: ProgressTimeout;
@@ -66,38 +66,30 @@ export class BatchProcessService {
     this.stop();
     this.options = options;
     this.state.set(Object.fromEntries(options.ids.map((x) => [x, false])));
-    this.subscriptions = options.ids.map((id) => {
-      const subscription = this.websocketService.addListener(
-        options.progressSubscription.opcode,
-        options.progressSubscription.objectType,
-        id,
-        (event) => {
-          this.clearAndSetTimeout(this.progressTimeout);
-          this.removeSubscription(subscription);
-          this.state.update((state) => ({
-            ...state,
-            [id]: true,
-          }));
-          options.progressSubscription.onNotification?.(id, event);
-        },
-      );
-      return subscription;
+    const pending = new Set(options.ids);
+    this.messages = this.websocketService.messages$.subscribe((message) => {
+      const id = message.objectId.resource;
+      if (matches(options.progressSubscription, message) && pending.has(id)) {
+        pending.delete(id);
+        this.clearAndSetTimeout(this.progressTimeout);
+        this.state.update((state) => ({ ...state, [id]: true }));
+        options.progressSubscription.onNotification?.(id, message);
+      }
+      const finalSubscription = options.finalSubscription;
+      if (
+        finalSubscription &&
+        matches(finalSubscription, message) &&
+        id === finalSubscription.screenEventResourceId
+      ) {
+        try {
+          finalSubscription.onNotification?.(message);
+        } catch (error) {
+          console.error("Batch final event callback failed", error);
+        } finally {
+          void Promise.resolve(options.finally()).finally(() => this.stop());
+        }
+      }
     });
-    if (options.finalSubscription) {
-      const finalSubscription = this.websocketService.addListener(
-        options.finalSubscription.opcode,
-        options.finalSubscription.objectType,
-        options.finalSubscription.screenEventResourceId,
-        (event) => {
-          try {
-            options.finalSubscription?.onNotification?.(event);
-          } finally {
-            void Promise.resolve(options.finally()).finally(() => this.stop());
-          }
-        },
-      );
-      this.subscriptions.push(finalSubscription);
-    }
   }
 
   showProgress(message: string, progressTimeout?: ProgressTimeout) {
@@ -123,8 +115,8 @@ export class BatchProcessService {
   }
 
   private clearSubscriptions() {
-    this.websocketService.removeListeners(this.subscriptions);
-    this.subscriptions = [];
+    this.messages?.unsubscribe();
+    this.messages = undefined;
   }
 
   private clearAndSetTimeout(timeout?: ProgressTimeout) {
@@ -137,10 +129,11 @@ export class BatchProcessService {
       Promise.resolve(this.options?.finally()).finally(() => this.stop());
     }, timeout.durationInMs ?? DEFAULT_PROCESS_TIMEOUT_IN_MS);
   }
-
-  private removeSubscription(subscription: WebsocketListener) {
-    const i = this.subscriptions.indexOf(subscription);
-    if (i !== -1) this.subscriptions.splice(i, 1);
-    this.websocketService.removeListener(subscription);
-  }
 }
+
+const matches = (
+  subscription: SubscriptionType,
+  message: ReceivedScreenEvent,
+) =>
+  subscription.objectType === message.objectType &&
+  (subscription.opcode === "ANY" || subscription.opcode === message.opcode);

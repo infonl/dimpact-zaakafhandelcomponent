@@ -4,14 +4,7 @@
  */
 
 import { NgClass } from "@angular/common";
-import {
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  OnDestroy,
-} from "@angular/core";
+import { Component, computed, effect, inject, input } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { MatBadge } from "@angular/material/badge";
@@ -57,8 +50,6 @@ import { VersionComponent } from "../../shared/version/version.component";
 import { SignaleringenService } from "../../signaleringen.service";
 import { ZakenService } from "../../zaken/zaken.service";
 import { ZoekenService } from "../../zoeken/zoeken.service";
-import { WebsocketListener } from "../websocket/model/websocket-listener";
-import { WebsocketService } from "../websocket/websocket.service";
 
 @Component({
   selector: "zac-toolbar",
@@ -90,11 +81,10 @@ import { WebsocketService } from "../websocket/websocket.service";
     VersionComponent,
   ],
 })
-export class ToolbarComponent implements OnDestroy {
+export class ToolbarComponent {
   private readonly identityService = inject(IdentityService);
   protected readonly zoekenService = inject(ZoekenService);
   private readonly signaleringenService = inject(SignaleringenService);
-  private readonly websocketService = inject(WebsocketService);
   private readonly policyService = inject(PolicyService);
   private readonly router = inject(Router);
   private readonly zakenService = inject(ZakenService);
@@ -106,8 +96,6 @@ export class ToolbarComponent implements OnDestroy {
 
   readonly zoekenSideNav = input.required<MatSidenav>();
   protected zoekenFormControl = new FormControl<string>("");
-
-  private signaleringListener?: WebsocketListener;
 
   protected readonly canGoBack = injectCanGoBack();
   protected readonly loggedInUserQuery = injectQuery(() =>
@@ -161,18 +149,6 @@ export class ToolbarComponent implements OnDestroy {
 
   constructor() {
     effect(() => {
-      const loggedInUser = this.loggedInUserQuery.data();
-      if (!loggedInUser) return;
-
-      this.signaleringListener = this.websocketService.addListener(
-        "UPDATED",
-        "SIGNALERINGEN",
-        loggedInUser.username,
-        () => void this.signaleringenService.invalidateLatestSignalering(),
-      );
-    });
-
-    effect(() => {
       const trefwoorden = this.zoekenService.trefwoorden();
       if (this.zoekenFormControl.value === trefwoorden) return;
       this.zoekenFormControl.setValue(trefwoorden);
@@ -187,12 +163,6 @@ export class ToolbarComponent implements OnDestroy {
     this.zoekenService.reset$.pipe(takeUntilDestroyed()).subscribe(() => {
       this.zoekenFormControl.setValue(null);
     });
-  }
-
-  ngOnDestroy() {
-    if (this.signaleringListener) {
-      this.websocketService.removeListener(this.signaleringListener);
-    }
   }
 
   protected resetSearch() {
