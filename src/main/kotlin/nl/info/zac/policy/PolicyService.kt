@@ -34,11 +34,14 @@ import nl.info.zac.policy.exception.PolicyException
 import nl.info.zac.policy.input.BrpInput
 import nl.info.zac.policy.input.DocumentData
 import nl.info.zac.policy.input.DocumentInput
+import nl.info.zac.policy.input.ScreenEventOntvangersInput
+import nl.info.zac.policy.input.ScreenEventZaakObject
 import nl.info.zac.policy.input.TaakData
 import nl.info.zac.policy.input.TaakInput
 import nl.info.zac.policy.input.UserInput
 import nl.info.zac.policy.input.ZaakData
 import nl.info.zac.policy.input.ZaakInput
+import nl.info.zac.policy.input.userData
 import nl.info.zac.policy.output.DocumentRechten
 import nl.info.zac.policy.output.NotitieRechten
 import nl.info.zac.policy.output.TaakRechten
@@ -275,6 +278,57 @@ class PolicyService @Inject constructor(
         zaakGeautoriseerdeMedewerkers: List<String>?
     ) = ZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd) { zaakGeautoriseerdeMedewerkers.orEmpty() }
         .isGeautoriseerdeMedewerker(loggedInUserInstance.get().username)
+
+    /**
+     * The usernames among [users] who may read a screen event about a zaak, by the lezen rule of [kind].
+     * One OPA call for all users. The geautoriseerde medewerkers are only read for a zaakspecifiek
+     * geautoriseerde zaak.
+     */
+    fun readScreenEventReaders(
+        kind: ScreenEventReaderKind,
+        zaaktypeOmschrijving: String,
+        zaakAutorisatieGegevens: ZaakAutorisatieGegevens,
+        users: Collection<LoggedInUser>
+    ): Set<String> =
+        if (users.isEmpty()) {
+            emptySet()
+        } else {
+            readScreenEventOntvangers(
+                ScreenEventOntvangersInput(
+                    soort = kind.soort,
+                    users = users.map { userData(it, zaaktypeOmschrijving) },
+                    zaakObject = ScreenEventZaakObject(
+                        zaaktype = zaaktypeOmschrijving,
+                        isZaakspecifiekGeautoriseerd = zaakAutorisatieGegevens.isZaakspecifiekGeautoriseerd
+                    ),
+                    geautoriseerdeMedewerkers = if (zaakAutorisatieGegevens.isZaakspecifiekGeautoriseerd) {
+                        zaakAutorisatieGegevens.geautoriseerdeMedewerkers
+                    } else {
+                        emptyList()
+                    }
+                )
+            )
+        }
+
+    /**
+     * The usernames among [users] who have the werklijst right [werklijstRecht], with one OPA call.
+     */
+    fun readScreenEventWerklijstReaders(werklijstRecht: String, users: Collection<LoggedInUser>): Set<String> =
+        if (users.isEmpty()) {
+            emptySet()
+        } else {
+            readScreenEventOntvangers(
+                ScreenEventOntvangersInput(
+                    soort = "werklijst",
+                    users = users.map { userData(it) },
+                    werklijstRecht = werklijstRecht
+                )
+            )
+        }
+
+    private fun readScreenEventOntvangers(input: ScreenEventOntvangersInput) =
+        evaluationClient.readScreenEventOntvangers(RuleQuery(input)).result
+            ?: throw OpaRuleNotConfiguredException(OpaEvaluationClient.SCREEN_EVENT_ONTVANGERS_PATH)
 
     fun readNotitieRechten(): NotitieRechten =
         evaluationClient.readNotitieRechten(

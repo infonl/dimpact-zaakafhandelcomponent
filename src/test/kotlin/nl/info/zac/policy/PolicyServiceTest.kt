@@ -10,6 +10,7 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
@@ -19,6 +20,7 @@ import jakarta.enterprise.inject.Instance
 import nl.info.client.opa.model.RoleNamesResponse
 import nl.info.client.opa.model.RuleQuery
 import nl.info.client.opa.model.RuleResponse
+import nl.info.client.opa.model.UsernamesResponse
 import nl.info.client.zgw.drc.model.createEnkelvoudigInformatieObject
 import nl.info.client.zgw.drc.model.generated.Ondertekening
 import nl.info.client.zgw.drc.model.generated.SoortEnum
@@ -42,6 +44,8 @@ import nl.info.zac.enkelvoudiginformatieobject.EnkelvoudigInformatieObjectLockSe
 import nl.info.zac.enkelvoudiginformatieobject.model.createEnkelvoudigInformatieObjectLock
 import nl.info.zac.policy.exception.OpaRuleNotConfiguredException
 import nl.info.zac.policy.input.DocumentInput
+import nl.info.zac.policy.input.ScreenEventOntvangersInput
+import nl.info.zac.policy.input.ScreenEventZaakObject
 import nl.info.zac.policy.input.TaakInput
 import nl.info.zac.policy.input.UserInput
 import nl.info.zac.policy.input.ZaakInput
@@ -50,6 +54,7 @@ import nl.info.zac.policy.output.createOverigeRechten
 import nl.info.zac.policy.output.createTaakRechten
 import nl.info.zac.policy.output.createWerklijstRechten
 import nl.info.zac.policy.output.createZaakRechten
+import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.search.model.ZaakIndicatie
 import nl.info.zac.search.model.createDocumentZoekObject
 import nl.info.zac.search.model.createTaakZoekObject
@@ -1368,6 +1373,106 @@ class PolicyServiceTest : BehaviorSpec({
                     documentZoekObjectRechten shouldBe enkelvoudigInformatieobjectRechten
                     enkelvoudigInformatieobjectRuleQuerySlot.captured.input.documentData.isZaakspecifiekGeautoriseerd shouldBe true
                     documentZoekObjectRuleQuerySlot.captured.input.documentData.isZaakspecifiekGeautoriseerd shouldBe true
+                }
+            }
+        }
+    }
+
+    context("Reading who may read a screen event") {
+        given("two users and a zaakspecifiek geautoriseerde zaak") {
+            val firstUser = createLoggedInUser(
+                username = "fakeFirstUser",
+                applicationRolesPerZaaktype = mapOf("fakeZaaktype" to setOf("raadpleger"))
+            )
+            val secondUser = createLoggedInUser(username = "fakeSecondUser")
+            val query = slot<RuleQuery<ScreenEventOntvangersInput>>()
+            every { opaEvaluationClient.readScreenEventOntvangers(capture(query)) } returns
+                UsernamesResponse(setOf("fakeFirstUser"))
+
+            `when`("the readers are read with the lezen rule of the taak policy") {
+                val readers = policyService.readScreenEventReaders(
+                    kind = ScreenEventReaderKind.TAAK,
+                    zaaktypeOmschrijving = "fakeZaaktype",
+                    zaakAutorisatieGegevens = ZaakAutorisatieGegevens(true) { listOf("fakeFirstUser") },
+                    users = listOf(firstUser, secondUser)
+                )
+
+                then("OPA decides for both users in one call, with their roles for the zaaktype of the zaak") {
+                    readers shouldBe setOf("fakeFirstUser")
+                    with(query.captured.input) {
+                        soort shouldBe "taak"
+                        users.map { it.id } shouldBe listOf("fakeFirstUser", "fakeSecondUser")
+                        users.first().rollen shouldBe setOf("raadpleger")
+                        users.first().zaaktypen shouldBe setOf("fakeZaaktype")
+                        zaakObject shouldBe ScreenEventZaakObject(zaaktype = "fakeZaaktype", isZaakspecifiekGeautoriseerd = true)
+                        geautoriseerdeMedewerkers shouldBe listOf("fakeFirstUser")
+                    }
+                }
+            }
+        }
+
+        given("a zaak that is not zaakspecifiek geautoriseerd") {
+            val query = slot<RuleQuery<ScreenEventOntvangersInput>>()
+            every { opaEvaluationClient.readScreenEventOntvangers(capture(query)) } returns UsernamesResponse(emptySet())
+
+            `when`("the readers are read") {
+                policyService.readScreenEventReaders(
+                    kind = ScreenEventReaderKind.ZAAK,
+                    zaaktypeOmschrijving = "fakeZaaktype",
+                    zaakAutorisatieGegevens = ZaakAutorisatieGegevens(false) {
+                        throw IllegalStateException("the geautoriseerde medewerkers must not be read")
+                    },
+                    users = listOf(createLoggedInUser())
+                )
+
+                then("the geautoriseerde medewerkers are not read") {
+                    query.captured.input.geautoriseerdeMedewerkers shouldBe emptyList()
+                }
+            }
+        }
+
+        given("no connected users") {
+            `when`("the readers are read") {
+                val readers = policyService.readScreenEventReaders(
+                    kind = ScreenEventReaderKind.ZAAK,
+                    zaaktypeOmschrijving = "fakeZaaktype",
+                    zaakAutorisatieGegevens = ZaakAutorisatieGegevens(false) { emptyList() },
+                    users = emptyList()
+                )
+
+                then("OPA is not called and nobody may read it") {
+                    readers shouldBe emptySet()
+                    verify(exactly = 0) { opaEvaluationClient.readScreenEventOntvangers(any()) }
+                }
+            }
+        }
+
+        given("a user with a werklijst right") {
+            val query = slot<RuleQuery<ScreenEventOntvangersInput>>()
+            every { opaEvaluationClient.readScreenEventOntvangers(capture(query)) } returns
+                UsernamesResponse(setOf("fakeUsername"))
+
+            `when`("the readers with the inbox right are read") {
+                val readers = policyService.readScreenEventWerklijstReaders("inbox", listOf(createLoggedInUser()))
+
+                then("OPA decides with the werklijst right") {
+                    readers shouldBe setOf("fakeUsername")
+                    query.captured.input.soort shouldBe "werklijst"
+                    query.captured.input.werklijstRecht shouldBe "inbox"
+                }
+            }
+        }
+
+        given("an OPA without the screen event rule") {
+            every { opaEvaluationClient.readScreenEventOntvangers(any()) } returns UsernamesResponse(null)
+
+            `when`("the readers are read") {
+                val exception = shouldThrow<OpaRuleNotConfiguredException> {
+                    policyService.readScreenEventWerklijstReaders("inbox", listOf(createLoggedInUser()))
+                }
+
+                then("it fails with the rule path") {
+                    exception.message shouldContain "screenevent/ontvangers"
                 }
             }
         }
