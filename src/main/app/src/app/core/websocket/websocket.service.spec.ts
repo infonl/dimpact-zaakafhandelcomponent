@@ -15,7 +15,6 @@ import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.
 import { IdentityService } from "../../identity/identity.service";
 import { UtilService } from "../service/util.service";
 import { ScreenEvent } from "./model/screen-event";
-import { SubscriptionMessage } from "./model/subscription-message";
 import {
   FIRST_SPREAD_MS,
   MAX_SPREAD_MS,
@@ -30,15 +29,6 @@ const LONGEST_SECOND_RECONNECT_DELAY_MS = MIN_DELAY_MS + FIRST_SPREAD_MS * 2;
 const LONGEST_RECONNECT_DELAY_MS = MIN_DELAY_MS + MAX_SPREAD_MS;
 const POLICY_VIOLATION_CLOSE_CODE = 1008;
 const LOGGED_IN_USER_QUERY_KEY = ["/rest/identity/loggedInUser"];
-
-const subscriptionToZaak1: SubscriptionMessage = {
-  subscriptionType: "CREATE",
-  event: {
-    opcode: "UPDATED",
-    objectType: "ZAAK",
-    objectId: { resource: "zaak-1", detail: null },
-  },
-};
 
 describe(WebsocketService.name, () => {
   let service: WebsocketService;
@@ -129,27 +119,36 @@ describe(WebsocketService.name, () => {
     expect(socketConfigs[0].url).toMatch(/\/websocket\?clientId=fake-tab-id$/);
   });
 
-  it("replays an active subscription on the new connection after the connection closes cleanly", async () => {
-    service.addListener("UPDATED", "ZAAK", "zaak-1", jest.fn());
-
-    // A clean close (e.g. an idle-timeout proxy) completes the connection instead of erroring it.
-    sockets[0].complete();
-    jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
+  it("sends nothing to the server when a listener is added or removed, because the server sends every event this user may read", async () => {
     await flushMicrotasks();
+    const listener = service.addListener(
+      "UPDATED",
+      "ZAAK",
+      "zaak-1",
+      jest.fn(),
+    );
+    service.removeListener(listener);
 
-    expect(sockets.length).toBe(2);
-    expect(sockets[1].next).toHaveBeenCalledWith(subscriptionToZaak1);
+    expect(sockets[0].next).not.toHaveBeenCalled();
   });
 
-  it("replays an active subscription on the new connection after the connection errors", async () => {
-    service.addListener("UPDATED", "ZAAK", "zaak-1", jest.fn());
+  it("still calls a listener after the connection has been opened again", async () => {
+    const callback = jest.fn();
+    service.addListener("UPDATED", "ZAAK", "zaak-1", callback);
 
     sockets[0].error(new Error("connection reset"));
     jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
     await flushMicrotasks();
+    Subject.prototype.next.call(
+      sockets[1],
+      fromPartial<ScreenEvent>({
+        opcode: "UPDATED",
+        objectType: "ZAAK",
+        objectId: { resource: "zaak-1" },
+      }),
+    );
 
-    expect(sockets.length).toBe(2);
-    expect(sockets[1].next).toHaveBeenCalledWith(subscriptionToZaak1);
+    expect(callback).toHaveBeenCalledTimes(1);
   });
 
   it("does not refetch any data when the first connection opens", async () => {
@@ -166,23 +165,6 @@ describe(WebsocketService.name, () => {
     await flushMicrotasks();
 
     expect(invalidateQueries).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not replay a subscription that was removed before the reconnect", async () => {
-    const listener = service.addListener(
-      "UPDATED",
-      "ZAAK",
-      "zaak-1",
-      jest.fn(),
-    );
-    service.removeListener(listener);
-
-    sockets[0].complete();
-    jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
-    await flushMicrotasks();
-
-    expect(sockets.length).toBe(2);
-    expect(sockets[1].next).not.toHaveBeenCalled();
   });
 
   it("does not reconnect after the service is destroyed", () => {

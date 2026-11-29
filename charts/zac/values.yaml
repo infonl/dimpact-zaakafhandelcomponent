@@ -225,11 +225,6 @@ signaleringen:
         - ALL
   tolerations: []
 
-websocket:
-  # -- Whether ZAC sends every screen event to the browser tabs whose user may read it, instead of only to the tabs
-  # that subscribed to it. Off until the new delivery has been measured; see ADR 0023.
-  routedDelivery: false
-
 # Tracing of ZAC itself: whether and where ZAC sends its traces.
 # Replaces the deprecated `opentelemetry_zaakafhandelcomponent` values. See the Tracing section.
 tracing:

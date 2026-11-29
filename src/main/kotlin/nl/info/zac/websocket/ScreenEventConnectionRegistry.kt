@@ -25,4 +25,6 @@ class ScreenEventConnectionRegistry {
     }
 
     fun listConnections(): Collection<ScreenEventConnection> = connections.values.toList()
+
+    fun listSessions(): Set<Session> = connections.keys.toSet()
 }

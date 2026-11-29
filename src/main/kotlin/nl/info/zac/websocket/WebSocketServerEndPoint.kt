@@ -19,26 +19,19 @@ import nl.info.zac.authentication.LoggedInUserProvider.Companion.LOGGED_IN_USER_
 import nl.info.zac.authentication.getLoggedInUser
 import nl.info.zac.log.Employee
 import nl.info.zac.log.ZacLogger
-import nl.info.zac.websocket.SubscriptionType.DELETE_ALL
-import nl.info.zac.websocket.SubscriptionType.SubscriptionMessage
 import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSION
 import nl.info.zac.websocket.log.WebSocketClosed
 import nl.info.zac.websocket.log.WebSocketDenied
 import nl.info.zac.websocket.log.WebSocketSessionEvent
-import nl.info.zac.websocket.log.WebSocketSubscription
-import nl.info.zac.websocket.delivery.ScreenEventDeliveryConfiguration
 import java.io.IOException
 import java.util.UUID
 
 @ServerEndpoint(
     value = "/websocket",
-    configurator = WebsocketHandshakeInterceptor::class,
-    decoders = [WebSocketSubscriptionMessageDecoder::class]
+    configurator = WebsocketHandshakeInterceptor::class
 )
 class WebSocketServerEndPoint @Inject constructor(
-    private val sessionRegistry: SessionRegistry,
-    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry,
-    private val screenEventDeliveryConfiguration: ScreenEventDeliveryConfiguration
+    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(WebSocketServerEndPoint::class)
@@ -53,7 +46,6 @@ class WebSocketServerEndPoint @Inject constructor(
             denyAccess(session, "no logged in user")
         } else {
             session.userProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] = loggedInUser.username
-            sessionRegistry.addSession(session)
             screenEventConnectionRegistry.register(
                 session,
                 WebSocketScreenEventConnection(session, httpSession, tabId(session))
@@ -67,21 +59,14 @@ class WebSocketServerEndPoint @Inject constructor(
         }
     }
 
+    /**
+     * A tab that still runs a frontend from before ZAC sent every event by audience sends subscription messages.
+     * They are ignored, because without a handler the server would close the connection and the tab would keep
+     * reconnecting until it is reloaded.
+     */
     @OnMessage
-    fun processMessage(message: SubscriptionMessage?, session: Session) {
-        if (message != null && !screenEventDeliveryConfiguration.isRoutedDeliveryEnabled()) {
-            LOG.fine (
-                WebSocketSubscription(
-                    subscriptionType = message.subscriptionType.toString(),
-                    // Not the object ID: for some screen events, such as SIGNALERINGEN, it is a username
-                    opcode = message.event?.opcode?.toString(),
-                    screenEventType = message.event?.objectType?.toString(),
-                    employee = session.employee(),
-                    sessionId = session.id
-                )
-            )
-            message.register(sessionRegistry, session)
-        }
+    fun ignoreMessage(@Suppress("UNUSED_PARAMETER") message: String, session: Session) {
+        LOG.fine(WebSocketSessionEvent.WebSocketMessageIgnored(employee = session.employee(), sessionId = session.id))
     }
 
     @OnError
@@ -104,10 +89,7 @@ class WebSocketServerEndPoint @Inject constructor(
                 sessionId = session.id
             )
         )
-        sessionRegistry.removeSession(session)
         screenEventConnectionRegistry.unregister(session)
-        // Prevent resource leaks by always processing a fictitious DELETE_ALL message when closing.
-        processMessage(DELETE_ALL.message(), session)
     }
 
     private fun denyAccess(session: Session, reason: String) {
