@@ -10,7 +10,7 @@ employee only sees the timeout.
 
 ZAC already knows when a zaak is done: when Open Zaak has confirmed the rol changes. This change makes the
 werkvoorraad follow ZAC itself instead of the notifications. It is the first flow that follows the accepted
-[ADR 0008](../../../docs/solution-architecture/decisions/0008-update-the-ui-without-waiting-for-notifications-on-zac-initiated-changes.md),
+[ADR 0008](../../../../docs/solution-architecture/decisions/0008-update-the-ui-without-waiting-for-notifications-on-zac-initiated-changes.md),
 the outcome of [PZ-13239](https://dimpact.atlassian.net/browse/PZ-13239).
 Story: [PZ-13284](https://dimpact.atlassian.net/browse/PZ-13284).
 

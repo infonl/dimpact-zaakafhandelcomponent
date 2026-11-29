@@ -1,7 +1,7 @@
 ## Context
 
 This is the first flow that follows the accepted
-[ADR 0008](../../../docs/solution-architecture/decisions/0008-update-the-ui-without-waiting-for-notifications-on-zac-initiated-changes.md):
+[ADR 0008](../../../../docs/solution-architecture/decisions/0008-update-the-ui-without-waiting-for-notifications-on-zac-initiated-changes.md):
 ZAC updates the UI when the external system confirms a change it initiated, not when the notification arrives.
 
 - `ZaakAssignAndReleaseRestService.assignFromList` / `releaseZakenFromList`
