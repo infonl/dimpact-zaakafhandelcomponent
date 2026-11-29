@@ -75,9 +75,13 @@ new `screen-event-ontvangers.rego`, which imports the existing rules, so the pol
 | `ZAKEN_VERDELEN`, `ZAKEN_VRIJGEVEN`, `TAKEN_VERDELEN`, `TAKEN_VRIJGEVEN` | the connections of the user who started the batch | the actor |
 | `ZOEKINDEX` | union of the audiences of the indexed objects | per object |
 
-The descriptor comes from the zaak the producer already holds; otherwise ZAC reads the zaak from Open Zaak and the
-zaaktype from the cached ZTC, as `readZaakRechten` does, memoized per zaak for 10 s and cleared on `ZAAK_ROLLEN`.
-A batch of 300 zaken costs at most 300 descriptor reads and 300 OPA calls, not 300 times the number of users.
+A producer may set the descriptor from the zaak it already holds. No producer does so yet, so ZAC reads the zaak
+from Open Zaak and the zaaktype from the cached ZTC, as `readZaakRechten` does, memoized per zaak for 10 s and
+cleared on `ZAAK` and `ZAAK_ROLLEN`, because both can change who may read the zaak. A batch of 300 zaken costs at
+most 300 descriptor reads and 300 OPA calls, not 300 times the number of users.
+
+An event about a resource that no longer exists, such as a deleted zaak or document, goes to nobody unless its zaak
+is still memoized: its readers can no longer be determined, and ZAC sends no event it cannot check.
 
 *Alternative*: the descriptor from Solr. Rejected: Solr is up to 3 s behind, and after a `ZAAK_ROLLEN` change an
 event could reach a user who just lost access.
@@ -123,7 +127,8 @@ today. A write that `INVALIDATION_MAP` marks `none` because nothing else reads i
 
 The indexing service collects what it indexed for 500 ms, makes one `softCommit`, and then sends
 `ZOEKINDEX.updated(ZAAK | TAAK | DOCUMENT)` to the union of the audiences. The event carries the object type, no ids.
-The commit call of the werkvoorraad after a batch goes, and so does the `markStale` rule on the zoeken list.
+The commit call of the werkvoorraad after a batch goes. The `markStale` rules on the zoeken list in
+`INVALIDATION_MAP` stay, so a list that opens before the event arrives still reads again.
 
 ### 7. One exhaustive map and one sync service in the frontend
 

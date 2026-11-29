@@ -23,7 +23,7 @@ what is already cached SHALL be absorbed silently.
 
 #### Scenario: Role changes are always announced
 - **WHEN** a websocket event that is not marked as `byYou` reports changed roles on the zaak
-- **THEN** the betrokkenen list is invalidated and the change is announced unconditionally, because the zaak payload does not carry the betrokkenen list and comparing it would suppress every such change
+- **THEN** the zaak and its betrokkenen list are read again, and the change is announced when either of them changed
 
 ## REMOVED Requirements
 
