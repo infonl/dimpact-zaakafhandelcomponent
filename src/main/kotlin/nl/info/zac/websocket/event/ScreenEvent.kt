@@ -4,6 +4,7 @@
  */
 package nl.info.zac.websocket.event
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import nl.info.zac.event.AbstractEvent
 import nl.info.zac.event.Opcode
 import org.eclipse.microprofile.openapi.annotations.media.Schema
@@ -26,4 +27,11 @@ class ScreenEvent(
      * originate outside a user session, such as notifications and cron jobs.
      */
     var actorUsername: String? = null
+
+    /**
+     * The browser tab whose REST request created this event, or `null` for an event from background work,
+     * a notification or a cron job. It decides delivery on the server and is not sent to clients.
+     */
+    @JsonIgnore
+    var originTabId: String? = null
 }

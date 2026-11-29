@@ -5,10 +5,12 @@
 package nl.info.zac.event
 
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.enterprise.context.ContextNotActiveException
 import jakarta.enterprise.event.Event
 import jakarta.enterprise.inject.Instance
 import jakarta.inject.Inject
 import nl.info.zac.authentication.LoggedInUser
+import nl.info.zac.authentication.LoggedInUserProvider
 import nl.info.zac.signalering.event.SignaleringEvent
 import nl.info.zac.signalering.event.signaleringEvent
 import nl.info.zac.util.AllOpen
@@ -26,7 +28,8 @@ class EventingService @Inject constructor(
     private val screenUpdateEvent: Event<ScreenEvent>,
     private val signaleringEvent: Event<SignaleringEvent<*>>,
     private val signaleringJobEvent: Event<JobEvent>,
-    private val loggedInUserInstance: Instance<LoggedInUser>
+    private val loggedInUserInstance: Instance<LoggedInUser>,
+    private val requestOriginInstance: Instance<RequestOrigin>
 ) {
     companion object {
         private val LOG = Logger.getLogger(EventingService::class.java.name)
@@ -35,13 +38,16 @@ class EventingService @Inject constructor(
     /**
      * Send [ScreenEvent]s to Observer(s), which pass them on to the subscribed websocket clients.
      *
-     * The event is stamped with the user that caused it before it is fired, while the user session is
-     * still in scope: the observer runs on another thread, where it no longer is.
+     * The event is stamped with the user that caused it, and with the browser tab when a REST request of that
+     * user created it, before it is fired, while the user session is still in scope: the observer runs on another
+     * thread, where it no longer is. Background work and system work run as a user that is not the session's, so
+     * their events carry no tab.
      *
      * Prefer using the factory methods on [ScreenEventType] to create these events.
      */
     fun send(event: ScreenEvent) {
         event.actorUsername = loggedInUserInstance.get().username
+        event.originTabId = originTabIdOfRequest()
         screenUpdateEvent.fireAsync(event)
     }
 
@@ -65,4 +71,15 @@ class EventingService @Inject constructor(
     fun send(event: JobEvent) {
         signaleringJobEvent.fireAsync(event)
     }
+
+    private fun originTabIdOfRequest() =
+        if (LoggedInUserProvider.asyncContextUser.get() == null && LoggedInUserProvider.systemUser.get() != true) {
+            try {
+                requestOriginInstance.get().tabId
+            } catch (_: ContextNotActiveException) {
+                null
+            }
+        } else {
+            null
+        }
 }
