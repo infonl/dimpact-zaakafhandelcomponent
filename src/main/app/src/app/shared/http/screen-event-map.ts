@@ -98,7 +98,13 @@ const besluitenVanZaak = (zaakUuid: string) =>
  */
 export const SCREEN_EVENT_MAP: ScreenEventMap = {
   ZAAK: {
-    refresh: ({ id }) => [...zaak(id), opschorting(id), ...bagObjecten(id)],
+    // the plan items of the action menu follow the status and the opschorting of the zaak
+    refresh: ({ id }) => [
+      ...zaak(id),
+      opschorting(id),
+      ...bagObjecten(id),
+      ...planItems(id),
+    ],
     notice: true,
   },
   ZAAK_ROLLEN: {
@@ -199,6 +205,8 @@ export const SCREEN_EVENT_MAP: ScreenEventMap = {
       search("/rest/zoeken/list", {
         type: id as GeneratedType<"ZoekObjectType">,
       }),
+      // the global search, which shows every object type
+      search("/rest/zoeken/list", { type: undefined }),
       ...(id === "ZAAK" ? [read("/rest/zaken/waarschuwing")] : []),
     ],
   },

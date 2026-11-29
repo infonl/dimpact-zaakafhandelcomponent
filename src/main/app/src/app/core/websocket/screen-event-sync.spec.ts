@@ -33,6 +33,7 @@ const zaakEvent = (overrides: Partial<ReceivedScreenEvent> = {}) =>
 describe(ScreenEventSync.name, () => {
   let sync: ScreenEventSync;
   let openSnackbar: jest.Mock;
+  let openSnackbarAction: jest.Mock;
   let zaakVersion: number;
   let stopObserving: () => void;
 
@@ -50,6 +51,7 @@ describe(ScreenEventSync.name, () => {
     testQueryClient.clear();
     zaakVersion = 1;
     openSnackbar = jest.fn();
+    openSnackbarAction = jest.fn(() => of());
     TestBed.configureTestingModule({
       providers: [
         provideQueryClient(testQueryClient),
@@ -58,8 +60,25 @@ describe(ScreenEventSync.name, () => {
           provide: TranslateService,
           useValue: { get: jest.fn((key: string) => of(key + " ")) },
         },
-        { provide: UtilService, useValue: { openSnackbar } },
-        { provide: InformatieObjectenService, useValue: {} },
+        {
+          provide: UtilService,
+          useValue: { openSnackbar, openSnackbarAction },
+        },
+        {
+          provide: InformatieObjectenService,
+          useValue: {
+            readEnkelvoudigInformatieobjectByZaakInformatieobjectUUID: (
+              uuid: string,
+            ) => ({
+              queryKey: ["document-of", uuid],
+              queryFn: () =>
+                uuid === "removed-link"
+                  ? Promise.reject(new Error("404"))
+                  : Promise.resolve({ uuid: "document-1", titel: "Besluit" }),
+              retry: false,
+            }),
+          },
+        },
         provideRouter([]),
       ],
     });
@@ -142,6 +161,73 @@ describe(ScreenEventSync.name, () => {
       testQueryClient.getQueryState(MAIL_TEMPLATES_KEY)?.isInvalidated,
     ).toBe(true);
     expect(openSnackbar).not.toHaveBeenCalled();
+  });
+
+  describe("a document added to a zaak on screen", () => {
+    const DOCUMENTEN_KEY = [
+      "/rest/informatieobjecten/informatieobjectenList",
+      { zaakUUID: "zaak-1" },
+    ];
+    let documenten: string[];
+
+    const observeDocumenten = () => {
+      const observer = new QueryObserver(testQueryClient, {
+        queryKey: DOCUMENTEN_KEY,
+        queryFn: () => Promise.resolve([...documenten]),
+        staleTime: Infinity,
+      });
+      stopObserving = observer.subscribe(() => {});
+      return observer.refetch();
+    };
+
+    const documentEvent = (detail: string, byYou = false) =>
+      zaakEvent({
+        objectType: "ZAAK_INFORMATIEOBJECTEN",
+        objectId: { resource: "zaak-1", detail },
+        byYou,
+      });
+
+    const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+    beforeEach(() => {
+      documenten = [];
+    });
+
+    it("is announced with a link to the document, also when SmartDocuments added it for this user", async () => {
+      await observeDocumenten();
+      documenten = ["document-1"];
+
+      await sync.apply(documentEvent("link-1", true));
+      await settle();
+
+      expect(openSnackbarAction).toHaveBeenCalledWith(
+        "msg.document.toegevoegd.aan.zaak",
+        "actie.document.bekijken",
+        { document: "Besluit" },
+        expect.any(Number),
+      );
+    });
+
+    it("is announced as a change when its link was removed, because the removed link cannot be read", async () => {
+      await observeDocumenten();
+      documenten = ["document-2"];
+
+      await sync.apply(documentEvent("removed-link"));
+      await settle();
+
+      expect(openSnackbarAction).not.toHaveBeenCalled();
+      expect(openSnackbar).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("ignores an event type that this frontend does not know, such as one of a newer ZAC", async () => {
+    await expect(
+      sync.apply(
+        zaakEvent({
+          objectType: "NIEUW_TYPE" as ReceivedScreenEvent["objectType"],
+        }),
+      ),
+    ).resolves.toBeUndefined();
   });
 
   it("leaves batch progress events to BatchProcessService", async () => {

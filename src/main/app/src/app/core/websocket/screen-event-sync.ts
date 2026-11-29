@@ -43,8 +43,9 @@ export class ScreenEventSync {
   }
 
   async apply(event: ReceivedScreenEvent) {
+    // an event type of a newer ZAC, sent to a tab that was opened before the deploy
     const rule = SCREEN_EVENT_MAP[event.objectType];
-    if (rule.none) return;
+    if (!rule || rule.none) return;
     const context = {
       id: event.objectId.resource,
       detail: event.objectId.detail ?? null,
@@ -61,10 +62,19 @@ export class ScreenEventSync {
     );
     await Promise.all(
       refresh.map((queryKey) =>
-        this.queryClient.invalidateQueries({ queryKey }),
+        this.queryClient.invalidateQueries(
+          { queryKey },
+          // a burst of events about one zaak shares one refetch instead of aborting the previous one
+          { cancelRefetch: false },
+        ),
       ),
     );
-    if (rule.notice && !event.byYou && this.hasChanged(before)) {
+    // a document that SmartDocuments added for this user is still announced, for its link to the document
+    if (
+      rule.notice &&
+      (!event.byYou || isAddedDocument(event)) &&
+      this.hasChanged(before)
+    ) {
       this.announce(event);
     }
   }
@@ -89,19 +99,25 @@ export class ScreenEventSync {
   }
 
   private announce(event: ReceivedScreenEvent) {
-    const entity = event.objectId.resource;
+    const notice = isAddedDocument(event)
+      ? `document:${event.objectId.detail}`
+      : event.objectId.resource;
     const now = Date.now();
-    const last = this.lastNotice.get(entity);
+    const last = this.lastNotice.get(notice);
     if (last !== undefined && now - last < NOTICE_WINDOW_MS) return;
-    this.lastNotice.set(entity, now);
+    this.lastNotice.forEach((at, key) => {
+      if (now - at >= NOTICE_WINDOW_MS) this.lastNotice.delete(key);
+    });
+    this.lastNotice.set(notice, now);
     const zaakinformatieobjectUuid = event.objectId.detail;
-    if (
-      event.objectType === "ZAAK_INFORMATIEOBJECTEN" &&
-      zaakinformatieobjectUuid
-    ) {
-      this.announceAddedDocument(zaakinformatieobjectUuid);
+    if (isAddedDocument(event) && zaakinformatieobjectUuid) {
+      this.announceAddedDocument(event, zaakinformatieobjectUuid);
       return;
     }
+    this.announceChange(event);
+  }
+
+  private announceChange(event: ReceivedScreenEvent) {
     forkJoin({
       objectType: this.translate.get(
         toI18nKey("msg.gewijzigd.objecttype." + event.objectType),
@@ -120,7 +136,10 @@ export class ScreenEventSync {
     );
   }
 
-  private announceAddedDocument(zaakinformatieobjectUuid: string) {
+  private announceAddedDocument(
+    event: ReceivedScreenEvent,
+    zaakinformatieobjectUuid: string,
+  ) {
     void this.queryClient
       .fetchQuery(
         this.informatieObjectenService.readEnkelvoudigInformatieobjectByZaakInformatieobjectUUID(
@@ -142,6 +161,13 @@ export class ScreenEventSync {
                 document.uuid,
               ]),
           ),
-      );
+      )
+      // a removed document also arrives as an update with the removed link as detail
+      .catch(() => {
+        if (!event.byYou) this.announceChange(event);
+      });
   }
 }
+
+const isAddedDocument = (event: ReceivedScreenEvent) =>
+  event.objectType === "ZAAK_INFORMATIEOBJECTEN" && !!event.objectId.detail;

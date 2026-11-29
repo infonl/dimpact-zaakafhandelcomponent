@@ -68,11 +68,11 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withXhr(), withInterceptors([clientIdInterceptor])),
     provideRouter(APP_ROUTES),
     { provide: TitleStrategy, useClass: ZacTitleStrategy },
+    provideEnvironmentInitializer(() => inject(ScreenEventSync)),
     // When a resolver fails on the first page load, Angular resets the address bar to the
     // root url. Keep the url the user asked for, so a reload retries it. This listens to the
     // public router events because they fire after that reset; withNavigationErrorHandler
     // runs before it, so its url change would be overwritten.
-    provideEnvironmentInitializer(() => inject(ScreenEventSync)),
     provideEnvironmentInitializer(() => {
       const router = inject(Router);
       router.events.subscribe((event) => {

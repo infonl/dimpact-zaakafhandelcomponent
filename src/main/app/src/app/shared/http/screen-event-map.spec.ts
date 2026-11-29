@@ -87,10 +87,22 @@ describe("SCREEN_EVENT_MAP", () => {
     ]);
   });
 
-  it("reads only the searches of the object type that Solr now shows again", () => {
+  it("reads the searches of the object type that Solr now shows, and the global search, again", () => {
     expect(refreshed("ZOEKINDEX", "TAAK")).toEqual([
       ["/rest/zoeken/list", { type: "TAAK" }],
+      ["/rest/zoeken/list", { type: undefined }],
     ]);
+  });
+
+  it("reads the plan items of the action menu again when the zaak changes, for its status and opschorting", () => {
+    expect(
+      paths(refreshed("ZAAK", "zaak-1") as unknown as unknown[][]),
+    ).toEqual(
+      expect.arrayContaining([
+        "/rest/planitems/zaak/{uuid}/humanTaskPlanItems",
+        "/rest/planitems/zaak/{uuid}/userEventListenerPlanItems",
+      ]),
+    );
   });
 
   it("reads the configuration of the zaaktype in the detail again", () => {
