@@ -45,8 +45,9 @@ Story: [PZ-13397](https://dimpact.atlassian.net/browse/PZ-13397), phase 4 of the
   `refetchOnMount: "always"` and `LOAD_PER_VISIT` go.
 - **Transport only.** `WebsocketService` becomes `ScreenEventSource`, a transport without listener API, so a later
   move to server-sent events replaces only the connection layer.
-- **Behind a flag.** The new routing is off until `WEBSOCKET_ROUTED_DELIVERY` is switched on. The subscription code
-  goes one release after the flag is on in production.
+- **The standard, without a flag.** Routed delivery replaces the subscriptions in one step: the subscription code
+  goes in the same layer, and the frontend stops sending subscription messages. ZAC ignores such a message from a
+  tab that still runs an older frontend.
 
 ## Capabilities
 
@@ -67,13 +68,12 @@ Story: [PZ-13397](https://dimpact.atlassian.net/browse/PZ-13397), phase 4 of the
 ## Impact
 
 - **Backend**: `websocket/*` (`SessionRegistry`, `WebSocketServerEndPoint`, `WebsocketHandshakeInterceptor`,
-  `WebSocketSubscriptionMessageDecoder`, `SubscriptionType`, `ScreenEventObserver`, `ScreenEvent`), `EventingService`,
+  `WebSocketSubscriptionMessageDecoder` and `SubscriptionType`, both removed, `ScreenEventObserver`, `ScreenEvent`), `EventingService`,
   `PolicyService` and a new `screen-event-ontvangers.rego`, the indexing service, and the services whose writes get
   a new event.
 - **Frontend**: `websocket.service.ts` becomes `ScreenEventSource`; new `screen-event-map.ts` and
   `screen-event-sync.ts`; the tab id header in the HTTP client; 10 production files and the dashboard cards lose
   their listeners; 21 specs that mock `WebsocketService`.
-- **Configuration**: the flag `WEBSOCKET_ROUTED_DELIVERY` in `charts/zac` and `.env.example`.
 - **Not affected**: REST paths and payloads, the OpenAPI spec, `scripts/test-data` and the database.
 - **ADRs**: new [ADR 0023](../../../docs/solution-architecture/decisions/0023-send-every-screen-event-to-the-connections-that-may-read-it.md);
   ADR 0020 is accepted with it. The change follows

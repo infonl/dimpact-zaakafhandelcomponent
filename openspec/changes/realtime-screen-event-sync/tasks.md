@@ -30,9 +30,10 @@
 
 ## 6. Layer routed-delivery (backend)
 
-- [ ] 6.1 The delivery rule: skip the origin tab, mark `byYou`, filter by audience; behind
-  `WEBSOCKET_ROUTED_DELIVERY` (default off) in `charts/zac` and `.env.example`.
-- [ ] 6.2 Ignore `CREATE` and `DELETE` while the flag is on. Counters per event type and descriptor source.
+- [ ] 6.1 The delivery rule: skip the origin tab, mark `byYou`, filter by audience. Counters per event type and
+  descriptor source.
+- [ ] 6.2 Remove `SessionRegistry`, `SubscriptionType` and its decoder; the heartbeat uses the connection registry;
+  the endpoint ignores messages; the frontend stops sending subscription messages.
 - [ ] 6.3 `WebSocketTestListener` filters on type and id; itests for a user without access, a zaakspecifiek
   geautoriseerde zaak, the origin tab and a second tab of the same user.
 
@@ -62,7 +63,6 @@
 
 - [ ] 11.1 Remove the listeners, the invalidation effect when it opens, the suspends, `refetchOnMount: "always"` and
   `LOAD_PER_VISIT` of zaak-view, zaak-taken and zaak-documenten. Specs.
-- [ ] 11.2 Turn `WEBSOCKET_ROUTED_DELIVERY` on by default.
 
 ## 12. Layer taak-and-document-views (frontend)
 
@@ -83,9 +83,4 @@
 
 - [ ] 15.1 `WebsocketService` becomes `ScreenEventSource` without listener API; `BatchProcessService` reads the
   stream; update the specs that mock `WebsocketService`.
-
-## 16. Layer remove-subscriptions (backend)
-
-- [ ] 16.1 Remove the flag, `SubscriptionType`, the decoder and the subscription multimap; `SessionRegistry` becomes
-  the connection registry. One release after layer 11 is in production.
-- [ ] 16.2 Archive this change.
+- [ ] 15.2 Archive this change.
