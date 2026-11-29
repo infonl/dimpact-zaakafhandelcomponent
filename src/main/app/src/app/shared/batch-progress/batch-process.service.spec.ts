@@ -97,6 +97,62 @@ describe(BatchProcessService.name, () => {
     });
   });
 
+  describe("final subscription", () => {
+    const finalEvent = new ScreenEvent("UPDATED", "ZAKEN_VERDELEN", {
+      resource: "resource-id",
+      detail: "2",
+    });
+
+    const subscribeWithFinalSubscription = (
+      onFinalNotification?: (event: ScreenEvent) => void,
+    ) => {
+      const finallyCallback = jest.fn();
+      const callOrder: string[] = [];
+      finallyCallback.mockImplementation(() => callOrder.push("finally"));
+      service.subscribe({
+        ids: ["1"],
+        progressSubscription: { opcode: "ANY", objectType: "ZAKEN_VERDELEN" },
+        finalSubscription: {
+          opcode: "UPDATED",
+          objectType: "ZAKEN_VERDELEN",
+          screenEventResourceId: "resource-id",
+          onNotification: onFinalNotification
+            ? (event) => {
+                callOrder.push("onNotification");
+                onFinalNotification(event);
+              }
+            : undefined,
+        },
+        finally: finallyCallback,
+      });
+      const finalListenerCall = jest
+        .mocked(websocketService.addListener)
+        .mock.calls.find(([, , objectId]) => objectId === "resource-id");
+      const triggerFinalEvent = () => finalListenerCall?.[3](finalEvent);
+      return { finallyCallback, callOrder, triggerFinalEvent };
+    };
+
+    test("passes the final event to its callback before calling finally", () => {
+      const onFinalNotification = jest.fn();
+      const { callOrder, triggerFinalEvent } =
+        subscribeWithFinalSubscription(onFinalNotification);
+
+      triggerFinalEvent();
+
+      expect(onFinalNotification).toHaveBeenCalledWith(finalEvent);
+      expect(callOrder).toEqual(["onNotification", "finally"]);
+    });
+
+    test("calls only finally on the final event when no callback is given", () => {
+      const { finallyCallback, triggerFinalEvent } =
+        subscribeWithFinalSubscription();
+
+      triggerFinalEvent();
+
+      expect(finallyCallback).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe(BatchProcessService.prototype.stop.name, () => {
     test("should close the process dialog", () => {
       service.stop();

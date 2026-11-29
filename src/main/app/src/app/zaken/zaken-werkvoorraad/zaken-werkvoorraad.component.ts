@@ -344,11 +344,13 @@ export class ZakenWerkvoorraadComponent
       this.showSkippedZakenMessage(geautoriseerdeZaken.length);
       return;
     }
+    const screenEventResourceId = crypto.randomUUID();
+    const objectType = release ? "ZAKEN_VRIJGEVEN" : "ZAKEN_VERDELEN";
     this.batchProcessService.subscribe({
       ids: zaken.map(({ id }) => id),
       progressSubscription: {
         opcode: "ANY",
-        objectType: "ZAAK_ROLLEN",
+        objectType,
         onNotification: (id, event) => {
           if (event.opcode !== "UPDATED") return;
 
@@ -363,12 +365,22 @@ export class ZakenWerkvoorraadComponent
           zaak.behandelaarNaam = this.toekenning?.medewerker?.naam ?? "";
         },
       },
+      finalSubscription: {
+        opcode: "UPDATED",
+        objectType,
+        screenEventResourceId,
+        onNotification: (event) =>
+          this.showFailedZakenMessage(
+            Number(event.objectId.detail ?? 0),
+            release,
+          ),
+      },
       finally: () =>
         this.commitPendingChangesToSearchIndexMutation
           .mutateAsync(undefined as never)
           .then(() => {
             this.selection.clear();
-            this.dataSource.load(5_000); // We need to give the indexing service some time to finish
+            this.dataSource.load();
             this.zakenLoading.set(false);
             this.batchProcessService.stop();
           }),
@@ -376,7 +388,7 @@ export class ZakenWerkvoorraadComponent
 
     this.dialog
       .open(dialogComponent, {
-        data: zaken,
+        data: { zaken, screenEventResourceId },
       })
       .beforeClosed()
       .subscribe((result) => {
@@ -391,18 +403,6 @@ export class ZakenWerkvoorraadComponent
           (zaak) => !skippedZaken.includes(zaak),
         );
 
-        if (!release) {
-          const notProcessed = zaken
-            .filter(
-              (x) =>
-                skippedZaken.includes(x) ||
-                (this.toekenning?.groep?.id === x.groepId &&
-                  this.toekenning.medewerker?.username ===
-                    x.behandelaarGebruikersnaam),
-            )
-            .map(({ id }) => id);
-          this.batchProcessService.update(notProcessed);
-        }
         this.zakenLoading.set(true);
         const message =
           verwerkteZaken.length === 1
@@ -422,6 +422,17 @@ export class ZakenWerkvoorraadComponent
         });
         this.showSkippedZakenMessage(skippedZaken.length);
       });
+  }
+
+  private showFailedZakenMessage(aantal: number, release: boolean) {
+    if (!aantal) return;
+    this.utilService.openSnackbar(
+      `msg.zaken.${release ? "vrijgeven" : "verdelen"}.mislukt.${
+        aantal === 1 ? "enkelvoud" : "meervoud"
+      }`,
+      { aantal },
+      8,
+    );
   }
 
   private showSkippedZakenMessage(aantal: number) {

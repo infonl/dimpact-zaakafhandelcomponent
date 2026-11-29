@@ -31,15 +31,15 @@
 
 ## 2. Frontend PR: the werkvoorraad follows ZAC
 
-- [ ] 2.1 `zaken-werkvoorraad.component.ts`: one `screenEventResourceId` per batch passed to both dialogs;
+- [x] 2.1 `zaken-werkvoorraad.component.ts`: one `screenEventResourceId` per batch passed to both dialogs;
   `progressSubscription` on `ZAKEN_VERDELEN` / `ZAKEN_VRIJGEVEN`; `finalSubscription` with opcode `UPDATED`; drop the
   up-front `notProcessed` marking for verdelen; reload without the 5 second delay.
-- [ ] 2.2 `BatchProcessService`: an optional `onNotification(event)` on `finalSubscription`, called before
+- [x] 2.2 `BatchProcessService`: an optional `onNotification(event)` on `finalSubscription`, called before
   `finally`. In the werkvoorraad, read the failed count from the final event's `detail` there (not in `finally`,
   which also runs on timeout) and show `msg.zaken.verdelen.mislukt.*` / `msg.zaken.vrijgeven.mislukt.*` with
   the count; add these keys to `nl.json` and `en.json` with the four texts of the spec.
-- [ ] 2.3 `zaken-verdelen-dialog` and `zaken-vrijgeven-dialog`: send the `screenEventResourceId` they receive.
-- [ ] 2.4 Specs: werkvoorraad (progress on the new events, a `ZAAK_ROLLEN` event does not count, final event ends
+- [x] 2.3 `zaken-verdelen-dialog` and `zaken-vrijgeven-dialog`: send the `screenEventResourceId` they receive.
+- [x] 2.4 Specs: werkvoorraad (progress on the new events, a `ZAAK_ROLLEN` event does not count, final event ends
   the batch, error message with the count from the final event, no message when the count is `0`, the final event
   before the last per-zaak event, a timeout shows only the timeout message), `BatchProcessService` (the final
   callback gets the event; without it nothing changes) and both dialogs (send the given ID). Run
