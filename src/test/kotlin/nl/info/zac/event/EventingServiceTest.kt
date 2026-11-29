@@ -6,15 +6,18 @@ package nl.info.zac.event
 
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import jakarta.enterprise.context.ContextNotActiveException
 import jakarta.enterprise.event.Event
 import jakarta.enterprise.inject.Instance
 import nl.info.zac.authentication.LoggedInUser
+import nl.info.zac.authentication.LoggedInUserProvider
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.FUNCTIONEEL_GEBRUIKER
 import nl.info.zac.authentication.createLoggedInUser
 import nl.info.zac.identity.model.createUser
@@ -39,11 +42,13 @@ class EventingServiceTest : BehaviorSpec({
     val signaleringEvent = mockk<Event<SignaleringEvent<*>>>()
     val signaleringJobEvent = mockk<Event<JobEvent>>()
     val loggedInUserInstance = mockk<Instance<LoggedInUser>>()
+    val requestOriginInstance = mockk<Instance<RequestOrigin>>()
     val eventingService = EventingService(
         screenUpdateEvent = screenUpdateEvent,
         signaleringEvent = signaleringEvent,
         signaleringJobEvent = signaleringJobEvent,
-        loggedInUserInstance = loggedInUserInstance
+        loggedInUserInstance = loggedInUserInstance,
+        requestOriginInstance = requestOriginInstance
     )
 
     context("Sending a screen event") {
@@ -53,6 +58,7 @@ class EventingServiceTest : BehaviorSpec({
             val sentScreenEvent = slot<ScreenEvent>()
 
             every { loggedInUserInstance.get() } returns loggedInUser
+            every { requestOriginInstance.get() } returns RequestOrigin()
             every { screenUpdateEvent.fireAsync(capture(sentScreenEvent)) } returns mockk()
 
             `when`("the screen event is sent") {
@@ -69,6 +75,7 @@ class EventingServiceTest : BehaviorSpec({
             val sentScreenEvent = slot<ScreenEvent>()
 
             every { loggedInUserInstance.get() } returns FUNCTIONEEL_GEBRUIKER
+            every { requestOriginInstance.get() } throws ContextNotActiveException()
             every { screenUpdateEvent.fireAsync(capture(sentScreenEvent)) } returns mockk()
 
             `when`("the screen event is sent") {
@@ -76,6 +83,71 @@ class EventingServiceTest : BehaviorSpec({
 
                 then("the event identifies the functionele gebruiker, which no screen mistakes for its own user") {
                     sentScreenEvent.captured.actorUsername shouldBe FUNCTIONEEL_GEBRUIKER.username
+                }
+
+                then("the event has no origin tab, so that it reaches every tab") {
+                    sentScreenEvent.captured.originTabId.shouldBeNull()
+                }
+            }
+        }
+
+        given("a REST request of a logged-in user from a browser tab") {
+            val screenEvent = ScreenEventType.ZAAK.updated(UUID.randomUUID())
+            val sentScreenEvent = slot<ScreenEvent>()
+
+            every { loggedInUserInstance.get() } returns createLoggedInUser(username = "fakeUsername")
+            every { requestOriginInstance.get() } returns RequestOrigin().apply { tabId = "fakeTabId" }
+            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent)) } returns mockk()
+
+            `when`("the screen event is sent") {
+                eventingService.send(screenEvent)
+
+                then("the event names the tab that made the change, so that it is not sent back to that tab") {
+                    sentScreenEvent.captured.originTabId shouldBe "fakeTabId"
+                }
+            }
+        }
+
+        given("background work that a request of a logged-in user started") {
+            val loggedInUser = createLoggedInUser(username = "fakeUsername")
+            val screenEvent = ScreenEventType.ZAAK.updated(UUID.randomUUID())
+            val sentScreenEvent = slot<ScreenEvent>()
+
+            every { loggedInUserInstance.get() } returns loggedInUser
+            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent)) } returns mockk()
+
+            `when`("the screen event is sent while the work runs as that user") {
+                LoggedInUserProvider.asyncContextUser.set(loggedInUser)
+                try {
+                    eventingService.send(screenEvent)
+                } finally {
+                    LoggedInUserProvider.asyncContextUser.remove()
+                }
+
+                then("the event names the user but no tab, because the tab needs the event when the work ends") {
+                    sentScreenEvent.captured.actorUsername shouldBe "fakeUsername"
+                    sentScreenEvent.captured.originTabId.shouldBeNull()
+                }
+            }
+        }
+
+        given("system work inside a REST request from a browser tab") {
+            val screenEvent = ScreenEventType.ZAAK.updated(UUID.randomUUID())
+            val sentScreenEvent = slot<ScreenEvent>()
+
+            every { loggedInUserInstance.get() } returns FUNCTIONEEL_GEBRUIKER
+            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent)) } returns mockk()
+
+            `when`("the screen event is sent while the work runs as the system user") {
+                LoggedInUserProvider.systemUser.set(true)
+                try {
+                    eventingService.send(screenEvent)
+                } finally {
+                    LoggedInUserProvider.systemUser.remove()
+                }
+
+                then("the event has no origin tab") {
+                    sentScreenEvent.captured.originTabId.shouldBeNull()
                 }
             }
         }
