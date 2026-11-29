@@ -41,6 +41,7 @@ import nl.info.zac.app.admin.model.createRestZaaktypeConfigurationListParameters
 import nl.info.zac.app.admin.model.createRestZaaktypeConfigurationOverzicht
 import nl.info.zac.app.admin.model.createRestZaaktypeOverzicht
 import nl.info.zac.configuration.ConfigurationService
+import nl.info.zac.event.EventingService
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_PRODUCTAANVRAAGTYPE_ALREADY_IN_USE
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_USER_NOT_IN_GROUP
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_VALIDATION_GENERIC
@@ -65,6 +66,7 @@ class ZaaktypeConfigurationRestServiceTest : BehaviorSpec({
     val smartDocumentsTemplatesService = mockk<SmartDocumentsTemplatesService>()
     val policyService = mockk<PolicyService>()
     val identityService = mockk<IdentityService>()
+    val eventingService = mockk<EventingService>(relaxed = true)
     val zaaktypeConfigurationRestService = ZaaktypeConfigurationRestService(
         ztcClientService = ztcClientService,
         configurationService = configurationService,
@@ -76,6 +78,7 @@ class ZaaktypeConfigurationRestServiceTest : BehaviorSpec({
         smartDocumentsTemplatesService = smartDocumentsTemplatesService,
         policyService = policyService,
         identityService = identityService,
+        eventingService = eventingService
     )
 
     afterEach {

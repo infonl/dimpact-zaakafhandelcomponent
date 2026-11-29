@@ -8,6 +8,8 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.context.ContextNotActiveException
 import jakarta.enterprise.event.Event
 import jakarta.enterprise.event.NotificationOptions
+import jakarta.enterprise.event.Observes
+import jakarta.enterprise.event.TransactionPhase
 import jakarta.enterprise.inject.Instance
 import jakarta.inject.Inject
 import nl.info.zac.authentication.LoggedInUser
@@ -32,6 +34,7 @@ class EventingService @Inject constructor(
     private val signaleringJobEvent: Event<JobEvent>,
     private val loggedInUserInstance: Instance<LoggedInUser>,
     private val requestOriginInstance: Instance<RequestOrigin>,
+    private val committedScreenEvent: Event<CommittedScreenEvent>,
     @ScreenEventDeliveryExecutor
     private val screenEventDeliveryExecutor: Executor
 ) {
@@ -54,9 +57,31 @@ class EventingService @Inject constructor(
      * Prefer using the factory methods on [ScreenEventType] to create these events.
      */
     fun send(event: ScreenEvent) {
+        stamp(event)
+        fire(event)
+    }
+
+    /**
+     * Like [send], but sends the event only after the current transaction has committed, and not at all when it
+     * rolls back, so that a client that reads the data again on the event reads the new data. Without a
+     * transaction it is sent at once.
+     */
+    fun sendAfterCommit(event: ScreenEvent) {
+        stamp(event)
+        committedScreenEvent.fire(CommittedScreenEvent(event))
+    }
+
+    fun onCommitted(@Observes(during = TransactionPhase.AFTER_SUCCESS) committed: CommittedScreenEvent) {
+        fire(committed.screenEvent)
+    }
+
+    private fun fire(event: ScreenEvent) {
+        screenUpdateEvent.fireAsync(event, NotificationOptions.ofExecutor(screenEventDeliveryExecutor))
+    }
+
+    private fun stamp(event: ScreenEvent) {
         event.actorUsername = event.actorUsername ?: loggedInUserInstance.get().username
         event.originTabId = originTabIdOfRequest()
-        screenUpdateEvent.fireAsync(event, NotificationOptions.ofExecutor(screenEventDeliveryExecutor))
     }
 
     /**

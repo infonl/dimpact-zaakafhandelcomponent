@@ -42,6 +42,7 @@ import nl.info.zac.app.admin.model.toRestZaaktypeConfigurationOverzichtResultaat
 import nl.info.zac.app.zaak.model.RestResultaattype
 import nl.info.zac.app.zaak.model.toRestResultaatTypes
 import nl.info.zac.configuration.ConfigurationService
+import nl.info.zac.event.EventingService
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_VALIDATION_GENERIC
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.identity.IdentityService
@@ -54,6 +55,8 @@ import nl.info.zac.smartdocuments.rest.RestSmartDocumentsTemplateGroup
 import nl.info.zac.smartdocuments.rest.isSubsetOf
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
+import nl.info.zac.websocket.event.ScreenEventType
 import java.util.UUID
 
 @Singleton
@@ -73,7 +76,8 @@ class ZaaktypeConfigurationRestService @Inject constructor(
     private val processDefinitionConverter: RestProcessDefinitionConverter,
     private val smartDocumentsTemplatesService: SmartDocumentsTemplatesService,
     private val policyService: PolicyService,
-    private val identityService: IdentityService
+    private val identityService: IdentityService,
+    private val eventingService: EventingService
 ) {
     /**
      * Lists the process definitions of all process engines that a zaaktype can be bound to, each with the plan items
@@ -157,6 +161,7 @@ class ZaaktypeConfigurationRestService @Inject constructor(
             .let(zaaktypeConfigurationBeheerService::storeConfiguration)
             .let { restZaaktypeConfigurationConverter.toRestZaaktypeConfiguration(it, inclusiefRelaties = true) }
             .apply { isProcessDefinitionChangeable = isProcessDefinitionStillChangeable }
+            .also { zaaktypeConfigurationChanged(zaaktypeUUID) }
     }
 
     /**
@@ -275,6 +280,7 @@ class ZaaktypeConfigurationRestService @Inject constructor(
         val smartDocumentsTemplates = smartDocumentsTemplatesService.listTemplates()
         restTemplateGroups isSubsetOf smartDocumentsTemplates
         smartDocumentsTemplatesService.storeTemplatesMapping(restTemplateGroups, zaaktypeUuid)
+        zaaktypeConfigurationChanged(zaaktypeUuid)
     }
 
     private fun createHardcodedZaakTerminationReasons() =
@@ -318,4 +324,12 @@ class ZaaktypeConfigurationRestService @Inject constructor(
     private fun findOrCreateConfiguration(zaaktypeUuid: UUID) =
         zaaktypeConfigurationService.findConfiguration(zaaktypeUuid)
             ?: ZaaktypeConfiguration().apply { this.zaaktypeUuid = zaaktypeUuid }
+
+    private fun zaaktypeConfigurationChanged(zaaktypeUuid: UUID) =
+        eventingService.sendAfterCommit(
+            ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(
+                FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES,
+                zaaktypeUuid.toString()
+            )
+        )
 }

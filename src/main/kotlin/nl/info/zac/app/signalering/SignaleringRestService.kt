@@ -24,6 +24,7 @@ import nl.info.zac.app.signalering.model.RestSignaleringPageParameters
 import nl.info.zac.app.signalering.model.RestSignaleringTaskSummary
 import nl.info.zac.app.zaak.model.RestZaakOverzicht
 import nl.info.zac.authentication.LoggedInUser
+import nl.info.zac.event.EventingService
 import nl.info.zac.identity.IdentityLookupContext
 import nl.info.zac.identity.IdentityLookupSource
 import nl.info.zac.identity.IdentityService
@@ -35,6 +36,7 @@ import nl.info.zac.signalering.model.SignaleringInstellingenZoekParameters
 import nl.info.zac.signalering.model.SignaleringType
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.ScreenEventType
 import java.time.ZonedDateTime
 
 @Path("signaleringen")
@@ -49,7 +51,8 @@ class SignaleringRestService @Inject constructor(
     private val identityService: IdentityService,
     private val policyService: PolicyService,
     private val restSignaleringInstellingenConverter: RestSignaleringInstellingenConverter,
-    private val loggedInUserInstance: Instance<LoggedInUser>
+    private val loggedInUserInstance: Instance<LoggedInUser>,
+    private val eventingService: EventingService
 ) {
 
     private fun Instance<LoggedInUser>.getSignaleringInstellingenZoekParameters() =
@@ -119,6 +122,7 @@ class SignaleringRestService @Inject constructor(
         loggedInUserInstance.get()
             .let { restSignaleringInstellingenConverter.convert(restInstellingen, it) }
             .let(signaleringService::createOrUpdateInstellingen)
+            .also { signaleringInstellingenChanged(loggedInUserInstance.get().username) }
 
     @GET
     @Path("group/{groupId}/instellingen")
@@ -149,6 +153,7 @@ class SignaleringRestService @Inject constructor(
         )
             .let { restSignaleringInstellingenConverter.convert(restInstellingen, it) }
             .let(signaleringService::createOrUpdateInstellingen)
+            .also { signaleringInstellingenChanged(groupId) }
     }
 
     @GET
@@ -158,4 +163,7 @@ class SignaleringRestService @Inject constructor(
             .dashboard()
             .let(signaleringService::listInstellingen)
             .map { it.type.type }
+
+    private fun signaleringInstellingenChanged(userOrGroupId: String) =
+        eventingService.sendAfterCommit(ScreenEventType.SIGNALERING_INSTELLINGEN.updated(userOrGroupId))
 }

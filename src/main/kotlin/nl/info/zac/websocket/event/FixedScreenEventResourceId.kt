@@ -10,4 +10,10 @@ package nl.info.zac.websocket.event
  */
 object FixedScreenEventResourceId {
     const val ZAAKTYPE_CONFIGURATIES = "zaaktype-configuraties"
+    const val MAIL_TEMPLATES = "mail-templates"
+    const val REFERENTIETABELLEN = "referentietabellen"
+    const val BPMN_PROCESS_DEFINITIONS = "bpmn-process-definitions"
+    const val INBOX_DOCUMENTEN = "inbox-documenten"
+    const val ONTKOPPELDE_DOCUMENTEN = "ontkoppelde-documenten"
+    const val INBOX_PRODUCTAANVRAGEN = "inbox-productaanvragen"
 }

@@ -19,9 +19,12 @@ import nl.info.zac.app.admin.converter.RestZaaktypeConfigurationConverter
 import nl.info.zac.app.admin.converter.toRestMailtemplateKoppeling
 import nl.info.zac.app.admin.converter.toZaaktypeMailtemplateParameters
 import nl.info.zac.app.admin.model.RestMailtemplateKoppeling
+import nl.info.zac.event.EventingService
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
+import nl.info.zac.websocket.event.ScreenEventType
 
 @Singleton
 @Path("beheer/mailtemplatekoppeling")
@@ -31,7 +34,8 @@ import nl.info.zac.util.NoArgConstructor
 class MailtemplateKoppelingRestService @Inject constructor(
     private val mailTemplateKoppelingenService: MailTemplateKoppelingenService,
     private val restZaaktypeConfigurationConverter: RestZaaktypeConfigurationConverter,
-    private val policyService: PolicyService
+    private val policyService: PolicyService,
+    private val eventingService: EventingService
 ) {
     @GET
     @Path("{id}")
@@ -45,6 +49,7 @@ class MailtemplateKoppelingRestService @Inject constructor(
     fun deleteMailtemplateKoppeling(@PathParam("id") id: Long) {
         assertPolicy(policyService.readOverigeRechten().canBeheren)
         mailTemplateKoppelingenService.delete(id)
+        mailTemplatesChanged()
     }
 
     @GET
@@ -66,6 +71,11 @@ class MailtemplateKoppelingRestService @Inject constructor(
         assertPolicy(policyService.readOverigeRechten().canBeheren)
         return mailTemplateKoppelingenService.storeMailtemplateKoppeling(
             mailtemplateKoppeling.toZaaktypeMailtemplateParameters()
-        ).toRestMailtemplateKoppeling()
+        ).toRestMailtemplateKoppeling().also {
+            mailTemplatesChanged()
+        }
     }
+
+    private fun mailTemplatesChanged() =
+        eventingService.sendAfterCommit(ScreenEventType.MAIL_TEMPLATES.updated(FixedScreenEventResourceId.MAIL_TEMPLATES))
 }
