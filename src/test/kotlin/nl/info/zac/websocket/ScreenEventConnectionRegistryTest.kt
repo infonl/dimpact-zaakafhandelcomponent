@@ -27,6 +27,10 @@ class ScreenEventConnectionRegistryTest : BehaviorSpec({
             then("both are listed") {
                 connections shouldContainExactlyInAnyOrder listOf(firstConnection, secondConnection)
             }
+
+            then("both sessions are listed for the heartbeat") {
+                registry.listSessions() shouldContainExactlyInAnyOrder listOf(firstSession, secondSession)
+            }
         }
 
         `when`("the first session is unregistered") {

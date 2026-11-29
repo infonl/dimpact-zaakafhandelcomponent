@@ -22,15 +22,11 @@ import jakarta.websocket.Session
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.LOGGED_IN_USER_SESSION_ATTRIBUTE
 import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSION
-import nl.info.zac.websocket.delivery.ScreenEventDeliveryConfiguration
-import nl.info.zac.websocket.event.createScreenEvent
 import java.util.UUID
 
 class WebSocketServerEndPointTest : BehaviorSpec({
-    val sessionRegistry = mockk<SessionRegistry>()
     val screenEventConnectionRegistry = mockk<ScreenEventConnectionRegistry>()
-    val screenEventDeliveryConfiguration = mockk<ScreenEventDeliveryConfiguration>()
-    val endpoint = WebSocketServerEndPoint(sessionRegistry, screenEventConnectionRegistry, screenEventDeliveryConfiguration)
+    val endpoint = WebSocketServerEndPoint(screenEventConnectionRegistry)
 
     val loggedInUser = LoggedInUser(
         username = "user-123",
@@ -125,7 +121,6 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { wsSession.requestParameterMap } returns mapOf("clientId" to listOf(tabId))
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
-        every { sessionRegistry.addSession(wsSession) } just runs
         every { screenEventConnectionRegistry.register(wsSession, capture(connection)) } just runs
 
         `when`("open is called") {
@@ -133,10 +128,6 @@ class WebSocketServerEndPointTest : BehaviorSpec({
 
             then("the WebSocket session is opened and the user ID is stored in session properties") {
                 wsUserProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] shouldBe "user-123"
-            }
-
-            then("the session is registered in the session registry so it can receive heartbeats") {
-                verify(exactly = 1) { sessionRegistry.addSession(wsSession) }
             }
 
             then("a connection with the tab id and the user of the HTTP session is registered") {
@@ -154,7 +145,6 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { wsSession.requestParameterMap } returns mapOf("clientId" to listOf("<script>"))
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
-        every { sessionRegistry.addSession(wsSession) } just runs
         every { screenEventConnectionRegistry.register(wsSession, capture(connection)) } just runs
 
         `when`("open is called") {
@@ -175,7 +165,6 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { wsSession.requestParameterMap } returns emptyMap()
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
-        every { sessionRegistry.addSession(wsSession) } just runs
         every { screenEventConnectionRegistry.register(wsSession, capture(connections)) } just runs
 
         `when`("open is called twice") {
@@ -188,43 +177,14 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         }
     }
 
-    given("an open WebSocket session receiving a non-null subscription message") {
-        val wsSession = mockk<Session>(relaxed = true)
-        val message = SubscriptionType.DELETE_ALL.message()
-        every { screenEventDeliveryConfiguration.isRoutedDeliveryEnabled() } returns false
-        every { sessionRegistry.deleteAll(wsSession) } just runs
-
-        `when`("the message is processed") {
-            endpoint.processMessage(message, wsSession)
-
-            then("the message is registered with the session registry") {
-                verify(exactly = 1) { sessionRegistry.deleteAll(wsSession) }
-            }
-        }
-    }
-
-    given("routed delivery is on and an open WebSocket session receives a subscription message") {
-        val wsSession = mockk<Session>(relaxed = true)
-        val message = SubscriptionType.CREATE.message(createScreenEvent())
-        every { screenEventDeliveryConfiguration.isRoutedDeliveryEnabled() } returns true
-
-        `when`("the message is processed") {
-            endpoint.processMessage(message, wsSession)
-
-            then("it is ignored, because every connection receives what its user may read") {
-                verify(exactly = 0) { sessionRegistry.create(any(), any()) }
-            }
-        }
-    }
-
-    given("an open WebSocket session receiving a null subscription message") {
+    given("a tab with a frontend from before routed delivery that sends a subscription message") {
         val wsSession = mockk<Session>(relaxed = true)
 
-        `when`("the message is processed") {
-            endpoint.processMessage(null, wsSession)
+        `when`("the message arrives") {
+            endpoint.ignoreMessage("{\"subscriptionType\":\"CREATE\"}", wsSession)
 
-            then("no sessionRegistry operation is performed") {
-                verify(exactly = 0) { sessionRegistry.deleteAll(wsSession) }
+            then("it is ignored and the connection stays open") {
+                verify(exactly = 0) { wsSession.close(any()) }
             }
         }
     }
@@ -232,23 +192,12 @@ class WebSocketServerEndPointTest : BehaviorSpec({
     given("a WebSocket session close event") {
         val wsSession = mockk<Session>(relaxed = true)
         val closeReason = CloseReason(CloseReason.CloseCodes.NORMAL_CLOSURE, "normal close")
-        every { screenEventDeliveryConfiguration.isRoutedDeliveryEnabled() } returns false
-        every { sessionRegistry.deleteAll(wsSession) } just runs
-        every { sessionRegistry.removeSession(wsSession) } just runs
         every { screenEventConnectionRegistry.unregister(wsSession) } just runs
 
         `when`("close is called") {
             endpoint.close(wsSession, closeReason)
 
-            then("DELETE_ALL is processed for the session to prevent resource leaks") {
-                verify(exactly = 1) { sessionRegistry.deleteAll(wsSession) }
-            }
-
-            then("the session is removed from the session registry so it no longer receives heartbeats") {
-                verify(exactly = 1) { sessionRegistry.removeSession(wsSession) }
-            }
-
-            then("its connection no longer receives screen events") {
+            then("its connection no longer receives screen events or heartbeats") {
                 verify(exactly = 1) { screenEventConnectionRegistry.unregister(wsSession) }
             }
         }

@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.411](https://img.shields.io/badge/Version-1.0.411-informational?style=flat-square) ![AppVersion: 5.13](https://img.shields.io/badge/AppVersion-5.13-informational?style=flat-square)
+![Version: 1.0.410](https://img.shields.io/badge/Version-1.0.410-informational?style=flat-square) ![AppVersion: 5.13](https://img.shields.io/badge/AppVersion-5.13-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -514,7 +514,6 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | topologySpreadConstraints | list | `[{"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"ScheduleAnyway"}]` | set topologySpreadConstraints parameters. Note: labelSelector is automatically set by the template to match the deployment's labels |
 | tracing.enabled | bool | `false` | Whether ZAC sends its traces with OpenTelemetry (OTLP over gRPC). |
 | tracing.endpoint | string | `""` | OTLP endpoint that ZAC sends its traces to: an external OpenTelemetry collector or a tracing backend such as Tempo. When empty, ZAC sends its traces to the bundled `opentelemetry-collector`, which then has to be enabled. Not to be confused with `opentelemetry-collector.config.exporters.otlp.endpoint`, which is where the bundled collector forwards traces to. |
-| websocket.routedDelivery | bool | `false` | Whether ZAC sends every screen event to the browser tabs whose user may read it, instead of only to the tabs that subscribed to it. Off until the new delivery has been measured; see ADR 0021. |
 | zacInternalEndpointsApiKey | string | `""` | API key for authentication of internal ZAC endpoints |
 | zgwApis.clientId | string | `""` |  |
 | zgwApis.secret | string | `""` |  |
