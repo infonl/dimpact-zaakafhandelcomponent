@@ -36,7 +36,7 @@ class EventingService @Inject constructor(
     }
 
     /**
-     * Send [ScreenEvent]s to Observer(s), which pass them on to the subscribed websocket clients.
+     * Send [ScreenEvent]s to Observer(s), which pass them on to the websocket connections whose user may read them.
      *
      * The event is stamped with the user that caused it, and with the browser tab when a REST request of that
      * user created it, before it is fired, while the user session is still in scope: the observer runs on another

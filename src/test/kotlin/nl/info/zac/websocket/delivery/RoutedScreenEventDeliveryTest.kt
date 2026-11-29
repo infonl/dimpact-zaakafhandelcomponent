@@ -39,10 +39,10 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
             screenEventDeliveryStatistics = statistics
         )
 
-        fun connection(tabId: String, loggedInUser: LoggedInUser?, isOriginTab: Boolean = false) =
+        fun connection(tabId: String, loggedInUser: LoggedInUser?) =
             mockk<ScreenEventConnection>().also {
                 every { it.tabId } returns tabId
-                if (!isOriginTab) every { it.loggedInUser() } returns loggedInUser
+                every { it.loggedInUser() } returns loggedInUser
             }
     }
 
@@ -51,7 +51,7 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
         val anna = createLoggedInUser(username = "anna")
         val bram = createLoggedInUser(username = "bram")
         val carla = createLoggedInUser(username = "carla")
-        val annaTab1 = fixture.connection("anna-tab-1", anna, isOriginTab = true)
+        val annaTab1 = fixture.connection("anna-tab-1", anna)
         val annaTab2 = fixture.connection("anna-tab-2", anna)
         val bramTab = fixture.connection("bram-tab", bram)
         val carlaTab = fixture.connection("carla-tab", carla)
@@ -95,6 +95,28 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
 
             then("the delivery is counted") {
                 verify { fixture.statistics.recordDelivery(ScreenEventType.ZAAK, 2, any()) }
+            }
+        }
+    }
+
+    given("Bram's tab that claims the tab id of the tab in which Anna changed the zaak") {
+        val fixture = Fixture()
+        val bram = createLoggedInUser(username = "bram")
+        val bramTab = fixture.connection("anna-tab-1", bram)
+        val event = ScreenEventType.ZAAK.updated(UUID.randomUUID()).apply {
+            actorUsername = "anna"
+            originTabId = "anna-tab-1"
+        }
+        every { fixture.connectionRegistry.listConnections() } returns listOf(bramTab)
+        every { fixture.audienceResolver.audienceOf(event) } returns ScreenEventAudience.Everyone
+        every { fixture.audienceService.recipients(any(), any()) } returns setOf("bram")
+        every { bramTab.send(any()) } just runs
+
+        `when`("the event is delivered") {
+            fixture.delivery.deliver(event)
+
+            then("Bram still gets it, because only a tab of the user who caused the event is left out") {
+                verify(exactly = 1) { bramTab.send(any()) }
             }
         }
     }

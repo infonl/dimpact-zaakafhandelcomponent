@@ -10,11 +10,14 @@ import nl.info.client.zgw.brc.BrcClientService
 import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
+import nl.info.client.zgw.zrc.model.generated.Zaak
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.zac.authentication.runAsSystemUser
+import nl.info.zac.event.Opcode
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.flowable.task.readZaakUUID
 import nl.info.zac.policy.ScreenEventReaderKind
+import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.websocket.ScreenEventDeliveryStatistics
@@ -85,15 +88,15 @@ class ScreenEventAudienceResolver @Inject constructor(
         val resource = event.objectId.resource
         return when (event.objectType) {
             ScreenEventType.ZAAK,
+            ScreenEventType.ZAAK_ROLLEN -> UUID.fromString(resource).let {
+                // a change of the zaak or its rollen can change who may read it; a deleted zaak can no longer be read
+                if (event.opcode != Opcode.DELETED) rememberedZaken.remove(it)
+                zaakReaders(ScreenEventReaderKind.ZAAK, it)
+            }
             ScreenEventType.ZAAK_BESLUITEN,
             ScreenEventType.ZAAK_INFORMATIEOBJECTEN,
             ScreenEventType.ZAAK_NOTITIES,
             ScreenEventType.ZAAK_TAKEN -> zaakReaders(ScreenEventReaderKind.ZAAK, UUID.fromString(resource))
-            ScreenEventType.ZAAK_ROLLEN -> UUID.fromString(resource).let {
-                // a rol change can change who may read the zaak, so its facts are read again
-                rememberedZaken.remove(it)
-                zaakReaders(ScreenEventReaderKind.ZAAK, it)
-            }
             ScreenEventType.TAAK ->
                 zaakReaders(ScreenEventReaderKind.TAAK, readZaakUUID(flowableTaskService.readTask(resource)))
             ScreenEventType.BESLUIT,
@@ -139,13 +142,27 @@ class ScreenEventAudienceResolver @Inject constructor(
         val zaak = zrcClientService.readZaak(zaakUuid)
         val rememberedZaak = RememberedZaak(
             zaaktypeOmschrijving = ztcClientService.readZaaktype(zaak.zaaktype).omschrijving,
-            zaakAutorisatieGegevens = zaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(zrcClientService, zaak),
+            zaakAutorisatieGegevens = readAutorisatieGegevensNow(zaak),
             validUntil = now.plus(ZAAK_FACTS_TIME_TO_LIVE)
         )
         if (rememberedZaken.size >= MAX_REMEMBERED_ZAKEN) {
             rememberedZaken.entries.removeIf { !it.value.validUntil.isAfter(now) }
+            if (rememberedZaken.size >= MAX_REMEMBERED_ZAKEN) rememberedZaken.clear()
         }
         rememberedZaken[zaakUuid] = rememberedZaak
         return rememberedZaak
+    }
+
+    /**
+     * The geautoriseerde medewerkers are read here, as the system user, and not later when OPA is asked.
+     */
+    private fun readAutorisatieGegevensNow(zaak: Zaak): ZaakAutorisatieGegevens {
+        val gegevens = zaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(zrcClientService, zaak)
+        val geautoriseerdeMedewerkers = if (gegevens.isZaakspecifiekGeautoriseerd) {
+            gegevens.geautoriseerdeMedewerkers
+        } else {
+            emptyList()
+        }
+        return ZaakAutorisatieGegevens(gegevens.isZaakspecifiekGeautoriseerd) { geautoriseerdeMedewerkers }
     }
 }

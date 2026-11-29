@@ -124,6 +124,36 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
         }
     }
 
+    given("a zaak event right after another event about the same zaak") {
+        val zaak = givenZaak()
+
+        `when`("their audiences are determined") {
+            resolver.audienceOf(ScreenEventType.ZAAK_TAKEN.updated(zaak))
+            resolver.audienceOf(ScreenEventType.ZAAK.updated(zaak))
+
+            then(
+                "the zaak is read again, because a change of the zaak, such as zaakspecifieke autorisatie, " +
+                    "can change who may read it"
+            ) {
+                verify(exactly = 2) { zrcClientService.readZaak(zaak.uuid) }
+            }
+        }
+    }
+
+    given("an event about a zaak that is deleted right after") {
+        val zaak = givenZaak()
+
+        `when`("the audience of its deletion is determined") {
+            resolver.audienceOf(ScreenEventType.ZAAK_TAKEN.updated(zaak))
+            val audience = resolver.audienceOf(ScreenEventType.ZAAK.deleted(zaak.uuid))
+
+            then("the readers of the zaak as it was remembered receive it, because a deleted zaak cannot be read") {
+                audience.shouldBeInstanceOf<ScreenEventAudience.ZaakReaders>()
+                verify(exactly = 1) { zrcClientService.readZaak(zaak.uuid) }
+            }
+        }
+    }
+
     given("a taak event") {
         val zaak = givenZaak()
         val taskInfo = mockk<TaskInfo>()
