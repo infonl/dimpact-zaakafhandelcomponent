@@ -53,6 +53,8 @@ not subscribe. The OpenSpec change `realtime-screen-event-sync` describes the de
 * Bad, because every event costs an OPA call, and sometimes a read of the zaak from Open Zaak.
 * Bad, because a user receives more events than before, also for reads no screen shows.
 * Bad, because the connection registry stays in memory, so more than one replica needs a shared channel later.
+* Bad, because the switch happens without a flag: the subscriptions go when routed delivery lands, so a rollback is a
+  revert.
 
 ### Confirmation
 
