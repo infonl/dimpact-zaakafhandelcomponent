@@ -13,7 +13,9 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 private val logger = KotlinLogging.logger {}
 
-class WebSocketTestListener(private val textToBeSentOnOpen: String?) : WebSocketListener() {
+class WebSocketTestListener(private val textsToBeSentOnOpen: List<String>) : WebSocketListener() {
+    constructor(textToBeSentOnOpen: String?) : this(listOfNotNull(textToBeSentOnOpen))
+
     companion object {
         // as defined by the official websocket specification
         private const val NORMAL_CLOSURE_STATUS = 1000
@@ -22,9 +24,7 @@ class WebSocketTestListener(private val textToBeSentOnOpen: String?) : WebSocket
     val messagesReceived: MutableList<String> = CopyOnWriteArrayList()
 
     override fun onOpen(webSocket: WebSocket, response: Response) {
-        textToBeSentOnOpen?.let {
-            webSocket.send(it)
-        }
+        textsToBeSentOnOpen.forEach { webSocket.send(it) }
     }
 
     override fun onMessage(webSocket: WebSocket, text: String) {
