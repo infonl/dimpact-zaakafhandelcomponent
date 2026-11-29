@@ -134,27 +134,32 @@ refreshed read has an observer on screen, and the refetched data changed (struct
 result identical). One toast per entity per 2 s, so `ZAAK` + `ZAAK_ROLLEN` + `ZAAK_TAKEN` give one message.
 `BatchProcessService` reads the event stream for batch progress; that is the only consumer outside the map.
 
-### 8. A flag, and two releases for the old protocol
+### 8. No flag: routed delivery replaces the subscriptions in one layer
 
-`WEBSOCKET_ROUTED_DELIVERY` (default off) switches `ScreenEventObserver` from the subscription registry to the
-routed delivery. While it is on, `CREATE` and `DELETE` are ignored, so an old frontend in a tab that was not reloaded
-still receives what the new routing sends; the events stay compatible because the payload only gains fields. Layer 11
-turns the flag on by default, because from then on the frontend stops subscribing. The subscription code and the
-flag go one release later.
+Routed delivery is the standard as soon as it lands. The same layer removes `SessionRegistry`, `SubscriptionType`
+and its decoder, and the frontend stops sending subscription messages. Until the screen event map replaces them,
+the screen listeners keep working as client-side filters on the events that arrive, because the client receives at
+least every event it used to subscribe to. The endpoint ignores a message from a tab that still runs an older
+frontend, so such a tab keeps its connection and receives what its user may read. The events stay compatible
+because the payload only gains `byYou`.
+
+*Alternative*: a flag that keeps the subscriptions until the new delivery is measured. Rejected: two delivery paths
+to maintain and test, and a frontend that has to work with both.
 
 ### 9. One stack
 
 Each layer is one pull request with `Solves PZ-13397` and leaves main working:
-openspec, connection registry, event origin, client id header, event audience, routed delivery, echo correlation,
-all events, `ZOEKINDEX`, screen event map, zaak view, taak and document views, toolbar/dashboard/beheer, live lists,
-event source, remove subscriptions. Layers 11 to 13 remove listeners only after layer 10 runs the map beside them.
+openspec, connection registry, event origin, client id header, event audience, routed delivery (which removes the
+subscriptions), echo correlation, all events, `ZOEKINDEX`, screen event map, zaak view, taak and document views,
+toolbar/dashboard/beheer, live lists, event source. Layers 11 to 13 remove listeners only after layer 10 runs the map
+beside them.
 
 ## Risks / Trade-offs
 
 - **A wrong audience leaks or hides events** → the rule reuses `lezen`; rego tests mirror `zaak-rechten_test.rego`;
   itests cover a user without access and a zaakspecifiek geautoriseerde zaak.
 - **OPA load: one call per event** → counters per event type and per descriptor source (producer or Open Zaak read)
-  in the routed delivery layer; measured in TEST before the flag goes on in production.
+  in the routed delivery layer, logged every 10 minutes; checked in TEST before a release.
 - **Solr commit rate** → the 500 ms debounce bounds it to two soft commits per second; measured in TEST.
 - **More events per user** → every reader gets every event it may read, but an event without an active query only
   marks reads stale; structural sharing makes an identical refetch invisible.
@@ -164,13 +169,11 @@ event source, remove subscriptions. Layers 11 to 13 remove listeners only after 
 
 ## Migration Plan
 
-1. Layers 1 to 10 land with the flag off by default; behaviour stays as today except for more events, fewer false
-   toasts and the map running beside the listeners.
-2. The flag goes on in TEST and the counters are checked.
-3. Layer 11 turns the flag on by default, because from layer 11 on the frontend no longer subscribes. From then on a
-   rollback is a revert, not the flag.
-4. Layers 12 to 15 remove the remaining listeners and the listener API.
-5. Layer 16 removes the flag and the subscription code one release after layer 11 is in production.
+1. Layers 1 to 5 add the connection registry, the origin and the audience without changing delivery.
+2. Layer 6 switches to routed delivery and removes the subscriptions. Screens keep working through their listeners.
+   Rollback is a revert of the layer.
+3. Layers 7 to 9 add the echo correlation, the missing events and `ZOEKINDEX`.
+4. Layer 10 runs the map beside the listeners; layers 11 to 15 remove the listeners and the listener API.
 
 ## Open Questions
 
