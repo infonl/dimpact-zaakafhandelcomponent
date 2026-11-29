@@ -12,15 +12,23 @@ import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.Response
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.FUNCTIONEEL_GEBRUIKER
+import nl.info.zac.authentication.LoggedInUserProvider.Companion.PRODUCTAANVRAAG_GEBRUIKER
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.NotificationEchoCorrelation
 import java.net.URI
+import java.util.logging.Level
+import java.util.logging.Logger
 
 /**
  * Records each successful write to a ZGW API with the user who made it, for [NotificationEchoCorrelation]. A created
  * resource is named by the `Location` header of the response, any other by the URL of the request.
  */
 class ZgwWriteRecordingFilter : ClientResponseFilter {
+    companion object {
+        private val LOG = Logger.getLogger(ZgwWriteRecordingFilter::class.java.name)
+        private val SYSTEM_USERNAMES = setOf(FUNCTIONEEL_GEBRUIKER.username, PRODUCTAANVRAAG_GEBRUIKER.username)
+    }
+
     override fun filter(requestContext: ClientRequestContext, responseContext: ClientResponseContext) {
         val action = actionOf(requestContext.method)
             ?.takeIf { responseContext.statusInfo.family == Response.Status.Family.SUCCESSFUL }
@@ -34,9 +42,20 @@ class ZgwWriteRecordingFilter : ClientResponseFilter {
         }
     }
 
-    private fun recordWrite(resourceUrl: URI, action: Action) {
+    /**
+     * A write that cannot be recorded still succeeded; its notification then has the functionele gebruiker as actor.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun recordWrite(resourceUrl: URI, action: Action) =
+        try {
+            recordWriteOfLoggedInUser(resourceUrl, action)
+        } catch (exception: RuntimeException) {
+            LOG.log(Level.WARNING, "Could not record the $action of $resourceUrl for its notification", exception)
+        }
+
+    private fun recordWriteOfLoggedInUser(resourceUrl: URI, action: Action) {
         val actorUsername = CDI.current().select(LoggedInUser::class.java).get().username
-        if (actorUsername != FUNCTIONEEL_GEBRUIKER.username) {
+        if (actorUsername !in SYSTEM_USERNAMES) {
             CDI.current().select(NotificationEchoCorrelation::class.java).get()
                 .recordWrite(resourceUrl, action, actorUsername)
         }

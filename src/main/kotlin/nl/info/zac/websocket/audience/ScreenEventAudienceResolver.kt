@@ -35,6 +35,7 @@ import nl.info.zac.websocket.audience.ScreenEventAudience.Nobody
 import nl.info.zac.websocket.audience.ScreenEventAudience.User
 import nl.info.zac.websocket.audience.ScreenEventAudience.WerklijstReaders
 import nl.info.zac.websocket.audience.ScreenEventAudience.ZaakReaders
+import nl.info.zac.websocket.event.SIGNALERING_INSTELLINGEN_OF_GROUP
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.websocket.log.ScreenEventAudienceResolutionFailed
@@ -110,11 +111,7 @@ class ScreenEventAudienceResolver @Inject constructor(
         val resource = event.objectId.resource
         return when (event.objectType) {
             ScreenEventType.ZAAK,
-            ScreenEventType.ZAAK_ROLLEN -> UUID.fromString(resource).let {
-                // a change of the zaak or its rollen can change who may read it; a deleted zaak can no longer be read
-                if (event.opcode != Opcode.DELETED) rememberedZaken.remove(it)
-                zaakReaders(ScreenEventReaderKind.ZAAK, it)
-            }
+            ScreenEventType.ZAAK_ROLLEN -> readersOfChangedZaak(event)
             ScreenEventType.ZAAK_BESLUITEN,
             ScreenEventType.ZAAK_INFORMATIEOBJECTEN,
             ScreenEventType.ZAAK_NOTITIES,
@@ -127,8 +124,8 @@ class ScreenEventAudienceResolver @Inject constructor(
                 brcClientService.readBesluit(UUID.fromString(resource)).zaak.extractUuid()
             )
             ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT -> documentReaders(UUID.fromString(resource))
-            ScreenEventType.SIGNALERINGEN,
-            ScreenEventType.SIGNALERING_INSTELLINGEN -> AnyOf(listOf(User(resource), GroupMembers(resource)))
+            ScreenEventType.SIGNALERINGEN -> AnyOf(listOf(User(resource), GroupMembers(resource)))
+            ScreenEventType.SIGNALERING_INSTELLINGEN -> signaleringInstellingenAudience(event)
             ScreenEventType.GEBRUIKERSVOORKEUREN -> User(resource)
             // the notifier sets the audience of its events; the event names only an object type
             ScreenEventType.ZOEKINDEX,
@@ -146,6 +143,19 @@ class ScreenEventAudienceResolver @Inject constructor(
             ScreenEventType.ANY -> Nobody
         }
     }
+
+    private fun readersOfChangedZaak(event: ScreenEvent): ZaakReaders {
+        val zaakUuid = UUID.fromString(event.objectId.resource)
+        // a change of the zaak or its rollen can change who may read it; a deleted zaak can no longer be read
+        if (event.opcode != Opcode.DELETED) rememberedZaken.remove(zaakUuid)
+        return zaakReaders(ScreenEventReaderKind.ZAAK, zaakUuid)
+    }
+
+    /**
+     * The settings of a group are read by beheerders, and the event names only the group.
+     */
+    private fun signaleringInstellingenAudience(event: ScreenEvent) =
+        if (event.objectId.detail == SIGNALERING_INSTELLINGEN_OF_GROUP) Everyone else User(event.objectId.resource)
 
     private fun documentReaders(enkelvoudigInformatieobjectUuid: UUID): ScreenEventAudience {
         val enkelvoudigInformatieobject = drcClientService.readEnkelvoudigInformatieobject(enkelvoudigInformatieobjectUuid)

@@ -23,6 +23,7 @@ import nl.info.zac.websocket.event.ScreenEventType
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -77,7 +78,7 @@ class SearchIndexChangeNotifier @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     internal fun flush() {
         isFlushScheduled.set(false)
-        val changes = pending.keys.associateWith { pending.remove(it).orEmpty() }.filterValues { it.isNotEmpty() }
+        val changes = ZoekObjectType.entries.associateWith { pending.remove(it).orEmpty() }.filterValues { it.isNotEmpty() }
         if (changes.isEmpty()) return
         try {
             reindexSupportService.softCommit()
@@ -85,18 +86,30 @@ class SearchIndexChangeNotifier @Inject constructor(
             LOG.log(Level.WARNING, "Soft commit before the search index event failed", exception)
         }
         changes.forEach { (objectType, readerships) ->
-            runAsSystemUser {
-                eventingService.send(
-                    ScreenEventType.ZOEKINDEX.updated(objectType.name).apply { audience = audienceOf(readerships) }
-                )
+            try {
+                runAsSystemUser {
+                    eventingService.send(
+                        ScreenEventType.ZOEKINDEX.updated(objectType.name).apply { audience = audienceOf(readerships) }
+                    )
+                }
+            } catch (exception: RuntimeException) {
+                LOG.log(Level.WARNING, "Sending the search index event for $objectType failed", exception)
             }
         }
     }
 
     private fun record(objectType: ZoekObjectType, readership: Readership) {
-        pending.computeIfAbsent(objectType) { ConcurrentHashMap.newKeySet() }.add(readership)
+        // compute, not computeIfAbsent and add, so a flush cannot take the set between the two
+        pending.compute(objectType) { _, readerships ->
+            (readerships ?: mutableSetOf()).apply { add(readership) }
+        }
         if (isFlushScheduled.compareAndSet(false, true)) {
-            executor.schedule(::flush, DEBOUNCE.toMillis(), TimeUnit.MILLISECONDS)
+            try {
+                executor.schedule(::flush, DEBOUNCE.toMillis(), TimeUnit.MILLISECONDS)
+            } catch (exception: RejectedExecutionException) {
+                isFlushScheduled.set(false)
+                LOG.log(Level.FINE, "No search index event, because ZAC is stopping", exception)
+            }
         }
     }
 

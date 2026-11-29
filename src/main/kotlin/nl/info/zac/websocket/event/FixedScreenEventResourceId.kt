@@ -17,3 +17,8 @@ object FixedScreenEventResourceId {
     const val ONTKOPPELDE_DOCUMENTEN = "ontkoppelde-documenten"
     const val INBOX_PRODUCTAANVRAGEN = "inbox-productaanvragen"
 }
+
+/**
+ * The detail of a [ScreenEventType.SIGNALERING_INSTELLINGEN] event about the settings of a group rather than a user.
+ */
+const val SIGNALERING_INSTELLINGEN_OF_GROUP = "group"

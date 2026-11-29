@@ -36,6 +36,7 @@ import nl.info.zac.signalering.model.SignaleringInstellingenZoekParameters
 import nl.info.zac.signalering.model.SignaleringType
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.SIGNALERING_INSTELLINGEN_OF_GROUP
 import nl.info.zac.websocket.event.ScreenEventType
 import java.time.ZonedDateTime
 
@@ -122,7 +123,11 @@ class SignaleringRestService @Inject constructor(
         loggedInUserInstance.get()
             .let { restSignaleringInstellingenConverter.convert(restInstellingen, it) }
             .let(signaleringService::createOrUpdateInstellingen)
-            .also { signaleringInstellingenChanged(loggedInUserInstance.get().username) }
+            .also {
+                eventingService.sendAfterCommit(
+                    ScreenEventType.SIGNALERING_INSTELLINGEN.updated(loggedInUserInstance.get().username)
+                )
+            }
 
     @GET
     @Path("group/{groupId}/instellingen")
@@ -153,7 +158,11 @@ class SignaleringRestService @Inject constructor(
         )
             .let { restSignaleringInstellingenConverter.convert(restInstellingen, it) }
             .let(signaleringService::createOrUpdateInstellingen)
-            .also { signaleringInstellingenChanged(groupId) }
+            .also {
+                eventingService.sendAfterCommit(
+                    ScreenEventType.SIGNALERING_INSTELLINGEN.updated(groupId, SIGNALERING_INSTELLINGEN_OF_GROUP)
+                )
+            }
     }
 
     @GET
@@ -163,7 +172,4 @@ class SignaleringRestService @Inject constructor(
             .dashboard()
             .let(signaleringService::listInstellingen)
             .map { it.type.type }
-
-    private fun signaleringInstellingenChanged(userOrGroupId: String) =
-        eventingService.sendAfterCommit(ScreenEventType.SIGNALERING_INSTELLINGEN.updated(userOrGroupId))
 }

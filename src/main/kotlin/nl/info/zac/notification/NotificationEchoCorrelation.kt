@@ -17,7 +17,8 @@ import java.util.logging.Logger
 /**
  * Remembers which user made each write that ZAC sends to a ZGW API, so that the notification about that write gets
  * that user as actor instead of the functionele gebruiker. A notification matches one write exactly, by resource and
- * action, and uses it up; [WINDOW] only removes writes whose notification never came.
+ * action, and uses it up; writes to the same resource match in the order they were made. [WINDOW] only removes
+ * writes whose notification never came.
  */
 @ApplicationScoped
 @AllOpen
@@ -26,7 +27,7 @@ class NotificationEchoCorrelation {
     companion object {
         private val LOG = Logger.getLogger(NotificationEchoCorrelation::class.java.name)
         val WINDOW: Duration = Duration.ofSeconds(15)
-        private const val MAX_RECORDED_WRITES = 10_000
+        private const val MAX_RECORDED_RESOURCES = 10_000
 
         /**
          * The last two path segments, such as `rollen/<uuid>`. ZAC and Open Zaak may name the same resource with a
@@ -35,16 +36,18 @@ class NotificationEchoCorrelation {
         fun resourceKey(resourceUrl: URI) = resourceUrl.path.trimEnd('/').split('/').takeLast(2).joinToString("/")
     }
 
-    private val writes = ConcurrentHashMap<Pair<String, Action>, RecordedWrite>()
+    private val writes = ConcurrentHashMap<Pair<String, Action>, ArrayDeque<RecordedWrite>>()
 
     internal var clock: Clock = Clock.systemUTC()
 
     fun recordWrite(resourceUrl: URI, action: Action, actorUsername: String) {
         val now = clock.instant()
-        if (writes.size >= MAX_RECORDED_WRITES) {
-            writes.entries.removeIf { isExpired(it.value, now) }
+        if (writes.size >= MAX_RECORDED_RESOURCES) {
+            writes.keys.forEach { key -> writes.computeIfPresent(key) { _, queue -> queue.withoutExpired(now) } }
         }
-        writes[resourceKey(resourceUrl) to action] = RecordedWrite(actorUsername, now)
+        writes.compute(resourceKey(resourceUrl) to action) { _, queue ->
+            (queue ?: ArrayDeque()).apply { addLast(RecordedWrite(actorUsername, now)) }
+        }
     }
 
     /**
@@ -52,7 +55,10 @@ class NotificationEchoCorrelation {
      */
     fun matchNotification(resourceUrl: URI, action: Action): String? {
         val now = clock.instant()
-        val write = writes.remove(resourceKey(resourceUrl) to action)?.takeUnless { isExpired(it, now) }
+        var write: RecordedWrite? = null
+        writes.computeIfPresent(resourceKey(resourceUrl) to action) { _, queue ->
+            queue.withoutExpired(now)?.apply { write = removeFirst() }?.takeIf { it.isNotEmpty() }
+        }
         write?.let {
             LOG.fine {
                 "Notification for $action ${resourceKey(resourceUrl)} matched a write after " +
@@ -60,6 +66,17 @@ class NotificationEchoCorrelation {
             }
         }
         return write?.actorUsername
+    }
+
+    private fun ArrayDeque<RecordedWrite>.withoutExpired(now: Instant): ArrayDeque<RecordedWrite>? {
+        while (firstOrNull()?.let { isExpired(it, now) } == true) {
+            val expired = removeFirst()
+            LOG.fine {
+                "A write by ${expired.actorUsername} got no notification within $WINDOW; its notification, " +
+                    "if it still comes, has the functionele gebruiker as actor"
+            }
+        }
+        return takeIf { it.isNotEmpty() }
     }
 
     private fun isExpired(write: RecordedWrite, now: Instant) = Duration.between(write.at, now) > WINDOW

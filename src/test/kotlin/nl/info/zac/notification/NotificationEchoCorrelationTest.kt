@@ -53,6 +53,24 @@ class NotificationEchoCorrelationTest : BehaviorSpec({
         }
     }
 
+    given("writes to the same zaak by Anna and then by Bram") {
+        val correlation = correlationAt(start)
+        val zaakUrl = URI("https://openzaak.internal/zaken/api/v1/zaken/$rolUuid")
+        correlation.recordWrite(zaakUrl, Action.UPDATE, "anna")
+        correlation.recordWrite(zaakUrl, Action.UPDATE, "bram")
+
+        `when`("their two notifications arrive") {
+            val actors = listOf(
+                correlation.matchNotification(zaakUrl, Action.UPDATE),
+                correlation.matchNotification(zaakUrl, Action.UPDATE)
+            )
+
+            then("the first gets Anna and the second Bram, so neither change is attributed to the other") {
+                actors shouldBe listOf("anna", "bram")
+            }
+        }
+    }
+
     given("a write with another action on the same resource") {
         val correlation = correlationAt(start)
         correlation.recordWrite(URI("https://openzaak.internal/zaken/api/v1/rollen/$rolUuid"), Action.UPDATE, "anna")
