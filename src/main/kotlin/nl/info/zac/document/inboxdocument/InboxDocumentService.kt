@@ -16,8 +16,11 @@ import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.zac.document.inboxdocument.repository.InboxDocumentRepository
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocument
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocumentListParameters
+import nl.info.zac.event.EventingService
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
+import nl.info.zac.websocket.event.ScreenEventType
 import java.util.UUID
 
 @ApplicationScoped
@@ -27,7 +30,8 @@ import java.util.UUID
 class InboxDocumentService @Inject constructor(
     private val inboxDocumentRepository: InboxDocumentRepository,
     private val zrcClientService: ZrcClientService,
-    private val drcClientService: DrcClientService
+    private val drcClientService: DrcClientService,
+    private val eventingService: EventingService
 ) {
     @Transactional(REQUIRED)
     fun create(enkelvoudiginformatieobjectUUID: UUID): InboxDocument? {
@@ -39,7 +43,7 @@ class InboxDocumentService @Inject constructor(
             creatiedatum = informatieobject.creatiedatum
             titel = informatieobject.titel
             bestandsnaam = informatieobject.bestandsnaam
-        }.also(inboxDocumentRepository::save)
+        }.also(inboxDocumentRepository::save).also { inboxChanged() }
     }
 
     fun find(id: Long): InboxDocument? = inboxDocumentRepository.find(id)
@@ -55,21 +59,28 @@ class InboxDocumentService @Inject constructor(
 
     @Transactional(REQUIRED)
     fun deleteIfExists(id: Long) {
-        inboxDocumentRepository.find(id)?.run(inboxDocumentRepository::delete)
+        inboxDocumentRepository.find(id)?.run(::delete)
     }
 
     @Transactional(REQUIRED)
     fun deleteIfExists(uuid: UUID) {
-        inboxDocumentRepository.find(uuid)?.run(inboxDocumentRepository::delete)
+        inboxDocumentRepository.find(uuid)?.run(::delete)
     }
 
     @Transactional(REQUIRED)
     fun deleteForZaakinformatieobject(zaakinformatieobjectUUID: UUID) {
         val zaakInformatieobject = zrcClientService.readZaakinformatieobject(zaakinformatieobjectUUID)
-        inboxDocumentRepository.find(zaakInformatieobject.informatieobject.extractUuid())
-            ?.let { inboxDocumentRepository.delete(it) }
+        inboxDocumentRepository.find(zaakInformatieobject.informatieobject.extractUuid())?.run(::delete)
     }
 
     fun list(listParameters: InboxDocumentListParameters): List<InboxDocument> =
         inboxDocumentRepository.list(listParameters)
+
+    private fun delete(inboxDocument: InboxDocument) {
+        inboxDocumentRepository.delete(inboxDocument)
+        inboxChanged()
+    }
+
+    private fun inboxChanged() =
+        eventingService.sendAfterCommit(ScreenEventType.INBOX_DOCUMENTEN.updated(FixedScreenEventResourceId.INBOX_DOCUMENTEN))
 }

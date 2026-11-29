@@ -102,8 +102,16 @@ class ScreenEventAudienceResolver @Inject constructor(
                 brcClientService.readBesluit(UUID.fromString(resource)).zaak.extractUuid()
             )
             ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT -> documentReaders(UUID.fromString(resource))
-            ScreenEventType.SIGNALERINGEN -> AnyOf(listOf(User(resource), GroupMembers(resource)))
-            ScreenEventType.ZAAKTYPE_CONFIGURATIES -> Everyone
+            ScreenEventType.SIGNALERINGEN,
+            ScreenEventType.SIGNALERING_INSTELLINGEN -> AnyOf(listOf(User(resource), GroupMembers(resource)))
+            ScreenEventType.GEBRUIKERSVOORKEUREN -> User(resource)
+            ScreenEventType.ZAAKTYPE_CONFIGURATIES,
+            ScreenEventType.MAIL_TEMPLATES,
+            ScreenEventType.REFERENTIETABELLEN,
+            ScreenEventType.BPMN_PROCESS_DEFINITIONS -> Everyone
+            ScreenEventType.INBOX_DOCUMENTEN,
+            ScreenEventType.ONTKOPPELDE_DOCUMENTEN,
+            ScreenEventType.INBOX_PRODUCTAANVRAGEN -> WerklijstReaders(INBOX_DOCUMENTEN_RECHT)
             ScreenEventType.ZAKEN_VERDELEN,
             ScreenEventType.ZAKEN_VRIJGEVEN,
             ScreenEventType.TAKEN_VERDELEN,

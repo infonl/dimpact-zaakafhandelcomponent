@@ -22,6 +22,7 @@ import jakarta.ws.rs.core.Response
 import nl.info.zac.app.admin.model.RestMailtemplate
 import nl.info.zac.app.admin.model.toMailTemplate
 import nl.info.zac.app.admin.model.toRestMailtemplate
+import nl.info.zac.event.EventingService
 import nl.info.zac.mailtemplates.MailTemplateService
 import nl.info.zac.mailtemplates.model.Mail
 import nl.info.zac.mailtemplates.model.MailTemplate
@@ -30,6 +31,8 @@ import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
+import nl.info.zac.websocket.event.ScreenEventType
 
 @NoArgConstructor
 @AllOpen
@@ -39,7 +42,8 @@ import nl.info.zac.util.NoArgConstructor
 @Produces(MediaType.APPLICATION_JSON)
 class MailtemplateBeheerRestService @Inject constructor(
     private val mailTemplateService: MailTemplateService,
-    private val policyService: PolicyService
+    private val policyService: PolicyService,
+    private val eventingService: EventingService
 ) {
 
     @GET
@@ -69,6 +73,7 @@ class MailtemplateBeheerRestService @Inject constructor(
     fun deleteMailtemplate(@PathParam("id") @Positive id: Long) {
         assertPolicy(policyService.readOverigeRechten().canBeheren)
         mailTemplateService.delete(id)
+        mailTemplatesChanged()
     }
 
     @POST
@@ -81,6 +86,7 @@ class MailtemplateBeheerRestService @Inject constructor(
         val createdTemplate = mailTemplateService.createMailtemplate(
             mailtemplate.toMailTemplate()
         )
+        mailTemplatesChanged()
         val response = createdTemplate.toRestMailtemplate()
         return Response.status(Response.Status.CREATED).entity(response).build()
     }
@@ -96,10 +102,14 @@ class MailtemplateBeheerRestService @Inject constructor(
             id,
             mailtemplate.toMailTemplate()
         )
+        mailTemplatesChanged()
         return updatedTemplate.toRestMailtemplate()
     }
 
     @GET
     @Path("variabelen/{mail}")
     fun getMailTemplateVariables(@PathParam("mail") mail: Mail): Set<MailTemplateVariables> = mail.mailTemplateVariables
+
+    private fun mailTemplatesChanged() =
+        eventingService.sendAfterCommit(ScreenEventType.MAIL_TEMPLATES.updated(FixedScreenEventResourceId.MAIL_TEMPLATES))
 }

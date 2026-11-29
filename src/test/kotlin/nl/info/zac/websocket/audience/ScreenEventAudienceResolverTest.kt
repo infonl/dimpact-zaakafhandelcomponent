@@ -248,4 +248,30 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
             }
         }
     }
+
+    given("the events of the new beheer, inbox and personal lists") {
+        `when`("their audiences are determined") {
+            then("configuration goes to everyone, the inbox lists to the users with the inbox right, " +
+                "and preferences and signalering settings to their user or group") {
+                listOf(
+                    ScreenEventType.MAIL_TEMPLATES,
+                    ScreenEventType.REFERENTIETABELLEN,
+                    ScreenEventType.BPMN_PROCESS_DEFINITIONS
+                ).forEach { resolver.audienceOf(it.updated("fakeId")) shouldBe ScreenEventAudience.Everyone }
+                listOf(
+                    ScreenEventType.INBOX_DOCUMENTEN,
+                    ScreenEventType.ONTKOPPELDE_DOCUMENTEN,
+                    ScreenEventType.INBOX_PRODUCTAANVRAGEN
+                ).forEach {
+                    resolver.audienceOf(it.updated("fakeId")) shouldBe ScreenEventAudience.WerklijstReaders("inbox")
+                }
+                resolver.audienceOf(ScreenEventType.GEBRUIKERSVOORKEUREN.updated("anna")) shouldBe
+                    ScreenEventAudience.User("anna")
+                resolver.audienceOf(ScreenEventType.SIGNALERING_INSTELLINGEN.updated("fakeGroup")) shouldBe
+                    ScreenEventAudience.AnyOf(
+                        listOf(ScreenEventAudience.User("fakeGroup"), ScreenEventAudience.GroupMembers("fakeGroup"))
+                    )
+            }
+        }
+    }
 })

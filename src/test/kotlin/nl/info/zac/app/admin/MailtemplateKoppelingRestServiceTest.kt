@@ -23,6 +23,7 @@ import nl.info.zac.app.admin.converter.toRestMailtemplateKoppeling
 import nl.info.zac.app.admin.model.RestMailtemplateKoppeling
 import nl.info.zac.app.admin.model.createRestMailTemplate
 import nl.info.zac.app.admin.model.createRestZaaktypeConfiguration
+import nl.info.zac.event.EventingService
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.exception.PolicyException
 import nl.info.zac.policy.output.createOverigeRechten
@@ -31,10 +32,12 @@ class MailtemplateKoppelingRestServiceTest : BehaviorSpec({
     val mailTemplateKoppelingenService = mockk<MailTemplateKoppelingenService>()
     val restZaaktypeConfigurationConverter = mockk<RestZaaktypeConfigurationConverter>()
     val policyService = mockk<PolicyService>()
+    val eventingService = mockk<EventingService>(relaxed = true)
     val service = MailtemplateKoppelingRestService(
         mailTemplateKoppelingenService,
         restZaaktypeConfigurationConverter,
-        policyService
+        policyService,
+        eventingService
     )
 
     afterEach { checkUnnecessaryStub() }

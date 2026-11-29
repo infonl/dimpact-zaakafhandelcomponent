@@ -11,8 +11,11 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import io.mockk.slot
+import io.mockk.verify
 import jakarta.enterprise.context.ContextNotActiveException
 import jakarta.enterprise.event.Event
 import jakarta.enterprise.inject.Instance
@@ -43,12 +46,14 @@ class EventingServiceTest : BehaviorSpec({
     val signaleringJobEvent = mockk<Event<JobEvent>>()
     val loggedInUserInstance = mockk<Instance<LoggedInUser>>()
     val requestOriginInstance = mockk<Instance<RequestOrigin>>()
+    val committedScreenEvent = mockk<Event<CommittedScreenEvent>>()
     val eventingService = EventingService(
         screenUpdateEvent = screenUpdateEvent,
         signaleringEvent = signaleringEvent,
         signaleringJobEvent = signaleringJobEvent,
         loggedInUserInstance = loggedInUserInstance,
-        requestOriginInstance = requestOriginInstance
+        requestOriginInstance = requestOriginInstance,
+        committedScreenEvent = committedScreenEvent
     )
 
     context("Sending a screen event") {
@@ -164,6 +169,39 @@ class EventingServiceTest : BehaviorSpec({
 
                 then("the event has no origin tab") {
                     sentScreenEvent.captured.originTabId.shouldBeNull()
+                }
+            }
+        }
+    }
+
+    context("Sending a screen event after the commit") {
+        given("a REST request of a logged-in user from a browser tab inside a transaction") {
+            val screenEvent = ScreenEventType.MAIL_TEMPLATES.updated("mail-templates")
+            val committed = slot<CommittedScreenEvent>()
+            every { loggedInUserInstance.get() } returns createLoggedInUser(username = "fakeUsername")
+            every { requestOriginInstance.get() } returns RequestOrigin().apply { tabId = "fakeTabId" }
+            every { committedScreenEvent.fire(capture(committed)) } just runs
+
+            `when`("the screen event is sent after the commit") {
+                eventingService.sendAfterCommit(screenEvent)
+
+                then("it is stamped now and handed to the observer of the commit, not sent yet") {
+                    committed.captured.screenEvent.actorUsername shouldBe "fakeUsername"
+                    committed.captured.screenEvent.originTabId shouldBe "fakeTabId"
+                    verify(exactly = 0) { screenUpdateEvent.fireAsync(any()) }
+                }
+            }
+        }
+
+        given("a screen event whose transaction has committed") {
+            val screenEvent = ScreenEventType.MAIL_TEMPLATES.updated("mail-templates")
+            every { screenUpdateEvent.fireAsync(screenEvent) } returns mockk()
+
+            `when`("the commit is observed") {
+                eventingService.onCommitted(CommittedScreenEvent(screenEvent))
+
+                then("the screen event is sent") {
+                    verify(exactly = 1) { screenUpdateEvent.fireAsync(screenEvent) }
                 }
             }
         }
