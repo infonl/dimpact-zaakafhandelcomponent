@@ -9,18 +9,25 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import jakarta.websocket.RemoteEndpoint
 import jakarta.websocket.Session
 import nl.info.zac.event.Opcode
 import nl.info.zac.websocket.SessionRegistry
+import nl.info.zac.websocket.delivery.RoutedScreenEventDelivery
+import nl.info.zac.websocket.delivery.ScreenEventDeliveryConfiguration
 
 class ScreenEventObserverTest : BehaviorSpec({
     val sessionRegistry = mockk<SessionRegistry>()
-    val screenEventObserver = ScreenEventObserver(sessionRegistry)
+    val screenEventDeliveryConfiguration = mockk<ScreenEventDeliveryConfiguration>()
+    val routedScreenEventDelivery = mockk<RoutedScreenEventDelivery>()
+    val screenEventObserver = ScreenEventObserver(sessionRegistry, screenEventDeliveryConfiguration, routedScreenEventDelivery)
     val objectMapper = ObjectMapper()
+
 
     afterEach {
         checkUnnecessaryStub()
@@ -28,6 +35,7 @@ class ScreenEventObserverTest : BehaviorSpec({
 
     context("Handling a screen event") {
         given("a screen event to which a session has subscribed") {
+            every { screenEventDeliveryConfiguration.isRoutedDeliveryEnabled() } returns false
             val screenEvent = createScreenEvent(
                 opcode = Opcode.UPDATED,
                 screenEventType = ScreenEventType.ZAAK,
@@ -61,6 +69,7 @@ class ScreenEventObserverTest : BehaviorSpec({
         }
 
         given("a screen event to which no session has subscribed") {
+            every { screenEventDeliveryConfiguration.isRoutedDeliveryEnabled() } returns false
             val screenEvent = createScreenEvent()
             every { sessionRegistry.listSessions(screenEvent) } returns emptySet()
 
@@ -74,6 +83,7 @@ class ScreenEventObserverTest : BehaviorSpec({
         }
 
         given("a screen event for which listing the subscribed sessions fails") {
+            every { screenEventDeliveryConfiguration.isRoutedDeliveryEnabled() } returns false
             val screenEvent = createScreenEvent(screenEventType = ScreenEventType.TAAK)
             every { sessionRegistry.listSessions(screenEvent) } throws IllegalStateException("fakeMessage")
 
@@ -82,6 +92,23 @@ class ScreenEventObserverTest : BehaviorSpec({
 
                 then("the failure is logged and not thrown, because nobody awaits the asynchronous event") {
                     verify(exactly = 1) { sessionRegistry.listSessions(screenEvent) }
+                }
+            }
+        }
+    }
+
+    context("Handling a screen event with routed delivery on") {
+        given("a screen event") {
+            val screenEvent = createScreenEvent()
+            every { routedScreenEventDelivery.deliver(screenEvent) } just runs
+            every { screenEventDeliveryConfiguration.isRoutedDeliveryEnabled() } returns true
+
+            `when`("the event is fired") {
+                screenEventObserver.onFire(screenEvent)
+
+                then("it is delivered by audience and the subscriptions are not consulted") {
+                    verify(exactly = 1) { routedScreenEventDelivery.deliver(screenEvent) }
+                    verify(exactly = 0) { sessionRegistry.listSessions(any()) }
                 }
             }
         }

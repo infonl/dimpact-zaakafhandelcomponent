@@ -20,6 +20,7 @@ import nl.info.zac.authentication.getLoggedInUser
 import nl.info.zac.websocket.SubscriptionType.DELETE_ALL
 import nl.info.zac.websocket.SubscriptionType.SubscriptionMessage
 import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSION
+import nl.info.zac.websocket.delivery.ScreenEventDeliveryConfiguration
 import java.io.IOException
 import java.util.UUID
 import java.util.logging.Level
@@ -32,7 +33,8 @@ import java.util.logging.Logger
 )
 class WebSocketServerEndPoint @Inject constructor(
     private val sessionRegistry: SessionRegistry,
-    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry
+    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry,
+    private val screenEventDeliveryConfiguration: ScreenEventDeliveryConfiguration
 ) {
     companion object {
         private val LOG = Logger.getLogger(WebSocketServerEndPoint::class.java.name)
@@ -58,7 +60,7 @@ class WebSocketServerEndPoint @Inject constructor(
 
     @OnMessage
     fun processMessage(message: SubscriptionMessage?, session: Session) {
-        if (message != null) {
+        if (message != null && !screenEventDeliveryConfiguration.isRoutedDeliveryEnabled()) {
             LOG.fine { "WebSocket subscription ${message.subscriptionType} for ${user(session)} (${message.event})" }
             message.register(sessionRegistry, session)
         }
