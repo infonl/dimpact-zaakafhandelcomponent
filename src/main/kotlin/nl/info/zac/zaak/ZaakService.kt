@@ -135,7 +135,7 @@ class ZaakService @Inject constructor(
         val group = identityService.readGroup(groupId = groupId, logContext = ASSIGN_ZAKEN_LOG_CONTEXT)
         val user = userName?.let { identityService.readUser(username = it, logContext = ASSIGN_ZAKEN_LOG_CONTEXT) }
         if (!isUserInGroup(user, group)) {
-            zaakUUIDs.forEach { reportZaakSkipped(ScreenEventType.ZAKEN_VERDELEN, it) }
+            zaakUUIDs.forEach { eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(it)) }
             return@runZakenBatch zaakUUIDs.size
         }
         val zakenBatchRights = ZakenBatchRights(group)
@@ -400,7 +400,7 @@ class ZaakService @Inject constructor(
         zakenBatchRights: ZakenBatchRights
     ) {
         if (!isZaakOpen(zaak) || !zakenBatchRights.isGroupBehandelaarForZaaktype(zaak)) {
-            reportZaakSkipped(ScreenEventType.ZAKEN_VERDELEN, zaak.uuid)
+            eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(zaak.uuid))
             return
         }
         try {
@@ -418,7 +418,7 @@ class ZaakService @Inject constructor(
                 "Zaak with UUID '${zaak.uuid}' is zaakspecifiek geautoriseerd and cannot be left without a " +
                     "behandelaar. Therefore it is skipped and not assigned."
             }
-            reportZaakSkipped(ScreenEventType.ZAKEN_VERDELEN, zaak.uuid)
+            eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(zaak.uuid))
         } catch (
             zaakspecifiekGeautoriseerdeMedewerkerRoltypeNotFoundException: ZaakspecifiekGeautoriseerdeMedewerkerRoltypeNotFoundException
         ) {
@@ -426,20 +426,20 @@ class ZaakService @Inject constructor(
                 "Zaak with UUID '${zaak.uuid}' is zaakspecifiek geautoriseerd but its zaaktype cannot keep the " +
                     "previous behandelaar authorised. Therefore it is skipped and not assigned."
             }
-            reportZaakSkipped(ScreenEventType.ZAKEN_VERDELEN, zaak.uuid)
+            eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(zaak.uuid))
         } catch (multipleBehandelaarRolesException: MultipleBehandelaarRolesException) {
             LOG.log(Level.WARNING, multipleBehandelaarRolesException) {
                 "Zaak with UUID '${zaak.uuid}' has more than one groep or behandelaar rol. " +
                     "Therefore it is skipped and not assigned."
             }
-            reportZaakSkipped(ScreenEventType.ZAKEN_VERDELEN, zaak.uuid)
+            eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(zaak.uuid))
         }
     }
 
     private fun releaseZaakFromBatch(zaak: Zaak, explanation: String?, zakenBatchRights: ZakenBatchRights) {
         if (!zaak.isOpen()) {
             LOG.fine { "Zaak with UUID '${zaak.uuid}' cannot be released. Therefore it is not released." }
-            reportZaakSkipped(ScreenEventType.ZAKEN_VRIJGEVEN, zaak.uuid)
+            eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(zaak.uuid))
             return
         }
         try {
@@ -456,22 +456,14 @@ class ZaakService @Inject constructor(
             LOG.log(Level.FINE, zaakspecifiekGeautoriseerdeZaakCannotBeReleasedException) {
                 "Zaak with UUID '${zaak.uuid}' cannot be released. Therefore it is not released."
             }
-            reportZaakSkipped(ScreenEventType.ZAKEN_VRIJGEVEN, zaak.uuid)
+            eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(zaak.uuid))
         } catch (multipleBehandelaarRolesException: MultipleBehandelaarRolesException) {
             LOG.log(Level.WARNING, multipleBehandelaarRolesException) {
                 "Zaak with UUID '${zaak.uuid}' has more than one groep or behandelaar rol. " +
                     "Therefore it is not released."
             }
-            reportZaakSkipped(ScreenEventType.ZAKEN_VRIJGEVEN, zaak.uuid)
+            eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(zaak.uuid))
         }
-    }
-
-    /**
-     * The `ZAAK_ROLLEN` event keeps a frontend that does not listen to [screenEventType] yet working.
-     */
-    private fun reportZaakSkipped(screenEventType: ScreenEventType, zaakUUID: UUID) {
-        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(zaakUUID))
-        eventingService.send(screenEventType.skipped(zaakUUID))
     }
 
     /**
