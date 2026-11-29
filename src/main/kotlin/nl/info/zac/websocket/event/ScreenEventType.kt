@@ -106,6 +106,9 @@ enum class ScreenEventType {
     /** The signalering instellingen of one user or group; the resource is the username or the group id. */
     SIGNALERING_INSTELLINGEN,
 
+    /** Solr shows changed objects of one type; the resource is the object type: ZAAK, TAAK or DOCUMENT. */
+    ZOEKINDEX,
+
     ANY;
 
     companion object {

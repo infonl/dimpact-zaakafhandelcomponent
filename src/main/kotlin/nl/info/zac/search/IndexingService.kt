@@ -29,6 +29,7 @@ import nl.info.zac.search.log.ReindexEvent
 import nl.info.zac.search.log.ReindexingFailed
 import nl.info.zac.search.log.ReindexingFailedUnexpectedly
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
+import nl.info.zac.search.model.zoekobject.ZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.util.AllOpen
 import java.util.UUID
@@ -54,6 +55,7 @@ class IndexingService @Inject constructor(
     private val documentZoekObjectConverter: DocumentZoekObjectConverter,
     private val zaakZoekObjectConverter: ZaakZoekObjectConverter,
     private val taakZoekObjectConverter: TaakZoekObjectConverter,
+    private val searchIndexChangeNotifier: SearchIndexChangeNotifier,
 
     /**
      * Declare a Kotlin coroutine dispatcher here so that it can be overridden in unit tests with a test dispatcher
@@ -95,7 +97,7 @@ class IndexingService @Inject constructor(
      * @param performCommit whether to perform a hard Solr commit
      */
     fun indexeerDirect(objectId: String, objectType: ZoekObjectType, performCommit: Boolean) =
-        reindexSupportService.addToSolrIndex(
+        addToSolrIndexAndNotify(
             reindexSupportService.getConverter(objectType).let { converter ->
                 listOf(
                     reindexSupportService.continueOnExceptions(objectType) { converter.convert(objectId) }
@@ -114,7 +116,7 @@ class IndexingService @Inject constructor(
      * @param performCommit whether to perform a hard Solr commit
      */
     fun indexeerDirect(objectIds: List<String>, objectType: ZoekObjectType, performCommit: Boolean) =
-        reindexSupportService.addToSolrIndex(
+        addToSolrIndexAndNotify(
             reindexSupportService.convertObjects(objectIds, objectType).zoekObjecten(),
             performCommit
         )
@@ -394,7 +396,7 @@ class IndexingService @Inject constructor(
         val zaakAutorisatieGegevens = reindexSupportService.memoizedZaakAutorisatieGegevens()
         zrcClientService.listZaakinformatieobjecten(zrcClientService.readZaak(zaakUUID)).forEach {
             reindexSupportService.continueOnExceptions(ZoekObjectType.DOCUMENT) {
-                reindexSupportService.addToSolrIndex(
+                addToSolrIndexAndNotify(
                     listOf(
                         reindexSupportService.continueOnExceptions(ZoekObjectType.DOCUMENT) {
                             documentZoekObjectConverter.convert(
@@ -429,7 +431,7 @@ class IndexingService @Inject constructor(
      */
     private fun addOrUpdateZaak(zaakUUID: UUID, zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens) =
         reindexSupportService.continueOnExceptions(ZoekObjectType.ZAAK) {
-            reindexSupportService.addToSolrIndex(
+            addToSolrIndexAndNotify(
                 listOf(
                     reindexSupportService.continueOnExceptions(ZoekObjectType.ZAAK) {
                         zaakZoekObjectConverter.convert(zaakUUID.toString(), zaakAutorisatieGegevens)
@@ -441,7 +443,7 @@ class IndexingService @Inject constructor(
 
     private fun addOrUpdateTaak(taskID: String, zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens) =
         reindexSupportService.continueOnExceptions(ZoekObjectType.TAAK) {
-            reindexSupportService.addToSolrIndex(
+            addToSolrIndexAndNotify(
                 listOf(
                     reindexSupportService.continueOnExceptions(ZoekObjectType.TAAK) {
                         taakZoekObjectConverter.convert(taskID, zaakAutorisatieGegevens)
@@ -451,11 +453,25 @@ class IndexingService @Inject constructor(
             )
         }
 
-    fun removeZaak(zaakUUID: UUID) = reindexSupportService.removeFromSolrIndex(zaakUUID.toString())
+    fun removeZaak(zaakUUID: UUID) {
+        reindexSupportService.removeFromSolrIndex(zaakUUID.toString())
+        searchIndexChangeNotifier.removed(ZoekObjectType.ZAAK)
+    }
 
-    fun removeInformatieobject(informatieobjectUUID: UUID) = reindexSupportService.removeFromSolrIndex(informatieobjectUUID.toString())
+    fun removeInformatieobject(informatieobjectUUID: UUID) {
+        reindexSupportService.removeFromSolrIndex(informatieobjectUUID.toString())
+        searchIndexChangeNotifier.removed(ZoekObjectType.DOCUMENT)
+    }
 
-    fun removeTaak(taskID: String) = reindexSupportService.removeFromSolrIndex(taskID)
+    fun removeTaak(taskID: String) {
+        reindexSupportService.removeFromSolrIndex(taskID)
+        searchIndexChangeNotifier.removed(ZoekObjectType.TAAK)
+    }
+
+    private fun addToSolrIndexAndNotify(zoekObjecten: List<ZoekObject?>, performCommit: Boolean) {
+        reindexSupportService.addToSolrIndex(zoekObjecten, performCommit)
+        searchIndexChangeNotifier.indexed(zoekObjecten.filterNotNull())
+    }
 
     fun commit() = reindexSupportService.commit()
 

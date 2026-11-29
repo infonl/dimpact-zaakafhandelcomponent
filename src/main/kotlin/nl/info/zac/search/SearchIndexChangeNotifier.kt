@@ -1,0 +1,132 @@
+/*
+ * SPDX-FileCopyrightText: 2026 INFO.nl
+ * SPDX-License-Identifier: EUPL-1.2+
+ */
+package nl.info.zac.search
+
+import jakarta.annotation.PostConstruct
+import jakarta.annotation.PreDestroy
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
+import nl.info.zac.authentication.runAsSystemUser
+import nl.info.zac.event.EventingService
+import nl.info.zac.policy.ScreenEventReaderKind
+import nl.info.zac.search.model.zoekobject.DocumentZoekObject
+import nl.info.zac.search.model.zoekobject.TaakZoekObject
+import nl.info.zac.search.model.zoekobject.ZaakZoekObject
+import nl.info.zac.search.model.zoekobject.ZoekObject
+import nl.info.zac.search.model.zoekobject.ZoekObjectType
+import nl.info.zac.util.AllOpen
+import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.audience.ScreenEventAudience
+import nl.info.zac.websocket.event.ScreenEventType
+import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.logging.Level
+import java.util.logging.Logger
+
+/**
+ * Makes the changes that ZAC indexes visible in Solr and then tells the open lists about them. It collects what is
+ * indexed for [DEBOUNCE], makes one soft commit, and sends one `ZOEKINDEX` event per object type to the users who may
+ * read one of the indexed objects. The event names the object type only.
+ */
+@ApplicationScoped
+@AllOpen
+@NoArgConstructor
+class SearchIndexChangeNotifier @Inject constructor(
+    private val reindexSupportService: ReindexSupportService,
+    private val eventingService: EventingService
+) {
+    companion object {
+        private val LOG = Logger.getLogger(SearchIndexChangeNotifier::class.java.name)
+        val DEBOUNCE: Duration = Duration.ofMillis(500)
+
+        /** Above this number of different readerships in one commit, the event goes to everyone. */
+        const val MAX_READERSHIPS = 50
+    }
+
+    private val pending = ConcurrentHashMap<ZoekObjectType, MutableSet<Readership>>()
+    private val isFlushScheduled = AtomicBoolean(false)
+    private lateinit var executor: ScheduledExecutorService
+
+    @PostConstruct
+    fun start() {
+        executor = Executors.newSingleThreadScheduledExecutor { runnable ->
+            Thread(runnable, "search-index-change-notifier").apply { isDaemon = true }
+        }
+    }
+
+    @PreDestroy
+    fun stop() {
+        if (this::executor.isInitialized) {
+            executor.shutdownNow()
+        }
+    }
+
+    fun indexed(zoekObjecten: List<ZoekObject>) = zoekObjecten.forEach { record(it.getType(), readershipOf(it)) }
+
+    /**
+     * A removed object has no facts left to decide who may read it; the event about it goes to everyone.
+     */
+    fun removed(objectType: ZoekObjectType) = record(objectType, Readership.Everyone)
+
+    @Suppress("TooGenericExceptionCaught")
+    internal fun flush() {
+        isFlushScheduled.set(false)
+        val changes = pending.keys.associateWith { pending.remove(it).orEmpty() }.filterValues { it.isNotEmpty() }
+        if (changes.isEmpty()) return
+        try {
+            reindexSupportService.softCommit()
+        } catch (exception: RuntimeException) {
+            LOG.log(Level.WARNING, "Soft commit before the search index event failed", exception)
+        }
+        changes.forEach { (objectType, readerships) ->
+            runAsSystemUser {
+                eventingService.send(
+                    ScreenEventType.ZOEKINDEX.updated(objectType.name).apply { audience = audienceOf(readerships) }
+                )
+            }
+        }
+    }
+
+    private fun record(objectType: ZoekObjectType, readership: Readership) {
+        pending.computeIfAbsent(objectType) { ConcurrentHashMap.newKeySet() }.add(readership)
+        if (isFlushScheduled.compareAndSet(false, true)) {
+            executor.schedule(::flush, DEBOUNCE.toMillis(), TimeUnit.MILLISECONDS)
+        }
+    }
+
+    private fun readershipOf(zoekObject: ZoekObject) =
+        when (zoekObject) {
+            is ZaakZoekObject -> Readership.ofZaak(
+                kind = ScreenEventReaderKind.ZAAK,
+                zaaktypeOmschrijving = zoekObject.zaaktypeOmschrijving,
+                isZaakspecifiekGeautoriseerd = zoekObject.isZaakspecifiekGeautoriseerd,
+                geautoriseerdeMedewerkers = zoekObject.zaakGeautoriseerdeMedewerkers
+            )
+            is TaakZoekObject -> Readership.ofZaak(
+                kind = ScreenEventReaderKind.TAAK,
+                zaaktypeOmschrijving = zoekObject.zaaktypeOmschrijving,
+                isZaakspecifiekGeautoriseerd = zoekObject.isZaakspecifiekGeautoriseerd,
+                geautoriseerdeMedewerkers = zoekObject.zaakGeautoriseerdeMedewerkers
+            )
+            is DocumentZoekObject -> Readership.ofZaak(
+                kind = ScreenEventReaderKind.DOCUMENT,
+                zaaktypeOmschrijving = zoekObject.zaaktypeOmschrijving,
+                isZaakspecifiekGeautoriseerd = zoekObject.isZaakspecifiekGeautoriseerd,
+                geautoriseerdeMedewerkers = zoekObject.zaakGeautoriseerdeMedewerkers
+            )
+            else -> Readership.Everyone
+        }
+
+    private fun audienceOf(readerships: Set<Readership>): ScreenEventAudience =
+        if (Readership.Everyone in readerships || readerships.size > MAX_READERSHIPS) {
+            ScreenEventAudience.Everyone
+        } else {
+            ScreenEventAudience.AnyOf(readerships.filterIsInstance<Readership.ZaakReaders>().map { it.toAudience() })
+        }
+}

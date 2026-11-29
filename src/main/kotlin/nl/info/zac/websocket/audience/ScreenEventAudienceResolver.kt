@@ -130,6 +130,8 @@ class ScreenEventAudienceResolver @Inject constructor(
             ScreenEventType.SIGNALERINGEN,
             ScreenEventType.SIGNALERING_INSTELLINGEN -> AnyOf(listOf(User(resource), GroupMembers(resource)))
             ScreenEventType.GEBRUIKERSVOORKEUREN -> User(resource)
+            // the notifier sets the audience of its events; the event names only an object type
+            ScreenEventType.ZOEKINDEX,
             ScreenEventType.ZAAKTYPE_CONFIGURATIES,
             ScreenEventType.MAIL_TEMPLATES,
             ScreenEventType.REFERENTIETABELLEN,
