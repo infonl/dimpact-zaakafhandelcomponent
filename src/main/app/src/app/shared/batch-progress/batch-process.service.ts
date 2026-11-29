@@ -135,5 +135,6 @@ const matches = (
   subscription: SubscriptionType,
   message: ReceivedScreenEvent,
 ) =>
-  subscription.objectType === message.objectType &&
+  (subscription.objectType === "ANY" ||
+    subscription.objectType === message.objectType) &&
   (subscription.opcode === "ANY" || subscription.opcode === message.opcode);

@@ -147,6 +147,24 @@ describe(BatchProcessService.name, () => {
       expect(callOrder).toEqual(["onNotification", "finally"]);
     });
 
+    test("ends the batch on the final event of any type when the final subscription is for ANY type", () => {
+      const finallyCallback = jest.fn();
+      service.subscribe({
+        ids: ["taak-1"],
+        progressSubscription: { opcode: "ANY", objectType: "TAAK" },
+        finalSubscription: {
+          opcode: "UPDATED",
+          objectType: "ANY",
+          screenEventResourceId: "resource-id",
+        },
+        finally: finallyCallback,
+      });
+
+      receive("TAKEN_VERDELEN", "resource-id");
+
+      expect(finallyCallback).toHaveBeenCalledTimes(1);
+    });
+
     test("calls only finally on the final event when no callback is given", () => {
       const { finallyCallback, triggerFinalEvent } =
         subscribeWithFinalSubscription();
