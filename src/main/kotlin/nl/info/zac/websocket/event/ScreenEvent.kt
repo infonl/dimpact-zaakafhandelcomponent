@@ -7,6 +7,7 @@ package nl.info.zac.websocket.event
 import com.fasterxml.jackson.annotation.JsonIgnore
 import nl.info.zac.event.AbstractEvent
 import nl.info.zac.event.Opcode
+import nl.info.zac.websocket.audience.ScreenEventAudience
 import org.eclipse.microprofile.openapi.annotations.media.Schema
 import java.io.Serial
 
@@ -34,4 +35,11 @@ class ScreenEvent(
      */
     @JsonIgnore
     var originTabId: String? = null
+
+    /**
+     * Who may receive this event, when the producer already holds the facts that decide it, such as the zaak.
+     * When `null`, ZAC works them out itself before it delivers the event.
+     */
+    @JsonIgnore
+    var audience: ScreenEventAudience? = null
 }

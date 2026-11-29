@@ -215,6 +215,13 @@ The ZAC frontend, however, will normally prevent the user from even trying to pe
 (the frontend also uses these access control rights) so the scenario above can normally only happen if a user bypasses
 the ZAC frontend and tries to perform the action directly on the ZAC backend.
 
+### Screen events
+
+`screen-event-ontvangers.rego` decides which of the connected users may receive a screen event. It adds no rights of
+its own: for each user it evaluates `lezen` of the zaak, taak or document policy, or a werklijst right, with that
+user's roles for the zaaktype of the zaak. ZAC asks it once per event for all connected users, so a screen event only
+reaches users who may read its resource ([ADR 0023](decisions/0023-send-every-screen-event-to-the-connections-that-may-read-it.md)).
+
 ## Updating OPA policies
 
 When updating OPA policies in a Rego file please make sure to also update the corresponding policy matrix in
