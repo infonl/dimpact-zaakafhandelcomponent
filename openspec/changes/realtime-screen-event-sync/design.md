@@ -146,13 +146,16 @@ because the payload only gains `byYou`.
 *Alternative*: a flag that keeps the subscriptions until the new delivery is measured. Rejected: two delivery paths
 to maintain and test, and a frontend that has to work with both.
 
-### 9. One stack
+### 9. One stack of five layers
 
 Each layer is one pull request with `Solves PZ-13397` and leaves main working:
-openspec, connection registry, event origin, client id header, event audience, routed delivery (which removes the
-subscriptions), echo correlation, all events, `ZOEKINDEX`, screen event map, zaak view, taak and document views,
-toolbar/dashboard/beheer, live lists, event source. Layers 11 to 13 remove listeners only after layer 10 runs the map
-beside them.
+
+1. this OpenSpec change and the ADRs;
+2. the user and tab of every connection and REST request;
+3. the audience and the routed delivery, which removes the subscriptions;
+4. the real actor of notification echoes, an event for every write, and `ZOEKINDEX`;
+5. the frontend: `SCREEN_EVENT_MAP`, `ScreenEventSync`, no screen listeners, live lists, `WebsocketService` as a
+   transport.
 
 ## Risks / Trade-offs
 
@@ -163,17 +166,17 @@ beside them.
 - **Solr commit rate** → the 500 ms debounce bounds it to two soft commits per second; measured in TEST.
 - **More events per user** → every reader gets every event it may read, but an event without an active query only
   marks reads stale; structural sharing makes an identical refetch invisible.
-- **A tab that loses its connection misses events** → on reconnect `ScreenEventSync` invalidates the active reads,
-  as the current reconnect does. SSE with `Last-Event-ID` can replay later.
+- **A tab that loses its connection misses events** → on reconnect `WebsocketService` invalidates the cached reads,
+  as it does today. SSE with `Last-Event-ID` can replay later.
 - **Itests that listen on the websocket now receive every event** → `WebSocketTestListener` filters on type and id.
 
 ## Migration Plan
 
-1. Layers 1 to 5 add the connection registry, the origin and the audience without changing delivery.
-2. Layer 6 switches to routed delivery and removes the subscriptions. Screens keep working through their listeners.
-   Rollback is a revert of the layer.
-3. Layers 7 to 9 add the echo correlation, the missing events and `ZOEKINDEX`.
-4. Layer 10 runs the map beside the listeners; layers 11 to 15 remove the listeners and the listener API.
+1. Layer 2 adds the connection registry and the origin without changing delivery.
+2. Layer 3 switches to routed delivery and removes the subscriptions. Screens keep working through their listeners,
+   which filter the events on the client. Rollback is a revert of the layer.
+3. Layer 4 adds the echo correlation, the missing events and `ZOEKINDEX`.
+4. Layer 5 replaces every screen listener with the map in one step.
 
 ## Open Questions
 
