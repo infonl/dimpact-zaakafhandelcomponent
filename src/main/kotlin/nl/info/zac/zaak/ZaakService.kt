@@ -346,7 +346,11 @@ class ZaakService @Inject constructor(
      * Runs a batch of zaken and always sends the final [screenEventType] event, also when [processZaken] fails.
      * [processZaken] returns the number of zaken that got their own screen event; every other zaak of the batch
      * counts as failed.
+     *
+     * A failure of [processZaken] is logged here and not rethrown: the batch runs in a coroutine without an
+     * exception handler, and the final event already reports the outcome to the employee.
      */
+    @Suppress("TooGenericExceptionCaught")
     private fun runZakenBatch(
         screenEventType: ScreenEventType,
         zaakUUIDs: List<UUID>,
@@ -360,6 +364,11 @@ class ZaakService @Inject constructor(
         var numberOfReportedZaken = 0
         try {
             numberOfReportedZaken = processZaken(::handleZaakFromBatch)
+        } catch (exception: Exception) {
+            LOG.log(Level.SEVERE, exception) {
+                "Failed to run '$screenEventType' for ${zaakUUIDs.size} zaken with screen event resource ID " +
+                    "'$screenEventResourceId'."
+            }
         } finally {
             val numberOfFailedZaken = zaakUUIDs.size - numberOfReportedZaken
             LOG.fine { "Finished '$screenEventType' with $numberOfFailedZaken failed zaken." }

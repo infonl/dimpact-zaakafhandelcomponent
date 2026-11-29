@@ -1257,6 +1257,68 @@ class ZaakServiceTest : BehaviorSpec({
             }
         }
 
+        given("two open zaken of one zaaktype, a group, and a PABC that fails only for the first zaak") {
+            val zaaktypeUUID = UUID.randomUUID()
+            val zaaktype = createZaakType(uri = URI.create("https://ztc/zaaktypen/$zaaktypeUUID"))
+            val firstZaak = createZaak(zaaktypeUri = zaaktype.url)
+            val secondZaak = createZaak(zaaktypeUri = zaaktype.url)
+            val group = createGroup(id = "fakeGroupId")
+            val screenEvents = mutableListOf<ScreenEvent>()
+            every { zrcClientService.readZaak(firstZaak.uuid) } returns firstZaak
+            every { zrcClientService.readZaak(secondZaak.uuid) } returns secondZaak
+            every { zaakspecifiekeAutorisatieService.lockForZaak(secondZaak.uuid) } returns ReentrantLock()
+            every {
+                zaakspecifiekeAutorisatieService.readZaakToewijzing(secondZaak, isZaakspecifiekGeautoriseerd = false)
+            } returns createZaakToewijzing()
+            every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(any(), null) } just runs
+            every { zgwApiService.readBehandelaarRoltype(zaaktype.url) } returns createBehandelaarRolType(
+                zaakTypeUri = zaaktype.url
+            )
+            every { zrcClientService.updateRol(secondZaak, any(), explanation) } just runs
+            every { zaakProcessService.updateAssignment(secondZaak.uuid, any(), any()) } just runs
+            every {
+                indexingService.indexeerDirect(secondZaak.uuid.toString(), ZoekObjectType.ZAAK, false)
+            } just runs
+            every { ztcClientService.readZaaktype(zaaktypeUUID) } returns zaaktype
+            every {
+                pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
+            } throws RuntimeException("fakePabcError") andThen
+                listOf(createPabcGroupRepresentation(name = group.name, description = group.description))
+            every { eventingService.send(capture(screenEvents)) } just runs
+            every { identityService.readGroup(group.name, "assigning zaken from the werklijst") } returns group
+            every { ztcClientService.findEigenschap(zaaktype.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
+
+            `when`("the zaken are assigned to the group") {
+                zaakService.assignZaken(
+                    zaakUUIDs = listOf(firstZaak.uuid, secondZaak.uuid),
+                    explanation = explanation,
+                    groupId = group.name,
+                    screenEventResourceId = screenEventResourceId
+                )
+
+                then(
+                    """the failed PABC answer is not kept for the batch: the PABC is asked again for the second zaak,
+                    which is assigned and reported as updated"""
+                ) {
+                    verify(exactly = 2) {
+                        pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
+                    }
+                    verify(exactly = 1) {
+                        zrcClientService.updateRol(secondZaak, any(), explanation)
+                        eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(secondZaak.uuid))
+                    }
+                }
+
+                and("the first zaak gets no screen event of its own and counts as failed in the final event") {
+                    screenEvents.none { it.objectId.resource == firstZaak.uuid.toString() } shouldBe true
+                    with(screenEvents.last()) {
+                        objectId.resource shouldBe screenEventResourceId
+                        objectId.detail shouldBe "1"
+                    }
+                }
+            }
+        }
+
         given("three zaken and a group that cannot be read") {
             val zaakUUIDs = List(3) { UUID.randomUUID() }
             val screenEventSlot = slot<ScreenEvent>()
@@ -1266,17 +1328,17 @@ class ZaakServiceTest : BehaviorSpec({
             every { eventingService.send(capture(screenEventSlot)) } just runs
 
             `when`("the zaken are assigned to that group") {
-                val exception = shouldThrow<RuntimeException> {
-                    zaakService.assignZaken(
-                        zaakUUIDs = zaakUUIDs,
-                        explanation = explanation,
-                        groupId = "fakeGroupId",
-                        screenEventResourceId = screenEventResourceId
-                    )
-                }
+                zaakService.assignZaken(
+                    zaakUUIDs = zaakUUIDs,
+                    explanation = explanation,
+                    groupId = "fakeGroupId",
+                    screenEventResourceId = screenEventResourceId
+                )
 
-                then("the failure is passed on to the caller and no zaak is read") {
-                    exception.message shouldBe "fakeIdentityError"
+                then(
+                    """the failure is logged and not passed on to the caller, because the batch runs in the background,
+                    and no zaak is read"""
+                ) {
                     verify(exactly = 0) { zrcClientService.readZaak(any<UUID>()) }
                 }
 
@@ -1303,17 +1365,15 @@ class ZaakServiceTest : BehaviorSpec({
             every { identityService.readUser(user.username, "assigning zaken from the werklijst") } returns user
 
             `when`("the zaken are assigned to that group and user") {
-                shouldThrow<RuntimeException> {
-                    zaakService.assignZaken(
-                        zaakUUIDs = zaakUUIDs,
-                        explanation = explanation,
-                        groupId = group.name,
-                        userName = user.username,
-                        screenEventResourceId = screenEventResourceId
-                    )
-                }
+                zaakService.assignZaken(
+                    zaakUUIDs = zaakUUIDs,
+                    explanation = explanation,
+                    groupId = group.name,
+                    userName = user.username,
+                    screenEventResourceId = screenEventResourceId
+                )
 
-                then("the final 'zaken verdelen' screen event counts every zaak as failed") {
+                then("the failure is not passed on, and the final 'zaken verdelen' screen event counts every zaak as failed") {
                     with(screenEventSlot.captured) {
                         opcode shouldBe Opcode.UPDATED
                         objectId.resource shouldBe screenEventResourceId
