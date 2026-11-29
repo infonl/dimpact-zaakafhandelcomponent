@@ -29,12 +29,14 @@ import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSIO
 import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.websocket.event.createScreenEvent
 import nl.info.zac.websocket.event.createScreenEventId
+import nl.info.zac.websocket.delivery.ScreenEventDeliveryConfiguration
 import java.util.UUID
 
 class WebSocketServerEndPointTest : BehaviorSpec({
     val sessionRegistry = mockk<SessionRegistry>()
     val screenEventConnectionRegistry = mockk<ScreenEventConnectionRegistry>()
-    val endpoint = WebSocketServerEndPoint(sessionRegistry, screenEventConnectionRegistry)
+    val screenEventDeliveryConfiguration = mockk<ScreenEventDeliveryConfiguration>()
+    val endpoint = WebSocketServerEndPoint(sessionRegistry, screenEventConnectionRegistry, screenEventDeliveryConfiguration)
 
     val loggedInUser = LoggedInUser(
         username = "user-123",
@@ -223,6 +225,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
     given("an open WebSocket session receiving a non-null subscription message") {
         val wsSession = mockk<Session>(relaxed = true)
         val message = SubscriptionType.DELETE_ALL.message()
+        every { screenEventDeliveryConfiguration.isRoutedDeliveryEnabled() } returns false
         every { sessionRegistry.deleteAll(wsSession) } just runs
 
         `when`("the message is processed") {
@@ -241,6 +244,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             screenEventType = ScreenEventType.SIGNALERINGEN,
             screenEventId = createScreenEventId(resource = "fakeSubscribedUsername")
         )
+        every { screenEventDeliveryConfiguration.isRoutedDeliveryEnabled() } returns false
         every { sessionRegistry.create(screenEvent, wsSession) } just runs
 
         `when`("the message is processed") {
@@ -255,6 +259,20 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                     mdc["screenEventType"] shouldBe "SIGNALERINGEN"
                     containsAnywhere("fakeSubscribedUsername") shouldBe false
                 }
+            }
+        }
+    }
+
+    given("routed delivery is on and an open WebSocket session receives a subscription message") {
+        val wsSession = mockk<Session>(relaxed = true)
+        val message = SubscriptionType.CREATE.message(createScreenEvent())
+        every { screenEventDeliveryConfiguration.isRoutedDeliveryEnabled() } returns true
+
+        `when`("the message is processed") {
+            endpoint.processMessage(message, wsSession)
+
+            then("it is ignored, because every connection receives what its user may read") {
+                verify(exactly = 0) { sessionRegistry.create(any(), any()) }
             }
         }
     }
@@ -274,6 +292,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
     given("a WebSocket session close event") {
         val wsSession = mockk<Session>(relaxed = true)
         val closeReason = CloseReason(CloseReason.CloseCodes.NORMAL_CLOSURE, "normal close")
+        every { screenEventDeliveryConfiguration.isRoutedDeliveryEnabled() } returns false
         every { sessionRegistry.deleteAll(wsSession) } just runs
         every { sessionRegistry.removeSession(wsSession) } just runs
         every { wsSession.userProperties } returns mutableMapOf<String, Any>(

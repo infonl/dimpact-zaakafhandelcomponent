@@ -26,6 +26,7 @@ import nl.info.zac.websocket.log.WebSocketClosed
 import nl.info.zac.websocket.log.WebSocketDenied
 import nl.info.zac.websocket.log.WebSocketSessionEvent
 import nl.info.zac.websocket.log.WebSocketSubscription
+import nl.info.zac.websocket.delivery.ScreenEventDeliveryConfiguration
 import java.io.IOException
 import java.util.UUID
 
@@ -36,7 +37,8 @@ import java.util.UUID
 )
 class WebSocketServerEndPoint @Inject constructor(
     private val sessionRegistry: SessionRegistry,
-    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry
+    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry,
+    private val screenEventDeliveryConfiguration: ScreenEventDeliveryConfiguration
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(WebSocketServerEndPoint::class)
@@ -67,7 +69,7 @@ class WebSocketServerEndPoint @Inject constructor(
 
     @OnMessage
     fun processMessage(message: SubscriptionMessage?, session: Session) {
-        if (message != null) {
+        if (message != null && !screenEventDeliveryConfiguration.isRoutedDeliveryEnabled()) {
             LOG.fine (
                 WebSocketSubscription(
                     subscriptionType = message.subscriptionType.toString(),

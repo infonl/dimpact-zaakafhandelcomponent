@@ -18,17 +18,21 @@ import nl.info.zac.websocket.SessionRegistry
 import nl.info.zac.websocket.log.ScreenEventHandlingFailed
 import nl.info.zac.websocket.log.ScreenEventJsonConversionFailed
 import nl.info.zac.websocket.log.ScreenEventReceived
+import nl.info.zac.websocket.delivery.RoutedScreenEventDelivery
+import nl.info.zac.websocket.delivery.ScreenEventDeliveryConfiguration
 
 /**
- * This bean listens for [ScreenEvent], converts them to a Websockets event and then forwards it to the browsers that have subscribed
- * to it.
+ * This bean listens for [ScreenEvent], converts them to a Websockets event and then forwards it to the browsers that may
+ * read it, or, while routed delivery is off, to the browsers that have subscribed to it.
  */
 @Named
 @ApplicationScoped
 @NoArgConstructor
 @AllOpen
 class ScreenEventObserver @Inject constructor(
-    private val sessionRegistry: SessionRegistry
+    private val sessionRegistry: SessionRegistry,
+    private val screenEventDeliveryConfiguration: ScreenEventDeliveryConfiguration,
+    private val routedScreenEventDelivery: RoutedScreenEventDelivery
 ) : AbstractEventObserver<ScreenEvent>() {
     companion object {
         private val LOG = ZacLogger.getLogger(ScreenEventObserver::class)
@@ -40,7 +44,11 @@ class ScreenEventObserver @Inject constructor(
         try {
             // Not the object ID: for some screen events, such as SIGNALERINGEN, it is a username
             LOG.fine (ScreenEventReceived(opcode = event.opcode.toString(), screenEventType = event.objectType.toString()))
-            sendToWebsocketSubscribers(event)
+            if (screenEventDeliveryConfiguration.isRoutedDeliveryEnabled()) {
+                routedScreenEventDelivery.deliver(event)
+            } else {
+                sendToWebsocketSubscribers(event)
+            }
         } catch (throwable: Throwable) {
             LOG.warning(ScreenEventHandlingFailed, throwable)
         }

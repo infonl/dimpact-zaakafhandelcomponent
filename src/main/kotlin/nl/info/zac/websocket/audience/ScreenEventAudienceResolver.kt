@@ -11,11 +11,14 @@ import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.ztc.ZtcClientService
+import nl.info.zac.authentication.runAsSystemUser
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.flowable.task.readZaakUUID
 import nl.info.zac.policy.ScreenEventReaderKind
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.ScreenEventDeliveryStatistics
+import nl.info.zac.websocket.ZaakFactSource
 import nl.info.zac.websocket.audience.ScreenEventAudience.AnyOf
 import nl.info.zac.websocket.audience.ScreenEventAudience.Everyone
 import nl.info.zac.websocket.audience.ScreenEventAudience.GroupMembers
@@ -49,7 +52,8 @@ class ScreenEventAudienceResolver @Inject constructor(
     private val brcClientService: BrcClientService,
     private val drcClientService: DrcClientService,
     private val flowableTaskService: FlowableTaskService,
-    private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService
+    private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService,
+    private val screenEventDeliveryStatistics: ScreenEventDeliveryStatistics
 ) {
     companion object {
         private val LOG = Logger.getLogger(ScreenEventAudienceResolver::class.java.name)
@@ -65,12 +69,13 @@ class ScreenEventAudienceResolver @Inject constructor(
 
     /**
      * Who may receive [event]: [Nobody] when the facts it depends on cannot be read, for example because the
-     * zaak was deleted.
+     * zaak was deleted. The facts are read as the system user, because delivery runs outside the request that
+     * created the event.
      */
     @Suppress("TooGenericExceptionCaught")
     fun audienceOf(event: ScreenEvent): ScreenEventAudience =
-        event.audience ?: try {
-            resolve(event)
+        event.audience?.also { screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.PRODUCER) } ?: try {
+            runAsSystemUser { resolve(event) }
         } catch (exception: RuntimeException) {
             LOG.log(Level.FINE, "No audience for $event, so it is sent to nobody", exception)
             Nobody
@@ -126,7 +131,11 @@ class ScreenEventAudienceResolver @Inject constructor(
 
     private fun rememberedZaak(zaakUuid: UUID): RememberedZaak {
         val now = clock.instant()
-        rememberedZaken[zaakUuid]?.takeIf { it.validUntil.isAfter(now) }?.let { return it }
+        rememberedZaken[zaakUuid]?.takeIf { it.validUntil.isAfter(now) }?.let {
+            screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.REMEMBERED)
+            return it
+        }
+        screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.OPEN_ZAAK)
         val zaak = zrcClientService.readZaak(zaakUuid)
         val rememberedZaak = RememberedZaak(
             zaaktypeOmschrijving = ztcClientService.readZaaktype(zaak.zaaktype).omschrijving,

@@ -23,6 +23,8 @@ import nl.info.client.zgw.ztc.model.createZaakType
 import nl.info.zac.flowable.ZaakVariabelenService.Companion.VAR_ZAAK_UUID
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.policy.ScreenEventReaderKind
+import nl.info.zac.websocket.ScreenEventDeliveryStatistics
+import nl.info.zac.websocket.ZaakFactSource
 import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import org.flowable.task.api.TaskInfo
@@ -39,13 +41,15 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
     val drcClientService = mockk<DrcClientService>()
     val flowableTaskService = mockk<FlowableTaskService>()
     val zaakspecifiekeAutorisatieService = mockk<ZaakspecifiekeAutorisatieService>()
+    val screenEventDeliveryStatistics = mockk<ScreenEventDeliveryStatistics>(relaxed = true)
     val resolver = ScreenEventAudienceResolver(
         zrcClientService = zrcClientService,
         ztcClientService = ztcClientService,
         brcClientService = brcClientService,
         drcClientService = drcClientService,
         flowableTaskService = flowableTaskService,
-        zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService
+        zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService,
+        screenEventDeliveryStatistics = screenEventDeliveryStatistics
     )
     val zaaktype = createZaakType(omschrijving = "fakeZaaktype")
     val now = Instant.parse("2026-11-29T12:00:00Z")
@@ -84,6 +88,11 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
 
             then("the zaak is read from Open Zaak once") {
                 verify(exactly = 1) { zrcClientService.readZaak(zaak.uuid) }
+            }
+
+            then("the statistics count one read from Open Zaak and one remembered zaak") {
+                verify(atLeast = 1) { screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.OPEN_ZAAK) }
+                verify(atLeast = 1) { screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.REMEMBERED) }
             }
         }
     }
