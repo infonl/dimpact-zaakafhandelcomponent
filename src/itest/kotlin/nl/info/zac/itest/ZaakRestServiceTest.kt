@@ -34,6 +34,7 @@ import nl.info.zac.itest.config.BEHEERDER_1
 import nl.info.zac.itest.config.COORDINATOR_1
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_LONG_NAME_TEST
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
+import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_2
 import nl.info.zac.itest.config.GROUP_ZAAKSPECIFIEK_AUTORISATIE_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration
 import nl.info.zac.itest.config.ItestConfiguration.BETROKKENE_IDENTIFICATION_TYPE_BSN
@@ -1174,10 +1175,14 @@ class ZaakRestServiceTest : BehaviorSpec({
             }
         }
 
-        given("A zaak exists and a websocket subscription has been created and a logged-in coordinator") {
+        given(
+            """A zaak of a zaaktype for which the group behandelaars-test-1 has no behandelaar rol in the PABC,
+            a websocket subscription and a logged-in coordinator"""
+        ) {
             val (_, zaakUuid) = zaakHelper.createZaak(
-                zaaktypeUuid = ZAAKTYPE_CMMN_TEST_2_UUID,
-                testUser = COORDINATOR_1
+                zaaktypeUuid = ZAAKTYPE_CMMN_TEST_1_UUID,
+                group = GROUP_BEHANDELAARS_TEST_2,
+                testUser = BEHANDELAAR_2
             )
             val uniqueResourceId = UUID.randomUUID()
             val zakenVerdelenWebsocketListener = WebSocketTestListener(
@@ -1226,11 +1231,11 @@ class ZaakRestServiceTest : BehaviorSpec({
                         }
                         zacClient.retrieveZaak(
                             zaakUUID = zaakUuid,
-                            testUser = RAADPLEGER_1
+                            testUser = BEHANDELAAR_2
                         ).let { response ->
                             response.code shouldBe HTTP_OK
                             with(JSONObject(response.bodyAsString)) {
-                                getJSONObject("groep").getString("id") shouldBe GROUP_BEHANDELAARS_TEST_1.name
+                                getJSONObject("groep").getString("id") shouldBe GROUP_BEHANDELAARS_TEST_2.name
                             }
                         }
                     }
