@@ -151,6 +151,17 @@ describe(BatchProcessService.name, () => {
 
       expect(finallyCallback).toHaveBeenCalledTimes(1);
     });
+
+    test("still calls finally and passes the error on when the callback throws, so the batch never waits for the timeout", () => {
+      const callbackError = new Error("callback failed");
+      const { finallyCallback, triggerFinalEvent } =
+        subscribeWithFinalSubscription(() => {
+          throw callbackError;
+        });
+
+      expect(triggerFinalEvent).toThrow(callbackError);
+      expect(finallyCallback).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe(BatchProcessService.prototype.stop.name, () => {

@@ -89,8 +89,11 @@ export class BatchProcessService {
         options.finalSubscription.objectType,
         options.finalSubscription.screenEventResourceId,
         (event) => {
-          options.finalSubscription?.onNotification?.(event);
-          return Promise.resolve(options.finally()).finally(() => this.stop());
+          try {
+            options.finalSubscription?.onNotification?.(event);
+          } finally {
+            void Promise.resolve(options.finally()).finally(() => this.stop());
+          }
         },
       );
       this.subscriptions.push(finalSubscription);
