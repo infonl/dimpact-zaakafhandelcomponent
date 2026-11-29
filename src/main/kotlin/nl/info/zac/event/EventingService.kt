@@ -47,12 +47,14 @@ class EventingService @Inject constructor(
      * thread, where it no longer is. Background work and system work run as a user that is not the session's, so
      * their events carry no tab.
      *
+     * An actor that is already set, such as the user whose write a notification echoes, is kept.
+     *
      * The observers run on [screenEventDeliveryExecutor], apart from the other asynchronous events.
      *
      * Prefer using the factory methods on [ScreenEventType] to create these events.
      */
     fun send(event: ScreenEvent) {
-        event.actorUsername = loggedInUserInstance.get().username
+        event.actorUsername = event.actorUsername ?: loggedInUserInstance.get().username
         event.originTabId = originTabIdOfRequest()
         screenUpdateEvent.fireAsync(event, NotificationOptions.ofExecutor(screenEventDeliveryExecutor))
     }
