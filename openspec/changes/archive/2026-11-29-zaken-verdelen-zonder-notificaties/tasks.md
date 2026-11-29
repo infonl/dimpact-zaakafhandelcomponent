@@ -58,4 +58,4 @@
 - [x] 3.1 Gebruikershandleiding, "Werk verdelen" and "Werk vrijgeven"
   (`docs/manuals/ZAC-gebruikershandleiding/ZAC-gebruikershandleiding.md:345-389`): a zaak that could not be
   distributed or released is reported with a message that gives the number.
-- [ ] 3.2 Archive this change (`zac-apply-specs`, step 5).
+- [x] 3.2 Archive this change (`zac-apply-specs`, step 5).
