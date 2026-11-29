@@ -22,7 +22,7 @@
   for two zaken of one zaaktype; no `listZaakeigenschappen` for the skip decision or the dependents reindex for a
   zaaktype without the eigenschap, and still for one with it, for both verdelen and vrijgeven; the user-not-in-group
   path sends the final event as `UPDATED` with count `0`. Run `./gradlew test --tests "nl.info.zac.zaak.ZaakServiceTest"`.
-- [ ] 1.6 Itest in `ZaakRestServiceTest` ("Assigning zaken from the list", "Releasing zaken from the list"):
+- [x] 1.6 Itest in `ZaakRestServiceTest` ("Assigning zaken from the list", "Releasing zaken from the list"):
   listen for `ZAKEN_VERDELEN` / `ZAKEN_VRIJGEVEN` per zaak UUID and assert an `UPDATED` event per zaak plus the
   final event with failed count `0`. Add a case with a zaak UUID that does not exist in Open Zaak: the other
   zaken get `UPDATED`, the unknown one gets no event, and the final event reports `1` failed zaak (AC8,
@@ -48,7 +48,7 @@
 - [x] 2.5 Remove the `ZAAK_ROLLEN.skipped` sends from `ZaakService` and their unit test expectations; move the
   itests at `ZaakRestServiceTest.kt:2120-2260` to the `ZAKEN_VERDELEN` / `ZAKEN_VRIJGEVEN` `SKIPPED` event. Run
   both test commands of group 1 and `./gradlew detekt`.
-- [ ] 2.6 Try it out in the local kind stack (`./start-kind.sh -l -b`) as a coordinator on the zaken
+- [x] 2.6 Try it out in the local kind stack (`./start-kind.sh -l -b`) as a coordinator on the zaken
   werkvoorraad: distribute and release a selection; scale the Open Notificaties deployment to zero replicas
   and repeat: the progress ends without timeout message and the rows show the new behandelaar. `zac-proof` can
   guide this.
