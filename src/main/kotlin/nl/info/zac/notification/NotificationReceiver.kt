@@ -74,7 +74,8 @@ class NotificationReceiver @Inject constructor(
     private val secret: String,
 
     @ActiveSession
-    private val httpSession: Instance<HttpSession>
+    private val httpSession: Instance<HttpSession>,
+    private val notificationEchoCorrelation: NotificationEchoCorrelation
 ) {
     companion object {
         private val LOG = Logger.getLogger(NotificationReceiver::class.java.getName())
@@ -197,11 +198,13 @@ class NotificationReceiver @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     private fun handleWebsockets(notification: Notification) {
         try {
+            val actorUsername = notificationEchoCorrelation.matchNotification(notification.resourceUrl, notification.action)
             ScreenEventType.getEvents(
                 notification.channel,
                 notification.getMainResourceInfo(),
                 notification.getResourceInfo()
             ).forEach {
+                it.actorUsername = actorUsername
                 eventingService.send(it)
             }
         } catch (exception: RuntimeException) {

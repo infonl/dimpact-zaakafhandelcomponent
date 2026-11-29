@@ -61,6 +61,7 @@ class NotificationReceiverTest : BehaviorSpec({
     val httpHeaders = mockk<HttpHeaders>()
     val httpSession = mockk<HttpSession>(relaxed = true)
     val httpSessionInstance = mockk<Instance<HttpSession>>()
+    val notificationEchoCorrelation = mockk<NotificationEchoCorrelation>(relaxed = true)
     val notificationReceiver = NotificationReceiver(
         eventingService = eventingService,
         productaanvraagService = productaanvraagService,
@@ -74,7 +75,8 @@ class NotificationReceiverTest : BehaviorSpec({
         zrcClientService = zrcClientService,
         ztcClientService = ztcClientService,
         secret = SECRET,
-        httpSession = httpSessionInstance
+        httpSession = httpSessionInstance,
+        notificationEchoCorrelation = notificationEchoCorrelation
     )
 
     afterEach {
@@ -432,6 +434,33 @@ class NotificationReceiverTest : BehaviorSpec({
             }
         }
     }
+    given("a zaak notification that echoes a change a user made through ZAC") {
+        val zaakUUID = UUID.randomUUID()
+        val zaakUri = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
+        val notificatie = createNotificatie(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAK,
+            resourceUrl = zaakUri,
+            mainResourceUrl = zaakUri,
+            action = Action.UPDATE
+        )
+        val screenEvents = mutableListOf<ScreenEvent>()
+        every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+        every { httpSessionInstance.get() } returns httpSession
+        every { notificationEchoCorrelation.matchNotification(zaakUri, Action.UPDATE) } returns "fakeUsername"
+        every { indexingService.addOrUpdateZaak(zaakUUID, any()) } returns true
+        every { eventingService.send(capture(screenEvents)) } just Runs
+
+        `when`("the notification is received") {
+            notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+
+            then("its screen event names the user who made the change, not the functionele gebruiker") {
+                screenEvents.filter { it.objectType == ScreenEventType.ZAAK }.map { it.actorUsername } shouldBe
+                    listOf("fakeUsername")
+            }
+        }
+    }
+
     given("a request containing an authorization header and a rol destroy notificatie for an existing zaak") {
         val zaakUUID = UUID.randomUUID()
         val notificatie = createNotificatie(

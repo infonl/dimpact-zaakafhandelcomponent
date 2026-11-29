@@ -91,6 +91,22 @@ class EventingServiceTest : BehaviorSpec({
             }
         }
 
+        given("a screen event whose actor is already known") {
+            val screenEvent = ScreenEventType.ZAAK.updated(UUID.randomUUID()).apply { actorUsername = "fakeEchoedUsername" }
+            val sentScreenEvent = slot<ScreenEvent>()
+
+            every { requestOriginInstance.get() } throws ContextNotActiveException()
+            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent)) } returns mockk()
+
+            `when`("the screen event is sent") {
+                eventingService.send(screenEvent)
+
+                then("the known actor is kept") {
+                    sentScreenEvent.captured.actorUsername shouldBe "fakeEchoedUsername"
+                }
+            }
+        }
+
         given("a REST request of a logged-in user from a browser tab") {
             val screenEvent = ScreenEventType.ZAAK.updated(UUID.randomUUID())
             val sentScreenEvent = slot<ScreenEvent>()

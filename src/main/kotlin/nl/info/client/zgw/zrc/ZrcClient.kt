@@ -20,6 +20,7 @@ import nl.info.client.zgw.shared.model.Results
 import nl.info.client.zgw.shared.model.audit.ZrcAuditTrailRegel
 import nl.info.client.zgw.util.JsonbConfiguration
 import nl.info.client.zgw.util.ZgwClientHeadersFactory
+import nl.info.client.zgw.util.ZgwWriteRecordingFilter
 import nl.info.client.zgw.zrc.exception.ZrcResponseExceptionMapper
 import nl.info.client.zgw.zrc.model.Rol
 import nl.info.client.zgw.zrc.model.RolListParameters
@@ -53,6 +54,7 @@ import java.util.UUID
 @RegisterProvider(ZgwValidationErrorResponseExceptionMapper::class)
 @RegisterProvider(ZrcResponseExceptionMapper::class)
 @RegisterProvider(JsonbConfiguration::class)
+@RegisterProvider(ZgwWriteRecordingFilter::class)
 @Path("zaken/api/v1")
 @Produces(MediaType.APPLICATION_JSON)
 @Suppress("TooManyFunctions")
