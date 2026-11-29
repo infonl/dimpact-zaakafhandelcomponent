@@ -367,8 +367,8 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
         }
     }
 
-    fun reindexZaakspecifiekeAutorisatieDependents(zaak: Zaak) {
-        if (!isZaakspecifiekGeautoriseerd(zaak)) return
+    fun reindexZaakspecifiekeAutorisatieDependents(zaak: Zaak, isZaakspecifiekGeautoriseerd: Boolean) {
+        if (!isZaakspecifiekGeautoriseerd) return
         indexingService.addOrUpdateTakenAndInformatieobjectenForZaak(zaak.uuid)
     }
 
