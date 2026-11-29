@@ -8,7 +8,7 @@ import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.core.annotation.Isolate
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.inspectors.forAtLeastOne
-import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.config.BEHEERDER_1
@@ -189,21 +189,7 @@ class NotificationZaaktypeCompletionParametersTest : BehaviorSpec({
                 }.toString()
             )
             val productaanvraagtype = JSONObject(originalZaaktypeConfiguration).optString("productaanvraagtype")
-            val zaaktypeConfiguratiesWebSocketListener = WebSocketTestListener(
-                textToBeSentOnOpen = """
-                    {
-                        "subscriptionType": "CREATE",
-                        "event": {
-                            "opcode": "UPDATED",
-                            "objectType": "ZAAKTYPE_CONFIGURATIES",
-                            "objectId": {
-                                "resource": "zaaktype-configuraties"
-                            },
-                            "_key": "UPDATED;ZAAKTYPE_CONFIGURATIES;zaaktype-configuraties"
-                        }
-                    }
-                """.trimIndent()
-            )
+            val zaaktypeConfiguratiesWebSocketListener = WebSocketTestListener()
             itestHttpClient.connectNewWebSocket(
                 url = ZAC_WEBSOCKET_BASE_URI,
                 webSocketListener = zaaktypeConfiguratiesWebSocketListener,
@@ -211,23 +197,21 @@ class NotificationZaaktypeCompletionParametersTest : BehaviorSpec({
             )
 
             `when`("a notification is received that a second version of the zaaktype was published") {
-                // resent until the websocket subscription, which ZAC creates asynchronously, receives the event
+                // resent until ZAC has registered the websocket, which it does asynchronously, and it receives the event
                 eventually(30.seconds) {
                     sendZaaktypeCreatedNotification(zaaktypeConfigurationUnderTest.secondVersionZaaktypeUuid)
-                    zaaktypeConfiguratiesWebSocketListener.messagesReceived.size shouldBeGreaterThan 0
+                    zaaktypeConfiguratiesWebSocketListener
+                        .screenEventsFor("ZAAKTYPE_CONFIGURATIES", "zaaktype-configuraties")
+                        .shouldNotBeEmpty()
                 }
 
                 then(
-                    """the websocket subscribed to the ZAAKTYPE_CONFIGURATIES screen event receives it with opcode UPDATED
+                    """the websocket of the beheerder receives the ZAAKTYPE_CONFIGURATIES screen event with opcode UPDATED
                         and id zaaktype-configuraties"""
                 ) {
-                    zaaktypeConfiguratiesWebSocketListener.messagesReceived.forAtLeastOne {
-                        with(JSONObject(it)) {
-                            getString("opcode") shouldBe "UPDATED"
-                            getString("objectType") shouldBe "ZAAKTYPE_CONFIGURATIES"
-                            getJSONObject("objectId").getString("resource") shouldBe "zaaktype-configuraties"
-                        }
-                    }
+                    zaaktypeConfiguratiesWebSocketListener
+                        .screenEventsFor("ZAAKTYPE_CONFIGURATIES", "zaaktype-configuraties")
+                        .forAtLeastOne { it.getString("opcode") shouldBe "UPDATED" }
                 }
 
                 then(

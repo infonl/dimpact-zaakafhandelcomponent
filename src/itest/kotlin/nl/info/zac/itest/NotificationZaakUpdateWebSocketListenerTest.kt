@@ -7,7 +7,7 @@ package nl.info.zac.itest
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.inspectors.forAtLeastOne
-import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.client.ZacClient
@@ -42,7 +42,7 @@ class NotificationZaakUpdateWebSocketListenerTest : BehaviorSpec({
     lateinit var zaakUuid: UUID
 
     given(
-        """A zaak exists and a websocket subscription is created to listen to all changes made to this zaak"""
+        """A zaak exists and a websocket is connected for a raadpleger who may read this zaak"""
     ) {
         zacClient.createZaakAndRetrieve(
             zaakTypeUUID = ZAAKTYPE_CMMN_TEST_3_UUID,
@@ -56,19 +56,7 @@ class NotificationZaakUpdateWebSocketListenerTest : BehaviorSpec({
                 zaakUuid = getString("uuid").run(UUID::fromString)
             }
         }
-        val websocketListener = WebSocketTestListener(
-            textToBeSentOnOpen = "{" +
-                "\"subscriptionType\":\"CREATE\"," +
-                "\"event\":{" +
-                "  \"opcode\":\"ANY\"," +
-                "  \"objectType\":\"ZAAK\"," +
-                "  \"objectId\":{" +
-                "    \"resource\":\"$zaakUuid\"" +
-                "  }," +
-                "\"_key\":\"ANY;ZAAK;$zaakUuid\"" +
-                "}" +
-                "}"
-        )
+        val websocketListener = WebSocketTestListener()
         itestHttpClient.connectNewWebSocket(
             url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
             webSocketListener = websocketListener,
@@ -103,38 +91,20 @@ class NotificationZaakUpdateWebSocketListenerTest : BehaviorSpec({
                 )
                 response.code shouldBe HTTP_NO_CONTENT
                 // because of the retries using eventually, we can end up with duplicate messages. that's ok.
-                websocketListener.messagesReceived.size shouldBeGreaterThan 0
+                websocketListener.screenEventsFor("ZAAK", zaakUuid).shouldNotBeEmpty()
             }
         }
         then(
             """the response should be 'no content' and an event that the zaak has been updated should be sent to the websocket"""
         ) {
-            websocketListener.messagesReceived.forAtLeastOne {
-                with(JSONObject(it)) {
-                    getString("opcode") shouldBe "UPDATED"
-                    getString("objectType") shouldBe "ZAAK"
-                    getJSONObject("objectId").getString("resource") shouldBe zaakUuid.toString()
-                }
+            websocketListener.screenEventsFor("ZAAK", zaakUuid).forAtLeastOne {
+                it.getString("opcode") shouldBe "UPDATED"
             }
         }
     }
 
-    given("""A websocket subscription is created to listen to all changes made to zaak-rollen""") {
-        val websocketListener = WebSocketTestListener(
-            textToBeSentOnOpen = """
-                {
-                    "subscriptionType": "CREATE",
-                    "event": {
-                        "opcode": "ANY",
-                        "objectType": "$SCREEN_EVENT_TYPE_ZAAK_ROLLEN",
-                         "objectId": {
-                            "resource": "$zaakUuid"
-                         },
-                        "_key": "ANY;$SCREEN_EVENT_TYPE_ZAAK_ROLLEN;$zaakUuid"
-                    }
-                }
-            """.trimIndent()
-        )
+    given("""A websocket is connected for a raadpleger who may read the zaak""") {
+        val websocketListener = WebSocketTestListener()
         itestHttpClient.connectNewWebSocket(
             url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
             webSocketListener = websocketListener,
@@ -170,18 +140,15 @@ class NotificationZaakUpdateWebSocketListenerTest : BehaviorSpec({
                 )
                 response.code shouldBe HTTP_NO_CONTENT
                 // because of the retries using eventually, we can end up with duplicate messages. that's ok.
-                websocketListener.messagesReceived.size shouldBeGreaterThan 0
+                websocketListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_ROLLEN, zaakUuid).shouldNotBeEmpty()
             }
         }
         then(
             """the response should be 'no content' and an event that the zaak-rol
                 has been updated should be sent to the websocket"""
         ) {
-            websocketListener.messagesReceived.forAtLeastOne {
-                with(JSONObject(it)) {
-                    getString("opcode") shouldBe "UPDATED"
-                    getString("objectType") shouldBe "ZAAK_ROLLEN"
-                }
+            websocketListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_ROLLEN, zaakUuid).forAtLeastOne {
+                it.getString("opcode") shouldBe "UPDATED"
             }
         }
     }
