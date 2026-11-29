@@ -55,7 +55,6 @@ import nl.info.zac.itest.config.ItestConfiguration.ROLTYPE_NAME_MEDEAANVRAGER
 import nl.info.zac.itest.config.ItestConfiguration.ROLTYPE_NAME_ZAAKSPECIFIEK_GEAUTORISEERDE_MEDEWERKER
 import nl.info.zac.itest.config.ItestConfiguration.ROLTYPE_UUID_BELANGHEBBENDE
 import nl.info.zac.itest.config.ItestConfiguration.ROLTYPE_UUID_MEDEAANVRAGER
-import nl.info.zac.itest.config.ItestConfiguration.SCREEN_EVENT_TYPE_ZAAK_ROLLEN
 import nl.info.zac.itest.config.ItestConfiguration.SCREEN_EVENT_TYPE_ZAKEN_VERDELEN
 import nl.info.zac.itest.config.ItestConfiguration.SCREEN_EVENT_TYPE_ZAKEN_VRIJGEVEN
 import nl.info.zac.itest.config.ItestConfiguration.TEST_INFORMATIE_OBJECT_TYPE_1_UUID
@@ -2198,21 +2197,9 @@ class ZaakRestServiceTest : BehaviorSpec({
             interval = 1.seconds
         }
 
-        fun zaakRollenWebsocketListener(zaakUuid: UUID) =
+        fun zaakWebsocketListener(screenEventType: String, zaakUuid: UUID) =
             WebSocketTestListener(
-                textToBeSentOnOpen = """
-                {
-                    "subscriptionType": "CREATE",
-                    "event": {
-                        "opcode": "ANY",
-                        "objectType": "$SCREEN_EVENT_TYPE_ZAAK_ROLLEN",
-                        "objectId": {
-                            "resource": "$zaakUuid"
-                        },
-                        "_key": "ANY;$SCREEN_EVENT_TYPE_ZAAK_ROLLEN;$zaakUuid"
-                    }
-                }
-                """.trimIndent()
+                textToBeSentOnOpen = screenEventSubscription(screenEventType, zaakUuid)
             ).also {
                 itestHttpClient.connectNewWebSocket(
                     url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
@@ -2274,9 +2261,9 @@ class ZaakRestServiceTest : BehaviorSpec({
             }
         }
 
-        given("a zaakspecifiek geautoriseerde zaak with a behandelaar, and a websocket listening for its rol changes") {
+        given("a zaakspecifiek geautoriseerde zaak with a behandelaar, and a websocket listening for 'zaken verdelen'") {
             val zaakUuid = createZaakspecifiekGeautoriseerdeZaak()
-            val websocketListener = zaakRollenWebsocketListener(zaakUuid)
+            val websocketListener = zaakWebsocketListener(SCREEN_EVENT_TYPE_ZAKEN_VERDELEN, zaakUuid)
 
             `when`("the 'assign zaken from list' endpoint is called with a group but without a behandelaar") {
                 then("the zaak is reported as skipped and keeps both its behandelaar and its group") {
@@ -2312,11 +2299,11 @@ class ZaakRestServiceTest : BehaviorSpec({
         given(
             """
             another zaakspecifiek geautoriseerde zaak with a behandelaar, and a websocket listening for
-            its rol changes
+            'zaken vrijgeven'
             """
         ) {
             val zaakUuid = createZaakspecifiekGeautoriseerdeZaak()
-            val websocketListener = zaakRollenWebsocketListener(zaakUuid)
+            val websocketListener = zaakWebsocketListener(SCREEN_EVENT_TYPE_ZAKEN_VRIJGEVEN, zaakUuid)
 
             `when`("the 'release zaken from list' endpoint is called for the zaak") {
                 then("the zaak is reported as skipped and keeps its behandelaar") {

@@ -45,7 +45,7 @@
   callback gets the event; without it nothing changes) and both dialogs (send the given ID). Run
   `cd src/main/app && npm test -- zaken-werkvoorraad zaken-verdelen-dialog zaken-vrijgeven-dialog batch-process` and
   `npm run lint`.
-- [ ] 2.5 Remove the `ZAAK_ROLLEN.skipped` sends from `ZaakService` and their unit test expectations; move the
+- [x] 2.5 Remove the `ZAAK_ROLLEN.skipped` sends from `ZaakService` and their unit test expectations; move the
   itests at `ZaakRestServiceTest.kt:2120-2260` to the `ZAKEN_VERDELEN` / `ZAKEN_VRIJGEVEN` `SKIPPED` event. Run
   both test commands of group 1 and `./gradlew detekt`.
 - [ ] 2.6 Try it out in the local kind stack (`./start-kind.sh -l -b`) as a coordinator on the zaken

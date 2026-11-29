@@ -944,7 +944,6 @@ class ZaakServiceTest : BehaviorSpec({
 
                 then("the marked zaak is reported as skipped and none of its rollen is changed") {
                     verify(exactly = 1) {
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(markedZaak))
                         eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(markedZaak.uuid))
                     }
                     verify(exactly = 0) {
@@ -1021,7 +1020,6 @@ class ZaakServiceTest : BehaviorSpec({
 
                 then("the zaak with two groep rollen is reported as skipped and none of its rollen is changed") {
                     verify(exactly = 1) {
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(zaakWithTwoGroepRollen))
                         eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(zaakWithTwoGroepRollen.uuid))
                     }
                     verify(exactly = 0) {
@@ -1088,7 +1086,6 @@ class ZaakServiceTest : BehaviorSpec({
                 then("only the open zaak is assigned and the closed one is reported as skipped") {
                     verify(exactly = 1) {
                         zrcClientService.updateRol(openZaak, any(), explanation)
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(closedZaak))
                         eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(closedZaak.uuid))
                         eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(openZaak.uuid))
                         eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(screenEventResourceId))
@@ -1120,7 +1117,6 @@ class ZaakServiceTest : BehaviorSpec({
 
                 then("the zaak is reported as skipped and is never assigned") {
                     verify(exactly = 1) {
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(zaak))
                         eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(zaak.uuid))
                     }
                     verify(exactly = 0) {
@@ -1457,11 +1453,16 @@ class ZaakServiceTest : BehaviorSpec({
                 then("every zaak is reported as skipped without reading it") {
                     zaken.forEach {
                         verify(exactly = 1) {
-                            eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(it))
                             eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(it.uuid))
                         }
                     }
                     verify(exactly = 0) { zrcClientService.readZaak(any<UUID>()) }
+                }
+
+                and("no 'zaak rollen' screen event is sent, because only rol notifications send those") {
+                    verify(exactly = 0) {
+                        eventingService.send(match<ScreenEvent> { it.objectType == ScreenEventType.ZAAK_ROLLEN })
+                    }
                 }
 
                 and("the final 'zaken verdelen' screen event reports the batch as updated without failed zaken") {
@@ -1554,7 +1555,7 @@ class ZaakServiceTest : BehaviorSpec({
                         )
                     }
                     verify(exactly = 1) { eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(markedZaak.uuid)) }
-                    verify(exactly = 0) { eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(markedZaak)) }
+                    verify(exactly = 0) { eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(markedZaak.uuid)) }
                 }
 
                 and("the ordinary zaak in the same batch is assigned as well") {
@@ -1622,7 +1623,6 @@ class ZaakServiceTest : BehaviorSpec({
 
                 then("the marked zaak keeps its behandelaar and is reported as skipped") {
                     verify(exactly = 1) {
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(markedZaak))
                         eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(markedZaak.uuid))
                     }
                     verify(exactly = 0) {
@@ -1749,7 +1749,6 @@ class ZaakServiceTest : BehaviorSpec({
                 then("only the open zaak is released and the closed one is reported as skipped") {
                     verify(exactly = 1) {
                         zrcClientService.deleteRol(behandelaarRol, explanation)
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(closedZaak))
                         eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(closedZaak.uuid))
                         eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.updated(openZaak.uuid))
                         eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.updated(screenEventResourceId))
@@ -1809,7 +1808,6 @@ class ZaakServiceTest : BehaviorSpec({
 
                 then("the marked zaak keeps its behandelaar and is reported as skipped") {
                     verify(exactly = 1) {
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(markedZaak))
                         eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(markedZaak.uuid))
                     }
                     verify(exactly = 0) { zrcClientService.deleteRol(markedZaakBehandelaarRol, any()) }
@@ -1863,7 +1861,6 @@ class ZaakServiceTest : BehaviorSpec({
 
                 then("the zaak with two groep rollen is reported as skipped") {
                     verify(exactly = 1) {
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(zaakWithTwoGroepRollen))
                         eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(zaakWithTwoGroepRollen.uuid))
                     }
                 }
