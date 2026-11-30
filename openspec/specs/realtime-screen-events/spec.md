@@ -1,4 +1,11 @@
-## ADDED Requirements
+# realtime-screen-events Specification
+
+## Purpose
+Defines how ZAC delivers screen events to the browser tabs that may read them, without subscriptions: who receives
+an event, how a user's own change and the echo of ZAC's own writes are marked, when lists hear that the search index
+changed, and how the frontend turns every event into cache invalidation and a single change toast.
+
+## Requirements
 
 ### Requirement: A connection belongs to one user and one browser tab
 
@@ -154,14 +161,9 @@ after the change is committed or confirmed by the external system.
 ### Requirement: Lists refresh when the search index shows the change
 
 After indexing, ZAC SHALL commit the search index itself, at most once per 500 milliseconds, and SHALL then send a
-`ZOEKINDEX` event with the object type (`ZAAK`, `TAAK` or `DOCUMENT`) to the union of the audiences of the indexed
-objects. The event SHALL carry only the object type and no identifier. ZAC SHALL send it to every connection instead
-when the commit contains a removed object, which has no facts left to decide who may read it, or objects of more
-than 50 different readerships (a readership is the object kind with its zaaktype and zaakspecifieke autorisatie),
-which would make the audience too large for one OPA request. When the commit of the
-search index fails, ZAC SHALL send no `ZOEKINDEX` event for it; Solr's own automatic soft commit then shows the
-change. The frontend SHALL read the open searches, werklijsten and dashboard cards of that object type again when
-it receives the event.
+`ZOEKINDEX` event with only the object type (`ZAAK`, `TAAK` or `DOCUMENT`) to the union of the audiences of the
+indexed objects. When the commit fails, ZAC SHALL send no `ZOEKINDEX` event. The frontend SHALL read the open
+searches, werklijsten and dashboard cards of that object type again when it receives the event.
 
 #### Scenario: A zaak gets a new behandelaar
 - **GIVEN** a user with a zaken werkvoorraad open that shows zaak Z
@@ -173,6 +175,16 @@ it receives the event.
 - **THEN** ZAC commits the search index at most twice in that second and sends at most two `ZOEKINDEX` events of
   type `ZAAK`
 
+#### Scenario: The commit of the search index fails
+- **WHEN** ZAC cannot commit the search index
+- **THEN** ZAC sends no `ZOEKINDEX` event for that commit
+
+### Requirement: The search index event goes to everyone when its readers are unknown
+
+ZAC SHALL send a `ZOEKINDEX` event to every connection when the commit contains a removed object, which has no facts
+left to decide who may read it, or objects of more than 50 different readerships, which would make one OPA request
+too large. A readership is the object kind with its zaaktype and zaakspecifieke autorisatie.
+
 #### Scenario: A taak is removed from the search index
 - **WHEN** ZAC removes a taak from the search index
 - **THEN** every connection receives a `ZOEKINDEX` event of type `TAAK` without an identifier
@@ -180,10 +192,6 @@ it receives the event.
 #### Scenario: Zaken of many zaaktypen are indexed at once
 - **WHEN** one commit contains zaken of more than 50 different readerships
 - **THEN** every connection receives one `ZOEKINDEX` event of type `ZAAK` without an identifier
-
-#### Scenario: The commit of the search index fails
-- **WHEN** ZAC cannot commit the search index
-- **THEN** ZAC sends no `ZOEKINDEX` event for that commit
 
 ### Requirement: One exhaustive map turns every event into cache invalidation
 
@@ -201,11 +209,32 @@ for data; batch progress is the only consumer outside the map.
 - **WHEN** a mail templates event arrives
 - **THEN** the list is marked stale, so the mail form reads it again when it opens
 
+#### Scenario: A zaak opened by its identificatie
+- **GIVEN** a zaak that a route or a document view read by its identificatie
+- **WHEN** an event about that zaak arrives, or the user changes the zaak in the same tab
+- **THEN** that read is marked stale, so the next visit reads the zaak again
+
+#### Scenario: The document view shows an older version
+- **GIVEN** a user who opened an older version of a document
+- **WHEN** another user changes the document
+- **THEN** the document view reads the newest version again and keeps showing the older version the user opened
+
+### Requirement: A read is repeated on every visit only when nothing else keeps it current
+
+A read SHALL be read again on every visit (`LOAD_PER_VISIT`) only when neither an event nor a write of the same tab
+can keep it current: the taak that the taak view opens with, the human task plan item that a click on the action menu
+reads, the BPMN process model that a download reads, and the logged-in user that a reconnect checks.
+
+#### Scenario: The taak view opens
+- **WHEN** a user opens a taak
+- **THEN** the taak view reads the taak again, because a write never reads an open taak form again
+
 ### Requirement: The change toast is shown centrally and only for changes by others
 
 The frontend SHALL show a change toast only when the rule of the event declares a notice, the event is not marked as
-`byYou`, a read it refreshed is shown on screen, and the data read again differs from the cached data. It SHALL show
-at most one toast per entity per 2 seconds.
+`byYou`, a read it refreshed is shown on screen, and the data read again differs from the cached data. The toast of a
+document added to a zaak is the exception: it SHALL also be shown for an event marked as `byYou`, for its link to the
+document. It SHALL show at most one toast per entity per 2 seconds.
 
 #### Scenario: Another user changes the open zaak
 - **WHEN** another user changes the zaak shown on screen
@@ -218,3 +247,13 @@ at most one toast per entity per 2 seconds.
 #### Scenario: A change to a zaak that is not on screen
 - **WHEN** an event arrives for a zaak that no open screen shows
 - **THEN** no toast is shown
+
+#### Scenario: A document is added to the zaak for the user
+- **GIVEN** a user who has the documents of a zaak on screen
+- **WHEN** a document is added to the zaak, also when SmartDocuments adds it for this user and the event is `byYou`
+- **THEN** the user sees the toast that names the document, with the *bekijken* action that opens it
+
+#### Scenario: Another user changes a listed document
+- **GIVEN** a user who has the documents of a zaak on screen
+- **WHEN** another user changes or locks one of those documents
+- **THEN** the list shows the change and no toast is shown

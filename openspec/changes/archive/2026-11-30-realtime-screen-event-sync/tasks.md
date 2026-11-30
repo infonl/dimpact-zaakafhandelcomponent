@@ -30,4 +30,6 @@
 - [x] 5.1 `SCREEN_EVENT_MAP` and `ScreenEventSync` with the central toast.
 - [x] 5.2 Remove every screen listener, the suspends and the invalidation on opening a zaak.
 - [x] 5.3 `BatchProcessService` on the stream; lists on `ZOEKINDEX`; `WebsocketService` as a transport.
-- [ ] 5.4 Archive this change once the stack is merged.
+- [x] 5.5 `LOAD_PER_VISIT` only for the one-off reads no event or write can keep current; remove the commit endpoint
+  of the search index and its frontend service.
+- [x] 5.4 Archive this change once the stack is merged.

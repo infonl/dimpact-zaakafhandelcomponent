@@ -20,7 +20,6 @@ import userEvent from "@testing-library/user-event";
 
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { DashboardCard } from "../model/dashboard-card";
@@ -71,7 +70,6 @@ describe(ZaakZoekenCardComponent.name, () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideTanStackQuery(testQueryClient),
-        { provide: WebsocketService, useValue: { addListener: jest.fn() } },
         { provide: MatDialog, useValue: dialog },
       ],
     });

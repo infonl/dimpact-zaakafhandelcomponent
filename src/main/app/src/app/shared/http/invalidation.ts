@@ -62,7 +62,7 @@ export type ReadTarget = QueryKey & { readonly [readTarget]: true };
 
 type Targets<Context> = (context: Context) => readonly ReadTarget[];
 
-type NoInvalidation = {
+export type NoInvalidation = {
   none: string;
   refresh?: never;
   markStale?: never;
@@ -70,7 +70,7 @@ type NoInvalidation = {
   awaitRefresh?: never;
 };
 
-type AfterSuccess<Context> = {
+export type AfterSuccess<Context> = {
   none?: never;
   afterFailureToo?: never;
   awaitRefresh?: never;

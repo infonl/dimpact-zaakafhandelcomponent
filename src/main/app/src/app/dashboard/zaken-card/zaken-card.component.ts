@@ -9,7 +9,6 @@ import {
   DestroyRef,
   effect,
   inject,
-  OnDestroy,
   signal,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
@@ -79,10 +78,9 @@ const DEFAULT_SORT_ORDER: GeneratedType<"SorteerRichting"> = "DESC";
     EmptyPipe,
   ],
 })
-export class ZakenCardComponent
-  extends DashboardCardComponent<GeneratedType<"RestZaakOverzicht">>
-  implements OnDestroy
-{
+export class ZakenCardComponent extends DashboardCardComponent<
+  GeneratedType<"RestZaakOverzicht">
+> {
   private readonly signaleringenService = inject(SignaleringenService);
 
   private readonly destroyRef = inject(DestroyRef);

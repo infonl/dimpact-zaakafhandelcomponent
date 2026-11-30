@@ -18,11 +18,7 @@ import {
   mergeMutationOptions,
   runLast,
 } from "../shared/http/merge-mutation-options";
-import {
-  LOAD_PER_VISIT,
-  StaleTimes,
-  ZacQueryClient,
-} from "../shared/http/zac-query-client";
+import { StaleTimes, ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { toI18nKey } from "../shared/utils/i18n-key";
 
@@ -108,12 +104,9 @@ export class ZakenService {
   }
 
   readZaakByID(identificatie: string) {
-    return {
-      ...this.zacQueryClient.GET("/rest/zaken/zaak/id/{identificatie}", {
-        path: { identificatie },
-      }),
-      ...LOAD_PER_VISIT,
-    };
+    return this.zacQueryClient.GET("/rest/zaken/zaak/id/{identificatie}", {
+      path: { identificatie },
+    });
   }
 
   createZaak() {
@@ -502,15 +495,6 @@ export class ZakenService {
           this.utilService.openSnackbar("msg.zaak.ontkoppelen.uitgevoerd"),
       },
     );
-  }
-
-  listBesluitenForZaak(zaakUuid: string) {
-    return {
-      ...this.zacQueryClient.GET("/rest/zaken/besluit/zaakUuid/{zaakUuid}", {
-        path: { zaakUuid },
-      }),
-      ...LOAD_PER_VISIT,
-    };
   }
 
   listBesluitHistorie(uuid: string) {

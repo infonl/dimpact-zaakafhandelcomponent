@@ -24,10 +24,8 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { screen, within } from "@testing-library/angular";
 import { randomUUID } from "crypto";
 import { ReplaySubject } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { ScreenEventId } from "../../core/websocket/model/screen-event-id";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { now, toApiDateTime } from "../../date-time";
 import { FormioCustomEvent } from "../../formulieren/formio-wrapper/formio-wrapper.component";
 import { TaakFormulierenService } from "../../formulieren/taken/taak-formulieren.service";
@@ -41,7 +39,6 @@ describe(TaakViewComponent.name, () => {
   let fixture: ComponentFixture<TaakViewComponent>;
   let component: ComponentRef<TaakViewComponent>;
 
-  let websocketService: WebsocketService;
   let taakFormulierenService: TaakFormulierenService;
 
   let mockActivatedRoute: {
@@ -150,7 +147,6 @@ describe(TaakViewComponent.name, () => {
       ],
       providers: [
         provideTranslateService(),
-        WebsocketService,
         TakenService,
         ZakenService,
         TaakFormulierenService,
@@ -169,58 +165,38 @@ describe(TaakViewComponent.name, () => {
     mockActivatedRoute.data.next({ taak });
     fixture.detectChanges();
 
-    websocketService = TestBed.inject(WebsocketService);
-
     taakFormulierenService = TestBed.inject(TaakFormulierenService);
   });
 
   afterEach(() => answerReads());
 
   describe(TaakViewComponent.prototype.documentCreated.name, () => {
-    it("should subscribe to UPDATED on ZAAK_INFORMATIEOBJECTEN", async () => {
-      const addListener = jest.spyOn(websocketService, "addListener");
-
-      component.instance.documentCreated();
-
-      expect(addListener).toHaveBeenCalledTimes(1);
-      expect(addListener).toHaveBeenCalledWith(
-        "UPDATED",
-        "ZAAK_INFORMATIEOBJECTEN",
-        taak.zaakUuid,
-        expect.any(Function),
-      );
-    });
-
-    it("should reload the history when an UPDATED on ZAAK_INFORMATIEOBJECTEN is received", async () => {
+    it("reloads the historie when a document is added to the zaak, also when SmartDocuments adds it later", async () => {
       const httpTestingController = TestBed.inject(HttpTestingController);
       await sleep();
       httpTestingController.expectOne("/rest/taken/test-id/historie").flush([]);
       await sleep();
 
       component.instance.documentCreated();
-      websocketService["onMessage"]({
-        timestamp: 1,
-        opcode: "UPDATED",
-        objectType: "ZAAK_INFORMATIEOBJECTEN",
-        objectId: new ScreenEventId(taak.zaakUuid),
-      });
+      void receiveScreenEvent("ZAAK_INFORMATIEOBJECTEN", taak.zaakUuid);
       await sleep();
 
       httpTestingController.expectOne("/rest/taken/test-id/historie").flush([]);
     });
 
-    it("should read the task again when a screen event is received", async () => {
+    it("reads the taak again when it changes elsewhere", async () => {
       const httpTestingController = TestBed.inject(HttpTestingController);
 
-      websocketService["onMessage"]({
-        timestamp: 1,
-        opcode: "ANY",
-        objectType: "TAAK",
-        objectId: new ScreenEventId(taak.id!),
-      });
+      void receiveScreenEvent("TAAK", taak.id!);
       await sleep();
 
       httpTestingController.expectOne("/rest/taken/test-id").flush(taak);
+    });
+
+    it("does not read the taak again when it opens, as it starts from the routed taak", async () => {
+      await answerReads();
+
+      TestBed.inject(HttpTestingController).expectNone("/rest/taken/test-id");
     });
   });
 

@@ -166,22 +166,16 @@ describe(ZakenService.name, () => {
       return read;
     }
 
-    it("asks the server every time, because a route or a document opens it once per visit", async () => {
+    it("keeps the zaak it read, as the changes to the zaak mark it stale", async () => {
       await readOnce();
       await sleep();
 
-      await expect(readOnce()).resolves.toEqual(zaak);
-    });
-
-    it("keeps no copy of the zaak after the read", async () => {
-      await readOnce();
-      await sleep();
-
-      expect(
-        testQueryClient.getQueryState(
-          service.readZaakByID("ZAAK-2026-0000000001").queryKey,
-        ),
-      ).toBeUndefined();
+      await expect(
+        testQueryClient.query(service.readZaakByID("ZAAK-2026-0000000001")),
+      ).resolves.toEqual(zaak);
+      httpTestingController.expectNone(
+        "/rest/zaken/zaak/id/ZAAK-2026-0000000001",
+      );
     });
   });
 
@@ -190,26 +184,6 @@ describe(ZakenService.name, () => {
       expect(service.readOpschortingZaak("fakeZaakUuid1").meta).toEqual({
         reportFailedRefetch: true,
       });
-    });
-  });
-
-  describe("listBesluitenForZaak", () => {
-    it("keeps no copy of the besluiten, because the zaak view writes them into the zaak", async () => {
-      const read = testQueryClient.query(
-        service.listBesluitenForZaak("fakeZaakUuid1"),
-      );
-      await sleep();
-      httpTestingController
-        .expectOne("/rest/zaken/besluit/zaakUuid/fakeZaakUuid1")
-        .flush([]);
-      await read;
-      await sleep();
-
-      expect(
-        testQueryClient.getQueryState(
-          service.listBesluitenForZaak("fakeZaakUuid1").queryKey,
-        ),
-      ).toBeUndefined();
     });
   });
 

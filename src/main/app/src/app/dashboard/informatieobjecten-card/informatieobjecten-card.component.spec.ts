@@ -9,11 +9,8 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { DashboardCard } from "../model/dashboard-card";
 import { DashboardCardId } from "../model/dashboard-card-id";
@@ -29,14 +26,9 @@ const informatieobject = (
     ...fields,
   });
 
-const signaleringChangedEvent = (signaleringType: GeneratedType<"Type">) =>
-  fromPartial<ScreenEvent>({ objectId: { detail: signaleringType } });
-
 describe(InformatieobjectenCardComponent.name, () => {
   let fixture: ComponentFixture<InformatieobjectenCardComponent>;
   let httpTestingController: HttpTestingController;
-  let websocketService: WebsocketService;
-  let signaleringenChanged: (event: ScreenEvent) => void;
 
   const user = userEvent.setup();
 
@@ -47,31 +39,13 @@ describe(InformatieobjectenCardComponent.name, () => {
       "ZAAK_DOCUMENT_TOEGEVOEGD",
     ),
   ) {
-    websocketService = fromPartial<WebsocketService>({
-      addListener: jest.fn((_opcode, _objectType, _objectId, callback) => {
-        signaleringenChanged = callback as (event: ScreenEvent) => void;
-        return fromPartial<WebsocketListener>({});
-      }),
-    });
-
     ({ fixture } = await render(InformatieobjectenCardComponent, {
       inputs: { data: card },
       imports: [NoopAnimationsModule],
-      providers: [
-        provideTranslateService(),
-        { provide: WebsocketService, useValue: websocketService },
-      ],
+      providers: [provideTranslateService()],
     }));
 
     httpTestingController = TestBed.inject(HttpTestingController);
-    if (card.signaleringType == null) return;
-
-    httpTestingController
-      .expectOne("/rest/identity/loggedInUser")
-      .flush(
-        fromPartial<GeneratedType<"RestLoggedInUser">>({ username: "user" }),
-      );
-    await sleep();
   }
 
   async function respondWithInformatieobjecten(
@@ -132,25 +106,15 @@ describe(InformatieobjectenCardComponent.name, () => {
     expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeInTheDocument();
   });
 
-  it("listens for changes to the signaleringen of the logged-in user", async () => {
-    await setup();
-    await respondWithInformatieobjecten([]);
-
-    expect(websocketService.addListener).toHaveBeenCalledWith(
-      "UPDATED",
-      "SIGNALERINGEN",
-      "user",
-      expect.any(Function),
-    );
-  });
-
   it("reads the informatieobjecten again when a signalering of the card's type changes", async () => {
     await setup();
     await respondWithInformatieobjecten([
       informatieobject({ titel: "Document A" }),
     ]);
 
-    signaleringenChanged(signaleringChangedEvent("ZAAK_DOCUMENT_TOEGEVOEGD"));
+    void receiveScreenEvent("SIGNALERINGEN", "user", {
+      detail: "ZAAK_DOCUMENT_TOEGEVOEGD",
+    });
     await respondWithInformatieobjecten([
       informatieobject({ titel: "Document B" }),
     ]);
@@ -162,7 +126,9 @@ describe(InformatieobjectenCardComponent.name, () => {
     await setup();
     await respondWithInformatieobjecten([]);
 
-    signaleringenChanged(signaleringChangedEvent("ZAAK_OP_NAAM"));
+    void receiveScreenEvent("SIGNALERINGEN", "user", {
+      detail: "ZAAK_OP_NAAM",
+    });
     await sleep();
 
     httpTestingController.expectNone(

@@ -104,9 +104,9 @@ its row, on that event only.
 
 When ZAC has handled every zaak of a batch, it SHALL send one final `ZAKEN_VERDELEN` or `ZAKEN_VRIJGEVEN`
 `UPDATED` event with the `screenEventResourceId` of the request as resource and the number of failed zaken as
-detail, also when it skipped every zaak. The zaken
-werkvoorraad SHALL send a `screenEventResourceId` with both requests and SHALL end the progress, commit the search
-index and reload the list without extra wait when the final event arrives.
+detail, also when it skipped every zaak. The zaken werkvoorraad SHALL send a `screenEventResourceId` with both
+requests and SHALL end the progress when the final event arrives. It SHALL NOT commit the search index itself, but
+read the list again on the `ZOEKINDEX` event.
 
 #### Scenario: Open Notificaties is unavailable
 - **WHEN** Open Notificaties is unavailable and an employee distributes or releases a selection of zaken
@@ -117,7 +117,7 @@ index and reload the list without extra wait when the final event arrives.
 - **WHEN** the final event of a batch without failed zaken reaches the werkvoorraad before the per-zaak event of
   the last zaak
 - **THEN** the werkvoorraad shows no error message
-- **AND** the reloaded list shows the last zaak with its new groep and behandelaar
+- **AND** the list, read again on the `ZOEKINDEX` event, shows the last zaak with its new groep and behandelaar
 
 #### Scenario: The final event never arrives
 - **WHEN** no event of the batch arrives for 5 minutes, for example because ZAC restarted

@@ -56,7 +56,6 @@ export class TakenService {
       ...this.zacQueryClient.GET("/rest/taken/{taskId}/historie", {
         path: { taskId },
       }),
-      ...LOAD_PER_VISIT,
       meta: { reportFailedRefetch: true },
     };
   }

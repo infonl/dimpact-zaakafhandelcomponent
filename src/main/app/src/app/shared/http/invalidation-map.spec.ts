@@ -209,6 +209,39 @@ describe("INVALIDATION_MAP", () => {
     expect([replyTo, byCode].map(isInvalidated)).toEqual([true, true]);
   });
 
+  it("marks the zaak that a route or a document read by its identificatie stale when the zaak changes", () => {
+    const zaakByIdentificatie = [
+      "/rest/zaken/zaak/id/{identificatie}",
+      { path: { identificatie: "fakeIdentificatie" } },
+    ];
+    cached(zaakByIdentificatie);
+
+    write("PATCH /rest/zaken/zaak/{uuid}", {
+      parameters: { path: { uuid: UUID } },
+    });
+
+    expect(isInvalidated(zaakByIdentificatie)).toBe(true);
+  });
+
+  it.each([
+    "PATCH /rest/taken/toekennen",
+    "PATCH /rest/taken/complete",
+    "PUT /rest/taken/lijst/verdelen",
+  ] as const)(
+    "marks the historie of every taak stale after %s, as the taak view reads it on its next visit",
+    (endpoint) => {
+      const taakHistorie = [
+        "/rest/taken/{taskId}/historie",
+        { path: { taskId: "fakeTaskId" } },
+      ];
+      cached(taakHistorie);
+
+      write(endpoint, { body: { taakId: "fakeTaskId", zaakUuid: UUID } });
+
+      expect(isInvalidated(taakHistorie)).toBe(true);
+    },
+  );
+
   it("removes a finished plan item from the menu", () => {
     const planItems = [
       "/rest/planitems/zaak/{uuid}/userEventListenerPlanItems",

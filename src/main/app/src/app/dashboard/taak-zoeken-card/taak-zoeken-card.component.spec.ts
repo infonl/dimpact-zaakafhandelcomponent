@@ -19,7 +19,6 @@ import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { DashboardCard } from "../model/dashboard-card";
 import { DashboardCardId } from "../model/dashboard-card-id";
@@ -63,7 +62,6 @@ describe(TaakZoekenCardComponent.name, () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideTanStackQuery(testQueryClient),
-        { provide: WebsocketService, useValue: { addListener: jest.fn() } },
         { provide: MatDialog, useValue: dialog },
       ],
     });

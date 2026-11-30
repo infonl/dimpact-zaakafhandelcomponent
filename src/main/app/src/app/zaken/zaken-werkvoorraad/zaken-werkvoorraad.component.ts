@@ -68,7 +68,6 @@ import { ZakenService } from "../zaken.service";
 import { ActivatedRoute } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
-import { IndexingService } from "src/app/indexing/indexing.service";
 import { BatchProcessService } from "src/app/shared/batch-progress/batch-process.service";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
@@ -130,7 +129,6 @@ export class ZakenWerkvoorraadComponent
   private readonly dialog = inject(MatDialog);
   private readonly identityService = inject(IdentityService);
   private readonly translateService = inject(TranslateService);
-  private readonly indexingService = inject(IndexingService);
   private readonly batchProcessService = inject(BatchProcessService);
 
   protected readonly indicatiesLayout = IndicatiesLayout;
@@ -156,9 +154,6 @@ export class ZakenWerkvoorraadComponent
           return remaining;
         }),
     },
-  );
-  private readonly commitPendingChangesToSearchIndexMutation = injectMutation(
-    () => this.indexingService.commitPendingChangesToSearchIndex(),
   );
   protected readonly selection = new SelectionModel<ZaakZoekObject>(true, []);
   private readonly selectedZaken = toSignal(
@@ -375,15 +370,12 @@ export class ZakenWerkvoorraadComponent
             release,
           ),
       },
-      finally: () =>
-        this.commitPendingChangesToSearchIndexMutation
-          .mutateAsync(undefined as never)
-          .then(() => {
-            this.selection.clear();
-            this.dataSource.load();
-            this.zakenLoading.set(false);
-            this.batchProcessService.stop();
-          }),
+      // the list reads again on the ZOEKINDEX event, once Solr shows the changed zaken
+      finally: () => {
+        this.selection.clear();
+        this.zakenLoading.set(false);
+        this.batchProcessService.stop();
+      },
     });
 
     this.dialog

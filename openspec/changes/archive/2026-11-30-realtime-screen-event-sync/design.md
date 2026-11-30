@@ -129,7 +129,7 @@ today. A write that `INVALIDATION_MAP` marks `none` because nothing else reads i
 
 The indexing service collects what it indexed for 500 ms, makes one `softCommit`, and then sends
 `ZOEKINDEX.updated(ZAAK | TAAK | DOCUMENT)` to the union of the audiences. The event carries the object type, no ids.
-The commit call of the werkvoorraad after a batch goes. The `markStale` rules on the zoeken list in
+The commit call of the werkvoorraad after a batch goes, and with it the endpoint, which nothing else calls. The `markStale` rules on the zoeken list in
 `INVALIDATION_MAP` stay, so a list that opens before the event arrives still reads again.
 
 ### 7. One exhaustive map and one sync service in the frontend

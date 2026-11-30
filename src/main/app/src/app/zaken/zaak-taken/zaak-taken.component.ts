@@ -10,7 +10,6 @@ import {
   effect,
   inject,
   input,
-  OnDestroy,
   OnInit,
   signal,
   viewChild,
@@ -32,8 +31,6 @@ import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
 import { DateConditionals } from "src/app/shared/utils/date-conditionals";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { DateInput } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
 import { detailExpand } from "../../shared/animations/animations";
@@ -80,9 +77,8 @@ import { TakenService } from "../../taken/taken.service";
     LowerCasePipe,
   ],
 })
-export class ZaakTakenComponent implements OnInit, AfterViewInit, OnDestroy {
+export class ZaakTakenComponent implements OnInit, AfterViewInit {
   private readonly takenService = inject(TakenService);
-  private readonly websocketService = inject(WebsocketService);
   private readonly identityService = inject(IdentityService);
 
   protected readonly loggedInUser = injectQuery(() =>
@@ -112,8 +108,6 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit, OnDestroy {
   ] as const;
 
   private readonly takenSort = viewChild.required<MatSort>("takenSort");
-
-  private zaakTakenListener!: WebsocketListener;
 
   constructor() {
     this.toonAfgerondeTaken.setValue(
@@ -150,17 +144,6 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit() {
-    const zaak = this.zaak();
-
-    this.zaakTakenListener = this.websocketService.addListener(
-      "UPDATED",
-      "ZAAK_TAKEN",
-      zaak.uuid,
-      () => void this.takenService.invalidateTakenVoorZaak(zaak.uuid),
-    );
-
-    this.takenQuery.refetch();
-
     this.takenDataSource.filterPredicate = (data, filter) => {
       if (!filter) return true;
       return !this.toonAfgerondeTaken.value
@@ -181,10 +164,6 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     };
     this.takenDataSource.sort = this.takenSort();
-  }
-
-  ngOnDestroy() {
-    this.websocketService.removeListener(this.zaakTakenListener);
   }
 
   protected expandTaken(expand: boolean) {
@@ -217,9 +196,6 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly assignToMeMutation = injectMutation(
     () => this.takenService.toekennenAanIngelogdeMedewerker(),
     {
-      onMutate: () => {
-        this.websocketService.suspendListener(this.zaakTakenListener);
-      },
       onSuccess: ({ behandelaar, status }, { taakId }) => {
         this.takenDataSource.data = this.takenDataSource.data.map((row) => {
           if (row.data.id !== taakId) return row;

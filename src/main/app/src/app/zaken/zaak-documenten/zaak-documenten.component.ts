@@ -30,14 +30,12 @@ import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 import { MatSort, MatSortModule } from "@angular/material/sort";
 import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { MatTooltip } from "@angular/material/tooltip";
-import { Router, RouterLink } from "@angular/router";
+import { RouterLink } from "@angular/router";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
 import { from } from "rxjs";
 import { map } from "rxjs/operators";
 import { UtilService } from "../../core/service/util.service";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { DocumentDialogService } from "../../informatie-objecten/document-dialog.service";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import {
@@ -156,12 +154,10 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,
   );
-  private readonly websocketService = inject(WebsocketService);
   private readonly utilService = inject(UtilService);
   private readonly zakenService = inject(ZakenService);
   private readonly documentDialogService = inject(DocumentDialogService);
   private readonly translate = inject(TranslateService);
-  private readonly router = inject(Router);
   private readonly queryClient = inject(QueryClient);
 
   private readonly zipDownloadMutation = injectMutation(
@@ -200,14 +196,6 @@ export class ZaakDocumentenComponent implements AfterViewInit {
       zaakUUID: this.zaakUuid(),
       shouldIncludeGekoppeldeZaakDocumenten: this.includeLinkedDocuments(),
     }),
-  );
-
-  // Joined so the listener effect below only re-runs when the set changes.
-  private readonly documentUuids = computed(() =>
-    (this.documentenQuery.data() ?? [])
-      .map(({ uuid }) => uuid)
-      .filter(Boolean)
-      .join(","),
   );
 
   protected readonly isLoadingResults = computed(() =>
@@ -259,46 +247,6 @@ export class ZaakDocumentenComponent implements AfterViewInit {
       }
       previousZaak = zaak;
     });
-
-    effect((onCleanup) => {
-      const zaakUuid = this.zaakUuid();
-      const websocketListeners = [
-        this.websocketService.addListener(
-          "UPDATED",
-          "ZAAK_INFORMATIEOBJECTEN",
-          zaakUuid,
-          (event) => this.onZaakInformatieobjectenUpdated(event),
-        ),
-        this.websocketService.addListener(
-          "UPDATED",
-          "ZAAK_BESLUITEN",
-          zaakUuid,
-          () => this.reloadDocumenten(),
-        ),
-      ];
-      onCleanup(() =>
-        this.websocketService.removeListeners(websocketListeners),
-      );
-    });
-
-    // Document changes are announced per informatieobject, not on the zaak.
-    effect((onCleanup) => {
-      const documentUuids = this.documentUuids();
-      if (!documentUuids) return;
-      const websocketListeners = documentUuids
-        .split(",")
-        .map((documentUuid) =>
-          this.websocketService.addListener(
-            "UPDATED",
-            "ENKELVOUDIG_INFORMATIEOBJECT",
-            documentUuid,
-            () => this.reloadDocumenten(),
-          ),
-        );
-      onCleanup(() =>
-        this.websocketService.removeListeners(websocketListeners),
-      );
-    });
   }
 
   ngAfterViewInit() {
@@ -309,34 +257,6 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     return this.queryClient.invalidateQueries({
       queryKey: [LIST_QUERY_KEY, { zaakUUID: this.zaakUuid() }],
     });
-  }
-
-  private onZaakInformatieobjectenUpdated(event?: ScreenEvent) {
-    if (event?.objectId.detail) {
-      from(
-        this.queryClient.query(
-          this.informatieObjectenService.readEnkelvoudigInformatieobjectByZaakInformatieobjectUUID(
-            event.objectId.detail,
-          ),
-        ),
-      ).subscribe((enkelvoudigInformatieobject) => {
-        this.utilService
-          .openSnackbarAction(
-            "msg.document.toegevoegd.aan.zaak",
-            "actie.document.bekijken",
-            { document: enkelvoudigInformatieobject.titel },
-            7,
-          )
-          .subscribe(() => {
-            this.router.navigate([
-              "/informatie-objecten",
-              enkelvoudigInformatieobject.uuid,
-            ]);
-          });
-      });
-    }
-
-    this.reloadDocumenten();
   }
 
   emitDocumentMove(row: GeneratedType<"RestEnkelvoudigInformatieobject">) {
