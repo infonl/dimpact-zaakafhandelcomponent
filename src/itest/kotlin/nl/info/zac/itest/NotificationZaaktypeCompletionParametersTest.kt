@@ -196,8 +196,10 @@ class NotificationZaaktypeCompletionParametersTest : BehaviorSpec({
                 testUser = BEHEERDER_1
             )
 
-            `when`("a notification is received that a second version of the zaaktype was published") {
-                // resent until ZAC has registered the websocket, which it does asynchronously, and it receives the event
+            `when`(
+                "a notification is received that a second version of the zaaktype was published, resent until the " +
+                    "websocket, which ZAC registers asynchronously, receives the event"
+            ) {
                 eventually(30.seconds) {
                     sendZaaktypeCreatedNotification(zaaktypeConfigurationUnderTest.secondVersionZaaktypeUuid)
                     zaaktypeConfiguratiesWebSocketListener

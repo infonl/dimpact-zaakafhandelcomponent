@@ -21,7 +21,9 @@ import nl.info.zac.itest.client.ZacClient
 import nl.info.zac.itest.client.buildHeaders
 import nl.info.zac.itest.client.createZaakAndRetrieve
 import nl.info.zac.itest.config.BEHANDELAAR_1
+import nl.info.zac.itest.config.COORDINATOR_1
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
+import nl.info.zac.itest.config.ItestConfiguration.ACTIE_INTAKE_AFRONDEN
 import nl.info.zac.itest.config.ItestConfiguration.DATE_TIME_2000_01_01
 import nl.info.zac.itest.config.ItestConfiguration.FAKE_AUTHOR_NAME
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_NOTIFICATIONS_API_SECRET_KEY
@@ -39,9 +41,11 @@ import nl.info.zac.itest.config.RAADPLEGER_1
 import nl.info.zac.itest.config.TestUser
 import nl.info.zac.itest.config.USER_WITHOUT_READ_ROLE
 import nl.info.zac.itest.util.WebSocketTestListener
+import nl.info.zac.itest.util.sleepForOpenZaakUniqueConstraint
 import nl.info.zac.itest.util.todayInZac
 import okhttp3.Headers
 import okhttp3.WebSocket
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
@@ -58,6 +62,8 @@ private const val SCREEN_EVENT_TYPE_ZAAK_NOTITIES = "ZAAK_NOTITIES"
 private const val SCREEN_EVENT_TYPE_SIGNALERINGEN = "SIGNALERINGEN"
 private const val CLIENT_ID_HEADER = "X-ZAC-Client-Id"
 private const val NORMAL_CLOSURE_STATUS = 1000
+private const val BESLUIT_PUBLICATION_MONTHS = 2L
+private const val BESLUIT_LAST_RESPONSE_MONTHS = 3L
 
 class WebSocketServerEndPointTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
@@ -125,19 +131,95 @@ class WebSocketServerEndPointTest : BehaviorSpec({
     fun sendRolNotification() =
         sendNotification("rol", "$OPEN_ZAAK_BASE_URI/zaken/api/v1/rollen/${UUID.randomUUID()}")
 
-    fun addNotitie(headers: Headers = buildHeaders()) =
+    fun addNotitie(headers: Headers = buildHeaders(), notitieZaakUuid: UUID = zaakUuid) =
         itestHttpClient.performJSONPostRequest(
             url = "$ZAC_API_URI/notities",
             headers = headers,
             requestBodyAsString = """
                 {
-                    "zaakUUID": "$zaakUuid",
+                    "zaakUUID": "$notitieZaakUuid",
                     "tekst": "fakeNoteText",
                     "gebruikersnaamMedewerker": "${BEHANDELAAR_1.username}"
                 }
             """.trimIndent(),
             testUser = BEHANDELAAR_1
         ).code shouldBe HTTP_OK
+
+    fun createZaakWithCompletedIntake(): UUID {
+        val besluitZaakUuid = zacClient.createZaakAndRetrieve(
+            zaakTypeUUID = ZAAKTYPE_CMMN_TEST_2_UUID,
+            groupId = GROUP_BEHANDELAARS_TEST_1.name,
+            groupName = GROUP_BEHANDELAARS_TEST_1.description,
+            startDate = DATE_TIME_2000_01_01,
+            testUser = BEHANDELAAR_1
+        ).run {
+            code shouldBe HTTP_OK
+            JSONObject(bodyAsString).getString("uuid").let(UUID::fromString)
+        }
+        val intakeId = itestHttpClient.performGetRequest(
+            url = "$ZAC_API_URI/planitems/zaak/$besluitZaakUuid/userEventListenerPlanItems",
+            testUser = BEHANDELAAR_1
+        ).run {
+            code shouldBe HTTP_OK
+            JSONArray(bodyAsString).getJSONObject(0).getString("id").toInt()
+        }
+        sleepForOpenZaakUniqueConstraint(1)
+        itestHttpClient.performJSONPostRequest(
+            url = "$ZAC_API_URI/planitems/doUserEventListenerPlanItem",
+            requestBodyAsString = """
+                {
+                    "zaakUuid":"$besluitZaakUuid",
+                    "planItemInstanceId":"$intakeId",
+                    "actie":"$ACTIE_INTAKE_AFRONDEN",
+                    "isZaakOntvankelijk":true
+                }
+            """.trimIndent(),
+            testUser = BEHANDELAAR_1
+        ).code shouldBe HTTP_NO_CONTENT
+        return besluitZaakUuid
+    }
+
+    fun createBesluitOfNewZaak(): UUID {
+        val besluitZaakUuid = createZaakWithCompletedIntake()
+        val resultaattypeUuid = itestHttpClient.performGetRequest(
+            url = "$ZAC_API_URI/zaken/resultaattypes/$ZAAKTYPE_CMMN_TEST_2_UUID",
+            testUser = BEHANDELAAR_1
+        ).run {
+            code shouldBe HTTP_OK
+            JSONArray(bodyAsString).getJSONObject(0).getString("id")
+        }
+        val besluittypeUuid = itestHttpClient.performGetRequest(
+            url = "$ZAC_API_URI/zaken/besluittypes/$ZAAKTYPE_CMMN_TEST_2_UUID",
+            testUser = BEHANDELAAR_1
+        ).run {
+            code shouldBe HTTP_OK
+            JSONArray(bodyAsString).getJSONObject(0).getString("id")
+        }
+        val today = todayInZac()
+        itestHttpClient.performJSONPostRequest(
+            url = "$ZAC_API_URI/zaken/besluit",
+            requestBodyAsString = """
+                {
+                    "zaakUuid":"$besluitZaakUuid",
+                    "resultaattypeUuid":"$resultaattypeUuid",
+                    "besluittypeUuid":"$besluittypeUuid",
+                    "toelichting":"fakeToelichting",
+                    "ingangsdatum":"$today",
+                    "vervaldatum":"${today.plusDays(1)}",
+                    "publicationDate":"${today.plusMonths(BESLUIT_PUBLICATION_MONTHS)}",
+                    "lastResponseDate":"${today.plusMonths(BESLUIT_LAST_RESPONSE_MONTHS)}"
+                }
+            """.trimIndent(),
+            testUser = BEHANDELAAR_1
+        ).code shouldBe HTTP_OK
+        return itestHttpClient.performGetRequest(
+            url = "$ZAC_API_URI/zaken/besluit/zaakUuid/$besluitZaakUuid",
+            testUser = BEHANDELAAR_1
+        ).run {
+            code shouldBe HTTP_OK
+            JSONArray(bodyAsString).getJSONObject(0).getString("uuid").let(UUID::fromString)
+        }
+    }
 
     beforeSpec {
         zacClient.createZaakAndRetrieve(
@@ -259,24 +341,45 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         }
     }
 
-    context("Receiving the screen events of notifications about zaken and documenten on a websocket") {
+    context("Receiving the screen events of notifications about zaken, besluiten and documenten on a websocket") {
+        val besluitUuid by lazy { createBesluitOfNewZaak() }
+
         data class NotifiedResource(
             val kanaal: String,
             val resource: String,
             val hoofdObjectPath: String,
             val resourcePath: String?,
             val expectedScreenEventType: String,
-            val isAboutDocument: Boolean
+            val readHoofdObjectUuid: () -> UUID,
+            val testUser: TestUser = RAADPLEGER_1
         )
 
         listOf(
+            NotifiedResource(
+                kanaal = "besluiten",
+                resource = "besluit",
+                hoofdObjectPath = "besluiten/api/v1/besluiten",
+                resourcePath = null,
+                expectedScreenEventType = "BESLUIT",
+                readHoofdObjectUuid = { besluitUuid },
+                testUser = BEHANDELAAR_1
+            ),
+            NotifiedResource(
+                kanaal = "besluiten",
+                resource = "besluitinformatieobject",
+                hoofdObjectPath = "besluiten/api/v1/besluiten",
+                resourcePath = "besluiten/api/v1/besluitinformatieobjecten",
+                expectedScreenEventType = "BESLUIT_INFORMATIEOBJECTEN",
+                readHoofdObjectUuid = { besluitUuid },
+                testUser = BEHANDELAAR_1
+            ),
             NotifiedResource(
                 kanaal = "documenten",
                 resource = "enkelvoudiginformatieobject",
                 hoofdObjectPath = "documenten/api/v1/enkelvoudiginformatieobjecten",
                 resourcePath = null,
                 expectedScreenEventType = "ENKELVOUDIG_INFORMATIEOBJECT",
-                isAboutDocument = true
+                readHoofdObjectUuid = { enkelvoudigInformatieobjectUuid }
             ),
             NotifiedResource(
                 kanaal = "documenten",
@@ -284,7 +387,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                 hoofdObjectPath = "documenten/api/v1/enkelvoudiginformatieobjecten",
                 resourcePath = "documenten/api/v1/gebruiksrechten",
                 expectedScreenEventType = "ENKELVOUDIG_INFORMATIEOBJECT",
-                isAboutDocument = true
+                readHoofdObjectUuid = { enkelvoudigInformatieobjectUuid }
             ),
             NotifiedResource(
                 kanaal = "zaken",
@@ -292,7 +395,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                 hoofdObjectPath = "zaken/api/v1/zaken",
                 resourcePath = "zaken/api/v1/zaakinformatieobjecten",
                 expectedScreenEventType = "ZAAK_INFORMATIEOBJECTEN",
-                isAboutDocument = false
+                readHoofdObjectUuid = { zaakUuid }
             ),
             NotifiedResource(
                 kanaal = "zaken",
@@ -300,17 +403,17 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                 hoofdObjectPath = "zaken/api/v1/zaken",
                 resourcePath = "zaken/api/v1/zaakbesluiten",
                 expectedScreenEventType = "ZAAK_BESLUITEN",
-                isAboutDocument = false
+                readHoofdObjectUuid = { zaakUuid }
             )
         ).forEach { notifiedResource ->
             given(
-                "a websocket of a raadpleger who may read an object, " +
+                "a websocket of a user who may read an object, " +
                     "and a notification about a ${notifiedResource.resource} of that object"
             ) {
-                val hoofdObjectUuid = if (notifiedResource.isAboutDocument) enkelvoudigInformatieobjectUuid else zaakUuid
+                val hoofdObjectUuid = notifiedResource.readHoofdObjectUuid()
                 val resourceUuid = notifiedResource.resourcePath?.let { UUID.randomUUID() }
                 val hoofdObjectUrl = "$OPEN_ZAAK_BASE_URI/${notifiedResource.hoofdObjectPath}/$hoofdObjectUuid"
-                val webSocketTestListener = connectWebSocket()
+                val webSocketTestListener = connectWebSocket(testUser = notifiedResource.testUser)
 
                 fun notifiedScreenEvents() =
                     webSocketTestListener.screenEventsFor(notifiedResource.expectedScreenEventType, hoofdObjectUuid)
@@ -460,6 +563,61 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                     continually(5.seconds) {
                         userWithoutReadRoleWebSocketTestListener.isOpen shouldBe true
                         userWithoutReadRoleWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid)
+                            .shouldBeEmpty()
+                    }
+                }
+            }
+        }
+    }
+
+    context("Sending a screen event of a zaakspecifiek geautoriseerde zaak only to its geautoriseerde medewerkers") {
+        given(
+            "a zaakspecifiek geautoriseerde zaak of a behandelaar, a websocket of that behandelaar, and a websocket " +
+                "of a coordinator who may read the zaaktype but is not a geautoriseerde medewerker"
+        ) {
+            val zaakspecifiekGeautoriseerdeZaakUuid = zacClient.createZaakAndRetrieve(
+                zaakTypeUUID = ZAAKTYPE_CMMN_TEST_2_UUID,
+                groupId = GROUP_BEHANDELAARS_TEST_1.name,
+                groupName = GROUP_BEHANDELAARS_TEST_1.description,
+                behandelaarId = BEHANDELAAR_1.username,
+                startDate = DATE_TIME_2000_01_01,
+                testUser = BEHANDELAAR_1
+            ).run {
+                code shouldBe HTTP_OK
+                JSONObject(bodyAsString).getString("uuid").let(UUID::fromString)
+            }
+            itestHttpClient.performPatchRequest(
+                url = "$ZAC_API_URI/zaken/zaak/$zaakspecifiekGeautoriseerdeZaakUuid",
+                requestBodyAsString = """
+                    {
+                        "zaak": { "omschrijving": "itestOmschrijving", "isZaakspecifiekGeautoriseerd": true },
+                        "reden": "fakeReason"
+                    }
+                """.trimIndent(),
+                testUser = BEHANDELAAR_1
+            ).code shouldBe HTTP_OK
+            val behandelaarWebSocketTestListener = connectWebSocket(testUser = BEHANDELAAR_1)
+            val coordinatorWebSocketTestListener = connectWebSocket(testUser = COORDINATOR_1)
+
+            `when`("the behandelaar adds a notitie to the zaak") {
+                eventually(30.seconds) {
+                    addNotitie(notitieZaakUuid = zaakspecifiekGeautoriseerdeZaakUuid)
+                    behandelaarWebSocketTestListener
+                        .screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakspecifiekGeautoriseerdeZaakUuid)
+                        .shouldNotBeEmpty()
+                }
+
+                then("the websocket of the behandelaar, a geautoriseerde medewerker, receives the event") {
+                    behandelaarWebSocketTestListener
+                        .screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakspecifiekGeautoriseerdeZaakUuid)
+                        .forAll { it.getString("actorUsername") shouldBe BEHANDELAAR_1.username }
+                }
+
+                and("the coordinator keeps the connection but never receives the event") {
+                    continually(5.seconds) {
+                        coordinatorWebSocketTestListener.isOpen shouldBe true
+                        coordinatorWebSocketTestListener
+                            .screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakspecifiekGeautoriseerdeZaakUuid)
                             .shouldBeEmpty()
                     }
                 }

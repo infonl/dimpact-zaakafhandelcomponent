@@ -2223,9 +2223,10 @@ class ZaakRestServiceTest : BehaviorSpec({
             val websocketListener = coordinatorWebsocketListener()
 
             `when`("the 'assign zaken from list' endpoint is called with a group but without a behandelaar") {
-                then("the zaak is reported as skipped and keeps both its behandelaar and its group") {
-                    // the batch job changes nothing about a zaak it skips, so the call is repeated until
-                    // ZAC has registered the websocket and the skipped event is received
+                then(
+                    "the zaak is reported as skipped and keeps both its behandelaar and its group, where the call is " +
+                        "repeated until ZAC has registered the websocket, because a skipped zaak does not change"
+                ) {
                     eventually(skippedEventPolling) {
                         itestHttpClient.performPutRequest(
                             url = "$ZAC_API_URI/zaken/lijst/verdelen",
