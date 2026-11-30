@@ -38,7 +38,7 @@ See `proposal.md` for the six findings. The relevant state of `main`:
   Query sets `isPending` through its notify scheduler, so the signal, and the disabled state of the button, change
   only after the click handler has returned.
 - **Logging.** ADR 0021 and `docs/development/logging.md` require that backend code logs only typed `LogEvent`s
-  through `ZacLogger`. PR #8084 (stack 5 of PZ-13482, not merged yet) enforces this: an ArchUnit rule in
+  through `ZacLogger`. PR #8084 (stack 5 of PZ-13482, merged) enforces this: an ArchUnit rule in
   `ArchitectureTest` and the Detekt rules `ForbiddenImport/logging` and `ForbiddenMethodCall/logging` fail the
   build when production code uses `java.util.logging.Logger`, `System.Logger`, SLF4J, JBoss Logging, Log4j, Commons
   Logging or kotlin-logging, writes to `System.out` or `System.err`, or calls `printStackTrace()`. On `main`, no
@@ -57,7 +57,7 @@ See `proposal.md` for the six findings. The relevant state of `main`:
 - Each fix stays inside the code path of its finding. Only the A3 mapping and the A4 pre-check touch shared code.
 - Small pull requests that can be reviewed and merged one at a time, A5 first.
 - All new and changed backend code follows the logging rules that PR #8084 enforces (D9), so each pull request
-  passes `ArchitectureTest` and Detekt also after #8084 is merged.
+  passes `ArchitectureTest` and Detekt.
 
 **Non-Goals:**
 - A version column for optimistic locking on `ZaaktypeConfiguration`. That needs a migration, a field in the REST
@@ -237,8 +237,7 @@ New and changed backend code logs only through `ZacLogger`, with a typed `LogEve
   this matters for the response as well as for any log.
 - **Files that #8083 converted.** `PlanItemsRestService` and `ZaaktypeConfigurationBeheerService` log through
   `ZacLogger` since #8083 was merged. The pull requests for A5 and A1 keep that logger and add no log line to them.
-  Each pull request is rebased on `main` before it is merged, and `ArchitectureTest` and Detekt must pass, also once
-  #8084 is in `main`.
+  Each pull request is rebased on `main` before it is merged, and `ArchitectureTest` and Detekt must pass.
 - **If an implementation needs an event after all**, for example because review asks for one, it follows
   `logging.md`:
   - reuse an existing event, such as `ZaaktypeEvent` in `nl.info.zac.log`, before adding one;
@@ -301,10 +300,6 @@ operators would see a beheerder's catalogue gap as a server failure.
   falls back to a 500 at `SEVERE`, and only the status in the A4 scenarios and in task 4.6 changes.
 - [A concurrent change in Open Zaak between the A4 check and the start, such as a removed statustype] → Published
   zaaktypes and their statustypes cannot change in Open Zaak, so the check stays true.
-- [A pull request of this change is merged before #8084, or the other way round] → The change adds no log
-  statement and no logging API other than `ZacLogger` (D9), so either order merges without a conflict in logging
-  code. Each pull request is rebased on `main` before it is merged, and `ArchitectureTest` and Detekt run on the
-  result.
 - [A double click before Angular has rendered the component] → `canSave` is false until the form is valid and the
   lookups are loaded, so no early click can save.
 
