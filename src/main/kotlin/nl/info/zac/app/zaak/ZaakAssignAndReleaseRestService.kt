@@ -26,9 +26,6 @@ import nl.info.zac.app.zaak.model.RestZakenVerdeelGegevens
 import nl.info.zac.app.zaak.model.RestZakenVrijgevenGegevens
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.launchAsLoggedInUser
-import nl.info.zac.identity.IdentityLookupContext
-import nl.info.zac.identity.IdentityLookupSource
-import nl.info.zac.identity.IdentityService
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.util.AllOpen
@@ -48,7 +45,6 @@ class ZaakAssignAndReleaseRestService @Inject constructor(
      * while in normal operation it will be injected using [nl.info.zac.util.CoroutineDispatcherProducer].
      */
     private val dispatcher: CoroutineDispatcher,
-    private val identityService: IdentityService,
     private val loggedInUserInstance: Instance<LoggedInUser>,
     private val policyService: PolicyService,
     private val restZaakConverter: RestZaakConverter,
@@ -70,16 +66,8 @@ class ZaakAssignAndReleaseRestService @Inject constructor(
             zaakService.assignZaken(
                 zaakUUIDs = restZakenVerdeelGegevens.uuids,
                 explanation = restZakenVerdeelGegevens.reden,
-                group = identityService.readGroup(
-                    groupId = restZakenVerdeelGegevens.groepId,
-                    context = IdentityLookupContext(source = IdentityLookupSource.WERKLIJST_ASSIGNMENT)
-                ),
-                user = restZakenVerdeelGegevens.behandelaarGebruikersnaam?.let { userName ->
-                    identityService.readUser(
-                        username = userName,
-                        context = IdentityLookupContext(source = IdentityLookupSource.WERKLIJST_ASSIGNMENT)
-                    )
-                },
+                groupId = restZakenVerdeelGegevens.groepId,
+                userName = restZakenVerdeelGegevens.behandelaarGebruikersnaam,
                 screenEventResourceId = restZakenVerdeelGegevens.screenEventResourceId
             )
         }

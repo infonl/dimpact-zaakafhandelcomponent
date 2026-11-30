@@ -41,7 +41,11 @@ export class ZakenVrijgevenDialogComponent {
   private readonly dialogRef = inject(MatDialogRef);
   private readonly zakenService = inject(ZakenService);
   private readonly formBuilder = inject(FormBuilder);
-  protected readonly data = inject<ZaakZoekObject[]>(MAT_DIALOG_DATA);
+  private readonly dialogData = inject<{
+    zaken: ZaakZoekObject[];
+    screenEventResourceId: string;
+  }>(MAT_DIALOG_DATA);
+  protected readonly data = this.dialogData.zaken;
 
   protected readonly mutation = injectMutation(
     () => this.zakenService.vrijgevenVanuitLijst(),
@@ -77,6 +81,7 @@ export class ZakenVrijgevenDialogComponent {
       uuids: this.data
         .filter(({ behandelaarGebruikersnaam }) => !!behandelaarGebruikersnaam)
         .map(({ id }) => id),
+      screenEventResourceId: this.dialogData.screenEventResourceId,
       reden: this.form.value.reden,
     });
   }

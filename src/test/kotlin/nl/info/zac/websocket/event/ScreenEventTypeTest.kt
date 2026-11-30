@@ -241,6 +241,9 @@ class ScreenEventTypeTest : BehaviorSpec({
                 Triple(Opcode.UPDATED, ScreenEventType.SIGNALERINGEN, ScreenEventId("fakeUsername", "ZAAK_OP_NAAM")),
             "updated with a custom resource id" to { ScreenEventType.ZAKEN_VERDELEN.updated("fakeResourceId") } to
                 Triple(Opcode.UPDATED, ScreenEventType.ZAKEN_VERDELEN, ScreenEventId("fakeResourceId", null)),
+            "updated with a custom resource id and a detail" to {
+                ScreenEventType.ZAKEN_VERDELEN.updated("fakeResourceId", "2")
+            } to Triple(Opcode.UPDATED, ScreenEventType.ZAKEN_VERDELEN, ScreenEventId("fakeResourceId", "2")),
             "deleted with a UUID" to { ScreenEventType.ZAAK.deleted(uuid) } to
                 Triple(Opcode.DELETED, ScreenEventType.ZAAK, ScreenEventId(uuid.toString(), null)),
             "deleted with a URI" to { ScreenEventType.ZAAK.deleted(zaak.url) } to
@@ -256,6 +259,8 @@ class ScreenEventTypeTest : BehaviorSpec({
             } to Triple(Opcode.DELETED, ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT, ScreenEventId(uuid.toString(), null)),
             "skipped with a zaak" to { ScreenEventType.ZAAK.skipped(zaak) } to
                 Triple(Opcode.SKIPPED, ScreenEventType.ZAAK, ScreenEventId(uuid.toString(), null)),
+            "skipped with a UUID" to { ScreenEventType.ZAKEN_VERDELEN.skipped(uuid) } to
+                Triple(Opcode.SKIPPED, ScreenEventType.ZAKEN_VERDELEN, ScreenEventId(uuid.toString(), null)),
             "skipped with a custom resource id" to { ScreenEventType.ZAKEN_VRIJGEVEN.skipped("fakeResourceId") } to
                 Triple(Opcode.SKIPPED, ScreenEventType.ZAKEN_VRIJGEVEN, ScreenEventId("fakeResourceId", null))
         ).forEach { (descriptionAndFactory, expected) ->
