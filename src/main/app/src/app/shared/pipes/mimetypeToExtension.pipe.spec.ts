@@ -3,17 +3,17 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { FileFormat } from "src/app/informatie-objecten/model/file-format";
+import { FileFormatExtensionMapping } from "src/app/informatie-objecten/model/file-format";
 import { MimetypeToExtensionPipe } from "./mimetypeToExtension.pipe";
 
 describe("Mimetype to extension pipe", () => {
   it("should create the correct key values for all expected strings", () => {
     const pipe = new MimetypeToExtensionPipe();
 
-    for (const key of Object.values(FileFormat)) {
-      expect(pipe.transform(key)).toBe(
-        pipe.fileFormatExtesions[key as FileFormat],
-      );
+    for (const [mimetype, extension] of Object.entries(
+      FileFormatExtensionMapping,
+    )) {
+      expect(pipe.transform(mimetype)).toBe(extension);
     }
   });
 

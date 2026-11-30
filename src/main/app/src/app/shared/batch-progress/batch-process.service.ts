@@ -40,8 +40,8 @@ export class BatchProcessService {
   private readonly websocketService = inject(WebsocketService);
   private readonly utilService = inject(UtilService);
 
-  private state = signal<Record<string, boolean>>({});
-  private values = computed(() => Object.values(this.state()));
+  private state = signal(new Map<string, boolean>());
+  private values = computed(() => [...this.state().values()]);
   private progress = computed(() => {
     const v = this.values();
     return v.length
@@ -64,14 +64,14 @@ export class BatchProcessService {
   subscribe(options: Options) {
     this.stop();
     this.options = options;
-    this.state.set(Object.fromEntries(options.ids.map((x) => [x, false])));
+    this.state.set(new Map(options.ids.map((x) => [x, false])));
     const pending = new Set(options.ids);
     this.messages = this.websocketService.messages$.subscribe((message) => {
       const id = message.objectId.resource;
       if (matches(options.progressSubscription, message) && pending.has(id)) {
         pending.delete(id);
         this.clearAndSetTimeout(this.progressTimeout);
-        this.state.update((state) => ({ ...state, [id]: true }));
+        this.state.update((state) => new Map(state).set(id, true));
         options.progressSubscription.onNotification?.(id, message);
       }
       const finalSubscription = options.finalSubscription;
@@ -107,10 +107,9 @@ export class BatchProcessService {
   }
 
   update(ids: string[]) {
-    this.state.update((state) => ({
-      ...state,
-      ...Object.fromEntries(ids.map((x) => [x, true])),
-    }));
+    this.state.update(
+      (state) => new Map([...state, ...ids.map((x) => [x, true] as const)]),
+    );
   }
 
   private clearSubscriptions() {

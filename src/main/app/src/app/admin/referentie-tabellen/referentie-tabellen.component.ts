@@ -93,7 +93,7 @@ export class ReferentieTabellenComponent
     const expandedId = this.expandedId();
     return {
       ...this.service.readReferentieTabel(expandedId ?? -1),
-      enabled: expandedId != null,
+      enabled: expandedId !== null,
     };
   });
 
@@ -104,7 +104,7 @@ export class ReferentieTabellenComponent
     // list refetch that adds it is async, so this waits for the row to appear).
     effect(() => {
       const id = this.scrollToId();
-      if (id == null) {
+      if (id === null) {
         return;
       }
       const row = this.rows().find((candidate) => candidate.tabelId() === id);
@@ -124,7 +124,7 @@ export class ReferentieTabellenComponent
   }
 
   protected toggle(tabel: GeneratedType<"RestReferenceTable">) {
-    if (tabel.id == null) {
+    if (tabel.id === null || tabel.id === undefined) {
       return;
     }
     this.expandedId.set(this.expandedId() === tabel.id ? null : tabel.id);
@@ -148,7 +148,7 @@ export class ReferentieTabellenComponent
       })
       .afterClosed()
       .subscribe((createdId?: number) => {
-        if (createdId != null) {
+        if (createdId !== undefined) {
           this.expandedId.set(createdId);
           this.scrollToId.set(createdId);
         }
@@ -156,7 +156,7 @@ export class ReferentieTabellenComponent
   }
 
   protected editReferentieTabel(tabel: GeneratedType<"RestReferenceTable">) {
-    if (tabel.id == null) {
+    if (tabel.id === null || tabel.id === undefined) {
       return;
     }
     // Load the full table first: the update PUT replaces the entire value list.
@@ -175,7 +175,7 @@ export class ReferentieTabellenComponent
   protected verwijderReferentieTabel(
     tabel: GeneratedType<"RestReferenceTable">,
   ) {
-    if (tabel.id == null) {
+    if (tabel.id === null || tabel.id === undefined) {
       return;
     }
     this.dialog

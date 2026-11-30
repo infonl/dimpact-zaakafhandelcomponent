@@ -16,7 +16,7 @@ class RestLoggedInUser(
     naam: String,
     var groupIds: Set<String>? = null,
     var functionalRoles: Set<String>? = null,
-    var applicationRoles: Map<String, Set<String>>? = null,
+    var applicationRoles: Map<String, @JvmSuppressWildcards Set<String>>? = null,
 ) : RestUser(username, naam)
 
 fun LoggedInUser.toRestLoggedInUser(): RestLoggedInUser =

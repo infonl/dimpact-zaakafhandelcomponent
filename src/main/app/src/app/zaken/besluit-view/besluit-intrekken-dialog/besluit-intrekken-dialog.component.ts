@@ -72,7 +72,7 @@ export class BesluitIntrekkenDialogComponent {
 
   protected readonly documentenVerstuurd = Boolean(
     this.besluit.informatieobjecten?.some(
-      ({ verzenddatum }) => verzenddatum != null,
+      ({ verzenddatum }) => verzenddatum !== null && verzenddatum !== undefined,
     ),
   );
 

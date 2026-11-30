@@ -1,10 +1,12 @@
 /*
- * SPDX-FileCopyrightText: 2022 Atos
+ * SPDX-FileCopyrightText: 2022 Atos, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-export enum Goedkeuring {
-  "akkoord" = "AKKOORD",
-  "niet_akkoord" = "NIET_AKKOORD",
-  "gedeeltelijk_akkoord" = "GEDEELTELIJK_AKKOORD",
-}
+export const GOEDKEURINGEN = [
+  "AKKOORD",
+  "NIET_AKKOORD",
+  "GEDEELTELIJK_AKKOORD",
+] as const;
+
+export type Goedkeuring = (typeof GOEDKEURINGEN)[number];

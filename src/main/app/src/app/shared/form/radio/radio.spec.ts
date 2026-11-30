@@ -227,8 +227,8 @@ describe(ZacRadio.name, () => {
     });
 
     it("uses custom compare function when provided", () => {
-      const compareFn = (a: TestOption, b: TestOption) =>
-        a != null && b != null && a.id === b.id;
+      const compareFn = (a: TestOption | null, b: TestOption | null) =>
+        a !== null && b !== null && a.id === b.id;
       componentRef.setInput("compare", compareFn);
       fixture.detectChanges();
 

@@ -56,7 +56,7 @@ export class ReferentieTabelValueDialogComponent {
     );
   private readonly service = inject(ReferentieTabelService);
 
-  protected readonly isEdit = this.data.value != null;
+  protected readonly isEdit = this.data.value !== undefined;
   protected readonly titel = this.isEdit
     ? "referentietabel.waarde-titel-wijzigen"
     : "referentietabel.waarde-toevoegen";

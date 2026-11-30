@@ -126,6 +126,14 @@ export function createQueryOptions<TData>(data: TData) {
 
 export const flushMicrotasks = () => Promise.resolve();
 
+export function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null) {
+    for (const [, child] of Object.entries(value)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 /**
  * The zoeken service with the retries of its search switched off: a dropped
  * connection is retried 3 times over 7 seconds, which a spec does not wait for.

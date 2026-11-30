@@ -153,7 +153,7 @@ export class NotitiesComponent {
   }
 
   protected verwijderNotitie(id: GeneratedType<"RestNote">["id"]) {
-    if (id == null) return;
+    if (id === null || id === undefined) return;
 
     this.deleteNotitieMutation.mutate({ id, zaakUuid: this.zaakUuid() });
   }

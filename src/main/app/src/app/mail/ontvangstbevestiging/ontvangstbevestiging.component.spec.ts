@@ -20,7 +20,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { deepFreeze, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -383,13 +383,6 @@ describe(OntvangstbevestigingComponent.name, () => {
 
     function verzenderSelect() {
       return screen.getByRole("combobox", { name: "Verzender" });
-    }
-
-    function deepFreeze<T>(value: T): T {
-      Object.values(value as object).forEach((child) => {
-        if (typeof child === "object" && child !== null) deepFreeze(child);
-      });
-      return Object.freeze(value);
     }
 
     async function respondToRemainingRequests() {

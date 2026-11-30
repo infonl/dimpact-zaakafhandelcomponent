@@ -84,7 +84,7 @@ export class GroepSignaleringenComponent
 
   protected readonly instellingenQuery = injectQuery(() => ({
     ...this.signaleringenSettingsBeheerService.list(this.groepId()!),
-    enabled: this.groepId() != null,
+    enabled: this.groepId() !== undefined,
   }));
 
   private readonly putInstellingenMutation = injectMutation(() =>

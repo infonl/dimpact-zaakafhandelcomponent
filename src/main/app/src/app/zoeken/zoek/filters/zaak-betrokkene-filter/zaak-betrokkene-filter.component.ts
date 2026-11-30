@@ -77,7 +77,8 @@ export class ZaakBetrokkeneFilterComponent {
   protected readonly roltype = linkedSignal<ZoekVeld>(
     () =>
       ROLTYPEN.find(
-        ({ zoekVeld }) => this.zoekparameters().zoeken?.[zoekVeld] != null,
+        ({ zoekVeld }) =>
+          this.zoekparameters().zoeken?.[zoekVeld] !== undefined,
       )?.zoekVeld ?? ZoekVeld.ZAAK_INITIATOR,
   );
   protected readonly klantId = linkedSignal(

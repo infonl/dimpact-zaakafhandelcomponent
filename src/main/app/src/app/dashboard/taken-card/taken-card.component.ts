@@ -89,7 +89,7 @@ export class TakenCardComponent extends DashboardCardComponent<
     ...this.signaleringenService.listTakenSignalering(
       this.parameters().signaleringType!,
     ),
-    enabled: this.parameters().signaleringType != null,
+    enabled: this.parameters().signaleringType !== undefined,
     staleTime: this.staleWhenReadEarlier(StaleTimes.Long),
   }));
 

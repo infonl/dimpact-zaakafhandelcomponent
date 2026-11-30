@@ -284,7 +284,7 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   private updateControls(potential: GeneratedType<"RestPersonenParameters">[]) {
-    const hasValues = Object.values(potential).some(Boolean);
+    const hasValues = potential.some(Boolean);
     for (const [key, control] of Object.entries(this.formGroup.controls)) {
       if (!hasValues) {
         this.enableField(control, true);

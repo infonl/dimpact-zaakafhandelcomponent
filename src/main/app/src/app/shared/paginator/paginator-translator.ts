@@ -30,7 +30,7 @@ export class PaginatorTranslator {
     pageSize: number,
     length: number,
   ) => {
-    if (length == 0 || pageSize == 0) {
+    if (length === 0 || pageSize === 0) {
       return `0 ${this.translateService.instant("msg.pagina")} ${length}`;
     }
     length = Math.max(length, 0);

@@ -88,7 +88,10 @@ export class DateRangeFilterComponent {
 
   protected hasRange(): boolean {
     const currentRange = this.currentRange();
-    return currentRange.from != null || currentRange.through != null;
+    return (
+      (currentRange.from !== null && currentRange.from !== undefined) ||
+      (currentRange.through !== null && currentRange.through !== undefined)
+    );
   }
 
   private setRange(range: GeneratedType<"RestDateRange">) {

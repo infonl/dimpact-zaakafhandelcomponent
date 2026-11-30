@@ -104,7 +104,9 @@ export class MultiFacetFilterComponent implements OnInit {
 
   protected invert() {
     this.inverse.update((inverse) => !inverse);
-    if (Object.values(this.formGroup.value).includes(true)) {
+    if (
+      this.opties().some(({ naam }) => this.formGroup.controls[naam]?.value)
+    ) {
       this.checkboxChange();
     }
   }

@@ -329,7 +329,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     rendered.forEach(({ row, element }) => {
       const h = rowMax.get(row);
-      if (h != null) element.style.minHeight = `${h}px`;
+      if (h !== undefined) element.style.minHeight = `${h}px`;
     });
   }
 
@@ -357,7 +357,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     dashboardInstellingen.forEach((instelling) => {
       const card = this.cards.find((c) => c.id === instelling.cardId);
       if (!card) return;
-      if (card.signaleringType == null) {
+      if (card.signaleringType === undefined) {
         this.putCard(card, instelling.column ?? undefined);
         return;
       }

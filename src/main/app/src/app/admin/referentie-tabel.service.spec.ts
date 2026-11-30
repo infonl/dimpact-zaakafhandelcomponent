@@ -214,9 +214,9 @@ describe(ReferentieTabelService.name, () => {
     });
 
     const seedAllSystemReferentieTabelQueries = () => {
-      for (const queryKey of Object.values(
+      for (const queryKey of Object.entries(
         systemReferentieTabelQueryKeys(),
-      ).flat()) {
+      ).flatMap(([, queryKeys]) => queryKeys)) {
         testQueryClient.setQueryData(queryKey, ["fakeValueName"]);
       }
     };

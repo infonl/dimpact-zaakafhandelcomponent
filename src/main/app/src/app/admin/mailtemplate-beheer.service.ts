@@ -55,7 +55,7 @@ export class MailtemplateBeheerService {
     // where the update returns the saved template. Neither caller reads the
     // response, so both are typed by the little they have in common.
     const save = (
-      id == null
+      id === null || id === undefined
         ? this.zacQueryClient.POST("/rest/beheer/mailtemplates")
         : this.zacQueryClient.PUT("/rest/beheer/mailtemplates/{id}", {
             path: { id },

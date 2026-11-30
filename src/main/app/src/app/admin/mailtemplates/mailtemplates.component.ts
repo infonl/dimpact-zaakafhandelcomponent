@@ -149,7 +149,7 @@ export class MailtemplatesComponent extends AdminComponent implements OnInit {
   protected isDisabled(
     mailtemplate: GeneratedType<"RestMailtemplate">,
   ): boolean {
-    return this.getMailtemplateKoppeling(mailtemplate) != null;
+    return this.getMailtemplateKoppeling(mailtemplate) !== undefined;
   }
 
   protected verwijderMailtemplate(

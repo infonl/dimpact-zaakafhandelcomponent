@@ -117,7 +117,7 @@ export class ZakenCardComponent extends DashboardCardComponent<
         sortOrder: this.parameters().sortOrder,
       },
     ),
-    enabled: this.parameters().signaleringType != null,
+    enabled: this.parameters().signaleringType !== undefined,
     staleTime: this.staleWhenReadEarlier(StaleTimes.Short),
   }));
 
@@ -133,7 +133,12 @@ export class ZakenCardComponent extends DashboardCardComponent<
     // The cached pages are read again, because they were loaded before the stale signaleringen were deleted.
     effect(() => {
       const totaal = this.zakenQuery.data()?.totaal;
-      if (totaal == null || this.zakenQuery.isFetching()) return;
+      if (
+        totaal === null ||
+        totaal === undefined ||
+        this.zakenQuery.isFetching()
+      )
+        return;
       const lastPageNumber = Math.max(0, Math.ceil(totaal / this.pageSize) - 1);
       if (this.pageNumber() > lastPageNumber) {
         this.forgetEarlierReads();

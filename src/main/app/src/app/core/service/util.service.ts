@@ -117,7 +117,9 @@ export class UtilService {
   }
 
   getEnumKeyByValue(enum_: object, value: string) {
-    return Object.keys(enum_)[Object.values(enum_).indexOf(value)];
+    return Object.keys(enum_).find(
+      (key) => enum_[key as keyof typeof enum_] === value,
+    );
   }
 
   openSnackbarError(message: string, params?: Record<string, unknown>) {

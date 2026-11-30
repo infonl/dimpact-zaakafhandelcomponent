@@ -87,7 +87,7 @@ export class InformatieobjectenCardComponent extends DashboardCardComponent<
     ...this.signaleringenService.listInformatieobjectenSignalering(
       this.parameters().signaleringType!,
     ),
-    enabled: this.parameters().signaleringType != null,
+    enabled: this.parameters().signaleringType !== undefined,
     staleTime: this.staleWhenReadEarlier(StaleTimes.Long),
   }));
 
