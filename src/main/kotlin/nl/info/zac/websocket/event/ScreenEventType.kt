@@ -286,6 +286,17 @@ enum class ScreenEventType {
     fun updated(eventResourceId: String) = event(UPDATED, eventResourceId)
 
     /**
+     * Factory method for ScreenEvent (with string identification of a custom resource and a detail).
+     * Websocket subscriptions match on the resource only, so a listener for [eventResourceId] also gets this event.
+     *
+     * @param eventResourceId identification of the custom resource.
+     * @param detail extra information for the listener, for example the outcome of a batch.
+     * @return instance of the event
+     */
+    fun updated(eventResourceId: String, detail: String) =
+        instance(opcode = UPDATED, type = this, id = eventResourceId, detail = detail)
+
+    /**
      * Pay attention! If you use this method, you are responsible for providing the correct UUID. Preferably use the other deletion methods.
      *
      * @param uuid identification of the deleted object.
@@ -348,6 +359,15 @@ enum class ScreenEventType {
      * @return instance of the event
      */
     fun skipped(eventResourceId: String) = event(SKIPPED, eventResourceId)
+
+    /**
+     * Pay attention! If you use this method, you are responsible for providing the correct UUID.
+     * Preferably use the other factory methods.
+     *
+     * @param uuid identification of the skipped object.
+     * @return instance of the event
+     */
+    fun skipped(uuid: UUID) = event(SKIPPED, uuid)
 
     private fun addEvent(
         events: MutableSet<ScreenEvent>,
