@@ -32,4 +32,4 @@
 - [x] 5.3 `BatchProcessService` on the stream; lists on `ZOEKINDEX`; `WebsocketService` as a transport.
 - [x] 5.5 `LOAD_PER_VISIT` only for the one-off reads no event or write can keep current; remove the commit endpoint
   of the search index and its frontend service.
-- [ ] 5.4 Archive this change once the stack is merged.
+- [x] 5.4 Archive this change once the stack is merged.

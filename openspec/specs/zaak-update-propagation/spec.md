@@ -1,3 +1,10 @@
+# zaak-update-propagation Specification
+
+## Purpose
+
+Defines how the zaak screen stays current after a change: from the response of the user's own write at once, and
+from screen events for changes by others, without announcing a user's own change back to them.
+
 ## Requirements
 
 ### Requirement: Zaak mutations update the screen from their own response
@@ -50,11 +57,17 @@ The system SHALL scope the zaak screen's side effects to the data each one actua
 - **THEN** the historie is invalidated and shows the new entry, without requiring a tab switch
 
 ### Requirement: A user's own change is not announced back to them
-The system SHALL decide whether to announce a websocket zaak event by comparing content, not by elapsed time. An event whose refetched zaak is unchanged from what is already cached SHALL be absorbed silently.
+The system SHALL NOT announce a websocket zaak event that ZAC marks as `byYou`. For any other event it SHALL decide
+whether to announce it by comparing content, not by elapsed time: an event whose refetched zaak is unchanged from
+what is already cached SHALL be absorbed silently.
 
 #### Scenario: The echo of your own edit is silent
 - **WHEN** the webhook for a change the user just made arrives, 5–20 seconds after the screen already updated from the save response
 - **THEN** no "zaak is gewijzigd" notification is shown and the screen does not visibly change
+
+#### Scenario: Your own change in another tab is silent
+- **WHEN** the user changes a zaak in one tab and the event reaches another tab of the same user marked as `byYou`
+- **THEN** the other tab updates and shows no "zaak is gewijzigd" notification
 
 #### Scenario: Another user's change is announced
 - **WHEN** a websocket event arrives and the refetched zaak differs from what is cached
@@ -65,12 +78,5 @@ The system SHALL decide whether to announce a websocket zaak event by comparing 
 - **THEN** the change is still announced, rather than the unchanged cache entry being read as "nothing happened"
 
 #### Scenario: Role changes are always announced
-- **WHEN** a websocket event reports changed roles on the zaak
-- **THEN** the betrokkenen list is invalidated and the change is announced unconditionally, because the zaak payload does not carry the betrokkenen list and comparing it would suppress every such change
-
-### Requirement: Search-backed screens keep their notification-driven refresh
-The system SHALL continue to refresh search-index-backed screens from notifications rather than from mutation responses, because those screens read an index that is only updated when the notification arrives.
-
-#### Scenario: Work list still waits for reindexing
-- **WHEN** a zaak is changed and a work list, search result or dashboard card would display it
-- **THEN** that screen refreshes on the notification, since writing the mutation response there would be reverted by the next refetch until the search index catches up
+- **WHEN** a websocket event that is not marked as `byYou` reports changed roles on the zaak
+- **THEN** the zaak and its betrokkenen list are read again, and the change is announced when either of them changed
