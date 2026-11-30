@@ -103,7 +103,7 @@ class EventingService @Inject constructor(
 
     private fun stamp(event: ScreenEvent) {
         event.actorUsername = event.actorUsername ?: loggedInUserInstance.get().username
-        event.originTabId = originTabIdOfRequest()
+        event.originTabId = event.originTabId ?: originTabIdOfRequest()
     }
 
     /**

@@ -96,16 +96,29 @@ class NotificationEchoCorrelation @Inject constructor(
      * screen events again. Writes that are not recorded, such as those of system work, keep getting their screen
      * events from their notifications.
      */
-    fun <T> sendScreenEventsDirectly(screenEvents: Set<ScreenEvent>, writes: () -> T): T {
+    fun <T> sendScreenEventsDirectly(screenEvents: Set<ScreenEvent>, writes: () -> T): T =
+        sendScreenEventsDirectly(screenEvents, { screenEvents }, writes)
+
+    /**
+     * As [sendScreenEventsDirectly], but when the writes succeed it sends the screen events that [completed] makes
+     * from their result, for example with the detail id of the object that the writes created. A screen event of
+     * the notification matches one of [screenEvents] by type and resource, without its detail.
+     */
+    fun <T> sendScreenEventsDirectly(
+        screenEvents: Set<ScreenEvent>,
+        completed: (T) -> Set<ScreenEvent>,
+        writes: () -> T
+    ): T {
         val enclosingDirectScreenEvents = directScreenEvents.get()
         val currentDirectScreenEvents = DirectScreenEvents(screenEvents, enclosingDirectScreenEvents)
         directScreenEvents.set(currentDirectScreenEvents)
+        var screenEventsToSend = screenEvents
         try {
-            return writes()
+            return writes().also { screenEventsToSend = completed(it) }
         } finally {
             directScreenEvents.set(enclosingDirectScreenEvents)
             if (currentDirectScreenEvents.hasWrites) {
-                screenEvents.forEach(eventingService::sendAfterCommit)
+                screenEventsToSend.forEach(eventingService::sendAfterCommit)
             }
         }
     }

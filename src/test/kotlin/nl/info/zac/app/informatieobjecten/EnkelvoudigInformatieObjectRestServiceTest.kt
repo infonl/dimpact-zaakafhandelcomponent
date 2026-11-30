@@ -186,9 +186,8 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
                 notificationEchoCorrelation.recordWrite(zaakInformatieobject.url, Action.CREATE, "fakeUsername")
                 zaakInformatieobject
             }
-            every {
-                eventingService.sendAfterCommit(ScreenEventType.ZAAK_INFORMATIEOBJECTEN.updated(zaak.uuid))
-            } just Runs
+            val sentScreenEvent = slot<ScreenEvent>()
+            every { eventingService.sendAfterCommit(capture(sentScreenEvent)) } just Runs
 
             val returnedRESTEnkelvoudigInformatieobject =
                 enkelvoudigInformatieObjectRestService.createEnkelvoudigInformatieobjectAndUploadFile(
@@ -198,9 +197,15 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
                     restEnkelvoudigInformatieobject = restEnkelvoudigInformatieobject
                 )
 
-            then("the screens of the zaak are told about the new document at once, not by the notifications") {
-                verify(exactly = 1) {
-                    eventingService.sendAfterCommit(ScreenEventType.ZAAK_INFORMATIEOBJECTEN.updated(zaak.uuid))
+            then(
+                "the screens of the zaak are told about the new document at once, not by the notifications, " +
+                    "with the zaakinformatieobject as detail so that other users get the document toast"
+            ) {
+                verify(exactly = 1) { eventingService.sendAfterCommit(any()) }
+                with(sentScreenEvent.captured) {
+                    objectType shouldBe ScreenEventType.ZAAK_INFORMATIEOBJECTEN
+                    objectId.resource shouldBe zaak.uuid.toString()
+                    objectId.detail shouldBe zaakInformatieobject.url.extractUuid().toString()
                 }
             }
 

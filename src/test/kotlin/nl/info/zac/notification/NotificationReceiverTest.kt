@@ -4,6 +4,7 @@
  */
 package nl.info.zac.notification
 
+import nl.info.client.zgw.brc.BrcClientService
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.Runs
@@ -68,6 +69,7 @@ class NotificationReceiverTest : BehaviorSpec({
 
         override fun forget(notification: Notification) = Unit
     }
+    val brcClientService = mockk<BrcClientService>()
     val notificationReceiver = NotificationReceiver(
         eventingService = eventingService,
         productaanvraagService = productaanvraagService,
@@ -80,6 +82,7 @@ class NotificationReceiverTest : BehaviorSpec({
         taskService = taskService,
         zrcClientService = zrcClientService,
         ztcClientService = ztcClientService,
+        brcClientService = brcClientService,
         secret = SECRET,
         httpSession = httpSessionInstance,
         notificationEchoCorrelation = notificationEchoCorrelation,
@@ -644,6 +647,7 @@ class NotificationReceiverTest : BehaviorSpec({
             taskService = taskService,
             zrcClientService = zrcClientService,
             ztcClientService = ztcClientService,
+        brcClientService = brcClientService,
             secret = SECRET,
             httpSession = httpSessionInstance,
             notificationEchoCorrelation = notificationEchoCorrelation,

@@ -4,6 +4,8 @@
  */
 package nl.info.zac.notification
 
+import java.net.URI
+import nl.info.client.zgw.brc.BrcClientService
 import jakarta.enterprise.inject.Instance
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -81,6 +83,7 @@ class NotificationReceiver @Inject constructor(
     private val taskService: TaskService,
     private val zrcClientService: ZrcClientService,
     private val ztcClientService: ZtcClientService,
+    private val brcClientService: BrcClientService,
 
     @ConfigProperty(name = "OPEN_NOTIFICATIONS_API_SECRET_KEY")
     private val secret: String,
@@ -237,6 +240,9 @@ class NotificationReceiver @Inject constructor(
         }
     }
 
+    private fun zaakOfBesluit(besluit: URI): URI? =
+        runCatching { brcClientService.readBesluit(besluit.extractUuid()).zaak }.getOrNull()
+
     @Suppress("TooGenericExceptionCaught")
     private fun handleWebsockets(notification: Notification) {
         try {
@@ -248,7 +254,8 @@ class NotificationReceiver @Inject constructor(
             ScreenEventType.getEvents(
                 notification.channel,
                 notification.getMainResourceInfo(),
-                notification.getResourceInfo()
+                notification.getResourceInfo(),
+                ::zaakOfBesluit
             ).filterNot { write?.isSentDirectly(it) == true }.forEach {
                 it.actorUsername = write?.actorUsername
                 it.originTabId = write?.originTabId

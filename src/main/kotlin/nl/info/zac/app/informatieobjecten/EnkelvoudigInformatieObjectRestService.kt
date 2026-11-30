@@ -72,6 +72,9 @@ import nl.info.zac.util.AllOpen
 import nl.info.zac.util.MediaTypes
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.webdav.WebdavHelper
+import nl.info.zac.event.Opcode
+import nl.info.zac.websocket.event.ScreenEvent
+import nl.info.zac.websocket.event.ScreenEventId
 import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.model.RelatieType
@@ -251,7 +254,16 @@ class EnkelvoudigInformatieObjectRestService @Inject constructor(
         val enkelvoudigInformatieObjectCreateLockRequest =
             restInformatieobjectConverter.convertEnkelvoudigInformatieObject(restEnkelvoudigInformatieobject)
         return notificationEchoCorrelation.sendScreenEventsDirectly(
-            setOf(ScreenEventType.ZAAK_INFORMATIEOBJECTEN.updated(zaak.uuid))
+            screenEvents = setOf(ScreenEventType.ZAAK_INFORMATIEOBJECTEN.updated(zaak.uuid)),
+            completed = { zaakInformatieobject ->
+                setOf(
+                    ScreenEvent(
+                        Opcode.UPDATED,
+                        ScreenEventType.ZAAK_INFORMATIEOBJECTEN,
+                        ScreenEventId(zaak.uuid.toString(), zaakInformatieobject.url.extractUuid().toString())
+                    )
+                )
+            }
         ) {
             restEnkelvoudigInformatieobject.useUploadedContent { content ->
                 enkelvoudigInformatieObjectUpdateService.createZaakInformatieobjectForZaak(
