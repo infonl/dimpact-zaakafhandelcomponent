@@ -104,7 +104,7 @@ class ZaakHistoryPartialUpdateConverter @Inject constructor(
         try {
             URI.create(uri)
         } catch (illegalArgumentException: IllegalArgumentException) {
-            LOG.fine(InvalidGerelateerdeZaakUrl(url = uri.toString()), illegalArgumentException)
+            LOG.fine(InvalidGerelateerdeZaakUrl(errorType = illegalArgumentException.javaClass.name))
             null
         }
 
@@ -128,7 +128,7 @@ class ZaakHistoryPartialUpdateConverter @Inject constructor(
         }
 
     private fun logUnreadableZaak(zaakUri: URI, exception: RuntimeException): String? {
-        LOG.fine(GerelateerdeZaakUnreadable(zaakUri = zaakUri), exception)
+        LOG.fine(GerelateerdeZaakUnreadable(zaakUri = zaakUri, errorType = exception.javaClass.name))
         return null
     }
 }

@@ -13,6 +13,7 @@ import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.flowable.task.exception.TaskNotFoundException
 import nl.info.zac.flowable.task.readZaakUUID
+import nl.info.zac.log.Outcome
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.search.IndexingService
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
@@ -32,6 +33,8 @@ import nl.info.zac.zaak.exception.ZaakspecifiekGeautoriseerdeMedewerkerRoltypeNo
 import org.flowable.task.api.Task
 import org.flowable.task.api.TaskInfo
 import java.util.UUID
+import java.util.concurrent.TimeUnit
+import java.util.logging.Level
 import kotlin.concurrent.withLock
 
 @AllOpen
@@ -61,15 +64,21 @@ class TaskService @Inject constructor(
         screenEventResourceId: String? = null,
     ) {
         val succesfullyAssignedTaskIds = mutableListOf<String>()
+        val startTime = System.nanoTime()
+        var isCompleted = false
         try {
             assignTasks(taskDistribution, loggedInUser, succesfullyAssignedTaskIds)
+            isCompleted = true
         } finally {
             indexingService.commit()
-            LOG.fine (
+            LOG.log(
+                if (isCompleted) Level.FINE else Level.WARNING,
                 TakenAssigned(
                     taskCount = taskDistribution.taskIds.size,
                     assignedCount = succesfullyAssignedTaskIds.size,
-                    screenEventResourceId = screenEventResourceId
+                    screenEventResourceId = screenEventResourceId,
+                    outcome = if (isCompleted) Outcome.SUCCESS else Outcome.FAILURE,
+                    durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
                 )
             )
             screenEventResourceId?.let {
@@ -114,15 +123,21 @@ class TaskService @Inject constructor(
         screenEventResourceId: String? = null
     ) {
         val releasedTaskIds = mutableListOf<String>()
+        val startTime = System.nanoTime()
+        var isCompleted = false
         try {
             releaseTasks(taskIds, reason, loggedInUser, releasedTaskIds)
+            isCompleted = true
         } finally {
             indexingService.commit()
-            LOG.fine (
+            LOG.log(
+                if (isCompleted) Level.FINE else Level.WARNING,
                 TakenReleased(
                     taskCount = taskIds.size,
                     releasedCount = releasedTaskIds.size,
-                    screenEventResourceId = screenEventResourceId
+                    screenEventResourceId = screenEventResourceId,
+                    outcome = if (isCompleted) Outcome.SUCCESS else Outcome.FAILURE,
+                    durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
                 )
             )
             screenEventResourceId?.let {

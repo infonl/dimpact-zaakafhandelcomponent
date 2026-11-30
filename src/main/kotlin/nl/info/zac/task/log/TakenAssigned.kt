@@ -5,9 +5,12 @@
 package nl.info.zac.task.log
 
 import nl.info.zac.log.LogEvent
+import nl.info.zac.log.Outcome
 
 class TakenAssigned(
     val taskCount: Int,
     val assignedCount: Int,
-    val screenEventResourceId: String?
+    val screenEventResourceId: String?,
+    val outcome: Outcome,
+    val durationMs: Long
 ) : LogEvent("Assigned tasks")

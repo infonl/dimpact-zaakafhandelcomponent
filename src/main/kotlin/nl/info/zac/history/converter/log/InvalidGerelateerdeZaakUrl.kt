@@ -7,5 +7,5 @@ package nl.info.zac.history.converter.log
 import nl.info.zac.log.LogEvent
 
 class InvalidGerelateerdeZaakUrl(
-    val url: String?
+    val errorType: String
 ) : LogEvent("Ignoring invalid gerelateerde zaak URL")

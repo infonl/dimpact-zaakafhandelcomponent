@@ -25,7 +25,7 @@ class ZonedDateTimeParamConverter : ParamConverter<ZonedDateTime> {
             ZonedDateTime.parse(param, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
         } catch (dateTimeParseException: DateTimeParseException) {
             // Without the exception: its message holds the date, which can be a date of birth
-            LOG.warning(InvalidDateParameter(targetType = "ZonedDateTime"))
+            LOG.warning(InvalidDateParameter(targetType = "ZonedDateTime", errorType = dateTimeParseException.javaClass.name))
             throw BadRequestException(dateTimeParseException)
         }
 

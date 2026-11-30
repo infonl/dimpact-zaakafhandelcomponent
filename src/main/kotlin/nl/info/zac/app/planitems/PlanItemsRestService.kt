@@ -25,7 +25,7 @@ import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.admin.model.FormulierDefinitie
 import nl.info.zac.admin.model.ZaaktypeCmmnExtension
 import nl.info.zac.admin.model.ZaaktypeCmmnHumantaskParameters
-import nl.info.zac.app.log.BrondatumSet
+import nl.info.zac.app.log.BrondatumUpdateStarted
 import nl.info.zac.app.mail.model.toMailGegevens
 import nl.info.zac.app.planitems.converter.RestPlanItemConverter
 import nl.info.zac.app.planitems.model.RestHumanTaskData
@@ -292,7 +292,7 @@ class PlanItemsRestService @Inject constructor(
     private fun handleBrondatumZetten(zaak: Zaak, userEventListenerData: RestUserEventListenerData) {
         userEventListenerData.brondatum?.let {
             val brondatum = it.toValidatedLocalDate()
-            LOG.info(BrondatumSet(brondatum = brondatum, zaakIdentificatie = zaak.identificatie))
+            LOG.info(BrondatumUpdateStarted(brondatum = brondatum, zaakIdentificatie = zaak.identificatie))
             zgwApiService.setBrondatum(zaak, brondatum)
         } ?: throw InputValidationFailedException(
             errorCode = ErrorCode.ERROR_CODE_VALIDATION_GENERIC,
