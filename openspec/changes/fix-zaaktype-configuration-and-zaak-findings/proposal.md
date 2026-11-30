@@ -23,13 +23,15 @@ code on `main` still has each problem.
 - **A3**: `RestExceptionMapper` answers 409 with a new error code when it finds an `OptimisticLockException` in the
   exception or any of its causes. The frontend tells the beheerder that nothing was stored and to reload the page.
 - **A1**: storing a configuration bound to a CMMN case definition that is not deployed is refused with a 400 and a
-  new error code, as for BPMN.
+  new error code, also when the binding is unchanged, where the save now fails with a 500.
 - **A2**: a process definition key with a control character is refused with a 400 validation error before any query
   runs.
 - **A4**: `ZaakRestService.createZaak` checks, before it creates the zaak in Open Zaak, that the zaaktype has a
   configuration with a process binding and that its engine can start the zaak. For CMMN, the case definition must
   exist and the zaaktype must have the statustype "Intake". For BPMN, the process definition must have an active
-  version. A zaaktype that fails a check gets a 409 with a clear error code, and nothing is created in Open Zaak.
+  version. A zaaktype whose engine cannot start the zaak gets a 409 with a clear error code. A zaaktype without a
+  configuration or binding keeps its current 500 with `msg.error.zaaktype.configuration.not.found`. In both cases
+  nothing is created in Open Zaak any more.
 - **U3**: the zaaktype configuration edit screen sends one PUT per save, also after a double click.
 - New error codes with Dutch and English texts in the frontend.
 
@@ -48,17 +50,21 @@ Out of scope, each a candidate for a follow-up ticket:
 ### Modified Capabilities
 - `zaaktype-process-binding`: a binding is refused with a 400 when its definition key holds a control character or
   names a CMMN case definition that is not deployed. A zaak is not created in Open Zaak unless its process can start.
-- `configuration-error-classification`: a conflicting change made at the same time is answered with a 409.
+- `configuration-error-classification`: a conflicting change made at the same time is answered with a 409. A gap in
+  the functional setup of a zaaktype, such as a missing statustype or a bound process model that is not deployed,
+  is answered with a 409 at `WARNING`, as `ZacSetupException` already does. A technical or deployment configuration
+  gap stays a 500 at `SEVERE`.
 - `zaaktype-configuration`: one click on Opslaan stores the configuration once.
 
 ## Impact
 
 - Backend: `PlanItemsRestService`, `RestExceptionMapper`, `ErrorCode`, `ZaaktypeConfigurationBeheerService`,
   `CmmnService`, `RestProcessDefinition`, `ZaakRestService`, `ZaakProcessService`, `ProcessBinding`,
-  `CmmnProcessBinding`, `BpmnProcessBinding`, and a new `ZacSetupException` subclass.
+  `CmmnProcessBinding`, `BpmnProcessBinding`, and two new `ZacSetupException` subclasses.
 - Frontend: `parameters-edit.component.ts`, and new keys in `src/main/app/src/assets/i18n/nl.json` and `en.json`.
 - REST: same paths and payloads. The plan item `GET` endpoints can answer 403. `PUT zaakafhandelparameters/{uuid}`
-  can answer 400 and 409 where it answered 500. `POST zaken/zaak` can answer 409 before anything is created. The
+  can answer 400 and 409 where it answered 500. `POST zaken/zaak` can answer 409, and fails before anything is
+  created where it failed after the zaak existed. The
   OpenAPI spec does not change. The scripts in `scripts/test-data/` already send valid keys and use zaaktypes with
   an Intake statustype; they are run once to confirm.
 - Unit tests and integration tests per finding; see `tasks.md`.

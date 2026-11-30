@@ -61,27 +61,34 @@ checks the rules again after a rebase on `main`.
 - [ ] 3.1 Add `CmmnService.findCaseDefinition(caseDefinitionKey): CaseDefinition?`, and rewrite `readCaseDefinition`
       on top of it without the stray `%` in its message (design D3). Test both in `CmmnServiceTest`. Verify with
       `./gradlew test --tests "nl.info.zac.flowable.cmmn.CmmnServiceTest"`.
-- [ ] 3.2 Add `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND("msg.error.cmmn.case.definition.not.found")` to `ErrorCode`.
-      In `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability`, after the early return for an
+- [ ] 3.2 Add `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND("msg.error.cmmn.case.definition.not.found")` to `ErrorCode`. In
+      `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability`, before the early return for an
       unchanged binding, throw `InputValidationFailedException` with that code when the engine is CMMN and
-      `findCaseDefinition` returns null (design D3). Its message names only the zaaktype UUID and the key. Add no log
-      line, and leave the logger of the class as it is, because #8083 converts it (design D9). Verify with
+      `findCaseDefinition` returns null; leave the BPMN check after the early return (design D3). Its message names only
+      the zaaktype UUID and the key. Add no log line, and leave the logger of the class as it is, because #8083 converts
+      it (design D9). Verify with `./gradlew compileKotlin`.
+- [ ] 3.3 In `ZaaktypeConfigurationBeheerServiceTest`, test that an unknown CMMN key is refused with the new code,
+      also when the configuration is already bound to it, that a known one is accepted, and that a BPMN key the
+      configuration is already bound to is still accepted without a lookup. Verify with
+      `./gradlew test --tests "nl.info.zac.admin.ZaaktypeConfigurationBeheerServiceTest"`.
+- [ ] 3.4 In the unit test `ZaaktypeConfigurationRestServiceTest`, test at the level of the endpoint that
+      `createOrUpdateZaaktypeConfiguration` with an unchanged CMMN binding whose case definition is gone throws
+      `InputValidationFailedException` with `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND`, and calls neither
+      `toZaaktypeConfiguration` of the converter nor `storeConfiguration`, so no 500 of the converter can follow
+      (design D3). The itest cannot cover this case, because the API refuses to create such a binding. Verify with
+      `./gradlew test --tests "nl.info.zac.app.admin.ZaaktypeConfigurationRestServiceTest"`.
+- [ ] 3.5 Add `@field:Pattern(regexp = "[^\\p{Cntrl}]+")` to `RestProcessDefinition.key` (design D4). Verify with
       `./gradlew compileKotlin`.
-- [ ] 3.3 In `ZaaktypeConfigurationBeheerServiceTest`, test that an unknown CMMN key is refused with the new code, a
-      known one is accepted, and an unknown CMMN key that the configuration is already bound to is accepted. Verify
-      with `./gradlew test --tests "nl.info.zac.admin.ZaaktypeConfigurationBeheerServiceTest"`.
-- [ ] 3.4 Add `@field:Pattern(regexp = "[^\\p{Cntrl}]+")` to `RestProcessDefinition.key` (design D4). Verify with
-      `./gradlew compileKotlin`.
-- [ ] 3.5 In the itest `ZaaktypeConfigurationRestServiceTest`, add scenarios that store the configuration of a test
+- [ ] 3.6 In the itest `ZaaktypeConfigurationRestServiceTest`, add scenarios that store the configuration of a test
       zaaktype with an unknown CMMN key (400 with `msg.error.cmmn.case.definition.not.found`), and with a BPMN key
       holding a NUL character (400 with a `parameterViolations` entry on the key and no SQL text), and that the
       stored configuration is unchanged after each. Verify with
       `KIND_PORT_OFFSET=2000 ./gradlew itest --tests "nl.info.zac.itest.ZaaktypeConfigurationRestServiceTest"`.
-- [ ] 3.6 Add `msg.error.cmmn.case.definition.not.found` to `nl.json` and `en.json` (design D7). Verify with
+- [ ] 3.7 Add `msg.error.cmmn.case.definition.not.found` to `nl.json` and `en.json` (design D7). Verify with
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
-- [ ] 3.7 Run `scripts/test-data/configure-zaakafhandelparameters.py` against the local kind stack, and check that it
+- [ ] 3.8 Run `scripts/test-data/configure-zaakafhandelparameters.py` against the local kind stack, and check that it
       still configures the zaaktypes without errors.
-- [ ] 3.8 Rebase on `main`. If #8083 is merged by then, keep its `ZacLogger` in `ZaaktypeConfigurationBeheerService`.
+- [ ] 3.9 Rebase on `main`. If #8083 is merged by then, keep its `ZacLogger` in `ZaaktypeConfigurationBeheerService`.
       Check that the diff of this pull request adds no logging API other than `ZacLogger` (design D9). Verify with
       `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
@@ -102,17 +109,20 @@ checks the rules again after a rebase on `main`.
       configuration without a binding. Verify with
       `./gradlew test --tests "nl.info.zac.flowable.ZaakProcessServiceTest"`.
 - [ ] 4.4 In `ZaakRestService.createZaak`, read the configuration (throwing the existing
-      `ZaaktypeConfigurationNotFoundException` when there is none) and call `checkCanStart` after the policy and input
-      checks and before `zgwApiService.createZaak`. Pass the configuration to `startZaak` (design D5). Verify with
-      `./gradlew compileKotlin`.
+      `ZaaktypeConfigurationNotFoundException`, still a 500, when there is none) and call `checkCanStart` after the
+      policy and input checks and before `zgwApiService.createZaak`. Pass the configuration to `startZaak` (design D5).
+      Verify with `./gradlew compileKotlin`.
 - [ ] 4.5 In `ZaakRestServiceTest`, test that a zaaktype without a configuration, a CMMN zaaktype without statustype
       Intake, and a zaaktype whose engine cannot start the process each throw before `zgwApiService.createZaak` is
       called, and that nothing else is created. Verify with
       `./gradlew test --tests "nl.info.zac.app.zaak.ZaakRestServiceTest"`.
-- [ ] 4.6 In `RestExceptionMapperTest`, check with `LogCapture` that a `StatustypeIntakeNotFoundException` gives 409
-      and one `WARNING` record `ExceptionMappedToResponse` with `errorCode` `msg.error.zaaktype.has.no.statustype.intake`
-      and `errorType`, without `thrown` (design D9). Verify with
-      `./gradlew test --tests "net.atos.zac.app.util.exception.RestExceptionMapperTest"`.
+- [ ] 4.6 In `RestExceptionMapperTest`, test the HTTP status of each A4 failure (design D5, D10):
+      `StatustypeIntakeNotFoundException`, `CmmnCaseDefinitionNotFoundException` and
+      `BpmnProcessDefinitionNotFoundException` give 409 with their error code, and
+      `ZaaktypeConfigurationNotFoundException` gives 500 with `msg.error.zaaktype.configuration.not.found`. Check with
+      `LogCapture` that a 409 writes one `WARNING` record `ExceptionMappedToResponse` with `errorCode` and `errorType`,
+      without `thrown`, and the 500 one `SEVERE` record with `thrown` (design D9). Verify with `./gradlew test --tests
+      "net.atos.zac.app.util.exception.RestExceptionMapperTest"`.
 - [ ] 4.7 Add `msg.error.zaaktype.has.no.statustype.intake` to `nl.json` and `en.json` (design D7). Verify with
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
 - [ ] 4.8 Check whether the itest catalogue has a CMMN-bound zaaktype without statustype Intake. If it has, add an

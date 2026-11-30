@@ -66,6 +66,10 @@ See `proposal.md` for the six findings. The relevant state of `main`:
   decision.
 - Deriving the statustypes a CMMN model needs from its lifecycle listeners. ZAC treats "Intake" as required for
   CMMN in the inrichtingscheck already.
+- Editing a configuration that is bound to a CMMN case definition that is no longer deployed. Reading and storing it
+  needs the case definition for its plan items; this change only turns the 500 of a save into a clear 400 (D3).
+- Changing the status for a zaaktype without a configuration or without a process binding. It stays a 500 (D5);
+  this change only makes sure that no zaak is created first.
 
 ## Decisions
 
@@ -107,8 +111,16 @@ When no case definition is found, the check throws `InputValidationFailedExcepti
 `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND("msg.error.cmmn.case.definition.not.found")`. `readCaseDefinition` is
 rewritten on top of `findCaseDefinition`, which also removes the stray `%` from its message.
 
-The check sits after the early return for an unchanged binding, as the BPMN check does, so a beheerder can still
-store other settings of a configuration whose bound definition no longer exists.
+The CMMN check runs before the early return for an unchanged binding, unlike the BPMN check. Whenever a CMMN
+configuration has a CMMN extension, the converter resolves its bound case definition again in
+`RestZaaktypeConfigurationConverter.applyProcessDefinition`, and the conversion of the response does the same. Both
+use the throwing `readCaseDefinition`. So for a CMMN binding whose case definition is gone, the early return would
+not let the save through: the save would still fail with a 500 a few lines later. Checking first turns that 500
+into a clear 400 with the error code. The BPMN check keeps its place, because the BPMN conversion does not need the
+process definition to exist (`readBpmnProcessDefinitionName` returns null).
+
+Making such a configuration readable and storable again, without the case definition and without losing its plan
+item settings, is a non-goal.
 
 ### D4. A2: a Bean Validation pattern on `RestProcessDefinition.key`
 
@@ -136,10 +148,16 @@ finding is about, and they can never be part of a valid key.
   and before `zgwApiService.createZaak`. `startZaak` reuses that configuration instead of reading it again.
 
 Both new exceptions extend `ZacSetupException`, so `RestExceptionMapper` already answers 409 and logs at
-`Level.WARNING`. This follows `BpmnProcessDefinitionNotFoundException`, and the `configuration-error-classification`
-spec: a functional beheerder must fix the setup, the caller cannot. The new error codes are
+`Level.WARNING`. This follows `BpmnProcessDefinitionNotFoundException`, whose exception type says that a functional
+beheerder must fix the setup and that it is not a server error; D10 records this in the specs. The new error codes are
 `ERROR_CODE_ZAAKTYPE_HAS_NO_STATUSTYPE_INTAKE("msg.error.zaaktype.has.no.statustype.intake")` and, for the CMMN case
 definition, the code of D3.
+
+A zaaktype without a configuration, or with a configuration without a process binding, keeps its current answer: the
+existing `ZaaktypeConfigurationNotFoundException`, a `ServerErrorException`, so a 500 at `Level.SEVERE` with
+`msg.error.zaaktype.configuration.not.found`. D5 only moves that check before the zaak is created. The ticket does
+not ask for another status, and the create-zaak screen never offers such a zaaktype. So of the A4 checks, only the
+engine checks answer 409.
 
 Alternatives:
 - Call the full `isZaaktypeReady` before creating the zaak. It checks resultaattypes, roltypes, BRP settings and
@@ -194,7 +212,8 @@ New and changed backend code logs only through `ZacLogger`, with a typed `LogEve
     do. `assertPolicy(policy, LOG, PolicyDenied(...))` is for code without the REST mapper, such as the BPMN
     delegates.
   - A3: 409 at `FINE` (D2).
-  - A1 and A4: 400 at `FINE` and 409 at `WARNING`, both through existing branches of the mapper.
+  - A1 and A4: 400 at `FINE` and 409 at `WARNING`, both through existing branches of the mapper. A missing
+    configuration or binding stays a 500 at `SEVERE` (D5).
   - A2: RESTEasy answers the violation itself, and nothing is logged, as for the other Bean Validation errors.
   - U3: adds no `console.*` call.
 - **The record of a 4xx carries no exception.** `logMappedException` writes a 4xx with only its class name as
@@ -216,6 +235,25 @@ New and changed backend code logs only through `ZacLogger`, with a typed `LogEve
   - use the field names of `LogFieldNames` (`zaaktypeUuid`, `caseDefinitionKey`, `processDefinitionKey`,
     `errorCode`) and simple field types only.
 
+### D10. Functional setup gaps are 409, technical configuration gaps stay 500
+
+The main spec `configuration-error-classification` requires a 500 at `Level.SEVERE` for any exception "that no
+caller-supplied input can cause, only an admin or deployment configuration gap". Taken literally, that also covers
+the A4 engine checks, and the existing `ZacSetupException` subclasses already contradict it on `main`: a BPMN process
+definition that cannot be found is answered with a 409 at `Level.WARNING`. If this change were archived as it is, the
+specs would hold two rules that contradict each other.
+
+The delta of `configuration-error-classification` therefore modifies that requirement so that it separates two cases.
+A gap in the functional setup of a zaaktype, which a functioneel beheerder fixes in ZAC or in the catalogue, is
+answered 409 at `Level.WARNING` with an error code that names the gap. Examples are a missing statustype, or a bound
+process model that is not deployed or not active. A technical or deployment configuration gap, such as SmartDocuments
+or BRP protocollering, stays a 500 at `Level.SEVERE`. This records the behaviour that `ZacSetupException` already
+has, and keeps every existing scenario of the requirement.
+
+Alternative: answer the A4 engine checks with a 500 at `Level.SEVERE` as well. The message would still be
+translated, but `BpmnProcessDefinitionNotFoundException` would then answer differently from the same gap for CMMN, and
+operators would see a beheerder's catalogue gap as a server failure.
+
 ## Risks / Trade-offs
 
 - [An API client or a test reads plan items as a user who may not read the zaak] → It now gets a 403. The zaak
@@ -225,9 +263,13 @@ New and changed backend code logs only through `ZacLogger`, with a typed `LogEve
   records the chain first, and a unit test covers the wrapped form.
 - [A 409 on another endpoint where an `OptimisticLockException` used to give a 500] → That is the intended behaviour.
   The frontend shows the translated message for a 409 in the detailed error dialog.
-- [An existing configuration is bound to a CMMN key that is no longer deployed] → D3 keeps the early return for an
-  unchanged binding, so the beheerder can still store it. D5 refuses new zaken with a clear 409 instead of creating
-  a zaak without a case, as `startCase` does now.
+- [An existing configuration is bound to a CMMN key that is no longer deployed] → It cannot be read or stored, today
+  and after this change (non-goal). D3 turns the 500 of a save into a clear 400. D5 refuses new zaken with a clear
+  409 instead of creating a zaak without a case, as `startCase` does now. The beheerder redeploys the case
+  definition, or binds a new zaaktype version to another process.
+- [Reviewers disagree with the split of D10] → It only puts the existing behaviour of `ZacSetupException` into the
+  spec, and it is the one requirement of this change that is not specific to the six findings. If it is rejected, A4
+  falls back to a 500 at `SEVERE`, and only the status in the A4 scenarios and in task 4.6 changes.
 - [A concurrent change in Open Zaak between the A4 check and the start, such as a removed statustype] → Published
   zaaktypes and their statustypes cannot change in Open Zaak, so the check stays true.
 - [A pull request of this change is merged before #8083 and #8084, or the other way round] → D9 keeps the two

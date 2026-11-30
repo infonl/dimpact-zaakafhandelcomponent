@@ -2,15 +2,22 @@
 
 ### Requirement: A binding names a definition that is deployed
 
-The system SHALL refuse to store a configuration whose new or changed binding names a CMMN case definition that is
-not deployed, with a 400 response whose error code tells that the CMMN case definition cannot be found, and SHALL
-store nothing of it. This matches the existing refusal of a BPMN process definition without an active version.
+The system SHALL refuse to store a configuration bound to a CMMN case definition that is not deployed, whether the
+binding is new, changed or unchanged, with a 400 response whose error code tells that the CMMN case definition cannot
+be found, and SHALL store nothing of it. This matches the existing refusal of a new or changed binding to a BPMN
+process definition without an active version.
 
 #### Scenario: A CMMN case definition that does not exist is rejected
 - **GIVEN** a configuration without a binding, or with a binding and no zaak of its zaaktype version
 - **WHEN** a beheerder saves it with a CMMN case definition key that no deployed case definition has
 - **THEN** the system answers 400 with the error code `msg.error.cmmn.case.definition.not.found`
 - **AND** the configuration keeps its binding and its other settings
+
+#### Scenario: An unchanged binding to a CMMN case definition that is no longer deployed is rejected
+- **GIVEN** a configuration bound to a CMMN case definition key that no deployed case definition has any more
+- **WHEN** a beheerder saves it with the same key and other changed settings
+- **THEN** the system answers 400 with the error code `msg.error.cmmn.case.definition.not.found`, instead of a 500
+- **AND** nothing of the request is stored
 
 #### Scenario: A deployed CMMN case definition is accepted
 - **GIVEN** a configuration without a binding, and no zaak of its zaaktype version
@@ -61,7 +68,7 @@ what to set up, and create nothing.
 #### Scenario: Zaaktype whose configuration has no process binding
 - **GIVEN** a zaaktype with a configuration that is not bound to a process engine
 - **WHEN** a user creates a zaak of that zaaktype through the REST API
-- **THEN** the request fails with the zaaktype-configuration-not-found error
+- **THEN** the system answers 500 with the error code `msg.error.zaaktype.configuration.not.found`, as it does now
 - **AND** no zaak is created in Open Zaak
 
 #### Scenario: CMMN zaaktype that is set up completely
