@@ -120,6 +120,7 @@ const CACHE_INVALIDATION_ALLOWED = [
   "src/app/shared/http/zac-query-client.ts",
   "src/app/core/websocket/screen-event-sync.ts",
   "src/test-helpers.ts",
+  "setupJest.ts",
   "**/*.spec.ts",
 ];
 
