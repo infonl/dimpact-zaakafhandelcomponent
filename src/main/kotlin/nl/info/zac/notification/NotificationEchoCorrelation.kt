@@ -5,6 +5,10 @@
 package nl.info.zac.notification
 
 import jakarta.enterprise.context.ApplicationScoped
+import nl.info.zac.log.Employee
+import nl.info.zac.log.ZacLogger
+import nl.info.zac.notification.log.NotificationEchoExpired
+import nl.info.zac.notification.log.NotificationEchoMatched
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import java.net.URI
@@ -12,7 +16,6 @@ import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
-import java.util.logging.Logger
 
 /**
  * Remembers which user made each write that ZAC sends to a ZGW API, so that the notification about that write gets
@@ -25,7 +28,7 @@ import java.util.logging.Logger
 @NoArgConstructor
 class NotificationEchoCorrelation {
     companion object {
-        private val LOG = Logger.getLogger(NotificationEchoCorrelation::class.java.name)
+        private val LOG = ZacLogger.getLogger(NotificationEchoCorrelation::class)
         val WINDOW: Duration = Duration.ofSeconds(15)
         private const val MAX_RECORDED_RESOURCES = 10_000
 
@@ -60,10 +63,13 @@ class NotificationEchoCorrelation {
             queue.withoutExpired(now)?.apply { write = removeFirst() }?.takeIf { it.isNotEmpty() }
         }
         write?.let {
-            LOG.fine {
-                "Notification for $action ${resourceKey(resourceUrl)} matched a write after " +
-                    "${Duration.between(it.at, now).toMillis()} ms"
-            }
+            LOG.fine(
+                NotificationEchoMatched(
+                    action = action,
+                    resource = resourceKey(resourceUrl),
+                    durationMs = Duration.between(it.at, now).toMillis()
+                )
+            )
         }
         return write?.actorUsername
     }
@@ -71,10 +77,7 @@ class NotificationEchoCorrelation {
     private fun ArrayDeque<RecordedWrite>.withoutExpired(now: Instant): ArrayDeque<RecordedWrite>? {
         while (firstOrNull()?.let { isExpired(it, now) } == true) {
             val expired = removeFirst()
-            LOG.fine {
-                "A write by ${expired.actorUsername} got no notification within $WINDOW; its notification, " +
-                    "if it still comes, has the functionele gebruiker as actor"
-            }
+            LOG.fine(NotificationEchoExpired(actor = Employee(expired.actorUsername)))
         }
         return takeIf { it.isNotEmpty() }
     }

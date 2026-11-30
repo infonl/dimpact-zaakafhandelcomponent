@@ -10,7 +10,11 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import nl.info.zac.authentication.runAsSystemUser
 import nl.info.zac.event.EventingService
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.ScreenEventReaderKind
+import nl.info.zac.search.log.SearchIndexEventSendingFailed
+import nl.info.zac.search.log.SearchIndexEventSkippedOnShutdown
+import nl.info.zac.search.log.SearchIndexSoftCommitFailed
 import nl.info.zac.search.model.zoekobject.DocumentZoekObject
 import nl.info.zac.search.model.zoekobject.TaakZoekObject
 import nl.info.zac.search.model.zoekobject.ZaakZoekObject
@@ -27,8 +31,6 @@ import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.logging.Level
-import java.util.logging.Logger
 
 /**
  * Makes the changes that ZAC indexes visible in Solr and then tells the open lists about them. It collects what is
@@ -43,7 +45,7 @@ class SearchIndexChangeNotifier @Inject constructor(
     private val eventingService: EventingService
 ) {
     companion object {
-        private val LOG = Logger.getLogger(SearchIndexChangeNotifier::class.java.name)
+        private val LOG = ZacLogger.getLogger(SearchIndexChangeNotifier::class)
         val DEBOUNCE: Duration = Duration.ofMillis(500)
 
         /** Above this number of different readerships in one commit, the event goes to everyone. */
@@ -83,7 +85,7 @@ class SearchIndexChangeNotifier @Inject constructor(
         try {
             reindexSupportService.softCommit()
         } catch (exception: RuntimeException) {
-            LOG.log(Level.WARNING, "Soft commit before the search index event failed", exception)
+            LOG.warning(SearchIndexSoftCommitFailed, exception)
         }
         changes.forEach { (objectType, readerships) ->
             try {
@@ -93,7 +95,7 @@ class SearchIndexChangeNotifier @Inject constructor(
                     )
                 }
             } catch (exception: RuntimeException) {
-                LOG.log(Level.WARNING, "Sending the search index event for $objectType failed", exception)
+                LOG.warning(SearchIndexEventSendingFailed(zoekObjectType = objectType), exception)
             }
         }
     }
@@ -108,7 +110,7 @@ class SearchIndexChangeNotifier @Inject constructor(
                 executor.schedule(::flush, DEBOUNCE.toMillis(), TimeUnit.MILLISECONDS)
             } catch (exception: RejectedExecutionException) {
                 isFlushScheduled.set(false)
-                LOG.log(Level.FINE, "No search index event, because ZAC is stopping", exception)
+                LOG.fine(SearchIndexEventSkippedOnShutdown, exception)
             }
         }
     }

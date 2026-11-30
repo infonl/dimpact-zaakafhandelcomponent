@@ -10,14 +10,14 @@ import jakarta.ws.rs.client.ClientResponseContext
 import jakarta.ws.rs.client.ClientResponseFilter
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.Response
+import nl.info.client.zgw.util.log.ZgwWriteRecordingFailed
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.FUNCTIONEEL_GEBRUIKER
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.PRODUCTAANVRAAG_GEBRUIKER
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.NotificationEchoCorrelation
 import java.net.URI
-import java.util.logging.Level
-import java.util.logging.Logger
 
 /**
  * Records each successful write to a ZGW API with the user who made it, for [NotificationEchoCorrelation]. A created
@@ -25,7 +25,7 @@ import java.util.logging.Logger
  */
 class ZgwWriteRecordingFilter : ClientResponseFilter {
     companion object {
-        private val LOG = Logger.getLogger(ZgwWriteRecordingFilter::class.java.name)
+        private val LOG = ZacLogger.getLogger(ZgwWriteRecordingFilter::class)
         private val SYSTEM_USERNAMES = setOf(FUNCTIONEEL_GEBRUIKER.username, PRODUCTAANVRAAG_GEBRUIKER.username)
     }
 
@@ -50,7 +50,7 @@ class ZgwWriteRecordingFilter : ClientResponseFilter {
         try {
             recordWriteOfLoggedInUser(resourceUrl, action)
         } catch (exception: RuntimeException) {
-            LOG.log(Level.WARNING, "Could not record the $action of $resourceUrl for its notification", exception)
+            LOG.warning(ZgwWriteRecordingFailed(action = action, resourceUrl = resourceUrl), exception)
         }
 
     private fun recordWriteOfLoggedInUser(resourceUrl: URI, action: Action) {

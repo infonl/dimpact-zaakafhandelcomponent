@@ -15,12 +15,14 @@ import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
 import nl.info.zac.event.EventingService
+import nl.info.zac.log.LogCapture
 import nl.info.zac.policy.ScreenEventReaderKind
 import nl.info.zac.search.model.zoekobject.ZaakZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.websocket.audience.ScreenEventAudience
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
+import java.util.logging.Level
 
 class SearchIndexChangeNotifierTest : BehaviorSpec({
     fun zaakZoekObject(zaaktypeOmschrijving: String, isZaakspecifiekGeautoriseerd: Boolean = false) =
@@ -113,11 +115,22 @@ class SearchIndexChangeNotifierTest : BehaviorSpec({
         notifier.indexed(listOf(zaakZoekObject("fakeZaaktype")))
 
         `when`("the pending changes are flushed") {
-            notifier.flush()
+            val records = LogCapture(SearchIndexChangeNotifier::class).use { logCapture ->
+                notifier.flush()
+                logCapture.records
+            }
             notifier.stop()
 
             then("the event is still sent, because Solr's own autoSoftCommit shows the change within seconds") {
                 verify(exactly = 1) { eventingService.send(any<ScreenEvent>()) }
+            }
+
+            then("a warning with the exception of the failed commit is logged") {
+                with(records.single()) {
+                    level shouldBe Level.WARNING
+                    message shouldBe "Soft commit before the search index event failed"
+                    thrown.shouldBeInstanceOf<IllegalStateException>()
+                }
             }
         }
     }

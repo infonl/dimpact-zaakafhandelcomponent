@@ -7,6 +7,9 @@ package nl.info.zac.notification
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import nl.info.zac.log.EmployeeKeycloakUserIds
+import nl.info.zac.log.LogCapture
+import nl.info.zac.log.ZacLogger
 import java.net.URI
 import java.time.Clock
 import java.time.Instant
@@ -15,6 +18,10 @@ import java.time.ZoneOffset
 class NotificationEchoCorrelationTest : BehaviorSpec({
     val start = Instant.parse("2026-11-29T12:00:00Z")
     val rolUuid = "6a7d5c7e-2f43-4f8e-9d0a-3c1b2e4f5a6b"
+
+    afterSpec {
+        EmployeeKeycloakUserIds.reset()
+    }
 
     fun correlationAt(instant: Instant) = NotificationEchoCorrelation().apply {
         clock = Clock.fixed(instant, ZoneOffset.UTC)
@@ -80,6 +87,50 @@ class NotificationEchoCorrelationTest : BehaviorSpec({
 
             then("it gets no actor") {
                 actor.shouldBeNull()
+            }
+        }
+    }
+
+    given("a write by Anna that is matched 3 seconds later") {
+        val correlation = correlationAt(start)
+        correlation.recordWrite(URI("https://openzaak.internal/zaken/api/v1/rollen/$rolUuid"), Action.UPDATE, "anna")
+        correlation.clock = Clock.fixed(start.plusSeconds(3), ZoneOffset.UTC)
+
+        `when`("its notification arrives") {
+            val records = LogCapture(NotificationEchoCorrelation::class).use { logCapture ->
+                correlation.matchNotification(URI("https://openzaak.internal/zaken/api/v1/rollen/$rolUuid"), Action.UPDATE)
+                logCapture.records
+            }
+
+            then("the match is logged with the action, the resource and the time since the write, but not with Anna") {
+                with(records.single()) {
+                    message shouldBe "Notification matched a write"
+                    mdc["action"] shouldBe "UPDATE"
+                    mdc["resource"] shouldBe "rollen/$rolUuid"
+                    mdc["durationMs"] shouldBe "3000"
+                    containsAnywhere("anna") shouldBe false
+                }
+            }
+        }
+    }
+
+    given("a write by Anna whose notification did not come within the window") {
+        ZacLogger.registerEmployee("anna", "fakeAnnaKeycloakUserId")
+        val correlation = correlationAt(start)
+        correlation.recordWrite(URI("https://openzaak.internal/zaken/api/v1/rollen/$rolUuid"), Action.UPDATE, "anna")
+        correlation.clock = Clock.fixed(start.plusSeconds(16), ZoneOffset.UTC)
+
+        `when`("a notification for the resource arrives") {
+            val records = LogCapture(NotificationEchoCorrelation::class).use { logCapture ->
+                correlation.matchNotification(URI("https://openzaak.internal/zaken/api/v1/rollen/$rolUuid"), Action.UPDATE)
+                logCapture.records
+            }
+
+            then("the expired write is logged with the Keycloak user ID of Anna and not her username") {
+                with(records.single()) {
+                    mdc["actor"] shouldBe "fakeAnnaKeycloakUserId"
+                    containsAnywhere("anna") shouldBe false
+                }
             }
         }
     }
