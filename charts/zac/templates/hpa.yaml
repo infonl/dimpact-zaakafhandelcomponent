@@ -1,0 +1,6 @@
+{{- if .Values.autoscaling.enabled }}
+{{- include "zaakafhandelcomponent.horizontalPodAutoscaler" (dict
+  "name" (include "zaakafhandelcomponent.fullname" .)
+  "labels" (include "zaakafhandelcomponent.labels" .)
+  "autoscaling" .Values.autoscaling) }}
+{{- end }}
