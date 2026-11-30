@@ -26,12 +26,12 @@ code on `main` still has each problem.
   new error code, also when the binding is unchanged, where the save now fails with a 500.
 - **A2**: a process definition key with a control character is refused with a 400 and `msg.error.validation.generic`
   before any query runs. The check is in code, not a Bean Validation pattern, so the OpenAPI spec does not change.
-- **A4**: `ZaakRestService.createZaak` checks, before it creates the zaak in Open Zaak, that the zaaktype has a
-  configuration with a process binding and that its engine can start the zaak. For CMMN, the case definition must
-  exist and the zaaktype must have the statustype "Intake". For BPMN, the process definition must have an active
-  version. A zaaktype whose engine cannot start the zaak gets a 409 with a clear error code. A zaaktype without a
-  configuration or binding keeps its current 500 with `msg.error.zaaktype.configuration.not.found`. In both cases
-  nothing is created in Open Zaak any more.
+- **A4**: `ZaakRestService.createZaak` refuses a zaaktype that the create-zaak screen does not offer, with the same
+  rule as the screen, before it creates anything in Open Zaak: a 400 with a new error code. That covers a missing
+  configuration or binding (today a 500 after the zaak exists), a CMMN zaaktype without the statustype "Intake", a
+  CMMN case definition that is not deployed, and a BPMN process definition without an active version. The rule
+  itself also checks that the engine can start the process, so the screen stops offering a BPMN or CMMN zaaktype
+  whose process cannot start.
 - **U3**: the zaaktype configuration edit screen sends one PUT per save, also after a double click.
 - New error codes with Dutch and English texts in the frontend.
 
@@ -41,6 +41,8 @@ Out of scope, each a candidate for a follow-up ticket:
 - Hiding `exception.message` in all 500 responses. A2 removes only this cause of SQL text in a response.
 - The same checks before a zaak is created from a productaanvraag.
 - Control characters in other text fields of the configuration.
+- The existing conflict between the 500 rule of `configuration-error-classification` and the 409 that
+  `ZacSetupException` gives for a BPMN process definition or task form that cannot be found.
 
 ## Capabilities
 
@@ -49,32 +51,28 @@ Out of scope, each a candidate for a follow-up ticket:
 
 ### Modified Capabilities
 - `zaaktype-process-binding`: a binding is refused with a 400 when its definition key holds a control character or
-  names a CMMN case definition that is not deployed. A zaak is not created in Open Zaak unless its process can start.
-- `configuration-error-classification`: a conflicting change made at the same time is answered with a 409. A gap
-  that ZAC reports in the functional setup of a zaaktype, in a check before it creates a zaak or starts its process
-  or when a BPMN process definition or task form it needs cannot be found, is answered with a 409 at `WARNING`, as
-  `ZacSetupException` already does. Storing a configuration stays input validation (400), other setup failures
-  keep their status, and a technical or deployment configuration gap stays a 500 at `SEVERE`.
+  names a CMMN case definition that is not deployed. A zaaktype is offered for zaak creation only when its process
+  can start, and a zaak is created only of a zaaktype that is offered.
+- `configuration-error-classification`: a conflicting change made at the same time is answered with a 409.
 - `zaaktype-configuration`: one click on Opslaan stores the configuration once.
 
 ## Impact
 
 - Backend: `PlanItemsRestService`, `RestExceptionMapper`, `ErrorCode`, `ZaaktypeConfigurationBeheerService`,
-  `CmmnService`, `ZaakRestService`, `ZaakProcessService`, `ProcessBinding`,
-  `CmmnProcessBinding`, `BpmnProcessBinding`, and two new `ZacSetupException` subclasses.
+  `CmmnService`, `ZaakRestService`, `ZaaktypeRestService`, `ZaakProcessService`, `ProcessBinding`,
+  `CmmnProcessBinding`, `BpmnProcessBinding`, and a new `ZaaktypeCreationService`.
 - Frontend: `parameters-edit.component.ts`, and new keys in `src/main/app/src/assets/i18n/nl.json` and `en.json`.
 - REST: same paths and payloads. The plan item `GET` endpoints can answer 403. `PUT zaakafhandelparameters/{uuid}`
-  can answer 400 and 409 where it answered 500. `POST zaken/zaak` can answer 409, and fails before anything is
-  created where it failed after the zaak existed. The
-  OpenAPI spec does not change. The scripts in `scripts/test-data/` already send valid keys and use zaaktypes with
-  an Intake statustype; they are run once to confirm.
+  can answer 400 and 409 where it answered 500. `POST zaken/zaak` answers 400 for a zaaktype that is not offered
+  for zaak creation, before anything is created, where it failed after the zaak existed. `GET zaaktypen` and
+  `GET zaaktypen/{uuid}` no longer offer a zaaktype whose process cannot start. The OpenAPI spec does not change.
+  The scripts in `scripts/test-data/` already send valid keys and use zaaktypes that are set up completely; they are
+  run once to confirm.
 - Unit tests and integration tests per finding; see `tasks.md`.
-- No database migration. One new ADR,
-  [0023](../../../docs/solution-architecture/decisions/0023-answer-a-gap-that-zac-reports-in-the-functional-setup-of-a-zaaktype-with-409.md),
-  records the classification rule of design D10, because it changes a cross-cutting convention. The changes follow
-  ADR 0003 (validate in the backend where it adds value against attacks) and ADR 0021. They also follow the logging
-  rules that PR #8084 enforces with ArchUnit and Detekt: logging only through `ZacLogger` with typed `LogEvent`s, and
-  no exception message with personal data.
-  `RestExceptionMapper` already logs each new failure once, so the change adds no log statements. No class it touches
-  uses another logging API than `ZacLogger` since PR #8083 was merged.
+- No database migration and no new ADR: the change adds no 409 for a setup gap, so it does not change how ZAC
+  classifies exceptions. The changes follow ADR 0003 (validate in the backend where it adds value against attacks) and
+  ADR 0021. They also follow the logging rules that PR #8084 enforces with ArchUnit and Detekt: logging only through
+  `ZacLogger` with typed `LogEvent`s, and no exception message with personal data. `RestExceptionMapper` already logs
+  each new failure once, so the change adds no log statements. No class it touches uses another logging API than
+  `ZacLogger` since PR #8083 was merged.
 - Delivered in five implementation pull requests, A5 first; see `tasks.md`.
