@@ -3,9 +3,18 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import type { Query, QueryStatus } from "@tanstack/angular-query-experimental";
+import {
+  type Query,
+  QueryClient,
+  type QueryStatus,
+} from "@tanstack/angular-query-experimental";
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import { persistQueryClientRestore } from "@tanstack/query-persist-client-core";
 import { fromPartial } from "src/test-helpers";
-import { shouldDehydrateQuery } from "./should-dehydrate-query";
+import {
+  PERSISTED_READS_VERSION,
+  shouldDehydrateQuery,
+} from "./should-dehydrate-query";
 
 const createQuery = (url: string, status: QueryStatus) =>
   fromPartial<Query>({ queryKey: [url], state: { status } });
@@ -42,5 +51,49 @@ describe(shouldDehydrateQuery.name, () => {
     expect(
       shouldDehydrateQuery(createQuery("/rest/zaken/zaak/{uuid}", "success")),
     ).toBe(false);
+  });
+
+  it("drops the logged-in user that an earlier version of ZAC persisted in the tab", async () => {
+    const storage = new Map<string, string>();
+    storage.set(
+      "zac:tanstack:query",
+      JSON.stringify({
+        buster: "",
+        timestamp: Date.now(),
+        clientState: {
+          mutations: [],
+          queries: [
+            {
+              queryKey: ["/rest/identity/loggedInUser"],
+              queryHash: '["/rest/identity/loggedInUser"]',
+              state: {
+                data: { id: "fakePreviousUser" },
+                dataUpdatedAt: Date.now(),
+                status: "success",
+                fetchStatus: "idle",
+              },
+            },
+          ],
+        },
+      }),
+    );
+    const queryClient = new QueryClient();
+
+    await persistQueryClientRestore({
+      queryClient,
+      persister: createAsyncStoragePersister({
+        storage: {
+          getItem: (key) => storage.get(key) ?? null,
+          setItem: (key, value) => void storage.set(key, value),
+          removeItem: (key) => void storage.delete(key),
+        },
+        key: "zac:tanstack:query",
+      }),
+      buster: PERSISTED_READS_VERSION,
+    });
+
+    expect(
+      queryClient.getQueryData(["/rest/identity/loggedInUser"]),
+    ).toBeUndefined();
   });
 });
