@@ -66,7 +66,8 @@ class RestZaakafhandelParametersConverterTest : BehaviorSpec({
         indexingService = mockk(),
         identityService = mockk(),
         flowableTaskService = mockk(),
-        taskHistoryService = mockk()
+        taskHistoryService = mockk(),
+        zaakReadershipChanged = mockk()
     )
 
     val resultaattypeReferenceService = mockk<ResultaattypeReferenceService>()
