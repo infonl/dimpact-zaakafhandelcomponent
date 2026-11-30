@@ -4,7 +4,6 @@
  */
 package nl.info.zac.notification
 
-import nl.info.client.zgw.brc.BrcClientService
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.Runs
@@ -21,6 +20,7 @@ import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.ServiceUnavailableException
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.Response
+import nl.info.client.zgw.brc.BrcClientService
 import nl.info.client.zgw.model.createZaakEigenschap
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
@@ -40,6 +40,7 @@ import nl.info.zac.signalering.model.SignaleringSubject
 import nl.info.zac.signalering.model.SignaleringVerzondenZoekParameters
 import nl.info.zac.signalering.model.SignaleringZoekParameters
 import nl.info.zac.task.TaskService
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
 import java.net.URI
@@ -215,20 +216,21 @@ class NotificationReceiverTest : BehaviorSpec({
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
         every { httpSessionInstance.get() } returns httpSession
         every { ztcClientService.invalidateBesluittype(notificatie.resourceUrl, isDeleted = false) } just runs
+        every { eventingService.send(any<ScreenEvent>()) } just runs
 
         `when`("notificatieReceive is called with the besluittype update notificatie") {
             val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
 
             then(
                 """only that besluittype is removed from the ZTC caches, so that a changed einde geldigheid is not
-                kept in the cache, no screen event is sent, and a 'no content' response is returned"""
+                kept in the cache, the screens that show zaaktype configuration read it again, and a 'no content'
+                response is returned"""
             ) {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
                 verify(exactly = 1) {
                     ztcClientService.invalidateBesluittype(notificatie.resourceUrl, isDeleted = false)
-                }
-                verify(exactly = 0) {
                     eventingService.send(any<ScreenEvent>())
+                    eventingService.send(ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES))
                 }
             }
         }
@@ -245,6 +247,7 @@ class NotificationReceiverTest : BehaviorSpec({
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
         every { httpSessionInstance.get() } returns httpSession
         every { ztcClientService.invalidateBesluittype(notificatie.resourceUrl, isDeleted = false) } just runs
+        every { eventingService.send(any<ScreenEvent>()) } just runs
 
         `when`("notificatieReceive is called with the notificatie") {
             val records = LogCapture(NotificationReceiver::class).use { logCapture ->
@@ -274,16 +277,23 @@ class NotificationReceiverTest : BehaviorSpec({
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
         every { httpSessionInstance.get() } returns httpSession
         every { ztcClientService.invalidateInformatieobjecttype(notificatie.resourceUrl) } just runs
+        every { eventingService.send(any<ScreenEvent>()) } just runs
 
         `when`("notificatieReceive is called with the informatieobjecttype delete notificatie") {
             val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
 
             then(
                 """only that informatieobjecttype is removed from the ZTC caches, so that the deleted
-                informatieobjecttype is not kept in the cache, and a 'no content' response is returned"""
+                informatieobjecttype is not kept in the cache, the screens that show zaaktype configuration read it
+                again, and a 'no content' response is returned"""
             ) {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
                 verify(exactly = 1) { ztcClientService.invalidateInformatieobjecttype(notificatie.resourceUrl) }
+                verify(exactly = 1) {
+                    eventingService.send(
+                        ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES)
+                    )
+                }
             }
         }
     }

@@ -11,4 +11,4 @@ import java.util.UUID
  * behandelaar or its zaakspecifiek geautoriseerde medewerkers, so that the next screen event of the zaak is routed
  * with the new facts.
  */
-class ZaakReadershipChanged(val zaakUuid: UUID)
+data class ZaakReadershipChanged(val zaakUuid: UUID)

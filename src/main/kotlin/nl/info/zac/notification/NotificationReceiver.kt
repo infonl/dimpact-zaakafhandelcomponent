@@ -4,8 +4,6 @@
  */
 package nl.info.zac.notification
 
-import java.net.URI
-import nl.info.client.zgw.brc.BrcClientService
 import jakarta.enterprise.inject.Instance
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -23,6 +21,7 @@ import jakarta.ws.rs.core.Context
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
+import nl.info.client.zgw.brc.BrcClientService
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
@@ -58,6 +57,7 @@ import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.websocket.event.FixedScreenEventResourceId
 import nl.info.zac.websocket.event.ScreenEventType
 import org.eclipse.microprofile.config.inject.ConfigProperty
+import java.net.URI
 import java.util.UUID
 
 /**
@@ -240,8 +240,13 @@ class NotificationReceiver @Inject constructor(
         }
     }
 
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun zaakOfBesluit(besluit: URI): URI? =
-        runCatching { brcClientService.readBesluit(besluit.extractUuid()).zaak }.getOrNull()
+        try {
+            brcClientService.readBesluit(besluit.extractUuid()).zaak
+        } catch (exception: RuntimeException) {
+            null
+        }
 
     @Suppress("TooGenericExceptionCaught")
     private fun handleWebsockets(notification: Notification) {
@@ -252,10 +257,10 @@ class NotificationReceiver @Inject constructor(
                 creationDateTime = notification.creationDateTime.toInstant()
             )
             ScreenEventType.getEvents(
-                notification.channel,
-                notification.getMainResourceInfo(),
-                notification.getResourceInfo(),
-                ::zaakOfBesluit
+                channel = notification.channel,
+                mainResource = notification.getMainResourceInfo(),
+                resource = notification.getResourceInfo(),
+                zaakOfBesluit = ::zaakOfBesluit
             ).filterNot { write?.isSentDirectly(it) == true }.forEach {
                 it.actorUsername = write?.actorUsername
                 it.originTabId = write?.originTabId
@@ -463,8 +468,11 @@ class NotificationReceiver @Inject constructor(
                 Resource.INFORMATIEOBJECTTYPE -> ztcClientService.invalidateInformatieobjecttype(
                     notification.resourceUrl
                 )
-                else -> {}
+                else -> return
             }
+            eventingService.send(
+                ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES)
+            )
         } catch (exception: RuntimeException) {
             warning("besluittype and informatieobjecttype", notification, exception)
         }
