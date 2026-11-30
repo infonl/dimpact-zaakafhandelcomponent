@@ -13,6 +13,7 @@ import nl.info.zac.flowable.FlowableHelper
 import nl.info.zac.flowable.ZaakVariabelenService
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.assertPolicy
+import nl.info.zac.flowable.util.afterFlowableCommit
 import nl.info.zac.websocket.event.ScreenEventType
 import org.flowable.common.engine.api.delegate.Expression
 import org.flowable.engine.delegate.DelegateExecution
@@ -93,9 +94,11 @@ class SignDocumentDelegate : AbstractDelegate() {
             )
             enkelvoudigInformatieObjectUpdateService.ondertekenEnkelvoudigInformatieObject(uuid)
 
-            flowableHelper.eventingService.send(
-                ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT.updated(enkelvoudigInformatieobject)
-            )
+            afterFlowableCommit {
+                flowableHelper.eventingService.send(
+                    ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT.updated(enkelvoudigInformatieobject)
+                )
+            }
         }
     }
 }

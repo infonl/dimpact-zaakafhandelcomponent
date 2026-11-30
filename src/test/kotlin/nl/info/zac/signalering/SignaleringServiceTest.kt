@@ -657,7 +657,7 @@ class SignaleringServiceTest : BehaviorSpec({
             then("nothing is deleted, no delete query is run and no screen event is sent") {
                 deletedCount shouldBe 0
                 verify(exactly = 0) { pathId.`in`(any<Collection<*>>()) }
-                verify(exactly = 0) { eventingService.send(any<ScreenEvent>()) }
+                verify(exactly = 0) { eventingService.sendAfterCommit(any<ScreenEvent>()) }
             }
         }
     }
@@ -680,7 +680,7 @@ class SignaleringServiceTest : BehaviorSpec({
 
             then("no signalering is deleted, without an error, and no screen event is sent") {
                 deletedCount shouldBe 0
-                verify(exactly = 0) { eventingService.send(any<ScreenEvent>()) }
+                verify(exactly = 0) { eventingService.sendAfterCommit(any<ScreenEvent>()) }
             }
         }
     }
@@ -696,7 +696,7 @@ class SignaleringServiceTest : BehaviorSpec({
             listedSignaleringen = listOf(createSignaleringWithId(1L), createSignaleringWithId(2L))
         )
         stubDeleteSignaleringenWithIds(signaleringIds = listOf(1L, 2L), deletedCount = 2)
-        every { eventingService.send(any<ScreenEvent>()) } returns Unit
+        every { eventingService.sendAfterCommit(any<ScreenEvent>()) } returns Unit
 
         `when`("signaleringen are requested to be deleted") {
             val deletedCount = signaleringService.deleteSignaleringen(signaleringenZoekParameters)
@@ -711,7 +711,7 @@ class SignaleringServiceTest : BehaviorSpec({
                 verify(exactly = 1) { pathId.`in`(listOf(1L, 2L)) }
             }
             and("only one screen event is sent, because both signaleringen have the same target and type") {
-                verify(exactly = 1) { eventingService.send(any<ScreenEvent>()) }
+                verify(exactly = 1) { eventingService.sendAfterCommit(any<ScreenEvent>()) }
             }
         }
     }
@@ -861,7 +861,7 @@ class SignaleringServiceTest : BehaviorSpec({
                 isZaakLockHeldWhileDeleting = zaakLock.isHeldByCurrentThread
                 1
             }
-            every { eventingService.send(any<ScreenEvent>()) } returns Unit
+            every { eventingService.sendAfterCommit(any<ScreenEvent>()) } returns Unit
 
             `when`("the zaak signaleringen of former behandelaren are deleted") {
                 val deletedCount = signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaak.uuid)
@@ -898,7 +898,7 @@ class SignaleringServiceTest : BehaviorSpec({
             every { zaakspecifiekeAutorisatieService.lockForZaak(zaak.uuid) } returns ReentrantLock()
             every { zgwApiService.findBehandelaarMedewerkerRoleForZaak(zaak) } returns null
             stubDeleteSignaleringenWithIds(signaleringIds = listOf(1L), deletedCount = 1)
-            every { eventingService.send(any<ScreenEvent>()) } returns Unit
+            every { eventingService.sendAfterCommit(any<ScreenEvent>()) } returns Unit
 
             `when`("the zaak signaleringen of former behandelaren are deleted") {
                 val deletedCount = signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaak.uuid)
@@ -1069,7 +1069,7 @@ class SignaleringServiceTest : BehaviorSpec({
             createZaakSignaleringWithId(signaleringId = 2L, zaak = zaak)
         )
         stubDeleteUnchangedSignaleringen(signaleringen = signaleringen, deletedCount = 2)
-        every { eventingService.send(capture(screenEvents)) } returns Unit
+        every { eventingService.sendAfterCommit(capture(screenEvents)) } returns Unit
 
         `when`("the invalid signaleringen are deleted") {
             val deletedCount = signaleringService.deleteInvalidSignaleringen(
@@ -1095,7 +1095,7 @@ class SignaleringServiceTest : BehaviorSpec({
                 }
                 verify(exactly = 1) { criteriaDeleteSignalering.where(predicate) }
             }
-            and("a SIGNALERINGEN screen event is sent, so the dashboard card loads the page again") {
+            and("a SIGNALERINGEN screen event is sent after the commit, so the dashboard card loads the page again") {
                 screenEvents.map { it.objectType } shouldBe listOf(ScreenEventType.SIGNALERINGEN)
             }
             and("a warning per signalering names the signalering and the reason, but not the user") {
@@ -1136,7 +1136,7 @@ class SignaleringServiceTest : BehaviorSpec({
                 verify(exactly = 1) { criteriaBuilder.equal(pathSignaleringTijdstip, checkedTijdstip) }
             }
             and("no screen event is sent, because nothing was deleted") {
-                verify(exactly = 0) { eventingService.send(any<ScreenEvent>()) }
+                verify(exactly = 0) { eventingService.sendAfterCommit(any<ScreenEvent>()) }
             }
         }
     }
