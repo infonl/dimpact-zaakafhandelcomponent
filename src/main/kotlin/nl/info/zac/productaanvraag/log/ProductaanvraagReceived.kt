@@ -9,5 +9,5 @@ import java.util.UUID
 
 class ProductaanvraagReceived(
     val productaanvraagObjectUuid: UUID,
-    val isAlreadyHandled: Boolean
+    val isHandlingSkipped: Boolean
 ) : LogEvent("Handling productaanvraag")
