@@ -162,10 +162,13 @@ Alternatives:
 not offer:
 
 - The zaaktype part of `ZaaktypeRestService.isOfferedForZaakCreation` moves to a new `@ApplicationScoped` service in
-  `nl.info.zac.zaak`, `ZaaktypeCreationService.isOfferedForZaakCreation(zaaktype: ZaakType): Boolean`: not a concept,
-  currently valid, a configuration that `isValidForZaakCreation`, and `ZaakProcessService.isZaaktypeReady`, from
-  cheap to expensive as now. `ZaaktypeRestService` keeps the user part (`mayStartZaakOfZaaktype`) and calls the
-  service for the rest, so the list and `GET zaaktypen/{uuid}` keep their rule.
+  `nl.info.zac.zaak`, `ZaaktypeCreationService.isOfferedForZaakCreation(zaaktype: ZaakType): Boolean`: in the default
+  catalogus (its `catalogus` is `configurationService.readDefaultCatalogusURI()`), not a concept, currently valid, a
+  configuration that `isValidForZaakCreation`, and `ZaakProcessService.isZaaktypeReady`, from cheap to expensive as
+  now. `ZaaktypeRestService` keeps the user part (`mayStartZaakOfZaaktype`) and calls the service for the rest, so
+  the list and `GET zaaktypen/{uuid}` keep their rule. They already read only the zaaktypes of the default catalogus;
+  the rule needs that condition because `createZaak` reads the zaaktype of the request by its UUID, from any
+  catalogus.
 - `ProcessBinding.isZaaktypeReady` gets the definition key of the binding, and both engines check that their process
   can start. `CmmnProcessBinding` also requires the bound case definition to be deployed, with `findCaseDefinition`
   of D3. `BpmnProcessBinding` requires an active version of the bound process definition, with
@@ -183,8 +186,8 @@ not offer:
 
 This covers every cause of A4 with one answer: no configuration or no binding (today a 500 after the zaak exists),
 no statustype "Intake", a case definition that is not deployed (today a zaak without a case), and a BPMN process
-definition without an active version. It also refuses a concept zaaktype, a zaaktype that is not currently valid,
-and one that fails another part of the inrichtingscheck, as the screen does.
+definition without an active version. It also refuses a zaaktype of another catalogus, a concept zaaktype, a
+zaaktype that is not currently valid, and one that fails another part of the inrichtingscheck, as the screen does.
 
 400, not 409: the request names a zaaktype that cannot be used to create a zaak, which is input of the caller. This
 change therefore adds no 409 for a setup gap, and does not touch the classification rules of

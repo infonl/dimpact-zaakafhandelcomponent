@@ -115,8 +115,9 @@ This group uses `CmmnService.findCaseDefinition` of task 3.1, so pull request 4 
       `./gradlew test --tests "nl.info.zac.flowable.EngineProcessBindingsTest" --tests
       "nl.info.zac.flowable.ZaakProcessServiceTest"`.
 - [ ] 4.3 Add `ZaaktypeCreationService` in `nl.info.zac.zaak` with `isOfferedForZaakCreation(zaaktype)`, the zaaktype
-      part of the rule of `ZaaktypeRestService`: not a concept, currently valid, a configuration that
-      `isValidForZaakCreation`, and `isZaaktypeReady`, from cheap to expensive (design D5). Let `ZaaktypeRestService`
+      part of the rule of `ZaaktypeRestService` plus the default catalogus: in the default catalogus, not a concept,
+      currently valid, a configuration that `isValidForZaakCreation`, and `isZaaktypeReady`, from cheap to expensive
+      (design D5). Let `ZaaktypeRestService`
       keep the user part and call the service. Test the service in a new `ZaaktypeCreationServiceTest`, one case per
       condition, and check that the existing `ZaaktypeRestServiceTest` passes unchanged. Verify with
       `./gradlew test --tests "nl.info.zac.zaak.ZaaktypeCreationServiceTest" --tests
@@ -127,8 +128,9 @@ This group uses `CmmnService.findCaseDefinition` of task 3.1, so pull request 4 
       `InputValidationFailedException` with the new code when `isOfferedForZaakCreation` is false; its message names
       only the zaaktype UUID (design D5, D9). In `ZaakRestServiceTest`, test that a zaaktype that is not offered, also
       one without a configuration, throws the new code before `assertCanAddBetrokkene` and before anything is created
-      in Open Zaak, that a user without a start right still gets a `PolicyException` and the offer is not checked, and
-      that an offered zaaktype creates the zaak as before. Verify with
+      in Open Zaak, that a zaaktype of another catalogus throws the new code too, that a user without a start right
+      still gets a `PolicyException` and the offer is not checked, and that an offered zaaktype creates the zaak as
+      before. Verify with
       `./gradlew test --tests "nl.info.zac.app.zaak.ZaakRestServiceTest"`.
 - [ ] 4.5 Add `msg.error.zaaktype.not.offered.for.zaak.creation` to `nl.json` and `en.json` (design D7). Verify with
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.

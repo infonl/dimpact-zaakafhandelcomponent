@@ -52,7 +52,9 @@ Out of scope, each a candidate for a follow-up ticket:
 ### Modified Capabilities
 - `zaaktype-process-binding`: a binding is refused with a 400 when its definition key holds a control character or
   names a CMMN case definition that is not deployed. A zaaktype is offered for zaak creation only when its process
-  can start, and a zaak is created only of a zaaktype that is offered.
+  can start, and a zaak is created only of a zaaktype that is offered. The scenario for a zaaktype without a
+  configuration of "A zaak starts in the engine its zaaktype is bound to" expects that 400 instead of the
+  zaaktype-configuration-not-found error.
 - `configuration-error-classification`: a conflicting change made at the same time is answered with a 409.
 - `zaaktype-configuration`: one click on Opslaan stores the configuration once.
 

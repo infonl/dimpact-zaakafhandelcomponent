@@ -86,11 +86,10 @@ anything in Open Zaak. A user who may not start zaken of the zaaktype SHALL keep
 - **THEN** the system answers 400 with the error code `msg.error.zaaktype.not.offered.for.zaak.creation`
 - **AND** no zaak is created in Open Zaak
 
-#### Scenario: Zaaktype without a configuration or without a process binding
-- **GIVEN** a zaaktype without a configuration, or with a configuration that is not bound to a process engine
+#### Scenario: Zaaktype of another catalogus
+- **GIVEN** a zaaktype that is set up completely, in another catalogus than the default catalogus of ZAC
 - **WHEN** a user creates a zaak of that zaaktype through the REST API
-- **THEN** the system answers 400 with the error code `msg.error.zaaktype.not.offered.for.zaak.creation`, instead of a
-  500 after the zaak was created
+- **THEN** the system answers 400 with the error code `msg.error.zaaktype.not.offered.for.zaak.creation`
 - **AND** no zaak is created in Open Zaak
 
 #### Scenario: A user who may not start zaken of the zaaktype
@@ -102,3 +101,26 @@ anything in Open Zaak. A user who may not start zaken of the zaaktype SHALL keep
 - **GIVEN** a zaaktype that is bound to a deployed CMMN case definition and has the statustype "Intake"
 - **WHEN** a user creates a zaak of that zaaktype through the REST API
 - **THEN** the zaak is created in Open Zaak with the status "Intake", and its CMMN case is started
+
+## MODIFIED Requirements
+
+### Requirement: A zaak starts in the engine its zaaktype is bound to
+
+When ZAC creates a zaak, through the REST API or from a productaanvraag, the system SHALL start the process of
+that zaak in the engine that the zaaktype configuration is bound to, with the bound definition key. When the
+zaaktype has no configuration, or its configuration has no process binding, the system SHALL refuse to create
+the zaak.
+
+#### Scenario: Zaak of a CMMN zaaktype starts a CMMN case
+- **WHEN** a user creates a zaak of a zaaktype that is bound to CMMN with case definition `C`
+- **THEN** a CMMN case of definition `C` is started for the zaak, and no BPMN process is started
+
+#### Scenario: Zaak of a BPMN zaaktype starts a BPMN process
+- **WHEN** a user creates a zaak of a zaaktype that is bound to BPMN with process definition key `K`
+- **THEN** a BPMN process of definition `K` is started for the zaak, and no CMMN case is started
+
+#### Scenario: Zaaktype without a configuration
+- **WHEN** a user creates a zaak through the REST API of a zaaktype that has no configuration, or whose
+  configuration has no process binding
+- **THEN** the request fails with a 400 response with the error code
+  `msg.error.zaaktype.not.offered.for.zaak.creation`, and no zaak is created in Open Zaak
