@@ -190,10 +190,9 @@ it receives the event.
 The frontend SHALL have a map with a rule for every screen event type, checked at compile time, that names the reads
 an event invalidates and whether they are read again or only marked stale, with the same rules and target helpers as
 the map of writes. One service SHALL apply it to every event received. No screen SHALL subscribe to screen events
-for data; batch progress is the only consumer outside the map. A read SHALL be read again on every visit
-(`LOAD_PER_VISIT`) only when neither an event nor a write of the same tab can keep it current: the taak that the taak
-view opens with, because a write never reads an open taak form again; the human task plan item that a click on the
-action menu reads; the BPMN process model that a download reads; and the logged-in user that a reconnect checks.
+for data; batch progress is the only consumer outside the map. No read SHALL be read again on every visit: the two
+maps keep every read current, and the own writes on a taak only mark it stale, because a write never reads an open
+taak form again.
 
 #### Scenario: A new event type without a rule
 - **WHEN** a developer adds a screen event type without adding its rule

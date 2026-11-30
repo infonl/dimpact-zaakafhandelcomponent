@@ -17,6 +17,9 @@ const INVALIDATING_METHODS = new Set([
   "refetch",
 ]);
 
+/** Names of option objects that would make a read skip the cache, as a per-visit read once did. */
+const NOT_CACHED_SPREADS = new Set(["LOAD_PER_VISIT", "NOT_CACHED"]);
+
 const REFETCH_OPTIONS = new Set([
   "refetchInterval",
   "refetchIntervalInBackground",
@@ -64,9 +67,10 @@ const cacheInvalidationOnlyInMaps = {
     },
     schema: [],
     messages: {
-      method: `Do not call {{name}}() here. Declare what a change invalidates in ${MAPS}. A read the user asks for again goes through readAgainOnRequest() in src/app/shared/http/read-again.ts.`,
+      method: `Do not call {{name}}() here. Declare what a change invalidates in ${MAPS}.`,
       option: `Do not set {{name}} on a query. The cache follows changes through ${MAPS}, not through refetching on a timer or an event of the browser.`,
-      gcTime: `Spread LOAD_PER_VISIT from src/app/shared/http/zac-query-client.ts instead of a gcTime of 0, so a read that is not cached is recognisable.`,
+      notCached: `Do not set a {{name}} of 0 on a query. A read stays cached and ${MAPS} keep it current; a request that changes something on the server is a mutation.`,
+      notCachedSpread: `Do not spread {{name}} into a query. A read stays cached and ${MAPS} keep it current; a request that changes something on the server is a mutation.`,
       disable: `Do not disable ${RULE_NAME}. Move the invalidation into ${MAPS}.`,
     },
   },
@@ -106,8 +110,20 @@ const cacheInvalidationOnlyInMaps = {
         if (name && REFETCH_OPTIONS.has(name)) {
           context.report({ node, messageId: "option", data: { name } });
         }
-        if (name === "gcTime" && isZero(node.value)) {
-          context.report({ node, messageId: "gcTime" });
+        if ((name === "gcTime" || name === "staleTime") && isZero(node.value)) {
+          context.report({ node, messageId: "notCached", data: { name } });
+        }
+      },
+      "ObjectExpression > SpreadElement"(node) {
+        if (
+          node.argument.type === "Identifier" &&
+          NOT_CACHED_SPREADS.has(node.argument.name)
+        ) {
+          context.report({
+            node,
+            messageId: "notCachedSpread",
+            data: { name: node.argument.name },
+          });
         }
       },
     };
