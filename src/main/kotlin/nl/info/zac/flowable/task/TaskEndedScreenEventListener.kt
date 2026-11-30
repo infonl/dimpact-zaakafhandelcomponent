@@ -27,14 +27,12 @@ class TaskEndedScreenEventListener : FlowableEventListener {
     companion object {
         private val LOG = ZacLogger.getLogger(TaskEndedScreenEventListener::class)
         private const val ANNOUNCED_TASK_IDS_ATTRIBUTE = "zac.announcedEndedTaskIds"
+        private val TASK_END_EVENT_TYPES = setOf(FlowableEngineEventType.TASK_COMPLETED, FlowableEngineEventType.ENTITY_DELETED)
     }
 
     override fun onEvent(event: FlowableEvent) {
-        if (event.type != FlowableEngineEventType.TASK_COMPLETED && event.type != FlowableEngineEventType.ENTITY_DELETED) {
-            return
-        }
-        val task = (event as? FlowableEntityEvent)?.entity as? TaskEntity ?: return
-        if (!isFirstAnnouncement(task.id)) return
+        val task = (event as? FlowableEntityEvent)?.entity as? TaskEntity
+        if (event.type !in TASK_END_EVENT_TYPES || task == null || !isFirstAnnouncement(task.id)) return
         val zaakUUID = readZaakUUID(task)
         val taskEvent = ScreenEventType.TAAK.updated(task)
         val zaakTakenEvent = zaakUUID?.let { ScreenEventType.ZAAK_TAKEN.updated(it) }

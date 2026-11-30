@@ -42,6 +42,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 @ApplicationScoped
 @AllOpen
 @NoArgConstructor
+@Suppress("TooManyFunctions")
 class SearchIndexChangeNotifier @Inject constructor(
     private val reindexSupportService: ReindexSupportService,
     private val eventingService: EventingService

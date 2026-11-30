@@ -8,8 +8,8 @@ package nl.info.zac.search
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.clearMocks
@@ -91,6 +91,7 @@ private data class TestContext(
     val searchIndexRetries: SearchIndexRetries
 )
 
+@Suppress("LongMethod")
 private fun setupContext(): TestContext {
     val solrClient = mockk<Http2SolrClient>()
     val solrClientFactory = mockk<SolrClientFactory> {

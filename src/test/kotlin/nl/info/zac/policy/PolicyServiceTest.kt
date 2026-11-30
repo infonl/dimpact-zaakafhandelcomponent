@@ -43,7 +43,6 @@ import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.enkelvoudiginformatieobject.EnkelvoudigInformatieObjectLockService
 import nl.info.zac.enkelvoudiginformatieobject.model.createEnkelvoudigInformatieObjectLock
 import nl.info.zac.policy.exception.OpaRuleNotConfiguredException
-import nl.info.zac.util.PoliciesDeployer
 import nl.info.zac.policy.input.DocumentInput
 import nl.info.zac.policy.input.ScreenEventOntvangersInput
 import nl.info.zac.policy.input.ScreenEventOntvangersSoort
@@ -63,6 +62,7 @@ import nl.info.zac.search.model.createTaakZoekObject
 import nl.info.zac.search.model.createZaakZoekObject
 import nl.info.zac.task.model.TaakStatus
 import nl.info.zac.time.ZacTime
+import nl.info.zac.util.PoliciesDeployer
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.model.createZaakToewijzing
 import java.net.URI
