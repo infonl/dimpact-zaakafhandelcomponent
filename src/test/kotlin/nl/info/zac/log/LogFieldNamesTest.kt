@@ -41,6 +41,7 @@ class LogFieldNamesTest : BehaviorSpec({
         }
 
         given("an event with a field named after a synonym of a standard field name") {
+            @Suppress("NonStandardLogFieldName")
             class FakeEventWithSynonym(val zaakId: String, val groupId: String) : LogEvent("Fake event with synonym")
 
             `when`("its fields are checked against the synonyms of the standard field names") {

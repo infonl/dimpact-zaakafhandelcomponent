@@ -75,10 +75,15 @@ Rules:
   cannot be reached, `ZacLogger` logs one warning and looks up no employee for 1 minute, so that an outage does not
   make log records wait for Keycloak.
 * Use the field names of [`LogFieldNames`](../../src/main/kotlin/nl/info/zac/log/LogFieldNames.kt) for shared
-  concepts: `zaakUuid`, `zaakIdentificatie`, `zaaktypeUuid`, `taakId`, `informatieobjectUuid`,
-  `informatieobjectIdentificatie`, `groupId`, `employee` (or the role of the employee, such as `assignee`),
-  `processDefinitionKey`, `caseDefinitionKey`, `outcome`, `durationMs`, `errorType`, `errorCode`. A unit test fails on a synonym such as
-  `zaakId`, `uuid`, `user`, `username` or `userId`, and on a field named `event`.
+  concepts: `zaakUuid`, `zaakIdentificatie`, `zaakUri`, `zaaktypeUuid`, `zaaktypeUri`, `besluittypeUuid`, `rolUuid`,
+  `taakId`, `informatieobjectUuid`, `informatieobjectIdentificatie`, `groupId`, `employee` (or the role of the
+  employee, such as `assignee`), `processDefinitionKey`, `caseDefinitionKey`, `outcome`, `durationMs`, `errorType`,
+  `errorCode`. The detekt rule `NonStandardLogFieldName` fails on another spelling of a standard field name, such as
+  `zaakidentificatie`, and on a ZAC concept with a key that `LogFieldNames` does not have, such as `zaakNr`; add the
+  name to `LogFieldNames` when it is a new shared concept. A unit test fails on a synonym such as `uuid`, `user`,
+  `username` or `userId`, and on a field named `event`.
+* Pass fixed text as the description of an event; the detekt rule `LogEventDescriptionNotFixedText` fails on a string
+  template, a variable or a function call ([ADR-0025](../solution-architecture/decisions/0025-check-the-conventions-of-log-events-with-zac-detekt-rules.md)).
 * Give a field a simple type: a string, number, boolean, UUID, URI, date, enum, `Employee` or a collection of these.
   An object would be written with its `toString()`, which bypasses the `@Redacted` fields inside it, so a unit test
   fails on a field of another type. Log the values you need as separate fields instead.

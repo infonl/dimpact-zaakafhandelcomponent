@@ -206,3 +206,10 @@ ktlint:
   ValueArgumentComment: { active: false }
   ValueParameterComment: { active: false }
   Wrapping: { active: false }
+# the rules of ZAC itself, from the detektRules source set; see ADR-0025
+zac:
+  active: true
+  LogEventDescriptionNotFixedText:
+    active: true
+  NonStandardLogFieldName:
+    active: true
