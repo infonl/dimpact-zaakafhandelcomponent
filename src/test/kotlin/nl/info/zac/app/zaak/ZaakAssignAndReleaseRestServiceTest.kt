@@ -29,9 +29,6 @@ import nl.info.zac.app.zaak.model.createRestZaakAssignmentToLoggedInUserData
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.LoggedInUserProvider
 import nl.info.zac.authentication.createLoggedInUser
-import nl.info.zac.identity.IdentityLookupContext
-import nl.info.zac.identity.IdentityLookupSource
-import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.model.createGroup
 import nl.info.zac.identity.model.createUser
 import nl.info.zac.policy.PolicyService
@@ -44,8 +41,6 @@ import nl.info.zac.zaak.ZaakService
 import java.util.UUID
 
 class ZaakAssignAndReleaseRestServiceTest : BehaviorSpec({
-    val werklijstAssignmentContext = IdentityLookupContext(source = IdentityLookupSource.WERKLIJST_ASSIGNMENT)
-    val identityService = mockk<IdentityService>()
     val loggedInUserInstance = mockk<Instance<LoggedInUser>>()
     val policyService = mockk<PolicyService>()
     val restZaakConverter = mockk<RestZaakConverter>()
@@ -54,7 +49,6 @@ class ZaakAssignAndReleaseRestServiceTest : BehaviorSpec({
     val testDispatcher = StandardTestDispatcher()
     val zaakAssignAndReleaseRestService = ZaakAssignAndReleaseRestService(
         dispatcher = testDispatcher,
-        identityService = identityService,
         loggedInUserInstance = loggedInUserInstance,
         policyService = policyService,
         restZaakConverter = restZaakConverter,
@@ -79,28 +73,27 @@ class ZaakAssignAndReleaseRestServiceTest : BehaviorSpec({
             )
             every { policyService.readWerklijstRechten() } returns createWerklijstRechten()
             every {
-                zaakService.assignZaken(zaakUUIDs = any(), group = any(), user = any(), explanation = any(), screenEventResourceId = any())
+                zaakService.assignZaken(
+                    zaakUUIDs = any(),
+                    groupId = any(),
+                    userName = any(),
+                    explanation = any(),
+                    screenEventResourceId = any()
+                )
             } just runs
             every { loggedInUserInstance.get() } returns createLoggedInUser()
-            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
-            every {
-                identityService.readUser(
-                    restZakenVerdeelGegevens.behandelaarGebruikersnaam!!,
-                    werklijstAssignmentContext
-                )
-            } returns user
 
             `when`("the assign zaken from a list function is called") {
                 runTest(testDispatcher) {
                     zaakAssignAndReleaseRestService.assignFromList(restZakenVerdeelGegevens)
                 }
 
-                then("the zaken are assigned to the group and user") {
+                then("the zaken are assigned to the group and user, which are read in the background") {
                     verify(exactly = 1) {
                         zaakService.assignZaken(
                             zaakUUIDs = zaakUUIDs,
-                            group = group,
-                            user = user,
+                            groupId = group.name,
+                            userName = user.username,
                             explanation = restZakenVerdeelGegevens.reden,
                             screenEventResourceId = restZakenVerdeelGegevens.screenEventResourceId
                         )
@@ -326,10 +319,14 @@ class ZaakAssignAndReleaseRestServiceTest : BehaviorSpec({
             var userResolvedWhileAssigning: LoggedInUser? = null
             every { loggedInUserInstance.get() } returns loggedInUser
             every { policyService.readWerklijstRechten() } returns createWerklijstRechten()
-            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
-            every { identityService.readUser(user.username, werklijstAssignmentContext) } returns user
             every {
-                zaakService.assignZaken(zaakUUIDs = any(), group = any(), user = any(), explanation = any(), screenEventResourceId = any())
+                zaakService.assignZaken(
+                    zaakUUIDs = any(),
+                    groupId = any(),
+                    userName = any(),
+                    explanation = any(),
+                    screenEventResourceId = any()
+                )
             } answers {
                 userResolvedWhileAssigning = loggedInUserProvider.getLoggedInUser()
             }

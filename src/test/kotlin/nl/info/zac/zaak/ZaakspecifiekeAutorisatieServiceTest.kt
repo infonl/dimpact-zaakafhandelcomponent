@@ -2022,11 +2022,13 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
     context("Reindexing the taken and documenten of a zaak after its behandelaar changed") {
         given("a zaakspecifiek geautoriseerde zaak") {
             val markedZaak = createZaak()
-            every { zrcClientService.listZaakeigenschappen(markedZaak.uuid) } returns listOf(geautoriseerdZaakEigenschap)
             every { indexingService.addOrUpdateTakenAndInformatieobjectenForZaak(markedZaak.uuid) } just runs
 
             `when`("its dependents are reindexed") {
-                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(markedZaak)
+                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(
+                    zaak = markedZaak,
+                    isZaakspecifiekGeautoriseerd = true
+                )
 
                 then("its taken and documenten are reindexed so their authorisation data is not stale") {
                     verify(exactly = 1) {
@@ -2038,10 +2040,12 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
 
         given("an ordinary zaak") {
             val zaak = createZaak()
-            every { zrcClientService.listZaakeigenschappen(zaak.uuid) } returns emptyList()
 
             `when`("its dependents are reindexed") {
-                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak)
+                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(
+                    zaak = zaak,
+                    isZaakspecifiekGeautoriseerd = false
+                )
 
                 then("nothing is reindexed, because its taken and documenten carry no authorisation data") {
                     verify(exactly = 0) {

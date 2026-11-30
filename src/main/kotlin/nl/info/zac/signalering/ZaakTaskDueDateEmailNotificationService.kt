@@ -75,7 +75,7 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
      */
     private fun sendTaskDueDateEmailNotifications() =
         logDueDateEmailNotifications(SignaleringSubject.TAAK) { signaleringVerzendInfo ->
-            signaleringVerzendInfo.fataledatumVerzonden += sendTaskDueDateNotifications()
+            sendTaskDueDateNotifications(signaleringVerzendInfo)
             deleteUnjustlySentTaskDueSignaleringen()
         }
 
@@ -92,20 +92,14 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
                     zaaktype.url.extractUuid()
                 )?.let { parameters ->
                     parameters.einddatumGeplandWaarschuwing?.let { venster ->
-                        signaleringVerzendInfo.streefdatumVerzonden += zaakEinddatumGeplandVerzenden(
-                            zaaktype,
-                            venster
-                        )
+                        zaakEinddatumGeplandVerzenden(zaaktype, venster, signaleringVerzendInfo)
                         zaakEinddatumGeplandOnterechtVerzondenVerwijderen(
                             zaaktype,
                             venster
                         )
                     }
                     parameters.uiterlijkeEinddatumAfdoeningWaarschuwing?.let { venster ->
-                        signaleringVerzendInfo.fataledatumVerzonden += zaakUiterlijkeEinddatumAfdoeningVerzenden(
-                            zaaktype,
-                            venster
-                        )
+                        zaakUiterlijkeEinddatumAfdoeningVerzenden(zaaktype, venster, signaleringVerzendInfo)
                         zaakUiterlijkeEinddatumAfdoeningOnterechtVerzondenVerwijderen(
                             zaaktype,
                             venster
@@ -149,7 +143,11 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
     /**
      * Sends einddatum gepland zaak email notifications
      */
-    private fun zaakEinddatumGeplandVerzenden(zaaktype: ZaakType, venster: Int): Int =
+    private fun zaakEinddatumGeplandVerzenden(
+        zaaktype: ZaakType,
+        venster: Int,
+        signaleringVerzendInfo: SignaleringVerzendInfo
+    ) =
         searchService.search(getZaakSignaleringTeVerzendenZoekParameters(DatumVeld.ZAAK_STREEFDATUM, zaaktype, venster))
             .items
             .map { it as ZaakZoekObject }
@@ -159,15 +157,19 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
                     buildZaakSignalering(it, zaakZoekObject, SignaleringDetail.STREEFDATUM)
                 }
             }
-            .sumOf(::verzendZaakSignalering)
+            .forEach {
+                verzendZaakSignalering(it)
+                signaleringVerzendInfo.streefdatumVerzonden++
+            }
 
     /**
      * Sends fatal date zaak email notifications
      */
     private fun zaakUiterlijkeEinddatumAfdoeningVerzenden(
         zaaktype: ZaakType,
-        venster: Int
-    ): Int =
+        venster: Int,
+        signaleringVerzendInfo: SignaleringVerzendInfo
+    ) =
         searchService.search(getZaakSignaleringTeVerzendenZoekParameters(DatumVeld.ZAAK_FATALE_DATUM, zaaktype, venster))
             .items
             .map { it as ZaakZoekObject }
@@ -177,7 +179,10 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
                     buildZaakSignalering(it, zaakZoekObject, SignaleringDetail.FATALE_DATUM)
                 }
             }
-            .sumOf(::verzendZaakSignalering)
+            .forEach {
+                verzendZaakSignalering(it)
+                signaleringVerzendInfo.fataledatumVerzonden++
+            }
 
     private fun hasZaakSignaleringTarget(zaakZoekObject: ZaakZoekObject, detail: SignaleringDetail): Boolean =
         zaakZoekObject.behandelaarGebruikersnaam?.let {
@@ -219,10 +224,9 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
         }
     }
 
-    private fun verzendZaakSignalering(signalering: Signalering): Int {
+    private fun verzendZaakSignalering(signalering: Signalering) {
         signaleringService.sendSignalering(signalering)
         signaleringService.createSignaleringVerzonden(signalering)
-        return 1
     }
 
     /**
@@ -305,11 +309,14 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
         .subjectZaak(UUID.fromString(zaakUUID))
         .detail(detail)
 
-    private fun sendTaskDueDateNotifications(): Int =
+    private fun sendTaskDueDateNotifications(signaleringVerzendInfo: SignaleringVerzendInfo) =
         flowableTaskService.listOpenTasksDueNow()
             .filter(::hasTaskSignaleringTarget)
             .map { buildTaskSignalering(it.assignee, it) }
-            .sumOf(::sendTaskSignalering)
+            .forEach {
+                sendTaskSignalering(it)
+                signaleringVerzendInfo.fataledatumVerzonden++
+            }
 
     private fun hasTaskSignaleringTarget(task: Task): Boolean =
         signaleringService.readInstellingenUser(
@@ -330,10 +337,9 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
             setDetailFromSignaleringDetail(SignaleringDetail.STREEFDATUM)
         }
 
-    private fun sendTaskSignalering(signalering: Signalering): Int {
+    private fun sendTaskSignalering(signalering: Signalering) {
         signaleringService.sendSignalering(signalering)
         signaleringService.createSignaleringVerzonden(signalering)
-        return 1
     }
 
     /**
