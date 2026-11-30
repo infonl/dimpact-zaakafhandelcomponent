@@ -1,0 +1,193 @@
+## Context
+
+See `proposal.md` for the six findings. The relevant state of `main`:
+
+- **Plan items (A5).** `PlanItemsRestService` has three `GET` endpoints without `assertPolicy`:
+  `zaak/{uuid}/humanTaskPlanItems`, `zaak/{uuid}/userEventListenerPlanItems` and `humanTaskPlanItem/{id}`. The two
+  lists already read the zaak from Open Zaak to convert the plan items. The single plan item reads the zaak UUID from
+  its Flowable variables. The two `POST` endpoints check `canStartenTaak`, `canBrondatumZetten` or
+  `canVersturenEmail`. The zaak screen loads both lists for every zaak it shows, and the single plan item when a user
+  opens a task to start it.
+- **Exception mapping (A3).** `RestExceptionMapper` maps known exception types to a status and an `ErrorCode`.
+  Anything else falls back to a 500, with `exception.message` in the `exception` field of the response. No entity has
+  a `@Version`. When two requests merge the same `ZaaktypeConfiguration`, Hibernate meets an unexpected row count on
+  a child collection at flush and throws an `OptimisticLockException`. The flush runs at the commit of
+  `ZaaktypeConfigurationBeheerService.storeConfiguration` (`@Transactional(REQUIRED)`), so the `@Transactional`
+  interceptor probably wraps the exception before it reaches the mapper.
+- **Binding check (A1).** `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability` refuses a
+  changed binding when the zaaktype version has zaken, and refuses a BPMN key without an active version with
+  `ERROR_CODE_BPMN_PROCESS_DEFINITION_NOT_FOUND`. It does not look up CMMN keys. An unknown CMMN key then fails in
+  `RestZaaktypeConfigurationConverter.applyProcessDefinition`, through `CmmnService.readCaseDefinition`, with a
+  `CaseDefinitionNotFoundException`, a plain `RuntimeException` that becomes a 500. This happens before the store,
+  so nothing is persisted.
+- **Key validation (A2).** `RestProcessDefinition.key` is only `@NotBlank`. `RestZaaktypeConfiguration.processDefinition`
+  is `@Valid`, so a constraint on the key is checked. RESTEasy answers a violation with a 400 and a
+  `parameterViolations` body, as the existing itests of the configuration show.
+- **Zaak creation (A4).** `ZaakRestService.createZaak` creates the zaak in Open Zaak, adds the initiator, assigns the
+  zaak, and only then calls `startZaak`. `startZaak` looks up the configuration and its binding, and then starts the
+  process. For CMMN, the generic case model has an `UpdateZaakLifecycleListener` on its Intake stage that sets the
+  status "Intake". `ZgwApiService.createStatusForZaak` throws `StatusTypeNotFoundException` when the zaaktype has no
+  such statustype, and the request fails after the zaak exists. `CmmnService.startCase` catches a missing case
+  definition and only logs it, so that zaak gets no case at all. `BpmnService.startProcess` throws
+  `BpmnProcessDefinitionNotFoundException`, a `ZacSetupException`, after the zaak exists. The zaaktype list of the
+  create-zaak screen already hides zaaktypes that fail `ProcessBinding.isZaaktypeReady`, the full inrichtingscheck,
+  so the findings only happen through the API or after the setup changed.
+- **Edit screen (U3).** `parameters-edit.component.ts` disables Opslaan through `canSave`, which includes
+  `!updateZaakafhandelparametersMutation.isPending()`. `opslaan()` calls `mutate` without a guard of its own. TanStack
+  Query sets `isPending` through its notify scheduler, so the signal, and the disabled state of the button, change
+  only after the click handler has returned.
+
+## Goals / Non-Goals
+
+**Goals:**
+- Each finding gets the status and error code that the specs describe, with a unit test, and an integration test
+  where the itest setup allows one.
+- Each fix stays inside the code path of its finding. Only the A3 mapping and the A4 pre-check touch shared code.
+- Small pull requests that can be reviewed and merged one at a time, A5 first.
+
+**Non-Goals:**
+- A version column for optimistic locking on `ZaaktypeConfiguration`. That needs a migration, a field in the REST
+  payload and frontend work, and it changes how stale saves behave. It deserves its own story.
+- Removing `exception.message` from 500 responses in general. The frontend shows that field for 5xx errors, so
+  changing it touches every error dialog.
+- Running the A4 checks before a zaak is created from a productaanvraag. That path logs a failure and leaves the
+  productaanvraag unclaimed. Refusing it earlier changes how productaanvragen are retried, which is a functional
+  decision.
+- Deriving the statustypes a CMMN model needs from its lifecycle listeners. ZAC treats "Intake" as required for
+  CMMN in the inrichtingscheck already.
+
+## Decisions
+
+### D1. A5: `canLezen` on the zaak for all three plan item reads
+
+The two lists call `assertPolicy(policyService.readZaakRechten(zaak, loggedInUser).canLezen)` right after they read
+the zaak, before the plan items are listed from Flowable. `readHumanTaskPlanItem` reads the zaak UUID from the plan
+item, reads the zaak, and makes the same check before it converts the plan item.
+
+`canLezen`, not `canStartenTaak`: the lists only show what can be started, and starting still requires
+`canStartenTaak` in `doHumanTaskPlanItem`. A raadpleger who opens a zaak must keep getting its menu without a 403
+dialog. `readHumanTaskPlanItem` is added to the scope although the ticket does not name it. It has the same gap, and
+the fix is one line in the same class.
+
+Alternative: a check on the CDI method or a JAX-RS filter. ZAC checks rights in the REST service with
+`assertPolicy`, so this follows the rest of the class.
+
+### D2. A3: map an `OptimisticLockException` anywhere in the cause chain to 409
+
+`RestExceptionMapper.toResponse` gets a branch, before the fallback, that walks `exception` and its causes, so that
+a wrapped `OptimisticLockException` is found too. The branch answers `Response.Status.CONFLICT` with a new
+`ERROR_CODE_CONCURRENT_UPDATE("msg.error.concurrent.update")` at `Level.FINE`. `logMappedException` already logs a
+4xx without its stack trace.
+
+The first implementation task reproduces the conflict, with parallel PUTs on the local stack, and records the actual
+exception chain in the pull request. If the chain holds `org.hibernate.StaleStateException` instead of the Jakarta
+exception, the branch matches both.
+
+The mapping is global, not specific to the configuration endpoint: an optimistic-lock failure always means that a
+concurrent change won, and the losing transaction has rolled back.
+
+Alternative: catch the exception in `ZaaktypeConfigurationRestService` and retry. A retry would silently overwrite
+the other beheerder's change, the "last write wins" the ticket wants to make visible.
+
+### D3. A1: look up the CMMN key in `checkProcessBindingAndReadChangeability`
+
+Next to the BPMN lookup, a CMMN key is looked up with a new `CmmnService.findCaseDefinition(key): CaseDefinition?`.
+When no case definition is found, the check throws `InputValidationFailedException` with a new
+`ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND("msg.error.cmmn.case.definition.not.found")`. `readCaseDefinition` is
+rewritten on top of `findCaseDefinition`, which also removes the stray `%` from its message.
+
+The check sits after the early return for an unchanged binding, as the BPMN check does, so a beheerder can still
+store other settings of a configuration whose bound definition no longer exists.
+
+### D4. A2: a Bean Validation pattern on `RestProcessDefinition.key`
+
+`key` gets `@field:Pattern(regexp = "[^\\p{Cntrl}]+")` next to `@field:NotBlank`. `\p{Cntrl}` covers `U+0000` to
+`U+001F` and `U+007F`. RESTEasy refuses the request with a 400 before the resource method runs, so no Flowable query
+sees the key. This follows ADR 0003: the admin screen only offers keys from the list of deployed definitions, so the
+check only guards against a hand-made request.
+
+Alternative: the stricter XML NCName pattern that Flowable ids follow. It would reject nothing that a deployed
+definition can have, but nothing proves that every key stored so far follows it. Control characters are what the
+finding is about, and they can never be part of a valid key.
+
+### D5. A4: check that the engine can start the zaak before anything is created in Open Zaak
+
+- `ProcessBinding` gets `checkCanStart(zaaktype: ZaakType, definitionKey: String)`, which throws when its engine
+  cannot start a process for a zaak of that zaaktype:
+  - `CmmnProcessBinding`: throws a new `CmmnCaseDefinitionNotFoundException` when `findCaseDefinition(definitionKey)`
+    is null. Throws a new `StatustypeIntakeNotFoundException` when `ztcClientService.readStatustypen(zaaktype.url)`
+    has no `isIntake()` statustype. That list is cached.
+  - `BpmnProcessBinding`: calls `bpmnService.readProcessDefinitionByProcessDefinitionKey(definitionKey)`, which
+    already throws `BpmnProcessDefinitionNotFoundException`.
+- `ZaakProcessService.checkCanStart(zaaktypeConfiguration, zaaktype)` reads the binding, which throws the existing
+  `ZaaktypeConfigurationNotFoundException` when there is none, and delegates to the binding of its engine.
+- `ZaakRestService.createZaak` reads the configuration and calls `checkCanStart` after the policy and input checks,
+  and before `zgwApiService.createZaak`. `startZaak` reuses that configuration instead of reading it again.
+
+Both new exceptions extend `ZacSetupException`, so `RestExceptionMapper` already answers 409 and logs at
+`Level.WARNING`. This follows `BpmnProcessDefinitionNotFoundException`, and the `configuration-error-classification`
+spec: a functional beheerder must fix the setup, the caller cannot. The new error codes are
+`ERROR_CODE_ZAAKTYPE_HAS_NO_STATUSTYPE_INTAKE("msg.error.zaaktype.has.no.statustype.intake")` and, for the CMMN case
+definition, the code of D3.
+
+Alternatives:
+- Call the full `isZaaktypeReady` before creating the zaak. It checks resultaattypes, roltypes, BRP settings and
+  more, with several Open Zaak calls, and would refuse zaken that start fine today.
+- Delete the zaak in Open Zaak when starting fails. By then notifications for the zaak, its rollen and its status
+  have been sent and indexed, and the delete can fail too. Checking first avoids the half-created state for the
+  causes we know of.
+
+### D6. U3: a synchronous guard in `opslaan()`
+
+The component gets a signal `isSaving`. `opslaan()` returns at once when `canSave()` is false, then sets `isSaving`
+to true before it calls `mutate`. The `onSettled` callback of `mutate` sets it back to false. `canSave` includes
+`!isSaving()`. Because a signal write is synchronous, a second click that arrives before the change detection sees
+`canSave()` as false, even while the button is still enabled.
+
+Alternative: `mutateAsync` with a flag around the promise, or a `debounceTime` on the button. A debounce delays every
+save and still lets a slow second click through.
+
+### D7. Error codes and texts
+
+| `ErrorCode` | Key | nl |
+|---|---|---|
+| `ERROR_CODE_CONCURRENT_UPDATE` | `msg.error.concurrent.update` | Iemand anders heeft deze gegevens tegelijk gewijzigd. Uw wijzigingen zijn niet opgeslagen. Herlaad de pagina en probeer het opnieuw. |
+| `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND` | `msg.error.cmmn.case.definition.not.found` | CMMN-model kan niet gevonden worden. |
+| `ERROR_CODE_ZAAKTYPE_HAS_NO_STATUSTYPE_INTAKE` | `msg.error.zaaktype.has.no.statustype.intake` | Er kan geen zaak van dit zaaktype worden aangemaakt, omdat het zaaktype geen statustype "Intake" heeft. Neem contact op met de functioneel beheerder. |
+
+The English texts follow the Dutch ones. `backend-constant-translations.spec.ts` checks that every `ErrorCode` has a
+translation.
+
+### D8. Five implementation pull requests
+
+Each finding is independent, so each group gets its own pull request, in order of severity:
+
+1. A5: plan item rights (backend).
+2. A3: 409 on a concurrent change (backend, i18n).
+3. A1 and A2: process definition key checks (backend, i18n).
+4. A4: checks before a zaak is created (backend, i18n).
+5. U3: one save per click (frontend).
+
+A5 can go out as a hotfix on its own. Each pull request refers to its own subtask of PZ-13547.
+
+## Risks / Trade-offs
+
+- [An API client or a test reads plan items as a user who may not read the zaak] → It now gets a 403. The zaak
+  screen only loads plan items for a zaak the user could open. The itests of `PlanItemsRestServiceTest` use a
+  behandelaar of the zaaktype.
+- [The `OptimisticLockException` is wrapped in a way that the cause walk does not reach] → Task 2.1 reproduces it and
+  records the chain first, and a unit test covers the wrapped form.
+- [A 409 on another endpoint where an `OptimisticLockException` used to give a 500] → That is the intended behaviour.
+  The frontend shows the translated message for a 409 in the detailed error dialog.
+- [An existing configuration is bound to a CMMN key that is no longer deployed] → D3 keeps the early return for an
+  unchanged binding, so the beheerder can still store it. D5 refuses new zaken with a clear 409 instead of creating
+  a zaak without a case, as `startCase` does now.
+- [A concurrent change in Open Zaak between the A4 check and the start, such as a removed statustype] → Published
+  zaaktypes and their statustypes cannot change in Open Zaak, so the check stays true.
+- [A double click before Angular has rendered the component] → `canSave` is false until the form is valid and the
+  lookups are loaded, so no early click can save.
+
+## Migration Plan
+
+No migration. Each pull request can be deployed and rolled back on its own. None of them changes stored data or the
+REST payloads.
