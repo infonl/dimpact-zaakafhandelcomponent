@@ -34,6 +34,7 @@ import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
+import { StaleTimes } from "../../shared/http/zac-query-client";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -117,6 +118,7 @@ export class ZakenCardComponent extends DashboardCardComponent<
       },
     ),
     enabled: this.parameters().signaleringType != null,
+    staleTime: this.staleWhenReadEarlier(StaleTimes.Short),
   }));
 
   constructor() {
@@ -128,14 +130,13 @@ export class ZakenCardComponent extends DashboardCardComponent<
 
     // Listing the signaleringen deletes the stale ones, so the total can drop below the page this card shows.
     // Asking for that page again is rejected by the backend, so move to the last page that still exists.
-    // The cached pages are marked stale first, because they were loaded before the stale signaleringen
-    // were deleted.
+    // The cached pages are read again, because they were loaded before the stale signaleringen were deleted.
     effect(() => {
       const totaal = this.zakenQuery.data()?.totaal;
       if (totaal == null || this.zakenQuery.isFetching()) return;
       const lastPageNumber = Math.max(0, Math.ceil(totaal / this.pageSize) - 1);
       if (this.pageNumber() > lastPageNumber) {
-        void this.signaleringenService.markZakenSignaleringStale();
+        this.forgetEarlierReads();
         this.pageNumber.set(lastPageNumber);
       }
     });
@@ -164,9 +165,5 @@ export class ZakenCardComponent extends DashboardCardComponent<
 
   onPageChange({ pageIndex }: { pageIndex: number }) {
     this.pageNumber.set(pageIndex);
-  }
-
-  protected onLoad(): void {
-    this.zakenQuery.refetch();
   }
 }

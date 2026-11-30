@@ -99,15 +99,210 @@ describe("INVALIDATION_MAP", () => {
     expect(isInvalidated(documentList(UUID))).toBe(true);
   });
 
-  it("never reads the taak again, because that would overwrite its open form", () => {
-    const taak = ["/rest/taken/{taskId}", { path: { taskId: "fakeTaskId" } }];
-    cached(taak);
+  it.each([
+    "PATCH /rest/taken/complete",
+    "PUT /rest/taken/taakdata",
+    "PATCH /rest/taken/toekennen",
+    "PATCH /rest/taken/toekennen/mij",
+    "PATCH /rest/taken/lijst/toekennen/mij",
+    "PUT /rest/taken/lijst/verdelen",
+    "PUT /rest/taken/lijst/vrijgeven",
+    "POST /rest/planitems/doUserEventListenerPlanItem",
+    "PATCH /rest/zaken/zaak/{uuid}/afsluiten",
+    "PATCH /rest/zaken/zaak/{uuid}/suspend",
+  ] as const)(
+    "marks every taak stale after %s without reading it, so the open taak form stays and the next visit reads it",
+    (endpoint) => {
+      const client = new QueryClient();
+      const invalidateQueries = jest.spyOn(client, "invalidateQueries");
+      const rule = INVALIDATION_MAP[endpoint] as Parameters<
+        typeof applyRule<unknown>
+      >[1];
 
-    write("PATCH /rest/taken/toekennen", {
-      body: { taakId: "fakeTaskId", zaakUuid: UUID },
+      applyRule(
+        client,
+        rule,
+        fromPartial({
+          parameters: { path: { uuid: UUID } },
+          body: { taakId: "fakeTaskId", zaakUuid: UUID },
+        }),
+      );
+
+      const taakCalls = invalidateQueries.mock.calls.filter(
+        ([filters]) => filters?.queryKey?.[0] === "/rest/taken/{taskId}",
+      );
+      expect(taakCalls).toEqual([
+        [{ queryKey: ["/rest/taken/{taskId}"], refetchType: "none" }],
+      ]);
+    },
+  );
+
+  it.each([
+    "POST /rest/planitems/doHumanTaskPlanItem",
+    "PATCH /rest/zaken/zaak/{uuid}/afsluiten",
+  ] as const)(
+    "reads the human task plan item that the action menu opens again after %s",
+    (endpoint) => {
+      const planItem = [
+        "/rest/planitems/humanTaskPlanItem/{id}",
+        { path: { id: "fakePlanItemId" } },
+      ];
+      cached(planItem);
+
+      write(endpoint, {
+        parameters: { path: { uuid: UUID } },
+        body: { zaakUuid: UUID },
+      });
+
+      expect(isInvalidated(planItem)).toBe(true);
+    },
+  );
+
+  it.each([
+    "POST /rest/informatieobjecten/informatieobject/verplaats",
+    "PUT /rest/ontkoppeldedocumenten/lijst/koppelen",
+    "PUT /rest/zaken/zaakinformatieobjecten/ontkoppel",
+    "DELETE /rest/informatieobjecten/informatieobject/{uuid}",
+  ] as const)(
+    "reads the zaken of a document again after %s, as the document is linked to other zaken now",
+    (endpoint) => {
+      const zakenVanDocument = [
+        "/rest/informatieobjecten/informatieobject/{informatieObjectUuid}/zaakidentificaties",
+        { path: { informatieObjectUuid: "fakeDocumentUuid" } },
+      ];
+      cached(zakenVanDocument);
+
+      write(endpoint, {
+        parameters: { path: { uuid: "fakeDocumentUuid" } },
+        body: { zaakUuid: UUID, zaakUUID: UUID },
+      });
+
+      expect(isInvalidated(zakenVanDocument)).toBe(true);
+    },
+  );
+
+  it("reads the document of every link of a document to a zaak again when the document changes", () => {
+    const documentOfLink = [
+      "/rest/informatieobjecten/zaakinformatieobject/{uuid}/informatieobject",
+      { path: { uuid: "fakeZaakinformatieobjectUuid" } },
+    ];
+    cached(documentOfLink);
+
+    write("POST /rest/informatieobjecten/informatieobject/{uuid}/convert", {
+      parameters: { path: { uuid: UUID }, query: { zaak: OTHER_UUID } },
     });
 
-    expect(isInvalidated(taak)).toBe(false);
+    expect(isInvalidated(documentOfLink)).toBe(true);
+  });
+
+  it("reads the documents to send of the zaak again after they are sent", () => {
+    const teVerzenden = (zaakUuid: string) => [
+      "/rest/informatieobjecten/informatieobjecten/zaak/{zaakUuid}/teVerzenden",
+      { path: { zaakUuid } },
+    ];
+    cached(teVerzenden(UUID), teVerzenden(OTHER_UUID));
+
+    write("POST /rest/informatieobjecten/informatieobjecten/verzenden", {
+      body: { zaakUuid: UUID },
+    });
+
+    expect(
+      [teVerzenden(UUID), teVerzenden(OTHER_UUID)].map(isInvalidated),
+    ).toEqual([true, false]);
+  });
+
+  it.each([
+    "POST /rest/bpmn-process-definitions",
+    "DELETE /rest/bpmn-process-definitions/{key}",
+  ] as const)(
+    "reads the BPMN model that a download reads again after %s",
+    (endpoint) => {
+      const download = [
+        "/rest/bpmn-process-definitions/{key}/download",
+        { path: { key: "fakeKey" } },
+      ];
+      cached(download);
+
+      write(endpoint, { parameters: { path: { key: "fakeKey" } } });
+
+      expect(isInvalidated(download)).toBe(true);
+    },
+  );
+
+  it("reads the inrichtingscheck of the zaaktypes again when a zaaktype configuration is saved", () => {
+    const check = ["/rest/health-check/zaaktypes", { query: {} }];
+    cached(check);
+
+    write("PUT /rest/zaakafhandelparameters/{zaaktypeUUID}", {
+      parameters: { path: { zaaktypeUUID: UUID } },
+    });
+
+    expect(isInvalidated(check)).toBe(true);
+  });
+
+  it.each([
+    "POST /rest/referentietabellen",
+    "PUT /rest/referentietabellen/{id}",
+    "DELETE /rest/referentietabellen/{id}",
+  ] as const)(
+    "reads the inrichtingscheck of the referentietabellen again after %s",
+    (endpoint) => {
+      const check = ["/rest/health-check/referentietabellen"];
+      cached(check);
+
+      write(endpoint, { parameters: { path: { id: 1 } }, body: {} });
+
+      expect(isInvalidated(check)).toBe(true);
+    },
+  );
+
+  it.each([
+    "PUT /rest/gebruikersvoorkeuren/zoekopdracht/actief",
+    "DELETE /rest/gebruikersvoorkeuren/zoekopdracht/{werklijst}/actief",
+  ] as const)(
+    "marks the saved searches stale after %s, so the next visit shows the active one",
+    (endpoint) => {
+      const zoekopdrachten = [
+        "/rest/gebruikersvoorkeuren/zoekopdracht/{lijstID}",
+        { path: { lijstID: "ZAKEN_WERKVOORRAAD" } },
+      ];
+      cached(zoekopdrachten);
+
+      write(endpoint, {
+        parameters: { path: { werklijst: "ZAKEN_WERKVOORRAAD" } },
+      });
+
+      expect(isInvalidated(zoekopdrachten)).toBe(true);
+    },
+  );
+
+  it.each([
+    "PATCH /rest/zaken/zaak/koppel",
+    "PATCH /rest/zaken/zaak/ontkoppel",
+  ] as const)(
+    "searches the zaken that can be linked again after %s",
+    (endpoint) => {
+      const koppelbareZaken = [
+        "/rest/zaken/gekoppelde-zaken/{zaakUuid}/zoek-koppelbare-zaken",
+        { relationType: "DEELZAAK" },
+        { path: { zaakUuid: UUID } },
+      ];
+      cached(koppelbareZaken);
+
+      write(endpoint, {
+        body: { zaakUuid: UUID, teKoppelenZaakUuid: OTHER_UUID },
+      });
+
+      expect(isInvalidated(koppelbareZaken)).toBe(true);
+    },
+  );
+
+  it("changes no read when it opens a document in the editor, which only creates a WebDAV token", () => {
+    expect(
+      INVALIDATION_MAP[
+        "POST /rest/informatieobjecten/informatieobject/{uuid}/edit"
+      ].none,
+    ).toBeDefined();
   });
 
   it.each([
@@ -254,6 +449,57 @@ describe("INVALIDATION_MAP", () => {
     });
 
     expect(isInvalidated(planItems)).toBe(true);
+  });
+
+  it("reads the documents of both zaken again when they are linked, because each lists the documents of the zaken linked to it", () => {
+    cached(documentList(UUID), documentList(OTHER_UUID));
+
+    write("PATCH /rest/zaken/zaak/koppel", {
+      body: { zaakUuid: UUID, teKoppelenZaakUuid: OTHER_UUID },
+    });
+
+    expect(
+      [documentList(UUID), documentList(OTHER_UUID)].map(isInvalidated),
+    ).toEqual([true, true]);
+  });
+
+  it("reads the documents of the zaak again when a linked zaak is unlinked", () => {
+    cached(documentList(UUID), documentList(OTHER_UUID));
+
+    write("PATCH /rest/zaken/zaak/ontkoppel", { body: { zaakUuid: UUID } });
+
+    expect(
+      [documentList(UUID), documentList(OTHER_UUID)].map(isInvalidated),
+    ).toEqual([true, false]);
+  });
+
+  it("reads the historie of a changed besluit again", () => {
+    const besluitHistorie = (uuid: string) => [
+      "/rest/zaken/besluit/{uuid}/historie",
+      { path: { uuid } },
+    ];
+    cached(besluitHistorie(UUID), besluitHistorie(OTHER_UUID));
+
+    write("PUT /rest/zaken/besluit/intrekken", {
+      body: { besluitUuid: UUID },
+      response: { zaakUuid: "fakeZaakUuid" },
+    });
+
+    expect(
+      [besluitHistorie(UUID), besluitHistorie(OTHER_UUID)].map(isInvalidated),
+    ).toEqual([true, false]);
+  });
+
+  it("reads the historie of the taak again when its data is saved", () => {
+    const taakHistorie = [
+      "/rest/taken/{taskId}/historie",
+      { path: { taskId: "fakeTaskId" } },
+    ];
+    cached(taakHistorie);
+
+    write("PUT /rest/taken/taakdata", { body: { zaakUuid: UUID } });
+
+    expect(isInvalidated(taakHistorie)).toBe(true);
   });
 
   it("marks searches stale without reading them, because Solr has not committed yet", () => {

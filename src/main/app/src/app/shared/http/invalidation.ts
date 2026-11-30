@@ -25,6 +25,7 @@ export type SearchPath = Extract<
   | "/rest/informatieobjecten/informatieobjectenList"
   | "/rest/ontkoppeldedocumenten"
   | "/rest/signaleringen/zaken/{type}"
+  | "/rest/zaken/gekoppelde-zaken/{zaakUuid}/zoek-koppelbare-zaken"
   | "/rest/zoeken/list"
 >;
 

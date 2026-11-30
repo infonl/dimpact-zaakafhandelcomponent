@@ -9,7 +9,9 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
 import { sleep, testQueryClient } from "../../../setupJest";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
+import { applyRule } from "../shared/http/invalidation";
 import { runMutation } from "../shared/http/run-mutation";
+import { SCREEN_EVENT_MAP } from "../shared/http/screen-event-map";
 import { InformatieObjectenService } from "./informatie-objecten.service";
 
 describe(InformatieObjectenService.name, () => {
@@ -128,7 +130,7 @@ describe(InformatieObjectenService.name, () => {
     });
   });
 
-  describe("the reads that a click or an event needs fresh", () => {
+  describe("the reads that a click or an event needs", () => {
     const answers = [
       {
         read: "the zaken of a document",
@@ -146,97 +148,108 @@ describe(InformatieObjectenService.name, () => {
         url: "/rest/informatieobjecten/zaakinformatieobject/fakeZaakInformatieobjectUuid/informatieobject",
         answer: { titel: "fakeTitel" },
       },
-      {
-        read: "the edit link of a document",
-        options: () =>
-          service.editEnkelvoudigInformatieObjectInhoud(documentUuid, zaakUuid),
-        url: `/rest/informatieobjecten/informatieobject/${documentUuid}/edit?zaak=${zaakUuid}`,
-        answer: "https://example.com/edit",
-      },
     ];
 
-    async function readOnce({
-      options,
-      url,
-      answer,
-    }: (typeof answers)[number]) {
-      const read = testQueryClient.query(options() as never);
-      await sleep();
-      httpTestingController.expectOne(url).flush(answer as never);
-      await read;
-    }
+    it.each(answers)(
+      "answers $read from the cache the second time, because the maps keep it current",
+      async ({ options, url, answer }) => {
+        const firstRead = testQueryClient.query(options() as never);
+        await sleep();
+        httpTestingController.expectOne(url).flush(answer as never);
+        await firstRead;
 
-    it.each(answers)("asks the server every time for $read", async (entry) => {
-      await readOnce(entry);
-      await sleep();
+        await testQueryClient.query(options() as never);
 
-      await readOnce(entry);
-    });
+        httpTestingController.expectNone(url);
+      },
+    );
+  });
 
-    it.each(answers)("keeps no copy of $read after the read", async (entry) => {
-      await readOnce(entry);
-      await sleep();
+  describe("the edit link of a document", () => {
+    const editUrl = `/rest/informatieobjecten/informatieobject/${documentUuid}/edit?zaak=${zaakUuid}`;
 
-      expect(
-        testQueryClient.getQueryState(entry.options().queryKey),
-      ).toBeUndefined();
+    it("asks the server for a new edit link on every click, with a POST, because each link carries a new WebDAV token", async () => {
+      for (const link of [
+        "https://example.com/edit-1",
+        "https://example.com/edit-2",
+      ]) {
+        const opened = jest.fn();
+        runMutation(
+          testQueryClient,
+          service.editEnkelvoudigInformatieObjectInhoud(documentUuid, zaakUuid),
+          undefined as never,
+        ).subscribe(opened);
+        await sleep();
+        const request = httpTestingController.expectOne(editUrl);
+        expect(request.request.method).toBe("POST");
+        request.flush(link);
+        await sleep();
+
+        expect(opened).toHaveBeenCalledWith(link);
+      }
     });
 
     it("does not retry the edit link, as a browser only allows window.open shortly after the click", async () => {
-      const read = testQueryClient.query(
+      const failed = jest.fn();
+      runMutation(
+        testQueryClient,
         service.editEnkelvoudigInformatieObjectInhoud(documentUuid, zaakUuid),
-      );
+        undefined as never,
+      ).subscribe({ error: failed });
       await sleep();
 
       httpTestingController
-        .expectOne(
-          `/rest/informatieobjecten/informatieobject/${documentUuid}/edit?zaak=${zaakUuid}`,
-        )
+        .expectOne(editUrl)
         .flush(null, { status: 500, statusText: "Internal Server Error" });
+      await sleep();
 
-      await expect(read).rejects.toBeDefined();
+      expect(failed).toHaveBeenCalled();
+      httpTestingController.expectNone(editUrl);
     });
   });
 
-  describe(
-    InformatieObjectenService.prototype.invalidateInformatieobject.name,
-    () => {
-      const otherDocumentUuid = "document-uuid-2";
+  describe("a change of the document elsewhere", () => {
+    const otherDocumentUuid = "document-uuid-2";
 
-      function seed(queryKey: readonly unknown[]) {
-        testQueryClient.setQueryData(queryKey, {});
-      }
+    function seed(queryKey: readonly unknown[]) {
+      testQueryClient.setQueryData(queryKey, {});
+    }
 
-      function isInvalidated(queryKey: readonly unknown[]) {
-        return testQueryClient.getQueryState(queryKey)?.isInvalidated;
-      }
+    function isInvalidated(queryKey: readonly unknown[]) {
+      return testQueryClient.getQueryState(queryKey)?.isInvalidated;
+    }
 
-      it("marks every read of the document as stale, so that the next read goes to the server", async () => {
-        const reads = [
-          service.readEnkelvoudigInformatieobject(documentUuid).queryKey,
-          service.readEnkelvoudigInformatieobjectVersie(documentUuid, 1)
-            .queryKey,
-          service.readHuidigeVersieEnkelvoudigInformatieObject(documentUuid)
-            .queryKey,
-          service.listZaakInformatieobjecten(documentUuid).queryKey,
-          service.listHistorie(documentUuid).queryKey,
-        ];
-        reads.forEach(seed);
+    const receiveChangeOf = (uuid: string) =>
+      applyRule(
+        testQueryClient,
+        SCREEN_EVENT_MAP.ENKELVOUDIG_INFORMATIEOBJECT,
+        { id: uuid, detail: null },
+      );
 
-        await service.invalidateInformatieobject(documentUuid);
+    it("marks every read of the document as stale, also when no screen shows it, so that the next read goes to the server", async () => {
+      const reads = [
+        service.readEnkelvoudigInformatieobject(documentUuid).queryKey,
+        service.readEnkelvoudigInformatieobjectVersie(documentUuid, 1).queryKey,
+        service.readHuidigeVersieEnkelvoudigInformatieObject(documentUuid)
+          .queryKey,
+        service.listZaakInformatieobjecten(documentUuid).queryKey,
+        service.listHistorie(documentUuid).queryKey,
+      ];
+      reads.forEach(seed);
 
-        expect(reads.map(isInvalidated)).toEqual(reads.map(() => true));
-      });
+      await receiveChangeOf(documentUuid);
 
-      it("leaves the reads of another document alone", async () => {
-        const otherRead =
-          service.readEnkelvoudigInformatieobject(otherDocumentUuid).queryKey;
-        seed(otherRead);
+      expect(reads.map(isInvalidated)).toEqual(reads.map(() => true));
+    });
 
-        await service.invalidateInformatieobject(documentUuid);
+    it("leaves the reads of another document alone", async () => {
+      const otherRead =
+        service.readEnkelvoudigInformatieobject(otherDocumentUuid).queryKey;
+      seed(otherRead);
 
-        expect(isInvalidated(otherRead)).toBe(false);
-      });
-    },
-  );
+      await receiveChangeOf(documentUuid);
+
+      expect(isInvalidated(otherRead)).toBe(false);
+    });
+  });
 });

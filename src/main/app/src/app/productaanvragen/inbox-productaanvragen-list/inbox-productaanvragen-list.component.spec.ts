@@ -337,7 +337,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
     });
   });
 
-  it("falls back to the default sort when a saved search sorts on a field that is not sortable", async () => {
+  it("falls back to the default sort, which the rows on screen already have, when a saved search sorts on a field that is not sortable", async () => {
     await setup();
     await showProductaanvragen([inboxProductaanvraag]);
 
@@ -346,11 +346,9 @@ describe(InboxProductaanvragenListComponent.name, () => {
         json: JSON.stringify({ sort: "initiator", order: "asc" }),
       }),
     );
+    await settle();
 
-    expect(await lastListRequestBody()).toMatchObject({
-      sort: "id",
-      order: "desc",
-    });
+    expect(listRequests()).toHaveLength(0);
   });
 
   describe("when a search fails", () => {

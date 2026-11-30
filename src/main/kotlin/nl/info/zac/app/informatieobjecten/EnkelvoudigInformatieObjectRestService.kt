@@ -321,7 +321,7 @@ class EnkelvoudigInformatieObjectRestService @Inject constructor(
         .let(zrcClientService::listZaakinformatieobjecten)
         .map(::toRestZaakInformatieobject)
 
-    @GET
+    @POST
     @Path("informatieobject/{uuid}/edit")
     fun editEnkelvoudigInformatieobjectInhoud(
         @PathParam("uuid") uuid: UUID,

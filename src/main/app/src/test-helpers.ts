@@ -21,13 +21,18 @@ import { provideTranslateService } from "@ngx-translate/core";
 import type {
   CreateMutationOptions,
   MutationFunctionContext,
+  QueryKey,
 } from "@tanstack/angular-query-experimental";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import {
+  provideQueryClient,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { sleep, testQueryClient } from "../setupJest";
 import { ScreenEventSync } from "./app/core/websocket/screen-event-sync";
+import { WebsocketService } from "./app/core/websocket/websocket.service";
 import { provideZacDateAdapter } from "./app/date-time";
 import { GeneratedType } from "./app/shared/utils/generated-types";
 import { ZoekenService } from "./app/zoeken/zoeken.service";
@@ -350,4 +355,21 @@ export function receiveScreenEvent(
     timestamp: 0,
     byYou: options.byYou,
   });
+}
+
+/**
+ * Opens the websocket again after a lost connection, so that a spec shows how a screen follows `ScreenEventSync`
+ * reading every cached read again.
+ */
+export function reconnectWebsocket() {
+  TestBed.inject(ScreenEventSync);
+  TestBed.inject(WebsocketService).reconnected$.next();
+}
+
+/**
+ * Drops a read that an earlier step of a spec cached, so that the spec starts as a first visit. Only specs drop a
+ * read; the app follows changes through `INVALIDATION_MAP` and `SCREEN_EVENT_MAP`.
+ */
+export function forgetCachedRead(queryKey: QueryKey) {
+  TestBed.inject(QueryClient).removeQueries({ queryKey });
 }

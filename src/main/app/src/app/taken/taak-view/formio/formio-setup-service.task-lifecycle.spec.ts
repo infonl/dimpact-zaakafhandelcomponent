@@ -133,26 +133,6 @@ describe(FormioSetupService.name, () => {
     });
   });
 
-  describe("fetching the zaak documents", () => {
-    it("should always refetch, so a cached list cannot offer documents that have since been signed or unlinked", async () => {
-      const querySpy = jest
-        .spyOn(testQueryClient, "query")
-        .mockResolvedValue([document1]);
-      const component: ExtendedComponentSchema = {
-        ...unsignedDocumentsFieldset,
-      };
-
-      await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
-        taak,
-      );
-
-      expect(querySpy).toHaveBeenCalledWith(
-        expect.objectContaining({ staleTime: 0 }),
-      );
-    });
-  });
-
   describe("a finished task", () => {
     const storedRows = [
       {

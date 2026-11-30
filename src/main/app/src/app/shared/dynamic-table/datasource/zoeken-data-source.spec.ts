@@ -235,25 +235,26 @@ describe(ZoekenDataSource.name, () => {
     await settle();
     expect(shown()).toEqual({ totalItems: 1, rows: 1, filters: 1 });
 
+    dataSource.zoekParameters.filters = {
+      ZAAK_STATUS: { values: ["Open"], inverse: false },
+    };
     dataSource.filtersChanged();
     (await nextSearch()).flush({ totaal: 0, resultaten: [], filters: {} });
     await settle();
     expect(shown()).toEqual({ totalItems: 0, rows: 0, filters: 0 });
   });
 
-  it("searches again after a delay, also when the search parameters did not change, so a bulk action shows", async () => {
+  it("keeps the cached rows when the search parameters did not change, because the ZOEKINDEX event reads them again", async () => {
     await respondWith(
       await showTable(
         fromPartial<MatPaginator>({ pageIndex: 0, pageSize: 25 }),
       ),
     );
 
-    dataSource.load(20);
+    dataSource.load();
     await settle();
-    httpTestingController.expectNone(ZOEKEN_URL);
-    await sleep(30);
 
-    await respondWith(await nextSearch());
+    httpTestingController.expectNone(ZOEKEN_URL);
   });
 
   describe("given a search for another page that fails", () => {

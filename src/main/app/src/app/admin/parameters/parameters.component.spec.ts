@@ -174,22 +174,18 @@ describe(ParametersComponent.name, () => {
     ).toHaveAttribute("href", "/admin/parameters/uuid-Fake-zaaktype");
   });
 
-  it("reads the configurations again when the beheerder returns to the list, so that a configuration that ZAC created meanwhile shows its procesmodel", async () => {
-    const zaaktypeConfigurationWithoutProcessDefinition = {
-      ...fakeZaaktypeConfigurationOverzicht("Nieuwe versie"),
-      processDefinition: undefined,
-    };
-    await render();
-    await answer(await expectPageRequest(), {
-      resultaten: [zaaktypeConfigurationWithoutProcessDefinition],
-    });
-    fixture.destroy();
-
+  it("shows the cached configurations when the beheerder returns to the list, because ZAAKTYPE_CONFIGURATIES keeps them current", async () => {
     await render();
     await answer(await expectPageRequest(), {
       resultaten: [fakeZaaktypeConfigurationOverzicht("Nieuwe versie")],
     });
+    fixture.destroy();
 
+    await render();
+
+    httpTestingController.expectNone(
+      ({ url }) => url.split("?")[0] === "/rest/zaakafhandelparameters",
+    );
     expect(screen.getByText("Fake procesmodel")).toBeVisible();
   });
 

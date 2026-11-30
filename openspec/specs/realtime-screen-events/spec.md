@@ -219,15 +219,41 @@ for data; batch progress is the only consumer outside the map.
 - **WHEN** another user changes the document
 - **THEN** the document view reads the newest version again and keeps showing the older version the user opened
 
-### Requirement: A read is repeated on every visit only when nothing else keeps it current
+### Requirement: Only the two maps invalidate the cache
 
-A read SHALL be read again on every visit (`LOAD_PER_VISIT`) only when neither an event nor a write of the same tab
-can keep it current: the taak that the taak view opens with, the human task plan item that a click on the action menu
-reads, the BPMN process model that a download reads, and the logged-in user that a reconnect checks.
+The frontend SHALL invalidate, refetch, reset or remove cached reads only by applying the map of writes or the map of
+screen events, and SHALL read everything again after a lost websocket connection in the same service that applies the
+map of screen events, because the events of that gap are lost. A search started again with the same parameters SHALL
+show the cached result. A retry of a failed read that the user asks for SHALL read under a key of its own. A lint rule
+SHALL reject every other invalidation, also in specs, and SHALL reject a comment that disables it.
 
-#### Scenario: The taak view opens
-- **WHEN** a user opens a taak
-- **THEN** the taak view reads the taak again, because a write never reads an open taak form again
+#### Scenario: A component invalidates a read by hand
+- **WHEN** a developer calls `invalidateQueries`, `refetch` or sets `refetchInterval` outside the files that apply the
+  maps
+- **THEN** `npm run lint` fails with a message that points to the two maps
+
+#### Scenario: The websocket connection comes back
+- **GIVEN** a connection that was lost for a while
+- **WHEN** it opens again
+- **THEN** every cached read is invalidated, so the reads on screen are read again
+
+### Requirement: No read is repeated on every visit
+
+Every read SHALL stay cached with the stale time of its neighbours, and the two maps SHALL keep it current. No query
+SHALL set a stale time or a garbage collection time of 0. A request that changes something on the server, such as the
+link that opens a document in the editor with a new WebDAV token, SHALL be a mutation with a rule in the map of
+writes. The own writes on a taak and on the process of its zaak SHALL mark the taak stale without reading it, so that
+an open taak form is not overwritten and the next visit reads the taak again. A lost websocket connection SHALL mark
+the logged-in user stale, so that the login check before the next connection asks the server.
+
+#### Scenario: The taak view opens after a write on the taak
+- **GIVEN** a user who saved or assigned a taak
+- **WHEN** the user opens that taak again
+- **THEN** the taak view reads the taak again, while the open taak form was not read again after the write
+
+#### Scenario: A developer reads without the cache
+- **WHEN** a developer sets `staleTime: 0` or `gcTime: 0` on a query
+- **THEN** `npm run lint` fails with a message that points to the two maps
 
 ### Requirement: The change toast is shown centrally and only for changes by others
 

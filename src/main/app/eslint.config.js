@@ -8,6 +8,7 @@ const { defineConfig } = require("eslint/config");
 const angular = require("angular-eslint");
 const testingLibrary = require("eslint-plugin-testing-library");
 const tseslint = require("typescript-eslint");
+const cacheInvalidation = require("./eslint-rules/cache-invalidation-only-in-maps");
 
 // Stylelint only sees .less files, so this catches ::ng-deep in inline component styles.
 const noNgDeep = {
@@ -110,6 +111,16 @@ const DIRECT_HTTP_CLIENT_ALLOWED = [
   "**/*.spec.ts",
 ];
 
+// Cache invalidation happens only in INVALIDATION_MAP (ADR 0020) and SCREEN_EVENT_MAP (ADR 0023). These files apply
+// the maps; nothing else touches the cache that way.
+// The test helpers let a spec drop a read it cached in an earlier step, through forgetCachedRead().
+const CACHE_INVALIDATION_ALLOWED = [
+  "src/app/shared/http/invalidation.ts",
+  "src/app/shared/http/zac-query-client.ts",
+  "src/app/core/websocket/screen-event-sync.ts",
+  "src/test-helpers.ts",
+];
+
 const typeScriptLanguageOptions = {
   parserOptions: {
     project: "tsconfig.json",
@@ -130,7 +141,10 @@ module.exports = defineConfig(
       angular.configs.tsRecommended,
     ],
     languageOptions: typeScriptLanguageOptions,
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+    plugins: { zac: cacheInvalidation.plugin },
     rules: {
+      [cacheInvalidation.RULE_NAME]: "error",
       /**
        * Any TypeScript source code (NOT TEMPLATE) related rules you wish to use/reconfigure over and above the
        * recommended set provided by the @angular-eslint project would go here.
@@ -208,6 +222,10 @@ module.exports = defineConfig(
         { terms: ["pz-", "drt-"], location: "anywhere" },
       ],
     },
+  },
+  {
+    files: CACHE_INVALIDATION_ALLOWED,
+    rules: { [cacheInvalidation.RULE_NAME]: "off" },
   },
   {
     files: DIRECT_HTTP_CLIENT_ALLOWED,

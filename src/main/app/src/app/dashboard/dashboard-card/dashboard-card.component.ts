@@ -15,6 +15,7 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
 import { IdentityService } from "../../identity/identity.service";
+import { StaleTimes } from "../../shared/http/zac-query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { DashboardCard } from "../model/dashboard-card";
 
@@ -45,6 +46,23 @@ export abstract class DashboardCardComponent<
   // paginator.length with the current page size (data.length).
   protected serverSidePagination = false;
 
+  private readSince = Date.now();
+
+  /**
+   * Shows what is cached at once, but reads it again when it was read before
+   * this visit of the dashboard, or before `forgetEarlierReads()`.
+   */
+  protected staleWhenReadEarlier(staleTime: number) {
+    return (query: { state: { dataUpdatedAt: number } }) =>
+      query.state.dataUpdatedAt <= this.readSince
+        ? StaleTimes.Instant
+        : staleTime;
+  }
+
+  protected forgetEarlierReads() {
+    this.readSince = Date.now();
+  }
+
   ngOnInit(): void {
     this.onLoad();
   }
@@ -58,5 +76,5 @@ export abstract class DashboardCardComponent<
     }
   }
 
-  protected abstract onLoad(): void;
+  protected onLoad(): void {}
 }

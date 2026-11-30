@@ -18,6 +18,7 @@ import { notifyManager } from "@tanstack/query-core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
+import { receiveScreenEvent } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { DashboardCard } from "../model/dashboard-card";
@@ -223,13 +224,12 @@ describe(TaakZoekenCardComponent.name, () => {
       expect(screen.getByText("1 – 5 of 25")).toBeVisible();
     });
 
-    it("keeps polling the page it shows, not the page that failed", () => {
-      const polledPages = testQueryClient
-        .getQueryCache()
-        .findAll({ queryKey: ["/rest/zoeken/list"], type: "active" })
-        .map(({ queryKey }) => (queryKey[1] as { page: number }).page);
+    it("reads the page it shows again when the search index changes, not the page that failed", async () => {
+      void receiveScreenEvent("ZOEKINDEX", "TAAK");
+      await sleep();
 
-      expect(polledPages).toEqual([0]);
+      const requests = httpTestingController.match("/rest/zoeken/list");
+      expect(requests.map(({ request }) => request.body.page)).toEqual([0]);
     });
 
     it("opens one dialog that says the previous results are shown again", () => {

@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { DestroyRef, Injectable, inject } from "@angular/core";
+import { DestroyRef, inject, Injectable } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
 import { Query, QueryClient } from "@tanstack/angular-query-experimental";
 import { forkJoin } from "rxjs";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
-import { ReadTarget } from "../../shared/http/invalidation";
+import { read, ReadTarget } from "../../shared/http/invalidation";
 import { SCREEN_EVENT_MAP } from "../../shared/http/screen-event-map";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
@@ -24,6 +24,7 @@ const DOCUMENT_NOTICE_SECONDS = 7;
 
 /**
  * Applies `SCREEN_EVENT_MAP` to every screen event, and shows the change toast for changes by others.
+ * After a lost connection it reads every cached read again, because the events of that gap are lost.
  */
 @Injectable({ providedIn: "root" })
 export class ScreenEventSync {
@@ -37,9 +38,24 @@ export class ScreenEventSync {
   private readonly lastNotice = new Map<string, number>();
 
   constructor() {
-    inject(WebsocketService)
-      .messages$.pipe(takeUntilDestroyed(inject(DestroyRef)))
+    const websocketService = inject(WebsocketService);
+    const destroyRef = inject(DestroyRef);
+    websocketService.messages$
+      .pipe(takeUntilDestroyed(destroyRef))
       .subscribe((event) => void this.apply(event));
+    // the server denies a connection without a logged-in user, so the login check before the next one asks the server
+    websocketService.disconnected$
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe(
+        () =>
+          void this.queryClient.invalidateQueries({
+            queryKey: read("/rest/identity/loggedInUser"),
+            refetchType: "none",
+          }),
+      );
+    websocketService.reconnected$
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe(() => void this.queryClient.invalidateQueries());
   }
 
   async apply(event: GeneratedType<"ScreenEvent">) {

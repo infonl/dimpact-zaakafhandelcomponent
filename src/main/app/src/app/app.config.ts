@@ -56,7 +56,10 @@ import { ScreenEventSync } from "./core/websocket/screen-event-sync";
 import { provideZacDateAdapter } from "./date-time";
 import { RouteReuseStrategyService } from "./informatie-objecten/route-reuse-strategy.service";
 import { QUERY_CLIENT } from "./shared/http/query-client";
-import { shouldDehydrateQuery } from "./shared/http/should-dehydrate-query";
+import {
+  PERSISTED_READS_VERSION,
+  shouldDehydrateQuery,
+} from "./shared/http/should-dehydrate-query";
 import { paginatorLanguageInitializerFactory } from "./shared/paginator/paginator-language-initializer";
 import { PaginatorTranslator } from "./shared/paginator/paginator-translator";
 
@@ -142,6 +145,7 @@ export const appConfig: ApplicationConfig = {
           storage: window.sessionStorage,
           key: "zac:tanstack:query",
         }),
+        buster: PERSISTED_READS_VERSION,
         dehydrateOptions: { shouldDehydrateQuery },
       });
     }),

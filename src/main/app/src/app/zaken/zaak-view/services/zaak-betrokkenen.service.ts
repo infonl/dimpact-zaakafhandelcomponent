@@ -116,11 +116,4 @@ export class ZaakBetrokkenenService {
       },
     );
   }
-
-  invalidateBetrokkenen(zaak: Zaak) {
-    this.queryClient.invalidateQueries({
-      queryKey: this.zakenService.listBetrokkenenVoorZaakQuery(zaak.uuid)
-        .queryKey,
-    });
-  }
 }

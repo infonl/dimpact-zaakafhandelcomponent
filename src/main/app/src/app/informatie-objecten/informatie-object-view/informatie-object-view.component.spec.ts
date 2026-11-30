@@ -286,7 +286,8 @@ describe(InformatieObjectViewComponent.name, () => {
       TestBed.inject(TranslateService).use("nl");
       await openView({ laatsteVersie }, laatsteVersie);
 
-      void TestBed.inject(InformatieObjectenService).invalidateInformatieobject(
+      void receiveScreenEvent(
+        "ENKELVOUDIG_INFORMATIEOBJECT",
         enkelvoudigInformatieobject.uuid!,
       );
       await answerReads({ laatsteVersie });
@@ -316,7 +317,7 @@ describe(InformatieObjectViewComponent.name, () => {
   });
 
   describe("actie.nieuwe.versie.toevoegen", () => {
-    it("reads the current version again on every click, as it fills in a form that overwrites the document", async () => {
+    it("reads the current version once and answers the next click from the cache, because the maps keep it current", async () => {
       await openView({
         laatsteVersie: withRechten({ canToevoegenNieuweVersie: true }),
       });
@@ -324,16 +325,21 @@ describe(InformatieObjectViewComponent.name, () => {
         GeneratedType<"RestEnkelvoudigInformatieObjectVersieGegevens">
       >({ uuid: enkelvoudigInformatieobject.uuid });
 
-      for (let click = 0; click < 2; click++) {
+      const clickNieuweVersie = async () => {
         await user.click(
           screen.getByRole("button", { name: "actie.nieuwe.versie.toevoegen" }),
         );
         await sleep();
-        httpTestingController
-          .expectOne(`${documentUrl}/huidigeversie`)
-          .flush(gegevens);
-        await sleep();
-      }
+      };
+
+      await clickNieuweVersie();
+      httpTestingController
+        .expectOne(`${documentUrl}/huidigeversie`)
+        .flush(gegevens);
+      await sleep();
+      await clickNieuweVersie();
+
+      httpTestingController.expectNone(`${documentUrl}/huidigeversie`);
     });
 
     it("should not have a button when the user does not have the right to add a new version", async () => {

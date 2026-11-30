@@ -18,7 +18,7 @@ import {
   mergeMutationOptions,
   runLast,
 } from "../shared/http/merge-mutation-options";
-import { StaleTimes, ZacQueryClient } from "../shared/http/zac-query-client";
+import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { toI18nKey } from "../shared/utils/i18n-key";
 
@@ -62,7 +62,6 @@ export class ZakenService {
   readZaak(uuid: string) {
     return {
       ...this.readZaakQuery(uuid),
-      staleTime: StaleTimes.Instant,
       meta: { reportFailedRefetch: true },
     };
   }
@@ -75,12 +74,6 @@ export class ZakenService {
 
   cacheZaak(zaak: GeneratedType<"RestZaak">) {
     this.queryClient.setQueryData(this.readZaakQuery(zaak.uuid).queryKey, zaak);
-  }
-
-  invalidateZaak(uuid: string) {
-    this.queryClient.invalidateQueries({
-      queryKey: this.readZaakQuery(uuid).queryKey,
-    });
   }
 
   private zaakMutation<TError, TVariables, TOnMutateResult>(
@@ -163,12 +156,6 @@ export class ZakenService {
       }),
       meta: { reportFailedRefetch: true },
     };
-  }
-
-  invalidateOpschorting(uuid: string) {
-    this.queryClient.invalidateQueries({
-      queryKey: this.readOpschortingZaak(uuid).queryKey,
-    });
   }
 
   suspendZaak(uuid: string) {
@@ -309,20 +296,12 @@ export class ZakenService {
     });
   }
 
-  invalidateHistorie(uuid: string) {
-    this.queryClient.invalidateQueries(
-      { queryKey: this.listHistorieVoorZaakQuery(uuid).queryKey },
-      { cancelRefetch: false },
-    );
-  }
-
   listGeautoriseerdeMedewerkersQuery(uuid: string) {
     return {
       ...this.zacQueryClient.GET(
         "/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers",
         { path: { uuid } },
       ),
-      staleTime: StaleTimes.Instant,
     };
   }
 
@@ -335,7 +314,6 @@ export class ZakenService {
         "/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers/kandidaten",
         { path: { uuid }, query: { groepId } },
       ),
-      staleTime: StaleTimes.Instant,
     };
   }
 
@@ -504,13 +482,6 @@ export class ZakenService {
       }),
       meta: { reportFailedRefetch: true },
     };
-  }
-
-  invalidateBesluitHistorie(uuid: string) {
-    return this.queryClient.invalidateQueries(
-      { queryKey: this.listBesluitHistorie(uuid).queryKey },
-      { cancelRefetch: false },
-    );
   }
 
   listProcesVariabelen() {

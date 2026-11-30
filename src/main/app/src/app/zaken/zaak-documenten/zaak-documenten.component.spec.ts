@@ -254,20 +254,15 @@ describe(ZaakDocumentenComponent.name, () => {
     );
   });
 
-  it("reloads the documents when a refreshed zaak arrives", async () => {
+  it("reloads the documents when the zaak changes elsewhere, because they include those of the zaken linked to it", async () => {
     await setup();
 
-    await rerenderWith(
-      fromPartial<GeneratedType<"RestZaak">>({
-        uuid: "zaak-uuid-1",
-        gerelateerdeZaken: [fromPartial({})],
-      }),
-    );
+    void receiveScreenEvent("ZAAK", fakeZaak.uuid);
+    await settle();
 
-    expect(httpTestingController.match(LIST_URL).length).toBeGreaterThan(0);
-    httpTestingController
-      .match(LIST_URL)
-      .forEach((request) => request.flush([]));
+    expect(httpTestingController.expectOne(LIST_URL).request.body).toEqual(
+      expect.objectContaining({ zaakUUID: "zaak-uuid-1" }),
+    );
   });
 
   it("offers no toggle for related documents when the zaak has no related cases", async () => {
@@ -795,13 +790,21 @@ describe(ZaakDocumentenComponent.name, () => {
         );
       });
 
-      it("reads the linked zaken again each time, so that the confirmation names a zaak that was linked since the last time", async () => {
+      it("names the linked zaken it read before when asked again, because the maps keep them current", async () => {
         await setup(fakeZaak, [fakeEditableDocument]);
         const openOntkoppelDocument = spyOnOntkoppelDialog();
 
-        await clickOntkoppelen([]);
         await clickOntkoppelen(["fakeOtherZaakIdentificatie"]);
+        await openRowMenu("Bewerkbaar document");
+        await user.click(
+          screen.getByRole("menuitem", { name: "actie.document.ontkoppelen" }),
+        );
+        await settle();
 
+        httpTestingController.expectNone(
+          "/rest/informatieobjecten/informatieobject/doc-uuid-2/zaakidentificaties",
+        );
+        expect(openOntkoppelDocument).toHaveBeenCalledTimes(2);
         expect(openOntkoppelDocument).toHaveBeenLastCalledWith(
           "msg.document.ontkoppelen.meerdere.zaken.bevestigen",
           expect.any(Function),

@@ -47,14 +47,15 @@ describe("appConfig", () => {
     });
 
     it("persists cached queries to the session storage", async () => {
-      queryClient.setQueryData(["/rest/identity/loggedInUser"], {
-        username: "fakeUsername",
-      });
+      queryClient.setQueryData(
+        ["/rest/configuratie/file-types"],
+        ["fakeFileType"],
+      );
 
       await waitFor(
         () =>
           expect(window.sessionStorage.getItem("zac:tanstack:query")).toContain(
-            "fakeUsername",
+            "fakeFileType",
           ),
         { timeout: 3000 },
       );

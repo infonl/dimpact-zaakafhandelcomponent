@@ -47,7 +47,6 @@ import { detailExpand } from "../../shared/animations/animations";
 import { injectMutation } from "../../shared/http/inject-mutation";
 import { runMutation } from "../../shared/http/run-mutation";
 import { runQuery } from "../../shared/http/run-query";
-import { LOAD_PER_VISIT } from "../../shared/http/zac-query-client";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BesluitCreateComponent } from "../besluit-create/besluit-create.component";
@@ -313,20 +312,16 @@ export class ZaakViewComponent
     const actiefPlanItem = this.sideActions.actiefPlanItem();
     if (!actiefPlanItem || actiefPlanItem.id !== planItem.id) {
       this.sideActions.clear();
-      runQuery(this.queryClient, {
-        ...this.planItemsService.readHumanTaskPlanItem(planItem.id),
-        ...LOAD_PER_VISIT,
-      }).subscribe((planItem) => {
+      runQuery(
+        this.queryClient,
+        this.planItemsService.readHumanTaskPlanItem(planItem.id),
+      ).subscribe((planItem) => {
         this.sideActions.actiefPlanItem.set(planItem);
         this.sideActions.open(planItem.naam);
       });
       return;
     }
     this.sideActions.open(planItem.naam);
-  }
-
-  public updateZaak() {
-    this.zakenService.invalidateZaak(this.zaak.uuid);
   }
 
   protected editCaseDetails() {
@@ -368,7 +363,6 @@ export class ZaakViewComponent
 
   protected documentCreated() {
     this.sideActions.reset();
-    this.updateZaak();
   }
 
   protected startZaakOntkoppelenDialog(

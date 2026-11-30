@@ -14,13 +14,16 @@ import {
   bagObjecten,
   besluitHistorie,
   document,
+  documentenVanElkeZaak,
   documentenVanZaak,
   geautoriseerdeMedewerkers,
+  koppelbareZaken,
   mailtemplateKoppelingen,
   mailtemplates,
   opschorting,
   planItems,
   processDefinitions,
+  taken,
   takenVanZaak,
   zaak,
 } from "./invalidation-map";
@@ -63,11 +66,13 @@ const referentietabellen = () => [
   read("/rest/referentietabellen/brp-doelbinding-raadpleeg-waarde"),
   read("/rest/referentietabellen/brp-verwerkingregister-waarde"),
   read("/rest/zaakafhandelparameters/replyTo"),
+  read("/rest/health-check/referentietabellen"),
 ];
 
 const zaaktypeConfiguraties = (zaaktypeUuid: string | null) => [
   read("/rest/zaakafhandelparameters"),
   read("/rest/zaaktypen"),
+  read("/rest/health-check/zaaktypes"),
   ...(zaaktypeUuid
     ? [
         read("/rest/zaakafhandelparameters/{zaaktypeUUID}", {
@@ -95,12 +100,14 @@ const zaaktypeConfiguraties = (zaaktypeUuid: string | null) => [
  */
 export const SCREEN_EVENT_MAP: ScreenEventMap = {
   ZAAK: {
-    // the plan items of the action menu follow the status and the opschorting of the zaak
+    // the plan items of the action menu follow the status and the opschorting of the zaak, and the documents
+    // include those of the zaken linked to it
     refresh: ({ id }) => [
       ...zaak(id),
       opschorting(id),
       ...bagObjecten(id),
       ...planItems(id),
+      ...documentenVanZaak(id),
     ],
     notice: true,
   },
@@ -114,6 +121,8 @@ export const SCREEN_EVENT_MAP: ScreenEventMap = {
   },
   ZAAK_TAKEN: {
     refresh: ({ id }) => [...takenVanZaak(id), ...planItems(id), ...zaak(id)],
+    // a taak that is not on screen is read again on its next visit, as after a write of the taken of a zaak
+    markStale: () => [taken()],
   },
   ZAAK_BESLUITEN: {
     refresh: ({ id }) => [...zaak(id), ...documentenVanZaak(id)],
@@ -141,10 +150,7 @@ export const SCREEN_EVENT_MAP: ScreenEventMap = {
   BESLUIT: { refresh: ({ id }) => besluitHistorie(id) },
   BESLUIT_INFORMATIEOBJECTEN: { refresh: ({ id }) => besluitHistorie(id) },
   ENKELVOUDIG_INFORMATIEOBJECT: {
-    refresh: ({ id }) => [
-      ...document(id),
-      search("/rest/informatieobjecten/informatieobjectenList"),
-    ],
+    refresh: ({ id }) => [...document(id), ...documentenVanElkeZaak()],
   },
   SIGNALERINGEN: { refresh: signaleringen },
   ZAAKTYPE_CONFIGURATIES: {
@@ -188,7 +194,9 @@ export const SCREEN_EVENT_MAP: ScreenEventMap = {
       }),
       // the global search, which shows every object type
       search("/rest/zoeken/list", { type: undefined }),
-      ...(id === "ZAAK" ? [read("/rest/zaken/waarschuwing")] : []),
+      ...(id === "ZAAK"
+        ? [read("/rest/zaken/waarschuwing"), koppelbareZaken()]
+        : []),
     ],
   },
   ZAKEN_VERDELEN: { none: BATCH_PROGRESS },

@@ -610,11 +610,22 @@ describe(ZaakViewComponent.name, () => {
   describe("a change of the zaak by another user", () => {
     let httpTestingController: HttpTestingController;
 
+    // the documents of the zaak are read again too, as they include those of the zaken linked to it
+    const flushDocumenten = () =>
+      httpTestingController
+        .match((request) =>
+          request.url.endsWith(
+            "/rest/informatieobjecten/informatieobjectenList",
+          ),
+        )
+        .forEach((request) => request.flush([]));
+
     const flushRefetch = async (body: GeneratedType<"RestZaak">) => {
       await new Promise(requestAnimationFrame);
       httpTestingController
         .expectOne((request) => request.url.endsWith("/rest/zaken/zaak/1234"))
         .flush(body);
+      flushDocumenten();
       await new Promise(requestAnimationFrame);
     };
 
@@ -629,6 +640,7 @@ describe(ZaakViewComponent.name, () => {
           status: 400,
           statusText: "Bad Request",
         });
+      flushDocumenten();
       await new Promise(requestAnimationFrame);
     };
 
@@ -637,6 +649,7 @@ describe(ZaakViewComponent.name, () => {
       jest.spyOn(utilService, "openSnackbar");
       mockActivatedRoute.data.next({ zaak });
       fixture.detectChanges();
+      flushDocumenten();
       // Mounting the component fires several unrelated queries (identity,
       // policy, betrokkenen, ...). Drain them so this describe's afterEach
       // only has to account for the zaak refetch it triggers itself.

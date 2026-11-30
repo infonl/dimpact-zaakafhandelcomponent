@@ -57,12 +57,6 @@ export enum StaleTimes {
   Instant = 0,
 }
 
-/** Refetches on every use and drops the data as soon as nothing observes it. */
-export const LOAD_PER_VISIT = {
-  staleTime: StaleTimes.Instant,
-  gcTime: 0,
-} as const;
-
 /** The request of a write whose parameters are known before its body. */
 const requestOf =
   <Parameters,>(args: [parameters?: Parameters]) =>

@@ -61,8 +61,6 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { ZakenService } from "../zaken.service";
 
-const LIST_QUERY_KEY = "/rest/informatieobjecten/informatieobjectenList";
-
 const BASE_COLUMNS = [
   "downloaden",
   "preview",
@@ -238,25 +236,10 @@ export class ZaakDocumentenComponent implements AfterViewInit {
         ),
       );
     });
-
-    let previousZaak: GeneratedType<"RestZaak"> | undefined;
-    effect(() => {
-      const zaak = this.zaak();
-      if (previousZaak && previousZaak !== zaak) {
-        this.reloadDocumenten();
-      }
-      previousZaak = zaak;
-    });
   }
 
   ngAfterViewInit() {
     this.enkelvoudigInformatieObjecten.sort = this.docSort();
-  }
-
-  private reloadDocumenten() {
-    return this.queryClient.invalidateQueries({
-      queryKey: [LIST_QUERY_KEY, { zaakUUID: this.zaakUuid() }],
-    });
   }
 
   emitDocumentMove(row: GeneratedType<"RestEnkelvoudigInformatieobject">) {
@@ -400,13 +383,13 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   bewerken(
     enkelvoudigInformatieobject: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {
-    from(
-      this.queryClient.query(
-        this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(
-          enkelvoudigInformatieobject.uuid!,
-          this.zaak().uuid,
-        ),
+    runMutation(
+      this.queryClient,
+      this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(
+        enkelvoudigInformatieobject.uuid!,
+        this.zaak().uuid,
       ),
+      undefined as never,
     ).subscribe((url) => {
       window.open(url);
     });

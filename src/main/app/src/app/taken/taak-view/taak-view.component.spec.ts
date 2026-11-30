@@ -193,6 +193,20 @@ describe(TaakViewComponent.name, () => {
       httpTestingController.expectOne("/rest/taken/test-id").flush(taak);
     });
 
+    it("reads the historie of the taak again once when the taak changes elsewhere", async () => {
+      const httpTestingController = TestBed.inject(HttpTestingController);
+      await answerReads();
+
+      void receiveScreenEvent("TAAK", taak.id!);
+      await sleep();
+      httpTestingController
+        .expectOne("/rest/taken/test-id")
+        .flush({ ...taak, toelichting: "fakeGewijzigdeToelichting" });
+      await sleep();
+
+      httpTestingController.expectOne("/rest/taken/test-id/historie").flush([]);
+    });
+
     it("does not read the taak again when it opens, as it starts from the routed taak", async () => {
       await answerReads();
 
@@ -201,15 +215,15 @@ describe(TaakViewComponent.name, () => {
   });
 
   describe("opening a taak whose zaak is cached", () => {
-    it("reads the zaak from the server again, so the taak never shows an outdated zaak", async () => {
+    it("shows the cached zaak without reading it again, because the maps keep it current", async () => {
       await answerReads();
 
       mockActivatedRoute.data.next({ taak });
       await sleep();
 
-      TestBed.inject(HttpTestingController)
-        .expectOne(`/rest/zaken/zaak/${taak.zaakUuid}`)
-        .flush(zaak);
+      TestBed.inject(HttpTestingController).expectNone(
+        `/rest/zaken/zaak/${taak.zaakUuid}`,
+      );
     });
   });
 

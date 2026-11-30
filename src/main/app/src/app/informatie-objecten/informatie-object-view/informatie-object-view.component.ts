@@ -308,13 +308,13 @@ export class InformatieObjectViewComponent
         new ButtonMenuItem(
           "actie.bewerken",
           () => {
-            from(
-              this.queryClient.query(
-                this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(
-                  infoObject.uuid!,
-                  zaak!.uuid!,
-                ),
+            runMutation(
+              this.queryClient,
+              this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(
+                infoObject.uuid!,
+                zaak!.uuid!,
               ),
+              undefined as never,
             ).subscribe((url) => {
               window.open(url);
             });
