@@ -1050,6 +1050,7 @@
   "msg.vrijgegeven.taak": "The task is being released...",
   "msg.zaak.afgebroken": "Case is aborted",
   "msg.zaak.afgesloten": "Case has been closed",
+  "msg.zaak.gewijzigd.elders": "Someone else changed this while you were editing: {{velden}}. If you save, you overwrite those changes.",
   "msg.zaak.brondatum.gezet": "Brondatum has been set",
   "msg.zaak.heropend": "Case has been reopened",
   "msg.zaak.hervatten": "The actual duration of the supension has been {{duur}} days (expected duration {{verwachteDuur}} days).",

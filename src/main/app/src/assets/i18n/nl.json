@@ -1050,6 +1050,7 @@
   "msg.vrijgegeven.taak": "De taak wordt vrijgegeven...",
   "msg.zaak.afgebroken": "Zaak is afgebroken",
   "msg.zaak.afgesloten": "Zaak is afgesloten",
+  "msg.zaak.gewijzigd.elders": "Iemand anders heeft gewijzigd terwijl u bewerkte: {{velden}}. Als u opslaat, overschrijft u die wijzigingen.",
   "msg.zaak.brondatum.gezet": "Brondatum is gezet",
   "msg.zaak.heropend": "Zaak is heropend",
   "msg.zaak.hervatten": "De werkelijke duur van de opschorting is {{duur}} dagen (verwachte duur {{verwachteDuur}} dagen).",

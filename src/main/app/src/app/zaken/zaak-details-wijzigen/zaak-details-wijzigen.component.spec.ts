@@ -20,7 +20,7 @@ import { MatDrawer } from "@angular/material/sidenav";
 import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
-import { provideTranslateService } from "@ngx-translate/core";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { notifyManager } from "@tanstack/query-core";
 import { screen, waitFor } from "@testing-library/angular";
@@ -632,6 +632,58 @@ describe(CaseDetailsEditComponent.name, () => {
       );
 
       expect(component["form"].valid).toBe(false);
+    });
+  });
+
+  describe("a zaak that changes elsewhere while the form is open", () => {
+    const changeElsewhere = (changes: Partial<GeneratedType<"RestZaak">>) => {
+      fixture.componentRef.setInput(
+        "zaak",
+        fromPartial<GeneratedType<"RestZaak">>({ ...baseZaak, ...changes }),
+      );
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      const translateService = TestBed.inject(TranslateService);
+      translateService.setTranslation("nl", {
+        "msg.zaak.gewijzigd.elders": "fakeGewijzigd: {{velden}}",
+        omschrijving: "fakeOmschrijving",
+        toelichting: "fakeToelichting",
+      });
+      translateService.use("nl");
+    });
+
+    it("names the fields that changed elsewhere", async () => {
+      renderComponent();
+
+      changeElsewhere({
+        omschrijving: "fakeOmschrijvingElders",
+        toelichting: "fakeToelichtingElders",
+      });
+
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "fakeGewijzigd: fakeOmschrijving, fakeToelichting",
+      );
+    });
+
+    it("keeps the user's input in a field that changed elsewhere", () => {
+      renderComponent();
+      const omschrijving = component["form"].controls.omschrijving;
+      omschrijving.setValue("fakeEigenOmschrijving");
+      omschrijving.markAsDirty();
+
+      changeElsewhere({ omschrijving: "fakeOmschrijvingElders" });
+
+      expect(omschrijving.value).toBe("fakeEigenOmschrijving");
+    });
+
+    it("says nothing when the zaak changed elsewhere in no field of the form", () => {
+      renderComponent();
+
+      changeElsewhere({ identificatie: "fakeIdentificatie" });
+
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
   });
 
