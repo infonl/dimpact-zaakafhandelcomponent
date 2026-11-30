@@ -13,22 +13,22 @@ import {
 import { of, Subject } from "rxjs";
 import { testQueryClient } from "../../../../setupJest";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { UtilService } from "../service/util.service";
-import { ReceivedScreenEvent } from "./model/received-screen-event";
 import { NOTICE_WINDOW_MS, ScreenEventSync } from "./screen-event-sync";
 import { WebsocketService } from "./websocket.service";
 
 const ZAAK_KEY = ["/rest/zaken/zaak/{uuid}", { path: { uuid: "zaak-1" } }];
 const MAIL_TEMPLATES_KEY = ["/rest/beheer/mailtemplates"];
 
-const zaakEvent = (overrides: Partial<ReceivedScreenEvent> = {}) =>
+const zaakEvent = (overrides: Partial<GeneratedType<"ScreenEvent">> = {}) =>
   ({
     opcode: "UPDATED",
     objectType: "ZAAK",
     objectId: { resource: "zaak-1", detail: null },
     timestamp: 0,
     ...overrides,
-  }) as ReceivedScreenEvent;
+  }) as GeneratedType<"ScreenEvent">;
 
 describe(ScreenEventSync.name, () => {
   let sync: ScreenEventSync;
@@ -260,7 +260,8 @@ describe(ScreenEventSync.name, () => {
     await expect(
       sync.apply(
         zaakEvent({
-          objectType: "NIEUW_TYPE" as ReceivedScreenEvent["objectType"],
+          objectType:
+            "NIEUW_TYPE" as GeneratedType<"ScreenEvent">["objectType"],
         }),
       ),
     ).resolves.toBeUndefined();

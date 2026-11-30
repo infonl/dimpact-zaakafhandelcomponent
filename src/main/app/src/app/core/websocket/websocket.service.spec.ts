@@ -12,7 +12,7 @@ import { flushMicrotasks, fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
-import { ReceivedScreenEvent } from "./model/received-screen-event";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import {
   FIRST_SPREAD_MS,
   MAX_SPREAD_MS,
@@ -127,7 +127,7 @@ describe(WebsocketService.name, () => {
     await flushMicrotasks();
     Subject.prototype.next.call(
       sockets[1],
-      fromPartial<ReceivedScreenEvent>({ objectType: "ZAAK" }),
+      fromPartial<GeneratedType<"ScreenEvent">>({ objectType: "ZAAK" }),
     );
 
     expect(messages).toHaveBeenCalledWith(
@@ -313,7 +313,7 @@ describe(WebsocketService.name, () => {
 
     Subject.prototype.next.call(
       sockets[0],
-      fromPartial<ReceivedScreenEvent>({ objectType: "ZAAK" }),
+      fromPartial<GeneratedType<"ScreenEvent">>({ objectType: "ZAAK" }),
     );
 
     expect(messages).toHaveBeenCalledWith(

@@ -13,7 +13,7 @@ import { WebSocketSubject } from "rxjs/webSocket";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
 import { LOAD_PER_VISIT } from "../../shared/http/zac-query-client";
-import { ReceivedScreenEvent } from "./model/received-screen-event";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { reconnectDelay } from "./reconnect-delay";
 import { TAB_ID } from "./tab-id";
 import { WEBSOCKET_FACTORY } from "./websocket-factory";
@@ -21,7 +21,7 @@ import { WEBSOCKET_FACTORY } from "./websocket-factory";
 /** Sent by `WebSocketServerEndPoint` when the handshake carries no logged-in user. */
 const POLICY_VIOLATION_CLOSE_CODE = 1008;
 
-type SocketMessage = ReceivedScreenEvent;
+type SocketMessage = GeneratedType<"ScreenEvent">;
 
 @Injectable({
   providedIn: "root",
@@ -45,7 +45,7 @@ export class WebsocketService {
     encodeURIComponent(inject(TAB_ID));
 
   /** Every screen event as it arrives; `ScreenEventSync` and `BatchProcessService` read it. */
-  readonly messages$ = new Subject<ReceivedScreenEvent>();
+  readonly messages$ = new Subject<GeneratedType<"ScreenEvent">>();
 
   private reconnectAttempt = 0;
   private closeCode: number | null = null;

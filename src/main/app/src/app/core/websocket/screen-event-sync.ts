@@ -12,9 +12,9 @@ import { forkJoin } from "rxjs";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { ReadTarget } from "../../shared/http/invalidation";
 import { SCREEN_EVENT_MAP } from "../../shared/http/screen-event-map";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
 import { UtilService } from "../service/util.service";
-import { ReceivedScreenEvent } from "./model/received-screen-event";
 import { WebsocketService } from "./websocket.service";
 
 /** Events about the same entity within this time give one toast, e.g. ZAAK + ZAAK_ROLLEN + ZAAK_TAKEN. */
@@ -42,7 +42,7 @@ export class ScreenEventSync {
       .subscribe((event) => void this.apply(event));
   }
 
-  async apply(event: ReceivedScreenEvent) {
+  async apply(event: GeneratedType<"ScreenEvent">) {
     // an event type of a newer ZAC, sent to a tab that was opened before the deploy
     const rule = SCREEN_EVENT_MAP[event.objectType];
     if (!rule || rule.none) return;
@@ -94,7 +94,7 @@ export class ScreenEventSync {
     );
   }
 
-  private announce(event: ReceivedScreenEvent) {
+  private announce(event: GeneratedType<"ScreenEvent">) {
     const notice = isAddedDocument(event)
       ? `document:${event.objectId.detail}`
       : event.objectId.resource;
@@ -113,7 +113,7 @@ export class ScreenEventSync {
     this.announceChange(event);
   }
 
-  private announceChange(event: ReceivedScreenEvent) {
+  private announceChange(event: GeneratedType<"ScreenEvent">) {
     forkJoin({
       objectType: this.translate.get(
         toI18nKey("msg.gewijzigd.objecttype." + event.objectType),
@@ -160,5 +160,5 @@ export class ScreenEventSync {
   }
 }
 
-const isAddedDocument = (event: ReceivedScreenEvent) =>
+const isAddedDocument = (event: GeneratedType<"ScreenEvent">) =>
   event.objectType === "ZAAK_INFORMATIEOBJECTEN" && !!event.objectId.detail;

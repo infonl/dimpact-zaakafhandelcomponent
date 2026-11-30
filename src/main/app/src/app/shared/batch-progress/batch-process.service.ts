@@ -7,7 +7,6 @@ import { Injectable, computed, effect, inject, signal } from "@angular/core";
 import { Subscription } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { WebsocketService } from "src/app/core/websocket/websocket.service";
-import { ReceivedScreenEvent } from "../../core/websocket/model/received-screen-event";
 import { GeneratedType } from "../utils/generated-types";
 
 type SubscriptionType = {
@@ -25,11 +24,11 @@ type ProgressTimeout = {
 type Options = {
   ids: string[];
   progressSubscription: SubscriptionType & {
-    onNotification?: (id: string, event: ReceivedScreenEvent) => void;
+    onNotification?: (id: string, event: GeneratedType<"ScreenEvent">) => void;
   };
   finalSubscription?: SubscriptionType & {
     screenEventResourceId: string;
-    onNotification?: (event: ReceivedScreenEvent) => void;
+    onNotification?: (event: GeneratedType<"ScreenEvent">) => void;
   };
   finally: () => void | Promise<void>;
 };
@@ -133,7 +132,7 @@ export class BatchProcessService {
 
 const matches = (
   subscription: SubscriptionType,
-  message: ReceivedScreenEvent,
+  message: GeneratedType<"ScreenEvent">,
 ) =>
   (subscription.objectType === "ANY" ||
     subscription.objectType === message.objectType) &&

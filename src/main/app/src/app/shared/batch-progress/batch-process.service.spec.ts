@@ -16,7 +16,6 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { Observable, of } from "rxjs";
 import { testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
-import { ReceivedScreenEvent } from "../../core/websocket/model/received-screen-event";
 import { WebsocketService } from "../../core/websocket/websocket.service";
 import { GeneratedType } from "../utils/generated-types";
 import { BatchProcessService } from "./batch-process.service";
@@ -97,7 +96,7 @@ describe(BatchProcessService.name, () => {
   });
 
   describe("final subscription", () => {
-    const finalEvent: ReceivedScreenEvent = {
+    const finalEvent: GeneratedType<"ScreenEvent"> = {
       opcode: "UPDATED",
       objectType: "ZAKEN_VERDELEN",
       objectId: { resource: "resource-id", detail: "2" },
@@ -105,7 +104,7 @@ describe(BatchProcessService.name, () => {
     };
 
     const subscribeWithFinalSubscription = (
-      onFinalNotification?: (event: ReceivedScreenEvent) => void,
+      onFinalNotification?: (event: GeneratedType<"ScreenEvent">) => void,
     ) => {
       const finallyCallback = jest.fn();
       const callOrder: string[] = [];
