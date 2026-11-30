@@ -8,10 +8,17 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.mockk.checkUnnecessaryStub
+import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import jakarta.ws.rs.ProcessingException
+import jakarta.ws.rs.WebApplicationException
 import jakarta.ws.rs.core.Response
 import nl.info.client.opa.OpaAdminClient
+import nl.info.zac.log.captureLogTexts
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class PoliciesDeployerTest : BehaviorSpec({
     val opaAdminClient = mockk<OpaAdminClient>()
@@ -46,6 +53,78 @@ class PoliciesDeployerTest : BehaviorSpec({
 
                 and("the content of the policy file is deployed") {
                     policies.first() shouldContain "package net.atos.zac.rol"
+                }
+            }
+        }
+    }
+
+    context("Checking that OPA still has the policies") {
+        given("OPA that lost the policies, because its container restarted") {
+            clearMocks(opaAdminClient)
+            val moduleIds = mutableListOf<String>()
+            every { opaAdminClient.policyRead("screen-event-ontvangers") } throws
+                WebApplicationException(Response.status(Response.Status.NOT_FOUND).build())
+            every { opaAdminClient.policyUpdate(capture(moduleIds), any()) } returns Response.ok().build()
+
+            `when`("the periodic check runs") {
+                policiesDeployer.redeployWhenMissing()
+
+                then("every policy is deployed again") {
+                    moduleIds.size shouldBe 9
+                    moduleIds.last() shouldBe "screen-event-ontvangers"
+                }
+            }
+        }
+
+        given("OPA that has the policies") {
+            clearMocks(opaAdminClient)
+            every { opaAdminClient.policyRead("screen-event-ontvangers") } returns Response.ok().build()
+
+            `when`("the periodic check runs") {
+                policiesDeployer.redeployWhenMissing()
+
+                then("no policy is deployed") {
+                    verify(exactly = 0) { opaAdminClient.policyUpdate(any(), any()) }
+                }
+            }
+        }
+
+        given("OPA that cannot be reached") {
+            clearMocks(opaAdminClient)
+            every { opaAdminClient.policyRead("screen-event-ontvangers") } throws
+                ProcessingException("fakeConnectionRefused")
+
+            `when`("the periodic check runs") {
+                val logRecords = captureLogTexts(PoliciesDeployer::class) { policiesDeployer.redeployWhenMissing() }
+
+                then("the failure is logged instead of thrown, so that the later checks still run") {
+                    logRecords.single().message shouldBe
+                        "Deploying the policies to OPA again failed; the next check tries again"
+                }
+            }
+        }
+    }
+
+    context("Redeploying the policies because an OPA call reported a rule that is not configured") {
+        given("several requests that find a rule missing at the same moment") {
+            clearMocks(opaAdminClient)
+            val requestingPoliciesDeployer = PoliciesDeployer(opaAdminClient).apply {
+                nanoTime = { 0L }
+                start()
+            }
+            val isDeployed = CountDownLatch(9)
+            every { opaAdminClient.policyUpdate(any(), any()) } answers {
+                isDeployed.countDown()
+                Response.ok().build()
+            }
+
+            `when`("each of them requests a redeploy") {
+                repeat(3) { requestingPoliciesDeployer.requestRedeploy() }
+                isDeployed.await(5, TimeUnit.SECONDS)
+                requestingPoliciesDeployer.stop()
+
+                then("the policies are deployed once") {
+                    verify(exactly = 9) { opaAdminClient.policyUpdate(any(), any()) }
                 }
             }
         }

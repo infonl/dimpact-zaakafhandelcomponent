@@ -43,6 +43,7 @@ import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.enkelvoudiginformatieobject.EnkelvoudigInformatieObjectLockService
 import nl.info.zac.enkelvoudiginformatieobject.model.createEnkelvoudigInformatieObjectLock
 import nl.info.zac.policy.exception.OpaRuleNotConfiguredException
+import nl.info.zac.util.PoliciesDeployer
 import nl.info.zac.policy.input.DocumentInput
 import nl.info.zac.policy.input.ScreenEventOntvangersInput
 import nl.info.zac.policy.input.ScreenEventOntvangersSoort
@@ -84,6 +85,7 @@ class PolicyServiceTest : BehaviorSpec({
     val ztcClientService = mockk<ZtcClientService>()
     val zrcClientService = mockk<ZrcClientService>()
     val zaakspecifiekeAutorisatieService = mockk<ZaakspecifiekeAutorisatieService>()
+    val policiesDeployer = mockk<PoliciesDeployer>(relaxed = true)
     val loggedInUser = createLoggedInUser()
     val policyService = PolicyService(
         loggedInUserInstance = loggedInUserInstance,
@@ -91,7 +93,8 @@ class PolicyServiceTest : BehaviorSpec({
         ztcClientService = ztcClientService,
         lockService = enkelvoudigInformatieObjectLockService,
         zrcClientService = zrcClientService,
-        zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService
+        zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService,
+        policiesDeployer = policiesDeployer
     )
 
     afterEach {
@@ -791,6 +794,10 @@ class PolicyServiceTest : BehaviorSpec({
                     opaRuleNotConfiguredException.message shouldBe
                         "OPA returned no result for rule path 'rol/leesrollen'. " +
                         "The rule may be missing from the policy bundle."
+                }
+
+                then("the policies are deployed to OPA again, because OPA may have lost them") {
+                    verify(atLeast = 1) { policiesDeployer.requestRedeploy() }
                 }
             }
         }
