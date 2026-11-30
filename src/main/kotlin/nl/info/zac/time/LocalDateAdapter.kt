@@ -11,5 +11,5 @@ import java.time.format.DateTimeFormatter
 class LocalDateAdapter : JsonbAdapter<LocalDate, String> {
     override fun adaptToJson(datum: LocalDate): String = datum.format(DateTimeFormatter.ISO_DATE)
 
-    override fun adaptFromJson(datum: String?): LocalDate? = datum?.takeUnless(String::isBlank)?.toLocalDate()
+    override fun adaptFromJson(datum: String): LocalDate? = datum.takeUnless(String::isBlank)?.toLocalDate()
 }

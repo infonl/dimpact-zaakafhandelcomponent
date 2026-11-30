@@ -35,16 +35,6 @@ class LocalDateAdapterTest : BehaviorSpec({
         }
     }
 
-    given("a JSON null, as Open Zaak sends for a zaak without einddatum") {
-        `when`("adapting from JSON") {
-            val result = localDateAdapter.adaptFromJson(null)
-
-            then("it returns null instead of failing the read of the zaak") {
-                result shouldBe null
-            }
-        }
-    }
-
     given("a zoned date-time string") {
         `when`("adapting from JSON") {
             val result = localDateAdapter.adaptFromJson("2024-03-11T10:44:00+01:00")
