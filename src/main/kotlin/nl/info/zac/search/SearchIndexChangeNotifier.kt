@@ -48,7 +48,10 @@ class SearchIndexChangeNotifier @Inject constructor(
         private val LOG = ZacLogger.getLogger(SearchIndexChangeNotifier::class)
         val DEBOUNCE: Duration = Duration.ofMillis(500)
 
-        /** Above this number of different readerships in one commit, the event goes to everyone. */
+        /**
+         * Above this number of different readerships in one commit, the event goes to everyone, so that the audience
+         * stays small enough for one OPA request.
+         */
         const val MAX_READERSHIPS = 50
     }
 
@@ -73,21 +76,30 @@ class SearchIndexChangeNotifier @Inject constructor(
     fun indexed(zoekObjecten: List<ZoekObject>) = zoekObjecten.forEach { record(it.getType(), readershipOf(it)) }
 
     /**
-     * A removed object has no facts left to decide who may read it; the event about it goes to everyone.
+     * A removed object has no facts left to decide who may read it; the event about it goes to everyone. That
+     * reveals nothing, because the event names the object type only.
      */
     fun removed(objectType: ZoekObjectType) = record(objectType, Readership.Everyone)
 
-    @Suppress("TooGenericExceptionCaught")
     internal fun flush() {
         isFlushScheduled.set(false)
         val changes = ZoekObjectType.entries.associateWith { pending.remove(it).orEmpty() }.filterValues { it.isNotEmpty() }
         if (changes.isEmpty()) return
         try {
             reindexSupportService.softCommit()
-        } catch (exception: RuntimeException) {
+        } catch (exception: IndexingException) {
             LOG.warning(SearchIndexSoftCommitFailed, exception)
+            return
         }
-        changes.forEach { (objectType, readerships) ->
+        changes.forEach { (objectType, readerships) -> send(objectType, readerships) }
+    }
+
+    /**
+     * Runs on the scheduler thread, which would keep an exception in its future without logging it, and would skip
+     * the events of the other object types.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun send(objectType: ZoekObjectType, readerships: Set<Readership>) =
             try {
                 runAsSystemUser {
                     eventingService.send(
@@ -97,8 +109,6 @@ class SearchIndexChangeNotifier @Inject constructor(
             } catch (exception: RuntimeException) {
                 LOG.warning(SearchIndexEventSendingFailed(zoekObjectType = objectType), exception)
             }
-        }
-    }
 
     private fun record(objectType: ZoekObjectType, readership: Readership) {
         // compute, not computeIfAbsent and add, so a flush cannot take the set between the two

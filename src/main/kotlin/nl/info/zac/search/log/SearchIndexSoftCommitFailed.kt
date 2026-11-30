@@ -6,4 +6,4 @@ package nl.info.zac.search.log
 
 import nl.info.zac.log.LogEvent
 
-data object SearchIndexSoftCommitFailed : LogEvent("Soft commit before the search index event failed")
+data object SearchIndexSoftCommitFailed : LogEvent("Soft commit of the search index failed, so no search index event is sent")

@@ -30,7 +30,7 @@ class SearchIndexChangeNotifierTest : BehaviorSpec({
             every { it.getType() } returns ZoekObjectType.ZAAK
             every { it.zaaktypeOmschrijving } returns zaaktypeOmschrijving
             every { it.isZaakspecifiekGeautoriseerd } returns isZaakspecifiekGeautoriseerd
-            every { it.zaakGeautoriseerdeMedewerkers } returns listOf("anna")
+            every { it.zaakGeautoriseerdeMedewerkers } returns listOf("fakeUsername")
         }
 
     given("three indexed zaken, two of the same zaaktype") {
@@ -41,7 +41,7 @@ class SearchIndexChangeNotifierTest : BehaviorSpec({
         every { reindexSupportService.softCommit() } just runs
         every { eventingService.send(capture(events)) } just runs
         notifier.indexed(listOf(zaakZoekObject("fakeZaaktype"), zaakZoekObject("fakeZaaktype")))
-        notifier.indexed(listOf(zaakZoekObject("otherZaaktype", isZaakspecifiekGeautoriseerd = true)))
+        notifier.indexed(listOf(zaakZoekObject("fakeOtherZaaktype", isZaakspecifiekGeautoriseerd = true)))
 
         `when`("the pending changes are flushed") {
             notifier.flush()
@@ -61,7 +61,7 @@ class SearchIndexChangeNotifierTest : BehaviorSpec({
                 val audience = events.single().audience
                 audience.shouldBeInstanceOf<ScreenEventAudience.AnyOf>()
                 audience.audiences.map { (it as ScreenEventAudience.ZaakReaders).zaaktypeOmschrijving }.toSet() shouldBe
-                    setOf("fakeZaaktype", "otherZaaktype")
+                    setOf("fakeZaaktype", "fakeOtherZaaktype")
                 audience.audiences shouldHaveSize 2
                 audience.audiences.all { (it as ScreenEventAudience.ZaakReaders).kind == ScreenEventReaderKind.ZAAK } shouldBe
                     true
@@ -89,6 +89,26 @@ class SearchIndexChangeNotifierTest : BehaviorSpec({
         }
     }
 
+    given("indexed zaken of more zaaktypen than the maximum number of readerships") {
+        val reindexSupportService = mockk<ReindexSupportService>()
+        val eventingService = mockk<EventingService>()
+        val notifier = SearchIndexChangeNotifier(reindexSupportService, eventingService).apply { start() }
+        val events = mutableListOf<ScreenEvent>()
+        every { reindexSupportService.softCommit() } just runs
+        every { eventingService.send(capture(events)) } just runs
+        notifier.indexed((0..SearchIndexChangeNotifier.MAX_READERSHIPS).map { zaakZoekObject("fakeZaaktype$it") })
+
+        `when`("the pending changes are flushed") {
+            notifier.flush()
+            notifier.stop()
+
+            then("one ZOEKINDEX event for zaken goes to everyone, so that its audience stays small enough for OPA") {
+                events.single().objectId.resource shouldBe "ZAAK"
+                events.single().audience shouldBe ScreenEventAudience.Everyone
+            }
+        }
+    }
+
     given("nothing indexed") {
         val reindexSupportService = mockk<ReindexSupportService>()
         val eventingService = mockk<EventingService>()
@@ -110,8 +130,7 @@ class SearchIndexChangeNotifierTest : BehaviorSpec({
         val reindexSupportService = mockk<ReindexSupportService>()
         val eventingService = mockk<EventingService>()
         val notifier = SearchIndexChangeNotifier(reindexSupportService, eventingService).apply { start() }
-        every { reindexSupportService.softCommit() } throws IllegalStateException("fakeMessage")
-        every { eventingService.send(any<ScreenEvent>()) } just runs
+        every { reindexSupportService.softCommit() } throws IndexingException("fakeMessage")
         notifier.indexed(listOf(zaakZoekObject("fakeZaaktype")))
 
         `when`("the pending changes are flushed") {
@@ -121,15 +140,15 @@ class SearchIndexChangeNotifierTest : BehaviorSpec({
             }
             notifier.stop()
 
-            then("the event is still sent, because Solr's own autoSoftCommit shows the change within seconds") {
-                verify(exactly = 1) { eventingService.send(any<ScreenEvent>()) }
+            then("no event is sent, so that no list reads the search index before Solr shows the change") {
+                verify(exactly = 0) { eventingService.send(any<ScreenEvent>()) }
             }
 
             then("a warning with the exception of the failed commit is logged") {
                 with(records.single()) {
                     level shouldBe Level.WARNING
-                    message shouldBe "Soft commit before the search index event failed"
-                    thrown.shouldBeInstanceOf<IllegalStateException>()
+                    message shouldBe "Soft commit of the search index failed, so no search index event is sent"
+                    thrown.shouldBeInstanceOf<IndexingException>()
                 }
             }
         }
