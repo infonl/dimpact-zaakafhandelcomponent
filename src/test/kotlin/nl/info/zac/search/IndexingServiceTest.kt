@@ -9,6 +9,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.clearMocks
@@ -85,9 +86,12 @@ private data class TestContext(
     val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService,
     val documentZoekObjectConverter: DocumentZoekObjectConverter,
     val indexingService: IndexingService,
-    val testDispatcher: TestDispatcher
+    val testDispatcher: TestDispatcher,
+    val searchIndexChangeNotifier: SearchIndexChangeNotifier,
+    val searchIndexRetries: SearchIndexRetries
 )
 
+@Suppress("LongMethod")
 private fun setupContext(): TestContext {
     val solrClient = mockk<Http2SolrClient>()
     val solrClientFactory = mockk<SolrClientFactory> {
@@ -123,6 +127,8 @@ private fun setupContext(): TestContext {
         zaakZoekObjectConverter,
         taakZoekObjectConverter
     )
+    val searchIndexChangeNotifier = mockk<SearchIndexChangeNotifier>(relaxed = true)
+    val searchIndexRetries = SearchIndexRetries()
     val indexingService = IndexingService(
         reindexSupportService = reindexSupportService,
         zaakGedrevenReindexService = zaakGedrevenReindexService,
@@ -131,7 +137,8 @@ private fun setupContext(): TestContext {
         documentZoekObjectConverter = documentZoekObjectConverter,
         zaakZoekObjectConverter = zaakZoekObjectConverter,
         taakZoekObjectConverter = taakZoekObjectConverter,
-        searchIndexChangeNotifier = mockk<SearchIndexChangeNotifier>(relaxed = true),
+        searchIndexChangeNotifier = searchIndexChangeNotifier,
+        searchIndexRetries = searchIndexRetries,
         dispatcher = testDispatcher
     )
 
@@ -147,7 +154,9 @@ private fun setupContext(): TestContext {
         zaakspecifiekeAutorisatieService,
         documentZoekObjectConverter,
         indexingService,
-        testDispatcher
+        testDispatcher,
+        searchIndexChangeNotifier,
+        searchIndexRetries
     )
 }
 
@@ -1127,6 +1136,10 @@ class IndexingServiceTest : BehaviorSpec({
                     ctx.solrClient.query(match<SolrQuery> { it.rows == 0 })
                 }
             }
+
+            then("the open lists of zaken are told once that the search index changed") {
+                verify(exactly = 1) { ctx.searchIndexChangeNotifier.reindexed(ZoekObjectType.ZAAK) }
+            }
         }
     }
 
@@ -1671,6 +1684,70 @@ class IndexingServiceTest : BehaviorSpec({
                     it.message == "Error during indexing [objectType=TAAK]" &&
                         it.thrown?.cause?.message == "fake Solr failure"
                 } shouldBe true
+            }
+        }
+    }
+
+    given("A zaak whose indexing failed because Solr was down") {
+        val ctx = setupContext()
+        val zaakUUID = UUID.randomUUID()
+        val zaakZoekObject = createZaakZoekObject()
+        every { ctx.zaakZoekObjectConverter.convert(zaakUUID.toString(), any()) } returns zaakZoekObject
+        every { ctx.zaakZoekObjectConverter.convert(zaakUUID.toString()) } returns zaakZoekObject
+        every { ctx.zaakZoekObjectConverter.supports(ZoekObjectType.ZAAK) } returns true
+        every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
+        every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
+        every { ctx.converterInstancesIterator.next() } returns ctx.zaakZoekObjectConverter
+        every { ctx.solrClient.addBeans(listOf(zaakZoekObject)) } throws
+            SolrServerException("fake Solr failure") andThen UpdateResponse()
+        captureReindexLogTexts { ctx.indexingService.addOrUpdateZaak(zaakUUID, false) }
+
+        `when`("the failed indexing is retried once Solr is reachable again") {
+            ctx.indexingService.retryFailedIndexing()
+
+            then("the zaak is indexed and the open lists are told about it") {
+                verify(exactly = 2) { ctx.solrClient.addBeans(listOf(zaakZoekObject)) }
+                verify(exactly = 1) { ctx.searchIndexChangeNotifier.indexed(listOf(zaakZoekObject)) }
+            }
+
+            then("nothing is left to retry") {
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A taak whose removal from the index failed because Solr was down") {
+        val ctx = setupContext()
+        every { ctx.solrClient.deleteById("fakeTaskId") } throws
+            SolrServerException("fake Solr failure") andThen UpdateResponse()
+        shouldThrow<IndexingException> { ctx.indexingService.removeTaak("fakeTaskId") }
+
+        `when`("the failed removal is retried once Solr is reachable again") {
+            ctx.indexingService.retryFailedIndexing()
+
+            then("the taak is removed and the open lists of taken are told about it") {
+                verify(exactly = 2) { ctx.solrClient.deleteById("fakeTaskId") }
+                verify(exactly = 1) { ctx.searchIndexChangeNotifier.removed(ZoekObjectType.TAAK) }
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A taak whose removal from the index keeps failing") {
+        val ctx = setupContext()
+        every { ctx.solrClient.deleteById("fakeTaskId") } throws SolrServerException("fake Solr failure")
+        shouldThrow<IndexingException> { ctx.indexingService.removeTaak("fakeTaskId") }
+
+        `when`("the failed removal is retried as often as allowed") {
+            val logRecords = captureLogTexts(IndexingService::class, SearchIndexRetries::class) {
+                repeat(SearchIndexRetries.MAX_ATTEMPTS) { ctx.indexingService.retryFailedIndexing() }
+            }
+
+            then("ZAC gives up on it and logs that a reindex brings it up to date") {
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+                logRecords.map { it.message }.single { it.startsWith("Indexing an object again failed too often") } shouldBe
+                    "Indexing an object again failed too often, or too many objects wait for it; " +
+                    "a reindex brings it up to date [attempts=${SearchIndexRetries.MAX_ATTEMPTS}, zoekObjectType=TAAK]"
             }
         }
     }

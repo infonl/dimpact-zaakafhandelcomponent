@@ -185,7 +185,7 @@ class SignaleringService @Inject constructor(
         } ?: signalering
 
         return entityManager.merge(signaleringToStore).also {
-            eventingService.send(ScreenEventType.SIGNALERINGEN.updated(it))
+            eventingService.sendAfterCommit(ScreenEventType.SIGNALERINGEN.updated(it))
         }
     }
 
@@ -297,7 +297,7 @@ class SignaleringService @Inject constructor(
             // only send separate screen events when signalering target and/or type differ
             signaleringen.associateBy { it.target + ';' + it.type.type }.values
                 .forEach { value ->
-                    eventingService.send(ScreenEventType.SIGNALERINGEN.updated(value))
+                    eventingService.sendAfterCommit(ScreenEventType.SIGNALERINGEN.updated(value))
                 }
         }
         return deletedCount

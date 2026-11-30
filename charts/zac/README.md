@@ -160,7 +160,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | auth.secret | string | `""` |  |
 | auth.server | string | `""` |  |
 | auth.sslRequired | string | `""` | Whether communication with the Keycloak OpenID provider should be over HTTPS. Valid values are: "all" - to always require HTTPS, "external" - to only require HTTPS for external requests, "none" - if HTTPS is not required. This should be set to "all" in production environments. |
-| autoscaling.enabled | bool | `false` |  |
+| autoscaling.enabled | bool | `false` | Realtime screen events and notification echo attribution currently work per replica, see `replicaCount`. Enable autoscaling only once these use a shared channel between the replicas. |
 | autoscaling.maxReplicas | int | `100` |  |
 | autoscaling.minReplicas | int | `1` |  |
 | autoscaling.targetCPUUtilizationPercentage | int | `80` |  |
@@ -409,7 +409,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | podSecurityContext | object | `{"seccompProfile":{"type":"RuntimeDefault"}}` | pod specific security context |
 | productaanvraag.claimTimeoutMinutes | int | `10` | Number of minutes after which a productaanvraag claim that was never completed (for example because ZAC was restarted) may be picked up again by a redelivered notification. |
 | remoteDebug | bool | `false` | Enable Java remote debugging |
-| replicaCount | int | `1` | The number of replicas to run |
+| replicaCount | int | `1` | The number of replicas to run. Realtime screen events and the attribution of notification echoes to the user who made the change currently work per replica: a user connected to one replica does not see the changes made on another one. Run more than one replica only once these use a shared channel between the replicas. |
 | resources.limits.ephemeral-storage | string | `"4Gi"` |  |
 | resources.limits.memory | string | `"2Gi"` | The JVM sizes its heap from this limit, so this is how the heap available to ZAC is set. With the default `-XX:MaxRAMPercentage=75.0` a 2Gi limit gives a 1536 MB heap, which leaves room for a `maxInMemoryFileSizeMB` of up to 256. The chart refuses to render without this limit, because it cannot otherwise tell whether the configured file size limits fit. |
 | resources.requests.cpu | string | `"100m"` |  |

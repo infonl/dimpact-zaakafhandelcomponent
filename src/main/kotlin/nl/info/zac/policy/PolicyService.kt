@@ -61,6 +61,7 @@ import nl.info.zac.search.model.zoekobject.isOpen
 import nl.info.zac.search.model.zoekobject.isZaakOpen
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.util.PoliciesDeployer
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.readZaakAutorisatieGegevens
 import org.eclipse.microprofile.rest.client.inject.RestClient
@@ -76,7 +77,8 @@ class PolicyService @Inject constructor(
     private val ztcClientService: ZtcClientService,
     private val lockService: EnkelvoudigInformatieObjectLockService,
     private val zrcClientService: ZrcClientService,
-    private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService
+    private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService,
+    private val policiesDeployer: PoliciesDeployer
 ) {
     /**
      * Read 'overige' permissions.
@@ -292,7 +294,7 @@ class PolicyService @Inject constructor(
         } else {
             evaluationClient.readScreenEventOntvangers(
                 RuleQuery(ScreenEventOntvangersInput(readers.map { screenEventOntvangersVraag(it, users) }))
-            ).result ?: throw OpaRuleNotConfiguredException(OpaEvaluationClient.SCREEN_EVENT_ONTVANGERS_PATH)
+            ).result ?: throw ruleNotConfigured(OpaEvaluationClient.SCREEN_EVENT_ONTVANGERS_PATH)
         }
 
     private fun screenEventOntvangersVraag(readers: ScreenEventReaders, users: Collection<LoggedInUser>) =
@@ -347,14 +349,22 @@ class PolicyService @Inject constructor(
 
     fun readLeesrollen(): Set<String> =
         evaluationClient.readLeesrollen().result
-            ?: throw OpaRuleNotConfiguredException(OpaEvaluationClient.LEESROLLEN_PATH)
+            ?: throw ruleNotConfigured(OpaEvaluationClient.LEESROLLEN_PATH)
 
     fun readStartrollen(): Set<String> =
         evaluationClient.readStartrollen().result
-            ?: throw OpaRuleNotConfiguredException(OpaEvaluationClient.STARTROLLEN_PATH)
+            ?: throw ruleNotConfigured(OpaEvaluationClient.STARTROLLEN_PATH)
 
     private fun <T : OpaRuleResult> RuleResponse<T>.requireResult(rulePath: String): T =
-        result ?: throw OpaRuleNotConfiguredException(rulePath)
+        result ?: throw ruleNotConfigured(rulePath)
+
+    /**
+     * A rule that is not configured usually means that OPA lost the policies, for example because it restarted.
+     */
+    private fun ruleNotConfigured(rulePath: String): OpaRuleNotConfiguredException {
+        policiesDeployer.requestRedeploy()
+        return OpaRuleNotConfiguredException(rulePath)
+    }
 }
 
 /**

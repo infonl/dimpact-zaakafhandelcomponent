@@ -8,6 +8,7 @@ import nl.info.zac.flowable.bpmn.UserTaskCompletionListener
 import nl.info.zac.flowable.bpmn.function.TaskFunctionsDelegate
 import nl.info.zac.flowable.cmmn.CompleteTaskInterceptor
 import nl.info.zac.flowable.cmmn.ZacCreateHumanTaskInterceptor
+import nl.info.zac.flowable.task.TaskEndedScreenEventListener
 import nl.info.zac.flowable.task.ZacCreateUserTaskInterceptor
 import org.flowable.cdi.CdiStandaloneProcessEngineConfiguration
 import org.flowable.cdi.spi.ProcessEngineLookup
@@ -45,7 +46,10 @@ class ProcessEngineLookupImpl : ProcessEngineLookup {
                 isDisableIdmEngine = true
                 isAsyncExecutorActivate = true
                 createUserTaskInterceptor = ZacCreateUserTaskInterceptor()
-                eventListeners = (eventListeners ?: mutableListOf()).apply { add(UserTaskCompletionListener()) }
+                eventListeners = (eventListeners ?: mutableListOf()).apply {
+                    add(UserTaskCompletionListener())
+                    add(TaskEndedScreenEventListener())
+                }
                 customFlowableFunctionDelegates = (customFlowableFunctionDelegates ?: mutableListOf()).apply {
                     add(TaskFunctionsDelegate())
                 }
@@ -66,6 +70,7 @@ class ProcessEngineLookupImpl : ProcessEngineLookup {
                 isEnableHistoricTaskLogging = true
                 createHumanTaskInterceptor = ZacCreateHumanTaskInterceptor()
                 identityLinkInterceptor = CompleteTaskInterceptor(this)
+                eventListeners = (eventListeners ?: mutableListOf()).apply { add(TaskEndedScreenEventListener()) }
                 isDisableIdmEngine = true
             }
     }

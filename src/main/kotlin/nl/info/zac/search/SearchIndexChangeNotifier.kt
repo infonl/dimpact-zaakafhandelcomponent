@@ -35,11 +35,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Makes the changes that ZAC indexes visible in Solr and then tells the open lists about them. It collects what is
  * indexed for [DEBOUNCE], makes one soft commit, and sends one `ZOEKINDEX` event per object type to the users who may
- * read one of the indexed objects. The event names the object type only.
+ * read one of the indexed objects. The event names the object type only. While changes keep coming, it flushes at
+ * most once per [BACKOFF], so that open lists do not refetch twice a second. When the commit fails, it keeps the
+ * changes and tries again after [COMMIT_RETRY].
  */
 @ApplicationScoped
 @AllOpen
 @NoArgConstructor
+@Suppress("TooManyFunctions")
 class SearchIndexChangeNotifier @Inject constructor(
     private val reindexSupportService: ReindexSupportService,
     private val eventingService: EventingService
@@ -47,6 +50,8 @@ class SearchIndexChangeNotifier @Inject constructor(
     companion object {
         private val LOG = ZacLogger.getLogger(SearchIndexChangeNotifier::class)
         val DEBOUNCE: Duration = Duration.ofMillis(500)
+        val BACKOFF: Duration = Duration.ofSeconds(3)
+        val COMMIT_RETRY: Duration = Duration.ofSeconds(10)
 
         /**
          * Above this number of different readerships in one commit, the event goes to everyone, so that the audience
@@ -58,6 +63,10 @@ class SearchIndexChangeNotifier @Inject constructor(
     private val pending = ConcurrentHashMap<ZoekObjectType, MutableSet<Readership>>()
     private val isFlushScheduled = AtomicBoolean(false)
     private lateinit var executor: ScheduledExecutorService
+
+    @Volatile
+    private var lastFlushNanos: Long? = null
+    internal var nanoTime: () -> Long = System::nanoTime
 
     @PostConstruct
     fun start() {
@@ -81,18 +90,32 @@ class SearchIndexChangeNotifier @Inject constructor(
      */
     fun removed(objectType: ZoekObjectType) = record(objectType, Readership.Everyone)
 
+    /**
+     * A complete reindex of [objectType] can change any list of that type, so the event about it goes to everyone.
+     */
+    fun reindexed(objectType: ZoekObjectType) = record(objectType, Readership.Everyone)
+
     internal fun flush() {
         isFlushScheduled.set(false)
         val changes = ZoekObjectType.entries.associateWith { pending.remove(it).orEmpty() }.filterValues { it.isNotEmpty() }
         if (changes.isEmpty()) return
+        lastFlushNanos = nanoTime()
         try {
             reindexSupportService.softCommit()
         } catch (exception: IndexingException) {
             LOG.warning(SearchIndexSoftCommitFailed, exception)
+            changes.forEach { (objectType, readerships) -> add(objectType, readerships) }
+            scheduleFlush(COMMIT_RETRY)
             return
         }
         changes.forEach { (objectType, readerships) -> send(objectType, readerships) }
     }
+
+    internal fun nextFlushDelay(): Duration =
+        lastFlushNanos
+            ?.let { Duration.ofNanos(it + BACKOFF.toNanos() - nanoTime()) }
+            ?.takeIf { it > DEBOUNCE }
+            ?: DEBOUNCE
 
     /**
      * Runs on the scheduler thread, which would keep an exception in its future without logging it, and would skip
@@ -111,13 +134,21 @@ class SearchIndexChangeNotifier @Inject constructor(
             }
 
     private fun record(objectType: ZoekObjectType, readership: Readership) {
+        add(objectType, setOf(readership))
+        scheduleFlush(nextFlushDelay())
+    }
+
+    private fun add(objectType: ZoekObjectType, readerships: Set<Readership>) {
         // compute, not computeIfAbsent and add, so a flush cannot take the set between the two
-        pending.compute(objectType) { _, readerships ->
-            (readerships ?: mutableSetOf()).apply { add(readership) }
+        pending.compute(objectType) { _, pendingReaderships ->
+            (pendingReaderships ?: mutableSetOf()).apply { addAll(readerships) }
         }
+    }
+
+    private fun scheduleFlush(delay: Duration) {
         if (isFlushScheduled.compareAndSet(false, true)) {
             try {
-                executor.schedule(::flush, DEBOUNCE.toMillis(), TimeUnit.MILLISECONDS)
+                executor.schedule(::flush, delay.toMillis(), TimeUnit.MILLISECONDS)
             } catch (exception: RejectedExecutionException) {
                 isFlushScheduled.set(false)
                 LOG.fine(SearchIndexEventSkippedOnShutdown, exception)
