@@ -36,6 +36,15 @@ See `proposal.md` for the six findings. The relevant state of `main`:
   `!updateZaakafhandelparametersMutation.isPending()`. `opslaan()` calls `mutate` without a guard of its own. TanStack
   Query sets `isPending` through its notify scheduler, so the signal, and the disabled state of the button, change
   only after the click handler has returned.
+- **Logging.** ADR 0021 and `docs/development/logging.md` require that backend code logs only typed `LogEvent`s
+  through `ZacLogger`. PR #8084 (stack 5 of PZ-13482, not merged yet) enforces this: an ArchUnit rule in
+  `ArchitectureTest` and the Detekt rules `ForbiddenImport/logging` and `ForbiddenMethodCall/logging` fail the
+  build when production code uses `java.util.logging.Logger`, `System.Logger`, SLF4J, JBoss Logging, Log4j, Commons
+  Logging or kotlin-logging, writes to `System.out` or `System.err`, or calls `printStackTrace()`. On `main`,
+  `RestExceptionMapper`, `CmmnService` and `BpmnProcessBinding` already log through `ZacLogger`.
+  `PlanItemsRestService` and `ZaaktypeConfigurationBeheerService` still use `java.util.logging.Logger`; PR #8083
+  (stack 4, not merged yet) converts both. `RestExceptionMapper` logs every mapped exception as
+  `ExceptionMappedToResponse` with `httpStatus`, `errorCode` and, for a 4xx, `errorType` without the exception.
 
 ## Goals / Non-Goals
 
@@ -44,6 +53,8 @@ See `proposal.md` for the six findings. The relevant state of `main`:
   where the itest setup allows one.
 - Each fix stays inside the code path of its finding. Only the A3 mapping and the A4 pre-check touch shared code.
 - Small pull requests that can be reviewed and merged one at a time, A5 first.
+- All new and changed backend code follows the logging rules that PR #8084 enforces (D9), so each pull request
+  passes `ArchitectureTest` and Detekt also after #8084 is merged.
 
 **Non-Goals:**
 - A version column for optimistic locking on `ZaaktypeConfiguration`. That needs a migration, a field in the REST
@@ -170,6 +181,41 @@ Each finding is independent, so each group gets its own pull request, in order o
 
 A5 can go out as a hotfix on its own. Each pull request refers to its own subtask of PZ-13547.
 
+### D9. Logging follows the rules that PR #8084 enforces
+
+New and changed backend code logs only through `ZacLogger`, with a typed `LogEvent` (ADR 0021,
+`docs/development/logging.md`). It never uses `java.util.logging.Logger`, `println` or `printStackTrace()`, which
+#8084 makes fail the build. Per finding:
+
+- **No new log statements.** Each failure in this change already gets exactly one record from `RestExceptionMapper`,
+  as `ExceptionMappedToResponse`. A second event at the place of the check would break the rule of one record per
+  operation. That record is:
+  - A5: 403 at `FINE`. The plan item endpoints use the plain `assertPolicy(policy)`, as the other REST services
+    do. `assertPolicy(policy, LOG, PolicyDenied(...))` is for code without the REST mapper, such as the BPMN
+    delegates.
+  - A3: 409 at `FINE` (D2).
+  - A1 and A4: 400 at `FINE` and 409 at `WARNING`, both through existing branches of the mapper.
+  - A2: RESTEasy answers the violation itself, and nothing is logged, as for the other Bean Validation errors.
+  - U3: adds no `console.*` call.
+- **The record of a 4xx carries no exception.** `logMappedException` writes a 4xx with only its class name as
+  `errorType`. Its message is not logged, so the message of a wrapped Hibernate exception, which can hold SQL and
+  values, does not reach the log. The A3 unit test checks this with `LogCapture`.
+- **Exception messages hold no personal data.** The messages of `InputValidationFailedException`,
+  `StatustypeIntakeNotFoundException` and `CmmnCaseDefinitionNotFoundException` name only the zaaktype UUID and the
+  definition key. A `ZacSetupException` is answered with its message in the `exception` field of the response, so
+  this matters for the response as well as for any log.
+- **Files that #8083 converts.** `PlanItemsRestService` and `ZaaktypeConfigurationBeheerService` keep their
+  `java.util.logging.Logger` until #8083 is merged. The pull requests for A5 and A1 add no log line to them and do
+  not convert them, to avoid a conflict with #8083. When #8083 and #8084 are in `main`, the pull request is rebased,
+  and `ArchitectureTest` and Detekt must pass.
+- **If an implementation needs an event after all**, for example because review asks for one, it follows
+  `logging.md`:
+  - reuse an existing event, such as `ZaaktypeEvent` in `nl.info.zac.log`, before adding one;
+  - otherwise add one event per file in a `log` package next to the code;
+  - name it in the past tense without an `Event` suffix, with a literal description;
+  - use the field names of `LogFieldNames` (`zaaktypeUuid`, `caseDefinitionKey`, `processDefinitionKey`,
+    `errorCode`) and simple field types only.
+
 ## Risks / Trade-offs
 
 - [An API client or a test reads plan items as a user who may not read the zaak] → It now gets a 403. The zaak
@@ -184,6 +230,9 @@ A5 can go out as a hotfix on its own. Each pull request refers to its own subtas
   a zaak without a case, as `startCase` does now.
 - [A concurrent change in Open Zaak between the A4 check and the start, such as a removed statustype] → Published
   zaaktypes and their statustypes cannot change in Open Zaak, so the check stays true.
+- [A pull request of this change is merged before #8083 and #8084, or the other way round] → D9 keeps the two
+  files that #8083 converts free of new log lines, so either order merges without a conflict in logging code. Each
+  pull request is rebased on `main` before it is merged, and `ArchitectureTest` and Detekt run on the result.
 - [A double click before Angular has rendered the component] → `canSave` is false until the form is valid and the
   lookups are loaded, so no early click can save.
 

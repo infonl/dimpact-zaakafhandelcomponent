@@ -2,11 +2,19 @@ Each group is one pull request (design D8), branched from `main` and named `feat
 subtask of PZ-13547. Before each commit, run `./gradlew spotlessApply detektApply` and fix what `./gradlew detekt`
 reports (backend), or `npm run lint` in `src/main/app` (frontend).
 
+New and changed backend code follows the logging rules that PR #8084 enforces (design D9). It logs only typed
+`LogEvent`s through `ZacLogger`, and never uses `java.util.logging.Logger` or another logging API, `println`,
+`System.out`/`System.err` or `printStackTrace()`. Exception messages hold no personal data. The tasks below add no
+log statements, because `RestExceptionMapper` already logs each failure once. The last task of each backend group
+checks the rules again after a rebase on `main`.
+
 ## 1. A5: plan item rights (pull request 1)
 
 - [ ] 1.1 In `PlanItemsRestService.listHumanTaskPlanItems` and `listUserEventListenerPlanItems`, read the zaak first
       and call `assertPolicy(policyService.readZaakRechten(zaak, loggedInUserInstance.get()).canLezen)` before
-      the plan items are listed from Flowable (design D1). Verify with `./gradlew compileKotlin`.
+      the plan items are listed from Flowable (design D1). Use the plain `assertPolicy` without a `PolicyDenied`
+      event, add no log line, and leave the logger of the class as it is, because #8083 converts it (design D9).
+      Verify with `./gradlew compileKotlin`.
 - [ ] 1.2 In `readHumanTaskPlanItem`, read the zaak of the plan item and make the same check before the plan item is
       converted (design D1). Verify with `./gradlew compileKotlin`.
 - [ ] 1.3 In `PlanItemsRestServiceTest` (unit), test for each of the three endpoints that a user without `canLezen`
@@ -19,6 +27,9 @@ reports (backend), or `npm run lint` in `src/main/app` (frontend).
       `KIND_PORT_OFFSET=2000 ./gradlew itest --tests "nl.info.zac.itest.PlanItemsRestServiceTest"`.
 - [ ] 1.5 On the local kind stack, open a zaak as a raadpleger and as a behandelaar, and check that the zaak menu and
       starting a task work as before, without an error dialog.
+- [ ] 1.6 Rebase on `main`. If #8083 is merged by then, keep its `ZacLogger` in `PlanItemsRestService`. Check that
+      the diff of this pull request adds no logging API other than `ZacLogger` (design D9). Verify with
+      `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
 ## 2. A3: 409 on a concurrent change (pull request 2)
 
@@ -31,12 +42,18 @@ reports (backend), or `npm run lint` in `src/main/app` (frontend).
       (design D2, D7). Verify with `./gradlew compileKotlin`.
 - [ ] 2.3 In `RestExceptionMapperTest`, test a direct `OptimisticLockException` and one wrapped as task 2.1 shows,
       each giving 409 with `{"message":"msg.error.concurrent.update"}`, and test that an unrelated exception
-      with a wrapped cause still gives 500. Verify with
+      with a wrapped cause still gives 500. With `LogCapture` on `RestExceptionMapper`, check that a 409 writes one
+      `FINE` record `ExceptionMappedToResponse` with `httpStatus` 409, `errorCode` `msg.error.concurrent.update` and
+      `errorType`, without `thrown`, and that no part of the message of the wrapped exception appears in the record
+      (`containsAnywhere`) (design D9). Verify with
       `./gradlew test --tests "net.atos.zac.app.util.exception.RestExceptionMapperTest"`.
 - [ ] 2.4 Add `msg.error.concurrent.update` to `src/main/app/src/assets/i18n/nl.json` and `en.json` (design D7).
       Verify with `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
 - [ ] 2.5 Repeat the parallel PUTs of task 2.1, and check that every response is 200 or 409, that the 409 responses
-      carry `msg.error.concurrent.update`, and that the stored configuration matches one of the 200 requests.
+      carry `msg.error.concurrent.update`, and that the stored configuration matches one of the 200 requests. Check in
+      the JSON log at `FINE` that each 409 has one `ExceptionMappedToResponse` record without a stack trace or SQL.
+- [ ] 2.6 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
+      (design D9). Verify with `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
 ## 3. A1 and A2: process definition key checks (pull request 3)
 
@@ -46,7 +63,9 @@ reports (backend), or `npm run lint` in `src/main/app` (frontend).
 - [ ] 3.2 Add `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND("msg.error.cmmn.case.definition.not.found")` to `ErrorCode`.
       In `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability`, after the early return for an
       unchanged binding, throw `InputValidationFailedException` with that code when the engine is CMMN and
-      `findCaseDefinition` returns null (design D3). Verify with `./gradlew compileKotlin`.
+      `findCaseDefinition` returns null (design D3). Its message names only the zaaktype UUID and the key. Add no log
+      line, and leave the logger of the class as it is, because #8083 converts it (design D9). Verify with
+      `./gradlew compileKotlin`.
 - [ ] 3.3 In `ZaaktypeConfigurationBeheerServiceTest`, test that an unknown CMMN key is refused with the new code, a
       known one is accepted, and an unknown CMMN key that the configuration is already bound to is accepted. Verify
       with `./gradlew test --tests "nl.info.zac.admin.ZaaktypeConfigurationBeheerServiceTest"`.
@@ -61,13 +80,17 @@ reports (backend), or `npm run lint` in `src/main/app` (frontend).
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
 - [ ] 3.7 Run `scripts/test-data/configure-zaakafhandelparameters.py` against the local kind stack, and check that it
       still configures the zaaktypes without errors.
+- [ ] 3.8 Rebase on `main`. If #8083 is merged by then, keep its `ZacLogger` in `ZaaktypeConfigurationBeheerService`.
+      Check that the diff of this pull request adds no logging API other than `ZacLogger` (design D9). Verify with
+      `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
 ## 4. A4: checks before a zaak is created (pull request 4)
 
 - [ ] 4.1 Add `ERROR_CODE_ZAAKTYPE_HAS_NO_STATUSTYPE_INTAKE("msg.error.zaaktype.has.no.statustype.intake")` to
       `ErrorCode`, and the `ZacSetupException` subclasses `StatustypeIntakeNotFoundException` and
-      `CmmnCaseDefinitionNotFoundException`, the latter with the code of task 3.2 (design D5, D7). Verify with
-      `./gradlew compileKotlin`.
+      `CmmnCaseDefinitionNotFoundException`, the latter with the code of task 3.2 (design D5, D7). Their messages name
+      only the zaaktype UUID and the definition key, because the response carries them in its `exception` field
+      (design D9). Verify with `./gradlew compileKotlin`.
 - [ ] 4.2 Add `checkCanStart(zaaktype, definitionKey)` to `ProcessBinding`, and implement it in `CmmnProcessBinding`
       (case definition and statustype Intake) and `BpmnProcessBinding` (active process definition) (design D5).
       Test both implementations in `EngineProcessBindingsTest`, with and without the case definition, the statustype
@@ -85,20 +108,27 @@ reports (backend), or `npm run lint` in `src/main/app` (frontend).
       Intake, and a zaaktype whose engine cannot start the process each throw before `zgwApiService.createZaak` is
       called, and that nothing else is created. Verify with
       `./gradlew test --tests "nl.info.zac.app.zaak.ZaakRestServiceTest"`.
-- [ ] 4.6 Add `msg.error.zaaktype.has.no.statustype.intake` to `nl.json` and `en.json` (design D7). Verify with
+- [ ] 4.6 In `RestExceptionMapperTest`, check with `LogCapture` that a `StatustypeIntakeNotFoundException` gives 409
+      and one `WARNING` record `ExceptionMappedToResponse` with `errorCode` `msg.error.zaaktype.has.no.statustype.intake`
+      and `errorType`, without `thrown` (design D9). Verify with
+      `./gradlew test --tests "net.atos.zac.app.util.exception.RestExceptionMapperTest"`.
+- [ ] 4.7 Add `msg.error.zaaktype.has.no.statustype.intake` to `nl.json` and `en.json` (design D7). Verify with
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
-- [ ] 4.7 Check whether the itest catalogue has a CMMN-bound zaaktype without statustype Intake. If it has, add an
+- [ ] 4.8 Check whether the itest catalogue has a CMMN-bound zaaktype without statustype Intake. If it has, add an
       itest that creating a zaak of it answers 409 with `msg.error.zaaktype.has.no.statustype.intake` and that the
       zaak list in Open Zaak has no new zaak. If it has not, do this check by hand on the local kind stack, with a
       zaaktype published without that statustype, and describe it in the pull request.
-- [ ] 4.8 Run `scripts/test-data/create-zaak.py` against the local kind stack, and check that it still creates
+- [ ] 4.9 Run `scripts/test-data/create-zaak.py` against the local kind stack, and check that it still creates
       zaken.
+- [ ] 4.10 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
+      and no new log statement (design D9). Verify with `./gradlew test --tests "nl.info.zac.architecture.*"` and
+      `./gradlew detekt`.
 
 ## 5. U3: one save per click (pull request 5)
 
 - [ ] 5.1 In `parameters-edit.component.ts`, add the `isSaving` signal, the early return and its update in `opslaan()`,
       and set it back in `onSettled`. Include `!isSaving()` in `canSave` (design D6). Verify with `npm run lint` in
-      `src/main/app`.
+      `src/main/app`. Add no `console.*` call (design D9).
 - [ ] 5.2 In `parameters-edit.component.spec.ts`, test that `user.dblClick` on Opslaan sends one PUT, that Opslaan is
       disabled until the response arrives, and that it is enabled again after a failed save, after which a click
       sends a second PUT. Verify with `npx ng test --test-path-patterns=parameters-edit` in `src/main/app`.

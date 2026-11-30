@@ -63,5 +63,8 @@ Out of scope, each a candidate for a follow-up ticket:
   an Intake statustype; they are run once to confirm.
 - Unit tests and integration tests per finding; see `tasks.md`.
 - No database migration and no new ADR. The changes follow ADR 0003 (validate in the backend where it adds value
-  against attacks) and ADR 0021 (typed `ZacLogger` events for any new log line).
+  against attacks) and ADR 0021. They also follow the logging rules that PR #8084 enforces with ArchUnit and Detekt:
+  logging only through `ZacLogger` with typed `LogEvent`s, and no exception message with personal data.
+  `RestExceptionMapper` already logs each new failure once, so the change adds no log statements. It leaves the
+  logger conversion of `PlanItemsRestService` and `ZaaktypeConfigurationBeheerService` to PR #8083.
 - Delivered in five implementation pull requests, A5 first; see `tasks.md`.
