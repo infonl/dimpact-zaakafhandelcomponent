@@ -286,7 +286,8 @@ describe(InformatieObjectViewComponent.name, () => {
       TestBed.inject(TranslateService).use("nl");
       await openView({ laatsteVersie }, laatsteVersie);
 
-      void TestBed.inject(InformatieObjectenService).invalidateInformatieobject(
+      void receiveScreenEvent(
+        "ENKELVOUDIG_INFORMATIEOBJECT",
         enkelvoudigInformatieobject.uuid!,
       );
       await answerReads({ laatsteVersie });

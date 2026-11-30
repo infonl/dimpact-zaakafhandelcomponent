@@ -9,7 +9,9 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
 import { sleep, testQueryClient } from "../../../setupJest";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
+import { applyRule } from "../shared/http/invalidation";
 import { runMutation } from "../shared/http/run-mutation";
+import { SCREEN_EVENT_MAP } from "../shared/http/screen-event-map";
 import { InformatieObjectenService } from "./informatie-objecten.service";
 
 describe(InformatieObjectenService.name, () => {
@@ -199,7 +201,7 @@ describe(InformatieObjectenService.name, () => {
   });
 
   describe(
-    InformatieObjectenService.prototype.invalidateInformatieobject.name,
+    "a change of the document elsewhere",
     () => {
       const otherDocumentUuid = "document-uuid-2";
 
@@ -211,7 +213,14 @@ describe(InformatieObjectenService.name, () => {
         return testQueryClient.getQueryState(queryKey)?.isInvalidated;
       }
 
-      it("marks every read of the document as stale, so that the next read goes to the server", async () => {
+      const receiveChangeOf = (uuid: string) =>
+        applyRule(
+          testQueryClient,
+          SCREEN_EVENT_MAP.ENKELVOUDIG_INFORMATIEOBJECT,
+          { id: uuid, detail: null },
+        );
+
+      it("marks every read of the document as stale, also when no screen shows it, so that the next read goes to the server", async () => {
         const reads = [
           service.readEnkelvoudigInformatieobject(documentUuid).queryKey,
           service.readEnkelvoudigInformatieobjectVersie(documentUuid, 1)
@@ -223,7 +232,7 @@ describe(InformatieObjectenService.name, () => {
         ];
         reads.forEach(seed);
 
-        await service.invalidateInformatieobject(documentUuid);
+        await receiveChangeOf(documentUuid);
 
         expect(reads.map(isInvalidated)).toEqual(reads.map(() => true));
       });
@@ -233,7 +242,7 @@ describe(InformatieObjectenService.name, () => {
           service.readEnkelvoudigInformatieobject(otherDocumentUuid).queryKey;
         seed(otherRead);
 
-        await service.invalidateInformatieobject(documentUuid);
+        await receiveChangeOf(documentUuid);
 
         expect(isInvalidated(otherRead)).toBe(false);
       });

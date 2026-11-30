@@ -4,16 +4,16 @@
  */
 import { HttpErrorResponse } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import {
-  type CreateMutationOptions,
-  QueryClient,
-} from "@tanstack/angular-query-experimental";
+import { type CreateMutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { DeleteBody, PostBody, PutBody } from "../shared/http/http-client";
 import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
-import { StaleTimes, ZacQueryClient } from "../shared/http/zac-query-client";
+import {
+  LOAD_PER_VISIT,
+  StaleTimes,
+  ZacQueryClient,
+} from "../shared/http/zac-query-client";
 
-const NOT_CACHED = { staleTime: StaleTimes.Instant, gcTime: 0 };
 
 @Injectable({
   providedIn: "root",
@@ -21,7 +21,6 @@ const NOT_CACHED = { staleTime: StaleTimes.Instant, gcTime: 0 };
 export class InformatieObjectenService {
   private basepath = "/rest/informatieobjecten";
   private readonly zacQueryClient = inject(ZacQueryClient);
-  private readonly queryClient = inject(QueryClient);
   private readonly utilService = inject(UtilService);
 
   readEnkelvoudigInformatieobject(uuid: string) {
@@ -142,7 +141,7 @@ export class InformatieObjectenService {
           path: { uuid },
         },
       ),
-      ...NOT_CACHED,
+      ...LOAD_PER_VISIT,
     };
   }
 
@@ -197,16 +196,6 @@ export class InformatieObjectenService {
       ),
       meta: { reportFailedRefetch: true },
     };
-  }
-
-  invalidateInformatieobject(uuid: string) {
-    return this.queryClient.invalidateQueries({
-      predicate: ({ queryKey: [url, parameters] }) =>
-        typeof url === "string" &&
-        url.startsWith("/rest/informatieobjecten/informatieobject/") &&
-        (parameters as { path?: { uuid?: string } } | undefined)?.path?.uuid ===
-          uuid,
-    });
   }
 
   lockInformatieObject(uuid: string, zaakUuid: string) {
@@ -278,7 +267,7 @@ export class InformatieObjectenService {
           query: { zaak: zaakUuid },
         },
       ),
-      ...NOT_CACHED,
+      ...LOAD_PER_VISIT,
       // A browser only allows window.open shortly after the click, so a retry could block the editor.
       retry: false,
     };
@@ -313,7 +302,7 @@ export class InformatieObjectenService {
           path: { informatieObjectUuid },
         },
       ),
-      ...NOT_CACHED,
+      ...LOAD_PER_VISIT,
     };
   }
 

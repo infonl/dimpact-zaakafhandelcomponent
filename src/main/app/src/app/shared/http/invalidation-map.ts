@@ -71,6 +71,9 @@ export const documentenVanZaak = (zaakUUID: OptionalId) =>
 
 export const document = (uuid: string) => [
   read("/rest/informatieobjecten/informatieobject/{uuid}", { path: { uuid } }),
+  // a version carries the rights and the lock of the document; its key needs the version, which a change does not
+  // name, and only the screen of one version reads it
+  read("/rest/informatieobjecten/informatieobject/versie/{uuid}/{version}"),
   read("/rest/informatieobjecten/informatieobject/{uuid}/huidigeversie", {
     path: { uuid },
   }),
