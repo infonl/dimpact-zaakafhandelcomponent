@@ -21,7 +21,8 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, RouterModule } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { screen, within } from "@testing-library/angular";
+import { screen, waitFor, within } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { randomUUID } from "crypto";
 import { ReplaySubject } from "rxjs";
 import { fromPartial, receiveScreenEvent } from "src/test-helpers";
@@ -252,6 +253,89 @@ describe(TaakViewComponent.name, () => {
       await answerReads();
 
       expect(await screen.findAllByRole("textbox")).toHaveLength(2);
+    });
+  });
+
+  describe("a taak that changes elsewhere while its form is open", () => {
+    const user = userEvent.setup();
+    const changeElsewhere = async (changed: GeneratedType<"RestTask">) => {
+      void receiveScreenEvent("TAAK", taak.id!);
+      await sleep();
+      TestBed.inject(HttpTestingController)
+        .expectOne("/rest/taken/test-id")
+        .flush(changed);
+      await answerReads();
+      // a rebuilt form reads its attachments again
+      await answerReads();
+    };
+
+    const toelichting = async () =>
+      (await screen.findAllByRole("textbox")).at(-1) as HTMLTextAreaElement;
+
+    beforeEach(async () => {
+      jest
+        .spyOn(taakFormulierenService, "getAngularHandleFormBuilder")
+        .mockResolvedValue([]);
+      await answerReads();
+    });
+
+    it("shows the new data in a form the user did not change", async () => {
+      await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
+
+      await waitFor(async () =>
+        expect(await toelichting()).toHaveValue("fakeToelichtingElders"),
+      );
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("keeps the user's input and says that saving overwrites the change elsewhere", async () => {
+      await user.type(await toelichting(), "fakeEigenToelichting");
+
+      await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
+
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "msg.taak.gewijzigd.elders",
+      );
+      expect(await toelichting()).toHaveValue("fakeEigenToelichting");
+    });
+
+    it("shows the change elsewhere instead of the user's input when the user loads it", async () => {
+      await user.type(await toelichting(), "fakeEigenToelichting");
+      await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
+
+      await user.click(
+        await screen.findByRole("button", {
+          name: "actie.taak.wijzigingen.laden",
+        }),
+      );
+      await answerReads();
+
+      await waitFor(async () =>
+        expect(await toelichting()).toHaveValue("fakeToelichtingElders"),
+      );
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("shows what was saved and who completed the taak when someone else completes it", async () => {
+      await user.type(await toelichting(), "fakeEigenToelichting");
+
+      await changeElsewhere({
+        ...taak,
+        status: "AFGEROND",
+        toelichting: "fakeToelichtingVanCoordinator",
+        behandelaar: fromPartial<GeneratedType<"RestUser">>({
+          naam: "fakeCoordinator",
+        }),
+      });
+
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "msg.taak.afgerond.door",
+      );
+      await waitFor(async () =>
+        expect(await toelichting()).toHaveValue(
+          "fakeToelichtingVanCoordinator",
+        ),
+      );
     });
   });
 
