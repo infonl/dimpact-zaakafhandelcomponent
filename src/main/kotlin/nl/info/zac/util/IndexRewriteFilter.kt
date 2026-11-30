@@ -38,6 +38,7 @@ class IndexRewriteFilter : Filter {
 
     private fun logout(request: HttpServletRequest, response: HttpServletResponse) {
         request.logout()
+        request.getSession(false)?.invalidate()
         response.sendRedirect("/")
     }
 
