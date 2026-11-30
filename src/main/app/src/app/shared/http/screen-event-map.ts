@@ -34,7 +34,8 @@ export type ScreenEventContext = { id: string; detail: string | null };
 
 /** `notice`: a change by someone else is announced with a toast when a refreshed read is on screen. */
 export type ScreenEventRule = (
-  NoInvalidation | AfterSuccess<ScreenEventContext>
+  | NoInvalidation
+  | AfterSuccess<ScreenEventContext>
 ) & { notice?: true };
 
 export type ScreenEventMap = {
