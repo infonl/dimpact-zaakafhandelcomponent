@@ -5,9 +5,11 @@
 package nl.info.zac.app.admin.converter
 
 import nl.info.zac.admin.model.ZaaktypeMailtemplateParameters
+import nl.info.zac.app.admin.model.RestMailtemplate
 import nl.info.zac.app.admin.model.RestMailtemplateKoppeling
 import nl.info.zac.app.admin.model.toMailTemplate
 import nl.info.zac.app.admin.model.toRestMailtemplate
+import nl.info.zac.exception.InputValidationFailedException
 
 fun ZaaktypeMailtemplateParameters.toRestMailtemplateKoppeling() = RestMailtemplateKoppeling(
     id = id,
@@ -15,6 +17,13 @@ fun ZaaktypeMailtemplateParameters.toRestMailtemplateKoppeling() = RestMailtempl
         .toRestMailtemplate()
 )
 
-fun RestMailtemplateKoppeling.toZaaktypeMailtemplateParameters() = ZaaktypeMailtemplateParameters().apply {
-    mailTemplate = this@toZaaktypeMailtemplateParameters.mailtemplate.toMailTemplate()
+fun RestMailtemplateKoppeling.toZaaktypeMailtemplateParameters(): ZaaktypeMailtemplateParameters {
+    // the request body can omit the mailtemplate at runtime despite the non-null type
+    val suppliedMailtemplate: RestMailtemplate? = mailtemplate
+    return ZaaktypeMailtemplateParameters().apply {
+        mailTemplate = (
+            suppliedMailtemplate
+                ?: throw InputValidationFailedException(message = "Mailtemplate koppeling has no mailtemplate")
+            ).toMailTemplate()
+    }
 }
