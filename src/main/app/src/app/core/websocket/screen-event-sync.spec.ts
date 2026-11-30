@@ -216,6 +216,42 @@ describe(ScreenEventSync.name, () => {
       );
     });
 
+    it("is announced also when an earlier event about the document already put it in the list on screen", async () => {
+      await observeDocumenten();
+      documenten = ["document-1"];
+      await sync.apply(
+        zaakEvent({
+          objectType: "ENKELVOUDIG_INFORMATIEOBJECT",
+          objectId: { resource: "document-1", detail: null },
+        }),
+      );
+
+      await sync.apply(documentEvent("link-1"));
+      await settle();
+
+      expect(openSnackbarAction).toHaveBeenCalledTimes(1);
+    });
+
+    it("is announced once, however many events name its link", async () => {
+      await observeDocumenten();
+      documenten = ["document-1"];
+
+      await sync.apply(documentEvent("link-1"));
+      jest.useFakeTimers({ now: Date.now() + NOTICE_WINDOW_MS + 1 });
+      await sync.apply(documentEvent("link-1"));
+      jest.useRealTimers();
+      await settle();
+
+      expect(openSnackbarAction).toHaveBeenCalledTimes(1);
+    });
+
+    it("is not announced when no screen shows the documents of the zaak", async () => {
+      await sync.apply(documentEvent("link-1"));
+      await settle();
+
+      expect(openSnackbarAction).not.toHaveBeenCalled();
+    });
+
     it("is not announced when its link was removed, because the removed link cannot be read", async () => {
       await observeDocumenten();
       documenten = ["document-2"];
