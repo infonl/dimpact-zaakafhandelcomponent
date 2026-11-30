@@ -75,10 +75,9 @@ export function toZaakbeeindigParameters(
 ): GeneratedType<"RestZaakbeeindigParameter">[] {
   return form.controls.redenen
     .getRawValue()
-    .filter(({ selected, resultaattype }) => selected && resultaattype)
-    .map(({ id, zaakbeeindigReden, resultaattype }) => ({
-      id,
-      zaakbeeindigReden,
-      resultaattype: resultaattype!,
-    }));
+    .flatMap(({ id, selected, zaakbeeindigReden, resultaattype }) =>
+      selected && resultaattype !== null
+        ? [{ id, zaakbeeindigReden, resultaattype }]
+        : [],
+    );
 }

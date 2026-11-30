@@ -127,7 +127,7 @@ export class GoedkeurenTaskForm extends AbstractTaskForm {
       : await this.readDocumentsAwaitingSignature(taak, relevantDocumentUUIDs);
 
     const initiallyCheckedDocuments = documentsToSign.filter((document) =>
-      checkedDocuments.includes(document.uuid!),
+      checkedDocuments.some((uuid) => uuid === document.uuid),
     );
 
     const documentsToSignControl = this.formBuilder.control(

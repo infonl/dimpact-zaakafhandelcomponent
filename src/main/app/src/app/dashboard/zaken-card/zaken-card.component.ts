@@ -41,9 +41,16 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { SignaleringenService } from "../../signaleringen.service";
 import { DashboardCardComponent } from "../dashboard-card/dashboard-card.component";
+import { SignaleringDashboardCard } from "../model/dashboard-card";
 
 const DEFAULT_SORT_FIELD: GeneratedType<"SorteerVeld"> = "SIGNALERING_TIJDSTIP";
 const DEFAULT_SORT_ORDER: GeneratedType<"SorteerRichting"> = "DESC";
+const SORTABLE_FIELDS = [
+  "ZAAK_IDENTIFICATIE",
+  "ZAAK_STARTDATUM",
+  "ZAAK_ZAAKTYPE",
+  "ZAAK_OMSCHRIJVING",
+] as const satisfies GeneratedType<"SorteerVeld">[];
 
 @Component({
   selector: "zac-zaken-card",
@@ -80,7 +87,9 @@ const DEFAULT_SORT_ORDER: GeneratedType<"SorteerRichting"> = "DESC";
   ],
 })
 export class ZakenCardComponent extends DashboardCardComponent<
-  GeneratedType<"RestZaakOverzicht">
+  GeneratedType<"RestZaakOverzicht">,
+  readonly string[],
+  SignaleringDashboardCard
 > {
   private readonly signaleringenService = inject(SignaleringenService);
 
@@ -109,7 +118,7 @@ export class ZakenCardComponent extends DashboardCardComponent<
 
   zakenQuery = injectQuery(() => ({
     ...this.signaleringenService.listZakenSignalering(
-      this.parameters().signaleringType!,
+      this.parameters().signaleringType,
       {
         page: this.parameters().page,
         rows: this.parameters().pageSize,
@@ -117,7 +126,6 @@ export class ZakenCardComponent extends DashboardCardComponent<
         sortOrder: this.parameters().sortOrder,
       },
     ),
-    enabled: this.parameters().signaleringType !== undefined,
     staleTime: this.staleWhenReadEarlier(StaleTimes.Short),
   }));
 
@@ -156,11 +164,10 @@ export class ZakenCardComponent extends DashboardCardComponent<
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({ active, direction }: Sort) => {
         this.pageNumber.set(0);
-        if (direction) {
-          this.sortField.set(active as GeneratedType<"SorteerVeld">);
-          this.sortOrder.set(
-            direction.toUpperCase() as GeneratedType<"SorteerRichting">,
-          );
+        const sortField = SORTABLE_FIELDS.find((field) => field === active);
+        if (direction && sortField) {
+          this.sortField.set(sortField);
+          this.sortOrder.set(direction === "asc" ? "ASC" : "DESC");
         } else {
           this.sortField.set(DEFAULT_SORT_FIELD);
           this.sortOrder.set(DEFAULT_SORT_ORDER);

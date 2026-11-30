@@ -12,7 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { DashboardCard } from "../model/dashboard-card";
+import { SignaleringDashboardCard } from "../model/dashboard-card";
 import { DashboardCardId } from "../model/dashboard-card-id";
 import { DashboardCardType } from "../model/dashboard-card-type";
 import { TakenCardComponent } from "./taken-card.component";
@@ -34,7 +34,7 @@ describe(TakenCardComponent.name, () => {
   const user = userEvent.setup();
 
   async function setup(
-    card = new DashboardCard(
+    card = new SignaleringDashboardCard(
       DashboardCardId.MIJN_TAKEN,
       DashboardCardType.TAKEN,
       "TAAK_OP_NAAM",
@@ -88,17 +88,6 @@ describe(TakenCardComponent.name, () => {
     await respondWithTaken([]);
 
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeInTheDocument();
-  });
-
-  it("reads no taken for a card without a signaleringType", async () => {
-    await setup(
-      new DashboardCard(DashboardCardId.MIJN_TAKEN, DashboardCardType.TAKEN),
-    );
-
-    httpTestingController.expectNone((request) =>
-      request.url.startsWith("/rest/signaleringen/taken/"),
-    );
     expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeInTheDocument();
   });
 

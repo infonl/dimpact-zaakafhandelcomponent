@@ -20,7 +20,7 @@ import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { DashboardCard } from "../model/dashboard-card";
+import { SignaleringDashboardCard } from "../model/dashboard-card";
 import { DashboardCardId } from "../model/dashboard-card-id";
 import { DashboardCardType } from "../model/dashboard-card-type";
 import { ZakenCardComponent } from "./zaken-card.component";
@@ -40,7 +40,7 @@ const makeResultaat = (totaal: number, count = totaal, prefix = "ZAAK-FOUND") =>
     totaal,
   });
 
-const cardData = new DashboardCard(
+const cardData = new SignaleringDashboardCard(
   DashboardCardId.MIJN_ZAKEN_NIEUW,
   DashboardCardType.ZAKEN,
   "ZAAK_OP_NAAM",

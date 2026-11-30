@@ -48,8 +48,8 @@ export interface ReferentieTabelValueDialogData {
   ],
 })
 export class ReferentieTabelValueDialogComponent {
-  protected readonly data: ReferentieTabelValueDialogData =
-    inject(MAT_DIALOG_DATA);
+  protected readonly data =
+    inject<ReferentieTabelValueDialogData>(MAT_DIALOG_DATA);
   private readonly dialogRef =
     inject<MatDialogRef<ReferentieTabelValueDialogComponent, boolean>>(
       MatDialogRef,
