@@ -16,7 +16,7 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { provideZacDateAdapter } from "../../date-time";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -227,13 +227,11 @@ describe(BesluitViewComponent.name, () => {
     await respondWithHistorie("besluit-uuid-2", []);
   });
 
-  it("reads the history of an opened besluit again when the besluiten change", async () => {
+  it("reads the history of an opened besluit again when the besluit changes elsewhere", async () => {
     const { fixture } = await setup();
 
-    fixture.componentRef.setInput("besluiten", [
-      makeBesluit({ toelichting: "Een gewijzigde toelichting" }),
-    ]);
-    fixture.detectChanges();
+    void receiveScreenEvent("BESLUIT", "besluit-uuid-1");
+    await sleep();
     await respondWithHistorie("besluit-uuid-1", [historieRegel]);
     await showHistorieTab(fixture);
 
@@ -242,25 +240,22 @@ describe(BesluitViewComponent.name, () => {
     ).toBeVisible();
   });
 
-  it("shows the history of the panel that is open after the list of besluiten is refreshed", async () => {
+  it("reads no history again when the list of besluiten is refreshed, because a changed besluit sends a screen event of its own", async () => {
     const besluitA = () =>
       makeBesluit({ uuid: "besluit-uuid-a", identificatie: "BESLUIT-A" });
     const besluitB = () =>
       makeBesluit({ uuid: "besluit-uuid-b", identificatie: "BESLUIT-B" });
     const { fixture } = await setup([besluitA(), besluitB()]);
     await user.click(panelHeader("BESLUIT-B"));
-    await respondWithHistorie("besluit-uuid-b", []);
+    await respondWithHistorie("besluit-uuid-b", [historieRegel]);
 
     fixture.componentRef.setInput("besluiten", [besluitA(), besluitB()]);
     fixture.detectChanges();
-    await respondWithHistorie("besluit-uuid-b", []);
+    await sleep();
     fixture.detectChanges();
-    await respondWithHistorie("besluit-uuid-a", [historieRegel]);
-    await showHistorieTab(fixture);
 
-    expect(
-      screen.getByRole("row", { name: /fakeAttribuutLabel/ }),
-    ).toBeVisible();
+    httpTestingController.expectNone(historieUrl("besluit-uuid-a"));
+    httpTestingController.expectNone(historieUrl("besluit-uuid-b"));
   });
 
   it("says there is no history for a besluit without history lines", async () => {

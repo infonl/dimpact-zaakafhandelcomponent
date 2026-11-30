@@ -533,14 +533,20 @@ export const INVALIDATION_MAP: InvalidationMap = {
     refresh: ({ body }) => zaak(body?.koppeling?.zaakUuid),
     markStale: () => [...zaakLijsten(), search("/rest/inbox-productaanvragen")],
   },
+  // the documents of a zaak include those of the zaken linked to it
   "PATCH /rest/zaken/zaak/koppel": {
     refresh: ({ body }) => [
       ...zaak(body?.zaakUuid),
+      ...documentenVanZaak(body?.zaakUuid),
       ...zaak(body?.teKoppelenZaakUuid),
+      ...documentenVanZaak(body?.teKoppelenZaakUuid),
     ],
   },
   "PATCH /rest/zaken/zaak/ontkoppel": {
-    refresh: ({ body }) => zaak(body?.zaakUuid),
+    refresh: ({ body }) => [
+      ...zaak(body?.zaakUuid),
+      ...documentenVanZaak(body?.zaakUuid),
+    ],
   },
   "PATCH /rest/zaken/zaak/{uuid}": zaakByPath,
   "PATCH /rest/zaken/zaak/{uuid}/afbreken": zaakProcesByPath,

@@ -136,6 +136,38 @@ describe("SCREEN_EVENT_MAP", () => {
     );
   });
 
+  it("reads the documents of the zaak again when the zaak changes, because they include those of the zaken linked to it", () => {
+    expect(refreshed("ZAAK", "zaak-1")).toContainEqual([
+      "/rest/informatieobjecten/informatieobjectenList",
+      { zaakUUID: "zaak-1" },
+    ]);
+  });
+
+  it("reads the historie of a besluit again when the besluit or its documents change", () => {
+    const historie = [
+      "/rest/zaken/besluit/{uuid}/historie",
+      { path: { uuid: "besluit-1" } },
+    ];
+
+    expect(refreshed("BESLUIT", "besluit-1")).toContainEqual(historie);
+    expect(refreshed("BESLUIT_INFORMATIEOBJECTEN", "besluit-1")).toContainEqual(
+      historie,
+    );
+  });
+
+  it("reads a changed document and the lists that show it again, also when no screen shows the document", () => {
+    expect(
+      paths(refreshed("ENKELVOUDIG_INFORMATIEOBJECT", "doc-1") as unknown as unknown[][]),
+    ).toEqual(
+      expect.arrayContaining([
+        "/rest/informatieobjecten/informatieobject/{uuid}",
+        "/rest/informatieobjecten/informatieobject/{uuid}/huidigeversie",
+        "/rest/informatieobjecten/informatieobject/{uuid}/historie",
+        "/rest/informatieobjecten/informatieobject/{uuid}/zaakinformatieobjecten",
+      ]),
+    );
+  });
+
   it("reads the configuration of the zaaktype in the detail again", () => {
     expect(
       refreshed("ZAAKTYPE_CONFIGURATIES", "zaaktype-configuraties", "zt-1"),

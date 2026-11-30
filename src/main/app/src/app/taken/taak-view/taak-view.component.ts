@@ -432,10 +432,6 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     const taakId = this.taak()?.id;
     if (!taakId) return;
 
-    if (this.historieTaakId() === taakId) {
-      void this.historieQuery.refetch();
-      return;
-    }
     this.historieTaakId.set(taakId);
   }
 

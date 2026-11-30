@@ -254,20 +254,15 @@ describe(ZaakDocumentenComponent.name, () => {
     );
   });
 
-  it("reloads the documents when a refreshed zaak arrives", async () => {
+  it("reloads the documents when the zaak changes elsewhere, because they include those of the zaken linked to it", async () => {
     await setup();
 
-    await rerenderWith(
-      fromPartial<GeneratedType<"RestZaak">>({
-        uuid: "zaak-uuid-1",
-        gerelateerdeZaken: [fromPartial({})],
-      }),
-    );
+    void receiveScreenEvent("ZAAK", fakeZaak.uuid);
+    await settle();
 
-    expect(httpTestingController.match(LIST_URL).length).toBeGreaterThan(0);
-    httpTestingController
-      .match(LIST_URL)
-      .forEach((request) => request.flush([]));
+    expect(httpTestingController.expectOne(LIST_URL).request.body).toEqual(
+      expect.objectContaining({ zaakUUID: "zaak-uuid-1" }),
+    );
   });
 
   it("offers no toggle for related documents when the zaak has no related cases", async () => {

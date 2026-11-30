@@ -77,12 +77,6 @@ export class ZakenService {
     this.queryClient.setQueryData(this.readZaakQuery(zaak.uuid).queryKey, zaak);
   }
 
-  invalidateZaak(uuid: string) {
-    this.queryClient.invalidateQueries({
-      queryKey: this.readZaakQuery(uuid).queryKey,
-    });
-  }
-
   private zaakMutation<TError, TVariables, TOnMutateResult>(
     base: CreateMutationOptions<
       GeneratedType<"RestZaak">,
@@ -163,12 +157,6 @@ export class ZakenService {
       }),
       meta: { reportFailedRefetch: true },
     };
-  }
-
-  invalidateOpschorting(uuid: string) {
-    this.queryClient.invalidateQueries({
-      queryKey: this.readOpschortingZaak(uuid).queryKey,
-    });
   }
 
   suspendZaak(uuid: string) {
@@ -307,13 +295,6 @@ export class ZakenService {
         path: { uuid },
       }),
     });
-  }
-
-  invalidateHistorie(uuid: string) {
-    this.queryClient.invalidateQueries(
-      { queryKey: this.listHistorieVoorZaakQuery(uuid).queryKey },
-      { cancelRefetch: false },
-    );
   }
 
   listGeautoriseerdeMedewerkersQuery(uuid: string) {
@@ -504,13 +485,6 @@ export class ZakenService {
       }),
       meta: { reportFailedRefetch: true },
     };
-  }
-
-  invalidateBesluitHistorie(uuid: string) {
-    return this.queryClient.invalidateQueries(
-      { queryKey: this.listBesluitHistorie(uuid).queryKey },
-      { cancelRefetch: false },
-    );
   }
 
   listProcesVariabelen() {

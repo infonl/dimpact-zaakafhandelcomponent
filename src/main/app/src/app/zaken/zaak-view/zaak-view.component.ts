@@ -325,10 +325,6 @@ export class ZaakViewComponent
     this.sideActions.open(planItem.naam);
   }
 
-  public updateZaak() {
-    this.zakenService.invalidateZaak(this.zaak.uuid);
-  }
-
   protected editCaseDetails() {
     if (this.zaak.rechten.canWijzigen || this.zaak.rechten.canToekennen) {
       this.sideActions.open("actie.zaak.wijzigen");
@@ -368,7 +364,6 @@ export class ZaakViewComponent
 
   protected documentCreated() {
     this.sideActions.reset();
-    this.updateZaak();
   }
 
   protected startZaakOntkoppelenDialog(

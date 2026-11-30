@@ -256,6 +256,48 @@ describe("INVALIDATION_MAP", () => {
     expect(isInvalidated(planItems)).toBe(true);
   });
 
+  it("reads the documents of both zaken again when they are linked, because each lists the documents of the zaken linked to it", () => {
+    cached(documentList(UUID), documentList(OTHER_UUID));
+
+    write("PATCH /rest/zaken/zaak/koppel", {
+      body: { zaakUuid: UUID, teKoppelenZaakUuid: OTHER_UUID },
+    });
+
+    expect([documentList(UUID), documentList(OTHER_UUID)].map(isInvalidated)).toEqual([true, true]);
+  });
+
+  it("reads the documents of the zaak again when a linked zaak is unlinked", () => {
+    cached(documentList(UUID), documentList(OTHER_UUID));
+
+    write("PATCH /rest/zaken/zaak/ontkoppel", { body: { zaakUuid: UUID } });
+
+    expect([documentList(UUID), documentList(OTHER_UUID)].map(isInvalidated)).toEqual([true, false]);
+  });
+
+  it("reads the historie of a changed besluit again", () => {
+    const besluitHistorie = (uuid: string) => [
+      "/rest/zaken/besluit/{uuid}/historie",
+      { path: { uuid } },
+    ];
+    cached(besluitHistorie(UUID), besluitHistorie(OTHER_UUID));
+
+    write("PUT /rest/zaken/besluit/intrekken", {
+      body: { besluitUuid: UUID },
+      response: { zaakUuid: "fakeZaakUuid" },
+    });
+
+    expect([besluitHistorie(UUID), besluitHistorie(OTHER_UUID)].map(isInvalidated)).toEqual([true, false]);
+  });
+
+  it("reads the historie of the taak again when its data is saved", () => {
+    const taakHistorie = ["/rest/taken/{taskId}/historie", { path: { taskId: "fakeTaskId" } }];
+    cached(taakHistorie);
+
+    write("PUT /rest/taken/taakdata", { body: { zaakUuid: UUID } });
+
+    expect(isInvalidated(taakHistorie)).toBe(true);
+  });
+
   it("marks searches stale without reading them, because Solr has not committed yet", () => {
     const client = new QueryClient();
     const invalidateQueries = jest.spyOn(client, "invalidateQueries");

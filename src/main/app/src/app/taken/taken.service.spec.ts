@@ -21,7 +21,7 @@ import {
 } from "src/test-helpers";
 import { testQueryClient } from "../../../setupJest";
 import { UtilService } from "../core/service/util.service";
-import { ZacQueryClient } from "../shared/http/zac-query-client";
+import { LOAD_PER_VISIT, ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { SignaleringenService } from "../signaleringen.service";
 import { ZoekenService } from "../zoeken/zoeken.service";
@@ -56,7 +56,7 @@ describe(TakenService.name, () => {
 
     it("reads the taak again every time and keeps no cached copy, so a failed read is reported to the user instead of only logged", () => {
       expect(service.readTaak("taak-1")).toEqual(
-        expect.objectContaining({ staleTime: 0, gcTime: 0 }),
+        expect.objectContaining(LOAD_PER_VISIT),
       );
     });
   });
@@ -67,21 +67,6 @@ describe(TakenService.name, () => {
       service.listTakenVoorZaak("zaak-uuid-1");
       expect(zacQueryClient.GET).toHaveBeenCalledWith(expect.any(String), {
         path: { zaakUUID: "zaak-uuid-1" },
-      });
-    });
-  });
-
-  describe("invalidateTakenVoorZaak", () => {
-    it("invalidates the taken listing of the given zaak", async () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      await service.invalidateTakenVoorZaak("zaak-uuid-1");
-
-      expect(invalidateQueries).toHaveBeenCalledWith({
-        queryKey: service.listTakenVoorZaak("zaak-uuid-1").queryKey,
       });
     });
   });

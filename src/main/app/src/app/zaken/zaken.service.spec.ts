@@ -250,37 +250,6 @@ describe(ZakenService.name, () => {
     });
   });
 
-  describe("invalidateHistorie", () => {
-    it("invalidates the historie of the zaak it is given", () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      service.invalidateHistorie("fakeZaakUuid1");
-
-      expect(invalidateQueries).toHaveBeenCalledWith(
-        {
-          queryKey: service.listHistorieVoorZaakQuery("fakeZaakUuid1").queryKey,
-        },
-        expect.anything(),
-      );
-    });
-
-    it("leaves a refetch that is already running alone, because the zaak view invalidates repeatedly", () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      service.invalidateHistorie("fakeZaakUuid1");
-
-      expect(invalidateQueries).toHaveBeenCalledWith(expect.anything(), {
-        cancelRefetch: false,
-      });
-    });
-  });
-
   describe("listBesluitHistorie", () => {
     it("opens the error dialog when a refetch fails, because the user waits on it after changing the besluit", () => {
       expect(service.listBesluitHistorie("fakeBesluitUuid").meta).toEqual({

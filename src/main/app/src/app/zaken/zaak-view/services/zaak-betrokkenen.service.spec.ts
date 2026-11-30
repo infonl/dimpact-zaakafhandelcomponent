@@ -352,14 +352,4 @@ describe(ZaakBetrokkenenService.name, () => {
     });
   });
 
-  describe("invalidateBetrokkenen", () => {
-    it("invalidates the betrokkenen of the zaak it is given", () => {
-      service.invalidateBetrokkenen(zaakMetInitiator);
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey:
-          zakenService.listBetrokkenenVoorZaakQuery("fakeZaakUuid").queryKey,
-      });
-    });
-  });
 });

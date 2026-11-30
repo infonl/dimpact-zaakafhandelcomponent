@@ -659,9 +659,9 @@ describe(ZaakViewComponent.name, () => {
       expect(snackbarSpy).toHaveBeenCalledWith("msg.zaak.brondatum.gezet");
     });
 
-    it("should not update the zaak when the dialog closes without a result", async () => {
+    it("should not show a snackbar when the dialog closes without a result", async () => {
       mockActivatedRoute.data.next({ zaak: brondatumZettenZaak });
-      const updateZaakSpy = jest.spyOn(fixture.componentInstance, "updateZaak");
+      const snackbarSpy = jest.spyOn(utilService, "openSnackbar");
       jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of(undefined));
 
       const button = await loader.getHarness(
@@ -671,7 +671,7 @@ describe(ZaakViewComponent.name, () => {
       );
       await button.click();
 
-      expect(updateZaakSpy).not.toHaveBeenCalled();
+      expect(snackbarSpy).not.toHaveBeenCalled();
     });
   });
 

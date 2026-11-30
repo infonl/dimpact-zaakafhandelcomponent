@@ -95,12 +95,14 @@ const zaaktypeConfiguraties = (zaaktypeUuid: string | null) => [
  */
 export const SCREEN_EVENT_MAP: ScreenEventMap = {
   ZAAK: {
-    // the plan items of the action menu follow the status and the opschorting of the zaak
+    // the plan items of the action menu follow the status and the opschorting of the zaak, and the documents
+    // include those of the zaken linked to it
     refresh: ({ id }) => [
       ...zaak(id),
       opschorting(id),
       ...bagObjecten(id),
       ...planItems(id),
+      ...documentenVanZaak(id),
     ],
     notice: true,
   },

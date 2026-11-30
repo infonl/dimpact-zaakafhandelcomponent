@@ -193,6 +193,20 @@ describe(TaakViewComponent.name, () => {
       httpTestingController.expectOne("/rest/taken/test-id").flush(taak);
     });
 
+    it("reads the historie of the taak again once when the taak changes elsewhere", async () => {
+      const httpTestingController = TestBed.inject(HttpTestingController);
+      await answerReads();
+
+      void receiveScreenEvent("TAAK", taak.id!);
+      await sleep();
+      httpTestingController
+        .expectOne("/rest/taken/test-id")
+        .flush({ ...taak, toelichting: "fakeGewijzigdeToelichting" });
+      await sleep();
+
+      httpTestingController.expectOne("/rest/taken/test-id/historie").flush([]);
+    });
+
     it("does not read the taak again when it opens, as it starts from the routed taak", async () => {
       await answerReads();
 
