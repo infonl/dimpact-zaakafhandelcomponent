@@ -6,6 +6,7 @@ package nl.info.zac.zaak
 
 import io.opentelemetry.instrumentation.annotations.SpanAttribute
 import io.opentelemetry.instrumentation.annotations.WithSpan
+import jakarta.enterprise.event.Event
 import jakarta.inject.Inject
 import nl.info.client.pabc.PabcClientService
 import nl.info.client.zgw.shared.ZgwApiService
@@ -45,9 +46,11 @@ import nl.info.zac.identity.model.ZacApplicationRole.BEHANDELAAR
 import nl.info.zac.log.Employee
 import nl.info.zac.log.Outcome
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.notification.NotificationEchoCorrelation
 import nl.info.zac.search.IndexingService
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.util.AllOpen
+import nl.info.zac.websocket.audience.ZaakReadershipChanged
 import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.exception.BetrokkeneIsAlreadyAddedToZaakException
 import nl.info.zac.zaak.exception.ZaakspecifiekGeautoriseerdeMedewerkerRoltypeNotFoundException
@@ -82,7 +85,9 @@ class ZaakService @Inject constructor(
     private val indexingService: IndexingService,
     private val zaakProcessService: ZaakProcessService,
     private val pabcClientService: PabcClientService,
-    private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService
+    private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService,
+    private val notificationEchoCorrelation: NotificationEchoCorrelation,
+    private val zaakReadershipChangedEvent: Event<ZaakReadershipChanged>
 ) {
     fun addBetrokkeneToZaak(
         roleTypeUUID: UUID,
@@ -209,12 +214,23 @@ class ZaakService @Inject constructor(
      *
      * When the zaak is zaakspecifiek geautoriseerd, the behandelaar that is replaced keeps access to the zaak
      * as a zaakspecifiek geautoriseerde medewerker.
+     *
+     * The screens of the zaak learn about the changed rollen at once, and not from the notifications about them.
      */
     fun assignZaak(
         zaak: Zaak,
         zaakAssignment: ZaakAssignment,
         reason: String?,
         isZaakspecifiekGeautoriseerd: Boolean? = null
+    ) = notificationEchoCorrelation.sendScreenEventsDirectly(setOf(ScreenEventType.ZAAK_ROLLEN.updated(zaak.uuid))) {
+        changeAssignment(zaak, zaakAssignment, reason, isZaakspecifiekGeautoriseerd)
+    }
+
+    private fun changeAssignment(
+        zaak: Zaak,
+        zaakAssignment: ZaakAssignment,
+        reason: String?,
+        isZaakspecifiekGeautoriseerd: Boolean?
     ) {
         val (group, user) = zaakAssignment
         // lock for the given zaak so that it is impossible to assign the zaak to multiple users on quick subsequent calls
@@ -231,6 +247,7 @@ class ZaakService @Inject constructor(
             changeZaakDataAssignment(zaak.uuid, group, user)
 
             if (isBehandelaarChanged || isGroupAssigned) {
+                zaakReadershipChangedEvent.fire(ZaakReadershipChanged(zaak.uuid))
                 indexingService.indexeerDirect(zaak.uuid.toString(), ZoekObjectType.ZAAK, false)
                 if (isBehandelaarChanged) {
                     zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(

@@ -7,6 +7,10 @@ package nl.info.zac.notification
 import jakarta.enterprise.inject.Instance
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import jakarta.json.JsonException
+import jakarta.json.bind.JsonbBuilder
+import jakarta.json.bind.JsonbConfig
+import jakarta.json.bind.JsonbException
 import jakarta.servlet.http.HttpSession
 import jakarta.ws.rs.Consumes
 import jakarta.ws.rs.NotFoundException
@@ -32,6 +36,8 @@ import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.log.ZaakEvent
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.notification.log.FormerBehandelaarSignaleringenDeleted
+import nl.info.zac.notification.log.MalformedNotificationRejected
+import nl.info.zac.notification.log.NotificationDuplicateIgnored
 import nl.info.zac.notification.log.NotificationHandlingFailed
 import nl.info.zac.notification.log.NotificationReceived
 import nl.info.zac.notification.log.TestNotificationReceived
@@ -44,6 +50,7 @@ import nl.info.zac.signalering.model.SignaleringSubject
 import nl.info.zac.signalering.model.SignaleringVerzondenZoekParameters
 import nl.info.zac.signalering.model.SignaleringZoekParameters
 import nl.info.zac.task.TaskService
+import nl.info.zac.time.ZonedDateTimeAdapter
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.websocket.event.FixedScreenEventResourceId
@@ -80,20 +87,67 @@ class NotificationReceiver @Inject constructor(
 
     @ActiveSession
     private val httpSession: Instance<HttpSession>,
-    private val notificationEchoCorrelation: NotificationEchoCorrelation
+    private val notificationEchoCorrelation: NotificationEchoCorrelation,
+    private val receivedNotificationStore: ReceivedNotificationStore
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(NotificationReceiver::class)
         private const val OBJECTTYPE_KENMERK = "objectType"
+
+        /**
+         * Reads a notification as the REST layer reads its JSON bodies.
+         */
+        private val JSONB = JsonbBuilder.create(JsonbConfig().withAdapters(ZonedDateTimeAdapter()))
     }
 
+    /**
+     * Reads the notification itself, so that a body that is not a valid notification gets a 400 without the
+     * details of the exception.
+     */
     @POST
-    fun notificatieReceive(@Context headers: HttpHeaders, notification: Notification): Response {
+    fun notificatieReceive(@Context headers: HttpHeaders, body: String): Response =
+        when {
+            !isAuthenticated(headers) -> Response.noContent().status(Response.Status.FORBIDDEN).build()
+            else -> readNotification(body)?.let { notificatieReceive(headers, it) } ?: run {
+                LOG.warning(MalformedNotificationRejected)
+                Response.status(Response.Status.BAD_REQUEST).build()
+            }
+        }
+
+    fun notificatieReceive(headers: HttpHeaders, notification: Notification): Response {
         if (!isAuthenticated(headers)) {
             return Response.noContent().status(Response.Status.FORBIDDEN).build()
         }
         setFunctioneelGebruiker(httpSession.get())
         LOG.info(notification.toNotificationReceived())
+        if (receivedNotificationStore.register(notification)) {
+            handleFirstReceipt(notification)
+        } else {
+            LOG.info(NotificationDuplicateIgnored(notification.channel, notification.resourceUrl, notification.action))
+        }
+        return Response.noContent().build()
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun handleFirstReceipt(notification: Notification) {
+        try {
+            handleNotification(notification)
+        } catch (exception: RuntimeException) {
+            receivedNotificationStore.forget(notification)
+            throw exception
+        }
+    }
+
+    private fun readNotification(body: String) =
+        try {
+            JSONB.fromJson(body, Notification::class.java)?.takeIf { it.hasRequiredFields() }
+        } catch (_: JsonbException) {
+            null
+        } catch (_: JsonException) {
+            null
+        }
+
+    private fun handleNotification(notification: Notification) {
         handleSignaleringen(notification)
         handleProductaanvraag(notification)
         handleIndexing(notification)
@@ -103,7 +157,6 @@ class NotificationReceiver @Inject constructor(
         handleZaaktype(notification)
         handleBesluittypeAndInformatieobjecttype(notification)
         handleWebsockets(notification)
-        return Response.noContent().build()
     }
 
     /**
@@ -187,13 +240,18 @@ class NotificationReceiver @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     private fun handleWebsockets(notification: Notification) {
         try {
-            val actorUsername = notificationEchoCorrelation.matchNotification(notification.resourceUrl, notification.action)
+            val write = notificationEchoCorrelation.matchNotification(
+                resourceUrl = notification.resourceUrl,
+                action = notification.action,
+                creationDateTime = notification.creationDateTime.toInstant()
+            )
             ScreenEventType.getEvents(
                 notification.channel,
                 notification.getMainResourceInfo(),
                 notification.getResourceInfo()
-            ).forEach {
-                it.actorUsername = actorUsername
+            ).filterNot { write?.isSentDirectly(it) == true }.forEach {
+                it.actorUsername = write?.actorUsername
+                it.originTabId = write?.originTabId
                 eventingService.send(it)
             }
         } catch (exception: RuntimeException) {
