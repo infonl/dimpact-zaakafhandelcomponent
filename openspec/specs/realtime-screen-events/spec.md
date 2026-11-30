@@ -219,6 +219,24 @@ for data; batch progress is the only consumer outside the map.
 - **WHEN** another user changes the document
 - **THEN** the document view reads the newest version again and keeps showing the older version the user opened
 
+### Requirement: Only the two maps invalidate the cache
+
+The frontend SHALL invalidate, refetch, reset or remove cached reads only by applying the map of writes or the map of
+screen events, and SHALL read everything again after a lost websocket connection in the same service that applies the
+map of screen events, because the events of that gap are lost. A read again that the user asks for, such as a search
+started again with the same parameters or a retry after an error, SHALL go through one named helper. A lint rule
+SHALL reject every other invalidation, also in specs, and SHALL reject a comment that disables it.
+
+#### Scenario: A component invalidates a read by hand
+- **WHEN** a developer calls `invalidateQueries`, `refetch` or sets `refetchInterval` outside the files that apply the
+  maps
+- **THEN** `npm run lint` fails with a message that points to the two maps
+
+#### Scenario: The websocket connection comes back
+- **GIVEN** a connection that was lost for a while
+- **WHEN** it opens again
+- **THEN** every cached read is invalidated, so the reads on screen are read again
+
 ### Requirement: A read is repeated on every visit only when nothing else keeps it current
 
 A read SHALL be read again on every visit (`LOAD_PER_VISIT`) only when neither an event nor a write of the same tab
