@@ -14,8 +14,8 @@ checks the rules again after a rebase on `main`.
 - [ ] 1.1 In `PlanItemsRestService.listHumanTaskPlanItems` and `listUserEventListenerPlanItems`, read the zaak first
       and call `assertPolicy(policyService.readZaakRechten(zaak, loggedInUserInstance.get()).canLezen)` before
       the plan items are listed from Flowable (design D1). Use the plain `assertPolicy` without a `PolicyDenied`
-      event, add no log line, and leave the logger of the class as it is, because #8083 converts it (design D9).
-      Verify with `./gradlew compileKotlin`.
+      event, add no log line, and keep the `ZacLogger` that #8083 gave the class (design D9). Verify with
+      `./gradlew compileKotlin`.
 - [ ] 1.2 In `readHumanTaskPlanItem`, read the zaak of the plan item and make the same check before the plan item is
       converted (design D1). Verify with `./gradlew compileKotlin`.
 - [ ] 1.3 In `PlanItemsRestServiceTest` (unit), test for each of the three endpoints that a user without `canLezen`
@@ -28,8 +28,8 @@ checks the rules again after a rebase on `main`.
       `KIND_PORT_OFFSET=2000 ./gradlew itest --tests "nl.info.zac.itest.PlanItemsRestServiceTest"`.
 - [ ] 1.5 On the local kind stack, open a zaak as a raadpleger and as a behandelaar, and check that the zaak menu and
       starting a task work as before, without an error dialog.
-- [ ] 1.6 Rebase on `main`. If #8083 is merged by then, keep its `ZacLogger` in `PlanItemsRestService`. Check that
-      the diff of this pull request adds no logging API other than `ZacLogger` (design D9). Verify with
+- [ ] 1.6 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
+      (design D9). Verify with
       `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
 ## 2. A3: 409 on a concurrent change (pull request 2, PZ-13660)
@@ -65,8 +65,8 @@ checks the rules again after a rebase on `main`.
       `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability`, before the early return for an
       unchanged binding, throw `InputValidationFailedException` with that code when the engine is CMMN and
       `findCaseDefinition` returns null; leave the BPMN check after the early return (design D3). Its message names only
-      the zaaktype UUID and the key. Add no log line, and leave the logger of the class as it is, because #8083 converts
-      it (design D9). Verify with `./gradlew compileKotlin`.
+      the zaaktype UUID and the key. Add no log line, and keep the `ZacLogger` that #8083 gave the class (design
+      D9). Verify with `./gradlew compileKotlin`.
 - [ ] 3.3 In `ZaaktypeConfigurationBeheerServiceTest`, test that an unknown CMMN key is refused with the new code,
       also when the configuration is already bound to it, that a known one is accepted, and that a BPMN key the
       configuration is already bound to is still accepted without a lookup. Verify with
@@ -97,8 +97,8 @@ checks the rules again after a rebase on `main`.
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
 - [ ] 3.8 Run `scripts/test-data/configure-zaakafhandelparameters.py` against the local kind stack, and check that it
       still configures the zaaktypes without errors.
-- [ ] 3.9 Rebase on `main`. If #8083 is merged by then, keep its `ZacLogger` in `ZaaktypeConfigurationBeheerService`.
-      Check that the diff of this pull request adds no logging API other than `ZacLogger` (design D9). Verify with
+- [ ] 3.9 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
+      (design D9). Verify with
       `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
 ## 4. A4: checks before a zaak is created (pull request 4, PZ-13662)

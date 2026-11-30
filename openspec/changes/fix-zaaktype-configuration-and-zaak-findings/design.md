@@ -41,11 +41,13 @@ See `proposal.md` for the six findings. The relevant state of `main`:
   through `ZacLogger`. PR #8084 (stack 5 of PZ-13482, not merged yet) enforces this: an ArchUnit rule in
   `ArchitectureTest` and the Detekt rules `ForbiddenImport/logging` and `ForbiddenMethodCall/logging` fail the
   build when production code uses `java.util.logging.Logger`, `System.Logger`, SLF4J, JBoss Logging, Log4j, Commons
-  Logging or kotlin-logging, writes to `System.out` or `System.err`, or calls `printStackTrace()`. On `main`,
-  `RestExceptionMapper`, `CmmnService` and `BpmnProcessBinding` already log through `ZacLogger`.
-  `PlanItemsRestService` and `ZaaktypeConfigurationBeheerService` still use `java.util.logging.Logger`; PR #8083
-  (stack 4, not merged yet) converts both. `RestExceptionMapper` logs every mapped exception as
-  `ExceptionMappedToResponse` with `httpStatus`, `errorCode` and, for a 4xx, `errorType` without the exception.
+  Logging or kotlin-logging, writes to `System.out` or `System.err`, or calls `printStackTrace()`. On `main`, no
+  backend class that this change touches uses another logging API: the classes that log, among them
+  `RestExceptionMapper`, `CmmnService` and `BpmnProcessBinding`, log through `ZacLogger`, and PR #8083 (stack 4,
+  merged) converted `PlanItemsRestService` and `ZaaktypeConfigurationBeheerService`, the two that still used
+  `java.util.logging.Logger`. The other classes, such as `ZaakRestService`, do not log. `RestExceptionMapper` logs
+  every mapped exception as `ExceptionMappedToResponse` with `httpStatus`, `errorCode` and, for a 4xx, `errorType`
+  without the exception.
 
 ## Goals / Non-Goals
 
@@ -233,10 +235,10 @@ New and changed backend code logs only through `ZacLogger`, with a typed `LogEve
   `StatustypeIntakeNotFoundException` and `CmmnCaseDefinitionNotFoundException` name only the zaaktype UUID and the
   definition key. A `ZacSetupException` is answered with its message in the `exception` field of the response, so
   this matters for the response as well as for any log.
-- **Files that #8083 converts.** `PlanItemsRestService` and `ZaaktypeConfigurationBeheerService` keep their
-  `java.util.logging.Logger` until #8083 is merged. The pull requests for A5 and A1 add no log line to them and do
-  not convert them, to avoid a conflict with #8083. When #8083 and #8084 are in `main`, the pull request is rebased,
-  and `ArchitectureTest` and Detekt must pass.
+- **Files that #8083 converted.** `PlanItemsRestService` and `ZaaktypeConfigurationBeheerService` log through
+  `ZacLogger` since #8083 was merged. The pull requests for A5 and A1 keep that logger and add no log line to them.
+  Each pull request is rebased on `main` before it is merged, and `ArchitectureTest` and Detekt must pass, also once
+  #8084 is in `main`.
 - **If an implementation needs an event after all**, for example because review asks for one, it follows
   `logging.md`:
   - reuse an existing event, such as `ZaaktypeEvent` in `nl.info.zac.log`, before adding one;
@@ -299,9 +301,10 @@ operators would see a beheerder's catalogue gap as a server failure.
   falls back to a 500 at `SEVERE`, and only the status in the A4 scenarios and in task 4.6 changes.
 - [A concurrent change in Open Zaak between the A4 check and the start, such as a removed statustype] → Published
   zaaktypes and their statustypes cannot change in Open Zaak, so the check stays true.
-- [A pull request of this change is merged before #8083 and #8084, or the other way round] → D9 keeps the two
-  files that #8083 converts free of new log lines, so either order merges without a conflict in logging code. Each
-  pull request is rebased on `main` before it is merged, and `ArchitectureTest` and Detekt run on the result.
+- [A pull request of this change is merged before #8084, or the other way round] → The change adds no log
+  statement and no logging API other than `ZacLogger` (D9), so either order merges without a conflict in logging
+  code. Each pull request is rebased on `main` before it is merged, and `ArchitectureTest` and Detekt run on the
+  result.
 - [A double click before Angular has rendered the component] → `canSave` is false until the form is valid and the
   lookups are loaded, so no early click can save.
 
