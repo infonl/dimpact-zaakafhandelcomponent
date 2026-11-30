@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-29
 decision-makers: Team Genève
 tags: [websocket, frontend, backend, caching, authorization, architecture]
@@ -50,7 +50,15 @@ not subscribe. The OpenSpec change `realtime-screen-event-sync` describes the de
 * Good, because the server checks read access for every event; today it checks nothing.
 * Good, because the protocol becomes one-way, which is what server-sent events provide.
 * Good, because a new event type without a rule in `SCREEN_EVENT_MAP` does not compile.
-* Bad, because every event costs an OPA call, and sometimes a read of the zaak from Open Zaak.
+* Bad, because every event costs one OPA call for its whole audience, and sometimes a read of the zaak from Open Zaak.
+  Delivery runs on an executor of its own, so these calls do not delay signaleringen and jobs.
+* Bad, because ZAC now soft-commits the search index itself, at most twice per second, so that a list reads the change
+  when the `ZOEKINDEX` event arrives.
+* Neutral, because `ZOEKINDEX` names only the object type, no resource. When ZAC cannot tell who may read the indexed
+  objects (a removed object, or more objects than fit in one OPA call) it goes to every connection; that reveals only
+  that some object of that type changed.
+* Neutral, because ZAC remembers its own writes to Open Zaak for 15 seconds, in memory, so that the notification echo
+  of a write names the user who made it. The ZGW clients hand those writes to the notification package for this.
 * Bad, because a user receives more events than before, also for reads no screen shows.
 * Bad, because the connection registry stays in memory, so more than one replica needs a shared channel later.
 * Bad, because the switch happens without a flag: the subscriptions go when routed delivery lands, so a rollback is a
