@@ -42,6 +42,11 @@ data-source add \
 /subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=read-timeout,value=0)
 /subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=write-timeout,value=0)
 
+# Deliver screen events on a managed executor of their own with a bounded queue (see ScreenEventDeliveryExecutorProducer),
+# so that a slow Open Zaak or OPA cannot fill the heap with waiting screen events. Beyond the queue it adds threads up to
+# max-threads; when those are busy too, a screen event is not sent and ZAC logs that.
+/subsystem=ee/managed-executor-service=screen-events:add(jndi-name=java:jboss/ee/concurrency/executor/screen-events,context-service=default,core-threads=8,max-threads=16,queue-length=10000,keepalive-time=60000,hung-task-threshold=60000,reject-policy=ABORT)
+
 /subsystem=microprofile-config-smallrye/config-source=props:add(properties={ \
     # RESTEasy buffers a request body to a temporary file and refuses anything larger than this.
     # It therefore has to be set higher than the maximum file size ZAC accepts, to leave room for

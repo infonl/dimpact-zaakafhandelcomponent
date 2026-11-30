@@ -5,6 +5,7 @@
 package nl.info.zac.zaak
 
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.enterprise.event.Event
 import jakarta.inject.Inject
 import nl.info.client.pabc.ROLE_NAME_ZAAKSPECIFIEK_GEAUTORISEERD
 import nl.info.client.zgw.shared.ZgwApiService
@@ -30,6 +31,7 @@ import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.task.TaskHistoryService
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.audience.ZaakReadershipChanged
 import nl.info.zac.zaak.exception.GroupNotBehandelaarForZaaktypeException
 import nl.info.zac.zaak.exception.MedewerkerAlreadyZaakspecifiekGeautoriseerdException
 import nl.info.zac.zaak.exception.MedewerkerCannotBeDetachedException
@@ -58,7 +60,8 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
     private val indexingService: IndexingService,
     private val identityService: IdentityService,
     private val flowableTaskService: FlowableTaskService,
-    private val taskHistoryService: TaskHistoryService
+    private val taskHistoryService: TaskHistoryService,
+    private val zaakReadershipChanged: Event<ZaakReadershipChanged>
 ) {
     companion object {
         const val ROLTOELICHTING_ZAAKSPECIFIEK_GEAUTORISEERDE_MEDEWERKER =
@@ -284,6 +287,7 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
                 .filter { it.identificatienummer == medewerkerId }
                 .ifEmpty { throw MedewerkerNotZaakspecifiekGeautoriseerdException() }
                 .forEach { zrcClientService.deleteRol(it, reden) }
+            zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
             indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
             indexingService.commit()
         }
@@ -340,6 +344,7 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
                     reason = ROLTOELICHTING_ZAAKSPECIFIEK_GEAUTORISEERDE_MEDEWERKER,
                     zaakspecifiekGeautoriseerdeMedewerkers = zaakToewijzing.zaakspecifiekGeautoriseerdeMedewerkers
                 )
+                zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
                 indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
             }
         }

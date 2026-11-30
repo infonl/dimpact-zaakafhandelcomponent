@@ -17,6 +17,7 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
+import jakarta.enterprise.event.Event
 import nl.info.client.pabc.ROLE_NAME_ZAAKSPECIFIEK_GEAUTORISEERD
 import nl.info.client.zgw.model.createMedewerkerIdentificatie
 import nl.info.client.zgw.model.createRolMedewerker
@@ -46,6 +47,7 @@ import nl.info.zac.identity.model.createUser
 import nl.info.zac.search.IndexingService
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.task.TaskHistoryService
+import nl.info.zac.websocket.audience.ZaakReadershipChanged
 import nl.info.zac.zaak.exception.GroupNotBehandelaarForZaaktypeException
 import nl.info.zac.zaak.exception.MedewerkerAlreadyZaakspecifiekGeautoriseerdException
 import nl.info.zac.zaak.exception.MedewerkerCannotBeDetachedException
@@ -67,6 +69,7 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
     val identityService = mockk<IdentityService>()
     val flowableTaskService = mockk<FlowableTaskService>()
     val taskHistoryService = mockk<TaskHistoryService>()
+    val zaakReadershipChanged = mockk<Event<ZaakReadershipChanged>>(relaxed = true)
     val zaakspecifiekeAutorisatieService = ZaakspecifiekeAutorisatieService(
         zrcClientService = zrcClientService,
         ztcClientService = ztcClientService,
@@ -74,7 +77,8 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
         indexingService = indexingService,
         identityService = identityService,
         flowableTaskService = flowableTaskService,
-        taskHistoryService = taskHistoryService
+        taskHistoryService = taskHistoryService,
+        zaakReadershipChanged = zaakReadershipChanged
     )
     val geautoriseerdZaakEigenschap = createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, waarde = "true")
     val geautoriseerdeZaakAutorisatieGegevens = ZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = true) { emptyList() }
@@ -1652,6 +1656,13 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
                 and("the index is updated under the lock of the zaak, so a concurrent detachment cannot be undone") {
                     isZaakLockHeldWhileReindexing shouldBe true
                 }
+
+                and("the screen events of the zaak are routed with its new readers, so the medewerker gets them at once") {
+                    verifyOrder {
+                        zrcClientService.createRol(any(), any())
+                        zaakReadershipChanged.fire(match { it.zaakUuid == zaak.uuid })
+                    }
+                }
             }
         }
     }
@@ -1822,6 +1833,13 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
                         "overwrite it with older rollen"
                 ) {
                     isZaakLockHeldWhileCommitting shouldBe true
+                }
+
+                and("the screen events of the zaak are no longer routed to the medewerker, also not right after") {
+                    verifyOrder {
+                        zrcClientService.deleteRol(any(), any())
+                        zaakReadershipChanged.fire(match { it.zaakUuid == zaak.uuid })
+                    }
                 }
             }
         }

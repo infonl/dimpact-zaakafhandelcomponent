@@ -21,9 +21,12 @@ import nl.info.zac.signalering.event.signaleringEvent
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.util.event.JobEvent
+import nl.info.zac.websocket.ScreenEventDeliveryStatistics
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
+import nl.info.zac.websocket.log.ScreenEventDeliveryRejected
 import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
 
 @ApplicationScoped
 @AllOpen
@@ -36,7 +39,8 @@ class EventingService @Inject constructor(
     private val requestOriginInstance: Instance<RequestOrigin>,
     private val committedScreenEvent: Event<CommittedScreenEvent>,
     @ScreenEventDeliveryExecutor
-    private val screenEventDeliveryExecutor: Executor
+    private val screenEventDeliveryExecutor: Executor,
+    private val screenEventDeliveryStatistics: ScreenEventDeliveryStatistics
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(EventingService::class)
@@ -75,8 +79,26 @@ class EventingService @Inject constructor(
         fire(committed.screenEvent)
     }
 
+    /**
+     * The delivery executor has a bounded queue. When it is full the event is not sent: its clients read the data
+     * again when they reconnect.
+     */
     private fun fire(event: ScreenEvent) {
-        screenUpdateEvent.fireAsync(event, NotificationOptions.ofExecutor(screenEventDeliveryExecutor))
+        screenEventDeliveryStatistics.recordDeliveryQueued()
+        try {
+            screenUpdateEvent.fireAsync(event, NotificationOptions.ofExecutor(screenEventDeliveryExecutor))
+                .whenComplete { _, _ -> screenEventDeliveryStatistics.recordDeliveryFinished() }
+        } catch (_: RejectedExecutionException) {
+            screenEventDeliveryStatistics.recordDeliveryFinished()
+            screenEventDeliveryStatistics.recordRejected()
+            LOG.warning(
+                ScreenEventDeliveryRejected(
+                    opcode = event.opcode,
+                    screenEventType = event.objectType,
+                    pendingDeliveries = screenEventDeliveryStatistics.pendingDeliveries()
+                )
+            )
+        }
     }
 
     private fun stamp(event: ScreenEvent) {

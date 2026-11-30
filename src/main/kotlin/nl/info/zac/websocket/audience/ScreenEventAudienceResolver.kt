@@ -5,6 +5,7 @@
 package nl.info.zac.websocket.audience
 
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.enterprise.event.Observes
 import jakarta.inject.Inject
 import jakarta.ws.rs.ProcessingException
 import jakarta.ws.rs.WebApplicationException
@@ -42,14 +43,12 @@ import nl.info.zac.websocket.log.ScreenEventAudienceResolutionFailed
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.readZaakAutorisatieGegevens
 import java.time.Clock
-import java.time.Duration
-import java.time.Instant
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Works out once per screen event who may receive it. The facts about a zaak come from the producer when it set
- * them on the event, otherwise from Open Zaak, remembered per zaak for [ZAAK_FACTS_TIME_TO_LIVE].
+ * them on the event, otherwise from Open Zaak, remembered in the [ZaakFactsMemory], so that a zaak that is deleted
+ * or loses readers can still reach the users who could read it.
  */
 @ApplicationScoped
 @AllOpen
@@ -62,39 +61,48 @@ class ScreenEventAudienceResolver @Inject constructor(
     private val drcClientService: DrcClientService,
     private val flowableTaskService: FlowableTaskService,
     private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService,
-    private val screenEventDeliveryStatistics: ScreenEventDeliveryStatistics
+    private val screenEventDeliveryStatistics: ScreenEventDeliveryStatistics,
+    private val zaakFactsMemory: ZaakFactsMemory
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(ScreenEventAudienceResolver::class)
-        val ZAAK_FACTS_TIME_TO_LIVE: Duration = Duration.ofSeconds(10)
         const val INBOX_DOCUMENTEN_RECHT = "inbox"
-        private const val MAX_REMEMBERED_ZAKEN = 1000
     }
-
-    private val rememberedZaken = ConcurrentHashMap<UUID, RememberedZaak>()
 
     internal var clock: Clock = Clock.systemUTC()
 
     /**
-     * Who may receive [event]: [Nobody] when the facts it depends on cannot be read, for example because the
-     * zaak was deleted or Open Zaak cannot be reached. The facts are read as the system user, because delivery
-     * runs outside the request that created the event. Any other failure is a fault in ZAC and is thrown.
+     * Who may receive [event]: [Nobody] when the facts it depends on are gone or may not be read. The facts are read
+     * as the system user, because delivery runs outside the request that created the event.
+     *
+     * @throws ScreenEventAudienceUnavailableException when Open Zaak fails in a way that can pass, so that the
+     * delivery can be tried again. Any other failure is a fault in ZAC and is thrown as it is.
      */
     fun audienceOf(event: ScreenEvent): ScreenEventAudience =
         event.audience?.also { screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.PRODUCER) }
             ?: try {
                 runAsSystemUser { resolve(event) }
             } catch (webApplicationException: WebApplicationException) {
-                nobodyBecauseFactsAreUnreadable(event, webApplicationException)
+                nobodyUnlessTransient(event, webApplicationException)
             } catch (processingException: ProcessingException) {
-                nobodyBecauseFactsAreUnreadable(event, processingException)
+                nobodyUnlessTransient(event, processingException)
             } catch (zgwRuntimeException: ZgwRuntimeException) {
-                nobodyBecauseFactsAreUnreadable(event, zgwRuntimeException)
+                nobodyUnlessTransient(event, zgwRuntimeException)
             } catch (zgwErrorException: ZgwErrorException) {
-                nobodyBecauseFactsAreUnreadable(event, zgwErrorException)
+                nobodyUnlessTransient(event, zgwErrorException)
             }
 
-    private fun nobodyBecauseFactsAreUnreadable(event: ScreenEvent, exception: RuntimeException): Nobody {
+    /**
+     * Forgets that the remembered facts of the zaak are current, so that the next screen event of the zaak is routed
+     * with its new readers, and keeps who could read it before for the event of the change itself. A channel shared
+     * by replicas can forward this event to the other replicas.
+     */
+    fun onZaakReadershipChanged(@Observes zaakReadershipChanged: ZaakReadershipChanged) {
+        zaakFactsMemory.forgetCurrentFacts(zaakReadershipChanged.zaakUuid)
+    }
+
+    private fun nobodyUnlessTransient(event: ScreenEvent, exception: RuntimeException): Nobody {
+        if (exception.isTransientFailure()) throw ScreenEventAudienceUnavailableException(exception)
         val logEvent = ScreenEventAudienceResolutionFailed(
             opcode = event.opcode,
             screenEventType = event.objectType,
@@ -144,11 +152,28 @@ class ScreenEventAudienceResolver @Inject constructor(
         }
     }
 
-    private fun readersOfChangedZaak(event: ScreenEvent): ZaakReaders {
+    /**
+     * A change of the zaak or its rollen can change who may read it, so the zaak is read again, and the users who
+     * could read it before the change receive the event too, so that a user who lost access drops what they hold
+     * of it. A deleted zaak can no longer be read, so its event goes to the users who could read it last.
+     */
+    private fun readersOfChangedZaak(event: ScreenEvent): ScreenEventAudience {
         val zaakUuid = UUID.fromString(event.objectId.resource)
-        // a change of the zaak or its rollen can change who may read it; a deleted zaak can no longer be read
-        if (event.opcode != Opcode.DELETED) rememberedZaken.remove(zaakUuid)
-        return zaakReaders(ScreenEventReaderKind.ZAAK, zaakUuid)
+        val previousFacts = zaakFactsMemory.lastKnownFacts(zaakUuid, clock.instant())
+        if (event.opcode == Opcode.DELETED && previousFacts.isNotEmpty()) {
+            screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.REMEMBERED)
+            return readersOf(ScreenEventReaderKind.ZAAK, previousFacts)
+        }
+        val currentFacts = readAndRemember(zaakUuid, isReadershipChangeRouted = true)
+        return readersOf(ScreenEventReaderKind.ZAAK, listOf(currentFacts) + previousFacts)
+    }
+
+    private fun readersOf(kind: ScreenEventReaderKind, facts: List<ZaakFacts>): ScreenEventAudience {
+        val distinctFacts = facts.fold(emptyList<ZaakFacts>()) { distinct, candidate ->
+            if (distinct.any { it.hasSameReadersAs(candidate) }) distinct else distinct + candidate
+        }
+        val audiences = distinctFacts.map { ZaakReaders(kind, it.zaaktypeOmschrijving, it.zaakAutorisatieGegevens) }
+        return audiences.singleOrNull() ?: AnyOf(audiences)
     }
 
     /**
@@ -170,29 +195,29 @@ class ScreenEventAudienceResolver @Inject constructor(
     }
 
     private fun zaakReaders(kind: ScreenEventReaderKind, zaakUuid: UUID): ZaakReaders {
-        val zaak = rememberedZaak(zaakUuid)
-        return ZaakReaders(kind, zaak.zaaktypeOmschrijving, zaak.zaakAutorisatieGegevens)
+        val facts = currentFacts(zaakUuid)
+        return ZaakReaders(kind, facts.zaaktypeOmschrijving, facts.zaakAutorisatieGegevens)
     }
 
-    private fun rememberedZaak(zaakUuid: UUID): RememberedZaak {
-        val now = clock.instant()
-        rememberedZaken[zaakUuid]?.takeIf { it.validUntil.isAfter(now) }?.let {
-            screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.REMEMBERED)
-            return it
-        }
+    private fun currentFacts(zaakUuid: UUID): ZaakFacts =
+        zaakFactsMemory.currentFacts(zaakUuid, clock.instant())
+            ?.also { screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.REMEMBERED) }
+            ?: readAndRemember(zaakUuid, isReadershipChangeRouted = false)
+
+    private fun readAndRemember(zaakUuid: UUID, isReadershipChangeRouted: Boolean): ZaakFacts {
         screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.OPEN_ZAAK)
         val zaak = zrcClientService.readZaak(zaakUuid)
-        val rememberedZaak = RememberedZaak(
+        val facts = ZaakFacts(
             zaaktypeOmschrijving = ztcClientService.readZaaktype(zaak.zaaktype).omschrijving,
-            zaakAutorisatieGegevens = readAutorisatieGegevensNow(zaak),
-            validUntil = now.plus(ZAAK_FACTS_TIME_TO_LIVE)
+            zaakAutorisatieGegevens = readAutorisatieGegevensNow(zaak)
         )
-        if (rememberedZaken.size >= MAX_REMEMBERED_ZAKEN) {
-            rememberedZaken.entries.removeIf { !it.value.validUntil.isAfter(now) }
-            if (rememberedZaken.size >= MAX_REMEMBERED_ZAKEN) rememberedZaken.clear()
-        }
-        rememberedZaken[zaakUuid] = rememberedZaak
-        return rememberedZaak
+        zaakFactsMemory.remember(
+            zaakUuid = zaakUuid,
+            facts = facts,
+            now = clock.instant(),
+            isReadershipChangeRouted = isReadershipChangeRouted
+        )
+        return facts
     }
 
     /**

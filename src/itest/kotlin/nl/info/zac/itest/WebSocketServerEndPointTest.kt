@@ -12,7 +12,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.longs.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldNotBeBlank
 import nl.info.zac.itest.client.DocumentHelper
 import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.client.OpenZaakClient
@@ -262,11 +261,10 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                 ) {
                     webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).forAll {
                         with(it) {
-                            keySet() shouldBe setOf("timestamp", "opcode", "objectType", "objectId", "actorUsername", "byYou")
+                            keySet() shouldBe setOf("timestamp", "opcode", "objectType", "objectId", "byYou")
                             getLong("timestamp") shouldBeGreaterThanOrEqual testStartEpochSecond
                             getString("opcode") shouldBe "UPDATED"
                             getJSONObject("objectId").isNull("detail") shouldBe true
-                            getString("actorUsername").shouldNotBeBlank()
                             getBoolean("byYou") shouldBe false
                         }
                     }
@@ -321,7 +319,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                         with(it) {
                             getString("opcode") shouldBe "UPDATED"
                             getJSONObject("objectId").isNull("detail") shouldBe true
-                            getString("actorUsername") shouldBe BEHANDELAAR_1.username
+                            has("actorUsername") shouldBe false
                             getBoolean("byYou") shouldBe true
                         }
                     }
@@ -332,7 +330,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                         with(it) {
                             getString("opcode") shouldBe "UPDATED"
                             getJSONObject("objectId").isNull("detail") shouldBe true
-                            getString("actorUsername") shouldBe BEHANDELAAR_1.username
+                            has("actorUsername") shouldBe false
                             getBoolean("byYou") shouldBe true
                         }
                     }
@@ -461,7 +459,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                     webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid).forAll {
                         with(it) {
                             getString("opcode") shouldBe "UPDATED"
-                            getString("actorUsername") shouldBe BEHANDELAAR_1.username
+                            has("actorUsername") shouldBe false
                             getBoolean("byYou") shouldBe false
                         }
                     }
@@ -610,7 +608,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                 then("the websocket of the behandelaar, a geautoriseerde medewerker, receives the event") {
                     behandelaarWebSocketTestListener
                         .screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakspecifiekGeautoriseerdeZaakUuid)
-                        .forAll { it.getString("actorUsername") shouldBe BEHANDELAAR_1.username }
+                        .forAll { it.has("actorUsername") shouldBe false }
                 }
 
                 and("the coordinator keeps the connection but never receives the event") {
@@ -680,14 +678,14 @@ class WebSocketServerEndPointTest : BehaviorSpec({
 
                 then("the websocket of the other tab of the behandelaar receives the event, marked as caused by them") {
                     otherTabWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid).forAll {
-                        it.getString("actorUsername") shouldBe BEHANDELAAR_1.username
+                        it.has("actorUsername") shouldBe false
                         it.getBoolean("byYou") shouldBe true
                     }
                 }
 
                 and("the websocket of the raadpleger receives the event, not marked as caused by them") {
                     raadplegerWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid).forAll {
-                        it.getString("actorUsername") shouldBe BEHANDELAAR_1.username
+                        it.has("actorUsername") shouldBe false
                         it.getBoolean("byYou") shouldBe false
                     }
                 }

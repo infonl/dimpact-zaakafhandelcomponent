@@ -24,10 +24,11 @@ class ScreenEvent(
     }
 
     /**
-     * The username of the user whose action caused this event, so that a screen can tell a change it made
-     * itself from one made by somebody else. Holds the functionele gebruiker for changes that
-     * originate outside a user session, such as notifications and cron jobs.
+     * The username of the user whose action caused this event, so that ZAC can mark the copy for that user as
+     * [isByYou]. Holds the functionele gebruiker for changes that originate outside a user session, such as
+     * notifications and cron jobs. It is not sent to clients, because it would tell every reader who works on what.
      */
+    @JsonIgnore
     var actorUsername: String? = null
 
     /**
