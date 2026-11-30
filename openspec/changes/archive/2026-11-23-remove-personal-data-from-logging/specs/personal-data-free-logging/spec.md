@@ -305,7 +305,8 @@ employee itself.
   assignment itself succeeds, and Keycloak does not answer the lookup of the Keycloak user ID for the log
 - **THEN** the zaak is assigned and the log record contains `unknown` for the employee
 - **AND** ZAC logs one warning that it cannot connect to Keycloak for the lookup
-- **AND** a log record for any employee within 1 minute writes `unknown` without calling Keycloak
+- **AND** a log record for an employee whose Keycloak user ID is not known yet, within 1 minute, writes `unknown`
+  without calling Keycloak
 
 #### Scenario: Keycloak cannot be reached for the assignment
 - **WHEN** a productaanvraag assigns a new zaak to an employee and Keycloak cannot be reached
