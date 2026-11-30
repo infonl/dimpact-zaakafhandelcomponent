@@ -5,7 +5,6 @@
 package nl.info.zac.websocket.delivery
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import nl.info.zac.authentication.LoggedInUser
@@ -36,7 +35,6 @@ class RoutedScreenEventDelivery @Inject constructor(
 ) {
     companion object {
         private val JSON_MAPPER = ObjectMapper()
-        const val BY_YOU_FIELD = "byYou"
     }
 
     fun deliver(event: ScreenEvent) {
@@ -61,6 +59,6 @@ class RoutedScreenEventDelivery @Inject constructor(
     private fun isOriginTab(connection: ScreenEventConnection, user: LoggedInUser, event: ScreenEvent) =
         connection.tabId == event.originTabId && user.username == event.actorUsername
 
-    private fun message(event: ScreenEvent, isByYou: Boolean) =
-        JSON_MAPPER.valueToTree<ObjectNode>(event).put(BY_YOU_FIELD, isByYou).toString()
+    private fun message(event: ScreenEvent, isByYou: Boolean): String =
+        JSON_MAPPER.writeValueAsString(event.forRecipient(isByYou))
 }

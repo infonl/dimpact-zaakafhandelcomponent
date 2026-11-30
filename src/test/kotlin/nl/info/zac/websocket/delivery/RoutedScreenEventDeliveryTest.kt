@@ -46,51 +46,58 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
             }
     }
 
-    given("Anna with two tabs, Bram who may read the zaak and Carla who may not") {
+    given("an actor with two tabs, a reader who may read the zaak and a user who may not") {
         val fixture = Fixture()
-        val anna = createLoggedInUser(username = "anna")
-        val bram = createLoggedInUser(username = "bram")
-        val carla = createLoggedInUser(username = "carla")
-        val annaTab1 = fixture.connection("anna-tab-1", anna)
-        val annaTab2 = fixture.connection("anna-tab-2", anna)
-        val bramTab = fixture.connection("bram-tab", bram)
-        val carlaTab = fixture.connection("carla-tab", carla)
+        val actor = createLoggedInUser(username = "fakeActorUsername")
+        val reader = createLoggedInUser(username = "fakeReaderUsername")
+        val nonReader = createLoggedInUser(username = "fakeNonReaderUsername")
+        val actorFirstTab = fixture.connection("fakeActorFirstTabId", actor)
+        val actorSecondTab = fixture.connection("fakeActorSecondTabId", actor)
+        val readerTab = fixture.connection("fakeReaderTabId", reader)
+        val nonReaderTab = fixture.connection("fakeNonReaderTabId", nonReader)
         val event = ScreenEventType.ZAAK.updated(UUID.randomUUID()).apply {
-            actorUsername = "anna"
-            originTabId = "anna-tab-1"
+            actorUsername = "fakeActorUsername"
+            originTabId = "fakeActorFirstTabId"
         }
         val audience = ScreenEventAudience.Everyone
         val users = slot<Collection<LoggedInUser>>()
-        every { fixture.connectionRegistry.listConnections() } returns listOf(annaTab1, annaTab2, bramTab, carlaTab)
+        every { fixture.connectionRegistry.listConnections() } returns
+            listOf(actorFirstTab, actorSecondTab, readerTab, nonReaderTab)
         every { fixture.audienceResolver.audienceOf(event) } returns audience
-        every { fixture.audienceService.recipients(audience, capture(users)) } returns setOf("anna", "bram")
-        val annaTab2Message = slot<String>()
-        val bramMessage = slot<String>()
-        every { annaTab2.send(capture(annaTab2Message)) } just runs
-        every { bramTab.send(capture(bramMessage)) } just runs
+        every { fixture.audienceService.recipients(audience, capture(users)) } returns
+            setOf("fakeActorUsername", "fakeReaderUsername")
+        val actorSecondTabMessage = slot<String>()
+        val readerMessage = slot<String>()
+        every { actorSecondTab.send(capture(actorSecondTabMessage)) } just runs
+        every { readerTab.send(capture(readerMessage)) } just runs
 
-        `when`("Anna changes the zaak in her first tab") {
+        `when`("the actor changes the zaak in the first tab") {
             fixture.delivery.deliver(event)
 
-            then("her first tab gets nothing, because it refreshed itself after the write") {
-                verify(exactly = 0) { annaTab1.send(any()) }
+            then("the first tab gets nothing, because it refreshed itself after the write") {
+                verify(exactly = 0) { actorFirstTab.send(any()) }
             }
 
-            then("her second tab gets the event marked as hers") {
-                objectMapper.readTree(annaTab2Message.captured)["byYou"].asBoolean() shouldBe true
+            then("the second tab of the actor gets the event marked as caused by its user") {
+                objectMapper.readTree(actorSecondTabMessage.captured)["byYou"].asBoolean() shouldBe true
             }
 
-            then("Bram gets the event, not marked as his") {
-                objectMapper.readTree(bramMessage.captured)["byYou"].asBoolean() shouldBe false
-                objectMapper.readTree(bramMessage.captured)["objectType"].asText() shouldBe "ZAAK"
+            then("the reader gets the event, not marked as caused by the reader") {
+                objectMapper.readTree(readerMessage.captured)["byYou"].asBoolean() shouldBe false
+                objectMapper.readTree(readerMessage.captured)["objectType"].asText() shouldBe "ZAAK"
             }
 
-            then("Carla gets nothing") {
-                verify(exactly = 0) { carlaTab.send(any()) }
+            then("the event itself is not marked, because each recipient gets its own copy") {
+                event.isByYou shouldBe null
+            }
+
+            then("the user who may not read the zaak gets nothing") {
+                verify(exactly = 0) { nonReaderTab.send(any()) }
             }
 
             then("the audience is asked once for each user") {
-                users.captured.map { it.username } shouldBe listOf("anna", "bram", "carla")
+                users.captured.map { it.username } shouldBe
+                    listOf("fakeActorUsername", "fakeReaderUsername", "fakeNonReaderUsername")
             }
 
             then("the delivery is counted") {
@@ -99,43 +106,43 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
         }
     }
 
-    given("Bram's tab that claims the tab id of the tab in which Anna changed the zaak") {
+    given("a tab of another user that claims the tab id of the tab in which the actor changed the zaak") {
         val fixture = Fixture()
-        val bram = createLoggedInUser(username = "bram")
-        val bramTab = fixture.connection("anna-tab-1", bram)
+        val otherUser = createLoggedInUser(username = "fakeOtherUsername")
+        val otherUserTab = fixture.connection("fakeActorTabId", otherUser)
         val event = ScreenEventType.ZAAK.updated(UUID.randomUUID()).apply {
-            actorUsername = "anna"
-            originTabId = "anna-tab-1"
+            actorUsername = "fakeActorUsername"
+            originTabId = "fakeActorTabId"
         }
-        every { fixture.connectionRegistry.listConnections() } returns listOf(bramTab)
+        every { fixture.connectionRegistry.listConnections() } returns listOf(otherUserTab)
         every { fixture.audienceResolver.audienceOf(event) } returns ScreenEventAudience.Everyone
-        every { fixture.audienceService.recipients(any(), any()) } returns setOf("bram")
-        every { bramTab.send(any()) } just runs
+        every { fixture.audienceService.recipients(any(), any()) } returns setOf("fakeOtherUsername")
+        every { otherUserTab.send(any()) } just runs
 
         `when`("the event is delivered") {
             fixture.delivery.deliver(event)
 
-            then("Bram still gets it, because only a tab of the user who caused the event is left out") {
-                verify(exactly = 1) { bramTab.send(any()) }
+            then("the other user still gets it, because only a tab of the user who caused the event is left out") {
+                verify(exactly = 1) { otherUserTab.send(any()) }
             }
         }
     }
 
-    given("an event from background work that Anna started") {
+    given("an event from background work that the actor started") {
         val fixture = Fixture()
-        val anna = createLoggedInUser(username = "anna")
-        val annaTab = fixture.connection("anna-tab-1", anna)
-        val event = ScreenEventType.ZAKEN_VERDELEN.updated("fakeBatch").apply { actorUsername = "anna" }
+        val actor = createLoggedInUser(username = "fakeActorUsername")
+        val actorTab = fixture.connection("fakeActorTabId", actor)
+        val event = ScreenEventType.ZAKEN_VERDELEN.updated("fakeBatch").apply { actorUsername = "fakeActorUsername" }
         val message = slot<String>()
-        every { fixture.connectionRegistry.listConnections() } returns listOf(annaTab)
-        every { fixture.audienceResolver.audienceOf(event) } returns ScreenEventAudience.User("anna")
-        every { fixture.audienceService.recipients(any(), any()) } returns setOf("anna")
-        every { annaTab.send(capture(message)) } just runs
+        every { fixture.connectionRegistry.listConnections() } returns listOf(actorTab)
+        every { fixture.audienceResolver.audienceOf(event) } returns ScreenEventAudience.User("fakeActorUsername")
+        every { fixture.audienceService.recipients(any(), any()) } returns setOf("fakeActorUsername")
+        every { actorTab.send(capture(message)) } just runs
 
         `when`("it is delivered") {
             fixture.delivery.deliver(event)
 
-            then("the tab that started the work gets it, marked as hers") {
+            then("the tab that started the work gets it, marked as caused by its user") {
                 objectMapper.readTree(message.captured)["byYou"].asBoolean() shouldBe true
             }
         }
@@ -143,7 +150,7 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
 
     given("a connection whose session has ended") {
         val fixture = Fixture()
-        val endedTab = fixture.connection("ended-tab", null)
+        val endedTab = fixture.connection("fakeEndedTabId", null)
         val event = ScreenEventType.ZAAK.updated(UUID.randomUUID())
         every { fixture.connectionRegistry.listConnections() } returns listOf(endedTab)
 
