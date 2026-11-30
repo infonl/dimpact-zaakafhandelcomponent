@@ -155,6 +155,7 @@ export const bagObjecten = (zaakUuid: OptionalId) =>
 
 export const mailtemplates = () => [
   read("/rest/beheer/mailtemplates"),
+  read("/rest/beheer/mailtemplates/{id}"),
   read("/rest/beheer/mailtemplates/koppelbaar"),
   read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
 ];
@@ -162,6 +163,74 @@ export const mailtemplates = () => [
 export const mailtemplateKoppelingen = () => [
   read("/rest/beheer/mailtemplatekoppeling"),
   read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
+];
+
+/** Without a zaaktype, the parameters of a read of every zaaktype. */
+const ofZaaktype = <Name extends string>(
+  name: Name,
+  zaaktypeUuid: OptionalId,
+) =>
+  zaaktypeUuid
+    ? { path: { [name]: zaaktypeUuid } as Record<Name, string> }
+    : undefined;
+
+/** What a change of the configuration of a zaaktype changes, for the write and for the screen event of it. */
+export const zaaktypeConfiguraties = (zaaktypeUuid: OptionalId) => [
+  read("/rest/zaakafhandelparameters"),
+  read(
+    "/rest/zaakafhandelparameters/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/zaakafhandelparameters/zaakbeeindigredenen/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/zaakafhandelparameters/{zaakafhandelUUID}/smartdocuments-templates-mapping",
+    ofZaaktype("zaakafhandelUUID", zaaktypeUuid),
+  ),
+  // keyed by a zaak or a mailtemplate, which a change of the zaaktype does not name
+  read("/rest/beheer/mailtemplatekoppeling"),
+  read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
+  read("/rest/zaken/zaak/{uuid}/afzender"),
+  read("/rest/zaaktypen"),
+  read(
+    "/rest/zaaktypen/{zaaktypeUuid}",
+    ofZaaktype("zaaktypeUuid", zaaktypeUuid),
+  ),
+  read("/rest/health-check/zaaktypes"),
+];
+
+/** The types in the catalogue (ZTC) that a zaaktype offers, which follow a change of the zaaktype. */
+export const zaaktypeCatalogus = (zaaktypeUuid: OptionalId) => [
+  read(
+    "/rest/zaken/statustypes/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/zaken/besluittypes/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/zaken/resultaattypes/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/zaakafhandelparameters/resultaattypes/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/informatieobjecten/informatieobjecttypes/{zaakTypeUuid}",
+    ofZaaktype("zaakTypeUuid", zaaktypeUuid),
+  ),
+  read(
+    "/rest/klanten/roltype/{zaaktypeUuid}/betrokkene",
+    ofZaaktype("zaaktypeUuid", zaaktypeUuid),
+  ),
+  // keyed by a zaak, or not by a zaaktype at all
+  read("/rest/informatieobjecten/informatieobjecttypes/zaak/{zaakUuid}"),
+  read("/rest/klanten/roltype"),
+  read("/rest/zaken/gekoppelde-zaken/zaaktypen"),
 ];
 
 export const processDefinitions = () => [
@@ -276,14 +345,7 @@ export const INVALIDATION_MAP: InvalidationMap = {
     refresh: mailtemplateKoppelingen,
   },
   "POST /rest/beheer/mailtemplates": { refresh: mailtemplates },
-  "PUT /rest/beheer/mailtemplates/{id}": {
-    refresh: ({ parameters }) => [
-      ...mailtemplates(),
-      read("/rest/beheer/mailtemplates/{id}", {
-        path: { id: parameters.path.id },
-      }),
-    ],
-  },
+  "PUT /rest/beheer/mailtemplates/{id}": { refresh: mailtemplates },
   "DELETE /rest/beheer/mailtemplates/{id}": { refresh: mailtemplates },
 
   "POST /rest/bpmn-process-definitions": { refresh: processDefinitions },
@@ -540,21 +602,8 @@ export const INVALIDATION_MAP: InvalidationMap = {
       ],
     },
   "PUT /rest/zaakafhandelparameters/{zaaktypeUUID}": {
-    refresh: ({ parameters: { path } }) => [
-      read("/rest/zaakafhandelparameters/{zaaktypeUUID}", { path }),
-      read("/rest/zaakafhandelparameters"),
-      read("/rest/zaakafhandelparameters/zaakbeeindigredenen/{zaaktypeUUID}", {
-        path,
-      }),
-      read("/rest/beheer/mailtemplatekoppeling"),
-      read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
-      read("/rest/zaken/zaak/{uuid}/afzender"),
-      read("/rest/zaaktypen"),
-      read("/rest/zaaktypen/{zaaktypeUuid}", {
-        path: { zaaktypeUuid: path.zaaktypeUUID },
-      }),
-      read("/rest/health-check/zaaktypes"),
-    ],
+    refresh: ({ parameters }) =>
+      zaaktypeConfiguraties(parameters.path.zaaktypeUUID),
   },
 
   "POST /rest/zaken/besluit": {

@@ -36,6 +36,7 @@ export class ScreenEventSync {
   );
   private readonly router = inject(Router);
   private readonly lastNotice = new Map<string, number>();
+  private readonly announcedDocuments = new Set<string>();
 
   constructor() {
     const websocketService = inject(WebsocketService);
@@ -85,8 +86,13 @@ export class ScreenEventSync {
         ),
       ),
     );
-    const announced = isAddedDocument(event) || (rule.notice && !event.byYou);
-    if (announced && this.hasChanged(before)) {
+    const zaakinformatieobjectUuid = addedDocument(event);
+    if (zaakinformatieobjectUuid) {
+      // an earlier event about the document may already have put it in the list on screen
+      if (before.size > 0) this.announceAddedDocument(zaakinformatieobjectUuid);
+      return;
+    }
+    if (rule.notice && !event.byYou && this.hasChanged(before)) {
       this.announce(event);
     }
   }
@@ -111,9 +117,7 @@ export class ScreenEventSync {
   }
 
   private announce(event: GeneratedType<"ScreenEvent">) {
-    const notice = isAddedDocument(event)
-      ? `document:${event.objectId.detail}`
-      : event.objectId.resource;
+    const notice = event.objectId.resource;
     const now = Date.now();
     const last = this.lastNotice.get(notice);
     if (last !== undefined && now - last < NOTICE_WINDOW_MS) return;
@@ -121,11 +125,6 @@ export class ScreenEventSync {
       if (now - at >= NOTICE_WINDOW_MS) this.lastNotice.delete(key);
     });
     this.lastNotice.set(notice, now);
-    const zaakinformatieobjectUuid = event.objectId.detail;
-    if (isAddedDocument(event) && zaakinformatieobjectUuid) {
-      this.announceAddedDocument(zaakinformatieobjectUuid);
-      return;
-    }
     this.announceChange(event);
   }
 
@@ -149,6 +148,8 @@ export class ScreenEventSync {
   }
 
   private announceAddedDocument(zaakinformatieobjectUuid: string) {
+    if (this.announcedDocuments.has(zaakinformatieobjectUuid)) return;
+    this.announcedDocuments.add(zaakinformatieobjectUuid);
     void this.queryClient
       .fetchQuery(
         this.informatieObjectenService.readEnkelvoudigInformatieobjectByZaakInformatieobjectUUID(
@@ -176,5 +177,8 @@ export class ScreenEventSync {
   }
 }
 
-const isAddedDocument = (event: GeneratedType<"ScreenEvent">) =>
-  event.objectType === "ZAAK_INFORMATIEOBJECTEN" && !!event.objectId.detail;
+/** The link of the document to the zaak, which the server sends as the detail when a document is added. */
+const addedDocument = (event: GeneratedType<"ScreenEvent">) =>
+  event.objectType === "ZAAK_INFORMATIEOBJECTEN"
+    ? event.objectId.detail
+    : undefined;

@@ -113,12 +113,15 @@ const DIRECT_HTTP_CLIENT_ALLOWED = [
 
 // Cache invalidation happens only in INVALIDATION_MAP (ADR 0020) and SCREEN_EVENT_MAP (ADR 0023). These files apply
 // the maps; nothing else touches the cache that way.
-// The test helpers let a spec drop a read it cached in an earlier step, through forgetCachedRead().
+// The test helpers let a spec drop a read it cached in an earlier step, through forgetCachedRead(), and a spec sets
+// up and clears the query client of its test.
 const CACHE_INVALIDATION_ALLOWED = [
   "src/app/shared/http/invalidation.ts",
   "src/app/shared/http/zac-query-client.ts",
   "src/app/core/websocket/screen-event-sync.ts",
   "src/test-helpers.ts",
+  "setupJest.ts",
+  "**/*.spec.ts",
 ];
 
 const typeScriptLanguageOptions = {
