@@ -14,7 +14,14 @@ import nl.info.client.smartdocuments.model.document.Selection
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.admin.exception.ZaaktypeConfigurationNotFoundException
 import nl.info.zac.admin.model.ZaaktypeConfiguration
+import nl.info.zac.log.Outcome
+import nl.info.zac.log.ZaaktypeEvent
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.smartdocuments.exception.SmartDocumentsConfigurationException
+import nl.info.zac.smartdocuments.log.InformatieobjecttypeMappingLookupStarted
+import nl.info.zac.smartdocuments.log.PersistedTemplateMappingReadStarted
+import nl.info.zac.smartdocuments.log.TemplateMappingDeletionCompleted
+import nl.info.zac.smartdocuments.log.TemplateMappingSource
 import nl.info.zac.smartdocuments.rest.RestMappedSmartDocumentsTemplateGroup
 import nl.info.zac.smartdocuments.rest.RestSmartDocumentsTemplateGroup
 import nl.info.zac.smartdocuments.rest.findGroupById
@@ -28,7 +35,8 @@ import nl.info.zac.smartdocuments.templates.model.SmartDocumentsTemplateGroup
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import java.util.UUID
-import java.util.logging.Logger
+import java.util.concurrent.TimeUnit
+import java.util.logging.Level
 
 @ApplicationScoped
 @Transactional(SUPPORTS)
@@ -41,7 +49,7 @@ class SmartDocumentsTemplatesService @Inject constructor(
     private val zaaktypeConfigurationService: ZaaktypeConfigurationService,
 ) {
     companion object {
-        private val LOG = Logger.getLogger(SmartDocumentsTemplatesService::class.java.name)
+        private val LOG = ZacLogger.getLogger(SmartDocumentsTemplatesService::class)
     }
 
     /**
@@ -91,7 +99,7 @@ class SmartDocumentsTemplatesService @Inject constructor(
         restTemplateGroups: Set<RestMappedSmartDocumentsTemplateGroup>,
         zaaktypeUUID: UUID
     ) {
-        LOG.fine { "Storing template mapping for zaaktype UUID $zaaktypeUUID" }
+        LOG.fine (ZaaktypeEvent.TemplateMappingStorageStarted(zaaktypeUuid = zaaktypeUUID))
 
         (
             zaaktypeConfigurationService.findConfiguration(zaaktypeUUID)
@@ -116,11 +124,33 @@ class SmartDocumentsTemplatesService @Inject constructor(
      * @return the number of entities deleted
      */
     @Transactional(REQUIRED)
+    @Suppress("TooGenericExceptionCaught")
     fun deleteTemplateMapping(
         zaaktypeUUID: UUID
     ): Int {
-        LOG.fine { "Deleting template mapping for zaaktype UUID $zaaktypeUUID" }
+        val startTime = System.nanoTime()
+        var deletedCount: Int? = null
+        var errorType: String? = null
+        try {
+            return deleteTemplateGroups(zaaktypeUUID).also { deletedCount = it }
+        } catch (runtimeException: RuntimeException) {
+            errorType = runtimeException.javaClass.name
+            throw runtimeException
+        } finally {
+            LOG.log(
+                if (deletedCount != null) Level.INFO else Level.WARNING,
+                TemplateMappingDeletionCompleted(
+                    zaaktypeUuid = zaaktypeUUID,
+                    deletedCount = deletedCount,
+                    outcome = if (deletedCount != null) Outcome.SUCCESS else Outcome.FAILURE,
+                    durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime),
+                    errorType = errorType
+                )
+            )
+        }
+    }
 
+    private fun deleteTemplateGroups(zaaktypeUUID: UUID): Int {
         entityManager.criteriaBuilder.let { builder ->
             builder.createCriteriaDelete(SmartDocumentsTemplateGroup::class.java).let { query ->
                 query.from(SmartDocumentsTemplateGroup::class.java).let { root ->
@@ -131,9 +161,7 @@ class SmartDocumentsTemplatesService @Inject constructor(
                             getZaaktypeConfigurationId(zaaktypeUUID)
                         )
                     )
-                    return entityManager.createQuery(query).executeUpdate().also {
-                        LOG.info { "Deleted $it template entities." }
-                    }
+                    return entityManager.createQuery(query).executeUpdate()
                 }
             }
         }
@@ -170,14 +198,14 @@ class SmartDocumentsTemplatesService @Inject constructor(
      */
     private fun fetchPersistedMapping(zaaktypeUuid: UUID): Set<RestMappedSmartDocumentsTemplateGroup> =
         if (!smartDocumentsService.isEnabled()) {
-            LOG.fine { "Smart documents is disabled. Returning empty set of template groups" }
+            LOG.fine (PersistedTemplateMappingReadStarted(zaaktypeUuid, TemplateMappingSource.SMART_DOCUMENTS_DISABLED))
             emptySet()
         } else if (zaaktypeConfigurationService.findConfiguration(zaaktypeUuid) == null) {
             // A zaaktype configuration is only persisted after first save — return empty set rather than querying with a null id
-            LOG.fine { "No zaaktype configuration found for zaaktype UUID '$zaaktypeUuid'. Returning empty set of template groups" }
+            LOG.fine (PersistedTemplateMappingReadStarted(zaaktypeUuid, TemplateMappingSource.NO_ZAAKTYPE_CONFIGURATION))
             emptySet()
         } else {
-            LOG.fine { "Fetching persisted template mapping for zaaktype UUID $zaaktypeUuid" }
+            LOG.fine (PersistedTemplateMappingReadStarted(zaaktypeUuid, TemplateMappingSource.PERSISTED_MAPPING))
             fetchTemplatesMapping(zaaktypeUuid)
         }
 
@@ -218,10 +246,13 @@ class SmartDocumentsTemplatesService @Inject constructor(
         templateGroupId: String,
         templateId: String
     ): UUID {
-        LOG.fine {
-            "Fetching information object type UUID mapping for zaaktype UUID " +
-                "$zaaktypeUUID, template group id $templateGroupId and template id $templateId"
-        }
+        LOG.fine (
+            InformatieobjecttypeMappingLookupStarted(
+                zaaktypeUuid = zaaktypeUUID,
+                templateGroupId = templateGroupId,
+                templateId = templateId
+            )
+        )
 
         return entityManager.criteriaBuilder.let { builder ->
             builder.createQuery(UUID::class.java).let { criteriaQuery ->
