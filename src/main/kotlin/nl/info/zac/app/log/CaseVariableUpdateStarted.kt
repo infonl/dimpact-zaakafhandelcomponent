@@ -5,8 +5,10 @@
 package nl.info.zac.app.log
 
 import nl.info.zac.log.LogEvent
+import java.util.UUID
 
-class CaseVariableSet(
+class CaseVariableUpdateStarted(
     val caseInstanceId: String,
-    val variable: String
-) : LogEvent("Case variable set")
+    val variable: String,
+    val zaaktypeUuid: UUID
+) : LogEvent("Case variable update started")

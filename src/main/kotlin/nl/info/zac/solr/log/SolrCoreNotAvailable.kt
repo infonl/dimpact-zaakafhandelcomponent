@@ -8,6 +8,5 @@ import nl.info.zac.log.LogEvent
 
 class SolrCoreNotAvailable(
     val solrCore: String,
-    val errorType: String,
     val waitSeconds: Long
 ) : LogEvent("Solr core is not available yet; waiting for it to become available")

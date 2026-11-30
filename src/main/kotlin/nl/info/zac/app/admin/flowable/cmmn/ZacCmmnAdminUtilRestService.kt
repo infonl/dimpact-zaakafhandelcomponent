@@ -14,7 +14,7 @@ import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import nl.info.zac.app.log.CaseVariableRead
-import nl.info.zac.app.log.CaseVariableSet
+import nl.info.zac.app.log.CaseVariableUpdateStarted
 import nl.info.zac.app.log.CasesMissingVariable
 import nl.info.zac.app.log.TaskMissingScopeId
 import nl.info.zac.app.log.TasksMissingScopeId
@@ -86,7 +86,7 @@ class ZacCmmnAdminUtilRestService @Inject constructor(
             fixVariable(
                 caseInstanceId = caseInstance.id,
                 variable = ZaakVariabelenService.VAR_ZAAKTYPE_UUID,
-                value = zaaktypeUUID
+                zaaktypeUuid = zaaktypeUUID
             )
         }
         return Response.noContent().build()
@@ -103,7 +103,7 @@ class ZacCmmnAdminUtilRestService @Inject constructor(
             fixVariable(
                 caseInstanceId = caseInstance.id,
                 variable = ZaakVariabelenService.VAR_ZAAKTYPE_UUID,
-                value = zaaktypeUUID
+                zaaktypeUuid = zaaktypeUUID
             )
         }
         return Response.noContent().build()
@@ -141,13 +141,12 @@ class ZacCmmnAdminUtilRestService @Inject constructor(
     }
 
     private fun logVariable(caseInstanceId: String, variable: String) {
-        // Only whether the variable is present: its value can hold personal data
-        val value = cmmnRuntimeService.getVariable(caseInstanceId, variable)
-        LOG.info(CaseVariableRead(caseInstanceId = caseInstanceId, variable = variable, isPresent = value != null))
+        val zaaktypeUuid = cmmnRuntimeService.getVariable(caseInstanceId, variable) as? UUID
+        LOG.info(CaseVariableRead(caseInstanceId = caseInstanceId, variable = variable, zaaktypeUuid = zaaktypeUuid))
     }
 
-    private fun fixVariable(caseInstanceId: String, variable: String, value: Any) {
-        LOG.info(CaseVariableSet(caseInstanceId = caseInstanceId, variable = variable))
-        cmmnRuntimeService.setVariable(caseInstanceId, variable, value)
+    private fun fixVariable(caseInstanceId: String, variable: String, zaaktypeUuid: UUID) {
+        LOG.info(CaseVariableUpdateStarted(caseInstanceId = caseInstanceId, variable = variable, zaaktypeUuid = zaaktypeUuid))
+        cmmnRuntimeService.setVariable(caseInstanceId, variable, zaaktypeUuid)
     }
 }

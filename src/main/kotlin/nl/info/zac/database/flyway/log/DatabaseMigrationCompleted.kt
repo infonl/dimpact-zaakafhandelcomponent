@@ -5,9 +5,12 @@
 package nl.info.zac.database.flyway.log
 
 import nl.info.zac.log.LogEvent
+import nl.info.zac.log.Outcome
 
-class DatabaseMigrated(
+class DatabaseMigrationCompleted(
     val previousVersion: String?,
     val previousDescription: String?,
-    val currentVersion: String?
-) : LogEvent("Successfully migrated the ZAC database")
+    val currentVersion: String?,
+    val outcome: Outcome,
+    val durationMs: Long
+) : LogEvent("Migration of the ZAC database completed")

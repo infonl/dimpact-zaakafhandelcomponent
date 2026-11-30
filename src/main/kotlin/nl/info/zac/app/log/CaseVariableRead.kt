@@ -5,9 +5,10 @@
 package nl.info.zac.app.log
 
 import nl.info.zac.log.LogEvent
+import java.util.UUID
 
 class CaseVariableRead(
     val caseInstanceId: String,
     val variable: String,
-    val isPresent: Boolean
+    val zaaktypeUuid: UUID?
 ) : LogEvent("Case variable read")
