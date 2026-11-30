@@ -45,7 +45,6 @@ import {
   BackButtonDirective,
   injectCanGoBack,
 } from "../../shared/navigation/back-button.directive";
-import { SessionStorageUtil } from "../../shared/storage/session-storage.util";
 import { VersionComponent } from "../../shared/version/version.component";
 import { SignaleringenService } from "../../signaleringen.service";
 import { ZakenService } from "../../zaken/zaken.service";
@@ -111,13 +110,10 @@ export class ToolbarComponent {
     this.signaleringenService.readLatestSignalering(),
   );
   protected readonly hasNewSignaleringen = computed(() => {
-    this.latestSignaleringQuery.dataUpdatedAt();
     const latestSignalering = this.latestSignaleringQuery.data();
     if (!latestSignalering) return false;
 
-    // TODO instead of session storage use userpreferences in a db
-    const dashboardLastOpened: string | null =
-      SessionStorageUtil.getItem("dashboardOpened");
+    const dashboardLastOpened = this.signaleringenService.dashboardLastOpened();
     if (!dashboardLastOpened) return true;
 
     return isAfter(latestSignalering, dashboardLastOpened);

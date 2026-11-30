@@ -40,6 +40,7 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { SignaleringenService } from "../../signaleringen.service";
 import { DashboardCardComponent } from "../dashboard-card/dashboard-card.component";
+import { StaleTimes } from "../../shared/http/zac-query-client";
 
 const DEFAULT_SORT_FIELD: GeneratedType<"SorteerVeld"> = "SIGNALERING_TIJDSTIP";
 const DEFAULT_SORT_ORDER: GeneratedType<"SorteerRichting"> = "DESC";
@@ -117,6 +118,7 @@ export class ZakenCardComponent extends DashboardCardComponent<
       },
     ),
     enabled: this.parameters().signaleringType != null,
+    staleTime: this.staleWhenReadEarlier(StaleTimes.Short),
   }));
 
   constructor() {
@@ -128,14 +130,13 @@ export class ZakenCardComponent extends DashboardCardComponent<
 
     // Listing the signaleringen deletes the stale ones, so the total can drop below the page this card shows.
     // Asking for that page again is rejected by the backend, so move to the last page that still exists.
-    // The cached pages are marked stale first, because they were loaded before the stale signaleringen
-    // were deleted.
+    // The cached pages are read again, because they were loaded before the stale signaleringen were deleted.
     effect(() => {
       const totaal = this.zakenQuery.data()?.totaal;
       if (totaal == null || this.zakenQuery.isFetching()) return;
       const lastPageNumber = Math.max(0, Math.ceil(totaal / this.pageSize) - 1);
       if (this.pageNumber() > lastPageNumber) {
-        void this.signaleringenService.markZakenSignaleringStale();
+        this.forgetEarlierReads();
         this.pageNumber.set(lastPageNumber);
       }
     });
@@ -166,7 +167,4 @@ export class ZakenCardComponent extends DashboardCardComponent<
     this.pageNumber.set(pageIndex);
   }
 
-  protected onLoad(): void {
-    this.zakenQuery.refetch();
-  }
 }

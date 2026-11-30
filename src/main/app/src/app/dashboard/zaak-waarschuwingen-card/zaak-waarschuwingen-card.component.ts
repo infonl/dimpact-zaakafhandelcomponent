@@ -34,6 +34,7 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { ZakenService } from "../../zaken/zaken.service";
 import { DashboardCardComponent } from "../dashboard-card/dashboard-card.component";
+import { StaleTimes } from "../../shared/http/zac-query-client";
 
 @Component({
   selector: "zac-zaak-waarschuwingen-card",
@@ -84,7 +85,10 @@ export class ZaakWaarschuwingenCardComponent extends DashboardCardComponent<
     "url",
   ] as const;
 
-  zakenQuery = injectQuery(() => this.zakenService.listZaakWaarschuwingen());
+  zakenQuery = injectQuery(() => ({
+    ...this.zakenService.listZaakWaarschuwingen(),
+    staleTime: this.staleWhenReadEarlier(StaleTimes.Long),
+  }));
 
   constructor() {
     super();
@@ -101,7 +105,4 @@ export class ZaakWaarschuwingenCardComponent extends DashboardCardComponent<
     return DateConditionals.isExceeded(datum ?? null, actual);
   }
 
-  protected onLoad() {
-    this.zakenQuery.refetch();
-  }
 }

@@ -35,6 +35,7 @@ import { mockMutationFn, sleep, testQueryClient } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
 import { PolicyService } from "../../policy/policy.service";
+import { SignaleringenService } from "../../signaleringen.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../../zaken/zaken.service";
 import { ZoekenService } from "../../zoeken/zoeken.service";
@@ -409,16 +410,11 @@ describe(ToolbarComponent.name, () => {
       createComponent();
       await respondWithLatestSignalering("2026-01-02T00:00:00Z");
 
-      sessionStorage.setItem(
-        "dashboardOpened",
-        JSON.stringify("2026-01-03T00:00:00Z"),
-      );
-      void testQueryClient.invalidateQueries({
-        queryKey: [LATEST_SIGNALERING_URL],
-      });
-      await respondWithLatestSignalering("2026-01-02T00:00:00Z");
+      TestBed.inject(SignaleringenService).markDashboardOpened();
+      fixture.detectChanges();
 
       expect(await isBadgeHidden()).toBe(true);
+      httpTestingController.expectNone(LATEST_SIGNALERING_URL);
     });
   });
 

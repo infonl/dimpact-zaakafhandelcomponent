@@ -32,6 +32,7 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { SignaleringenService } from "../../signaleringen.service";
 import { DashboardCardComponent } from "../dashboard-card/dashboard-card.component";
+import { StaleTimes } from "../../shared/http/zac-query-client";
 
 @Component({
   selector: "zac-taken-card",
@@ -89,6 +90,7 @@ export class TakenCardComponent extends DashboardCardComponent<
       this.parameters().signaleringType!,
     ),
     enabled: this.parameters().signaleringType != null,
+    staleTime: this.staleWhenReadEarlier(StaleTimes.Long),
   }));
 
   constructor() {
@@ -100,10 +102,6 @@ export class TakenCardComponent extends DashboardCardComponent<
   }
 
   protected onLoad(): void {
-    if (!this.data().signaleringType) {
-      this.dataSource.data = [];
-      return;
-    }
-    this.takenQuery.refetch();
+    if (!this.data().signaleringType) this.dataSource.data = [];
   }
 }

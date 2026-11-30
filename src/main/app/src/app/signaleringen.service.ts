@@ -3,27 +3,34 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { inject, Injectable, signal } from "@angular/core";
+import { type DateInput, now } from "./date-time";
 import { PutBody } from "./shared/http/http-client";
 import { ZacQueryClient } from "./shared/http/zac-query-client";
+import { SessionStorageUtil } from "./shared/storage/session-storage.util";
 import { GeneratedType } from "./shared/utils/generated-types";
+
+const DASHBOARD_OPENED = "dashboardOpened";
 
 @Injectable({
   providedIn: "root",
 })
 export class SignaleringenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
-  private readonly queryClient = inject(QueryClient);
+  // TODO instead of session storage use userpreferences in a db
+  private readonly dashboardOpened = signal<DateInput | null>(
+    SessionStorageUtil.getItem(DASHBOARD_OPENED),
+  );
+  readonly dashboardLastOpened = this.dashboardOpened.asReadonly();
 
   readLatestSignalering() {
     return this.zacQueryClient.GET("/rest/signaleringen/latest");
   }
 
-  invalidateLatestSignalering() {
-    return this.queryClient.invalidateQueries({
-      queryKey: this.readLatestSignalering().queryKey,
-    });
+  markDashboardOpened() {
+    const openedAt = now();
+    SessionStorageUtil.setItem(DASHBOARD_OPENED, openedAt);
+    this.dashboardOpened.set(openedAt);
   }
 
   listDashboardSignaleringTypen() {
@@ -39,13 +46,6 @@ export class SignaleringenService {
       body,
       { path: { type } },
     );
-  }
-
-  markZakenSignaleringStale() {
-    return this.queryClient.invalidateQueries({
-      queryKey: ["/rest/signaleringen/zaken/{type}"],
-      refetchType: "none",
-    });
   }
 
   listTakenSignalering(
