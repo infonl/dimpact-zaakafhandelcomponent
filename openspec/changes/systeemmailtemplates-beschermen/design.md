@@ -20,8 +20,8 @@ The Flyway migrations V34, V35, V44 and V106 create one template with `default_m
   template for a zaak mail.
 - `findDefaultMailtemplate` takes the first match when a `Mail` type has more than one default template.
 
-A zaaktype configuration links a mail template with a row in `mail_template_koppelingen`. Its foreign key to
-`mail_template` is `ON DELETE RESTRICT`, so deleting a linked template fails in the database, and
+A zaaktype configuration links a mail template with a row in `zaaktype_mailtemplate_parameters`, the former
+`mail_template_koppelingen` that V81 and V101 renamed. Its foreign key to `mail_template` is `ON DELETE RESTRICT`, so deleting a linked template fails in the database, and
 `RestExceptionMapper` answers 500. Each zaaktype version has its own configuration, so the configuration of an
 earlier zaaktype version can still link a template that the current one no longer links.
 
@@ -101,7 +101,7 @@ For a normal template `updateMailtemplate` keeps accepting a changed `mail`, as 
 
 `delete` refuses the template when `MailTemplateKoppelingenService.listZaaktypeUuidsLinkedTo(id)` is not empty.
 `MailTemplateService` already uses this query to evict the cache after an update. It reads every row of
-`mail_template_koppelingen`, so it also finds a link from the configuration of an earlier zaaktype version, which the
+`zaaktype_mailtemplate_parameters`, so it also finds a link from the configuration of an earlier zaaktype version, which the
 foreign key would refuse as well.
 
 Alternative: catch the `PersistenceException` of the foreign key. The remove only fails at the flush, often after
@@ -138,5 +138,8 @@ existing template between a normal and a system template. Creating a template wi
 - [A link is added between the check and the commit of a delete] → The foreign key still refuses the delete, with the
   500 of today. Two beheerders would have to do this at the same moment.
 - [The integration test changes a shared system mail template, and links a template to a shared zaaktype] → The test
-  restores the name, subject and body, stores the zaaktype configuration again with its original links, and deletes
-  the template afterwards, so that the tests that compare the list of mail templates and koppelingen keep passing.
+  restores the name, subject and body of the system mail template. In `afterSpec`, so also after a failure, it stores
+  the configuration of the zaaktype again as the itest startup in `ZacItestProjectConfig` creates it, with all its
+  settings and not only its links, and deletes the template. The test is `@Isolate`, so it runs before the other
+  specs of its shard, while that configuration is still as the startup created it; the only other test that stores
+  it, `ZaaktypeConfigurationRestServiceBpmnMailTest`, runs in another shard.

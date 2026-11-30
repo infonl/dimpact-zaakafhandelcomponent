@@ -44,8 +44,9 @@
       as in `ZaaktypeConfigurationRestServiceBpmnMailTest`; `PUT beheer/mailtemplatekoppeling` cannot create a link,
       because it leaves the zaaktype configuration unset. Check that the link is stored, and test that `DELETE`
       answers 400 with the in-use error code and the template and the link still exist. Then store the configuration
-      again with its original links, and test that `DELETE` answers 204. Keep the existing create-read-update-delete
-      test of a normal template unchanged.
+      again as the itest startup in `ZacItestProjectConfig` creates it, and test that `DELETE` answers 204. In
+      `afterSpec`, store that configuration again and delete the template, so that a failed test leaves neither
+      behind (design, Risks). Keep the existing create-read-update-delete test of a normal template unchanged.
 
 ## 4. Checks
 
