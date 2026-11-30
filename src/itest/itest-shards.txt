@@ -66,7 +66,6 @@ nl.info.zac.itest.CsvRestServiceTest
 nl.info.zac.itest.DocumentCreationRestServiceTest
 nl.info.zac.itest.GebruikersvoorkeurenRestServiceTest
 nl.info.zac.itest.HealthCheckRestServiceTest
-nl.info.zac.itest.IndexingRestServiceTest
 nl.info.zac.itest.LargeDocumentUploadTest
 nl.info.zac.itest.LoggingTest
 nl.info.zac.itest.NoteServiceTest

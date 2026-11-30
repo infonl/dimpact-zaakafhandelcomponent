@@ -19,6 +19,7 @@ import { EMPTY, of } from "rxjs";
 import {
   expectedSearchFor,
   fromPartial,
+  receiveScreenEvent,
   searchThroughColumnFilter,
   WerklijstColumnFilter,
 } from "src/test-helpers";
@@ -565,9 +566,6 @@ describe(ZakenWerkvoorraadComponent.name, () => {
     });
 
     describe("when the batch has finished", () => {
-      const commitUrl =
-        "/rest/indexeren/commit-pending-changes-to-search-index";
-
       async function finishBatch() {
         await setupWithMockedBatchProcess();
         const stop = jest
@@ -588,11 +586,10 @@ describe(ZakenWerkvoorraadComponent.name, () => {
         return { stop, load, finished };
       }
 
-      it("ends the batch without committing the search index itself, as the list reads again on the ZOEKINDEX event", async () => {
+      it("ends the batch without reading the list itself, as the list reads again on the ZOEKINDEX event", async () => {
         const { stop, load, finished } = await finishBatch();
         await finished;
 
-        httpTestingController.expectNone(commitUrl);
         expect(load).not.toHaveBeenCalled();
         expect(stop).toHaveBeenCalled();
         expect(component["selection"].isEmpty()).toBe(true);
@@ -793,6 +790,34 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+  });
+
+  describe("when the search index shows a change to zaken", () => {
+    async function answerSearches() {
+      await sleep();
+      fixture.detectChanges();
+      await sleep();
+      const requests = httpTestingController.match("/rest/zoeken/list");
+      requests.forEach((request) =>
+        request.flush({ totaal: 0, resultaten: [], filters: {} }),
+      );
+      await sleep();
+      fixture.detectChanges();
+      return requests;
+    }
+
+    it("reads the list again", async () => {
+      await setup();
+      await answerSearches();
+
+      const received = receiveScreenEvent("ZOEKINDEX", "ZAAK");
+      const requests = await answerSearches();
+      await received;
+
+      expect(requests.map((request) => request.request.body)).toEqual([
+        expect.objectContaining({ type: "ZAAK" }),
+      ]);
     });
   });
 

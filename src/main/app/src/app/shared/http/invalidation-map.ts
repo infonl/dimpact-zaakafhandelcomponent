@@ -22,14 +22,23 @@ export const zaak = (uuid: OptionalId) =>
     ? [
         read("/rest/zaken/zaak/{uuid}", { path: { uuid } }),
         read("/rest/zaken/zaak/{uuid}/historie", { path: { uuid } }),
+        // keyed by the identificatie, which neither a write nor a screen event knows
+        read("/rest/zaken/zaak/id/{identificatie}"),
       ]
     : [];
 
 export const opschorting = (uuid: string) =>
   read("/rest/zaken/zaak/{uuid}/opschorting", { path: { uuid } });
 
-export const takenVanZaak = (zaakUUID: OptionalId) =>
-  zaakUUID ? [read("/rest/taken/zaak/{zaakUUID}", { path: { zaakUUID } })] : [];
+// keyed by the taskId, which the writes on the taken of a zaak do not all know
+const taakHistorie = () => read("/rest/taken/{taskId}/historie");
+
+export const takenVanZaak = (zaakUUID: OptionalId) => [
+  ...(zaakUUID
+    ? [read("/rest/taken/zaak/{zaakUUID}", { path: { zaakUUID } })]
+    : []),
+  taakHistorie(),
+];
 
 export const planItems = (uuid: OptionalId) =>
   uuid
@@ -93,6 +102,7 @@ export const zaakLijsten = () => [
 export const taakLijsten = () => [
   search("/rest/zoeken/list"),
   read("/rest/signaleringen/taken/{type}"),
+  taakHistorie(),
 ];
 
 export const bagObjecten = (zaakUuid: OptionalId) =>
@@ -291,10 +301,6 @@ export const INVALIDATION_MAP: InvalidationMap = {
   "PUT /rest/inboxdocumenten": { none: READ_OVER_WRITE_VERB },
   "DELETE /rest/inboxdocumenten/{id}": {
     refresh: () => [search("/rest/inboxdocumenten")],
-  },
-
-  "POST /rest/indexeren/commit-pending-changes-to-search-index": {
-    markStale: zaakLijsten,
   },
 
   "POST /rest/informatieobjecten/download/zip": {
