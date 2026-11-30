@@ -6,8 +6,13 @@ package nl.info.zac.websocket.audience
 
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
+import jakarta.ws.rs.ProcessingException
+import jakarta.ws.rs.WebApplicationException
+import jakarta.ws.rs.core.Response
 import nl.info.client.zgw.brc.BrcClientService
 import nl.info.client.zgw.drc.DrcClientService
+import nl.info.client.zgw.shared.exception.ZgwErrorException
+import nl.info.client.zgw.shared.exception.ZgwRuntimeException
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.model.generated.Zaak
@@ -62,7 +67,6 @@ class ScreenEventAudienceResolver @Inject constructor(
         private val LOG = ZacLogger.getLogger(ScreenEventAudienceResolver::class)
         val ZAAK_FACTS_TIME_TO_LIVE: Duration = Duration.ofSeconds(10)
         const val INBOX_DOCUMENTEN_RECHT = "inbox"
-        const val ONTKOPPELDE_DOCUMENTEN_RECHT = "ontkoppelde_documenten_verwijderen"
         private const val MAX_REMEMBERED_ZAKEN = 1000
     }
 
@@ -72,23 +76,35 @@ class ScreenEventAudienceResolver @Inject constructor(
 
     /**
      * Who may receive [event]: [Nobody] when the facts it depends on cannot be read, for example because the
-     * zaak was deleted. The facts are read as the system user, because delivery runs outside the request that
-     * created the event.
+     * zaak was deleted or Open Zaak cannot be reached. The facts are read as the system user, because delivery
+     * runs outside the request that created the event. Any other failure is a fault in ZAC and is thrown.
      */
-    @Suppress("TooGenericExceptionCaught")
     fun audienceOf(event: ScreenEvent): ScreenEventAudience =
-        event.audience?.also { screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.PRODUCER) } ?: try {
-            runAsSystemUser { resolve(event) }
-        } catch (exception: RuntimeException) {
-            LOG.fine(
-                ScreenEventAudienceResolutionFailed(
-                    opcode = event.opcode,
-                    screenEventType = event.objectType,
-                    errorType = exception.javaClass.name
-                )
-            )
-            Nobody
-        }
+        event.audience?.also { screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.PRODUCER) }
+            ?: try {
+                runAsSystemUser { resolve(event) }
+            } catch (webApplicationException: WebApplicationException) {
+                nobodyBecauseFactsAreUnreadable(event, webApplicationException)
+            } catch (processingException: ProcessingException) {
+                nobodyBecauseFactsAreUnreadable(event, processingException)
+            } catch (zgwRuntimeException: ZgwRuntimeException) {
+                nobodyBecauseFactsAreUnreadable(event, zgwRuntimeException)
+            } catch (zgwErrorException: ZgwErrorException) {
+                nobodyBecauseFactsAreUnreadable(event, zgwErrorException)
+            }
+
+    private fun nobodyBecauseFactsAreUnreadable(event: ScreenEvent, exception: RuntimeException): Nobody {
+        val logEvent = ScreenEventAudienceResolutionFailed(
+            opcode = event.opcode,
+            screenEventType = event.objectType,
+            errorType = exception.javaClass.name
+        )
+        if (exception.isResourceGone()) LOG.fine(logEvent) else LOG.warning(logEvent, exception)
+        return Nobody
+    }
+
+    private fun RuntimeException.isResourceGone() =
+        this is WebApplicationException && response?.status == Response.Status.NOT_FOUND.statusCode
 
     private fun resolve(event: ScreenEvent): ScreenEventAudience {
         val resource = event.objectId.resource
@@ -127,7 +143,7 @@ class ScreenEventAudienceResolver @Inject constructor(
             .map { it.zaak.extractUuid() }
             .distinct()
         return if (zaakUuids.isEmpty()) {
-            AnyOf(listOf(WerklijstReaders(INBOX_DOCUMENTEN_RECHT), WerklijstReaders(ONTKOPPELDE_DOCUMENTEN_RECHT)))
+            WerklijstReaders(INBOX_DOCUMENTEN_RECHT)
         } else {
             AnyOf(zaakUuids.map { zaakReaders(ScreenEventReaderKind.DOCUMENT, it) })
         }
@@ -163,12 +179,12 @@ class ScreenEventAudienceResolver @Inject constructor(
      * The geautoriseerde medewerkers are read here, as the system user, and not later when OPA is asked.
      */
     private fun readAutorisatieGegevensNow(zaak: Zaak): ZaakAutorisatieGegevens {
-        val gegevens = zaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(zrcClientService, zaak)
-        val geautoriseerdeMedewerkers = if (gegevens.isZaakspecifiekGeautoriseerd) {
-            gegevens.geautoriseerdeMedewerkers
+        val zaakAutorisatieGegevens = zaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(zrcClientService, zaak)
+        val geautoriseerdeMedewerkers = if (zaakAutorisatieGegevens.isZaakspecifiekGeautoriseerd) {
+            zaakAutorisatieGegevens.geautoriseerdeMedewerkers
         } else {
             emptyList()
         }
-        return ZaakAutorisatieGegevens(gegevens.isZaakspecifiekGeautoriseerd) { geautoriseerdeMedewerkers }
+        return ZaakAutorisatieGegevens(zaakAutorisatieGegevens.isZaakspecifiekGeautoriseerd) { geautoriseerdeMedewerkers }
     }
 }

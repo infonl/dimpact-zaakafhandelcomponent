@@ -4,6 +4,7 @@
  */
 package nl.info.zac.websocket.audience
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -11,6 +12,8 @@ import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import jakarta.ws.rs.NotFoundException
+import jakarta.ws.rs.ProcessingException
 import nl.info.client.zgw.brc.BrcClientService
 import nl.info.client.zgw.brc.model.createBesluit
 import nl.info.client.zgw.drc.DrcClientService
@@ -34,6 +37,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
+import java.util.logging.Level
 
 class ScreenEventAudienceResolverTest : BehaviorSpec({
     val zrcClientService = mockk<ZrcClientService>()
@@ -203,13 +207,11 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
         `when`("its audience is determined") {
             val audience = resolver.audienceOf(ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT.updated(documentUuid))
 
-            then("the users with the inbox or ontkoppelde documenten right receive it") {
-                audience shouldBe ScreenEventAudience.AnyOf(
-                    listOf(
-                        ScreenEventAudience.WerklijstReaders("inbox"),
-                        ScreenEventAudience.WerklijstReaders("ontkoppelde_documenten_verwijderen")
-                    )
-                )
+            then(
+                "the users with the inbox right receive it, which includes every user with the ontkoppelde " +
+                    "documenten right"
+            ) {
+                audience shouldBe ScreenEventAudience.WerklijstReaders("inbox")
             }
         }
     }
@@ -250,11 +252,11 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
     }
 
     given("a batch progress event") {
-        val event = ScreenEventType.ZAKEN_VERDELEN.updated("fakeBatchId").apply { actorUsername = "anna" }
+        val event = ScreenEventType.ZAKEN_VERDELEN.updated("fakeBatchId").apply { actorUsername = "fakeUsername" }
 
         `when`("its audience is determined") {
             then("only the user who started the batch receives it") {
-                resolver.audienceOf(event) shouldBe ScreenEventAudience.User("anna")
+                resolver.audienceOf(event) shouldBe ScreenEventAudience.User("fakeUsername")
             }
         }
     }
@@ -269,9 +271,9 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
         }
     }
 
-    given("a zaak event for a zaak that cannot be read") {
+    given("a zaak event for a zaak that was deleted") {
         val zaakUuid = UUID.randomUUID()
-        every { zrcClientService.readZaak(zaakUuid) } throws IllegalStateException("fakeExceptionMessage")
+        every { zrcClientService.readZaak(zaakUuid) } throws NotFoundException("fakeExceptionMessage")
 
         `when`("its audience is determined") {
             lateinit var audience: ScreenEventAudience
@@ -284,14 +286,59 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
                 audience shouldBe ScreenEventAudience.Nobody
             }
 
-            then("the failure is logged with the type of the event and of the exception, but not with its message") {
+            then(
+                "the expected failure is logged at FINE with the type of the event and of the exception, " +
+                    "but not with its message"
+            ) {
                 with(records.single()) {
+                    level shouldBe Level.FINE
                     message shouldBe "No audience for screen event, so it is sent to nobody"
                     mdc["screenEventType"] shouldBe "ZAAK"
-                    mdc["errorType"] shouldBe IllegalStateException::class.java.name
+                    mdc["errorType"] shouldBe NotFoundException::class.java.name
                     thrown shouldBe null
                     containsAnywhere("fakeExceptionMessage") shouldBe false
                 }
+            }
+        }
+    }
+
+    given("a zaak event while Open Zaak cannot be reached") {
+        val zaakUuid = UUID.randomUUID()
+        val processingException = ProcessingException("fakeExceptionMessage")
+        every { zrcClientService.readZaak(zaakUuid) } throws processingException
+
+        `when`("its audience is determined") {
+            lateinit var audience: ScreenEventAudience
+            val records = LogCapture(ScreenEventAudienceResolver::class).use { logCapture ->
+                audience = resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid))
+                logCapture.records
+            }
+
+            then("nobody receives it") {
+                audience shouldBe ScreenEventAudience.Nobody
+            }
+
+            then("the unexpected failure is logged as a warning with the exception") {
+                with(records.single()) {
+                    level shouldBe Level.WARNING
+                    mdc["errorType"] shouldBe ProcessingException::class.java.name
+                    thrown shouldBe processingException
+                }
+            }
+        }
+    }
+
+    given("a zaak event whose audience fails for a reason other than unreadable facts") {
+        val zaakUuid = UUID.randomUUID()
+        every { zrcClientService.readZaak(zaakUuid) } throws IllegalStateException("fakeExceptionMessage")
+
+        `when`("its audience is determined") {
+            val exception = shouldThrow<IllegalStateException> {
+                resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid))
+            }
+
+            then("the failure is thrown, so that the observer logs it as a fault") {
+                exception.message shouldBe "fakeExceptionMessage"
             }
         }
     }
