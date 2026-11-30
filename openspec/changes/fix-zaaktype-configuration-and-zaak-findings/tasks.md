@@ -1,6 +1,7 @@
 Each group is one pull request (design D8), branched from `main` and named `feature/PZ-XXX-...` after the subtask of
-PZ-13547 in its heading, which its footer solves with `Solves PZ-XXX`. Before each commit, run `./gradlew spotlessApply detektApply` and fix what `./gradlew detekt`
-reports (backend), or `npm run lint` in `src/main/app` (frontend).
+PZ-13547 in its heading, which its footer solves with `Solves PZ-XXX`. Before each commit, run
+`./gradlew spotlessApply detektApply` and fix what `./gradlew detekt` reports (backend), or `npm run lint` in
+`src/main/app` (frontend).
 
 New and changed backend code follows the logging rules that PR #8084 enforces (design D9). It logs only typed
 `LogEvent`s through `ZacLogger`, and never uses `java.util.logging.Logger` or another logging API, `println`,
