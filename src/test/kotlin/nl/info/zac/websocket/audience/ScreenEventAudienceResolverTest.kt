@@ -22,6 +22,7 @@ import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.model.createZaakType
 import nl.info.zac.flowable.ZaakVariabelenService.Companion.VAR_ZAAK_UUID
 import nl.info.zac.flowable.task.FlowableTaskService
+import nl.info.zac.log.LogCapture
 import nl.info.zac.policy.ScreenEventReaderKind
 import nl.info.zac.websocket.ScreenEventDeliveryStatistics
 import nl.info.zac.websocket.ZaakFactSource
@@ -270,11 +271,27 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
 
     given("a zaak event for a zaak that cannot be read") {
         val zaakUuid = UUID.randomUUID()
-        every { zrcClientService.readZaak(zaakUuid) } throws RuntimeException("not found")
+        every { zrcClientService.readZaak(zaakUuid) } throws IllegalStateException("fakeExceptionMessage")
 
         `when`("its audience is determined") {
+            lateinit var audience: ScreenEventAudience
+            val records = LogCapture(ScreenEventAudienceResolver::class).use { logCapture ->
+                audience = resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid))
+                logCapture.records
+            }
+
             then("nobody receives it") {
-                resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid)) shouldBe ScreenEventAudience.Nobody
+                audience shouldBe ScreenEventAudience.Nobody
+            }
+
+            then("the failure is logged with the type of the event and of the exception, but not with its message") {
+                with(records.single()) {
+                    message shouldBe "No audience for screen event, so it is sent to nobody"
+                    mdc["screenEventType"] shouldBe "ZAAK"
+                    mdc["errorType"] shouldBe IllegalStateException::class.java.name
+                    thrown shouldBe null
+                    containsAnywhere("fakeExceptionMessage") shouldBe false
+                }
             }
         }
     }

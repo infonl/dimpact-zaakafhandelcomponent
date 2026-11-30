@@ -16,6 +16,7 @@ import nl.info.zac.authentication.runAsSystemUser
 import nl.info.zac.event.Opcode
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.flowable.task.readZaakUUID
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.ScreenEventReaderKind
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.util.AllOpen
@@ -31,6 +32,7 @@ import nl.info.zac.websocket.audience.ScreenEventAudience.WerklijstReaders
 import nl.info.zac.websocket.audience.ScreenEventAudience.ZaakReaders
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
+import nl.info.zac.websocket.log.ScreenEventAudienceResolutionFailed
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.readZaakAutorisatieGegevens
 import java.time.Clock
@@ -38,8 +40,6 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import java.util.logging.Level
-import java.util.logging.Logger
 
 /**
  * Works out once per screen event who may receive it. The facts about a zaak come from the producer when it set
@@ -59,7 +59,7 @@ class ScreenEventAudienceResolver @Inject constructor(
     private val screenEventDeliveryStatistics: ScreenEventDeliveryStatistics
 ) {
     companion object {
-        private val LOG = Logger.getLogger(ScreenEventAudienceResolver::class.java.name)
+        private val LOG = ZacLogger.getLogger(ScreenEventAudienceResolver::class)
         val ZAAK_FACTS_TIME_TO_LIVE: Duration = Duration.ofSeconds(10)
         const val INBOX_DOCUMENTEN_RECHT = "inbox"
         const val ONTKOPPELDE_DOCUMENTEN_RECHT = "ontkoppelde_documenten_verwijderen"
@@ -80,7 +80,13 @@ class ScreenEventAudienceResolver @Inject constructor(
         event.audience?.also { screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.PRODUCER) } ?: try {
             runAsSystemUser { resolve(event) }
         } catch (exception: RuntimeException) {
-            LOG.log(Level.FINE, "No audience for $event, so it is sent to nobody", exception)
+            LOG.fine(
+                ScreenEventAudienceResolutionFailed(
+                    opcode = event.opcode,
+                    screenEventType = event.objectType,
+                    errorType = exception.javaClass.name
+                )
+            )
             Nobody
         }
 

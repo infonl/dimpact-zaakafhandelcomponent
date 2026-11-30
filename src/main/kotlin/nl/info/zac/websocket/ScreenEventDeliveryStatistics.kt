@@ -5,16 +5,17 @@
 package nl.info.zac.websocket
 
 import jakarta.enterprise.context.ApplicationScoped
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.websocket.event.ScreenEventType
+import nl.info.zac.websocket.log.ScreenEventDeliverySummarized
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
-import java.util.logging.Logger
 
 /**
  * Counts the routed delivery of screen events, to measure its load on OPA and Open Zaak. Logs a summary at most
@@ -25,7 +26,7 @@ import java.util.logging.Logger
 @NoArgConstructor
 class ScreenEventDeliveryStatistics {
     companion object {
-        private val LOG = Logger.getLogger(ScreenEventDeliveryStatistics::class.java.name)
+        private val LOG = ZacLogger.getLogger(ScreenEventDeliveryStatistics::class)
         val SUMMARY_INTERVAL: Duration = Duration.ofMinutes(10)
     }
 
@@ -48,13 +49,12 @@ class ScreenEventDeliveryStatistics {
         logSummaryWhenDue()
     }
 
-    fun summary(): String {
-        val events = eventsPerType.entries.sortedBy { it.key }.joinToString { "${it.key}=${it.value}" }
-        val messages = messagesPerType.entries.sortedBy { it.key }.joinToString { "${it.key}=${it.value}" }
-        val sources = zaakFactSources.entries.sortedBy { it.key }.joinToString { "${it.key}=${it.value}" }
-        return "events [$events], messages [$messages], zaak facts [$sources], " +
-            "total delivery time ${totalDeliveryMillis.get()} ms"
-    }
+    fun summary() = ScreenEventDeliverySummarized(
+        eventsPerType = eventsPerType.countsSortedByKey(),
+        messagesPerType = messagesPerType.countsSortedByKey(),
+        zaakFactsPerSource = zaakFactSources.countsSortedByKey(),
+        durationMs = totalDeliveryMillis.get()
+    )
 
     private fun logSummaryWhenDue() {
         val now = clock.instant()
@@ -62,7 +62,10 @@ class ScreenEventDeliveryStatistics {
         if (previous == null) {
             lastSummary.compareAndSet(null, now)
         } else if (Duration.between(previous, now) >= SUMMARY_INTERVAL && lastSummary.compareAndSet(previous, now)) {
-            LOG.info { "Routed screen event delivery since start: ${summary()}" }
+            LOG.info(summary())
         }
     }
+
+    private fun <K : Comparable<K>> Map<K, AtomicLong>.countsSortedByKey(): Map<K, Long> =
+        entries.sortedBy { it.key }.associate { it.key to it.value.get() }
 }
