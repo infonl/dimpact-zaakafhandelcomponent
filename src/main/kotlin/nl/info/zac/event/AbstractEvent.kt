@@ -10,7 +10,7 @@ import java.time.Instant
 @Suppress("SerialVersionUIDInSerializableClass")
 abstract class AbstractEvent<TYPE, ID : Any> : Serializable {
     var timestamp: Long = 0
-        private set
+        protected set
 
     lateinit var opcode: Opcode
         private set

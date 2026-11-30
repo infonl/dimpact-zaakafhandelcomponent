@@ -17,7 +17,7 @@
 - [x] 3.2 Routed delivery: skip the origin tab, mark `byYou`, filter by audience; counters.
 - [x] 3.3 Remove `SessionRegistry`, `SubscriptionType` and its decoder; the endpoint ignores messages; the frontend
   stops sending subscription messages.
-- [ ] 3.4 Websocket integration tests filter on type and id, and cover a user without access and the origin tab.
+- [x] 3.4 Websocket integration tests filter on type and id, and cover a user without access and the origin tab.
 
 ## 4. Layer: echoes, every write, ZOEKINDEX
 

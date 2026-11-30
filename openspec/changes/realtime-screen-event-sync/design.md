@@ -61,17 +61,19 @@ stale, which is the cause of Q-31 and Q-37, and every screen keeps its own liste
 ### 2. The audience is determined once per event, with one OPA call
 
 Per event ZAC builds an access descriptor and evaluates `lezen` for all connected users in one OPA call through a
-new `screen-event-ontvangers.rego`, which imports the existing rules, so the policies stay the only source.
+new `screen-event-ontvangers.rego`, which imports the existing rules, so the policies stay the only source. An event
+that concerns several zaken, or a werklijst right, sends one `vraag` per zaak or right in that one call, and the
+users of any `vraag` receive it.
 
 | Event types | Audience | Descriptor |
 |---|---|---|
 | `ZAAK`, `ZAAK_ROLLEN`, `ZAAK_TAKEN`, `ZAAK_BESLUITEN`, `ZAAK_INFORMATIEOBJECTEN`, `ZAAK_NOTITIES` | `lezen` on the zaak | the zaak |
 | `TAAK` | `lezen` on the zaak of the taak | the zaak uuid variable of the task |
 | `BESLUIT`, `BESLUIT_INFORMATIEOBJECTEN` | as its zaak | the zaak of the besluit |
-| `ENKELVOUDIG_INFORMATIEOBJECT` | union over its zaken; without a zaak the users with the inbox or ontkoppelde documenten werklijst right | its zaakinformatieobjecten |
+| `ENKELVOUDIG_INFORMATIEOBJECT` | union over its zaken; without a zaak the users with the inbox werklijst right, which every user with the ontkoppelde documenten right has | its zaakinformatieobjecten |
 | inbox and ontkoppelde documenten, productaanvragen | the matching right in `werklijst-rechten.rego` | none |
 | `ZAAKTYPE_CONFIGURATIES`, mail templates, referentietabellen, BPMN process definitions | every connection | none; a zaaktype uuid in `detail` |
-| `SIGNALERINGEN`, preferences, signalering settings | the connections of that user | the username |
+| `SIGNALERINGEN`, preferences, signalering settings | the connections of that user, or of the members of that group | the username or group id |
 | `ZAKEN_VERDELEN`, `ZAKEN_VRIJGEVEN`, `TAKEN_VERDELEN`, `TAKEN_VRIJGEVEN` | the connections of the user who started the batch | the actor |
 | `ZOEKINDEX` | union of the audiences of the indexed objects | per object |
 

@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
 @AllOpen
 @NoArgConstructor
 class WebSocketHeartbeatScheduler @Inject constructor(
-    private val sessionRegistry: SessionRegistry
+    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(WebSocketHeartbeatScheduler::class)
@@ -67,7 +67,7 @@ class WebSocketHeartbeatScheduler @Inject constructor(
     }
 
     internal fun sendHeartbeats() {
-        sessionRegistry.listAllSessions().forEach(::sendPing)
+        screenEventConnectionRegistry.listSessions().forEach(::sendPing)
     }
 
     private fun sendPing(session: Session) {

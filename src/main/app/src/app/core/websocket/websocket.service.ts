@@ -30,10 +30,6 @@ import { EventCallback } from "./model/event-callback";
 import { EventSuspension } from "./model/event-suspension";
 import { ScreenEvent } from "./model/screen-event";
 import { ScreenEventId } from "./model/screen-event-id";
-import {
-  SubscriptionMessage,
-  subscriptionMessage,
-} from "./model/subscription-message";
 import { WebsocketListener } from "./model/websocket-listener";
 import { reconnectDelay } from "./reconnect-delay";
 import { TAB_ID } from "./tab-id";
@@ -70,15 +66,11 @@ export class WebsocketService {
   private reconnectAttempt = 0;
   private closeCode: number | null = null;
 
-  private connection$: WebSocketSubject<
-    SocketMessage | SubscriptionMessage
-  > | null = null;
+  private connection$: WebSocketSubject<SocketMessage> | null = null;
 
   private readonly destroyRef = inject(DestroyRef);
 
   private listeners: Record<string, Record<string, EventCallback>> = {};
-
-  private subscribedEvents: Record<string, ScreenEvent> = {};
 
   private suspended: Record<string, EventSuspension> = {};
 
@@ -99,9 +91,7 @@ export class WebsocketService {
     this.destroyRef.onDestroy(() => this.close());
   }
 
-  private open(
-    url: string,
-  ): WebSocketSubject<SocketMessage | SubscriptionMessage> {
+  private open(url: string): WebSocketSubject<SocketMessage> {
     if (!this.connection$) {
       this.closeCode = null;
       this.connection$ = this.webSocketFactory({
@@ -112,7 +102,6 @@ export class WebsocketService {
             if (this.reconnectAttempt > 0)
               void this.queryClient.invalidateQueries();
             this.reconnectAttempt = 0;
-            this.resubscribeAll();
           },
         },
         closeObserver: {
@@ -121,12 +110,6 @@ export class WebsocketService {
       });
     }
     return this.connection$;
-  }
-
-  private resubscribeAll() {
-    Object.values(this.subscribedEvents).forEach((event) => {
-      this.send(subscriptionMessage("CREATE", event));
-    });
   }
 
   private receive(url: string) {
@@ -187,14 +170,6 @@ export class WebsocketService {
       .subscribe(() => this.receive(url));
   }
 
-  private send(data: SubscriptionMessage) {
-    if (this.connection$) {
-      this.connection$.next(data);
-    } else {
-      console.error("Websocket is not open");
-    }
-  }
-
   private close() {
     if (this.connection$) {
       this.connection$.complete();
@@ -249,7 +224,6 @@ export class WebsocketService {
       new ScreenEventId(objectId),
     );
     const listener = this.addCallback(event, callback);
-    this.send(subscriptionMessage("CREATE", event));
     console.log("listener added: " + listener.key);
     return listener;
   }
@@ -319,7 +293,6 @@ export class WebsocketService {
     if (!listener) return;
 
     this.removeCallback(listener);
-    this.send(subscriptionMessage("DELETE", listener.event));
     console.log("listener removed: " + listener.key);
   }
 
@@ -369,7 +342,6 @@ export class WebsocketService {
     );
 
     callbacks[listener.id] = callback;
-    this.subscribedEvents[event.key] = event;
     return listener;
   }
 
@@ -379,7 +351,7 @@ export class WebsocketService {
     delete callbacks[listener.id];
     delete this.suspended[listener.id];
     if (Object.keys(callbacks).length === 0) {
-      delete this.subscribedEvents[key];
+      delete this.listeners[key];
     }
   }
 

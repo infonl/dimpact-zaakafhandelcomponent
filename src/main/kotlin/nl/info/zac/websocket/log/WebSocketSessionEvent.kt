@@ -15,6 +15,9 @@ sealed class WebSocketSessionEvent(
     class WebSocketError(employee: Employee?, sessionId: String) :
         WebSocketSessionEvent("WebSocket error", employee, sessionId)
 
+    class WebSocketMessageIgnored(employee: Employee?, sessionId: String) :
+        WebSocketSessionEvent("WebSocket message ignored", employee, sessionId)
+
     class WebSocketOpened(employee: Employee?, sessionId: String) :
         WebSocketSessionEvent("WebSocket open", employee, sessionId)
 }

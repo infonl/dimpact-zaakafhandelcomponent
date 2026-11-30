@@ -21,20 +21,15 @@ import jakarta.websocket.EndpointConfig
 import jakarta.websocket.Session
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.LOGGED_IN_USER_SESSION_ATTRIBUTE
-import nl.info.zac.event.Opcode
 import nl.info.zac.log.EmployeeKeycloakUserIds
 import nl.info.zac.log.LogCapture
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSION
-import nl.info.zac.websocket.event.ScreenEventType
-import nl.info.zac.websocket.event.createScreenEvent
-import nl.info.zac.websocket.event.createScreenEventId
 import java.util.UUID
 
 class WebSocketServerEndPointTest : BehaviorSpec({
-    val sessionRegistry = mockk<SessionRegistry>()
     val screenEventConnectionRegistry = mockk<ScreenEventConnectionRegistry>()
-    val endpoint = WebSocketServerEndPoint(sessionRegistry, screenEventConnectionRegistry)
+    val endpoint = WebSocketServerEndPoint(screenEventConnectionRegistry)
 
     val loggedInUser = LoggedInUser(
         username = "user-123",
@@ -145,7 +140,6 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { wsSession.requestParameterMap } returns mapOf("clientId" to listOf(tabId))
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
-        every { sessionRegistry.addSession(wsSession) } just runs
         ZacLogger.registerEmployee("user-123", "fakeKeycloakUserId")
         every { screenEventConnectionRegistry.register(wsSession, capture(connection)) } just runs
 
@@ -157,10 +151,6 @@ class WebSocketServerEndPointTest : BehaviorSpec({
 
             then("the WebSocket session is opened and the user ID is stored in session properties") {
                 wsUserProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] shouldBe "user-123"
-            }
-
-            then("the session is registered in the session registry so it can receive heartbeats") {
-                verify(exactly = 1) { sessionRegistry.addSession(wsSession) }
             }
 
             then("the opening is logged with the Keycloak user ID of the employee and not the username") {
@@ -186,7 +176,6 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { wsSession.requestParameterMap } returns mapOf("clientId" to listOf("<script>"))
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
-        every { sessionRegistry.addSession(wsSession) } just runs
         every { screenEventConnectionRegistry.register(wsSession, capture(connection)) } just runs
 
         `when`("open is called") {
@@ -207,7 +196,6 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { wsSession.requestParameterMap } returns emptyMap()
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
-        every { sessionRegistry.addSession(wsSession) } just runs
         every { screenEventConnectionRegistry.register(wsSession, capture(connections)) } just runs
 
         `when`("open is called twice") {
@@ -220,53 +208,14 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         }
     }
 
-    given("an open WebSocket session receiving a non-null subscription message") {
-        val wsSession = mockk<Session>(relaxed = true)
-        val message = SubscriptionType.DELETE_ALL.message()
-        every { sessionRegistry.deleteAll(wsSession) } just runs
-
-        `when`("the message is processed") {
-            endpoint.processMessage(message, wsSession)
-
-            then("the message is registered with the session registry") {
-                verify(exactly = 1) { sessionRegistry.deleteAll(wsSession) }
-            }
-        }
-    }
-
-    given("an open WebSocket session subscribing to the signaleringen of a user, whose object ID is the username") {
-        val wsSession = mockk<Session>(relaxed = true)
-        val screenEvent = createScreenEvent(
-            opcode = Opcode.UPDATED,
-            screenEventType = ScreenEventType.SIGNALERINGEN,
-            screenEventId = createScreenEventId(resource = "fakeSubscribedUsername")
-        )
-        every { sessionRegistry.create(screenEvent, wsSession) } just runs
-
-        `when`("the message is processed") {
-            val records = LogCapture(WebSocketServerEndPoint::class).use { logCapture ->
-                endpoint.processMessage(SubscriptionType.CREATE.message(screenEvent), wsSession)
-                logCapture.records
-            }
-
-            then("the subscription is logged with the type of the screen event, but not with the username in its ID") {
-                with(records.single()) {
-                    mdc["opcode"] shouldBe "UPDATED"
-                    mdc["screenEventType"] shouldBe "SIGNALERINGEN"
-                    containsAnywhere("fakeSubscribedUsername") shouldBe false
-                }
-            }
-        }
-    }
-
-    given("an open WebSocket session receiving a null subscription message") {
+    given("a tab with a frontend from before routed delivery that sends a subscription message") {
         val wsSession = mockk<Session>(relaxed = true)
 
-        `when`("the message is processed") {
-            endpoint.processMessage(null, wsSession)
+        `when`("the message arrives") {
+            endpoint.ignoreMessage("{\"subscriptionType\":\"CREATE\"}", wsSession)
 
-            then("no sessionRegistry operation is performed") {
-                verify(exactly = 0) { sessionRegistry.deleteAll(wsSession) }
+            then("it is ignored and the connection stays open") {
+                verify(exactly = 0) { wsSession.close(any()) }
             }
         }
     }
@@ -274,8 +223,6 @@ class WebSocketServerEndPointTest : BehaviorSpec({
     given("a WebSocket session close event") {
         val wsSession = mockk<Session>(relaxed = true)
         val closeReason = CloseReason(CloseReason.CloseCodes.NORMAL_CLOSURE, "normal close")
-        every { sessionRegistry.deleteAll(wsSession) } just runs
-        every { sessionRegistry.removeSession(wsSession) } just runs
         every { wsSession.userProperties } returns mutableMapOf<String, Any>(
             LOGGED_IN_USER_SESSION_ATTRIBUTE to "fakeClosingUsername"
         )
@@ -289,7 +236,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             }
 
             then("the closing is logged with the close code and the Keycloak user ID of the employee") {
-                with(records.first()) {
+                with(records.single()) {
                     message shouldBe "WebSocket closed"
                     mdc["closeCode"] shouldBe "NORMAL_CLOSURE"
                     mdc["employee"] shouldBe "fakeClosingKeycloakUserId"
@@ -297,23 +244,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                 }
             }
 
-            then("the DELETE_ALL subscription that the closing processes is logged without a screen event") {
-                with(records.last()) {
-                    mdc["subscriptionType"] shouldBe "DELETE_ALL"
-                    mdc["opcode"] shouldBe "null"
-                    mdc["screenEventType"] shouldBe "null"
-                }
-            }
-
-            then("DELETE_ALL is processed for the session to prevent resource leaks") {
-                verify(exactly = 1) { sessionRegistry.deleteAll(wsSession) }
-            }
-
-            then("the session is removed from the session registry so it no longer receives heartbeats") {
-                verify(exactly = 1) { sessionRegistry.removeSession(wsSession) }
-            }
-
-            then("its connection no longer receives screen events") {
+            then("its connection no longer receives screen events or heartbeats") {
                 verify(exactly = 1) { screenEventConnectionRegistry.unregister(wsSession) }
             }
         }

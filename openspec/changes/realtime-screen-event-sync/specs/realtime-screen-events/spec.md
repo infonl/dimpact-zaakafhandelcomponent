@@ -21,7 +21,13 @@ to REST calls.
 ZAC SHALL send each screen event to every connection whose user may read the resource of
 the event, whether or not the client subscribed to it, and to no other connection. A user may read a zaak, taak or
 besluit event when the policy `lezen` allows the user to read the zaak, and a document event when they may read one
-of the zaken of the document.
+of the zaken of the document. ZAC SHALL decide who may read one event with at most one OPA call for all connected
+users, also when the event concerns several zaken.
+
+#### Scenario: A document in two zaken changes
+- **WHEN** a document that belongs to zaak Y and zaak Z changes
+- **THEN** ZAC sends the event to the users who may read zaak Y or zaak Z
+- **AND** ZAC asks OPA once for that event
 
 #### Scenario: A document without a zaak changes
 - **WHEN** a document in the inbox changes
@@ -66,11 +72,17 @@ to one zaaktype, the event SHALL carry the zaaktype uuid as detail and keep the 
 ### Requirement: Personal and batch events go only to their user
 
 ZAC SHALL send events about signaleringen, preferences and signalering settings only to the connections of the user
-they belong to, and batch progress events only to the connections of the user who started the batch.
+they belong to, or, for a signalering for a group, to the connections of the members of that group. ZAC SHALL send
+batch progress events only to the connections of the user who started the batch.
 
 #### Scenario: Another user's signaleringen change
 - **GIVEN** users A and B, both connected
 - **WHEN** a signalering for user A is created
+- **THEN** only the connections of user A receive the `SIGNALERINGEN` event
+
+#### Scenario: A signalering for a group is created
+- **GIVEN** user A who is a member of group G, and user B who is not, both connected
+- **WHEN** a signalering for group G is created
 - **THEN** only the connections of user A receive the `SIGNALERINGEN` event
 
 #### Scenario: A batch reports its progress
