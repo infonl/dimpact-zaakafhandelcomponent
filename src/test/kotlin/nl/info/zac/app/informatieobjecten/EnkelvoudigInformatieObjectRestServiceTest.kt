@@ -69,10 +69,14 @@ import nl.info.zac.document.inboxdocument.repository.model.InboxDocument
 import nl.info.zac.enkelvoudiginformatieobject.EnkelvoudigInformatieObjectLockService
 import nl.info.zac.enkelvoudiginformatieobject.EnkelvoudigInformatieObjectUpdateService
 import nl.info.zac.event.EventingService
+import nl.info.zac.event.RequestOrigin
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_DOCUMENT_UPLOAD_INVALID
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.history.converter.ZaakHistoryLineConverter
 import nl.info.zac.history.model.HistoryLine
+import nl.info.zac.notification.Action
+import nl.info.zac.notification.InMemoryRecordedWriteStore
+import nl.info.zac.notification.NotificationEchoCorrelation
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.exception.PolicyException
 import nl.info.zac.policy.output.createDocumentRechten
@@ -84,6 +88,7 @@ import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.time.ZacTime
 import nl.info.zac.webdav.WebdavHelper
 import nl.info.zac.websocket.event.ScreenEvent
+import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.model.RelatieType
 import java.io.ByteArrayInputStream
@@ -113,6 +118,11 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
     val zgwApiService = mockk<ZgwApiService>()
     val zrcClientService = mockk<ZrcClientService>()
     val ztcClientService = mockk<ZtcClientService>()
+    val notificationEchoCorrelation = NotificationEchoCorrelation(
+        eventingService = eventingService,
+        requestOrigin = RequestOrigin(),
+        recordedWriteStore = InMemoryRecordedWriteStore(recordLifetimeSeconds = 600)
+    )
     val enkelvoudigInformatieObjectRestService = EnkelvoudigInformatieObjectRestService(
         drcClientService = drcClientService,
         ztcClientService = ztcClientService,
@@ -134,7 +144,8 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
         documentContentReader = DocumentContentReader(
             FileSizeConfiguration(maxFileSizeMB = 80L, maxInMemoryFileSizeMB = 80L)
         ),
-        zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService
+        zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService,
+        notificationEchoCorrelation = notificationEchoCorrelation
     )
 
     isolationMode = IsolationMode.InstancePerTest
@@ -171,7 +182,13 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
                     taskId = null,
                     content = any()
                 )
-            } returns zaakInformatieobject
+            } answers {
+                notificationEchoCorrelation.recordWrite(zaakInformatieobject.url, Action.CREATE, "fakeUsername")
+                zaakInformatieobject
+            }
+            every {
+                eventingService.sendAfterCommit(ScreenEventType.ZAAK_INFORMATIEOBJECTEN.updated(zaak.uuid))
+            } just Runs
 
             val returnedRESTEnkelvoudigInformatieobject =
                 enkelvoudigInformatieObjectRestService.createEnkelvoudigInformatieobjectAndUploadFile(
@@ -180,6 +197,12 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
                     isTaakObject = false,
                     restEnkelvoudigInformatieobject = restEnkelvoudigInformatieobject
                 )
+
+            then("the screens of the zaak are told about the new document at once, not by the notifications") {
+                verify(exactly = 1) {
+                    eventingService.sendAfterCommit(ScreenEventType.ZAAK_INFORMATIEOBJECTEN.updated(zaak.uuid))
+                }
+            }
 
             then("the enkelvoudig informatieobject is added to the zaak") {
                 returnedRESTEnkelvoudigInformatieobject shouldBe responseRestEnkelvoudigInformatieobject
@@ -415,10 +438,18 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
                     toelichting = null,
                     content = any()
                 )
-            } returns enkelvoudigInformatieObject
+            } answers {
+                notificationEchoCorrelation.recordWrite(enkelvoudigInformatieObject.url, Action.UPDATE, "fakeUsername")
+                enkelvoudigInformatieObject
+            }
             every {
                 restInformatieobjectConverter.convertToRestEnkelvoudigInformatieobject(enkelvoudigInformatieObject)
             } returns restEnkelvoudigInformatieobject
+            every {
+                eventingService.sendAfterCommit(
+                    ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT.updated(enkelvoudigInformatieObjectUuid)
+                )
+            } just Runs
 
             val returnedRESTEnkelvoudigInformatieobject =
                 enkelvoudigInformatieObjectRestService.updateEnkelvoudigInformatieobjectAndUploadFile(
@@ -426,6 +457,14 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
                     zaakUuid = zaak.uuid,
                     enkelvoudigInformatieObjectVersieGegevens = restEnkelvoudigInformatieObjectVersieGegevens
                 )
+
+            then("the screens of the document are told about the new version at once, not by the notification") {
+                verify(exactly = 1) {
+                    eventingService.sendAfterCommit(
+                        ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT.updated(enkelvoudigInformatieObjectUuid)
+                    )
+                }
+            }
 
             then("the changes are stored in the backing services") {
                 returnedRESTEnkelvoudigInformatieobject shouldBe restEnkelvoudigInformatieobject
