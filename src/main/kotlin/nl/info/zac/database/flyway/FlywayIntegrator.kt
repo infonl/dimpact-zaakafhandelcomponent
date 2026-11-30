@@ -15,7 +15,6 @@ import nl.info.zac.database.flyway.log.DatabaseMigrationCompleted
 import nl.info.zac.log.Outcome
 import nl.info.zac.log.ZacLogger
 import org.flywaydb.core.Flyway
-import org.flywaydb.core.api.FlywayException
 import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import javax.sql.DataSource
@@ -50,13 +49,9 @@ class FlywayIntegrator {
         val previousMigration = flyway.info().current()
         val startTime = System.nanoTime()
         var isMigrated = false
-        var flywayException: FlywayException? = null
         try {
             flyway.migrate()
             isMigrated = true
-        } catch (exception: FlywayException) {
-            flywayException = exception
-            throw exception
         } finally {
             LOG.log(
                 if (isMigrated) Level.INFO else Level.SEVERE,
@@ -66,8 +61,7 @@ class FlywayIntegrator {
                     currentVersion = if (isMigrated) flyway.info().current()?.version?.toString() else null,
                     outcome = if (isMigrated) Outcome.SUCCESS else Outcome.FAILURE,
                     durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
-                ),
-                flywayException
+                )
             )
         }
     }
