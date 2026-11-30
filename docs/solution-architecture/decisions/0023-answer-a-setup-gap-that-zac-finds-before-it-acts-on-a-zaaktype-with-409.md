@@ -46,8 +46,10 @@ a gap that a functioneel beheerder fixes, ZAC throws a subclass of `ZacSetupExce
 the gap. `RestExceptionMapper` answers it with HTTP 409 and logs it at `Level.WARNING`, without its stack trace. The
 rule has three limits:
 
-* Storing a configuration is input validation. A configuration bound to a definition that is not deployed is refused
-  with HTTP 400 and logged at `Level.FINE`, also when its binding did not change.
+* Storing a configuration is input validation, answered with HTTP 400 and logged at `Level.FINE`. A new or changed
+  binding to a definition that is not deployed is refused for both engines. A CMMN binding is also refused when it
+  did not change and its case definition is gone, because reading and storing the configuration needs that case
+  definition for its plan items. An unchanged BPMN binding is not looked up again.
 * Other failures caused by the setup of a zaaktype keep the status and log level they have. A missing eindstatus when
   a zaak is closed stays a `StatusTypeNotFoundException`, answered with HTTP 500 at `Level.SEVERE`, and the existing
   `ZacSetupException` subclasses keep their 409.
