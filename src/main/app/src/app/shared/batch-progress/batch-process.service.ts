@@ -27,7 +27,10 @@ type Options = {
   progressSubscription: SubscriptionType & {
     onNotification?: (id: string, event: ScreenEvent) => void;
   };
-  finalSubscription?: SubscriptionType & { screenEventResourceId: string };
+  finalSubscription?: SubscriptionType & {
+    screenEventResourceId: string;
+    onNotification?: (event: ScreenEvent) => void;
+  };
   finally: () => void | Promise<void>;
 };
 
@@ -85,7 +88,13 @@ export class BatchProcessService {
         options.finalSubscription.opcode,
         options.finalSubscription.objectType,
         options.finalSubscription.screenEventResourceId,
-        () => Promise.resolve(options.finally()).finally(() => this.stop()),
+        (event) => {
+          try {
+            options.finalSubscription?.onNotification?.(event);
+          } finally {
+            void Promise.resolve(options.finally()).finally(() => this.stop());
+          }
+        },
       );
       this.subscriptions.push(finalSubscription);
     }
