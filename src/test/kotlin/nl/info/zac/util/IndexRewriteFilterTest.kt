@@ -11,12 +11,14 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import jakarta.servlet.FilterChain
 import jakarta.servlet.RequestDispatcher
 import jakarta.servlet.ServletRequest
 import jakarta.servlet.ServletResponse
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpSession
 
 class IndexRewriteFilterTest : BehaviorSpec({
     val indexRewriteFilter = IndexRewriteFilter()
@@ -48,8 +50,11 @@ class IndexRewriteFilterTest : BehaviorSpec({
         val httpServletRequest = mockk<HttpServletRequest>()
         val httpServletResponse = mockk<HttpServletResponse>()
         val filterChain = mockk<FilterChain>()
+        val httpSession = mockk<HttpSession>()
         every { httpServletRequest.servletPath } returns "/sign-out"
         every { httpServletRequest.logout() } just Runs
+        every { httpServletRequest.getSession(false) } returns httpSession
+        every { httpSession.invalidate() } just Runs
         every { httpServletResponse.sendRedirect("/") } just Runs
 
         `when`("the filter is applied") {
@@ -61,6 +66,31 @@ class IndexRewriteFilterTest : BehaviorSpec({
                     httpServletResponse.sendRedirect("/")
                 }
                 verify(exactly = 0) { filterChain.doFilter(any(), any()) }
+            }
+
+            then("the HTTP session ends after the logout, so that the container closes its WebSocket connections") {
+                verifyOrder {
+                    httpServletRequest.logout()
+                    httpSession.invalidate()
+                }
+            }
+        }
+    }
+
+    given("a request for the sign-out path without an HTTP session") {
+        val httpServletRequest = mockk<HttpServletRequest>()
+        val httpServletResponse = mockk<HttpServletResponse>()
+        every { httpServletRequest.servletPath } returns "/sign-out"
+        every { httpServletRequest.logout() } just Runs
+        every { httpServletRequest.getSession(false) } returns null
+        every { httpServletResponse.sendRedirect("/") } just Runs
+
+        `when`("the filter is applied") {
+            indexRewriteFilter.doFilter(httpServletRequest, httpServletResponse, mockk<FilterChain>())
+
+            then("the user is redirected to the root path without a new session being created") {
+                verify(exactly = 1) { httpServletResponse.sendRedirect("/") }
+                verify(exactly = 0) { httpServletRequest.getSession(true) }
             }
         }
     }
