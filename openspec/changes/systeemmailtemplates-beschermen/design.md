@@ -140,6 +140,8 @@ existing template between a normal and a system template. Creating a template wi
 - [The integration test changes a shared system mail template, and links a template to a shared zaaktype] → The test
   restores the name, subject and body of the system mail template. In `afterSpec`, so also after a failure, it stores
   the configuration of the zaaktype again as the itest startup in `ZacItestProjectConfig` creates it, with all its
-  settings and not only its links, and deletes the template. The test is `@Isolate`, so it runs before the other
-  specs of its shard, while that configuration is still as the startup created it; the only other test that stores
-  it, `ZaaktypeConfigurationRestServiceBpmnMailTest`, runs in another shard.
+  settings and not only its links, and deletes the template. The test is `@Isolate`, so it runs before all specs
+  that are not, also in a local run of all specs on one cluster: the configuration is still as the startup created
+  it when the test starts, and is so again before `ZaaktypeConfigurationRestServiceBpmnMailTest`, the only other test
+  that stores it, starts. In CI the test also runs in another shard (shard 1, assigned in `src/itest/itest-shards.txt`
+  by the implementation) than that test (shard 3), but its safety does not depend on that.
