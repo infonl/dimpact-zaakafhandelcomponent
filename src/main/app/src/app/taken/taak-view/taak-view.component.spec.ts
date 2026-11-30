@@ -21,7 +21,7 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, RouterModule } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { screen, waitFor, within } from "@testing-library/angular";
+import { screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { randomUUID } from "crypto";
 import { ReplaySubject } from "rxjs";
@@ -282,9 +282,7 @@ describe(TaakViewComponent.name, () => {
     it("shows the new data in a form the user did not change", async () => {
       await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
 
-      await waitFor(async () =>
-        expect(await toelichting()).toHaveValue("fakeToelichtingElders"),
-      );
+      expect(await toelichting()).toHaveValue("fakeToelichtingElders");
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
 
@@ -310,9 +308,7 @@ describe(TaakViewComponent.name, () => {
       );
       await answerReads();
 
-      await waitFor(async () =>
-        expect(await toelichting()).toHaveValue("fakeToelichtingElders"),
-      );
+      expect(await toelichting()).toHaveValue("fakeToelichtingElders");
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
 
@@ -331,11 +327,7 @@ describe(TaakViewComponent.name, () => {
       expect(await screen.findByRole("status")).toHaveTextContent(
         "msg.taak.afgerond.door",
       );
-      await waitFor(async () =>
-        expect(await toelichting()).toHaveValue(
-          "fakeToelichtingVanCoordinator",
-        ),
-      );
+      expect(await toelichting()).toHaveValue("fakeToelichtingVanCoordinator");
     });
   });
 
