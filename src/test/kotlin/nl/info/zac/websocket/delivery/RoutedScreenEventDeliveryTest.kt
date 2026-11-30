@@ -13,15 +13,23 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
+import jakarta.ws.rs.ProcessingException
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.createLoggedInUser
+import nl.info.zac.log.LogCapture
 import nl.info.zac.websocket.ScreenEventConnection
 import nl.info.zac.websocket.ScreenEventConnectionRegistry
 import nl.info.zac.websocket.ScreenEventDeliveryStatistics
 import nl.info.zac.websocket.audience.ScreenEventAudience
 import nl.info.zac.websocket.audience.ScreenEventAudienceResolver
 import nl.info.zac.websocket.audience.ScreenEventAudienceService
+import nl.info.zac.websocket.audience.ScreenEventAudienceUnavailableException
+import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.UUID
 
 class RoutedScreenEventDeliveryTest : BehaviorSpec({
@@ -32,12 +40,32 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
         val audienceResolver = mockk<ScreenEventAudienceResolver>()
         val audienceService = mockk<ScreenEventAudienceService>()
         val statistics = mockk<ScreenEventDeliveryStatistics>(relaxed = true)
+        val scheduler = mockk<ScreenEventDeliveryScheduler>()
+        val resync = mockk<ScreenEventResync>()
+        val scheduledSteps = mutableListOf<Pair<Duration, () -> Unit>>()
         val delivery = RoutedScreenEventDelivery(
             screenEventConnectionRegistry = connectionRegistry,
             screenEventAudienceResolver = audienceResolver,
             screenEventAudienceService = audienceService,
-            screenEventDeliveryStatistics = statistics
-        )
+            screenEventDeliveryStatistics = statistics,
+            screenEventCoalescer = object : ScreenEventCoalescer {
+                override fun coalesce(event: ScreenEvent, deliver: (ScreenEvent) -> Unit) = deliver(event)
+            },
+            screenEventDeliveryScheduler = scheduler,
+            screenEventResync = resync
+        ).also { it.clock = Clock.fixed(Instant.parse("2026-11-30T09:00:00Z"), ZoneOffset.UTC) }
+
+        fun stubScheduler() {
+            val delay = slot<Duration>()
+            val step = slot<() -> Unit>()
+            every { scheduler.runLater(any(), capture(delay), capture(step)) } answers {
+                scheduledSteps += delay.captured to step.captured
+            }
+        }
+
+        fun runScheduledSteps() {
+            while (scheduledSteps.isNotEmpty()) scheduledSteps.removeAt(0).second()
+        }
 
         fun connection(tabId: String, loggedInUser: LoggedInUser?) =
             mockk<ScreenEventConnection>().also {
@@ -64,8 +92,7 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
         every { fixture.connectionRegistry.listConnections() } returns
             listOf(actorFirstTab, actorSecondTab, readerTab, nonReaderTab)
         every { fixture.audienceResolver.audienceOf(event) } returns audience
-        every { fixture.audienceService.recipients(audience, capture(users)) } returns
-            setOf("fakeActorUsername", "fakeReaderUsername")
+        every { fixture.audienceService.recipients(audience, capture(users)) } returns setOf(actor, reader)
         val actorSecondTabMessage = slot<String>()
         val readerMessage = slot<String>()
         every { actorSecondTab.send(capture(actorSecondTabMessage)) } just runs
@@ -95,7 +122,7 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
                 verify(exactly = 0) { nonReaderTab.send(any()) }
             }
 
-            then("the audience is asked once for each user") {
+            then("the audience is asked for the user of every connection but the origin tab") {
                 users.captured.map { it.username } shouldBe
                     listOf("fakeActorUsername", "fakeReaderUsername", "fakeNonReaderUsername")
             }
@@ -116,7 +143,7 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
         }
         every { fixture.connectionRegistry.listConnections() } returns listOf(otherUserTab)
         every { fixture.audienceResolver.audienceOf(event) } returns ScreenEventAudience.Everyone
-        every { fixture.audienceService.recipients(any(), any()) } returns setOf("fakeOtherUsername")
+        every { fixture.audienceService.recipients(any(), any()) } returns setOf(otherUser)
         every { otherUserTab.send(any()) } just runs
 
         `when`("the event is delivered") {
@@ -136,7 +163,7 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
         val message = slot<String>()
         every { fixture.connectionRegistry.listConnections() } returns listOf(actorTab)
         every { fixture.audienceResolver.audienceOf(event) } returns ScreenEventAudience.User("fakeActorUsername")
-        every { fixture.audienceService.recipients(any(), any()) } returns setOf("fakeActorUsername")
+        every { fixture.audienceService.recipients(any(), any()) } returns setOf(actor)
         every { actorTab.send(capture(message)) } just runs
 
         `when`("it is delivered") {
@@ -160,6 +187,90 @@ class RoutedScreenEventDeliveryTest : BehaviorSpec({
             then("nothing is sent and the audience is not determined") {
                 verify(exactly = 0) { endedTab.send(any()) }
                 verify(exactly = 0) { fixture.audienceResolver.audienceOf(any()) }
+            }
+        }
+    }
+
+    given("a reader and an event whose audience cannot be determined for now") {
+        val fixture = Fixture().apply { stubScheduler() }
+        val reader = createLoggedInUser(username = "fakeReaderUsername")
+        val readerTab = fixture.connection("fakeReaderTabId", reader)
+        val event = ScreenEventType.ZAAK.updated(UUID.randomUUID())
+        every { fixture.connectionRegistry.listConnections() } returns listOf(readerTab)
+        every { fixture.audienceResolver.audienceOf(event) } throws
+            ScreenEventAudienceUnavailableException(ProcessingException("fakeExceptionMessage")) andThen
+            ScreenEventAudience.Everyone
+        every { fixture.audienceService.recipients(any(), any()) } returns setOf(reader)
+        every { readerTab.send(any()) } just runs
+
+        `when`("it is delivered and Open Zaak recovers before the next try") {
+            fixture.delivery.deliver(event)
+            val delays = fixture.scheduledSteps.map { it.first }
+            fixture.runScheduledSteps()
+
+            then("the delivery is tried again later, not dropped, and reaches the reader") {
+                delays shouldBe listOf(Duration.ofSeconds(2))
+                verify(exactly = 1) { readerTab.send(any()) }
+            }
+        }
+    }
+
+    given("a reader and an event whose audience stays unavailable") {
+        val fixture = Fixture().apply { stubScheduler() }
+        val reader = createLoggedInUser(username = "fakeReaderUsername")
+        val readerTab = fixture.connection("fakeReaderTabId", reader)
+        val event = ScreenEventType.ZAAK.updated(UUID.randomUUID())
+        every { fixture.connectionRegistry.listConnections() } returns listOf(readerTab)
+        every { fixture.audienceResolver.audienceOf(event) } throws
+            ScreenEventAudienceUnavailableException(ProcessingException("fakeExceptionMessage"))
+        every { fixture.resync.resyncConnectedBefore(any()) } returns 1
+
+        `when`("it is delivered") {
+            val records = LogCapture(RoutedScreenEventDelivery::class).use { logCapture ->
+                fixture.delivery.deliver(event)
+                fixture.runScheduledSteps()
+                logCapture.records
+            }
+
+            then("it is tried four times in about 30 seconds") {
+                verify(exactly = 4) { fixture.audienceResolver.audienceOf(event) }
+                verify(exactly = 3) { fixture.scheduler.runLater(any(), any(), any()) }
+            }
+
+            then(
+                "the clients that were connected when it arrived are made to read everything again, because they " +
+                    "may have missed it, and nothing is sent to anybody who may not read it"
+            ) {
+                verify(exactly = 1) { fixture.resync.resyncConnectedBefore(Instant.parse("2026-11-30T09:00:00Z")) }
+                verify(exactly = 0) { readerTab.send(any()) }
+            }
+
+            then("every retry and the resync are logged") {
+                records.map { it.message } shouldBe List(3) {
+                    "Audience of screen event unavailable, so its delivery is tried again later"
+                } + "Audience of screen event stayed unavailable, so every connection is closed to make its client resync"
+            }
+        }
+    }
+
+    given("a user who is connected twice, with roles of which only one may read the zaak") {
+        val fixture = Fixture()
+        val loginWithReadRole = createLoggedInUser(username = "fakeUsername", roles = setOf("fakeReadRole"))
+        val loginWithoutReadRole = createLoggedInUser(username = "fakeUsername", roles = setOf("fakeOtherRole"))
+        val tabWithReadRole = fixture.connection("fakeFirstTabId", loginWithReadRole)
+        val tabWithoutReadRole = fixture.connection("fakeSecondTabId", loginWithoutReadRole)
+        val event = ScreenEventType.ZAAK.updated(UUID.randomUUID())
+        every { fixture.connectionRegistry.listConnections() } returns listOf(tabWithReadRole, tabWithoutReadRole)
+        every { fixture.audienceResolver.audienceOf(event) } returns ScreenEventAudience.Everyone
+        every { fixture.audienceService.recipients(any(), any()) } returns setOf(loginWithReadRole)
+        every { tabWithReadRole.send(any()) } just runs
+
+        `when`("the event is delivered") {
+            fixture.delivery.deliver(event)
+
+            then("only the tab whose login may read the zaak gets it") {
+                verify(exactly = 1) { tabWithReadRole.send(any()) }
+                verify(exactly = 0) { tabWithoutReadRole.send(any()) }
             }
         }
     }
