@@ -107,7 +107,7 @@ foreign key would refuse as well.
 Alternative: catch the `PersistenceException` of the foreign key. The remove only fails at the flush, often after
 `delete` has returned, and the exception does not tell which constraint failed.
 
-### D6. Three error codes
+### D6. Four error codes
 
 Following the reference tables:
 
@@ -115,9 +115,12 @@ Following the reference tables:
 |---|---|---|
 | `ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_DELETED` | `msg.error.system.mailtemplate.cannot.be.deleted` | Een systeemmailtemplate kan niet worden verwijderd. |
 | `ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_CONVERTED` | `msg.error.system.mailtemplate.cannot.be.converted` | Een systeemmailtemplate kan niet worden omgezet naar een gewone mailtemplate of een ander mailtype, en een gewone mailtemplate kan geen systeemmailtemplate worden. |
+| `ERROR_CODE_MAIL_TEMPLATE_CANNOT_BE_CREATED_AS_SYSTEM_MAIL_TEMPLATE` | `msg.error.mailtemplate.cannot.be.created.as.system.mailtemplate` | Een nieuwe mailtemplate kan geen systeemmailtemplate zijn. |
 | `ERROR_CODE_MAIL_TEMPLATE_IS_IN_USE_BY_ZAAKTYPE_CONFIGURATION` | `msg.error.mailtemplate.is.in.use.by.zaaktype-configuration` | De mailtemplate is gekoppeld aan een of meer zaaktypes en kan niet worden verwijderd. |
 
-The second code covers both directions of D4, because both convert between a normal and a system template.
+The convert code covers both directions of a change of the flag in `updateMailtemplate`, because both convert an
+existing template between a normal and a system template. Creating a template with the flag on converts nothing, so
+`createMailtemplate` gets a code of its own.
 
 ## Risks / Trade-offs
 
@@ -126,6 +129,12 @@ The second code covers both directions of D4, because both convert between a nor
   migration, as in PZ-13184.
 - [An environment already lost a system mail template] → This change does not restore it (non-goal). The beheerder
   sees `msg.error.mailtemplate.not.configured` when ZAC needs it, as now.
+- [An environment already has a mail template that should not be a system mail template: a second system mail
+  template for a mail type, or a normal template whose flag was set through the API before this change] → The API
+  can no longer switch its flag off or delete it, so a functioneel beheerder asks the database administrator to
+  switch the flag off, after checking that the mail type keeps another system mail template:
+  `UPDATE zaakafhandelcomponent.mail_template SET default_mailtemplate = false WHERE id_mail_template = <id>;`
+  The beheerder can then delete the template on the admin screen, unless a zaaktype configuration links it.
 - [A link is added between the check and the commit of a delete] → The foreign key still refuses the delete, with the
   500 of today. Two beheerders would have to do this at the same moment.
 - [The integration test changes a shared system mail template, and links a template to a shared zaaktype] → The test

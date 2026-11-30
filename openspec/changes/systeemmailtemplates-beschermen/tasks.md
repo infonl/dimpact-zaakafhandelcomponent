@@ -1,20 +1,21 @@
 ## 1. Backend
 
 - [ ] 1.1 Add `ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_DELETED`, `ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_CONVERTED`
-      and `ERROR_CODE_MAIL_TEMPLATE_IS_IN_USE_BY_ZAAKTYPE_CONFIGURATION` to `ErrorCode` (design D6).
+      `ERROR_CODE_MAIL_TEMPLATE_CANNOT_BE_CREATED_AS_SYSTEM_MAIL_TEMPLATE` and
+      `ERROR_CODE_MAIL_TEMPLATE_IS_IN_USE_BY_ZAAKTYPE_CONFIGURATION` to `ErrorCode` (design D6).
 - [ ] 1.2 In `MailTemplateService.delete`, before the template is removed, throw `InputValidationFailedException` with
       the delete error code when the stored template is a system mail template, and otherwise with the in-use error
       code when `mailTemplateKoppelingenService.listZaaktypeUuidsLinkedTo(id)` is not empty (design D1, D2, D5).
 - [ ] 1.3 In `MailTemplateService.updateMailtemplate`, throw `InputValidationFailedException` with the convert error
       code, before the request is copied onto the entity, when the flag of the request differs from the stored flag,
       or when the stored template is a system mail template and the `mail` of the request differs (design D2, D4).
-- [ ] 1.4 In `MailTemplateService.createMailtemplate`, throw `InputValidationFailedException` with the convert error
-      code when the request has `isDefaultMailtemplate = true` (design D4).
+- [ ] 1.4 In `MailTemplateService.createMailtemplate`, throw `InputValidationFailedException` with the create error
+      code when the request has `isDefaultMailtemplate = true` (design D4, D6).
 
 ## 2. Frontend
 
-- [ ] 2.1 Add `msg.error.system.mailtemplate.cannot.be.deleted`, `msg.error.system.mailtemplate.cannot.be.converted`
-      and `msg.error.mailtemplate.is.in.use.by.zaaktype-configuration` to `src/main/app/src/assets/i18n/nl.json` and
+- [ ] 2.1 Add `msg.error.system.mailtemplate.cannot.be.deleted`, `msg.error.system.mailtemplate.cannot.be.converted`,
+      `msg.error.mailtemplate.cannot.be.created.as.system.mailtemplate` and `msg.error.mailtemplate.is.in.use.by.zaaktype-configuration` to `src/main/app/src/assets/i18n/nl.json` and
       `en.json`.
 
 ## 3. Tests
@@ -28,7 +29,8 @@
         and merges nothing;
       - storing a system mail template with a changed name, subject and body merges those changes;
       - storing a normal mail template with the flag on throws with the convert error code and merges nothing;
-      - creating a mail template with the flag on throws with the convert error code and persists nothing.
+      - storing a normal mail template with another `mail` merges the change;
+      - creating a mail template with the flag on throws with the create error code and persists nothing.
 - [ ] 3.2 In the itest `MailtemplateBeheerRestServiceTest`, read the id of the system mail template of
       `SIGNALERING_TAAK_OP_NAAM` from the list, and test that:
       - `DELETE` answers 400 with the delete error code, and the template is still in the list;
@@ -36,7 +38,7 @@
         error code, and `GET` returns the template unchanged;
       - `PUT` with a changed name, subject and body answers 200 with those changes; restore the original values
         afterwards;
-      - `POST` with `defaultMailtemplate: true` answers 400 with the convert error code.
+      - `POST` with `defaultMailtemplate: true` answers 400 with the create error code.
 - [ ] 3.3 In the same itest, create a normal mail template and link it to a zaaktype by storing the configuration of
       that zaaktype with the template in `mailtemplateKoppelingen`, with `ZacClient.createZaaktypeBpmnConfiguration`
       as in `ZaaktypeConfigurationRestServiceBpmnMailTest`; `PUT beheer/mailtemplatekoppeling` cannot create a link,

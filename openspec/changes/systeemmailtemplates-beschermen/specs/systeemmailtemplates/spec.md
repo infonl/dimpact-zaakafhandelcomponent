@@ -66,14 +66,15 @@ type and its system flag.
 
 ### Requirement: A mail template cannot become a system mail template through the API
 
-The system SHALL refuse to create a mail template as a system mail template, and to turn a normal mail template into
+The system SHALL refuse to create a mail template as a system mail template, with a 400 response whose error code
+tells that a new mail template cannot be a system mail template, and SHALL refuse to turn a normal mail template into
 a system mail template, with a 400 response whose error code tells that a system mail template cannot be converted,
 so that each mail type keeps the single system mail template that ZAC created. The system SHALL keep creating and
 changing normal mail templates as before.
 
 #### Scenario: A beheerder creates a system mail template through the API
 - **WHEN** a beheerder creates a mail template with the system flag on
-- **THEN** the system answers 400 with the error code `msg.error.system.mailtemplate.cannot.be.converted`
+- **THEN** the system answers 400 with the error code `msg.error.mailtemplate.cannot.be.created.as.system.mailtemplate`
 - **AND** no mail template is created
 
 #### Scenario: A beheerder turns a normal mail template into a system mail template
