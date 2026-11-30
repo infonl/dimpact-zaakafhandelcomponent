@@ -35,11 +35,16 @@ import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.flowable.ZaakVariabelenService
 import nl.info.zac.identification.IdentificatieType
+import nl.info.zac.identity.IdentityLookupContext
+import nl.info.zac.identity.IdentityLookupSource
 import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.model.Group
 import nl.info.zac.identity.model.User
 import nl.info.zac.identity.model.ZacApplicationRole
 import nl.info.zac.identity.model.ZacApplicationRole.BEHANDELAAR
+import nl.info.zac.log.Employee
+import nl.info.zac.log.Outcome
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.search.IndexingService
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.util.AllOpen
@@ -47,6 +52,11 @@ import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.exception.BetrokkeneIsAlreadyAddedToZaakException
 import nl.info.zac.zaak.exception.ZaakspecifiekGeautoriseerdeMedewerkerRoltypeNotFoundException
 import nl.info.zac.zaak.exception.ZaakspecifiekGeautoriseerdeZaakCannotBeReleasedException
+import nl.info.zac.zaak.log.EmployeeNotInGroup
+import nl.info.zac.zaak.log.ZaakBatchOperation
+import nl.info.zac.zaak.log.ZaakSkipReason
+import nl.info.zac.zaak.log.ZaakSkipped
+import nl.info.zac.zaak.log.ZakenBatchCompleted
 import nl.info.zac.zaak.model.Betrokkenen.BETROKKENEN_ENUMSET
 import nl.info.zac.zaak.model.ZaakAssignment
 import nl.info.zac.zaak.model.ZaakToewijzing
@@ -54,12 +64,11 @@ import nl.info.zac.zaak.model.ZaaktypeResultaattype
 import java.net.URI
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import java.util.logging.Level
-import java.util.logging.Logger
 import kotlin.concurrent.withLock
 
-private val LOG = Logger.getLogger(ZaakService::class.java.name)
-private const val ASSIGN_ZAKEN_LOG_CONTEXT = "assigning zaken from the werklijst"
+private val LOG = ZacLogger.getLogger(ZaakService::class)
 
 @AllOpen
 @Suppress("TooManyFunctions", "LongParameterList")
@@ -131,10 +140,16 @@ class ZaakService @Inject constructor(
         userName: String? = null,
         explanation: String? = null,
         screenEventResourceId: String? = null,
-    ) = runZakenBatch(ScreenEventType.ZAKEN_VERDELEN, zaakUUIDs, screenEventResourceId) { handleZaak ->
-        val group = identityService.readGroup(groupId = groupId, logContext = ASSIGN_ZAKEN_LOG_CONTEXT)
-        val user = userName?.let { identityService.readUser(username = it, logContext = ASSIGN_ZAKEN_LOG_CONTEXT) }
-        if (!isUserInGroup(user, group)) {
+    ) = runZakenBatch(
+        screenEventType = ScreenEventType.ZAKEN_VERDELEN,
+        batchOperation = ZaakBatchOperation.ASSIGN,
+        zaakUUIDs = zaakUUIDs,
+        screenEventResourceId = screenEventResourceId
+    ) { handleZaak ->
+        val identityLookupContext = IdentityLookupContext(source = IdentityLookupSource.WERKLIJST_ASSIGNMENT)
+        val group = identityService.readGroup(groupId = groupId, context = identityLookupContext)
+        val user = userName?.let { identityService.readUser(username = it, context = identityLookupContext) }
+        if (!isUserInGroup(user, group, zaakUUIDs, screenEventResourceId)) {
             zaakUUIDs.forEach { eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(it)) }
             return@runZakenBatch zaakUUIDs.size
         }
@@ -174,10 +189,16 @@ class ZaakService @Inject constructor(
     fun readZaakAssignment(groupId: String?, userName: String?): ZaakAssignment {
         val user = userName?.takeIf { it.isNotEmpty() }?.let { userNameToAssign ->
             groupId?.let { identityService.validateIfUserIsInGroup(userNameToAssign, it) }
-            identityService.readUser(username = userNameToAssign, logContext = "assigning a zaak")
+            identityService.readUser(
+                username = userNameToAssign,
+                context = IdentityLookupContext(source = IdentityLookupSource.ZAAK_ASSIGNMENT)
+            )
         }
         return ZaakAssignment(
-            group = groupId?.let { identityService.readGroup(groupId = it, logContext = "assigning a zaak") },
+            group = groupId?.let { identityService.readGroup(
+                    groupId = it,
+                    context = IdentityLookupContext(source = IdentityLookupSource.ZAAK_ASSIGNMENT)
+                ) },
             user = user
         )
     }
@@ -284,7 +305,12 @@ class ZaakService @Inject constructor(
         @SpanAttribute("zaakUUIDs") zaakUUIDs: List<UUID>,
         explanation: String? = null,
         screenEventResourceId: String? = null
-    ) = runZakenBatch(ScreenEventType.ZAKEN_VRIJGEVEN, zaakUUIDs, screenEventResourceId) { handleZaak ->
+    ) = runZakenBatch(
+        screenEventType = ScreenEventType.ZAKEN_VRIJGEVEN,
+        batchOperation = ZaakBatchOperation.RELEASE,
+        zaakUUIDs = zaakUUIDs,
+        screenEventResourceId = screenEventResourceId
+    ) { handleZaak ->
         val zakenBatchRights = ZakenBatchRights(group = null)
         zaakUUIDs.count { zaakUUID ->
             handleZaak(zaakUUID) { zaak -> releaseZaakFromBatch(zaak, explanation, zakenBatchRights) }
@@ -350,28 +376,37 @@ class ZaakService @Inject constructor(
      * A failure of [processZaken] is logged here and not rethrown: the batch runs in a coroutine without an
      * exception handler, and the final event already reports the outcome to the employee.
      */
-    @Suppress("TooGenericExceptionCaught")
+    @Suppress("TooGenericExceptionCaught", "LongParameterList")
     private fun runZakenBatch(
         screenEventType: ScreenEventType,
+        batchOperation: ZaakBatchOperation,
         zaakUUIDs: List<UUID>,
         screenEventResourceId: String?,
         processZaken: (handleZaak: (UUID, (Zaak) -> Unit) -> Boolean) -> Int
     ) {
-        LOG.fine {
-            "Started '$screenEventType' for ${zaakUUIDs.size} zaken with screen event resource ID " +
-                "'$screenEventResourceId'."
-        }
+        val startTime = System.nanoTime()
         var numberOfReportedZaken = 0
+        var batchException: Exception? = null
         try {
-            numberOfReportedZaken = processZaken(::handleZaakFromBatch)
-        } catch (exception: Exception) {
-            LOG.log(Level.SEVERE, exception) {
-                "Failed to run '$screenEventType' for ${zaakUUIDs.size} zaken with screen event resource ID " +
-                    "'$screenEventResourceId'."
+            numberOfReportedZaken = processZaken { zaakUUID, handleZaak ->
+                handleZaakFromBatch(batchOperation, zaakUUID, handleZaak)
             }
+        } catch (exception: Exception) {
+            batchException = exception
         } finally {
             val numberOfFailedZaken = zaakUUIDs.size - numberOfReportedZaken
-            LOG.fine { "Finished '$screenEventType' with $numberOfFailedZaken failed zaken." }
+            LOG.log(
+                if (batchException == null) Level.FINE else Level.SEVERE,
+                ZakenBatchCompleted(
+                    batchOperation = batchOperation,
+                    zaakCount = zaakUUIDs.size,
+                    failedCount = numberOfFailedZaken,
+                    screenEventResourceId = screenEventResourceId,
+                    outcome = if (batchException == null) Outcome.SUCCESS else Outcome.FAILURE,
+                    durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
+                ),
+                batchException
+            )
             screenEventResourceId?.let {
                 eventingService.send(screenEventType.updated(it, numberOfFailedZaken.toString()))
             }
@@ -384,12 +419,12 @@ class ZaakService @Inject constructor(
      * @return true when the zaak was handled, false when it failed
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun handleZaakFromBatch(zaakUUID: UUID, handleZaak: (Zaak) -> Unit) =
+    private fun handleZaakFromBatch(batchOperation: ZaakBatchOperation, zaakUUID: UUID, handleZaak: (Zaak) -> Unit) =
         try {
             handleZaak(zrcClientService.readZaak(zaakUUID))
             true
         } catch (exception: Exception) {
-            LOG.log(Level.SEVERE, exception) { "Failed to handle zaak with UUID '$zaakUUID' in a batch." }
+            LOG.severe(ZaakSkipped(zaakUUID, batchOperation, ZaakSkipReason.FAILED), exception)
             false
         }
 
@@ -414,31 +449,31 @@ class ZaakService @Inject constructor(
         } catch (
             zaakspecifiekGeautoriseerdeZaakCannotBeReleasedException: ZaakspecifiekGeautoriseerdeZaakCannotBeReleasedException
         ) {
-            LOG.log(Level.FINE, zaakspecifiekGeautoriseerdeZaakCannotBeReleasedException) {
-                "Zaak with UUID '${zaak.uuid}' is zaakspecifiek geautoriseerd and cannot be left without a " +
-                    "behandelaar. Therefore it is skipped and not assigned."
-            }
+            LOG.fine(
+                ZaakSkipped(zaak.uuid, ZaakBatchOperation.ASSIGN, ZaakSkipReason.ZAAKSPECIFIEK_GEAUTORISEERD_WITHOUT_BEHANDELAAR),
+                zaakspecifiekGeautoriseerdeZaakCannotBeReleasedException
+            )
             eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(zaak.uuid))
         } catch (
             zaakspecifiekGeautoriseerdeMedewerkerRoltypeNotFoundException: ZaakspecifiekGeautoriseerdeMedewerkerRoltypeNotFoundException
         ) {
-            LOG.log(Level.WARNING, zaakspecifiekGeautoriseerdeMedewerkerRoltypeNotFoundException) {
-                "Zaak with UUID '${zaak.uuid}' is zaakspecifiek geautoriseerd but its zaaktype cannot keep the " +
-                    "previous behandelaar authorised. Therefore it is skipped and not assigned."
-            }
+            LOG.warning(
+                ZaakSkipped(zaak.uuid, ZaakBatchOperation.ASSIGN, ZaakSkipReason.ZAAKSPECIFIEK_MEDEWERKER_ROLTYPE_NOT_FOUND),
+                zaakspecifiekGeautoriseerdeMedewerkerRoltypeNotFoundException
+            )
             eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(zaak.uuid))
         } catch (multipleBehandelaarRolesException: MultipleBehandelaarRolesException) {
-            LOG.log(Level.WARNING, multipleBehandelaarRolesException) {
-                "Zaak with UUID '${zaak.uuid}' has more than one groep or behandelaar rol. " +
-                    "Therefore it is skipped and not assigned."
-            }
+            LOG.warning(
+                ZaakSkipped(zaak.uuid, ZaakBatchOperation.ASSIGN, ZaakSkipReason.MULTIPLE_BEHANDELAAR_ROLES),
+                multipleBehandelaarRolesException
+            )
             eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(zaak.uuid))
         }
     }
 
     private fun releaseZaakFromBatch(zaak: Zaak, explanation: String?, zakenBatchRights: ZakenBatchRights) {
         if (!zaak.isOpen()) {
-            LOG.fine { "Zaak with UUID '${zaak.uuid}' cannot be released. Therefore it is not released." }
+            LOG.fine(ZaakSkipped(zaak.uuid, ZaakBatchOperation.RELEASE, ZaakSkipReason.NOT_OPEN))
             eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(zaak.uuid))
             return
         }
@@ -453,15 +488,16 @@ class ZaakService @Inject constructor(
         } catch (
             zaakspecifiekGeautoriseerdeZaakCannotBeReleasedException: ZaakspecifiekGeautoriseerdeZaakCannotBeReleasedException
         ) {
-            LOG.log(Level.FINE, zaakspecifiekGeautoriseerdeZaakCannotBeReleasedException) {
-                "Zaak with UUID '${zaak.uuid}' cannot be released. Therefore it is not released."
-            }
+            LOG.fine(
+                ZaakSkipped(zaak.uuid, ZaakBatchOperation.RELEASE, ZaakSkipReason.ZAAKSPECIFIEK_GEAUTORISEERD_WITHOUT_BEHANDELAAR),
+                zaakspecifiekGeautoriseerdeZaakCannotBeReleasedException
+            )
             eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(zaak.uuid))
         } catch (multipleBehandelaarRolesException: MultipleBehandelaarRolesException) {
-            LOG.log(Level.WARNING, multipleBehandelaarRolesException) {
-                "Zaak with UUID '${zaak.uuid}' has more than one groep or behandelaar rol. " +
-                    "Therefore it is not released."
-            }
+            LOG.warning(
+                ZaakSkipped(zaak.uuid, ZaakBatchOperation.RELEASE, ZaakSkipReason.MULTIPLE_BEHANDELAAR_ROLES),
+                multipleBehandelaarRolesException
+            )
             eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(zaak.uuid))
         }
     }
@@ -583,13 +619,22 @@ class ZaakService @Inject constructor(
         }
     }
 
-    private fun isUserInGroup(user: User?, group: Group) =
+    private fun isUserInGroup(
+        user: User?,
+        group: Group,
+        zaakUUIDs: List<UUID>,
+        screenEventResourceId: String?
+    ) =
         user?.let {
             val isInGroup = identityService.isUserInGroup(user.username, group.name)
             if (!isInGroup) {
                 LOG.warning(
-                    "User '${user.displayName}' (id: {$user.id}) is not in the group '${group.description}'. " +
-                        "Skipping all zaken."
+                    EmployeeNotInGroup(
+                        assignee = Employee(user.username),
+                        groupId = group.name,
+                        zaakCount = zaakUUIDs.size,
+                        screenEventResourceId = screenEventResourceId
+                    )
                 )
             }
             isInGroup
@@ -598,7 +643,7 @@ class ZaakService @Inject constructor(
     private fun isZaakOpen(zaak: Zaak) =
         zaak.let {
             if (!it.isOpen()) {
-                LOG.fine("Zaak with UUID '${zaak.uuid} is not open. Therefore it is skipped and not assigned.")
+                LOG.fine (ZaakSkipped(zaak.uuid, ZaakBatchOperation.ASSIGN, ZaakSkipReason.NOT_OPEN))
             }
             it.isOpen()
         }
