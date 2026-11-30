@@ -7,6 +7,7 @@ package nl.info.zac.event
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.context.ContextNotActiveException
 import jakarta.enterprise.event.Event
+import jakarta.enterprise.event.NotificationOptions
 import jakarta.enterprise.inject.Instance
 import jakarta.inject.Inject
 import nl.info.zac.authentication.LoggedInUser
@@ -20,6 +21,7 @@ import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.util.event.JobEvent
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
+import java.util.concurrent.Executor
 
 @ApplicationScoped
 @AllOpen
@@ -29,7 +31,9 @@ class EventingService @Inject constructor(
     private val signaleringEvent: Event<SignaleringEvent<*>>,
     private val signaleringJobEvent: Event<JobEvent>,
     private val loggedInUserInstance: Instance<LoggedInUser>,
-    private val requestOriginInstance: Instance<RequestOrigin>
+    private val requestOriginInstance: Instance<RequestOrigin>,
+    @ScreenEventDeliveryExecutor
+    private val screenEventDeliveryExecutor: Executor
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(EventingService::class)
@@ -43,12 +47,14 @@ class EventingService @Inject constructor(
      * thread, where it no longer is. Background work and system work run as a user that is not the session's, so
      * their events carry no tab.
      *
+     * The observers run on [screenEventDeliveryExecutor], apart from the other asynchronous events.
+     *
      * Prefer using the factory methods on [ScreenEventType] to create these events.
      */
     fun send(event: ScreenEvent) {
         event.actorUsername = loggedInUserInstance.get().username
         event.originTabId = originTabIdOfRequest()
-        screenUpdateEvent.fireAsync(event)
+        screenUpdateEvent.fireAsync(event, NotificationOptions.ofExecutor(screenEventDeliveryExecutor))
     }
 
     /**

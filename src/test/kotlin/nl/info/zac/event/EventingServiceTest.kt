@@ -15,6 +15,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import jakarta.enterprise.context.ContextNotActiveException
 import jakarta.enterprise.event.Event
+import jakarta.enterprise.event.NotificationOptions
 import jakarta.enterprise.inject.Instance
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.LoggedInUserProvider
@@ -30,6 +31,7 @@ import nl.info.zac.websocket.event.ScreenEventType
 import java.net.URI
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
 import java.util.logging.Handler
 import java.util.logging.Level
 import java.util.logging.LogRecord
@@ -43,12 +45,14 @@ class EventingServiceTest : BehaviorSpec({
     val signaleringJobEvent = mockk<Event<JobEvent>>()
     val loggedInUserInstance = mockk<Instance<LoggedInUser>>()
     val requestOriginInstance = mockk<Instance<RequestOrigin>>()
+    val screenEventDeliveryExecutor = mockk<Executor>()
     val eventingService = EventingService(
         screenUpdateEvent = screenUpdateEvent,
         signaleringEvent = signaleringEvent,
         signaleringJobEvent = signaleringJobEvent,
         loggedInUserInstance = loggedInUserInstance,
-        requestOriginInstance = requestOriginInstance
+        requestOriginInstance = requestOriginInstance,
+        screenEventDeliveryExecutor = screenEventDeliveryExecutor
     )
 
     context("Sending a screen event") {
@@ -59,7 +63,7 @@ class EventingServiceTest : BehaviorSpec({
 
             every { loggedInUserInstance.get() } returns loggedInUser
             every { requestOriginInstance.get() } returns RequestOrigin()
-            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent)) } returns mockk()
+            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
 
             `when`("the screen event is sent") {
                 eventingService.send(screenEvent)
@@ -70,13 +74,33 @@ class EventingServiceTest : BehaviorSpec({
             }
         }
 
+        given("a screen event") {
+            val screenEvent = ScreenEventType.ZAAK.updated(UUID.randomUUID())
+            val notificationOptions = slot<NotificationOptions>()
+
+            every { loggedInUserInstance.get() } returns createLoggedInUser()
+            every { requestOriginInstance.get() } returns RequestOrigin()
+            every { screenUpdateEvent.fireAsync(screenEvent, capture(notificationOptions)) } returns mockk()
+
+            `when`("it is sent") {
+                eventingService.send(screenEvent)
+
+                then(
+                    "its observers run on the screen event delivery executor, so that a slow delivery does not " +
+                        "hold up the signaleringen and background jobs on the shared executor of CDI"
+                ) {
+                    notificationOptions.captured.executor shouldBe screenEventDeliveryExecutor
+                }
+            }
+        }
+
         given("a change made outside a user session, such as a notification or a cron job") {
             val screenEvent = ScreenEventType.ZAAK.updated(UUID.randomUUID())
             val sentScreenEvent = slot<ScreenEvent>()
 
             every { loggedInUserInstance.get() } returns FUNCTIONEEL_GEBRUIKER
             every { requestOriginInstance.get() } throws ContextNotActiveException()
-            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent)) } returns mockk()
+            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
 
             `when`("the screen event is sent") {
                 eventingService.send(screenEvent)
@@ -97,7 +121,7 @@ class EventingServiceTest : BehaviorSpec({
 
             every { loggedInUserInstance.get() } returns createLoggedInUser(username = "fakeUsername")
             every { requestOriginInstance.get() } returns RequestOrigin().apply { tabId = "fakeTabId" }
-            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent)) } returns mockk()
+            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
 
             `when`("the screen event is sent") {
                 eventingService.send(screenEvent)
@@ -114,7 +138,7 @@ class EventingServiceTest : BehaviorSpec({
             val sentScreenEvent = slot<ScreenEvent>()
 
             every { loggedInUserInstance.get() } returns loggedInUser
-            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent)) } returns mockk()
+            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
 
             `when`("the screen event is sent while the work runs as that user") {
                 LoggedInUserProvider.asyncContextUser.set(loggedInUser)
@@ -136,7 +160,7 @@ class EventingServiceTest : BehaviorSpec({
             val sentScreenEvent = slot<ScreenEvent>()
 
             every { loggedInUserInstance.get() } returns FUNCTIONEEL_GEBRUIKER
-            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent)) } returns mockk()
+            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
 
             `when`("the screen event is sent while the work runs as the system user") {
                 LoggedInUserProvider.systemUser.set(true)
