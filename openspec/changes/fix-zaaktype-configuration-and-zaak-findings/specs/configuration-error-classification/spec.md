@@ -19,30 +19,40 @@ SHALL store nothing of the failed request and SHALL log the conflict at `Level.F
   exception
 - **THEN** the system still answers 409 with the error code `msg.error.concurrent.update`
 
-### Requirement: A gap in the functional setup of a zaaktype is answered with 409
+### Requirement: A gap that a setup check finds before ZAC acts on a zaaktype is answered with 409
 
-When a request cannot be handled because the functional setup of a zaaktype misses something that a functioneel
-beheerder sets up in ZAC or in the catalogue, the system SHALL answer 409 with an error code that names the gap, and
-SHALL log it at `Level.WARNING` without its stack trace. Examples are a missing statustype, or a bound process model
-that is not deployed or has no active version.
+When ZAC checks the functional setup of a zaaktype before it creates a zaak or starts its process, and the check finds
+a gap that a functioneel beheerder fixes, the system SHALL answer 409 with an error code that names the gap, and SHALL
+log it at `Level.WARNING` without its stack trace. Storing a configuration is not covered: it stays input validation
+(400 at `Level.FINE`). Other failures caused by the setup of a zaaktype keep their current status.
 
 #### Scenario: A zaak of a CMMN zaaktype without the statustype Intake
 - **WHEN** a user creates a zaak of a CMMN zaaktype that has no statustype "Intake"
 - **THEN** the system SHALL return HTTP 409 with the error code `msg.error.zaaktype.has.no.statustype.intake`
 - **AND** the system SHALL log the failure at `Level.WARNING`
 
-#### Scenario: A bound BPMN process definition without an active version
-- **WHEN** a request needs the BPMN process definition that a zaaktype is bound to, and it has no active version
+#### Scenario: A zaak of a BPMN zaaktype whose process definition has no active version
+- **WHEN** a user creates a zaak of a BPMN zaaktype whose bound process definition has no active version
 - **THEN** the system SHALL return HTTP 409 with the error code `msg.error.bpmn.process.definition.not.found`
 - **AND** the system SHALL log the failure at `Level.WARNING`
+
+#### Scenario: Storing a configuration bound to a case definition that is gone is input validation
+- **WHEN** a beheerder stores a configuration bound to a CMMN case definition that is no longer deployed
+- **THEN** the system SHALL return HTTP 400 with the error code `msg.error.cmmn.case.definition.not.found`
+- **AND** the system SHALL log the failure at `Level.FINE`, not at `Level.WARNING`
+
+#### Scenario: Another failure caused by the setup of a zaaktype keeps its status
+- **WHEN** a request fails because the zaaktype misses a setup that no check of this requirement covers, such as an
+  eindstatus when a zaak is closed
+- **THEN** the system SHALL answer with the status and log level it had before this requirement
 
 ## MODIFIED Requirements
 
 ### Requirement: Misconfiguration-only exceptions are classified as server errors
 An exception SHALL be classified as a server error (HTTP 500) and logged at `Level.SEVERE` when no
 caller-supplied input can cause it to be thrown — only an admin or deployment configuration gap can.
-A gap in the functional setup of a zaaktype is not such an exception: it is answered with HTTP 409, as the
-requirement on functional setup gaps describes.
+A gap that a setup check finds before ZAC acts on a zaaktype is not such an exception: it is answered with
+HTTP 409, as the requirement on those checks describes.
 
 #### Scenario: SmartDocuments feature disabled
 - **WHEN** a document-creation request is handled while the SmartDocuments integration is disabled

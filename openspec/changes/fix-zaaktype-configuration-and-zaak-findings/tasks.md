@@ -77,11 +77,20 @@ checks the rules again after a rebase on `main`.
       `toZaaktypeConfiguration` of the converter nor `storeConfiguration`, so no 500 of the converter can follow
       (design D3). The itest cannot cover this case, because the API refuses to create such a binding. Verify with
       `./gradlew test --tests "nl.info.zac.app.admin.ZaaktypeConfigurationRestServiceTest"`.
-- [ ] 3.5 Add `@field:Pattern(regexp = "[^\\p{Cntrl}]+")` to `RestProcessDefinition.key` (design D4). Verify with
-      `./gradlew compileKotlin`.
+- [ ] 3.5 At the start of `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability`, throw
+      `InputValidationFailedException` with `ERROR_CODE_VALIDATION_GENERIC` when the key holds a character of
+      `\p{Cntrl}`, before any lookup. Add no Bean Validation annotation to `RestProcessDefinition` (design D4). In
+      `ZaaktypeConfigurationBeheerServiceTest`, test a NUL and a line feed in a BPMN and a CMMN key, and that neither
+      `bpmnService` nor `cmmnService` is called. In `RestExceptionMapperTest`, test that an
+      `InputValidationFailedException` with `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND` gives 400 with one `FINE`
+      record (design D10). Verify with `./gradlew test --tests
+      "nl.info.zac.admin.ZaaktypeConfigurationBeheerServiceTest" --tests
+      "net.atos.zac.app.util.exception.RestExceptionMapperTest"`, and check that the
+      `build/generated/openapi/META-INF/openapi/openapi.json` of `./gradlew generateOpenApiSpec` is identical before
+      and after the change.
 - [ ] 3.6 In the itest `ZaaktypeConfigurationRestServiceTest`, add scenarios that store the configuration of a test
       zaaktype with an unknown CMMN key (400 with `msg.error.cmmn.case.definition.not.found`), and with a BPMN key
-      holding a NUL character (400 with a `parameterViolations` entry on the key and no SQL text), and that the
+      holding a NUL character (400 with `msg.error.validation.generic` and no SQL text), and that the
       stored configuration is unchanged after each. Verify with
       `KIND_PORT_OFFSET=2000 ./gradlew itest --tests "nl.info.zac.itest.ZaaktypeConfigurationRestServiceTest"`.
 - [ ] 3.7 Add `msg.error.cmmn.case.definition.not.found` to `nl.json` and `en.json` (design D7). Verify with
@@ -121,8 +130,9 @@ checks the rules again after a rebase on `main`.
       `BpmnProcessDefinitionNotFoundException` give 409 with their error code, and
       `ZaaktypeConfigurationNotFoundException` gives 500 with `msg.error.zaaktype.configuration.not.found`. Check with
       `LogCapture` that a 409 writes one `WARNING` record `ExceptionMappedToResponse` with `errorCode` and `errorType`,
-      without `thrown`, and the 500 one `SEVERE` record with `thrown` (design D9). Verify with `./gradlew test --tests
-      "net.atos.zac.app.util.exception.RestExceptionMapperTest"`.
+      without `thrown`, and the 500 one `SEVERE` record with `thrown` (design D9). Also test that a
+      `StatusTypeNotFoundException` still gives 500 at `SEVERE`, the status that D10 leaves to the other setup
+      failures. Verify with `./gradlew test --tests "net.atos.zac.app.util.exception.RestExceptionMapperTest"`.
 - [ ] 4.7 Add `msg.error.zaaktype.has.no.statustype.intake` to `nl.json` and `en.json` (design D7). Verify with
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
 - [ ] 4.8 Check whether the itest catalogue has a CMMN-bound zaaktype without statustype Intake. If it has, add an

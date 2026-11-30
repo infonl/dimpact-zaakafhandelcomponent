@@ -20,9 +20,10 @@ See `proposal.md` for the six findings. The relevant state of `main`:
   `RestZaaktypeConfigurationConverter.applyProcessDefinition`, through `CmmnService.readCaseDefinition`, with a
   `CaseDefinitionNotFoundException`, a plain `RuntimeException` that becomes a 500. This happens before the store,
   so nothing is persisted.
-- **Key validation (A2).** `RestProcessDefinition.key` is only `@NotBlank`. `RestZaaktypeConfiguration.processDefinition`
-  is `@Valid`, so a constraint on the key is checked. RESTEasy answers a violation with a 400 and a
-  `parameterViolations` body, as the existing itests of the configuration show.
+- **Key validation (A2).** `RestProcessDefinition.key` is only `@NotBlank`. SmallRye OpenAPI copies Bean Validation
+  annotations into the generated schema: `@NotBlank` already shows as the pattern `\S` on `key`. The main spec
+  `zaaktype-configuration` requires in "The configuration REST contract stays unchanged" that the generated OpenAPI
+  specification of the configuration does not change, apart from a fixed list of exceptions.
 - **Zaak creation (A4).** `ZaakRestService.createZaak` creates the zaak in Open Zaak, adds the initiator, assigns the
   zaak, and only then calls `startZaak`. `startZaak` looks up the configuration and its binding, and then starts the
   process. For CMMN, the generic case model has an `UpdateZaakLifecycleListener` on its Intake stage that sets the
@@ -68,6 +69,8 @@ See `proposal.md` for the six findings. The relevant state of `main`:
   CMMN in the inrichtingscheck already.
 - Editing a configuration that is bound to a CMMN case definition that is no longer deployed. Reading and storing it
   needs the case definition for its plan items; this change only turns the 500 of a save into a clear 400 (D3).
+- Reclassifying other failures caused by the setup of a zaaktype, such as the 500 of `StatusTypeNotFoundException`
+  for a missing eindstatus when a zaak is closed. They keep their current status (D10).
 - Changing the status for a zaaktype without a configuration or without a process binding. It stays a 500 (D5);
   this change only makes sure that no zaak is created first.
 
@@ -122,16 +125,23 @@ process definition to exist (`readBpmnProcessDefinitionName` returns null).
 Making such a configuration readable and storable again, without the case definition and without losing its plan
 item settings, is a non-goal.
 
-### D4. A2: a Bean Validation pattern on `RestProcessDefinition.key`
+### D4. A2: refuse a control character in the key before any lookup
 
-`key` gets `@field:Pattern(regexp = "[^\\p{Cntrl}]+")` next to `@field:NotBlank`. `\p{Cntrl}` covers `U+0000` to
-`U+001F` and `U+007F`. RESTEasy refuses the request with a 400 before the resource method runs, so no Flowable query
-sees the key. This follows ADR 0003: the admin screen only offers keys from the list of deployed definitions, so the
-check only guards against a hand-made request.
+`ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability` starts with a check: when the key holds a
+character of `\p{Cntrl}` (`U+0000` to `U+001F` and `U+007F`), it throws `InputValidationFailedException` with the
+existing `ERROR_CODE_VALIDATION_GENERIC`. The REST service calls this check before the converter and the store, and
+the check itself runs before the lookups of D3 and of the BPMN key. So no Flowable query sees the key, and the
+response is a 400 with `msg.error.validation.generic`. This follows ADR 0003: the admin screen only offers keys from
+the list of deployed definitions, so the check only guards against a hand-made request.
 
-Alternative: the stricter XML NCName pattern that Flowable ids follow. It would reject nothing that a deployed
-definition can have, but nothing proves that every key stored so far follows it. Control characters are what the
-finding is about, and they can never be part of a valid key.
+Alternatives:
+- A Bean Validation `@Pattern` on `RestProcessDefinition.key`. SmallRye would copy the pattern into the generated
+  OpenAPI schema, which the requirement "The configuration REST contract stays unchanged" of `zaaktype-configuration`
+  forbids. Allowing it would need a MODIFIED copy of that requirement, whose text is already longer than strict
+  validation accepts.
+- The stricter XML NCName pattern that Flowable ids follow. It would reject nothing that a deployed definition can
+  have, but nothing proves that every key stored so far follows it. Control characters are what the finding is
+  about, and they can never be part of a valid key.
 
 ### D5. A4: check that the engine can start the zaak before anything is created in Open Zaak
 
@@ -214,7 +224,7 @@ New and changed backend code logs only through `ZacLogger`, with a typed `LogEve
   - A3: 409 at `FINE` (D2).
   - A1 and A4: 400 at `FINE` and 409 at `WARNING`, both through existing branches of the mapper. A missing
     configuration or binding stays a 500 at `SEVERE` (D5).
-  - A2: RESTEasy answers the violation itself, and nothing is logged, as for the other Bean Validation errors.
+  - A2: 400 at `FINE`, through the existing branch for `InputValidationFailedException`.
   - U3: adds no `console.*` call.
 - **The record of a 4xx carries no exception.** `logMappedException` writes a 4xx with only its class name as
   `errorType`. Its message is not logged, so the message of a wrapped Hibernate exception, which can hold SQL and
@@ -235,7 +245,7 @@ New and changed backend code logs only through `ZacLogger`, with a typed `LogEve
   - use the field names of `LogFieldNames` (`zaaktypeUuid`, `caseDefinitionKey`, `processDefinitionKey`,
     `errorCode`) and simple field types only.
 
-### D10. Functional setup gaps are 409, technical configuration gaps stay 500
+### D10. A gap that a setup check finds before ZAC acts is 409; technical configuration gaps stay 500
 
 The main spec `configuration-error-classification` requires a 500 at `Level.SEVERE` for any exception "that no
 caller-supplied input can cause, only an admin or deployment configuration gap". Taken literally, that also covers
@@ -243,12 +253,23 @@ the A4 engine checks, and the existing `ZacSetupException` subclasses already co
 definition that cannot be found is answered with a 409 at `Level.WARNING`. If this change were archived as it is, the
 specs would hold two rules that contradict each other.
 
-The delta of `configuration-error-classification` therefore modifies that requirement so that it separates two cases.
-A gap in the functional setup of a zaaktype, which a functioneel beheerder fixes in ZAC or in the catalogue, is
-answered 409 at `Level.WARNING` with an error code that names the gap. Examples are a missing statustype, or a bound
-process model that is not deployed or not active. A technical or deployment configuration gap, such as SmartDocuments
-or BRP protocollering, stays a 500 at `Level.SEVERE`. This records the behaviour that `ZacSetupException` already
-has, and keeps every existing scenario of the requirement.
+The delta of `configuration-error-classification` therefore adds a narrow requirement and refers to it from the
+existing one:
+
+- **Covered:** a gap that ZAC finds when it checks the functional setup of a zaaktype before it creates a zaak or
+  starts its process. These are the A4 checks, and the existing check of the bound BPMN process definition. The answer
+  is a 409 at `Level.WARNING` with an error code that names the gap.
+- **Not covered: storing a configuration.** That is input validation of the request: A1 and A2 answer 400 at
+  `Level.FINE`, also for an unchanged binding to a case definition that is gone. The requirement says so in a
+  scenario, so the 400 of `zaaktype-process-binding` and the 409 rule cannot both apply to one request.
+- **Not covered: other failures caused by the setup of a zaaktype.** They keep their current status. An example is a
+  missing eindstatus when a zaak is closed: `ZgwApiService` throws `StatusTypeNotFoundException`, which the mapper
+  answers 500 at `Level.SEVERE`. A scenario records this. Classifying those failures is a non-goal.
+- **Unchanged:** a technical or deployment configuration gap, such as SmartDocuments or BRP protocollering, stays a
+  500 at `Level.SEVERE`. Every existing scenario of the requirement is kept.
+
+Alternative: a broad rule for every functional setup gap. It would leave existing paths, such as the missing
+eindstatus, in breach of the spec until each of them is reclassified, which is outside the six findings.
 
 Alternative: answer the A4 engine checks with a 500 at `Level.SEVERE` as well. The message would still be
 translated, but `BpmnProcessDefinitionNotFoundException` would then answer differently from the same gap for CMMN, and

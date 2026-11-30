@@ -24,8 +24,8 @@ code on `main` still has each problem.
   exception or any of its causes. The frontend tells the beheerder that nothing was stored and to reload the page.
 - **A1**: storing a configuration bound to a CMMN case definition that is not deployed is refused with a 400 and a
   new error code, also when the binding is unchanged, where the save now fails with a 500.
-- **A2**: a process definition key with a control character is refused with a 400 validation error before any query
-  runs.
+- **A2**: a process definition key with a control character is refused with a 400 and `msg.error.validation.generic`
+  before any query runs. The check is in code, not a Bean Validation pattern, so the OpenAPI spec does not change.
 - **A4**: `ZaakRestService.createZaak` checks, before it creates the zaak in Open Zaak, that the zaaktype has a
   configuration with a process binding and that its engine can start the zaak. For CMMN, the case definition must
   exist and the zaaktype must have the statustype "Intake". For BPMN, the process definition must have an active
@@ -50,16 +50,16 @@ Out of scope, each a candidate for a follow-up ticket:
 ### Modified Capabilities
 - `zaaktype-process-binding`: a binding is refused with a 400 when its definition key holds a control character or
   names a CMMN case definition that is not deployed. A zaak is not created in Open Zaak unless its process can start.
-- `configuration-error-classification`: a conflicting change made at the same time is answered with a 409. A gap in
-  the functional setup of a zaaktype, such as a missing statustype or a bound process model that is not deployed,
-  is answered with a 409 at `WARNING`, as `ZacSetupException` already does. A technical or deployment configuration
-  gap stays a 500 at `SEVERE`.
+- `configuration-error-classification`: a conflicting change made at the same time is answered with a 409. A gap
+  that ZAC's setup check finds before it creates a zaak or starts its process is answered with a 409 at `WARNING`,
+  as `ZacSetupException` already does. Storing a configuration stays input validation (400), other setup failures
+  keep their status, and a technical or deployment configuration gap stays a 500 at `SEVERE`.
 - `zaaktype-configuration`: one click on Opslaan stores the configuration once.
 
 ## Impact
 
 - Backend: `PlanItemsRestService`, `RestExceptionMapper`, `ErrorCode`, `ZaaktypeConfigurationBeheerService`,
-  `CmmnService`, `RestProcessDefinition`, `ZaakRestService`, `ZaakProcessService`, `ProcessBinding`,
+  `CmmnService`, `ZaakRestService`, `ZaakProcessService`, `ProcessBinding`,
   `CmmnProcessBinding`, `BpmnProcessBinding`, and two new `ZacSetupException` subclasses.
 - Frontend: `parameters-edit.component.ts`, and new keys in `src/main/app/src/assets/i18n/nl.json` and `en.json`.
 - REST: same paths and payloads. The plan item `GET` endpoints can answer 403. `PUT zaakafhandelparameters/{uuid}`

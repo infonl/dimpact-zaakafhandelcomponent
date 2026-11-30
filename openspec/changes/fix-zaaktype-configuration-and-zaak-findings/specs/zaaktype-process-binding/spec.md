@@ -27,17 +27,17 @@ process definition without an active version.
 ### Requirement: A definition key holds no control characters
 
 The system SHALL refuse a configuration whose process definition key holds a control character, such as a NUL or a
-line feed, with a 400 validation error on that key, before it looks the key up. The response SHALL hold no database
-or query text.
+line feed, with a 400 response with the error code `msg.error.validation.generic`, before it looks the key up. The
+response SHALL hold no database or query text, and the OpenAPI specification of the configuration SHALL not change.
 
 #### Scenario: A BPMN key with a NUL character is rejected
 - **WHEN** a beheerder saves a configuration with a BPMN process definition key that holds a NUL character
-- **THEN** the system answers 400 with a validation error on the process definition key
+- **THEN** the system answers 400 with the error code `msg.error.validation.generic`
 - **AND** the response holds no SQL text, and the stored configuration is unchanged
 
 #### Scenario: A CMMN key with a line feed is rejected
 - **WHEN** a beheerder saves a configuration with a CMMN case definition key that holds a line feed
-- **THEN** the system answers 400 with a validation error on the process definition key
+- **THEN** the system answers 400 with the error code `msg.error.validation.generic`
 - **AND** the stored configuration is unchanged
 
 ### Requirement: A zaak is created in Open Zaak only when its process can start
