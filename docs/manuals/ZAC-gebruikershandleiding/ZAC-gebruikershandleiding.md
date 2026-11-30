@@ -372,6 +372,8 @@ Als de Zaken-werkvoorraad of Taken-werkvoorraad geopend is dan kan de verdeelfun
 
 > Een zaakspecifiek geautoriseerde zaak moet altijd een behandelaar hebben. Zit er zo'n zaak tussen de geselecteerde zaken, dan is het veld Medewerker verplicht. Het scherm toont welke geselecteerde zaken zaakspecifiek geautoriseerd zijn. De knop 'Verdelen' blijft uitgeschakeld tot je een behandelaar kiest.
 
+> Kan ZAC een zaak niet verdelen, bijvoorbeeld door een storing in Open Zaak, dan gaat ZAC door met de andere zaken. Na afloop toont een melding hoeveel zaken ZAC niet kon verdelen. De melding noemt niet welke zaken dat zijn. Zoek in de werkvoorraad welke zaken uit je selectie niet de gekozen groep en behandelaar hebben. Een zaak kan ook zonder behandelaar achterblijven.
+
 ## Werk vrijgeven
 
 Met de 'Vrijgeven' knop kan een item van de behandelaar afgehaald worden. Deze functie, die bijvoorbeeld handig is als iemand uit dienst of op vakantie gaat, werkt op een soortgelijke manier als de Verdeel functie en kan ook alleen door de Coördinator gedaan worden.  
@@ -388,6 +390,8 @@ Met de 'Vrijgeven' knop kan een item van de behandelaar afgehaald worden. Deze f
 > Let op! <br>Als eenmaal 'Vrijgeven' is gestart, is dit niet meer te onderbreken.
 
 > Een zaakspecifiek geautoriseerde zaak moet altijd een behandelaar hebben. ZAC geeft deze zaak niet vrij. Een melding toont hoeveel zaken ZAC niet vrijgaf.
+
+> Kan ZAC een zaak niet vrijgeven, bijvoorbeeld door een storing in Open Zaak, dan gaat ZAC door met de andere zaken. Na afloop toont een melding hoeveel zaken ZAC niet kon vrijgeven. De melding noemt niet welke zaken dat zijn. Zoek in de werkvoorraad welke zaken uit je selectie nog een behandelaar hebben.
 
 <div style="page-break-after: always"></div>
 

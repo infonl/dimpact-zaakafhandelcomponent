@@ -38,7 +38,10 @@ const setup = (data: ZaakZoekObject[]) => {
       provideHttpClient(withXhr()),
       provideRouter([]),
       provideQueryClient(testQueryClient),
-      { provide: MAT_DIALOG_DATA, useValue: data },
+      {
+        provide: MAT_DIALOG_DATA,
+        useValue: { zaken: data, screenEventResourceId: "screen-event-1" },
+      },
       { provide: MatDialogRef, useValue: dialogRefMock },
     ],
   });
@@ -130,5 +133,16 @@ describe(ZakenVrijgevenDialogComponent.name, () => {
       component["mutation"] as unknown as { variables: () => unknown }
     ).variables();
     expect(variables).toMatchObject({ uuids: ["a"] });
+  });
+
+  it("vrijgeven sends the screen event resource ID it receives", () => {
+    const { component } = setup([makeZaakZoekObject()]);
+    component["vrijgeven"]();
+    const variables = (
+      component["mutation"] as unknown as { variables: () => unknown }
+    ).variables();
+    expect(variables).toMatchObject({
+      screenEventResourceId: "screen-event-1",
+    });
   });
 });

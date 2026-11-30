@@ -248,11 +248,8 @@ export class OntkoppeldeDocumentenListComponent
   private readonly documentsBeingDeleted = signal<
     GeneratedType<"RestDetachedDocument">[]
   >([]);
-  private readonly deleteMutation = injectMutation(
-    () => this.ontkoppeldeDocumentenService.delete(),
-    {
-      onSuccess: () => this.filterChange.emit(),
-    },
+  private readonly deleteMutation = injectMutation(() =>
+    this.ontkoppeldeDocumentenService.delete(),
   );
   // Reports from the options of the mutation, because those also run after the employee left the page.
   private readonly deleteOntkoppeldeDocumentenMutation = injectMutation(
@@ -548,10 +545,6 @@ export class OntkoppeldeDocumentenListComponent
     this.filterChange.emit();
   }
 
-  protected retriggerSearch() {
-    this.filterChange.emit();
-  }
-
   protected createDefaultParameters() {
     return {
       sort: "ontkoppeldOp",
@@ -566,10 +559,6 @@ export class OntkoppeldeDocumentenListComponent
   ) => {
     return user1?.username === user2?.username;
   };
-
-  getWerklijst(): GeneratedType<"Werklijst"> {
-    return "ONTKOPPELDE_DOCUMENTEN";
-  }
 
   ngOnDestroy() {
     // Make sure when returning to this component, the very first page is loaded

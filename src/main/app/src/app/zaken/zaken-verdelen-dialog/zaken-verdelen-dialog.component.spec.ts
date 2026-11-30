@@ -58,7 +58,10 @@ const setup = async (
       provideHttpClientTesting(),
       provideTanStackQuery(testQueryClient),
       provideRouter([]),
-      { provide: MAT_DIALOG_DATA, useValue: data },
+      {
+        provide: MAT_DIALOG_DATA,
+        useValue: { zaken: data, screenEventResourceId: "screen-event-1" },
+      },
       { provide: MatDialogRef, useValue: dialogRefMock },
     ],
   });
@@ -161,7 +164,11 @@ describe(ZakenVerdelenDialogComponent.name, () => {
     const req = httpTestingController.expectOne("/rest/zaken/lijst/verdelen");
     expect(req.request.method).toBe("PUT");
     expect(req.request.body).toEqual(
-      expect.objectContaining({ uuids: ["uuid-1"], groepId: "groep-1" }),
+      expect.objectContaining({
+        uuids: ["uuid-1"],
+        groepId: "groep-1",
+        screenEventResourceId: "screen-event-1",
+      }),
     );
     req.flush({});
     await sleep();
