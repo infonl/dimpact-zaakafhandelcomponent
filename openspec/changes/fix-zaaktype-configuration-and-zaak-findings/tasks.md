@@ -122,12 +122,13 @@ This group uses `CmmnService.findCaseDefinition` of task 3.1, so pull request 4 
       `./gradlew test --tests "nl.info.zac.zaak.ZaaktypeCreationServiceTest" --tests
       "nl.info.zac.app.zaak.ZaaktypeRestServiceTest"` and
       `./gradlew test --tests "nl.info.zac.architecture.*"` for the layer rules.
-- [ ] 4.4 In `ZaakRestService.createZaak`, right after the `canStartenZaak` policy check and before
-      `zgwApiService.createZaak`, throw `InputValidationFailedException` with the new code when
-      `isOfferedForZaakCreation` is false; its message names only the zaaktype UUID (design D5, D9). In
-      `ZaakRestServiceTest`, test that a zaaktype that is not offered throws before anything is created in Open Zaak,
-      that a user without a start right still gets a `PolicyException` and the offer is not checked, and that an
-      offered zaaktype creates the zaak as before. Verify with
+- [ ] 4.4 In `ZaakRestService.createZaak`, order the checks as: read the zaaktype, the `canStartenZaak` policy check,
+      `isOfferedForZaakCreation`, `assertCanAddBetrokkene`, and only then `zgwApiService.createZaak`. Throw
+      `InputValidationFailedException` with the new code when `isOfferedForZaakCreation` is false; its message names
+      only the zaaktype UUID (design D5, D9). In `ZaakRestServiceTest`, test that a zaaktype that is not offered, also
+      one without a configuration, throws the new code before `assertCanAddBetrokkene` and before anything is created
+      in Open Zaak, that a user without a start right still gets a `PolicyException` and the offer is not checked, and
+      that an offered zaaktype creates the zaak as before. Verify with
       `./gradlew test --tests "nl.info.zac.app.zaak.ZaakRestServiceTest"`.
 - [ ] 4.5 Add `msg.error.zaaktype.not.offered.for.zaak.creation` to `nl.json` and `en.json` (design D7). Verify with
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
@@ -163,7 +164,10 @@ This group uses `CmmnService.findCaseDefinition` of task 3.1, so pull request 4 
 
 - Propose follow-up stories for the non-goals in `design.md`: optimistic locking with a version column, no exception
   text in 500 responses, the A4 checks for productaanvragen, and the conflict between the 500 rule of
-  `configuration-error-classification` and the 409 of `ZacSetupException`.
+  `configuration-error-classification` and the 409 of `ZacSetupException`; the last can be planned together with
+  [PZ-13664](https://dimpact.atlassian.net/browse/PZ-13664).
+- Plan [PZ-13664](https://dimpact.atlassian.net/browse/PZ-13664), the 500 of a missing zaaktype configuration
+  outside zaak creation, in an OpenSpec change of its own (design D8).
 - Archive the change after the fifth pull request is merged, and check that the main specs
   `planitems-leesrecht`, `zaaktype-process-binding`, `configuration-error-classification` and
   `zaaktype-configuration` contain the new requirements.

@@ -86,8 +86,6 @@ See `proposal.md` for the six findings. The relevant state of `main`:
   errors" of `configuration-error-classification` (500 at `SEVERE`) and the 409 at `WARNING` that `ZacSetupException`
   gives on `main` for a BPMN process definition or task form that cannot be found. This change adds no such 409. It
   is a candidate for a follow-up story.
-- Changing `ZaaktypeConfigurationNotFoundException` itself. It stays a 500 where it is thrown outside zaak creation,
-  such as in SmartDocuments; zaak creation no longer reaches it (D5).
 
 ## Decisions
 
@@ -177,6 +175,11 @@ not offer:
   `zgwApiService.createZaak`. When it is false, `createZaak` throws `InputValidationFailedException` with a new
   `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION("msg.error.zaaktype.not.offered.for.zaak.creation")`, which the
   mapper answers 400 at `Level.FINE`. After the policy check, so a user without a start right keeps getting a 403.
+- `createZaak` now calls `assertCanAddBetrokkene` before the policy check, and it throws
+  `ZaaktypeConfigurationNotFoundException`, a 500, when the zaaktype has no configuration. So the order becomes: read
+  the zaaktype, the `canStartenZaak` policy check, `isOfferedForZaakCreation`, and then `assertCanAddBetrokkene`, which
+  then always finds a configuration. A user without a start right now gets the 403 also when the betrokkenen of the
+  request are not allowed, where they got that 400 first.
 
 This covers every cause of A4 with one answer: no configuration or no binding (today a 500 after the zaak exists),
 no statustype "Intake", a case definition that is not deployed (today a zaak without a case), and a BPMN process
@@ -231,6 +234,21 @@ Each finding is independent, so each group gets its own pull request, in order o
 5. U3: one save per click (frontend).
 
 A5 can go out as a hotfix on its own. Each pull request refers to its own subtask of PZ-13547.
+
+A sixth subtask, [PZ-13664](https://dimpact.atlassian.net/browse/PZ-13664), removes the 500 of
+`ZaaktypeConfigurationNotFoundException` outside zaak creation, where this change leaves it:
+
+- `POST zaakafhandelparameters/{uuid}/smartdocuments-templates-mapping`, through
+  `SmartDocumentsTemplatesService.storeTemplatesMapping`, for a zaaktype without configuration whose UUID the
+  caller supplies;
+- `PUT zaken/zaak/{uuid}`, through `ZaakRestService.assertCanAddBetrokkene`, for a zaak whose zaaktype has no
+  configuration;
+- closing the intake as niet-ontvankelijk in `PlanItemsRestService`, through
+  `ZaaktypeConfigurationService.readConfiguration`, for the same zaak.
+
+It gets an OpenSpec change of its own. The choice of status for the last two belongs with the existing conflict
+between the 500 rule of `configuration-error-classification` and the 409 of `ZacSetupException` (non-goals), so that
+ZAC ends up with one rule.
 
 ### D9. Logging follows the rules that PR #8084 enforces
 

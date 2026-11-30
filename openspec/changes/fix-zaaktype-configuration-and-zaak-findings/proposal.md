@@ -75,4 +75,6 @@ Out of scope, each a candidate for a follow-up ticket:
   `ZacLogger` with typed `LogEvent`s, and no exception message with personal data. `RestExceptionMapper` already logs
   each new failure once, so the change adds no log statements. No class it touches uses another logging API than
   `ZacLogger` since PR #8083 was merged.
-- Delivered in five implementation pull requests, A5 first; see `tasks.md`.
+- Delivered in five implementation pull requests, A5 first; see `tasks.md`. A sixth subtask,
+  [PZ-13664](https://dimpact.atlassian.net/browse/PZ-13664), removes the 500 of a missing zaaktype configuration
+  outside zaak creation, with an OpenSpec change of its own (design D8).
