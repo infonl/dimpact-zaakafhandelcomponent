@@ -61,7 +61,6 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { ZakenService } from "../zaken.service";
 
-
 const BASE_COLUMNS = [
   "downloaden",
   "preview",

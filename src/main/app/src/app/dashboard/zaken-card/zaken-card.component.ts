@@ -34,13 +34,13 @@ import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
+import { StaleTimes } from "../../shared/http/zac-query-client";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { SignaleringenService } from "../../signaleringen.service";
 import { DashboardCardComponent } from "../dashboard-card/dashboard-card.component";
-import { StaleTimes } from "../../shared/http/zac-query-client";
 
 const DEFAULT_SORT_FIELD: GeneratedType<"SorteerVeld"> = "SIGNALERING_TIJDSTIP";
 const DEFAULT_SORT_ORDER: GeneratedType<"SorteerRichting"> = "DESC";
@@ -166,5 +166,4 @@ export class ZakenCardComponent extends DashboardCardComponent<
   onPageChange({ pageIndex }: { pageIndex: number }) {
     this.pageNumber.set(pageIndex);
   }
-
 }

@@ -263,7 +263,9 @@ describe("INVALIDATION_MAP", () => {
       body: { zaakUuid: UUID, teKoppelenZaakUuid: OTHER_UUID },
     });
 
-    expect([documentList(UUID), documentList(OTHER_UUID)].map(isInvalidated)).toEqual([true, true]);
+    expect(
+      [documentList(UUID), documentList(OTHER_UUID)].map(isInvalidated),
+    ).toEqual([true, true]);
   });
 
   it("reads the documents of the zaak again when a linked zaak is unlinked", () => {
@@ -271,7 +273,9 @@ describe("INVALIDATION_MAP", () => {
 
     write("PATCH /rest/zaken/zaak/ontkoppel", { body: { zaakUuid: UUID } });
 
-    expect([documentList(UUID), documentList(OTHER_UUID)].map(isInvalidated)).toEqual([true, false]);
+    expect(
+      [documentList(UUID), documentList(OTHER_UUID)].map(isInvalidated),
+    ).toEqual([true, false]);
   });
 
   it("reads the historie of a changed besluit again", () => {
@@ -286,11 +290,16 @@ describe("INVALIDATION_MAP", () => {
       response: { zaakUuid: "fakeZaakUuid" },
     });
 
-    expect([besluitHistorie(UUID), besluitHistorie(OTHER_UUID)].map(isInvalidated)).toEqual([true, false]);
+    expect(
+      [besluitHistorie(UUID), besluitHistorie(OTHER_UUID)].map(isInvalidated),
+    ).toEqual([true, false]);
   });
 
   it("reads the historie of the taak again when its data is saved", () => {
-    const taakHistorie = ["/rest/taken/{taskId}/historie", { path: { taskId: "fakeTaskId" } }];
+    const taakHistorie = [
+      "/rest/taken/{taskId}/historie",
+      { path: { taskId: "fakeTaskId" } },
+    ];
     cached(taakHistorie);
 
     write("PUT /rest/taken/taakdata", { body: { zaakUuid: UUID } });

@@ -6,8 +6,8 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { computed, inject } from "@angular/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
-import { KlantenService } from "./klanten.service";
 import { readAgainOnRequest } from "../shared/http/read-again";
+import { KlantenService } from "./klanten.service";
 
 export type KvkProfielAanvraag =
   | { vestigingsnummer: string }

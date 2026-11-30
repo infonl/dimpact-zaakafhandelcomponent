@@ -614,7 +614,9 @@ describe(ZaakViewComponent.name, () => {
     const flushDocumenten = () =>
       httpTestingController
         .match((request) =>
-          request.url.endsWith("/rest/informatieobjecten/informatieobjectenList"),
+          request.url.endsWith(
+            "/rest/informatieobjecten/informatieobjectenList",
+          ),
         )
         .forEach((request) => request.flush([]));
 

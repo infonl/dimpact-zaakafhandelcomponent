@@ -351,5 +351,4 @@ describe(ZaakBetrokkenenService.name, () => {
       expect(utilService.openSnackbar).not.toHaveBeenCalled();
     });
   });
-
 });

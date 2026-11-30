@@ -54,7 +54,9 @@ export abstract class DashboardCardComponent<
    */
   protected staleWhenReadEarlier(staleTime: number) {
     return (query: { state: { dataUpdatedAt: number } }) =>
-      query.state.dataUpdatedAt < this.readSince ? StaleTimes.Instant : staleTime;
+      query.state.dataUpdatedAt < this.readSince
+        ? StaleTimes.Instant
+        : staleTime;
   }
 
   protected forgetEarlierReads() {

@@ -36,7 +36,10 @@ describe(AppComponent.name, () => {
 
   it("forgets the logged-in user that the session persisted when it starts, so that it reads the user's current roles", () => {
     const loggedInUser = identityService.readLoggedInUser().queryKey;
-    testQueryClient.setQueryData(loggedInUser, { id: "fakeUserId" });
+    testQueryClient.setQueryData(loggedInUser, {
+      username: "fakeUsername",
+      naam: "fakeNaam",
+    });
 
     TestBed.createComponent(AppComponent).detectChanges();
 

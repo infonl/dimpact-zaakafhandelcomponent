@@ -21,7 +21,10 @@ import {
 } from "src/test-helpers";
 import { testQueryClient } from "../../../setupJest";
 import { UtilService } from "../core/service/util.service";
-import { LOAD_PER_VISIT, ZacQueryClient } from "../shared/http/zac-query-client";
+import {
+  LOAD_PER_VISIT,
+  ZacQueryClient,
+} from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { SignaleringenService } from "../signaleringen.service";
 import { ZoekenService } from "../zoeken/zoeken.service";

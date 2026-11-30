@@ -14,7 +14,6 @@ import {
   ZacQueryClient,
 } from "../shared/http/zac-query-client";
 
-
 @Injectable({
   providedIn: "root",
 })

@@ -119,7 +119,10 @@ export function injectLastSuccessfulSearch<TParams, TData>({
 
   function report(
     error: HttpErrorResponse,
-    { rowsOnScreen, ...options }: { rowsOnScreen: boolean } & FoutAfhandelingOptions,
+    {
+      rowsOnScreen,
+      ...options
+    }: { rowsOnScreen: boolean } & FoutAfhandelingOptions,
   ) {
     if (!(error instanceof HttpErrorResponse)) {
       console.error(error);

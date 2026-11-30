@@ -27,7 +27,11 @@ import {
 import { notifyManager } from "@tanstack/query-core";
 import { screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { createQueryOptions, forgetCachedRead, fromPartial } from "src/test-helpers";
+import {
+  createQueryOptions,
+  forgetCachedRead,
+  fromPartial,
+} from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { ReferentieTabelService } from "../../admin/referentie-tabel.service";
 import { UtilService } from "../../core/service/util.service";

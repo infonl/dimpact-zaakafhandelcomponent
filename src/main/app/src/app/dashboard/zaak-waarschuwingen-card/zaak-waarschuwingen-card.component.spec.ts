@@ -120,7 +120,9 @@ describe(ZaakWaarschuwingenCardComponent.name, () => {
     fixture.detectChanges();
     await sleep();
 
-    TestBed.inject(HttpTestingController).expectNone("/rest/zaken/waarschuwing");
+    TestBed.inject(HttpTestingController).expectNone(
+      "/rest/zaken/waarschuwing",
+    );
   });
 
   it("populates dataSource with zaken returned by the service", async () => {

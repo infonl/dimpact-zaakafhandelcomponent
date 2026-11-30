@@ -200,52 +200,48 @@ describe(InformatieObjectenService.name, () => {
     });
   });
 
-  describe(
-    "a change of the document elsewhere",
-    () => {
-      const otherDocumentUuid = "document-uuid-2";
+  describe("a change of the document elsewhere", () => {
+    const otherDocumentUuid = "document-uuid-2";
 
-      function seed(queryKey: readonly unknown[]) {
-        testQueryClient.setQueryData(queryKey, {});
-      }
+    function seed(queryKey: readonly unknown[]) {
+      testQueryClient.setQueryData(queryKey, {});
+    }
 
-      function isInvalidated(queryKey: readonly unknown[]) {
-        return testQueryClient.getQueryState(queryKey)?.isInvalidated;
-      }
+    function isInvalidated(queryKey: readonly unknown[]) {
+      return testQueryClient.getQueryState(queryKey)?.isInvalidated;
+    }
 
-      const receiveChangeOf = (uuid: string) =>
-        applyRule(
-          testQueryClient,
-          SCREEN_EVENT_MAP.ENKELVOUDIG_INFORMATIEOBJECT,
-          { id: uuid, detail: null },
-        );
+    const receiveChangeOf = (uuid: string) =>
+      applyRule(
+        testQueryClient,
+        SCREEN_EVENT_MAP.ENKELVOUDIG_INFORMATIEOBJECT,
+        { id: uuid, detail: null },
+      );
 
-      it("marks every read of the document as stale, also when no screen shows it, so that the next read goes to the server", async () => {
-        const reads = [
-          service.readEnkelvoudigInformatieobject(documentUuid).queryKey,
-          service.readEnkelvoudigInformatieobjectVersie(documentUuid, 1)
-            .queryKey,
-          service.readHuidigeVersieEnkelvoudigInformatieObject(documentUuid)
-            .queryKey,
-          service.listZaakInformatieobjecten(documentUuid).queryKey,
-          service.listHistorie(documentUuid).queryKey,
-        ];
-        reads.forEach(seed);
+    it("marks every read of the document as stale, also when no screen shows it, so that the next read goes to the server", async () => {
+      const reads = [
+        service.readEnkelvoudigInformatieobject(documentUuid).queryKey,
+        service.readEnkelvoudigInformatieobjectVersie(documentUuid, 1).queryKey,
+        service.readHuidigeVersieEnkelvoudigInformatieObject(documentUuid)
+          .queryKey,
+        service.listZaakInformatieobjecten(documentUuid).queryKey,
+        service.listHistorie(documentUuid).queryKey,
+      ];
+      reads.forEach(seed);
 
-        await receiveChangeOf(documentUuid);
+      await receiveChangeOf(documentUuid);
 
-        expect(reads.map(isInvalidated)).toEqual(reads.map(() => true));
-      });
+      expect(reads.map(isInvalidated)).toEqual(reads.map(() => true));
+    });
 
-      it("leaves the reads of another document alone", async () => {
-        const otherRead =
-          service.readEnkelvoudigInformatieobject(otherDocumentUuid).queryKey;
-        seed(otherRead);
+    it("leaves the reads of another document alone", async () => {
+      const otherRead =
+        service.readEnkelvoudigInformatieobject(otherDocumentUuid).queryKey;
+      seed(otherRead);
 
-        await receiveChangeOf(documentUuid);
+      await receiveChangeOf(documentUuid);
 
-        expect(isInvalidated(otherRead)).toBe(false);
-      });
-    },
-  );
+      expect(isInvalidated(otherRead)).toBe(false);
+    });
+  });
 });

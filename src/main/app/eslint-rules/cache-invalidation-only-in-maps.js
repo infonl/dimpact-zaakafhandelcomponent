@@ -43,7 +43,8 @@ function isZero(node) {
   );
 }
 
-const DISABLE_DIRECTIVE = /^\s*eslint-disable(?:-next-line|-line)?(?:\s+([^]*?))?\s*(?:--[^]*)?$/;
+const DISABLE_DIRECTIVE =
+  /^\s*eslint-disable(?:-next-line|-line)?(?:\s+([^]*?))?\s*(?:--[^]*)?$/;
 
 /** A directive that names this rule, or that names no rule and so disables every rule. */
 function disablesThisRule(comment) {

@@ -157,7 +157,12 @@ describe("SCREEN_EVENT_MAP", () => {
 
   it("reads a changed document and the lists that show it again, also when no screen shows the document", () => {
     expect(
-      paths(refreshed("ENKELVOUDIG_INFORMATIEOBJECT", "doc-1") as unknown as unknown[][]),
+      paths(
+        refreshed(
+          "ENKELVOUDIG_INFORMATIEOBJECT",
+          "doc-1",
+        ) as unknown as unknown[][],
+      ),
     ).toEqual(
       expect.arrayContaining([
         "/rest/informatieobjecten/informatieobject/{uuid}",
