@@ -6,6 +6,6 @@ package nl.info.zac.productaanvraag.log
 
 import nl.info.zac.log.LogEvent
 
-class ProductaanvraagRegisteredAsInbox(
+class InboxProductaanvraagRegistrationStarted(
     val productaanvraagType: String?
-) : LogEvent("No zaaktype configured for the productaanvraag-Dimpact type; registering it as inbox productaanvraag")
+) : LogEvent("No zaaktype configured for the productaanvraag-Dimpact type; registration as inbox productaanvraag started")

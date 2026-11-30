@@ -6,8 +6,8 @@ package nl.info.zac.productaanvraag
 
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
-import nl.info.client.kvk.util.validateKvKVestigingsnummer
-import nl.info.client.kvk.util.validateKvkNummer
+import nl.info.client.kvk.util.isValidKvkNummer
+import nl.info.client.kvk.util.isValidKvkVestigingsnummer
 import nl.info.client.zgw.shared.ZgwApiService
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.model.RolNatuurlijkPersoon
@@ -104,7 +104,8 @@ class ProductaanvraagBetrokkeneService @Inject constructor(
                         zaakIdentificatie = zaak.identificatie,
                         roltypeOmschrijving = rolTypeDescription,
                         isGenericRole = isGenericRole,
-                        skipReason = BetrokkeneSkipReason.BRP_NOT_ENABLED
+                        skipReason = BetrokkeneSkipReason.BRP_NOT_ENABLED,
+                        zaaktypeUri = zaak.zaaktype
                     )
                     )
                     false
@@ -119,7 +120,8 @@ class ProductaanvraagBetrokkeneService @Inject constructor(
                         zaakIdentificatie = zaak.identificatie,
                         roltypeOmschrijving = rolTypeDescription,
                         isGenericRole = isGenericRole,
-                        skipReason = BetrokkeneSkipReason.KVK_NOT_ENABLED
+                        skipReason = BetrokkeneSkipReason.KVK_NOT_ENABLED,
+                        zaaktypeUri = zaak.zaaktype
                     )
                     )
                     false
@@ -301,7 +303,8 @@ class ProductaanvraagBetrokkeneService @Inject constructor(
                     rolType = type,
                     kvkNummer = kvkNummer,
                     vestigingsNummer = vestigingsNummer,
-                    zaakUri = zaak.url
+                    zaak = zaak,
+                    isGenericRole = genericRolType
                 )
             },
             onNoIdentity = {
@@ -356,19 +359,26 @@ class ProductaanvraagBetrokkeneService @Inject constructor(
         )
     }
 
-    private fun addRechtspersoonOrVestiging(rolType: RolType, kvkNummer: String, vestigingsNummer: String?, zaakUri: URI) {
-        try {
-            kvkNummer.validateKvkNummer()
-            vestigingsNummer?.validateKvKVestigingsnummer()
-        } catch (illegalArgumentException: IllegalArgumentException) {
+    private fun addRechtspersoonOrVestiging(
+        rolType: RolType,
+        kvkNummer: String,
+        vestigingsNummer: String?,
+        zaak: Zaak,
+        isGenericRole: Boolean
+    ) {
+        val invalidNumberReason = when {
+            !kvkNummer.isValidKvkNummer() -> BetrokkeneSkipReason.INVALID_KVK_NUMBER
+            vestigingsNummer?.isValidKvkVestigingsnummer() == false -> BetrokkeneSkipReason.INVALID_VESTIGINGSNUMMER
+            else -> null
+        }
+        if (invalidNumberReason != null) {
             LOG.warning(
                 BetrokkeneRoleNotCreated(
-                    zaakIdentificatie = null,
+                    zaakIdentificatie = zaak.identificatie,
                     roltypeOmschrijving = rolType.omschrijving,
-                    isGenericRole = false,
-                    skipReason = BetrokkeneSkipReason.INVALID_KVK_NUMBER
-                ),
-                illegalArgumentException
+                    isGenericRole = isGenericRole,
+                    skipReason = invalidNumberReason
+                )
             )
             return
         }
@@ -377,7 +387,7 @@ class ProductaanvraagBetrokkeneService @Inject constructor(
             // note that niet-natuurlijk persoon roles can be used both for KVK niet-natuurlijk personen (with an RSIN)
             // and for KVK vestigingen
             RolNietNatuurlijkPersoon(
-                zaak = zaakUri,
+                zaak = zaak.url,
                 roltype = rolType,
                 roltoelichting = ROL_TOELICHTING,
                 betrokkeneIdentificatie = NietNatuurlijkPersoonIdentificatie().apply {

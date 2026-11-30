@@ -25,11 +25,11 @@ import nl.info.zac.authentication.runAsLoggedInUser
 import nl.info.zac.document.inboxdocument.InboxDocumentService
 import nl.info.zac.log.InformatieobjectEvent
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.productaanvraag.log.InboxProductaanvraagRegistrationStarted
 import nl.info.zac.productaanvraag.log.ProductaanvraagObjectEvent
 import nl.info.zac.productaanvraag.log.ProductaanvraagReceived
-import nl.info.zac.productaanvraag.log.ProductaanvraagRegisteredAsInbox
 import nl.info.zac.productaanvraag.log.UnboundZaaktypeConfigurationIgnored
-import nl.info.zac.productaanvraag.log.ZaakCreatingForProductaanvraag
+import nl.info.zac.productaanvraag.log.ZaakCreationForProductaanvraagStarted
 import nl.info.zac.productaanvraag.model.InboxProductaanvraag
 import nl.info.zac.productaanvraag.model.generated.Betrokkene
 import nl.info.zac.productaanvraag.model.generated.ProductaanvraagDimpact
@@ -66,7 +66,7 @@ class ProductaanvraagService @Inject constructor(
     fun handleProductaanvraag(productaanvraagObjectUUID: UUID) {
         val isClaimed = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
         LOG.info(
-            ProductaanvraagReceived(productaanvraagObjectUuid = productaanvraagObjectUUID, isAlreadyHandled = !isClaimed)
+            ProductaanvraagReceived(productaanvraagObjectUuid = productaanvraagObjectUUID, isHandlingSkipped = !isClaimed)
         )
         if (!isClaimed) return
         runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
@@ -156,13 +156,13 @@ class ProductaanvraagService @Inject constructor(
     private fun handleProductaanvraagDimpact(productaanvraagObject: ModelObject) {
         val productaanvraag = getProductaanvraag(productaanvraagObject)
         val zaaktypeConfiguration = findBoundZaaktypeConfiguration(productaanvraag.type) ?: run {
-            LOG.info(ProductaanvraagRegisteredAsInbox(productaanvraagType = productaanvraag.type))
+            LOG.info(InboxProductaanvraagRegistrationStarted(productaanvraagType = productaanvraag.type))
             registreerInbox(productaanvraag, productaanvraagObject)
             productaanvraagClaimRepository.markDone(productaanvraagObject.uuid)
             return
         }
         LOG.fine (
-            ZaakCreatingForProductaanvraag(
+            ZaakCreationForProductaanvraagStarted(
                 processEngine = zaaktypeConfiguration.getProcessEngine().toString(),
                 zaaktypeUuid = zaaktypeConfiguration.zaaktypeUuid
             )

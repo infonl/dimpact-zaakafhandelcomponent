@@ -5,10 +5,12 @@
 package nl.info.zac.productaanvraag.log
 
 import nl.info.zac.log.LogEvent
+import java.net.URI
 
 class BetrokkeneRoleNotCreated(
     val zaakIdentificatie: String?,
     val roltypeOmschrijving: String?,
     val isGenericRole: Boolean,
-    val skipReason: BetrokkeneSkipReason
+    val skipReason: BetrokkeneSkipReason,
+    val zaaktypeUri: URI? = null
 ) : LogEvent("No betrokkene role created for the zaak")
