@@ -557,9 +557,9 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                     raadplegerWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
                 }
 
-                then("the user who may not read the zaak keeps the connection but never receives the event") {
+                then("the user without a read role gets no connection and never receives the event") {
                     continually(5.seconds) {
-                        userWithoutReadRoleWebSocketTestListener.isOpen shouldBe true
+                        userWithoutReadRoleWebSocketTestListener.isOpen shouldBe false
                         userWithoutReadRoleWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid)
                             .shouldBeEmpty()
                     }

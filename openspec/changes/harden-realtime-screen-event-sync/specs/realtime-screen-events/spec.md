@@ -139,3 +139,27 @@ zaakinformatieobject. It SHALL show at most one toast per entity per 2 seconds.
 - **GIVEN** a user who has the documents of a zaak on screen
 - **WHEN** another user changes or locks one of those documents
 - **THEN** the list shows the change and no toast is shown
+
+### Requirement: A connection belongs to one user and one browser tab
+
+ZAC SHALL accept a websocket connection only from a session with a logged-in user who has a read application role,
+and SHALL register it with that user and the tab id that the client passes in the handshake. ZAC SHALL determine the
+user of a connection from its HTTP session each time it delivers an event, so that a change in the user's rollen
+applies to events when it applies to REST calls. Signing out SHALL end the HTTP session and close its connections.
+
+#### Scenario: A connection without a logged-in user
+- **WHEN** a client opens a websocket connection without a logged-in user in its session
+- **THEN** ZAC closes the connection and delivers no event to it
+
+#### Scenario: A connection of a user without a read role
+- **WHEN** a logged-in user without a read application role opens a websocket connection
+- **THEN** ZAC closes the connection with code 1008 and delivers no event to it
+
+#### Scenario: A user loses a rol while connected
+- **GIVEN** a user with an open connection who may read zaak A
+- **WHEN** the user loses the rol that allows reading zaak A and zaak A changes afterwards
+- **THEN** ZAC does not send the event about zaak A to that connection
+
+#### Scenario: A user signs out
+- **WHEN** a user with an open connection signs out of ZAC
+- **THEN** ZAC closes the connection
