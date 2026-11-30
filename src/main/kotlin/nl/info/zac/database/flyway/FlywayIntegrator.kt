@@ -63,7 +63,7 @@ class FlywayIntegrator {
                 DatabaseMigrationCompleted(
                     previousVersion = previousMigration?.version?.toString(),
                     previousDescription = previousMigration?.description,
-                    currentVersion = flyway.info().current()?.version?.toString(),
+                    currentVersion = if (isMigrated) flyway.info().current()?.version?.toString() else null,
                     outcome = if (isMigrated) Outcome.SUCCESS else Outcome.FAILURE,
                     durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
                 ),
