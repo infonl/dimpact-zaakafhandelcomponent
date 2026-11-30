@@ -140,10 +140,10 @@
 - [x] 7.3 Update the `CLAUDE.md` logging bullet (lambda syntax) and `.claude/rules/kotlin.md` if they describe JUL
       logging
 
-- [ ] 7.4 Create a follow-up ticket for an audit of personal data in exception messages
-- [ ] 7.5 Create a follow-up ticket for wide events (design decision 12): one event per unit of work (REST request,
+- [x] 7.4 Create a follow-up ticket for an audit of personal data in exception messages (PZ-13658)
+- [x] 7.5 Create a follow-up ticket for wide events (design decision 12): one event per unit of work (REST request,
       Flowable job, coroutine, websocket message), the level derived from the outcome including a 4xx policy, and tail
-      sampling with its configuration
+      sampling with its configuration (PZ-13657)
 
 ## 8. Verification
 
@@ -152,6 +152,6 @@
 - [x] 8.3 Run `./gradlew test` (including `ArchitectureTest`) until green
 - [x] 8.4 Rewrite the BRP case of `LoggingTest`: with all logging of ZAC at `FINE`, the logs of a BRP lookup by BSN
       contain neither the BSN (plain or masked), nor the date of birth, nor the path of the BRP call
-- [ ] 8.5 Run `./gradlew itest` until green
+- [x] 8.5 Run `./gradlew itest` until green
 - [ ] 8.6 Smoke-test locally with `FINE` enabled: log in, open a zaak, send a mail, run a BRP query, and check the
       log output for usernames, email addresses and payloads
