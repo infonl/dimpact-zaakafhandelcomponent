@@ -7,6 +7,7 @@ package nl.info.zac.app.gebruikersvoorkeuren
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
+import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -37,16 +38,13 @@ class GebruikersvoorkeurenRestServiceTest : BehaviorSpec({
     val gebruikersvoorkeurenService = mockk<GebruikersvoorkeurenService>()
     val loggedInUserInstance = mockk<Instance<LoggedInUser>>()
     val policyService = mockk<PolicyService>()
-
     val eventingService = mockk<EventingService>(relaxed = true)
 
     val gebruikersvoorkeurenRestService = GebruikersvoorkeurenRestService(
         gebruikersvoorkeurenService,
         loggedInUserInstance,
         policyService,
-
         eventingService
-
     )
 
     val fakeLoggedInUser = createLoggedInUser(username = "fakeUsername1")
@@ -101,6 +99,7 @@ class GebruikersvoorkeurenRestServiceTest : BehaviorSpec({
                 json = "{}"
             )
             val fakeZoekopdracht = createZoekopdracht()
+            clearMocks(eventingService)
             every { loggedInUserInstance.get() } returns fakeLoggedInUser
             every { gebruikersvoorkeurenService.createZoekopdracht(any()) } returns fakeZoekopdracht
 
@@ -110,6 +109,14 @@ class GebruikersvoorkeurenRestServiceTest : BehaviorSpec({
                 then("GebruikersvoorkeurenService.createZoekopdracht is called and result is returned") {
                     verify { gebruikersvoorkeurenService.createZoekopdracht(any()) }
                     result.naam shouldBe fakeZoekopdracht.naam
+                }
+
+                then("the other tabs of the user are told, because their lists may show the saved zoekopdracht") {
+                    verify {
+                        eventingService.sendAfterCommit(
+                            match { it.objectType == ScreenEventType.GEBRUIKERSVOORKEUREN && it.objectId.resource == "fakeUsername1" }
+                        )
+                    }
                 }
             }
         }
@@ -194,6 +201,7 @@ class GebruikersvoorkeurenRestServiceTest : BehaviorSpec({
                 json = "{}"
             )
             val zoekopdrachtSlot = slot<Zoekopdracht>()
+            clearMocks(eventingService)
             every { loggedInUserInstance.get() } returns fakeLoggedInUser
             every { gebruikersvoorkeurenService.setActief(capture(zoekopdrachtSlot)) } just runs
 
@@ -210,6 +218,10 @@ class GebruikersvoorkeurenRestServiceTest : BehaviorSpec({
                         json shouldBe "{}"
                     }
                 }
+
+                then("no screen event is sent, so the other tabs of the user keep their own active zoekopdracht") {
+                    verify(exactly = 0) { eventingService.sendAfterCommit(any()) }
+                }
             }
         }
     }
@@ -217,6 +229,7 @@ class GebruikersvoorkeurenRestServiceTest : BehaviorSpec({
     context("removeZoekopdrachtActief") {
         given("A werklijst") {
             val listParametersSlot = slot<ZoekopdrachtListParameters>()
+            clearMocks(eventingService)
             every { loggedInUserInstance.get() } returns fakeLoggedInUser
             every { gebruikersvoorkeurenService.removeActief(capture(listParametersSlot)) } just runs
 
@@ -226,6 +239,10 @@ class GebruikersvoorkeurenRestServiceTest : BehaviorSpec({
                 then("the active zoekopdracht of the logged-in user for that werklijst is removed") {
                     listParametersSlot.captured.lijstID shouldBe Werklijst.MIJN_ZAKEN
                     listParametersSlot.captured.medewerkerID shouldBe "fakeUsername1"
+                }
+
+                then("no screen event is sent, so the other tabs of the user keep their own active zoekopdracht") {
+                    verify(exactly = 0) { eventingService.sendAfterCommit(any()) }
                 }
             }
         }

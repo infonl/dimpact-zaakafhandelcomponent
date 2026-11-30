@@ -74,13 +74,11 @@ class GebruikersvoorkeurenRestService @Inject constructor(
     @Path("zoekopdracht/actief")
     fun setZoekopdrachtActief(restZoekopdracht: RestZoekopdracht) =
         gebruikersvoorkeurenService.setActief(restZoekopdracht.toZoekopdracht(loggedInUserInstance.get()))
-            .also { voorkeurenChanged() }
 
     @DELETE
     @Path("zoekopdracht/{werklijst}/actief")
     fun removeZoekopdrachtActief(@PathParam("werklijst") werklijst: Werklijst) =
         gebruikersvoorkeurenService.removeActief(ZoekopdrachtListParameters(werklijst, loggedInUserInstance.get().username))
-            .also { voorkeurenChanged() }
 
     @GET
     @Path("tabel-gegevens/{werklijst}")
