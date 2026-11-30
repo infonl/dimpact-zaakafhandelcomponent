@@ -11,8 +11,11 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import io.mockk.slot
+import io.mockk.verify
 import jakarta.enterprise.context.ContextNotActiveException
 import jakarta.enterprise.event.Event
 import jakarta.enterprise.event.NotificationOptions
@@ -45,6 +48,7 @@ class EventingServiceTest : BehaviorSpec({
     val signaleringJobEvent = mockk<Event<JobEvent>>()
     val loggedInUserInstance = mockk<Instance<LoggedInUser>>()
     val requestOriginInstance = mockk<Instance<RequestOrigin>>()
+    val committedScreenEvent = mockk<Event<CommittedScreenEvent>>()
     val screenEventDeliveryExecutor = mockk<Executor>()
     val eventingService = EventingService(
         screenUpdateEvent = screenUpdateEvent,
@@ -52,6 +56,7 @@ class EventingServiceTest : BehaviorSpec({
         signaleringJobEvent = signaleringJobEvent,
         loggedInUserInstance = loggedInUserInstance,
         requestOriginInstance = requestOriginInstance,
+        committedScreenEvent = committedScreenEvent,
         screenEventDeliveryExecutor = screenEventDeliveryExecutor
     )
 
@@ -115,6 +120,22 @@ class EventingServiceTest : BehaviorSpec({
             }
         }
 
+        given("a screen event whose actor is already known") {
+            val screenEvent = ScreenEventType.ZAAK.updated(UUID.randomUUID()).apply { actorUsername = "fakeEchoedUsername" }
+            val sentScreenEvent = slot<ScreenEvent>()
+
+            every { requestOriginInstance.get() } throws ContextNotActiveException()
+            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
+
+            `when`("the screen event is sent") {
+                eventingService.send(screenEvent)
+
+                then("the known actor is kept") {
+                    sentScreenEvent.captured.actorUsername shouldBe "fakeEchoedUsername"
+                }
+            }
+        }
+
         given("a REST request of a logged-in user from a browser tab") {
             val screenEvent = ScreenEventType.ZAAK.updated(UUID.randomUUID())
             val sentScreenEvent = slot<ScreenEvent>()
@@ -172,6 +193,44 @@ class EventingServiceTest : BehaviorSpec({
 
                 then("the event has no origin tab") {
                     sentScreenEvent.captured.originTabId.shouldBeNull()
+                }
+            }
+        }
+    }
+
+    context("Sending a screen event after the commit") {
+        given("a REST request of a logged-in user from a browser tab inside a transaction") {
+            val screenEvent = ScreenEventType.MAIL_TEMPLATES.updated("mail-templates")
+            val committed = slot<CommittedScreenEvent>()
+            every { loggedInUserInstance.get() } returns createLoggedInUser(username = "fakeUsername")
+            every { requestOriginInstance.get() } returns RequestOrigin().apply { tabId = "fakeTabId" }
+            every { committedScreenEvent.fire(capture(committed)) } just runs
+
+            `when`("the screen event is sent after the commit") {
+                eventingService.sendAfterCommit(screenEvent)
+
+                then("it is stamped now and handed to the observer of the commit, not sent yet") {
+                    committed.captured.screenEvent.actorUsername shouldBe "fakeUsername"
+                    committed.captured.screenEvent.originTabId shouldBe "fakeTabId"
+                    verify(exactly = 0) { screenUpdateEvent.fireAsync(any(), any<NotificationOptions>()) }
+                }
+            }
+        }
+
+        given("a screen event whose transaction has committed") {
+            val screenEvent = ScreenEventType.MAIL_TEMPLATES.updated("mail-templates")
+            every { screenUpdateEvent.fireAsync(screenEvent, any<NotificationOptions>()) } returns mockk()
+
+            `when`("the commit is observed") {
+                eventingService.onCommitted(CommittedScreenEvent(screenEvent))
+
+                then("the screen event is sent on the delivery executor") {
+                    verify(exactly = 1) {
+                        screenUpdateEvent.fireAsync(
+                            screenEvent,
+                            match<NotificationOptions> { it.executor == screenEventDeliveryExecutor }
+                        )
+                    }
                 }
             }
         }

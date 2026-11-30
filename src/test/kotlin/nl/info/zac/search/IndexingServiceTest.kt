@@ -131,6 +131,7 @@ private fun setupContext(): TestContext {
         documentZoekObjectConverter = documentZoekObjectConverter,
         zaakZoekObjectConverter = zaakZoekObjectConverter,
         taakZoekObjectConverter = taakZoekObjectConverter,
+        searchIndexChangeNotifier = mockk<SearchIndexChangeNotifier>(relaxed = true),
         dispatcher = testDispatcher
     )
 

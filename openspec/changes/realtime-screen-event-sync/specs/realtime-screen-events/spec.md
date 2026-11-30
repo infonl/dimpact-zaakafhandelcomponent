@@ -145,11 +145,22 @@ after the change is committed or confirmed by the external system.
 - **WHEN** the transaction of a write rolls back
 - **THEN** ZAC sends no event for it
 
+#### Scenario: A user chooses or clears the active search of a werklijst
+- **GIVEN** a user with the same werklijst open in two tabs
+- **WHEN** the user chooses a saved search in one tab, or changes a filter so that the active search is cleared
+- **THEN** ZAC sends no event, because the active search is the working state of one screen, and the other tab keeps
+  its own search
+
 ### Requirement: Lists refresh when the search index shows the change
 
 After indexing, ZAC SHALL commit the search index itself, at most once per 500 milliseconds, and SHALL then send a
 `ZOEKINDEX` event with the object type (`ZAAK`, `TAAK` or `DOCUMENT`) to the union of the audiences of the indexed
-objects. The frontend SHALL read the open searches, werklijsten and dashboard cards of that object type again when
+objects. The event SHALL carry only the object type and no identifier. ZAC SHALL send it to every connection instead
+when the commit contains a removed object, which has no facts left to decide who may read it, or objects of more
+than 50 different readerships (a readership is the object kind with its zaaktype and zaakspecifieke autorisatie),
+which would make the audience too large for one OPA request. When the commit of the
+search index fails, ZAC SHALL send no `ZOEKINDEX` event for it; Solr's own automatic soft commit then shows the
+change. The frontend SHALL read the open searches, werklijsten and dashboard cards of that object type again when
 it receives the event.
 
 #### Scenario: A zaak gets a new behandelaar
@@ -161,6 +172,18 @@ it receives the event.
 - **WHEN** ZAC indexes 300 zaken within one second
 - **THEN** ZAC commits the search index at most twice in that second and sends at most two `ZOEKINDEX` events of
   type `ZAAK`
+
+#### Scenario: A taak is removed from the search index
+- **WHEN** ZAC removes a taak from the search index
+- **THEN** every connection receives a `ZOEKINDEX` event of type `TAAK` without an identifier
+
+#### Scenario: Zaken of many zaaktypen are indexed at once
+- **WHEN** one commit contains zaken of more than 50 different readerships
+- **THEN** every connection receives one `ZOEKINDEX` event of type `ZAAK` without an identifier
+
+#### Scenario: The commit of the search index fails
+- **WHEN** ZAC cannot commit the search index
+- **THEN** ZAC sends no `ZOEKINDEX` event for that commit
 
 ### Requirement: One exhaustive map turns every event into cache invalidation
 

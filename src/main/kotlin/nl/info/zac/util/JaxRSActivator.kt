@@ -26,7 +26,15 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema
             Schema(
                 name = "FixedScreenEventResourceId",
                 type = SchemaType.STRING,
-                enumeration = [FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES]
+                enumeration = [
+                    FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES,
+                    FixedScreenEventResourceId.MAIL_TEMPLATES,
+                    FixedScreenEventResourceId.REFERENTIETABELLEN,
+                    FixedScreenEventResourceId.BPMN_PROCESS_DEFINITIONS,
+                    FixedScreenEventResourceId.INBOX_DOCUMENTEN,
+                    FixedScreenEventResourceId.ONTKOPPELDE_DOCUMENTEN,
+                    FixedScreenEventResourceId.INBOX_PRODUCTAANVRAGEN
+                ]
             )
         ]
     )

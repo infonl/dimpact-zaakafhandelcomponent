@@ -29,6 +29,7 @@ import nl.info.zac.log.LogCapture
 import nl.info.zac.policy.ScreenEventReaderKind
 import nl.info.zac.websocket.ScreenEventDeliveryStatistics
 import nl.info.zac.websocket.ZaakFactSource
+import nl.info.zac.websocket.event.SIGNALERING_INSTELLINGEN_OF_GROUP
 import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import org.flowable.task.api.TaskInfo
@@ -251,6 +252,21 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
         }
     }
 
+    given("signalering instellingen events") {
+        `when`("their audiences are determined") {
+            then("a change of the settings of a user goes to that user") {
+                resolver.audienceOf(ScreenEventType.SIGNALERING_INSTELLINGEN.updated("fakeUsername")) shouldBe
+                    ScreenEventAudience.User("fakeUsername")
+            }
+
+            then("a change of the settings of a group goes to everyone, because beheerders read those settings") {
+                resolver.audienceOf(
+                    ScreenEventType.SIGNALERING_INSTELLINGEN.updated("fakeGroup", SIGNALERING_INSTELLINGEN_OF_GROUP)
+                ) shouldBe ScreenEventAudience.Everyone
+            }
+        }
+    }
+
     given("a batch progress event") {
         val event = ScreenEventType.ZAKEN_VERDELEN.updated("fakeBatchId").apply { actorUsername = "fakeUsername" }
 
@@ -298,6 +314,28 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
                     thrown shouldBe null
                     containsAnywhere("fakeExceptionMessage") shouldBe false
                 }
+            }
+        }
+    }
+
+    given("the events of the new beheer, inbox and personal lists") {
+        `when`("their audiences are determined") {
+            then("configuration goes to everyone, the inbox lists to the users with the inbox right, " +
+                "and preferences to their user") {
+                listOf(
+                    ScreenEventType.MAIL_TEMPLATES,
+                    ScreenEventType.REFERENTIETABELLEN,
+                    ScreenEventType.BPMN_PROCESS_DEFINITIONS
+                ).forEach { resolver.audienceOf(it.updated("fakeId")) shouldBe ScreenEventAudience.Everyone }
+                listOf(
+                    ScreenEventType.INBOX_DOCUMENTEN,
+                    ScreenEventType.ONTKOPPELDE_DOCUMENTEN,
+                    ScreenEventType.INBOX_PRODUCTAANVRAGEN
+                ).forEach {
+                    resolver.audienceOf(it.updated("fakeId")) shouldBe ScreenEventAudience.WerklijstReaders("inbox")
+                }
+                resolver.audienceOf(ScreenEventType.GEBRUIKERSVOORKEUREN.updated("fakeUsername")) shouldBe
+                    ScreenEventAudience.User("fakeUsername")
             }
         }
     }

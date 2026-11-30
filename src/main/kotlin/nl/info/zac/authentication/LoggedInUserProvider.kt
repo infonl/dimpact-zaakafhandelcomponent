@@ -144,6 +144,19 @@ fun getLoggedInUser(httpSession: HttpSession) =
         null
     }
 
+/**
+ * The user this thread works for, as [LoggedInUserProvider.getLoggedInUser] finds it, but `null` instead of the
+ * [FUNCTIONEEL_GEBRUIKER] when the work is system work or no user is in scope. It creates no session and logs no
+ * fallback, for code that only wants to know whether a user is in scope.
+ */
+fun loggedInUserInScopeOrNull(): LoggedInUser? =
+    if (LoggedInUserProvider.systemUser.get()) {
+        null
+    } else {
+        LoggedInUserProvider.asyncContextUser.get()
+            ?: ServletRequestProducingListener.existingSessionOfCurrentRequest()?.let { getLoggedInUser(it) }
+    }
+
 fun setLoggedInUser(httpSession: HttpSession, loggedInUser: LoggedInUser) =
     httpSession.setAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE, loggedInUser)
 

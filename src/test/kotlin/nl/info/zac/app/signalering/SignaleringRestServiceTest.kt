@@ -22,6 +22,7 @@ import nl.info.zac.app.signalering.model.createRestSignaleringTaskSummary
 import nl.info.zac.app.zaak.model.createRESTZaakOverzicht
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.createLoggedInUser
+import nl.info.zac.event.EventingService
 import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.model.createGroup
 import nl.info.zac.policy.PolicyService
@@ -42,12 +43,14 @@ class SignaleringRestServiceTest : BehaviorSpec({
     val policyService = mockk<PolicyService>()
     val restSignaleringInstellingenConverter = mockk<RestSignaleringInstellingenConverter>()
     val loggedInUserInstance = mockk<Instance<LoggedInUser>>()
+    val eventingService = mockk<EventingService>(relaxed = true)
     val signaleringRestService = SignaleringRestService(
         signaleringService = signaleringService,
         identityService = identityService,
         policyService = policyService,
         restSignaleringInstellingenConverter = restSignaleringInstellingenConverter,
-        loggedInUserInstance = loggedInUserInstance
+        loggedInUserInstance = loggedInUserInstance,
+        eventingService = eventingService
     )
 
     afterEach {

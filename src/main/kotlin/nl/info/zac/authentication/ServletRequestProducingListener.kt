@@ -17,6 +17,13 @@ import jakarta.servlet.http.HttpSession
 class ServletRequestProducingListener : ServletRequestListener {
     companion object {
         private val SERVLET_REQUESTS = ThreadLocal<ServletRequest>()
+
+        /**
+         * The session of the request this thread serves, or `null` outside a request or when the request has no
+         * session yet. Unlike the [ActiveSession] producer it never creates one.
+         */
+        fun existingSessionOfCurrentRequest(): HttpSession? =
+            SERVLET_REQUESTS.get()?.let { (it as HttpServletRequest).getSession(false) }
     }
 
     override fun requestInitialized(servletRequestEvent: ServletRequestEvent) =

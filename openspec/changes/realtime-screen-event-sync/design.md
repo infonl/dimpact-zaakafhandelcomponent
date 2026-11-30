@@ -73,7 +73,7 @@ users of any `vraag` receive it.
 | `ENKELVOUDIG_INFORMATIEOBJECT` | union over its zaken; without a zaak the users with the inbox werklijst right, which every user with the ontkoppelde documenten right has | its zaakinformatieobjecten |
 | inbox and ontkoppelde documenten, productaanvragen | the matching right in `werklijst-rechten.rego` | none |
 | `ZAAKTYPE_CONFIGURATIES`, mail templates, referentietabellen, BPMN process definitions | every connection | none; a zaaktype uuid in `detail` |
-| `SIGNALERINGEN`, preferences, signalering settings | the connections of that user, or of the members of that group | the username or group id |
+| `SIGNALERINGEN`, preferences, signalering settings | the connections of that user, or of the members of that group; group settings, which beheerders read, every connection | the username or group id, or the group with detail `group` |
 | `ZAKEN_VERDELEN`, `ZAKEN_VRIJGEVEN`, `TAKEN_VERDELEN`, `TAKEN_VRIJGEVEN` | the connections of the user who started the batch | the actor |
 | `ZOEKINDEX` | union of the audiences of the indexed objects | per object |
 
