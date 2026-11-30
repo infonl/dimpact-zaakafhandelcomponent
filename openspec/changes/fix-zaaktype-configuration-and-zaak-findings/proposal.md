@@ -51,8 +51,9 @@ Out of scope, each a candidate for a follow-up ticket:
 - `zaaktype-process-binding`: a binding is refused with a 400 when its definition key holds a control character or
   names a CMMN case definition that is not deployed. A zaak is not created in Open Zaak unless its process can start.
 - `configuration-error-classification`: a conflicting change made at the same time is answered with a 409. A gap
-  that ZAC's setup check finds before it creates a zaak or starts its process is answered with a 409 at `WARNING`,
-  as `ZacSetupException` already does. Storing a configuration stays input validation (400), other setup failures
+  that ZAC reports in the functional setup of a zaaktype, in a check before it creates a zaak or starts its process
+  or when a BPMN process definition or task form it needs cannot be found, is answered with a 409 at `WARNING`, as
+  `ZacSetupException` already does. Storing a configuration stays input validation (400), other setup failures
   keep their status, and a technical or deployment configuration gap stays a 500 at `SEVERE`.
 - `zaaktype-configuration`: one click on Opslaan stores the configuration once.
 
@@ -69,10 +70,11 @@ Out of scope, each a candidate for a follow-up ticket:
   an Intake statustype; they are run once to confirm.
 - Unit tests and integration tests per finding; see `tasks.md`.
 - No database migration. One new ADR,
-  [0023](../../../docs/solution-architecture/decisions/0023-answer-a-setup-gap-that-zac-finds-before-it-acts-on-a-zaaktype-with-409.md),
+  [0023](../../../docs/solution-architecture/decisions/0023-answer-a-gap-that-zac-reports-in-the-functional-setup-of-a-zaaktype-with-409.md),
   records the classification rule of design D10, because it changes a cross-cutting convention. The changes follow
-  ADR 0003 (validate in the backend where it adds value against attacks) and ADR 0021. They also follow the logging rules that PR #8084 enforces with ArchUnit and Detekt:
-  logging only through `ZacLogger` with typed `LogEvent`s, and no exception message with personal data.
+  ADR 0003 (validate in the backend where it adds value against attacks) and ADR 0021. They also follow the logging
+  rules that PR #8084 enforces with ArchUnit and Detekt: logging only through `ZacLogger` with typed `LogEvent`s, and
+  no exception message with personal data.
   `RestExceptionMapper` already logs each new failure once, so the change adds no log statements. It leaves the
   logger conversion of `PlanItemsRestService` and `ZaaktypeConfigurationBeheerService` to PR #8083.
 - Delivered in five implementation pull requests, A5 first; see `tasks.md`.

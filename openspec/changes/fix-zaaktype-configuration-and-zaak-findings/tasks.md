@@ -126,8 +126,8 @@ checks the rules again after a rebase on `main`.
       called, and that nothing else is created. Verify with
       `./gradlew test --tests "nl.info.zac.app.zaak.ZaakRestServiceTest"`.
 - [ ] 4.6 In `RestExceptionMapperTest`, test the HTTP status of each A4 failure (design D5, D10):
-      `StatustypeIntakeNotFoundException`, `CmmnCaseDefinitionNotFoundException` and
-      `BpmnProcessDefinitionNotFoundException` give 409 with their error code, and
+      `StatustypeIntakeNotFoundException`, `CmmnCaseDefinitionNotFoundException`,
+      `BpmnProcessDefinitionNotFoundException` and `BpmnTaskFormNotFoundException` give 409 with their error code, and
       `ZaaktypeConfigurationNotFoundException` gives 500 with `msg.error.zaaktype.configuration.not.found`. Check with
       `LogCapture` that a 409 writes one `WARNING` record `ExceptionMappedToResponse` with `errorCode` and `errorType`,
       without `thrown`, and the 500 one `SEVERE` record with `thrown` (design D9). Also test that a

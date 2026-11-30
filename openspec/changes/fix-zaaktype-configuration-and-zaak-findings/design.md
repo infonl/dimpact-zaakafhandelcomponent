@@ -245,9 +245,9 @@ New and changed backend code logs only through `ZacLogger`, with a typed `LogEve
   - use the field names of `LogFieldNames` (`zaaktypeUuid`, `caseDefinitionKey`, `processDefinitionKey`,
     `errorCode`) and simple field types only.
 
-### D10. A gap that a setup check finds before ZAC acts is 409; technical configuration gaps stay 500
+### D10. A gap that ZAC reports in the functional setup of a zaaktype is 409; technical configuration gaps stay 500
 
-ADR [0023](../../../docs/solution-architecture/decisions/0023-answer-a-setup-gap-that-zac-finds-before-it-acts-on-a-zaaktype-with-409.md)
+ADR [0023](../../../docs/solution-architecture/decisions/0023-answer-a-gap-that-zac-reports-in-the-functional-setup-of-a-zaaktype-with-409.md)
 records this decision, because it changes how ZAC classifies exceptions, a cross-cutting convention. This section
 explains how the change applies it.
 
@@ -260,9 +260,11 @@ specs would hold two rules that contradict each other.
 The delta of `configuration-error-classification` therefore adds a narrow requirement and refers to it from the
 existing one:
 
-- **Covered:** a gap that ZAC finds when it checks the functional setup of a zaaktype before it creates a zaak or
-  starts its process. These are the A4 checks, and the existing check of the bound BPMN process definition. The answer
-  is a 409 at `Level.WARNING` with an error code that names the gap.
+- **Covered:** a gap in the functional setup of a zaaktype that ZAC reports as such, with a `ZacSetupException`.
+  These are the A4 checks before a zaak is created, and the existing cases: a BPMN process definition or task form
+  that ZAC needs and cannot find. The answer is a 409 at `Level.WARNING` with an error code that names the gap. A rule
+  for only the checks before a zaak is created would leave the 409 of a missing BPMN task form in breach of the 500
+  rule, so the spec and the code would still disagree.
 - **Not covered: storing a configuration.** That is input validation of the request: A1 and A2 answer 400 at
   `Level.FINE`, also for an unchanged binding to a case definition that is gone. The requirement says so in a
   scenario, so the 400 of `zaaktype-process-binding` and the 409 rule cannot both apply to one request.
