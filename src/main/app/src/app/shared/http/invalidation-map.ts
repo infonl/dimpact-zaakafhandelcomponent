@@ -155,7 +155,6 @@ export const bagObjecten = (zaakUuid: OptionalId) =>
 
 export const mailtemplates = () => [
   read("/rest/beheer/mailtemplates"),
-  read("/rest/beheer/mailtemplates/{id}"),
   read("/rest/beheer/mailtemplates/koppelbaar"),
   read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
 ];
@@ -345,7 +344,14 @@ export const INVALIDATION_MAP: InvalidationMap = {
     refresh: mailtemplateKoppelingen,
   },
   "POST /rest/beheer/mailtemplates": { refresh: mailtemplates },
-  "PUT /rest/beheer/mailtemplates/{id}": { refresh: mailtemplates },
+  "PUT /rest/beheer/mailtemplates/{id}": {
+    refresh: ({ parameters }) => [
+      ...mailtemplates(),
+      read("/rest/beheer/mailtemplates/{id}", {
+        path: { id: parameters.path.id },
+      }),
+    ],
+  },
   "DELETE /rest/beheer/mailtemplates/{id}": { refresh: mailtemplates },
 
   "POST /rest/bpmn-process-definitions": { refresh: processDefinitions },

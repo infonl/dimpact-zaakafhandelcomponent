@@ -152,7 +152,12 @@ export const SCREEN_EVENT_MAP: ScreenEventMap = {
     ],
   },
   MAIL_TEMPLATES: {
-    refresh: () => [...mailtemplates(), ...mailtemplateKoppelingen()],
+    refresh: () => [
+      ...mailtemplates(),
+      // the event names no template, so every template that is open reads itself again
+      read("/rest/beheer/mailtemplates/{id}"),
+      ...mailtemplateKoppelingen(),
+    ],
   },
   REFERENTIETABELLEN: { refresh: referentietabellen },
   BPMN_PROCESS_DEFINITIONS: {
