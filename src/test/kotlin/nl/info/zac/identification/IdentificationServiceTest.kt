@@ -12,6 +12,7 @@ import io.mockk.mockk
 import nl.info.client.brp.exception.BrpTemporaryPersonIdNotCachedException
 import nl.info.client.zgw.model.createNatuurlijkPersoonIdentificatie
 import nl.info.client.zgw.model.createNietNatuurlijkPersoonIdentificatie
+import nl.info.client.zgw.model.createRolMedewerker
 import nl.info.client.zgw.model.createRolNatuurlijkPersoon
 import nl.info.client.zgw.model.createRolNietNatuurlijkPersoon
 import nl.info.client.zgw.model.createRolVestiging
@@ -146,6 +147,18 @@ class IdentificationServiceTest : BehaviorSpec({
             val result = identificationService.createBetrokkeneIdentificatieForInitiatorRole(initiatorRole)
 
             then("it should return no BetrokkeneIdentificatie") {
+                result shouldBe null
+            }
+        }
+    }
+
+    given("an initiator role of a betrokkene type that cannot identify an initiator") {
+        val initiatorRole = createRolMedewerker()
+
+        `when`("the betrokkene identificatie is created for the initiator role") {
+            val result = identificationService.createBetrokkeneIdentificatieForInitiatorRole(initiatorRole)
+
+            then("no betrokkene identificatie is created") {
                 result shouldBe null
             }
         }

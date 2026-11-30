@@ -392,4 +392,20 @@ class BesluitServiceTest : BehaviorSpec({
             }
         }
     }
+
+    context("Withdrawing a besluit") {
+        given("a besluit with a vervalreden that is not a withdrawal by the government or an interested party") {
+            val besluit = createBesluit().apply { vervalreden = VervalredenEnum.TIJDELIJK }
+            every { brcClientService.updateBesluit(besluit, null) } returns besluit
+
+            `when`("the besluit is withdrawn") {
+                val withdrawnBesluit = besluitService.withdrawBesluit(besluit, "fakeReden")
+
+                then("it is updated without a withdrawal explanation") {
+                    withdrawnBesluit shouldBe besluit
+                    verify(exactly = 1) { brcClientService.updateBesluit(besluit, null) }
+                }
+            }
+        }
+    }
 })
