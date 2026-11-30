@@ -30,6 +30,7 @@ and its consequences. See [ADR-0007](0007-record-architecture-decisions-in-git-a
 | [0020](0020-declare-what-each-write-invalidates-in-one-exhaustive-map.md) | Declare what each write invalidates in one exhaustive map | proposed | `INVALIDATION_MAP` has a rule for every write in the OpenAPI spec, which `ZacQueryClient` applies as the last `onSuccess` step. |
 | [0021](0021-log-only-typed-log-events-through-zaclogger.md) | Log only typed log events through ZacLogger | accepted | All backend logging goes through `ZacLogger` as typed `LogEvent`s, with fields as MDC entries, `@Redacted` masking and employees as Keycloak user IDs. |
 | [0022](0022-mask-personal-data-in-log-records-and-their-fields-with-a-wildfly-logging-filter.md) | Mask personal data in log records and their fields with a WildFly logging filter | accepted | A WildFly logging filter masks BSNs and IBANs in the message, exceptions and MDC fields of every log record. |
+| [0023](0023-answer-a-setup-gap-that-zac-finds-before-it-acts-on-a-zaaktype-with-409.md) | Answer a setup gap that ZAC finds before it acts on a zaaktype with 409 | accepted | A gap that a setup check finds before ZAC creates a zaak or starts its process is a 409 at `WARNING`; saving a configuration stays 400, other setup failures keep their status. |
 
 ## When to write an ADR
 

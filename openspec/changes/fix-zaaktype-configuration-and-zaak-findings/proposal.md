@@ -68,8 +68,10 @@ Out of scope, each a candidate for a follow-up ticket:
   OpenAPI spec does not change. The scripts in `scripts/test-data/` already send valid keys and use zaaktypes with
   an Intake statustype; they are run once to confirm.
 - Unit tests and integration tests per finding; see `tasks.md`.
-- No database migration and no new ADR. The changes follow ADR 0003 (validate in the backend where it adds value
-  against attacks) and ADR 0021. They also follow the logging rules that PR #8084 enforces with ArchUnit and Detekt:
+- No database migration. One new ADR,
+  [0023](../../../docs/solution-architecture/decisions/0023-answer-a-setup-gap-that-zac-finds-before-it-acts-on-a-zaaktype-with-409.md),
+  records the classification rule of design D10, because it changes a cross-cutting convention. The changes follow
+  ADR 0003 (validate in the backend where it adds value against attacks) and ADR 0021. They also follow the logging rules that PR #8084 enforces with ArchUnit and Detekt:
   logging only through `ZacLogger` with typed `LogEvent`s, and no exception message with personal data.
   `RestExceptionMapper` already logs each new failure once, so the change adds no log statements. It leaves the
   logger conversion of `PlanItemsRestService` and `ZaaktypeConfigurationBeheerService` to PR #8083.

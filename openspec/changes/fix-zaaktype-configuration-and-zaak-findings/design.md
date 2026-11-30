@@ -247,6 +247,10 @@ New and changed backend code logs only through `ZacLogger`, with a typed `LogEve
 
 ### D10. A gap that a setup check finds before ZAC acts is 409; technical configuration gaps stay 500
 
+ADR [0023](../../../docs/solution-architecture/decisions/0023-answer-a-setup-gap-that-zac-finds-before-it-acts-on-a-zaaktype-with-409.md)
+records this decision, because it changes how ZAC classifies exceptions, a cross-cutting convention. This section
+explains how the change applies it.
+
 The main spec `configuration-error-classification` requires a 500 at `Level.SEVERE` for any exception "that no
 caller-supplied input can cause, only an admin or deployment configuration gap". Taken literally, that also covers
 the A4 engine checks, and the existing `ZacSetupException` subclasses already contradict it on `main`: a BPMN process
