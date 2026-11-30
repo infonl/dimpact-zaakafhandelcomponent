@@ -3,7 +3,12 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HttpClient, provideHttpClient, withXhr } from "@angular/common/http";
+import {
+  HttpClient,
+  provideHttpClient,
+  withInterceptors,
+  withXhr,
+} from "@angular/common/http";
 import {
   ApplicationConfig,
   inject,
@@ -46,6 +51,7 @@ import { APP_ROUTES } from "./app.routes";
 import { ZacTitleStrategy } from "./core/breadcrumbs/zac-title-strategy";
 import { provideStartupPrefetch } from "./core/startup-prefetch";
 import { createCacheBustingTranslateLoader } from "./core/translate-loader.service";
+import { clientIdInterceptor } from "./core/websocket/client-id.interceptor";
 import { provideZacDateAdapter } from "./date-time";
 import { RouteReuseStrategyService } from "./informatie-objecten/route-reuse-strategy.service";
 import { QUERY_CLIENT } from "./shared/http/query-client";
@@ -58,7 +64,7 @@ export const appConfig: ApplicationConfig = {
     // Keeps zone.js when v21 defaults zoneless
     provideZoneChangeDetection(),
     provideAnimationsAsync(),
-    provideHttpClient(withXhr()),
+    provideHttpClient(withXhr(), withInterceptors([clientIdInterceptor])),
     provideRouter(APP_ROUTES),
     { provide: TitleStrategy, useClass: ZacTitleStrategy },
     // When a resolver fails on the first page load, Angular resets the address bar to the

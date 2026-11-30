@@ -21,6 +21,7 @@ import {
   MAX_SPREAD_MS,
   MIN_DELAY_MS,
 } from "./reconnect-delay";
+import { TAB_ID } from "./tab-id";
 import { WEBSOCKET_FACTORY } from "./websocket-factory";
 import { WebsocketService } from "./websocket.service";
 
@@ -108,6 +109,7 @@ describe(WebsocketService.name, () => {
           useValue: fromPartial<FoutAfhandelingService>({ foutAfhandelen }),
         },
         { provide: WEBSOCKET_FACTORY, useValue: webSocketFactory },
+        { provide: TAB_ID, useValue: "fake-tab-id" },
       ],
     });
 
@@ -121,6 +123,10 @@ describe(WebsocketService.name, () => {
 
   it("opens a single connection on construction", () => {
     expect(sockets.length).toBe(1);
+  });
+
+  it("names this tab when it connects, so that the server can tell this tab from the user's other tabs", () => {
+    expect(socketConfigs[0].url).toMatch(/\/websocket\?clientId=fake-tab-id$/);
   });
 
   it("replays an active subscription on the new connection after the connection closes cleanly", async () => {

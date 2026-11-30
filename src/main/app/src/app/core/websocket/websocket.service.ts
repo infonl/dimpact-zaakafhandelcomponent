@@ -36,6 +36,7 @@ import {
 } from "./model/subscription-message";
 import { WebsocketListener } from "./model/websocket-listener";
 import { reconnectDelay } from "./reconnect-delay";
+import { TAB_ID } from "./tab-id";
 import { WEBSOCKET_FACTORY } from "./websocket-factory";
 
 /** Sent by `WebSocketServerEndPoint` when the handshake carries no logged-in user. */
@@ -60,7 +61,11 @@ export class WebsocketService {
   );
 
   private readonly URL: string =
-    this.PROTOCOL + "//" + this.HOST + "/websocket";
+    this.PROTOCOL +
+    "//" +
+    this.HOST +
+    "/websocket?clientId=" +
+    encodeURIComponent(inject(TAB_ID));
 
   private reconnectAttempt = 0;
   private closeCode: number | null = null;

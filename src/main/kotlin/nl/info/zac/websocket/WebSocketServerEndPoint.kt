@@ -27,6 +27,7 @@ import nl.info.zac.websocket.log.WebSocketDenied
 import nl.info.zac.websocket.log.WebSocketSessionEvent
 import nl.info.zac.websocket.log.WebSocketSubscription
 import java.io.IOException
+import java.util.UUID
 
 @ServerEndpoint(
     value = "/websocket",
@@ -34,21 +35,27 @@ import java.io.IOException
     decoders = [WebSocketSubscriptionMessageDecoder::class]
 )
 class WebSocketServerEndPoint @Inject constructor(
-    private val sessionRegistry: SessionRegistry
+    private val sessionRegistry: SessionRegistry,
+    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(WebSocketServerEndPoint::class)
+        const val CLIENT_ID_PARAMETER = "clientId"
     }
 
     @OnOpen
     fun open(session: Session, conf: EndpointConfig) {
         val httpSession = conf.userProperties[HTTP_SESSION] as? HttpSession
         val loggedInUser = httpSession?.let(::getLoggedInUser)
-        if (loggedInUser == null) {
+        if (httpSession == null || loggedInUser == null) {
             denyAccess(session, "no logged in user")
         } else {
             session.userProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] = loggedInUser.username
             sessionRegistry.addSession(session)
+            screenEventConnectionRegistry.register(
+                session,
+                WebSocketScreenEventConnection(session, httpSession, tabId(session))
+            )
             LOG.fine (
                 WebSocketSessionEvent.WebSocketOpened(
                     employee = session.employee(),
@@ -96,6 +103,7 @@ class WebSocketServerEndPoint @Inject constructor(
             )
         )
         sessionRegistry.removeSession(session)
+        screenEventConnectionRegistry.unregister(session)
         // Prevent resource leaks by always processing a fictitious DELETE_ALL message when closing.
         processMessage(DELETE_ALL.message(), session)
     }
@@ -111,4 +119,8 @@ class WebSocketServerEndPoint @Inject constructor(
     }
 
     private fun Session.employee() = (userProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] as String?)?.let(::Employee)
+
+    private fun tabId(session: Session) =
+        parseTabId(session.requestParameterMap[CLIENT_ID_PARAMETER]?.firstOrNull())
+            ?: UUID.randomUUID().toString()
 }
