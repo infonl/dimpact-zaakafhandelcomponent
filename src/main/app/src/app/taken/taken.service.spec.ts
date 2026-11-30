@@ -95,10 +95,10 @@ describe(TakenService.name, () => {
       });
     });
 
-    it("reads the historie again every time and keeps no cached copy, so a failed read is reported to the user instead of only logged", () => {
-      expect(service.listHistorieVoorTaak("taak-1")).toEqual(
-        expect.objectContaining({ staleTime: 0, gcTime: 0 }),
-      );
+    it("reports a failed refetch to the user instead of only logging it", () => {
+      expect(service.listHistorieVoorTaak("taak-1").meta).toEqual({
+        reportFailedRefetch: true,
+      });
     });
   });
 

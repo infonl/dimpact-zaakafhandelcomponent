@@ -52,15 +52,34 @@ describe("SCREEN_EVENT_MAP", () => {
     );
   });
 
-  it("reads the besluiten and the documents of a zaak again when a besluit is added", () => {
+  it("reads the zaak, which carries its besluiten, and the documents of the zaak again when a besluit is added", () => {
     expect(
       paths(refreshed("ZAAK_BESLUITEN", "zaak-1") as unknown as unknown[][]),
     ).toEqual(
       expect.arrayContaining([
-        "/rest/zaken/besluit/zaakUuid/{zaakUuid}",
+        "/rest/zaken/zaak/{uuid}",
         "/rest/informatieobjecten/informatieobjectenList",
       ]),
     );
+  });
+
+  it("reads the notities of the zaak again when they change", () => {
+    expect(refreshed("ZAAK_NOTITIES", "zaak-1")).toEqual([
+      ["/rest/notities/zaken/{uuid}", { path: { uuid: "zaak-1" } }],
+    ]);
+  });
+
+  it("refreshes the zaak that a route or a document read by its identificatie, which the event does not carry", () => {
+    expect(refreshed("ZAAK", "zaak-1")).toContainEqual([
+      "/rest/zaken/zaak/id/{identificatie}",
+    ]);
+  });
+
+  it("refreshes the taak and its historie when it changes", () => {
+    expect(refreshed("TAAK", "taak-1")).toEqual([
+      ["/rest/taken/{taskId}", { path: { taskId: "taak-1" } }],
+      ["/rest/taken/{taskId}/historie", { path: { taskId: "taak-1" } }],
+    ]);
   });
 
   it("reads the documents and the historie of the zaak and of its taken again when a document is added", () => {
@@ -91,6 +110,18 @@ describe("SCREEN_EVENT_MAP", () => {
     expect(refreshed("ZOEKINDEX", "TAAK")).toEqual([
       ["/rest/zoeken/list", { type: "TAAK" }],
       ["/rest/zoeken/list", { type: undefined }],
+    ]);
+    expect(refreshed("ZOEKINDEX", "DOCUMENT")).toEqual([
+      ["/rest/zoeken/list", { type: "DOCUMENT" }],
+      ["/rest/zoeken/list", { type: undefined }],
+    ]);
+  });
+
+  it("also reads the zaak waarschuwingen again when Solr shows changed zaken", () => {
+    expect(refreshed("ZOEKINDEX", "ZAAK")).toEqual([
+      ["/rest/zoeken/list", { type: "ZAAK" }],
+      ["/rest/zoeken/list", { type: undefined }],
+      ["/rest/zaken/waarschuwing"],
     ]);
   });
 

@@ -41,8 +41,10 @@ Story: [PZ-13397](https://dimpact.atlassian.net/browse/PZ-13397), phase 4 of the
   object type, so open lists, werklijsten and dashboard cards read again.
 - **One central map in the frontend.** `SCREEN_EVENT_MAP` sits next to `INVALIDATION_MAP`, is exhaustive over
   `ScreenEventType` and uses the same rules and target helpers. One `ScreenEventSync` service applies it and shows
-  the change toast. All screen listeners, the suspends, the invalidation effect of the zaak view,
-  `refetchOnMount: "always"` and `LOAD_PER_VISIT` go.
+  the change toast. All screen listeners, the suspends, the invalidation effect of the zaak view and
+  `refetchOnMount: "always"` go. `LOAD_PER_VISIT` stays only for one-off reads that no event or write can keep
+  current: the taak the taak view opens with, the plan item of a click on the action menu, the BPMN model download
+  and the logged-in user check on reconnect.
 - **Transport only.** `WebsocketService` becomes `ScreenEventSource`, a transport without listener API, so a later
   move to server-sent events replaces only the connection layer.
 - **The standard, without a flag.** Routed delivery replaces the subscriptions in one step: the subscription code
@@ -74,7 +76,9 @@ Story: [PZ-13397](https://dimpact.atlassian.net/browse/PZ-13397), phase 4 of the
 - **Frontend**: `websocket.service.ts` becomes `ScreenEventSource`; new `screen-event-map.ts` and
   `screen-event-sync.ts`; the tab id header in the HTTP client; 10 production files and the dashboard cards lose
   their listeners; 21 specs that mock `WebsocketService`.
-- **Not affected**: REST paths and payloads, the OpenAPI spec, `scripts/test-data` and the database.
+- **REST**: `POST /rest/indexeren/commit-pending-changes-to-search-index` is removed; only the werkvoorraad called
+  it.
+- **Not affected**: other REST paths and payloads, `scripts/test-data` and the database.
 - **ADRs**: new [ADR 0023](../../../docs/solution-architecture/decisions/0023-send-every-screen-event-to-the-connections-that-may-read-it.md);
   ADR 0020 is accepted with it. The change follows
   [ADR 0008](../../../docs/solution-architecture/decisions/0008-update-the-ui-without-waiting-for-notifications-on-zac-initiated-changes.md).

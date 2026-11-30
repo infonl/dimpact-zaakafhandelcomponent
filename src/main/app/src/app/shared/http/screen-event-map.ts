@@ -88,9 +88,6 @@ const zaaktypeConfiguraties = (zaaktypeUuid: string | null) => [
       ]),
 ];
 
-const besluitenVanZaak = (zaakUuid: string) =>
-  read("/rest/zaken/besluit/zaakUuid/{zaakUuid}", { path: { zaakUuid } });
-
 /**
  * What each screen event invalidates, for every event type, so that the cache follows the changes of other users and
  * of the user's other tabs. The events of the user's own writes in this tab do not arrive; `INVALIDATION_MAP`
@@ -119,11 +116,7 @@ export const SCREEN_EVENT_MAP: ScreenEventMap = {
     refresh: ({ id }) => [...takenVanZaak(id), ...planItems(id), ...zaak(id)],
   },
   ZAAK_BESLUITEN: {
-    refresh: ({ id }) => [
-      besluitenVanZaak(id),
-      ...zaak(id),
-      ...documentenVanZaak(id),
-    ],
+    refresh: ({ id }) => [...zaak(id), ...documentenVanZaak(id)],
     notice: true,
   },
   ZAAK_INFORMATIEOBJECTEN: {
@@ -132,7 +125,6 @@ export const SCREEN_EVENT_MAP: ScreenEventMap = {
       // a taak's historie lists the documents created from it, also those SmartDocuments adds later
       read("/rest/taken/{taskId}/historie"),
     ],
-    notice: true,
   },
   ZAAK_NOTITIES: {
     refresh: ({ id }) => [
@@ -146,24 +138,13 @@ export const SCREEN_EVENT_MAP: ScreenEventMap = {
     ],
     notice: true,
   },
-  BESLUIT: {
-    refresh: ({ id }) => [
-      ...besluitHistorie(id),
-      read("/rest/zaken/besluit/zaakUuid/{zaakUuid}"),
-    ],
-  },
-  BESLUIT_INFORMATIEOBJECTEN: {
-    refresh: ({ id }) => [
-      ...besluitHistorie(id),
-      read("/rest/zaken/besluit/zaakUuid/{zaakUuid}"),
-    ],
-  },
+  BESLUIT: { refresh: ({ id }) => besluitHistorie(id) },
+  BESLUIT_INFORMATIEOBJECTEN: { refresh: ({ id }) => besluitHistorie(id) },
   ENKELVOUDIG_INFORMATIEOBJECT: {
     refresh: ({ id }) => [
       ...document(id),
       search("/rest/informatieobjecten/informatieobjectenList"),
     ],
-    notice: true,
   },
   SIGNALERINGEN: { refresh: signaleringen },
   ZAAKTYPE_CONFIGURATIES: {
