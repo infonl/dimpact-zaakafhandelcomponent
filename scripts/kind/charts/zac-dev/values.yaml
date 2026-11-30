@@ -141,7 +141,7 @@ opa:
 
 officeConverter:
   # -- keep in sync with the office converter of charts/zac
-  image: gotenberg/gotenberg:9.10.3@sha256:a7726e0f52a4344656031393f0f61fdf35cd28aaf697c7ac3aea9519d72d726e
+  image: gotenberg/gotenberg:9.11.0@sha256:af079892eed11cd6e39a04a30bd5f59b7b212dadac944e6d89cecad2d7a34c81
   username: zac
 
 brpPersonenMock:
