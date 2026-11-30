@@ -433,7 +433,6 @@ export class InformatieObjectViewComponent
   private verwerkLaatsteVersie(
     laatsteVersie: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {
-    // a page that shows the newest version keeps showing it when another user changes the document
     const vorigeLaatsteVersie = this.laatsteVersieInfoObject();
     const toontLaatsteVersie =
       vorigeLaatsteVersie !== undefined &&

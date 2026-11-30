@@ -212,7 +212,6 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   private readonly rereadTaakQuery = injectQuery(() => ({
     ...this.takenService.readTaak(this.taakIdToReread()!),
     enabled: !!this.taakIdToReread(),
-    // started from the routed taak; screen events and writes invalidate it
     staleTime: Infinity,
   }));
 

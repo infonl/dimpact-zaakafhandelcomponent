@@ -190,7 +190,10 @@ it receives the event.
 The frontend SHALL have a map with a rule for every screen event type, checked at compile time, that names the reads
 an event invalidates and whether they are read again or only marked stale, with the same rules and target helpers as
 the map of writes. One service SHALL apply it to every event received. No screen SHALL subscribe to screen events
-for data; batch progress is the only consumer outside the map.
+for data; batch progress is the only consumer outside the map. A read SHALL be read again on every visit
+(`LOAD_PER_VISIT`) only when neither an event nor a write of the same tab can keep it current: the taak that the taak
+view opens with, because a write never reads an open taak form again; the human task plan item that a click on the
+action menu reads; the BPMN process model that a download reads; and the logged-in user that a reconnect checks.
 
 #### Scenario: A new event type without a rule
 - **WHEN** a developer adds a screen event type without adding its rule
@@ -201,11 +204,22 @@ for data; batch progress is the only consumer outside the map.
 - **WHEN** a mail templates event arrives
 - **THEN** the list is marked stale, so the mail form reads it again when it opens
 
+#### Scenario: A zaak opened by its identificatie
+- **GIVEN** a zaak that a route or a document view read by its identificatie
+- **WHEN** an event about that zaak arrives, or the user changes the zaak in the same tab
+- **THEN** that read is marked stale, so the next visit reads the zaak again
+
+#### Scenario: The document view shows an older version
+- **GIVEN** a user who opened an older version of a document
+- **WHEN** another user changes the document
+- **THEN** the document view reads the newest version again and keeps showing the older version the user opened
+
 ### Requirement: The change toast is shown centrally and only for changes by others
 
 The frontend SHALL show a change toast only when the rule of the event declares a notice, the event is not marked as
-`byYou`, a read it refreshed is shown on screen, and the data read again differs from the cached data. It SHALL show
-at most one toast per entity per 2 seconds.
+`byYou`, a read it refreshed is shown on screen, and the data read again differs from the cached data. The toast of a
+document added to a zaak is the exception: it SHALL also be shown for an event marked as `byYou`, for its link to the
+document. It SHALL show at most one toast per entity per 2 seconds.
 
 #### Scenario: Another user changes the open zaak
 - **WHEN** another user changes the zaak shown on screen
@@ -218,3 +232,13 @@ at most one toast per entity per 2 seconds.
 #### Scenario: A change to a zaak that is not on screen
 - **WHEN** an event arrives for a zaak that no open screen shows
 - **THEN** no toast is shown
+
+#### Scenario: A document is added to the zaak for the user
+- **GIVEN** a user who has the documents of a zaak on screen
+- **WHEN** a document is added to the zaak, also when SmartDocuments adds it for this user and the event is `byYou`
+- **THEN** the user sees the toast that names the document, with the *bekijken* action that opens it
+
+#### Scenario: Another user changes a listed document
+- **GIVEN** a user who has the documents of a zaak on screen
+- **WHEN** another user changes or locks one of those documents
+- **THEN** the list shows the change and no toast is shown

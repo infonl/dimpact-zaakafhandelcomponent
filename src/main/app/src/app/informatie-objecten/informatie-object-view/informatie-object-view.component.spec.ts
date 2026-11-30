@@ -229,7 +229,7 @@ describe(InformatieObjectViewComponent.name, () => {
   });
 
   describe("when the document changes on the server", () => {
-    it("reads the document, its zaak koppelingen and its historie again, and shows the latest version", async () => {
+    it("reads the document, its zaak koppelingen and its historie again, and keeps showing the latest version", async () => {
       await openView();
 
       sendDocumentUpdate();

@@ -208,7 +208,7 @@ describe(ScreenEventSync.name, () => {
       );
     });
 
-    it("is announced as a change when its link was removed, because the removed link cannot be read", async () => {
+    it("is not announced when its link was removed, because the removed link cannot be read", async () => {
       await observeDocumenten();
       documenten = ["document-2"];
 
@@ -216,7 +216,43 @@ describe(ScreenEventSync.name, () => {
       await settle();
 
       expect(openSnackbarAction).not.toHaveBeenCalled();
-      expect(openSnackbar).toHaveBeenCalledTimes(1);
+      expect(openSnackbar).not.toHaveBeenCalled();
+    });
+
+    it("reads the documents again without a toast when another user changes a listed document", async () => {
+      await observeDocumenten();
+      documenten = ["document-1"];
+
+      await sync.apply(
+        zaakEvent({
+          objectType: "ENKELVOUDIG_INFORMATIEOBJECT",
+          objectId: { resource: "document-1", detail: null },
+        }),
+      );
+
+      expect(testQueryClient.getQueryData(DOCUMENTEN_KEY)).toEqual([
+        "document-1",
+      ]);
+      expect(openSnackbar).not.toHaveBeenCalled();
+      expect(openSnackbarAction).not.toHaveBeenCalled();
+    });
+
+    it("reads the documents again without a toast when the documents of the zaak change without an added document", async () => {
+      await observeDocumenten();
+      documenten = ["document-1"];
+
+      await sync.apply(
+        zaakEvent({
+          objectType: "ZAAK_INFORMATIEOBJECTEN",
+          objectId: { resource: "zaak-1", detail: null },
+        }),
+      );
+
+      expect(testQueryClient.getQueryData(DOCUMENTEN_KEY)).toEqual([
+        "document-1",
+      ]);
+      expect(openSnackbar).not.toHaveBeenCalled();
+      expect(openSnackbarAction).not.toHaveBeenCalled();
     });
   });
 

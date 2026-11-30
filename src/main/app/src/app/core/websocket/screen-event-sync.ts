@@ -69,12 +69,8 @@ export class ScreenEventSync {
         ),
       ),
     );
-    // a document that SmartDocuments added for this user is still announced, for its link to the document
-    if (
-      rule.notice &&
-      (!event.byYou || isAddedDocument(event)) &&
-      this.hasChanged(before)
-    ) {
+    const announced = isAddedDocument(event) || (rule.notice && !event.byYou);
+    if (announced && this.hasChanged(before)) {
       this.announce(event);
     }
   }
@@ -111,7 +107,7 @@ export class ScreenEventSync {
     this.lastNotice.set(notice, now);
     const zaakinformatieobjectUuid = event.objectId.detail;
     if (isAddedDocument(event) && zaakinformatieobjectUuid) {
-      this.announceAddedDocument(event, zaakinformatieobjectUuid);
+      this.announceAddedDocument(zaakinformatieobjectUuid);
       return;
     }
     this.announceChange(event);
@@ -136,10 +132,7 @@ export class ScreenEventSync {
     );
   }
 
-  private announceAddedDocument(
-    event: ReceivedScreenEvent,
-    zaakinformatieobjectUuid: string,
-  ) {
+  private announceAddedDocument(zaakinformatieobjectUuid: string) {
     void this.queryClient
       .fetchQuery(
         this.informatieObjectenService.readEnkelvoudigInformatieobjectByZaakInformatieobjectUUID(
@@ -163,9 +156,7 @@ export class ScreenEventSync {
           ),
       )
       // a removed document also arrives as an update with the removed link as detail
-      .catch(() => {
-        if (!event.byYou) this.announceChange(event);
-      });
+      .catch(() => undefined);
   }
 }
 

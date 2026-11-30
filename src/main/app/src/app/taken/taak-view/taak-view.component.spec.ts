@@ -192,6 +192,12 @@ describe(TaakViewComponent.name, () => {
 
       httpTestingController.expectOne("/rest/taken/test-id").flush(taak);
     });
+
+    it("does not read the taak again when it opens, as it starts from the routed taak", async () => {
+      await answerReads();
+
+      TestBed.inject(HttpTestingController).expectNone("/rest/taken/test-id");
+    });
   });
 
   describe("opening a taak whose zaak is cached", () => {
