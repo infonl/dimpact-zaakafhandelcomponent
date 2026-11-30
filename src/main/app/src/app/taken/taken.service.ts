@@ -8,10 +8,7 @@ import { inject, Injectable } from "@angular/core";
 import { Router } from "@angular/router";
 import { UtilService } from "../core/service/util.service";
 import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
-import {
-  LOAD_PER_VISIT,
-  ZacQueryClient,
-} from "../shared/http/zac-query-client";
+import { ZacQueryClient } from "../shared/http/zac-query-client";
 import {
   findOrigin,
   navigateToBreadcrumb,
@@ -32,7 +29,6 @@ export class TakenService {
       ...this.zacQueryClient.GET("/rest/taken/{taskId}", {
         path: { taskId },
       }),
-      ...LOAD_PER_VISIT,
       meta: { reportFailedRefetch: true },
     };
   }

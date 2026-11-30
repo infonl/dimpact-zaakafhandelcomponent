@@ -12,7 +12,6 @@ import { filter, take } from "rxjs/operators";
 import { WebSocketSubject } from "rxjs/webSocket";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
-import { LOAD_PER_VISIT } from "../../shared/http/zac-query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { reconnectDelay } from "./reconnect-delay";
 import { TAB_ID } from "./tab-id";
@@ -46,6 +45,9 @@ export class WebsocketService {
 
   /** Every screen event as it arrives; `ScreenEventSync` and `BatchProcessService` read it. */
   readonly messages$ = new Subject<GeneratedType<"ScreenEvent">>();
+
+  /** A connection that closed; the events sent until the next one opens are lost. */
+  readonly disconnected$ = new Subject<void>();
 
   /** A connection opened again after it was lost; the events sent in between are lost too. */
   readonly reconnected$ = new Subject<void>();
@@ -107,6 +109,7 @@ export class WebsocketService {
 
   private onClose(url: string) {
     this.connection$ = null;
+    this.disconnected$.next();
     if (this.closeCode === POLICY_VIOLATION_CLOSE_CODE) {
       this.reconnectIfLoggedIn(url);
       return;
@@ -116,13 +119,9 @@ export class WebsocketService {
 
   // A websocket cannot follow the login redirect; a REST call can.
   private reconnectIfLoggedIn(url: string) {
-    const { queryKey, queryFn } = this.identityService.readLoggedInUser();
     this.queryClient
-      .query({
-        // a key of its own, so this check neither reads nor rewrites the cached user
-        queryKey: [...queryKey, "websocket-reconnect"],
-        queryFn,
-        ...LOAD_PER_VISIT,
+      .fetchQuery({
+        ...this.identityService.readLoggedInUser(),
         // a retry would delay telling the user about a blocked login redirect
         retry: false,
         meta: { reportErrors: false },

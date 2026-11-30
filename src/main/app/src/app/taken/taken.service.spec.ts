@@ -21,10 +21,7 @@ import {
 } from "src/test-helpers";
 import { testQueryClient } from "../../../setupJest";
 import { UtilService } from "../core/service/util.service";
-import {
-  LOAD_PER_VISIT,
-  ZacQueryClient,
-} from "../shared/http/zac-query-client";
+import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { SignaleringenService } from "../signaleringen.service";
 import { ZoekenService } from "../zoeken/zoeken.service";
@@ -57,9 +54,9 @@ describe(TakenService.name, () => {
       });
     });
 
-    it("reads the taak again every time and keeps no cached copy, so a failed read is reported to the user instead of only logged", () => {
+    it("reports a failed read again to the user instead of only logging it", () => {
       expect(service.readTaak("taak-1")).toEqual(
-        expect.objectContaining(LOAD_PER_VISIT),
+        expect.objectContaining({ meta: { reportFailedRefetch: true } }),
       );
     });
   });

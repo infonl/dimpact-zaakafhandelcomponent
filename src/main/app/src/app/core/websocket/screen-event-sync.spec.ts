@@ -48,9 +48,11 @@ describe(ScreenEventSync.name, () => {
   };
 
   let reconnected$: Subject<void>;
+  let disconnected$: Subject<void>;
 
   beforeEach(() => {
     reconnected$ = new Subject<void>();
+    disconnected$ = new Subject<void>();
     testQueryClient.clear();
     zaakVersion = 1;
     openSnackbar = jest.fn();
@@ -60,7 +62,7 @@ describe(ScreenEventSync.name, () => {
         provideQueryClient(testQueryClient),
         {
           provide: WebsocketService,
-          useValue: { messages$: new Subject(), reconnected$ },
+          useValue: { messages$: new Subject(), reconnected$, disconnected$ },
         },
         {
           provide: TranslateService,
@@ -284,6 +286,23 @@ describe(ScreenEventSync.name, () => {
         (queryKey) => testQueryClient.getQueryState(queryKey)?.isInvalidated,
       ),
     ).toEqual([true, true]);
+  });
+
+  it("marks the logged-in user stale when the connection is lost without reading it, so the login check before the next connection asks the server", () => {
+    const loggedInUserKey = ["/rest/identity/loggedInUser"];
+    testQueryClient.setQueryData(loggedInUserKey, { id: "fakeUserId" });
+    testQueryClient.setQueryData(MAIL_TEMPLATES_KEY, []);
+
+    disconnected$.next();
+
+    expect(
+      [loggedInUserKey, MAIL_TEMPLATES_KEY].map(
+        (queryKey) => testQueryClient.getQueryState(queryKey)?.isInvalidated,
+      ),
+    ).toEqual([true, false]);
+    expect(testQueryClient.getQueryState(loggedInUserKey)?.fetchStatus).toBe(
+      "idle",
+    );
   });
 
   it("leaves batch progress events to BatchProcessService", async () => {

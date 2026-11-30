@@ -8,11 +8,7 @@ import { type CreateMutationOptions } from "@tanstack/angular-query-experimental
 import { UtilService } from "../core/service/util.service";
 import { DeleteBody, PostBody, PutBody } from "../shared/http/http-client";
 import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
-import {
-  LOAD_PER_VISIT,
-  StaleTimes,
-  ZacQueryClient,
-} from "../shared/http/zac-query-client";
+import { ZacQueryClient } from "../shared/http/zac-query-client";
 
 @Injectable({
   providedIn: "root",
@@ -101,7 +97,6 @@ export class InformatieObjectenService {
         },
       ),
       meta: { reportFailedRefetch: true },
-      staleTime: StaleTimes.Instant,
     };
   }
 
@@ -140,7 +135,6 @@ export class InformatieObjectenService {
           path: { uuid },
         },
       ),
-      ...LOAD_PER_VISIT,
     };
   }
 
@@ -164,7 +158,6 @@ export class InformatieObjectenService {
           path: { zaakUuid },
         },
       ),
-      staleTime: StaleTimes.Instant,
       meta: { reportFailedRefetch: true },
     };
   }
@@ -258,18 +251,13 @@ export class InformatieObjectenService {
   }
 
   editEnkelvoudigInformatieObjectInhoud(uuid: string, zaakUuid: string) {
-    return {
-      ...this.zacQueryClient.GET(
-        "/rest/informatieobjecten/informatieobject/{uuid}/edit",
-        {
-          path: { uuid },
-          query: { zaak: zaakUuid },
-        },
-      ),
-      ...LOAD_PER_VISIT,
-      // A browser only allows window.open shortly after the click, so a retry could block the editor.
-      retry: false,
-    };
+    return this.zacQueryClient.POST(
+      "/rest/informatieobjecten/informatieobject/{uuid}/edit",
+      {
+        path: { uuid },
+        query: { zaak: zaakUuid },
+      },
+    );
   }
 
   linkDocumentToCaseMutation() {
@@ -301,7 +289,6 @@ export class InformatieObjectenService {
           path: { informatieObjectUuid },
         },
       ),
-      ...LOAD_PER_VISIT,
     };
   }
 

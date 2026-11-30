@@ -115,16 +115,13 @@ describe(ZakenService.name, () => {
       omschrijving: "fakeServerOmschrijving",
     });
 
-    it("asks the server even when the zaak is cached, because the taak view reads it after a change", async () => {
+    it("answers from the cache when the zaak is cached, because the maps keep it current", async () => {
       service.cacheZaak(cachedZaak);
 
-      const read = testQueryClient.query(service.readZaak("fakeZaakUuid1"));
-      await sleep();
-      httpTestingController
-        .expectOne("/rest/zaken/zaak/fakeZaakUuid1")
-        .flush(serverZaak);
-
-      await expect(read).resolves.toEqual(serverZaak);
+      await expect(
+        testQueryClient.query(service.readZaak("fakeZaakUuid1")),
+      ).resolves.toEqual(cachedZaak);
+      httpTestingController.expectNone("/rest/zaken/zaak/fakeZaakUuid1");
     });
 
     it("writes the answer into the cache entry that the zaak view reads", async () => {
@@ -512,13 +509,9 @@ describe(ZakenService.name, () => {
         .mockReturnValue(EMPTY);
       const queryClient = TestBed.inject(QUERY_CLIENT);
       const options = service.listAfzendersVoorZaak("fakeZaakUuid");
-      queryClient.setQueryData(options.queryKey, [afzender]);
+      queryClient.setQueryData(options.queryKey, [afzender], { updatedAt: 0 });
 
-      const reRead = queryClient.fetchQuery({
-        ...options,
-        retry: false,
-        staleTime: 0,
-      });
+      const reRead = queryClient.fetchQuery({ ...options, retry: false });
       await Promise.resolve();
       httpTestingController
         .expectOne(afzendersUrl)

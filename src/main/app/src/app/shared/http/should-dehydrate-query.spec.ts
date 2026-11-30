@@ -11,19 +11,28 @@ const createQuery = (url: string, status: QueryStatus) =>
   fromPartial<Query>({ queryKey: [url], state: { status } });
 
 describe(shouldDehydrateQuery.name, () => {
-  it.each(["/rest/identity/loggedInUser", "/rest/configuratie/file-types"])(
-    "persists a successful %s query",
-    (url) => {
-      expect(shouldDehydrateQuery(createQuery(url, "success"))).toBe(true);
-    },
-  );
+  it("persists a successful query of the file types", () => {
+    expect(
+      shouldDehydrateQuery(
+        createQuery("/rest/configuratie/file-types", "success"),
+      ),
+    ).toBe(true);
+  });
+
+  it("does not persist the logged-in user, so that a new page load reads the user's current roles", () => {
+    expect(
+      shouldDehydrateQuery(
+        createQuery("/rest/identity/loggedInUser", "success"),
+      ),
+    ).toBe(false);
+  });
 
   it.each<QueryStatus>(["pending", "error"])(
     "does not persist a query with status %s",
     (status) => {
       expect(
         shouldDehydrateQuery(
-          createQuery("/rest/identity/loggedInUser", status),
+          createQuery("/rest/configuratie/file-types", status),
         ),
       ).toBe(false);
     },

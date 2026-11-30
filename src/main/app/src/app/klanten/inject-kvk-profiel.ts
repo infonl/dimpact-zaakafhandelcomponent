@@ -4,9 +4,8 @@
  */
 
 import { HttpErrorResponse } from "@angular/common/http";
-import { computed, inject } from "@angular/core";
+import { computed, inject, signal } from "@angular/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
-import { readAgainOnRequest } from "../shared/http/read-again";
 import { KlantenService } from "./klanten.service";
 
 export type KvkProfielAanvraag =
@@ -36,14 +35,27 @@ export function injectKvkProfiel(aanvraag: () => KvkProfielAanvraag) {
       : null;
   });
 
+  // A failed read keeps its error under its key, so asking the KVK again is a read under a key of its own.
+  const poging = signal(0);
+  const metPoging = <Options extends { queryKey: readonly unknown[] }>(
+    options: Options,
+  ) => ({
+    ...options,
+    queryKey: (poging()
+      ? [...options.queryKey, { poging: poging() }]
+      : options.queryKey) as Options["queryKey"],
+  });
+
   const vestigingsprofielQuery = injectQuery(() => ({
-    ...klantenService.readVestigingsprofiel(vestigingsnummer() ?? ""),
+    ...metPoging(
+      klantenService.readVestigingsprofiel(vestigingsnummer() ?? ""),
+    ),
     meta: { reportErrors: false },
     enabled: !!vestigingsnummer(),
   }));
 
   const basisprofielQuery = injectQuery(() => ({
-    ...klantenService.readBasisprofiel(kvkNummer() ?? ""),
+    ...metPoging(klantenService.readBasisprofiel(kvkNummer() ?? "")),
     meta: { reportErrors: false },
     enabled: !!kvkNummer(),
   }));
@@ -74,10 +86,7 @@ export function injectKvkProfiel(aanvraag: () => KvkProfielAanvraag) {
     ),
     laden,
     foutmelding,
-    opnieuwOphalen: () => {
-      const query = actieveQuery();
-      if (query) void readAgainOnRequest(query);
-    },
+    opnieuwOphalen: () => poging.update((vorige) => vorige + 1),
   };
 }
 

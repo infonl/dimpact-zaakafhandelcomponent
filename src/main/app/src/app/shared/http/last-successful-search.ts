@@ -9,6 +9,7 @@ import {
   effect,
   inject,
   linkedSignal,
+  signal,
   untracked,
   WritableSignal,
 } from "@angular/core";
@@ -23,7 +24,6 @@ import {
   FoutAfhandelingService,
   isLoggedOut,
 } from "../../fout-afhandeling/fout-afhandeling.service";
-import { readAgainOnRequest } from "./read-again";
 
 export type ShownSearch<TParams, TData> = {
   params: TParams;
@@ -56,14 +56,20 @@ export function injectLastSuccessfulSearch<TParams, TData>({
   const foutAfhandelingService = inject(FoutAfhandelingService);
 
   let searchedParams: TParams | undefined;
+  // A failed search keeps its error under its key, so searching the same parameters again reads under a key of its own.
+  const poging = signal(0);
 
   const searchQuery = injectQuery(() => {
     // A copy, because some filter components write into the object they are
     // bound to. The parameters of the shown rows must stay as they were searched.
     const params = copyOf(requested());
     searchedParams = params;
+    const options = query(params);
     return {
-      ...query(params),
+      ...options,
+      queryKey: poging()
+        ? [...options.queryKey, { poging: poging() }]
+        : options.queryKey,
       // Pairs the rows with their own parameters. After a change of key the
       // query result still holds the rows of the previous key for a moment, so
       // pairing them with `requested()` would mix up the two.
@@ -144,16 +150,19 @@ export function injectLastSuccessfulSearch<TParams, TData>({
     data: computed(() => shown()?.data),
     params: computed(() => shown()?.params),
     /**
-     * Searches with `params`. When those are the parameters already requested,
-     * it searches again: to retry a search that failed, or to pick up changes
-     * made on the server.
+     * Searches with `params`. The same parameters as before show the cached rows, which `INVALIDATION_MAP` and
+     * `SCREEN_EVENT_MAP` keep current, or search again when that search failed.
      */
     request(params: TParams) {
       // Compared with what was searched rather than with `requested()`, which
       // a filter component may have written into in place.
-      const searchesAgain = hashKey([params]) === hashKey([searchedParams]);
+      const sameParameters = hashKey([params]) === hashKey([searchedParams]);
+      if (sameParameters && searchQuery.isError()) {
+        poging.update((vorige) => vorige + 1);
+      } else if (!sameParameters) {
+        poging.set(0);
+      }
       requested.set(params);
-      if (searchesAgain) void readAgainOnRequest(searchQuery);
     },
     /** Forgets the shown search, until the next one succeeds. */
     clear() {

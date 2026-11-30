@@ -122,6 +122,7 @@ describe("SCREEN_EVENT_MAP", () => {
       ["/rest/zoeken/list", { type: "ZAAK" }],
       ["/rest/zoeken/list", { type: undefined }],
       ["/rest/zaken/waarschuwing"],
+      ["/rest/zaken/gekoppelde-zaken/{zaakUuid}/zoek-koppelbare-zaken"],
     ]);
   });
 
@@ -180,6 +181,63 @@ describe("SCREEN_EVENT_MAP", () => {
       "/rest/zaakafhandelparameters/{zaaktypeUUID}",
       { path: { zaaktypeUUID: "zt-1" } },
     ]);
+  });
+
+  it("marks every taak stale without reading it when the taken of a zaak change, so the next visit of a taak reads it again", () => {
+    expect(
+      SCREEN_EVENT_MAP.ZAAK_TAKEN.markStale?.({ id: "zaak-1", detail: null }),
+    ).toEqual([["/rest/taken/{taskId}"]]);
+  });
+
+  it("reads the human task plan item that the action menu opens again when the zaak changes", () => {
+    expect(refreshed("ZAAK", "zaak-1")).toContainEqual([
+      "/rest/planitems/humanTaskPlanItem/{id}",
+    ]);
+  });
+
+  it("reads the zaken of a changed document, the document of every zaak link and the documents to send again", () => {
+    const targets = refreshed("ENKELVOUDIG_INFORMATIEOBJECT", "doc-1");
+
+    expect(targets).toContainEqual([
+      "/rest/informatieobjecten/informatieobject/{informatieObjectUuid}/zaakidentificaties",
+      { path: { informatieObjectUuid: "doc-1" } },
+    ]);
+    expect(targets).toContainEqual([
+      "/rest/informatieobjecten/zaakinformatieobject/{uuid}/informatieobject",
+    ]);
+    expect(targets).toContainEqual([
+      "/rest/informatieobjecten/informatieobjecten/zaak/{zaakUuid}/teVerzenden",
+    ]);
+  });
+
+  it("reads the documents to send and the zaken of every document again when the documents of a zaak change", () => {
+    const targets = refreshed("ZAAK_INFORMATIEOBJECTEN", "zaak-1");
+
+    expect(targets).toContainEqual([
+      "/rest/informatieobjecten/informatieobjecten/zaak/{zaakUuid}/teVerzenden",
+      { path: { zaakUuid: "zaak-1" } },
+    ]);
+    expect(targets).toContainEqual([
+      "/rest/informatieobjecten/informatieobject/{informatieObjectUuid}/zaakidentificaties",
+    ]);
+  });
+
+  it("reads the BPMN models that a download reads again when the process definitions change", () => {
+    expect(
+      refreshed("BPMN_PROCESS_DEFINITIONS", "bpmn-process-definitions"),
+    ).toContainEqual(["/rest/bpmn-process-definitions/{key}/download"]);
+  });
+
+  it("reads the inrichtingscheck of the zaaktypes again when a zaaktype configuration changes", () => {
+    expect(
+      refreshed("ZAAKTYPE_CONFIGURATIES", "zaaktype-configuraties", "zt-1"),
+    ).toContainEqual(["/rest/health-check/zaaktypes"]);
+  });
+
+  it("reads the inrichtingscheck of the referentietabellen again when a referentietabel changes", () => {
+    expect(
+      refreshed("REFERENTIETABELLEN", "referentietabellen"),
+    ).toContainEqual(["/rest/health-check/referentietabellen"]);
   });
 
   it("leaves batch progress to BatchProcessService", () => {

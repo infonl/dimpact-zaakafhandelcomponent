@@ -26,7 +26,6 @@ import { TranslatePipe } from "@ngx-translate/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
 import { Subscription } from "rxjs";
 import { injectMutation } from "../../shared/http/inject-mutation";
-import { StaleTimes } from "../../shared/http/zac-query-client";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { hasActiveSearchFilters } from "../../zoeken/model/zoek-parameters";
@@ -63,10 +62,9 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
     GebruikersvoorkeurenService,
   );
   private readonly dialog = inject(MatDialog);
-  private readonly zoekopdrachtenQuery = injectQuery(() => ({
-    ...this.gebruikersvoorkeurenService.listZoekOpdrachten(this.werklijst()),
-    staleTime: StaleTimes.Instant,
-  }));
+  private readonly zoekopdrachtenQuery = injectQuery(() =>
+    this.gebruikersvoorkeurenService.listZoekOpdrachten(this.werklijst()),
+  );
   protected readonly zoekopdrachten = computed(
     () => this.zoekopdrachtenQuery.data() ?? [],
   );

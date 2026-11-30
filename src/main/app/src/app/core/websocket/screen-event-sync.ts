@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { DestroyRef, Injectable, inject } from "@angular/core";
+import { DestroyRef, inject, Injectable } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
 import { Query, QueryClient } from "@tanstack/angular-query-experimental";
 import { forkJoin } from "rxjs";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
-import { ReadTarget } from "../../shared/http/invalidation";
+import { read, ReadTarget } from "../../shared/http/invalidation";
 import { SCREEN_EVENT_MAP } from "../../shared/http/screen-event-map";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
@@ -43,6 +43,16 @@ export class ScreenEventSync {
     websocketService.messages$
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe((event) => void this.apply(event));
+    // the server denies a connection without a logged-in user, so the login check before the next one asks the server
+    websocketService.disconnected$
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe(
+        () =>
+          void this.queryClient.invalidateQueries({
+            queryKey: read("/rest/identity/loggedInUser"),
+            refetchType: "none",
+          }),
+      );
     websocketService.reconnected$
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => void this.queryClient.invalidateQueries());

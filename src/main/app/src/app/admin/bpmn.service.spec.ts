@@ -63,16 +63,15 @@ describe(BpmnService.name, () => {
       );
     });
 
-    it("requests the zip again on every download instead of serving it from the cache", async () => {
+    it("serves the next download of the same model from the cache, because the BPMN rules of the maps keep it current", async () => {
       const firstDownload = download();
       await sleep();
       httpTestingController.expectOne(DOWNLOAD_URL).flush(new Blob());
       await firstDownload;
 
-      const secondDownload = download();
-      await sleep();
-      httpTestingController.expectOne(DOWNLOAD_URL).flush(new Blob());
-      await secondDownload;
+      await download();
+
+      httpTestingController.expectNone(DOWNLOAD_URL);
     });
 
     it("reports a failure to its caller instead of to the generic error dialog", async () => {

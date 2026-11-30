@@ -404,7 +404,7 @@ describe(ZaakLinkComponent.name, () => {
     expect(screen.queryByText("msg.loading")).toBeNull();
   });
 
-  it("searches again when the same criteria are searched once more, so it shows what changed since", async () => {
+  it("shows the cached results when the same criteria are searched once more, because the maps keep them current", async () => {
     await setup();
     const queryFn = jest.fn().mockResolvedValue({
       resultaten: [makeFakeSearchResult()],
@@ -421,7 +421,7 @@ describe(ZaakLinkComponent.name, () => {
     await clickSearch();
     await clickSearch();
 
-    expect(queryFn).toHaveBeenCalledTimes(2);
+    expect(queryFn).toHaveBeenCalledTimes(1);
   });
 
   it("points out that only the first ten of many results are shown", async () => {

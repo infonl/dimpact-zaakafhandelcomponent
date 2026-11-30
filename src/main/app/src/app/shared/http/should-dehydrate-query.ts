@@ -7,7 +7,6 @@ import type { Query } from "@tanstack/angular-query-experimental";
 import type { Paths } from "./http-client";
 
 const SESSION_STORAGE_PERSISTED_ENDPOINTS: (keyof Paths)[] = [
-  "/rest/identity/loggedInUser",
   "/rest/configuratie/file-types",
 ];
 

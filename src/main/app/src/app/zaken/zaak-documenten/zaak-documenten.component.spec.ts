@@ -790,13 +790,21 @@ describe(ZaakDocumentenComponent.name, () => {
         );
       });
 
-      it("reads the linked zaken again each time, so that the confirmation names a zaak that was linked since the last time", async () => {
+      it("names the linked zaken it read before when asked again, because the maps keep them current", async () => {
         await setup(fakeZaak, [fakeEditableDocument]);
         const openOntkoppelDocument = spyOnOntkoppelDialog();
 
-        await clickOntkoppelen([]);
         await clickOntkoppelen(["fakeOtherZaakIdentificatie"]);
+        await openRowMenu("Bewerkbaar document");
+        await user.click(
+          screen.getByRole("menuitem", { name: "actie.document.ontkoppelen" }),
+        );
+        await settle();
 
+        httpTestingController.expectNone(
+          "/rest/informatieobjecten/informatieobject/doc-uuid-2/zaakidentificaties",
+        );
+        expect(openOntkoppelDocument).toHaveBeenCalledTimes(2);
         expect(openOntkoppelDocument).toHaveBeenLastCalledWith(
           "msg.document.ontkoppelen.meerdere.zaken.bevestigen",
           expect.any(Function),

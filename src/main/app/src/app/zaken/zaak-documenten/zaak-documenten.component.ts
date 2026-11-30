@@ -383,13 +383,13 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   bewerken(
     enkelvoudigInformatieobject: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {
-    from(
-      this.queryClient.query(
-        this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(
-          enkelvoudigInformatieobject.uuid!,
-          this.zaak().uuid,
-        ),
+    runMutation(
+      this.queryClient,
+      this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(
+        enkelvoudigInformatieobject.uuid!,
+        this.zaak().uuid,
       ),
+      undefined as never,
     ).subscribe((url) => {
       window.open(url);
     });

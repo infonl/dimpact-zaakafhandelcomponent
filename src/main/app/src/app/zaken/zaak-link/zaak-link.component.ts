@@ -32,7 +32,7 @@ import { MatTabsModule } from "@angular/material/tabs";
 import { MatToolbar } from "@angular/material/toolbar";
 import { MatTooltip } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
-import { hashKey, injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query-experimental";
 import { UtilService } from "src/app/core/service/util.service";
 import { ZacAutoComplete } from "src/app/shared/form/auto-complete/auto-complete";
 import { trackControl } from "src/app/shared/form/control-state";
@@ -45,7 +45,6 @@ import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { ZoekenService } from "src/app/zoeken/zoeken.service";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { injectMutation } from "../../shared/http/inject-mutation";
-import { readAgainOnRequest } from "../../shared/http/read-again";
 import { toI18nKey } from "../../shared/utils/i18n-key";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import {
@@ -261,10 +260,6 @@ export class ZaakLinkComponent {
       startdatum: { ...this.startdatum() },
       einddatum: { ...this.einddatum() },
     };
-    if (hashKey([searchParams]) === hashKey([this.searchParams()])) {
-      void readAgainOnRequest(this.casesQuery);
-      return;
-    }
     this.searchParams.set(searchParams);
   }
 
