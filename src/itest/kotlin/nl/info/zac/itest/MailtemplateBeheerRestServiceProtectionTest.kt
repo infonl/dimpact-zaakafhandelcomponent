@@ -155,10 +155,10 @@ class MailtemplateBeheerRestServiceProtectionTest : BehaviorSpec({
                     testUser = BEHEERDER_1
                 )
 
-                then("it is refused with the error code for converting a system mail template") {
+                then("it is refused with the error code for creating a system mail template") {
                     response.code shouldBe HTTP_BAD_REQUEST
                     JSONObject(response.bodyAsString).getString("message") shouldBe
-                        "msg.error.system.mailtemplate.cannot.be.converted"
+                        "msg.error.mailtemplate.cannot.be.created.as.system.mailtemplate"
                 }
             }
         }

@@ -10,6 +10,7 @@ import jakarta.persistence.EntityManager
 import jakarta.transaction.Transactional
 import nl.info.zac.admin.MailTemplateKoppelingenService
 import nl.info.zac.admin.ZaaktypeConfigurationService
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_MAIL_TEMPLATE_CANNOT_BE_CREATED_AS_SYSTEM_MAIL_TEMPLATE
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_MAIL_TEMPLATE_IS_IN_USE_BY_ZAAKTYPE_CONFIGURATION
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_CONVERTED
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_DELETED
@@ -95,7 +96,7 @@ class MailTemplateService @Inject constructor(
     fun createMailtemplate(mailTemplate: MailTemplate): MailTemplate {
         validateObject(mailTemplate)
         if (mailTemplate.isDefaultMailtemplate) {
-            throw InputValidationFailedException(ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_CONVERTED)
+            throw InputValidationFailedException(ERROR_CODE_MAIL_TEMPLATE_CANNOT_BE_CREATED_AS_SYSTEM_MAIL_TEMPLATE)
         }
         // Ensure ID is not set for new entities - let database auto-generate
         mailTemplate.id = 0

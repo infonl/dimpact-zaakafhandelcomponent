@@ -23,6 +23,7 @@ import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
 import nl.info.zac.admin.MailTemplateKoppelingenService
 import nl.info.zac.admin.ZaaktypeConfigurationService
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_MAIL_TEMPLATE_CANNOT_BE_CREATED_AS_SYSTEM_MAIL_TEMPLATE
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_MAIL_TEMPLATE_IS_IN_USE_BY_ZAAKTYPE_CONFIGURATION
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_CONVERTED
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_DELETED
@@ -355,10 +356,11 @@ class MailTemplateServiceTest : BehaviorSpec({
                 }
 
                 then(
-                    "it is refused with the error code for converting a system mail template, and nothing is " +
+                    "it is refused with the error code for creating a system mail template, and nothing is " +
                         "persisted, so that each mail type keeps the one system mail template that ZAC created"
                 ) {
-                    inputValidationFailedException.errorCode shouldBe ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_CONVERTED
+                    inputValidationFailedException.errorCode shouldBe
+                        ERROR_CODE_MAIL_TEMPLATE_CANNOT_BE_CREATED_AS_SYSTEM_MAIL_TEMPLATE
                     verify(exactly = 0) { entityManager.persist(any()) }
                 }
             }
@@ -438,6 +440,31 @@ class MailTemplateServiceTest : BehaviorSpec({
                         }
                         verify(exactly = 0) { entityManager.merge(any<MailTemplate>()) }
                     }
+                }
+            }
+        }
+
+        given("an existing normal mail template and a request with another mail type") {
+            val normalMailTemplate = createMailTemplate(
+                id = mailTemplateId,
+                mail = Mail.ZAAK_ONTVANKELIJK,
+                isDefaultMailTemplate = false
+            )
+            every { entityManager.find(MailTemplate::class.java, mailTemplateId) } returns normalMailTemplate
+            every { entityManager.merge(normalMailTemplate) } returns normalMailTemplate
+            clearMocks(zaaktypeConfigurationService, mailTemplateKoppelingenService)
+            every { mailTemplateKoppelingenService.listZaaktypeUuidsLinkedTo(mailTemplateId) } returns emptyList()
+
+            `when`("updateMailtemplate is called") {
+                val result = mailTemplateService.updateMailtemplate(
+                    mailTemplateId,
+                    createMailTemplate(mail = Mail.ZAAK_ALGEMEEN, isDefaultMailTemplate = false)
+                )
+
+                then("the new mail type is stored, because only a system mail template keeps its mail type") {
+                    result.mail shouldBe Mail.ZAAK_ALGEMEEN
+                    result.isDefaultMailtemplate shouldBe false
+                    verify(exactly = 1) { entityManager.merge(normalMailTemplate) }
                 }
             }
         }

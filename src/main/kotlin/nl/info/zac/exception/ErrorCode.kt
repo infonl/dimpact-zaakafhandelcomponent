@@ -89,6 +89,9 @@ enum class ErrorCode(val value: String) {
     ERROR_CODE_MEDEWERKER_NOT_ZAAKSPECIFIEK_GEAUTORISEERD("msg.error.medewerker.not.zaakspecifiek.geautoriseerd"),
     ERROR_CODE_MEDEWERKER_CANNOT_BE_DETACHED("msg.error.medewerker.cannot.be.detached"),
     ERROR_CODE_MAIL_TEMPLATE_NOT_CONFIGURED("msg.error.mailtemplate.not.configured"),
+    ERROR_CODE_MAIL_TEMPLATE_CANNOT_BE_CREATED_AS_SYSTEM_MAIL_TEMPLATE(
+        "msg.error.mailtemplate.cannot.be.created.as.system.mailtemplate"
+    ),
     ERROR_CODE_MAIL_TEMPLATE_IS_IN_USE_BY_ZAAKTYPE_CONFIGURATION(
         "msg.error.mailtemplate.is.in.use.by.zaaktype-configuration"
     ),
