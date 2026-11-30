@@ -8,7 +8,6 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
-import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import nl.info.zac.event.Opcode
 
@@ -82,8 +81,11 @@ class ScreenEventTest : BehaviorSpec({
             `when`("it is written as JSON") {
                 val json = ObjectMapper().writeValueAsString(screenEvent)
 
-                then("the JSON holds the actor but not the origin tab, which only the server uses") {
-                    json shouldContain "\"actorUsername\":\"fakeUsername\""
+                then(
+                    "the JSON holds neither the actor, which would tell every reader who works on what, nor the " +
+                        "origin tab, which only the server uses"
+                ) {
+                    json shouldNotContain "fakeUsername"
                     json shouldNotContain "fakeTabId"
                 }
             }
