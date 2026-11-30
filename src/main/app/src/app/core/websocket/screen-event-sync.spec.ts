@@ -44,10 +44,13 @@ describe(ScreenEventSync.name, () => {
       staleTime: Infinity,
     });
     stopObserving = observer.subscribe(() => {});
-    return observer.refetch();
+    return testQueryClient.ensureQueryData({ queryKey: ZAAK_KEY });
   };
 
+  let reconnected$: Subject<void>;
+
   beforeEach(() => {
+    reconnected$ = new Subject<void>();
     testQueryClient.clear();
     zaakVersion = 1;
     openSnackbar = jest.fn();
@@ -55,7 +58,10 @@ describe(ScreenEventSync.name, () => {
     TestBed.configureTestingModule({
       providers: [
         provideQueryClient(testQueryClient),
-        { provide: WebsocketService, useValue: { messages$: new Subject() } },
+        {
+          provide: WebsocketService,
+          useValue: { messages$: new Subject(), reconnected$ },
+        },
         {
           provide: TranslateService,
           useValue: { get: jest.fn((key: string) => of(key + " ")) },
@@ -177,7 +183,7 @@ describe(ScreenEventSync.name, () => {
         staleTime: Infinity,
       });
       stopObserving = observer.subscribe(() => {});
-      return observer.refetch();
+      return testQueryClient.ensureQueryData({ queryKey: DOCUMENTEN_KEY });
     };
 
     const documentEvent = (detail: string, byYou = false) =>
@@ -265,6 +271,19 @@ describe(ScreenEventSync.name, () => {
         }),
       ),
     ).resolves.toBeUndefined();
+  });
+
+  it("reads every cached read again after a lost connection, because the events sent in between are lost", () => {
+    testQueryClient.setQueryData(ZAAK_KEY, { version: 1 });
+    testQueryClient.setQueryData(MAIL_TEMPLATES_KEY, []);
+
+    reconnected$.next();
+
+    expect(
+      [ZAAK_KEY, MAIL_TEMPLATES_KEY].map(
+        (queryKey) => testQueryClient.getQueryState(queryKey)?.isInvalidated,
+      ),
+    ).toEqual([true, true]);
   });
 
   it("leaves batch progress events to BatchProcessService", async () => {

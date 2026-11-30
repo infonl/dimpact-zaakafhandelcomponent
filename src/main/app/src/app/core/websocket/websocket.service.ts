@@ -47,6 +47,9 @@ export class WebsocketService {
   /** Every screen event as it arrives; `ScreenEventSync` and `BatchProcessService` read it. */
   readonly messages$ = new Subject<GeneratedType<"ScreenEvent">>();
 
+  /** A connection opened again after it was lost; the events sent in between are lost too. */
+  readonly reconnected$ = new Subject<void>();
+
   private reconnectAttempt = 0;
   private closeCode: number | null = null;
 
@@ -77,8 +80,7 @@ export class WebsocketService {
         openObserver: {
           next: () => {
             console.log("Websocket opened: " + url);
-            if (this.reconnectAttempt > 0)
-              void this.queryClient.invalidateQueries();
+            if (this.reconnectAttempt > 0) this.reconnected$.next();
             this.reconnectAttempt = 0;
           },
         },

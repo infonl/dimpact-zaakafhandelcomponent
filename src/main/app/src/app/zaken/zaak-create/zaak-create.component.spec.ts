@@ -27,7 +27,7 @@ import {
 import { notifyManager } from "@tanstack/query-core";
 import { screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, forgetCachedRead, fromPartial } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { ReferentieTabelService } from "../../admin/referentie-tabel.service";
 import { UtilService } from "../../core/service/util.service";
@@ -369,9 +369,9 @@ describe(ZaakCreateComponent.name, () => {
             ],
           };
           for (const groupId of Object.keys(usersByGroupId)) {
-            TestBed.inject(QueryClient).removeQueries({
-              queryKey: identityService.listUsersInGroup(groupId).queryKey,
-            });
+            forgetCachedRead(
+              identityService.listUsersInGroup(groupId).queryKey,
+            );
           }
           const listUsersInGroup =
             identityService.listUsersInGroup.bind(identityService);
@@ -675,9 +675,9 @@ describe(ZaakCreateComponent.name, () => {
 
   describe("communication channel", () => {
     const renderWithCommunicationChannels = async (channels: string[]) => {
-      TestBed.inject(QueryClient).removeQueries({
-        queryKey: referentieTabelService.listCommunicatiekanalen().queryKey,
-      });
+      forgetCachedRead(
+        referentieTabelService.listCommunicatiekanalen().queryKey,
+      );
       fixture = TestBed.createComponent(ZaakCreateComponent);
       fixture.detectChanges();
       await sleep();

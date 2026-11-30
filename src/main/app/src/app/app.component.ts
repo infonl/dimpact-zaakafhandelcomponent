@@ -11,7 +11,7 @@ import { QueryClient } from "@tanstack/angular-query-experimental";
 import { BreadcrumbsComponent } from "./core/breadcrumbs/breadcrumbs.component";
 import { LoadingComponent } from "./core/loading/loading.component";
 import { ToolbarComponent } from "./core/toolbar/toolbar.component";
-import { IdentityService } from "./identity/identity.service";
+import { forgetPersistedLoggedInUser } from "./shared/http/forget-persisted-session";
 import { ZoekComponent } from "./zoeken/zoek/zoek.component";
 
 @Component({
@@ -30,11 +30,8 @@ import { ZoekComponent } from "./zoeken/zoek/zoek.component";
 })
 export class AppComponent {
   private readonly queryClient = inject(QueryClient);
-  private readonly identityService = inject(IdentityService);
 
   constructor() {
-    void this.queryClient.removeQueries({
-      queryKey: this.identityService.readLoggedInUser().queryKey,
-    });
+    forgetPersistedLoggedInUser(this.queryClient);
   }
 }

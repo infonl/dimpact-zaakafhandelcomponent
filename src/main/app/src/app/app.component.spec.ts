@@ -9,7 +9,7 @@ import {
   withXhr,
 } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { testQueryClient } from "../../setupJest";
@@ -17,9 +17,7 @@ import { AppComponent } from "./app.component";
 import { IdentityService } from "./identity/identity.service";
 
 describe(AppComponent.name, () => {
-  let fixture: ComponentFixture<AppComponent>;
   let identityService: IdentityService;
-  const removeQueriesSpy = jest.spyOn(testQueryClient, "removeQueries");
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -34,16 +32,14 @@ describe(AppComponent.name, () => {
     });
 
     identityService = TestBed.inject(IdentityService);
-
-    fixture = TestBed.createComponent(AppComponent);
-    fixture.detectChanges();
   });
 
-  it("should delete the logged in user session on init", () => {
-    expect(removeQueriesSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        queryKey: identityService.readLoggedInUser().queryKey,
-      }),
-    );
+  it("forgets the logged-in user that the session persisted when it starts, so that it reads the user's current roles", () => {
+    const loggedInUser = identityService.readLoggedInUser().queryKey;
+    testQueryClient.setQueryData(loggedInUser, { id: "fakeUserId" });
+
+    TestBed.createComponent(AppComponent).detectChanges();
+
+    expect(testQueryClient.getQueryData(loggedInUser)).toBeUndefined();
   });
 });

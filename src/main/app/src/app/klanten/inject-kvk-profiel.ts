@@ -7,6 +7,7 @@ import { HttpErrorResponse } from "@angular/common/http";
 import { computed, inject } from "@angular/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
 import { KlantenService } from "./klanten.service";
+import { readAgainOnRequest } from "../shared/http/read-again";
 
 export type KvkProfielAanvraag =
   | { vestigingsnummer: string }
@@ -73,7 +74,10 @@ export function injectKvkProfiel(aanvraag: () => KvkProfielAanvraag) {
     ),
     laden,
     foutmelding,
-    opnieuwOphalen: () => void actieveQuery()?.refetch(),
+    opnieuwOphalen: () => {
+      const query = actieveQuery();
+      if (query) void readAgainOnRequest(query);
+    },
   };
 }
 

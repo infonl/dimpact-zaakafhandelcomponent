@@ -24,6 +24,7 @@ const DOCUMENT_NOTICE_SECONDS = 7;
 
 /**
  * Applies `SCREEN_EVENT_MAP` to every screen event, and shows the change toast for changes by others.
+ * After a lost connection it reads every cached read again, because the events of that gap are lost.
  */
 @Injectable({ providedIn: "root" })
 export class ScreenEventSync {
@@ -37,9 +38,14 @@ export class ScreenEventSync {
   private readonly lastNotice = new Map<string, number>();
 
   constructor() {
-    inject(WebsocketService)
-      .messages$.pipe(takeUntilDestroyed(inject(DestroyRef)))
+    const websocketService = inject(WebsocketService);
+    const destroyRef = inject(DestroyRef);
+    websocketService.messages$
+      .pipe(takeUntilDestroyed(destroyRef))
       .subscribe((event) => void this.apply(event));
+    websocketService.reconnected$
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe(() => void this.queryClient.invalidateQueries());
   }
 
   async apply(event: GeneratedType<"ScreenEvent">) {

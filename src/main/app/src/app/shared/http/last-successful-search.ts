@@ -23,6 +23,7 @@ import {
   FoutAfhandelingService,
   isLoggedOut,
 } from "../../fout-afhandeling/fout-afhandeling.service";
+import { readAgainOnRequest } from "./read-again";
 
 export type ShownSearch<TParams, TData> = {
   params: TParams;
@@ -96,13 +97,13 @@ export function injectLastSuccessfulSearch<TParams, TData>({
 
   function fallBack(error: HttpErrorResponse) {
     if (searchQuery.data() !== undefined) {
-      report(error, { refetch: true });
+      report(error, { rowsOnScreen: true });
       return;
     }
 
     const lastShown = shown();
     if (!lastShown) {
-      report(error, { refetch: false });
+      report(error, { rowsOnScreen: false });
       return;
     }
 
@@ -110,7 +111,7 @@ export function injectLastSuccessfulSearch<TParams, TData>({
     requested.set(shownParams);
     onRevert?.(shownParams);
     report(error, {
-      refetch: false,
+      rowsOnScreen: false,
       waarschuwing: "msg.zoeken.mislukt.vorige.zoekopdracht",
       titel: "dialoog.error.titel.zoeken.mislukt",
     });
@@ -118,7 +119,7 @@ export function injectLastSuccessfulSearch<TParams, TData>({
 
   function report(
     error: HttpErrorResponse,
-    { refetch, ...options }: { refetch: boolean } & FoutAfhandelingOptions,
+    { rowsOnScreen, ...options }: { rowsOnScreen: boolean } & FoutAfhandelingOptions,
   ) {
     if (!(error instanceof HttpErrorResponse)) {
       console.error(error);
@@ -126,7 +127,7 @@ export function injectLastSuccessfulSearch<TParams, TData>({
     }
     // As for every other read: a failed refetch still has its rows on screen,
     // so it only interrupts the user when the session has expired.
-    if (refetch && !isLoggedOut(error)) {
+    if (rowsOnScreen && !isLoggedOut(error)) {
       console.error(error);
       return;
     }
@@ -149,7 +150,7 @@ export function injectLastSuccessfulSearch<TParams, TData>({
       // a filter component may have written into in place.
       const searchesAgain = hashKey([params]) === hashKey([searchedParams]);
       requested.set(params);
-      if (searchesAgain) void searchQuery.refetch();
+      if (searchesAgain) void readAgainOnRequest(searchQuery);
     },
     /** Forgets the shown search, until the next one succeeds. */
     clear() {

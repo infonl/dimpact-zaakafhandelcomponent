@@ -29,7 +29,7 @@ import { of } from "rxjs";
 import { ReferentieTabelService } from "src/app/admin/referentie-tabel.service";
 import { UtilService } from "src/app/core/service/util.service";
 import { provideZacDateAdapter, toPickedDate } from "src/app/date-time";
-import { fromPartial } from "src/test-helpers";
+import { forgetCachedRead, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { IdentityService } from "../../identity/identity.service";
 import { FormHelper } from "../../shared/form/helpers";
@@ -199,7 +199,7 @@ describe(CaseDetailsEditComponent.name, () => {
 
     it("offers the communicatiekanalen without the e-formulier", async () => {
       const { queryKey } = referentieTabelService.listCommunicatiekanalen();
-      testQueryClient.removeQueries({ queryKey });
+      forgetCachedRead(queryKey);
       renderComponent({ communicatiekanaal: undefined });
 
       httpTestingController

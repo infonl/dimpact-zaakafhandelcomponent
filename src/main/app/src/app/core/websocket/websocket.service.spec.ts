@@ -34,7 +34,6 @@ describe(WebsocketService.name, () => {
   let socketConfigs: WebSocketSubjectConfig<unknown>[];
   let isServerReachable: boolean;
   let readLoggedInUser: jest.Mock;
-  let invalidateQueries: jest.SpyInstance;
   let foutAfhandelen: jest.Mock;
 
   const closeWithCode = (socketIndex: number, code: number) => {
@@ -58,7 +57,6 @@ describe(WebsocketService.name, () => {
     socketConfigs = [];
     isServerReachable = true;
     readLoggedInUser = jest.fn().mockResolvedValue({});
-    invalidateQueries = jest.spyOn(testQueryClient, "invalidateQueries");
     foutAfhandelen = jest.fn().mockReturnValue(of());
     const webSocketFactory = jest.fn(
       (config: WebSocketSubjectConfig<unknown>) => {
@@ -135,20 +133,25 @@ describe(WebsocketService.name, () => {
     );
   });
 
-  it("does not refetch any data when the first connection opens", async () => {
+  it("does not announce a reconnect when the first connection opens", async () => {
+    const reconnected = jest.fn();
+    service.reconnected$.subscribe(reconnected);
+
     await flushMicrotasks();
 
-    expect(invalidateQueries).not.toHaveBeenCalled();
+    expect(reconnected).not.toHaveBeenCalled();
   });
 
-  it("refetches all data once a connection has opened again, to catch up on events missed while disconnected", async () => {
+  it("announces once that a connection has opened again, because the events sent while disconnected are lost", async () => {
+    const reconnected = jest.fn();
+    service.reconnected$.subscribe(reconnected);
     await flushMicrotasks();
 
     sockets[0].complete();
     jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
     await flushMicrotasks();
 
-    expect(invalidateQueries).toHaveBeenCalledTimes(1);
+    expect(reconnected).toHaveBeenCalledTimes(1);
   });
 
   it("does not reconnect after the service is destroyed", () => {
