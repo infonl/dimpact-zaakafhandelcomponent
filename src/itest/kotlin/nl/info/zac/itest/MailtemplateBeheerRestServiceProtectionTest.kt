@@ -32,6 +32,31 @@ import java.net.HttpURLConnection.HTTP_OK
 @Isolate
 class MailtemplateBeheerRestServiceProtectionTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
+    val zacClient = ZacClient(itestHttpClient)
+    var linkedMailTemplateId: Long? = null
+
+    fun storeBpmnTest2ConfigurationAsCreatedOnStartup(mailtemplateKoppelingenJson: String = "[]") =
+        zacClient.createZaaktypeBpmnConfiguration(
+            zaakTypeUuid = ZAAKTYPE_BPMN_TEST_2_UUID,
+            zaakTypeDescription = ZAAKTYPE_BPMN_TEST_2_DESCRIPTION,
+            bpmnProcessDefinitionKey = BPMN_TEST_USER_MANAGEMENT_PROCESS_DEFINITION_KEY,
+            productaanvraagType = ZAAKTYPE_BPMN_TEST_2_PRODUCTAANVRAAG_TYPE,
+            defaultGroupName = GROUP_BEHANDELAARS_TEST_1.name,
+            defaultBehandelaarId = BEHANDELAAR_1.username,
+            nietOntvankelijkResultaattype = ZAAKTYPE_BPMN_TEST_2_RESULTAATTYPE_AFGEBROKEN_UUID,
+            mailtemplateKoppelingenJson = mailtemplateKoppelingenJson,
+            testUser = BEHEERDER_1
+        )
+
+    afterSpec {
+        storeBpmnTest2ConfigurationAsCreatedOnStartup().code shouldBe HTTP_OK
+        linkedMailTemplateId?.let { mailTemplateId ->
+            itestHttpClient.performDeleteRequest(
+                url = "$ZAC_API_URI/beheer/mailtemplates/$mailTemplateId",
+                testUser = BEHEERDER_1
+            )
+        }
+    }
 
     context("Protecting a system mail template") {
         given("the system mail template of the mail type 'Signalering taak op naam'") {
@@ -166,20 +191,6 @@ class MailtemplateBeheerRestServiceProtectionTest : BehaviorSpec({
 
     context("Deleting a mail template that a zaaktype configuration links") {
         given("a normal mail template that the configuration of a zaaktype links") {
-            val zacClient = ZacClient(itestHttpClient)
-            fun storeBpmnTest2Configuration(mailtemplateKoppelingenJson: String) =
-                zacClient.createZaaktypeBpmnConfiguration(
-                    zaakTypeUuid = ZAAKTYPE_BPMN_TEST_2_UUID,
-                    zaakTypeDescription = ZAAKTYPE_BPMN_TEST_2_DESCRIPTION,
-                    bpmnProcessDefinitionKey = BPMN_TEST_USER_MANAGEMENT_PROCESS_DEFINITION_KEY,
-                    productaanvraagType = ZAAKTYPE_BPMN_TEST_2_PRODUCTAANVRAAG_TYPE,
-                    defaultGroupName = GROUP_BEHANDELAARS_TEST_1.name,
-                    defaultBehandelaarId = BEHANDELAAR_1.username,
-                    nietOntvankelijkResultaattype = ZAAKTYPE_BPMN_TEST_2_RESULTAATTYPE_AFGEBROKEN_UUID,
-                    mailtemplateKoppelingenJson = mailtemplateKoppelingenJson,
-                    testUser = BEHEERDER_1
-                )
-
             val linkedMailTemplate = itestHttpClient.performJSONPostRequest(
                 url = "$ZAC_API_URI/beheer/mailtemplates",
                 requestBodyAsString = JSONObject()
@@ -194,8 +205,8 @@ class MailtemplateBeheerRestServiceProtectionTest : BehaviorSpec({
                 it.code shouldBe HTTP_CREATED
                 JSONObject(it.bodyAsString)
             }
-            val linkedMailTemplateId = linkedMailTemplate.getLong("id")
-            val linkedMailTemplateUrl = "$ZAC_API_URI/beheer/mailtemplates/$linkedMailTemplateId"
+            val createdMailTemplateId = linkedMailTemplate.getLong("id").also { linkedMailTemplateId = it }
+            val linkedMailTemplateUrl = "$ZAC_API_URI/beheer/mailtemplates/$createdMailTemplateId"
             fun isLinked() = itestHttpClient.performGetRequest(
                 url = "$ZAC_API_URI/beheer/mailtemplatekoppeling",
                 testUser = BEHEERDER_1
@@ -203,12 +214,12 @@ class MailtemplateBeheerRestServiceProtectionTest : BehaviorSpec({
                 response.code shouldBe HTTP_OK
                 JSONArray(response.bodyAsString).let { koppelingen ->
                     (0 until koppelingen.length()).map(koppelingen::getJSONObject).any {
-                        it.getJSONObject("mailtemplate").getLong("id") == linkedMailTemplateId
+                        it.getJSONObject("mailtemplate").getLong("id") == createdMailTemplateId
                     }
                 }
             }
 
-            storeBpmnTest2Configuration(
+            storeBpmnTest2ConfigurationAsCreatedOnStartup(
                 mailtemplateKoppelingenJson = JSONArray()
                     .put(JSONObject().put("mailtemplate", linkedMailTemplate))
                     .toString()
@@ -236,8 +247,8 @@ class MailtemplateBeheerRestServiceProtectionTest : BehaviorSpec({
                 }
             }
 
-            `when`("the configuration is stored again with its original links, and the beheerder deletes the template") {
-                storeBpmnTest2Configuration(mailtemplateKoppelingenJson = "[]").code shouldBe HTTP_OK
+            `when`("the configuration is stored again as on startup, without the link, and the template is deleted") {
+                storeBpmnTest2ConfigurationAsCreatedOnStartup().code shouldBe HTTP_OK
                 val response = itestHttpClient.performDeleteRequest(
                     url = linkedMailTemplateUrl,
                     testUser = BEHEERDER_1
