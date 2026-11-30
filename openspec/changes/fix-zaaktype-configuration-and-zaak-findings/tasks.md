@@ -1,5 +1,5 @@
-Each group is one pull request (design D8), branched from `main` and named `feature/PZ-XXX-...` after its own
-subtask of PZ-13547. Before each commit, run `./gradlew spotlessApply detektApply` and fix what `./gradlew detekt`
+Each group is one pull request (design D8), branched from `main` and named `feature/PZ-XXX-...` after the subtask of
+PZ-13547 in its heading, which its footer solves with `Solves PZ-XXX`. Before each commit, run `./gradlew spotlessApply detektApply` and fix what `./gradlew detekt`
 reports (backend), or `npm run lint` in `src/main/app` (frontend).
 
 New and changed backend code follows the logging rules that PR #8084 enforces (design D9). It logs only typed
@@ -8,7 +8,7 @@ New and changed backend code follows the logging rules that PR #8084 enforces (d
 log statements, because `RestExceptionMapper` already logs each failure once. The last task of each backend group
 checks the rules again after a rebase on `main`.
 
-## 1. A5: plan item rights (pull request 1)
+## 1. A5: plan item rights (pull request 1, PZ-13659)
 
 - [ ] 1.1 In `PlanItemsRestService.listHumanTaskPlanItems` and `listUserEventListenerPlanItems`, read the zaak first
       and call `assertPolicy(policyService.readZaakRechten(zaak, loggedInUserInstance.get()).canLezen)` before
@@ -31,7 +31,7 @@ checks the rules again after a rebase on `main`.
       the diff of this pull request adds no logging API other than `ZacLogger` (design D9). Verify with
       `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
-## 2. A3: 409 on a concurrent change (pull request 2)
+## 2. A3: 409 on a concurrent change (pull request 2, PZ-13660)
 
 - [ ] 2.1 On the local kind stack, send about 40 `PUT /rest/zaakafhandelparameters/{uuid}` requests at the same time
       for one zaaktype, and record in the pull request the exception chain that the server log shows for the
@@ -55,7 +55,7 @@ checks the rules again after a rebase on `main`.
 - [ ] 2.6 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
       (design D9). Verify with `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
-## 3. A1 and A2: process definition key checks (pull request 3)
+## 3. A1 and A2: process definition key checks (pull request 3, PZ-13661)
 
 - [ ] 3.1 Add `CmmnService.findCaseDefinition(caseDefinitionKey): CaseDefinition?`, and rewrite `readCaseDefinition`
       on top of it without the stray `%` in its message (design D3). Test both in `CmmnServiceTest`. Verify with
@@ -84,7 +84,7 @@ checks the rules again after a rebase on `main`.
       Check that the diff of this pull request adds no logging API other than `ZacLogger` (design D9). Verify with
       `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
-## 4. A4: checks before a zaak is created (pull request 4)
+## 4. A4: checks before a zaak is created (pull request 4, PZ-13662)
 
 - [ ] 4.1 Add `ERROR_CODE_ZAAKTYPE_HAS_NO_STATUSTYPE_INTAKE("msg.error.zaaktype.has.no.statustype.intake")` to
       `ErrorCode`, and the `ZacSetupException` subclasses `StatustypeIntakeNotFoundException` and
@@ -124,7 +124,7 @@ checks the rules again after a rebase on `main`.
       and no new log statement (design D9). Verify with `./gradlew test --tests "nl.info.zac.architecture.*"` and
       `./gradlew detekt`.
 
-## 5. U3: one save per click (pull request 5)
+## 5. U3: one save per click (pull request 5, PZ-13663)
 
 - [ ] 5.1 In `parameters-edit.component.ts`, add the `isSaving` signal, the early return and its update in `opslaan()`,
       and set it back in `onSettled`. Include `!isSaving()` in `canSave` (design D6). Verify with `npm run lint` in
@@ -137,7 +137,6 @@ checks the rules again after a rebase on `main`.
 
 ## Workflow follow-up
 
-- Create a subtask of PZ-13547 for each of the five pull requests, so each pull request can say `Solves PZ-XXX`.
 - Propose follow-up stories for the non-goals in `design.md`: optimistic locking with a version column, no exception
   text in 500 responses, and the A4 checks for productaanvragen.
 - Archive the change after the fifth pull request is merged, and check that the main specs
