@@ -4,10 +4,6 @@
 # Turns on the optional parts of the chart, so that a validation of the rendered manifests also covers the
 # templates that a default installation leaves out.
 
-autoscaling:
-  enabled: true
-  targetMemoryUtilizationPercentage: 80
-
 opa:
   sidecar: false
 

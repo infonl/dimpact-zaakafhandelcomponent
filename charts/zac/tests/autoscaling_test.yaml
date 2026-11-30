@@ -6,7 +6,6 @@ templates:
   - templates/config.yaml
   - templates/deployment.yaml
   - templates/secret.yaml
-  - templates/hpa.yaml
   - templates/opa-deployment.yaml
   - templates/nginx-deployment.yaml
   - templates/nginx-hpa.yaml
@@ -16,81 +15,26 @@ release:
 values:
   - ../ci/zac-chart-test-values.yaml
 tests:
-  - it: uses a fixed number of replicas and no autoscaler when autoscaling is disabled
+  - it: runs one ZAC replica by default
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+        template: templates/deployment.yaml
+  - it: refuses more than one ZAC replica, because the screen events and websocket connections live in the memory of one pod
     set:
       replicaCount: 2
     asserts:
-      - equal:
-          path: spec.replicas
-          value: 2
+      - failedTemplate:
+          errorPattern: ZAC runs as exactly one replica
         template: templates/deployment.yaml
-      - hasDocuments:
-          count: 0
-        template: templates/hpa.yaml
-  - it: leaves the number of replicas to the autoscaler when autoscaling is enabled
+  - it: refuses ZAC autoscaling, because an autoscaler would add a second replica
     set:
       autoscaling.enabled: true
-      autoscaling.minReplicas: 2
-      autoscaling.maxReplicas: 5
     asserts:
-      - notExists:
-          path: spec.replicas
+      - failedTemplate:
+          errorPattern: ZAC runs as exactly one replica
         template: templates/deployment.yaml
-      - isKind:
-          of: HorizontalPodAutoscaler
-        template: templates/hpa.yaml
-      - equal:
-          path: spec.minReplicas
-          value: 2
-        template: templates/hpa.yaml
-      - equal:
-          path: spec.maxReplicas
-          value: 5
-        template: templates/hpa.yaml
-  - it: creates the autoscaler with the autoscaling/v2 API, which Kubernetes 1.25 and newer still serve, scaling the ZAC deployment
-    set:
-      autoscaling.enabled: true
-    asserts:
-      - isAPIVersion:
-          of: autoscaling/v2
-        template: templates/hpa.yaml
-      - equal:
-          path: spec.scaleTargetRef
-          value:
-            apiVersion: apps/v1
-            kind: Deployment
-            name: zac-zaakafhandelcomponent
-        template: templates/hpa.yaml
-  - it: scales on the average CPU and memory utilization when both targets are set
-    set:
-      autoscaling.enabled: true
-      autoscaling.targetCPUUtilizationPercentage: 75
-      autoscaling.targetMemoryUtilizationPercentage: 85
-    asserts:
-      - equal:
-          path: spec.metrics
-          value:
-            - type: Resource
-              resource:
-                name: cpu
-                target:
-                  type: Utilization
-                  averageUtilization: 75
-            - type: Resource
-              resource:
-                name: memory
-                target:
-                  type: Utilization
-                  averageUtilization: 85
-        template: templates/hpa.yaml
-  - it: leaves the metrics to the Kubernetes default of 80% CPU when no target is set
-    set:
-      autoscaling.enabled: true
-      autoscaling.targetCPUUtilizationPercentage: null
-    asserts:
-      - notExists:
-          path: spec.metrics
-        template: templates/hpa.yaml
   - it: refuses OPA autoscaling for a separate OPA deployment, because ZAC deploys its policies only to the OPA replicas that run when ZAC starts
     set:
       opa.sidecar: false

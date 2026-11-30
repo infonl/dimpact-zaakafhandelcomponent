@@ -265,7 +265,8 @@ tmpVolumeSize: 4Gi
 # -- Enable Java remote debugging
 remoteDebug: false
 
-# -- The number of replicas to run
+# -- The number of ZAC replicas. Must be 1: the websocket connections, screen events and search index
+# notifications of ZAC live in the memory of one pod, so the chart refuses to render with more replicas.
 replicaCount: 1
 
 # image the image parameters to use
@@ -378,11 +379,9 @@ livenessProbe:
 
 # autoscaling parameters
 autoscaling:
+  # -- Must stay false: ZAC runs as exactly one replica (see `replicaCount`), so the chart refuses to render
+  # with autoscaling enabled.
   enabled: false
-  minReplicas: 1
-  maxReplicas: 100
-  targetCPUUtilizationPercentage: 80
-   # targetMemoryUtilizationPercentage: 80
 
 # -- set node selector parameters
 nodeSelector: {}

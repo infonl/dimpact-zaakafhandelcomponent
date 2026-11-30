@@ -1,3 +1,6 @@
+{{- if or (gt (int .Values.replicaCount) 1) .Values.autoscaling.enabled }}
+{{- fail "ZAC runs as exactly one replica: set replicaCount to 1 and autoscaling.enabled to false. The websocket connections, the screen events and the search index notifications of ZAC live in the memory of one pod, so a user connected to another pod would miss the changes made on this one." }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -6,9 +9,7 @@ metadata:
   labels:
     {{- include "zaakafhandelcomponent.labels" . | nindent 4 }}
 spec:
-  {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
-  {{- end }}
   selector:
     matchLabels:
       {{- include "zaakafhandelcomponent.selectorLabels" . | nindent 6 }}
