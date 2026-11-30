@@ -11,9 +11,9 @@ import jakarta.ws.rs.client.ClientResponseFilter
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.Response
 import nl.info.client.zgw.util.log.ZgwWriteRecordingFailed
-import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.FUNCTIONEEL_GEBRUIKER
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.PRODUCTAANVRAAG_GEBRUIKER
+import nl.info.zac.authentication.loggedInUserInScopeOrNull
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.NotificationEchoCorrelation
@@ -43,21 +43,18 @@ class ZgwWriteRecordingFilter : ClientResponseFilter {
     }
 
     /**
-     * A write that cannot be recorded still succeeded; its notification then has the functionele gebruiker as actor.
+     * Records only the write of a user in scope, so that background work neither creates a session nor logs a
+     * fallback to the functionele gebruiker here. A write that cannot be recorded still succeeded; its notification
+     * then has the functionele gebruiker as actor.
      */
-    @Suppress("TooGenericExceptionCaught")
-    private fun recordWrite(resourceUrl: URI, action: Action) =
+    private fun recordWrite(resourceUrl: URI, action: Action) {
+        val actorUsername = loggedInUserInScopeOrNull()?.username?.takeIf { it !in SYSTEM_USERNAMES } ?: return
         try {
-            recordWriteOfLoggedInUser(resourceUrl, action)
-        } catch (exception: RuntimeException) {
-            LOG.warning(ZgwWriteRecordingFailed(action = action, resourceUrl = resourceUrl), exception)
-        }
-
-    private fun recordWriteOfLoggedInUser(resourceUrl: URI, action: Action) {
-        val actorUsername = CDI.current().select(LoggedInUser::class.java).get().username
-        if (actorUsername !in SYSTEM_USERNAMES) {
+            // the rest client creates its providers itself, so CDI does not inject into this filter
             CDI.current().select(NotificationEchoCorrelation::class.java).get()
                 .recordWrite(resourceUrl, action, actorUsername)
+        } catch (exception: IllegalStateException) {
+            LOG.warning(ZgwWriteRecordingFailed(action = action, resourceUrl = resourceUrl), exception)
         }
     }
 

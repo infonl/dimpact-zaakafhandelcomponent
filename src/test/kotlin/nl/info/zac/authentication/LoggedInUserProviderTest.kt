@@ -11,7 +11,10 @@ import io.kotest.matchers.string.shouldContain
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import jakarta.enterprise.inject.Instance
+import jakarta.servlet.ServletRequestEvent
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpSession
 import nl.info.zac.log.LogCapture
 import java.util.logging.Level
@@ -221,6 +224,76 @@ class LoggedInUserProviderTest : BehaviorSpec({
 
                 and("the warning tells developers how to name the user explicitly") {
                     logRecords.first { it.level == Level.WARNING }.message shouldContain "runAsSystemUser"
+                }
+            }
+        }
+    }
+
+    context("The logged-in user in scope, if any") {
+        val servletRequestProducingListener = ServletRequestProducingListener()
+        val servletRequest = mockk<HttpServletRequest>()
+        val servletRequestEvent = mockk<ServletRequestEvent>()
+
+        given("a request without a session") {
+            every { servletRequestEvent.servletRequest } returns servletRequest
+            every { servletRequest.getSession(false) } returns null
+
+            `when`("loggedInUserInScopeOrNull is called") {
+                servletRequestProducingListener.requestInitialized(servletRequestEvent)
+                val result = try {
+                    loggedInUserInScopeOrNull()
+                } finally {
+                    servletRequestProducingListener.requestDestroyed(servletRequestEvent)
+                }
+
+                then("it returns null without creating a session") {
+                    result shouldBe null
+                    verify(exactly = 0) { servletRequest.getSession(true) }
+                }
+            }
+        }
+
+        given("a request whose session holds a logged-in user") {
+            val loggedInUser = createLoggedInUser(username = "fakeUsername")
+            every { servletRequestEvent.servletRequest } returns servletRequest
+            every { servletRequest.getSession(false) } returns httpSession
+            every { httpSession.getAttribute(LoggedInUserProvider.LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
+
+            `when`("loggedInUserInScopeOrNull is called") {
+                servletRequestProducingListener.requestInitialized(servletRequestEvent)
+                val result = try {
+                    loggedInUserInScopeOrNull()
+                } finally {
+                    servletRequestProducingListener.requestDestroyed(servletRequestEvent)
+                }
+
+                then("it returns the user of the session") {
+                    result shouldBe loggedInUser
+                }
+            }
+        }
+
+        given("system work") {
+            `when`("loggedInUserInScopeOrNull is called") {
+                val result = runAsSystemUser { loggedInUserInScopeOrNull() }
+
+                then("it returns null instead of the functionele gebruiker") {
+                    result shouldBe null
+                }
+            }
+        }
+
+        given("no request and no user carried into the async context") {
+            `when`("loggedInUserInScopeOrNull is called") {
+                LoggedInUserProvider.loggedFallbackOrigins.clear()
+                var result: LoggedInUser? = createLoggedInUser()
+                val logRecords = captureLogRecordsOf(LoggedInUserProvider::class) {
+                    result = loggedInUserInScopeOrNull()
+                }
+
+                then("it returns null and logs no fallback") {
+                    result shouldBe null
+                    logRecords shouldBe emptyList()
                 }
             }
         }

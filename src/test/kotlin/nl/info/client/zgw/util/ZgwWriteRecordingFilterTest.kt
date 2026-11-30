@@ -5,6 +5,7 @@
 package nl.info.client.zgw.util
 
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
@@ -20,9 +21,11 @@ import jakarta.ws.rs.client.ClientRequestContext
 import jakarta.ws.rs.client.ClientResponseContext
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.Response
-import nl.info.zac.authentication.LoggedInUser
-import nl.info.zac.authentication.LoggedInUserProvider.Companion.FUNCTIONEEL_GEBRUIKER
+import nl.info.zac.authentication.LoggedInUserProvider
+import nl.info.zac.authentication.LoggedInUserProvider.Companion.PRODUCTAANVRAAG_GEBRUIKER
 import nl.info.zac.authentication.createLoggedInUser
+import nl.info.zac.authentication.runAsLoggedInUser
+import nl.info.zac.authentication.runAsSystemUser
 import nl.info.zac.log.LogCapture
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.NotificationEchoCorrelation
@@ -32,20 +35,15 @@ import java.util.logging.Level
 class ZgwWriteRecordingFilterTest : BehaviorSpec({
     val filter = ZgwWriteRecordingFilter()
     val cdi = mockk<CDI<Any>>()
-    val loggedInUserInstance = mockk<Instance<LoggedInUser>>()
     val correlationInstance = mockk<Instance<NotificationEchoCorrelation>>()
     val correlation = mockk<NotificationEchoCorrelation>()
+    val fakeLoggedInUser = createLoggedInUser(username = "fakeUsername")
 
     beforeSpec { mockkStatic(CDI::class) }
     afterSpec { unmockkStatic(CDI::class) }
 
-    fun givenUser(loggedInUser: LoggedInUser) {
+    fun givenRecording() {
         every { CDI.current() } returns cdi
-        every { cdi.select(LoggedInUser::class.java) } returns loggedInUserInstance
-        every { loggedInUserInstance.get() } returns loggedInUser
-    }
-
-    fun givenCorrelation() {
         every { cdi.select(NotificationEchoCorrelation::class.java) } returns correlationInstance
         every { correlationInstance.get() } returns correlation
         every { correlation.recordWrite(any(), any(), any()) } just runs
@@ -62,66 +60,109 @@ class ZgwWriteRecordingFilterTest : BehaviorSpec({
     }
 
     given("a rol that a user creates through ZAC") {
-        givenUser(createLoggedInUser(username = "anna"))
-        givenCorrelation()
+        givenRecording()
 
         `when`("Open Zaak answers 201 with the location of the rol") {
-            filter.filter(
-                request("POST", "https://openzaak.internal/zaken/api/v1/rollen"),
-                response(Response.Status.CREATED, "https://openzaak.internal/zaken/api/v1/rollen/fakeRolUuid")
-            )
+            runAsLoggedInUser(fakeLoggedInUser) {
+                filter.filter(
+                    request("POST", "https://openzaak.example.com/zaken/api/v1/rollen"),
+                    response(Response.Status.CREATED, "https://openzaak.example.com/zaken/api/v1/rollen/fakeRolUuid")
+                )
+            }
 
-            then("the created rol is recorded as Anna's") {
+            then("the created rol is recorded as the user's") {
                 verify {
-                    correlation.recordWrite(URI("https://openzaak.internal/zaken/api/v1/rollen/fakeRolUuid"), Action.CREATE, "anna")
+                    correlation.recordWrite(
+                        URI("https://openzaak.example.com/zaken/api/v1/rollen/fakeRolUuid"),
+                        Action.CREATE,
+                        "fakeUsername"
+                    )
                 }
             }
         }
     }
 
     given("a zaak that a user patches through ZAC") {
-        givenUser(createLoggedInUser(username = "anna"))
-        givenCorrelation()
+        givenRecording()
 
         `when`("Open Zaak answers 200") {
-            filter.filter(
-                request("PATCH", "https://openzaak.internal/zaken/api/v1/zaken/fakeZaakUuid"),
-                response(Response.Status.OK)
-            )
+            runAsLoggedInUser(fakeLoggedInUser) {
+                filter.filter(
+                    request("PATCH", "https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"),
+                    response(Response.Status.OK)
+                )
+            }
 
-            then("the zaak is recorded as Anna's update") {
+            then("the zaak is recorded as the user's update") {
                 verify {
-                    correlation.recordWrite(URI("https://openzaak.internal/zaken/api/v1/zaken/fakeZaakUuid"), Action.UPDATE, "anna")
+                    correlation.recordWrite(
+                        URI("https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"),
+                        Action.UPDATE,
+                        "fakeUsername"
+                    )
                 }
             }
         }
     }
 
     given("a write that fails") {
-
         `when`("Open Zaak answers 400") {
-            filter.filter(
-                request("PATCH", "https://openzaak.internal/zaken/api/v1/zaken/fakeZaakUuid"),
-                response(Response.Status.BAD_REQUEST)
-            )
+            runAsLoggedInUser(fakeLoggedInUser) {
+                filter.filter(
+                    request("PATCH", "https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"),
+                    response(Response.Status.BAD_REQUEST)
+                )
+            }
 
             then("nothing is recorded") {
-                verify(exactly = 0) { correlation.recordWrite(any(), any(), any()) }
+                verify(exactly = 0) { CDI.current() }
             }
         }
     }
 
-    given("a write by the functionele gebruiker") {
-        givenUser(FUNCTIONEEL_GEBRUIKER)
-
-        `when`("Open Zaak answers 200") {
-            filter.filter(
-                request("DELETE", "https://openzaak.internal/zaken/api/v1/rollen/fakeRolUuid"),
-                response(Response.Status.NO_CONTENT)
-            )
+    given("a write of system work") {
+        `when`("Open Zaak answers 204") {
+            runAsSystemUser {
+                filter.filter(
+                    request("DELETE", "https://openzaak.example.com/zaken/api/v1/rollen/fakeRolUuid"),
+                    response(Response.Status.NO_CONTENT)
+                )
+            }
 
             then("nothing is recorded, so its notification keeps the functionele gebruiker") {
-                verify(exactly = 0) { correlation.recordWrite(any(), any(), any()) }
+                verify(exactly = 0) { CDI.current() }
+            }
+        }
+    }
+
+    given("a write for a productaanvraag") {
+        `when`("Open Zaak answers 201") {
+            runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
+                filter.filter(
+                    request("POST", "https://openzaak.example.com/zaken/api/v1/zaken"),
+                    response(Response.Status.CREATED, "https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid")
+                )
+            }
+
+            then("nothing is recorded, so its notification keeps the functionele gebruiker") {
+                verify(exactly = 0) { CDI.current() }
+            }
+        }
+    }
+
+    given("a write of background work without a user or a request") {
+        `when`("Open Zaak answers 200") {
+            val records = LogCapture(LoggedInUserProvider::class).use { logCapture ->
+                filter.filter(
+                    request("PATCH", "https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"),
+                    response(Response.Status.OK)
+                )
+                logCapture.records
+            }
+
+            then("nothing is recorded and no fallback to the functionele gebruiker is logged") {
+                verify(exactly = 0) { CDI.current() }
+                records.shouldBeEmpty()
             }
         }
     }
@@ -134,22 +175,21 @@ class ZgwWriteRecordingFilterTest : BehaviorSpec({
             )
 
             then("nothing is recorded") {
-                verify(exactly = 0) { correlation.recordWrite(any(), any(), any()) }
+                verify(exactly = 0) { CDI.current() }
             }
         }
     }
 
-    given("a write whose user cannot be read") {
-        every { CDI.current() } returns cdi
-        every { cdi.select(LoggedInUser::class.java) } returns loggedInUserInstance
-        every { loggedInUserInstance.get() } throws IllegalStateException("fakeExceptionMessage")
-
+    given("a write of a user whose recording is unavailable") {
         `when`("Open Zaak answers 200") {
+            every { CDI.current() } throws IllegalStateException("fakeExceptionMessage")
             val records = LogCapture(ZgwWriteRecordingFilter::class).use { logCapture ->
-                filter.filter(
-                    request("PATCH", "https://openzaak.internal/zaken/api/v1/zaken/fakeZaakUuid"),
-                    response(Response.Status.OK)
-                )
+                runAsLoggedInUser(fakeLoggedInUser) {
+                    filter.filter(
+                        request("PATCH", "https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"),
+                        response(Response.Status.OK)
+                    )
+                }
                 logCapture.records
             }
 
@@ -158,7 +198,7 @@ class ZgwWriteRecordingFilterTest : BehaviorSpec({
                     level shouldBe Level.WARNING
                     message shouldBe "Could not record the write to a ZGW API for its notification"
                     mdc["action"] shouldBe "UPDATE"
-                    mdc["resourceUrl"] shouldBe "https://openzaak.internal/zaken/api/v1/zaken/fakeZaakUuid"
+                    mdc["resourceUrl"] shouldBe "https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"
                     thrown.shouldBeInstanceOf<IllegalStateException>()
                 }
             }
