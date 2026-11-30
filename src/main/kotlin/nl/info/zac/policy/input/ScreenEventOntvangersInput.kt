@@ -7,18 +7,6 @@ package nl.info.zac.policy.input
 import jakarta.json.bind.annotation.JsonbProperty
 
 data class ScreenEventOntvangersInput(
-    @field:JsonbProperty("soort")
-    val soort: String,
-
-    @field:JsonbProperty("users")
-    val users: List<UserData>,
-
-    @field:JsonbProperty("object")
-    val zaakObject: ScreenEventZaakObject? = null,
-
-    @field:JsonbProperty("geautoriseerdeMedewerkers")
-    val geautoriseerdeMedewerkers: List<String> = emptyList(),
-
-    @field:JsonbProperty("werklijstRecht")
-    val werklijstRecht: String? = null
+    @field:JsonbProperty("vragen")
+    val vragen: List<ScreenEventOntvangersVraag>
 )

@@ -8,6 +8,7 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.policy.PolicyService
+import nl.info.zac.policy.ScreenEventReaders
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 
@@ -18,24 +19,35 @@ class ScreenEventAudienceService @Inject constructor(
     private val policyService: PolicyService
 ) {
     /**
-     * The usernames among [users] that belong to [audience], with at most one OPA call per zaak or werklijst
-     * right in it.
+     * The usernames among [users] that belong to [audience]. The parts of it that the policies decide on cost one
+     * OPA call together; the other parts are resolved here.
      */
-    fun recipients(audience: ScreenEventAudience, users: Collection<LoggedInUser>): Set<String> =
+    fun recipients(audience: ScreenEventAudience, users: Collection<LoggedInUser>): Set<String> {
+        val parts = audience.parts()
+        val policyReaders = parts.mapNotNull { it.policyReaders() }
+        val usernamesFromPolicy = if (policyReaders.isEmpty()) {
+            emptySet()
+        } else {
+            policyService.readScreenEventReaders(policyReaders, users)
+        }
+        return parts.flatMap { localRecipients(it, users) }.toSet() + usernamesFromPolicy
+    }
+
+    private fun ScreenEventAudience.parts(): List<ScreenEventAudience> =
+        if (this is ScreenEventAudience.AnyOf) audiences.flatMap { it.parts() } else listOf(this)
+
+    private fun ScreenEventAudience.policyReaders(): ScreenEventReaders? =
+        when (this) {
+            is ScreenEventAudience.ZaakReaders -> ScreenEventReaders.OfZaak(kind, zaaktypeOmschrijving, zaakAutorisatieGegevens)
+            is ScreenEventAudience.WerklijstReaders -> ScreenEventReaders.WithWerklijstRecht(werklijstRecht)
+            else -> null
+        }
+
+    private fun localRecipients(audience: ScreenEventAudience, users: Collection<LoggedInUser>): List<String> =
         when (audience) {
-            ScreenEventAudience.Everyone -> users.map { it.username }.toSet()
-            ScreenEventAudience.Nobody -> emptySet()
-            is ScreenEventAudience.User -> users.map { it.username }.filter { it == audience.username }.toSet()
-            is ScreenEventAudience.GroupMembers ->
-                users.filter { audience.groupId in it.groupIds }.map { it.username }.toSet()
-            is ScreenEventAudience.ZaakReaders -> policyService.readScreenEventReaders(
-                kind = audience.kind,
-                zaaktypeOmschrijving = audience.zaaktypeOmschrijving,
-                zaakAutorisatieGegevens = audience.zaakAutorisatieGegevens,
-                users = users
-            )
-            is ScreenEventAudience.WerklijstReaders ->
-                policyService.readScreenEventWerklijstReaders(audience.werklijstRecht, users)
-            is ScreenEventAudience.AnyOf -> audience.audiences.flatMap { recipients(it, users) }.toSet()
+            ScreenEventAudience.Everyone -> users.map { it.username }
+            is ScreenEventAudience.User -> users.map { it.username }.filter { it == audience.username }
+            is ScreenEventAudience.GroupMembers -> users.filter { audience.groupId in it.groupIds }.map { it.username }
+            else -> emptyList()
         }
 }

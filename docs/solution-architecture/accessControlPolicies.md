@@ -218,9 +218,11 @@ the ZAC frontend and tries to perform the action directly on the ZAC backend.
 ### Screen events
 
 `screen-event-ontvangers.rego` decides which of the connected users may receive a screen event. It adds no rights of
-its own: for each user it evaluates `lezen` of the zaak, taak or document policy, or a werklijst right, with that
-user's roles for the zaaktype of the zaak. ZAC asks it once per event for all connected users, so a screen event only
-reaches users who may read its resource ([ADR 0023](decisions/0023-send-every-screen-event-to-the-connections-that-may-read-it.md)).
+its own. Its input holds one `vraag` per zaak or werklijst right that the event concerns: for each user it evaluates
+`lezen` of the zaak, taak or document policy, with that user's roles for the zaaktype of the zaak, or the werklijst
+right. A user receives the event when any `vraag` lets them read it. ZAC asks it at most once per event, for all
+connected users and all zaken of the event together, so a screen event only reaches users who may read its resource
+([ADR 0023](decisions/0023-send-every-screen-event-to-the-connections-that-may-read-it.md)).
 
 ## Updating OPA policies
 
