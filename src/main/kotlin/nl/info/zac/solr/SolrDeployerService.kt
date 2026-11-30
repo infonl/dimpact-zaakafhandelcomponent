@@ -105,13 +105,7 @@ class SolrDeployerService @Inject constructor(
             ?: 0
 
     private fun logSolrCoreNotAvailable(exception: Exception) =
-        LOG.info(
-            SolrCoreNotAvailable(
-                solrCore = SOLR_CORE,
-                errorType = exception.javaClass.name,
-                waitSeconds = WAIT_FOR_SOLR_SECONDS
-            )
-        )
+        LOG.info(SolrCoreNotAvailable(solrCore = SOLR_CORE, waitSeconds = WAIT_FOR_SOLR_SECONDS), exception)
 
     private fun apply(schemaUpdate: SolrSchemaUpdate) {
         LOG.info(SolrCoreUpdateStarted(solrCore = SOLR_CORE, version = schemaUpdate.versie))

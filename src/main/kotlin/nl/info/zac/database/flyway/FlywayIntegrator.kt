@@ -11,9 +11,13 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.context.Initialized
 import jakarta.enterprise.event.Observes
 import nl.info.zac.database.flyway.exception.DatabaseConfigurationException
-import nl.info.zac.database.flyway.log.DatabaseMigrated
+import nl.info.zac.database.flyway.log.DatabaseMigrationCompleted
+import nl.info.zac.log.Outcome
 import nl.info.zac.log.ZacLogger
 import org.flywaydb.core.Flyway
+import org.flywaydb.core.api.FlywayException
+import java.util.concurrent.TimeUnit
+import java.util.logging.Level
 import javax.sql.DataSource
 
 /**
@@ -44,13 +48,27 @@ class FlywayIntegrator {
             .outOfOrder(false)
             .load()
         val previousMigration = flyway.info().current()
-        flyway.migrate()
-        LOG.info(
-            DatabaseMigrated(
-                previousVersion = previousMigration?.version?.toString(),
-                previousDescription = previousMigration?.description,
-                currentVersion = flyway.info().current()?.version?.toString()
+        val startTime = System.nanoTime()
+        var isMigrated = false
+        var flywayException: FlywayException? = null
+        try {
+            flyway.migrate()
+            isMigrated = true
+        } catch (exception: FlywayException) {
+            flywayException = exception
+            throw exception
+        } finally {
+            LOG.log(
+                if (isMigrated) Level.INFO else Level.SEVERE,
+                DatabaseMigrationCompleted(
+                    previousVersion = previousMigration?.version?.toString(),
+                    previousDescription = previousMigration?.description,
+                    currentVersion = flyway.info().current()?.version?.toString(),
+                    outcome = if (isMigrated) Outcome.SUCCESS else Outcome.FAILURE,
+                    durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
+                ),
+                flywayException
             )
-        )
+        }
     }
 }

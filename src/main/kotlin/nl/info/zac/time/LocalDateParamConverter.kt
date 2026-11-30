@@ -25,7 +25,7 @@ class LocalDateParamConverter : ParamConverter<LocalDate> {
             LocalDate.parse(param, DateTimeFormatter.ISO_LOCAL_DATE)
         } catch (dateTimeParseException: DateTimeParseException) {
             // Without the exception: its message holds the date, which can be a date of birth
-            LOG.warning(InvalidDateParameter(targetType = "LocalDate"))
+            LOG.warning(InvalidDateParameter(targetType = "LocalDate", errorType = dateTimeParseException.javaClass.name))
             throw BadRequestException(dateTimeParseException)
         }
 

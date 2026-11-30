@@ -5,7 +5,9 @@
 package nl.info.zac.cache.log
 
 import nl.info.zac.log.LogEvent
+import nl.info.zac.log.Outcome
 
-class ZtcCachesRefreshFinished(
+class ZtcCachesRefreshCompleted(
+    val outcome: Outcome,
     val durationMs: Long
-) : LogEvent("Finished refreshing the ZTC caches")
+) : LogEvent("Refresh of the ZTC caches completed")

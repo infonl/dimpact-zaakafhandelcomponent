@@ -7,7 +7,7 @@ package nl.info.zac.app.log
 import nl.info.zac.log.LogEvent
 import java.time.LocalDate
 
-class BrondatumSet(
+class BrondatumUpdateStarted(
     val brondatum: LocalDate,
     val zaakIdentificatie: String?
-) : LogEvent("Set brondatum for zaak")
+) : LogEvent("Brondatum update started")

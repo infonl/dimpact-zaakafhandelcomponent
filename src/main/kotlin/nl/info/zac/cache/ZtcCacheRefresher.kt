@@ -24,16 +24,15 @@ import kotlinx.coroutines.launch
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.zac.authentication.runAsSystemUser
 import nl.info.zac.cache.log.ZtcCacheRefresherFailedUnexpectedly
-import nl.info.zac.cache.log.ZtcCachesRefreshFailed
-import nl.info.zac.cache.log.ZtcCachesRefreshFinished
-import nl.info.zac.cache.log.ZtcCachesRefreshStarted
+import nl.info.zac.cache.log.ZtcCachesRefreshCompleted
 import nl.info.zac.configuration.ConfigurationService
+import nl.info.zac.log.Outcome
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import org.eclipse.microprofile.config.inject.ConfigProperty
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
+import kotlin.time.TimeSource
 
 @ApplicationScoped
 @AllOpen
@@ -104,14 +103,17 @@ class ZtcCacheRefresher @Inject constructor(
      */
     @Suppress("TooGenericExceptionCaught")
     private fun refreshCaches() {
-        LOG.info(ZtcCachesRefreshStarted)
+        val startTime = TimeSource.Monotonic.markNow()
         try {
-            val duration = measureTime {
-                runAsSystemUser { ztcClientService.refreshCaches(configurationService.readDefaultCatalogusURI()) }
-            }
-            LOG.info(ZtcCachesRefreshFinished(durationMs = duration.inWholeMilliseconds))
+            runAsSystemUser { ztcClientService.refreshCaches(configurationService.readDefaultCatalogusURI()) }
+            LOG.info(
+                ZtcCachesRefreshCompleted(outcome = Outcome.SUCCESS, durationMs = startTime.elapsedNow().inWholeMilliseconds)
+            )
         } catch (throwable: Throwable) {
-            LOG.warning(ZtcCachesRefreshFailed, throwable)
+            LOG.warning(
+                ZtcCachesRefreshCompleted(outcome = Outcome.FAILURE, durationMs = startTime.elapsedNow().inWholeMilliseconds),
+                throwable
+            )
         }
     }
 }

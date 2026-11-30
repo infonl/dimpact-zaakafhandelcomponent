@@ -7,7 +7,7 @@ package nl.info.zac.smartdocuments.log
 import nl.info.zac.log.LogEvent
 import java.util.UUID
 
-class PersistedTemplateMappingRead(
+class PersistedTemplateMappingReadStarted(
     val zaaktypeUuid: UUID,
     val source: TemplateMappingSource
-) : LogEvent("Reading the persisted template mapping for zaaktype")
+) : LogEvent("Read of the persisted template mapping for zaaktype started")
