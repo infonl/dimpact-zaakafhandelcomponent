@@ -136,6 +136,14 @@ module.exports = defineConfig(
     ignores: ["dist/**", "coverage/**"],
   },
   {
+    // Strict equality only, so a filter for null cannot silently miss undefined (or the other way around).
+    // Other directories still have loose null checks; extend this list when they are converted.
+    files: ["src/app/admin/parameters-edit/**/*.ts"],
+    rules: {
+      eqeqeq: "error",
+    },
+  },
+  {
     files: ["**/*.ts"],
     extends: [
       eslint.configs.recommended,

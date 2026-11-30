@@ -160,7 +160,9 @@ export function toMailtemplateKoppelingen(
   form: MailForm,
 ): GeneratedType<"RestMailtemplateKoppeling">[] {
   return Object.values(form.controls.mailtemplateKoppelingen.getRawValue())
-    .filter((mailtemplate) => mailtemplate != null)
+    .filter(
+      (mailtemplate) => mailtemplate !== null && mailtemplate !== undefined,
+    )
     .map((mailtemplate) => ({ mailtemplate }));
 }
 
