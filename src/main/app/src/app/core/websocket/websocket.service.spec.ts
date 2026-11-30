@@ -25,13 +25,14 @@ import {
 import { ScreenEventSync } from "./screen-event-sync";
 import { TAB_ID } from "./tab-id";
 import { WEBSOCKET_FACTORY } from "./websocket-factory";
-import { WebsocketService } from "./websocket.service";
+import { LIVENESS_TIMEOUT_MS, WebsocketService } from "./websocket.service";
 
 const LONGEST_FIRST_RECONNECT_DELAY_MS = MIN_DELAY_MS + FIRST_SPREAD_MS;
 const LONGEST_SECOND_RECONNECT_DELAY_MS = MIN_DELAY_MS + FIRST_SPREAD_MS * 2;
 const LONGEST_RECONNECT_DELAY_MS = MIN_DELAY_MS + MAX_SPREAD_MS;
 const POLICY_VIOLATION_CLOSE_CODE = 1008;
 const LOGGED_IN_USER_QUERY_KEY = ["/rest/identity/loggedInUser"];
+const RESYNC_CLOSE_CODE = 4000;
 
 describe(WebsocketService.name, () => {
   let service: WebsocketService;
@@ -232,6 +233,112 @@ describe(WebsocketService.name, () => {
     makeTabVisible("visible");
 
     expect(sockets.length).toBe(1);
+  });
+
+  describe("liveness", () => {
+    const receiveHeartbeat = (socketIndex: number) =>
+      Subject.prototype.next.call(sockets[socketIndex], { heartbeat: true });
+
+    beforeEach(() => {
+      jest.advanceTimersByTime(0);
+    });
+
+    it("does not pass a heartbeat on as a screen event", () => {
+      const messages = jest.fn();
+      service.messages$.subscribe(messages);
+
+      receiveHeartbeat(0);
+
+      expect(messages).not.toHaveBeenCalled();
+    });
+
+    it("keeps a connection that receives heartbeats", () => {
+      jest.advanceTimersByTime(LIVENESS_TIMEOUT_MS - 1);
+      receiveHeartbeat(0);
+      jest.advanceTimersByTime(LIVENESS_TIMEOUT_MS - 1);
+
+      expect(sockets.length).toBe(1);
+    });
+
+    it("drops a connection that received nothing, not even a heartbeat, and opens a new one", () => {
+      const disconnected = jest.fn();
+      service.disconnected$.subscribe(disconnected);
+
+      jest.advanceTimersByTime(LIVENESS_TIMEOUT_MS);
+
+      expect(disconnected).toHaveBeenCalledTimes(1);
+      expect(sockets[0].observed).toBe(false);
+
+      jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
+
+      expect(sockets.length).toBe(2);
+    });
+
+    it.each([
+      [
+        "the tab becomes visible",
+        () => {
+          jest
+            .spyOn(document, "visibilityState", "get")
+            .mockReturnValue("visible");
+          document.dispatchEvent(new Event("visibilitychange"));
+        },
+      ],
+      [
+        "the network comes back",
+        () => window.dispatchEvent(new Event("online")),
+      ],
+    ])(
+      "drops a connection that received nothing for too long as soon as %s, before its late timer fires",
+      (_, wakeUp) => {
+        jest.setSystemTime(Date.now() + LIVENESS_TIMEOUT_MS);
+
+        wakeUp();
+        jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
+
+        expect(sockets.length).toBe(2);
+      },
+    );
+
+    it("keeps a connection that received a frame recently when the tab becomes visible", () => {
+      jest.setSystemTime(Date.now() + LIVENESS_TIMEOUT_MS - 1);
+
+      makeTabVisible("visible");
+      window.dispatchEvent(new Event("online"));
+
+      expect(sockets.length).toBe(1);
+    });
+  });
+
+  describe("refetches what the screens show after a lost connection, because the events sent in between are lost", () => {
+    let invalidateQueries: jest.SpyInstance;
+
+    beforeEach(() => {
+      jest.advanceTimersByTime(0);
+      invalidateQueries = jest.spyOn(testQueryClient, "invalidateQueries");
+    });
+
+    const reopen = async () => {
+      jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
+      await flushMicrotasks();
+    };
+
+    it.each([
+      [
+        "the server asks for a resync",
+        () => closeWithCode(0, RESYNC_CLOSE_CODE),
+      ],
+      ["the connection breaks", () => sockets[0].error(new Error("reset"))],
+      [
+        "the connection received nothing for too long",
+        () => jest.advanceTimersByTime(LIVENESS_TIMEOUT_MS),
+      ],
+    ])("after %s", async (_, loseConnection) => {
+      loseConnection();
+      await reopen();
+
+      expect(invalidateQueries).toHaveBeenCalledWith();
+    });
   });
 
   describe("after the server denies the connection", () => {
