@@ -7,7 +7,7 @@ package nl.info.zac.productaanvraag.log
 import nl.info.zac.log.LogEvent
 import java.util.UUID
 
-class ZaakCreatingForProductaanvraag(
+class ZaakCreationForProductaanvraagStarted(
     val processEngine: String,
     val zaaktypeUuid: UUID
-) : LogEvent("Creating a zaak for the productaanvraag")
+) : LogEvent("Creation of a zaak for the productaanvraag started")

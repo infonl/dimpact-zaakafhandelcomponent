@@ -6,8 +6,8 @@ package net.atos.zac.flowable.cmmn.log
 
 import nl.info.zac.log.LogEvent
 
-class AanvullendeInformatieTaskEvent(
+class AanvullendeInformatieTaskEventReceived(
     val taakId: String?,
     val state: String?,
     val eventName: String?
-) : LogEvent("AanvullendeInformatie task event")
+) : LogEvent("AanvullendeInformatie task event received")

@@ -4,7 +4,7 @@
  */
 package net.atos.zac.flowable.cmmn
 
-import net.atos.zac.flowable.cmmn.log.AanvullendeInformatieTaskEvent
+import net.atos.zac.flowable.cmmn.log.AanvullendeInformatieTaskEventReceived
 import net.atos.zac.flowable.cmmn.log.ZaakStatusChangeStarted
 import nl.info.client.zgw.zrc.model.generated.Zaak
 import nl.info.zac.configuration.ConfigurationService.Companion.STATUSTYPE_OMSCHRIJVING_AANVULLENDE_INFORMATIE
@@ -37,7 +37,7 @@ class AanvullendeInformatieTaskListener : TaskListener {
 
     override fun notify(delegateTask: DelegateTask) {
         LOG.fine (
-            AanvullendeInformatieTaskEvent(
+            AanvullendeInformatieTaskEventReceived(
                 taakId = delegateTask.id,
                 state = delegateTask.state,
                 eventName = delegateTask.eventName
