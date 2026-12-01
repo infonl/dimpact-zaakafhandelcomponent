@@ -82,8 +82,8 @@ the Angular Material theming API instead.
 
 ## Kotlin
 
-`./gradlew detekt` runs `detektMain`, `detektTest` and `detektItest`. Each one analyses a source set
-with its compile classpath. Rules that need that type information, such as
+`./gradlew detekt` runs `detektMain`, `detektTest`, `detektItest`, `detektLogFilter`, `detektDetektRules` and
+`detektDetektRulesTest`. Each one analyses a source set with its compile classpath. Rules that need that type information, such as
 `UnsafeCallOnNullableType` and `InjectDispatcher`, report nothing without it. `./gradlew build`
 runs the same tasks, so CI checks the same rules. `detektApply` runs without type information and
 only applies the fixes that detekt can make by itself.
@@ -129,6 +129,9 @@ Coding conventions that a linter can check are enforced there rather than only d
 | Boolean properties start with is/has/are/can/should           | detekt `BooleanPropertyNaming`                                   |
 | A call with more than three arguments names them             | detekt `NamedArguments`, unless an argument is already named after its parameter |
 | Kotlin imports are sorted in the IntelliJ IDEA order          | detekt `ImportOrdering` (ktlint wrapper), fixed by `detektApply` |
+| No `LOG.debug` (free-text debug logging) in committed code      | detekt `ForbiddenMethodCall`                                     |
+| The description of a `LogEvent` is fixed text                | detekt `LogEventDescriptionNotFixedText` (ZAC rule, `src/detektRules`) |
+| A field of a `LogEvent` for a shared concept uses the name in `LogFieldNames` | detekt `NonStandardLogFieldName` (ZAC rule, `src/detektRules`) |
 | No unused MockK stubs in unit tests                           | `UnnecessaryStubCheckingTestListener` in `ZacTestProjectConfig`  |
 | No `NO_ERRORS_SCHEMA`, no `any`                               | ESLint `no-restricted-imports`, `@typescript-eslint/no-explicit-any` |
 | Component inputs use `input()`, not the `@Input()` decorator  | ESLint `@angular-eslint/prefer-signals`                          |

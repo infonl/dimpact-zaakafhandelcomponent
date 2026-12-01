@@ -129,6 +129,14 @@ val e2ePath = srcE2e.toProjectRelativePath()
 // WildFly loads its logging filters from a module of the server, not from a deployment, so the ZAC logging filter
 // has a source set of its own that the build packages as such a module; see ADR-0011
 val logFilter: SourceSet = sourceSets.create("logFilter")
+
+// Detekt loads its rules from a plugin, so the ZAC rules for log events have a source set of their own that the
+// detekt tasks load as such a plugin, and a test source set that runs them against code snippets
+val detektRules: SourceSet = sourceSets.create("detektRules")
+val detektRulesTest: SourceSet = sourceSets.create("detektRulesTest") {
+    compileClasspath += detektRules.output
+    runtimeClasspath += detektRules.output
+}
 val wildflyExtraServerContent = layout.buildDirectory.dir("wildfly/extra-server-content")
 
 dependencies {
@@ -240,6 +248,11 @@ dependencies {
     testImplementation(libs.glassfish.expressly)
 
     detektPlugins(libs.detekt.rules.ktlint.wrapper)
+    detektPlugins(detektRules.output)
+
+    "detektRulesCompileOnly"(libs.detekt.api)
+    "detektRulesTestImplementation"(libs.detekt.test)
+    "detektRulesTestImplementation"(libs.kotest.runner.junit5)
 
     jacocoAgentJarForItest(variantOf(libs.jacoco.agent) { classifier("runtime") })
 }
@@ -704,11 +717,21 @@ tasks {
     // build script and runs the type resolution tasks for everything else.
     named<Detekt>("detekt") {
         setSource(files("build.gradle.kts"))
-        dependsOn("detektMain", "detektTest", "detektItest", "detektLogFilter")
+        dependsOn("detektMain", "detektTest", "detektItest", "detektLogFilter", "detektDetektRules", "detektDetektRulesTest")
     }
 
     named<Detekt>("detektApply") {
-        setSource(files("src/main/kotlin", "src/test/kotlin", "src/itest/kotlin", "src/logFilter/kotlin", "build.gradle.kts"))
+        setSource(
+            files(
+                "src/main/kotlin",
+                "src/test/kotlin",
+                "src/itest/kotlin",
+                "src/logFilter/kotlin",
+                "src/detektRules/kotlin",
+                "src/detektRulesTest/kotlin",
+                "build.gradle.kts"
+            )
+        )
     }
 
     getByName("spotlessApply").finalizedBy(listOf("detektApply"))
@@ -751,6 +774,17 @@ tasks {
         if (providers.environmentVariable("CI").orNull == "true") {
             systemProperty("archunit.freeze.store.default.allowStoreUpdate", "false")
         }
+    }
+
+    register<Test>("detektRulesTest") {
+        description = "Runs the tests of the ZAC Detekt rules"
+        group = "verification"
+        testClassesDirs = detektRulesTest.output.classesDirs
+        classpath = detektRulesTest.runtimeClasspath
+    }
+
+    named("test") {
+        dependsOn("detektRulesTest")
     }
 
     withType<Javadoc> {
