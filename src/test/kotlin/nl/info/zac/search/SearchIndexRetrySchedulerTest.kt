@@ -5,25 +5,24 @@
 package nl.info.zac.search
 
 import io.kotest.core.spec.style.BehaviorSpec
-import io.kotest.matchers.shouldBe
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import io.mockk.verify
-import nl.info.zac.log.captureLogTexts
+import java.time.Duration
 
 class SearchIndexRetrySchedulerTest : BehaviorSpec({
-    given("a retry round that fails unexpectedly") {
+    given("ZAC that starts") {
         val indexingService = mockk<IndexingService>()
-        every { indexingService.retryFailedIndexing() } throws IllegalStateException("fakeMessage")
+        every { indexingService.retryFailedIndexingEvery(any()) } just runs
         val scheduler = SearchIndexRetryScheduler(indexingService)
 
-        `when`("the scheduler runs the round") {
-            val logRecords = captureLogTexts(SearchIndexRetryScheduler::class) { scheduler.retry() }
+        `when`("the application scope is initialized") {
+            scheduler.onStartup(Any())
 
-            then("the failure is logged instead of thrown, so that the later rounds still run") {
-                verify(exactly = 1) { indexingService.retryFailedIndexing() }
-                logRecords.single().message shouldBe
-                    "Indexing the objects whose indexing failed before failed unexpectedly"
+            then("the failed indexing is retried every 30 seconds in the background work of the indexing service") {
+                verify(exactly = 1) { indexingService.retryFailedIndexingEvery(Duration.ofSeconds(30)) }
             }
         }
     }

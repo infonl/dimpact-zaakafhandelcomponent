@@ -12,6 +12,8 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
@@ -29,10 +31,12 @@ import nl.info.zac.search.log.ReindexEvent
 import nl.info.zac.search.log.ReindexingFailed
 import nl.info.zac.search.log.ReindexingFailedUnexpectedly
 import nl.info.zac.search.log.SearchIndexRetryFailed
+import nl.info.zac.search.log.SearchIndexRetryRoundFailed
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.search.model.zoekobject.ZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.util.AllOpen
+import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -127,15 +131,48 @@ class IndexingService @Inject constructor(
     }
 
     /**
-     * Indexes the objects whose indexing failed before again. A round stops after a few failures in a row, so that
-     * an outage of Solr costs a few attempts per round, not one per object.
+     * Indexes the objects whose indexing failed before again, every [retryInterval], on [coroutineScope], until
+     * [shutdown].
+     */
+    fun retryFailedIndexingEvery(retryInterval: Duration) {
+        coroutineScope.launch {
+            while (isActive) {
+                delay(retryInterval.toMillis())
+                retryFailedIndexingRound()
+            }
+        }
+    }
+
+    /**
+     * An exception that escapes a round would end all later rounds.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun retryFailedIndexingRound() {
+        try {
+            runAsSystemUser { retryFailedIndexing() }
+        } catch (exception: RuntimeException) {
+            LOG.warning(SearchIndexRetryRoundFailed, exception)
+        }
+    }
+
+    /**
+     * Indexes the objects whose indexing failed before again. After a few failures in a row the round asks Solr
+     * whether it answers at all, and stops when it does not, so that an outage of Solr costs a few attempts per round
+     * and not one per object, while an object that fails on its own does not hold up the others. The objects of one
+     * zaak share one lookup of the zaak data.
      */
     fun retryFailedIndexing() {
+        val zaakAutorisatieGegevens = reindexSupportService.memoizedZaakAutorisatieGegevens()
         var consecutiveFailures = 0
         for ((key, retry) in searchIndexRetries.pending()) {
-            if (consecutiveFailures >= MAX_CONSECUTIVE_RETRY_FAILURES) return
+            if (consecutiveFailures >= MAX_CONSECUTIVE_RETRY_FAILURES) {
+                if (!reindexSupportService.isSolrReachable()) return
+                consecutiveFailures = 0
+            }
             try {
-                reindexSupportService.runTranslatingToIndexingException { retryIndexing(key, retry) }
+                reindexSupportService.runTranslatingToIndexingException {
+                    retryIndexing(key, retry, zaakAutorisatieGegevens)
+                }
                 searchIndexRetries.retrySucceeded(key, retry)
                 consecutiveFailures = 0
             } catch (indexingException: IndexingException) {
@@ -146,13 +183,17 @@ class IndexingService @Inject constructor(
         }
     }
 
-    private fun retryIndexing(key: SearchIndexRetries.Key, retry: SearchIndexRetries.Retry) {
+    private fun retryIndexing(
+        key: SearchIndexRetries.Key,
+        retry: SearchIndexRetries.Retry,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+    ) {
         if (retry.isRemoval) {
             reindexSupportService.removeFromSolrIndex(key.objectId)
             searchIndexChangeNotifier.removed(key.objectType)
         } else {
             addToSolrIndexAndNotify(
-                listOf(reindexSupportService.getConverter(key.objectType).convert(key.objectId)),
+                listOf(reindexSupportService.getConverter(key.objectType).convert(key.objectId, zaakAutorisatieGegevens)),
                 performCommit = false
             )
         }

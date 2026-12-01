@@ -8,6 +8,7 @@ package nl.info.zac.search
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -63,6 +64,7 @@ import org.apache.solr.client.solrj.SolrQuery
 import org.apache.solr.client.solrj.SolrServerException
 import org.apache.solr.client.solrj.impl.Http2SolrClient
 import org.apache.solr.client.solrj.response.QueryResponse
+import org.apache.solr.client.solrj.response.SolrPingResponse
 import org.apache.solr.client.solrj.response.UpdateResponse
 import org.apache.solr.common.SolrDocument
 import org.apache.solr.common.SolrDocumentList
@@ -71,6 +73,7 @@ import org.flowable.task.api.Task
 import org.flowable.task.api.history.HistoricTaskInstance
 import java.io.IOException
 import java.net.URI
+import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -1693,7 +1696,6 @@ class IndexingServiceTest : BehaviorSpec({
         val zaakUUID = UUID.randomUUID()
         val zaakZoekObject = createZaakZoekObject()
         every { ctx.zaakZoekObjectConverter.convert(zaakUUID.toString(), any()) } returns zaakZoekObject
-        every { ctx.zaakZoekObjectConverter.convert(zaakUUID.toString()) } returns zaakZoekObject
         every { ctx.zaakZoekObjectConverter.supports(ZoekObjectType.ZAAK) } returns true
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
         every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
@@ -1748,6 +1750,66 @@ class IndexingServiceTest : BehaviorSpec({
                 logRecords.map { it.message }.single { it.startsWith("Indexing an object again failed too often") } shouldBe
                     "Indexing an object again failed too often, or too many objects wait for it; " +
                     "a reindex brings it up to date [attempts=${SearchIndexRetries.MAX_ATTEMPTS}, zoekObjectType=TAAK]"
+            }
+        }
+    }
+
+    given("Five taken whose removal from the index keeps failing while Solr answers") {
+        val ctx = setupContext()
+        val taskIds = (1..5).map { "fakeTaskId$it" }
+        taskIds.forEach { every { ctx.solrClient.deleteById(it) } throws SolrServerException("fake failure") }
+        every { ctx.solrClient.ping() } returns SolrPingResponse()
+        taskIds.forEach { shouldThrow<IndexingException> { ctx.indexingService.removeTaak(it) } }
+
+        `when`("the failed removals are retried") {
+            ctx.indexingService.retryFailedIndexing()
+
+            then("every taak is tried again, so that taken that fail on their own do not hold up the others") {
+                taskIds.forEach { verify(exactly = 2) { ctx.solrClient.deleteById(it) } }
+                verify(exactly = 1) { ctx.solrClient.ping() }
+                ctx.searchIndexRetries.pending().keys.map { it.objectId } shouldContainExactlyInAnyOrder taskIds
+            }
+        }
+    }
+
+    given("Five taken whose removal from the index failed, while Solr is still down") {
+        val ctx = setupContext()
+        val taskIds = (1..5).map { "fakeTaskId$it" }
+        taskIds.forEach { every { ctx.solrClient.deleteById(it) } throws SolrServerException("fake failure") }
+        every { ctx.solrClient.ping() } throws SolrServerException("fake Solr down")
+        taskIds.forEach { shouldThrow<IndexingException> { ctx.indexingService.removeTaak(it) } }
+
+        `when`("the failed removals are retried") {
+            ctx.indexingService.retryFailedIndexing()
+
+            then("the round stops after three failures in a row, so that an outage of Solr costs three attempts") {
+                verify(exactly = 5 + 3) { ctx.solrClient.deleteById(any<String>()) }
+                verify(exactly = 1) { ctx.solrClient.ping() }
+            }
+        }
+    }
+
+    given("A taak whose removal from the index failed, and the periodic retry that is started") {
+        val ctx = setupContext()
+        every { ctx.solrClient.deleteById("fakeTaskId") } throws SolrServerException("fake failure") andThen UpdateResponse()
+        shouldThrow<IndexingException> { ctx.indexingService.removeTaak("fakeTaskId") }
+        ctx.indexingService.retryFailedIndexingEvery(Duration.ofSeconds(30))
+
+        `when`("30 seconds pass") {
+            ctx.testDispatcher.scheduler.advanceTimeBy(Duration.ofSeconds(31).toMillis())
+
+            then("the removal is retried in the background work of the indexing service") {
+                verify(exactly = 2) { ctx.solrClient.deleteById("fakeTaskId") }
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+
+        `when`("the indexing service shuts down") {
+            ctx.indexingService.shutdown()
+            ctx.testDispatcher.scheduler.advanceTimeBy(Duration.ofMinutes(5).toMillis())
+
+            then("no later round runs") {
+                verify(atMost = 2) { ctx.solrClient.deleteById("fakeTaskId") }
             }
         }
     }
