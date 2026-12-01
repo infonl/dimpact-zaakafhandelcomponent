@@ -107,7 +107,7 @@ describe(ZacAutoComplete.name, () => {
   });
 
   describe("subscript sizing", () => {
-    const renderSelect = (inputs: Record<string, unknown> = {}) => {
+    const renderAutoComplete = (inputs: Record<string, unknown> = {}) => {
       componentRef.setInput("form", createTestForm());
       componentRef.setInput("key", "option");
       componentRef.setInput("options", []);
@@ -120,11 +120,13 @@ describe(ZacAutoComplete.name, () => {
     };
 
     it("should keep a fixed hint height by default, so the fields of a form stay aligned", () => {
-      expect(renderSelect()).toBe("fixed");
+      expect(renderAutoComplete()).toBe("fixed");
     });
 
     it("should let a long hint grow the field when asked, so the hint does not run under the next field", () => {
-      expect(renderSelect({ subscriptSizing: "dynamic" })).toBe("dynamic");
+      expect(renderAutoComplete({ subscriptSizing: "dynamic" })).toBe(
+        "dynamic",
+      );
     });
   });
 
