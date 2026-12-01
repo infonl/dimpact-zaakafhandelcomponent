@@ -33,8 +33,6 @@ export class UtilService {
   private readonly snackbar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
 
-  readonly loading = signal(false);
-
   readonly progress = signal<Progress | null>(null);
 
   public disable$ = new Subject<boolean>();

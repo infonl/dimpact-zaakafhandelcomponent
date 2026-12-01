@@ -37,9 +37,8 @@ describe(LoadingComponent.name, () => {
         {
           provide: UtilService,
           useValue: {
-            loading: signal(false),
             progress: signal<Progress | null>(null),
-          } satisfies Pick<UtilService, "loading" | "progress">,
+          } satisfies Pick<UtilService, "progress">,
         },
         provideQueryClient(testQueryClient),
       ],
@@ -56,17 +55,6 @@ describe(LoadingComponent.name, () => {
     const bar = await loader.getHarness(MatProgressBarHarness);
     expect(await bar.getMode()).toBe("determinate");
     expect(await bar.getValue()).toBe(100);
-  });
-
-  describe("when loading via UtilService", () => {
-    beforeEach(() => {
-      utilService.loading.set(true);
-      fixture.detectChanges();
-    });
-
-    it("should show a query progress bar", async () => {
-      expect(await progressBarMode()).toBe("query");
-    });
   });
 
   describe("while the router navigates", () => {
@@ -110,13 +98,6 @@ describe(LoadingComponent.name, () => {
         "msg.document.uploaden.voortgang",
       );
     });
-
-    it("should take precedence over the indeterminate bar of the mutation that carries it", async () => {
-      utilService.loading.set(true);
-      fixture.detectChanges();
-
-      expect(await progressBarMode()).toBe("determinate");
-    });
   });
 
   describe("when TanStack Query is active", () => {
@@ -142,6 +123,22 @@ describe(LoadingComponent.name, () => {
       fixture.detectChanges();
 
       expect(await progressBarMode()).toBe("indeterminate");
+    });
+
+    it("should show the progress instead of the indeterminate bar of the mutation that carries it", async () => {
+      const mutation = TestBed.runInInjectionContext(() =>
+        injectMutation(() => ({
+          mutationFn: () => new Promise<void>(() => {}),
+        })),
+      );
+      ngZone.run(() => mutation.mutate());
+      utilService.progress.set({
+        percentage: 40,
+        description: "msg.document.uploaden.voortgang",
+      });
+      fixture.detectChanges();
+
+      expect(await progressBarMode()).toBe("determinate");
     });
 
     it("should show a query progress bar while fetching", async () => {
