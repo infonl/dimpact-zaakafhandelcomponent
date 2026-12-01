@@ -67,6 +67,8 @@ style:
         value: 'java.time.YearMonth.now()'
       - reason: 'Depends on the time zone of the JVM. Use ZacTime, or in the integration tests the functions in ItestTime.kt.'
         value: 'java.time.MonthDay.now()'
+      - reason: 'Only for debugging on your own machine; remove it before you commit, or log a LogEvent instead (ADR-0026).'
+        value: 'nl.info.zac.log.ZacLogger.debug'
   # all logging of the production code goes through ZacLogger; see ADR-0021 and the ArchUnit rules in ArchitectureTest
   ForbiddenMethodCall/logging:
     active: true

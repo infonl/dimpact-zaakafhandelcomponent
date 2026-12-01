@@ -129,6 +129,7 @@ Coding conventions that a linter can check are enforced there rather than only d
 | Boolean properties start with is/has/are/can/should           | detekt `BooleanPropertyNaming`                                   |
 | A call with more than three arguments names them             | detekt `NamedArguments`, unless an argument is already named after its parameter |
 | Kotlin imports are sorted in the IntelliJ IDEA order          | detekt `ImportOrdering` (ktlint wrapper), fixed by `detektApply` |
+| No `LOG.debug` (free-text debug logging) in committed code      | detekt `ForbiddenMethodCall`                                     |
 | The description of a `LogEvent` is fixed text                | detekt `LogEventDescriptionNotFixedText` (ZAC rule, `src/detektRules`) |
 | A field of a `LogEvent` for a shared concept uses the name in `LogFieldNames` | detekt `NonStandardLogFieldName` (ZAC rule, `src/detektRules`) |
 | No unused MockK stubs in unit tests                           | `UnnecessaryStubCheckingTestListener` in `ZacTestProjectConfig`  |

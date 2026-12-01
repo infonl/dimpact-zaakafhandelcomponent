@@ -23,7 +23,8 @@ For some of these events the log level is configurable, for others it is not.
 
 All backend logging goes through [`ZacLogger`](../../src/main/kotlin/nl/info/zac/log/ZacLogger.kt) in
 `nl.info.zac.log` ([ADR-0021](../solution-architecture/decisions/0021-log-only-typed-log-events-through-zaclogger.md)).
-`ZacLogger` accepts no free text: every log statement is a typed `LogEvent`.
+`ZacLogger` accepts no free text: every log statement is a typed `LogEvent`. The one exception is `LOG.debug`, for
+debugging on your own machine only ([Local debug logging](#local-debug-logging)).
 
 ```kotlin
 companion object {
@@ -111,6 +112,19 @@ which is the default. A `null` field is written as `null`. MDC values are string
 
 `ZacLogger` keeps the class name as logger name, so the log categories of WildFly keep working. `java.util.logging.Level`
 may still be used, for example for a configurable level (`ZacLogger.log(level, event)`); `Logger` may not.
+
+### Local debug logging
+
+To see values while you debug on your own machine, log free text with `LOG.debug`:
+
+```kotlin
+LOG.debug("zaak ${zaak.uuid} has status $status")
+```
+
+It writes the text at `FINE`, which the local WildFly writes for `nl.info`. detekt (`ForbiddenMethodCall`) fails on
+every call, so remove it before you commit; a call never reaches a ZAC environment
+([ADR-0026](../solution-architecture/decisions/0026-allow-free-text-debug-logging-on-a-developers-machine-only.md)).
+To keep a log record, log a `LogEvent` instead.
 
 Outbound REST calls are not logged: `JsonLoggingFilter`, which logged them, is removed. The OpenTelemetry traces show
 every outbound call with its method, host, status and duration.

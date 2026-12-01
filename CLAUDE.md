@@ -88,6 +88,7 @@ Run `./gradlew spotlessApply detektApply` before committing backend changes.
 - **Language**: Kotlin (primary); any Java code encountered should be converted to Kotlin, not modified (see [Convert Java to Kotlin in a separate pull request](#convert-java-to-kotlin-in-a-separate-pull-request))
 - **DI**: Weld CDI with **constructor-based injection** (not field injection)
 - **Logging**: Log only through `ZacLogger` with a typed `LogEvent`, never free text — `LOG.info(MailSendCompleted(...))`.
+  `LOG.debug("…")` with free text is only for debugging on your own machine; detekt fails on it, so never commit it.
   Mark personal-data fields `@Redacted` and log employees as `Employee`; see [logging.md](docs/development/logging.md)
 - **Database**: PostgreSQL with Flyway migrations (`src/main/resources/schemas/`)
 - **Search**: Apache Solr

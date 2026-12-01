@@ -390,4 +390,24 @@ class ZacLoggerTest : BehaviorSpec({
             }
         }
     }
+
+    context("Logging a debug message") {
+        given("free text with a value") {
+            `when`("it is logged with debug") {
+                val records = LogCapture(ZacLoggerTest::class).use { logCapture ->
+                    @Suppress("ForbiddenMethodCall")
+                    zacLogger.debug("fakeDebugMessage for zaak $zaakUuid")
+                    logCapture.records
+                }
+
+                then("one record is written at FINE with the text as message") {
+                    records shouldHaveSize 1
+                    with(records.single()) {
+                        level shouldBe Level.FINE
+                        message shouldBe "fakeDebugMessage for zaak $zaakUuid"
+                    }
+                }
+            }
+        }
+    }
 })
