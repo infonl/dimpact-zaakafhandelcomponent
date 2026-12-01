@@ -177,7 +177,7 @@ export class ScreenEventSync {
           ),
       )
       // a removed document also arrives as an update with the removed link as detail
-      .catch(() => undefined);
+      .catch(() => this.announcedDocuments.delete(zaakinformatieobjectUuid));
   }
 }
 
