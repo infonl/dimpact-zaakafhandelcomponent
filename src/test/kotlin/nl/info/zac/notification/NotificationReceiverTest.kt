@@ -4,6 +4,7 @@
  */
 package nl.info.zac.notification
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.Runs
@@ -66,7 +67,9 @@ class NotificationReceiverTest : BehaviorSpec({
     val httpSessionInstance = mockk<Instance<HttpSession>>()
     val notificationEchoCorrelation = mockk<NotificationEchoCorrelation>(relaxed = true)
     val alwaysFirstReceipt = object : ReceivedNotificationStore {
-        override fun register(notification: Notification) = true
+        override fun register(notification: Notification) = NotificationReceipt.FIRST
+
+        override fun markHandled(notification: Notification) = Unit
 
         override fun forget(notification: Notification) = Unit
     }
@@ -592,6 +595,63 @@ class NotificationReceiverTest : BehaviorSpec({
             }
         }
 
+        given("a well-formed zaakcontactmoment body, a resource that ZAC does not handle") {
+            val zaakUUID = UUID.randomUUID()
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    """
+                        {
+                            "kanaal": "zaken",
+                            "hoofdObject": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "resource": "zaakcontactmoment",
+                            "resourceUrl": "https://example.com/zaken/api/v1/zaakcontactmomenten/${UUID.randomUUID()}",
+                            "actie": "create",
+                            "aanmaakdatum": "2026-11-29T12:00:00.000Z",
+                            "kenmerken": {}
+                        }
+                    """.trimIndent()
+                )
+
+                then("it is acknowledged with 204, so that Open Notificaties does not deliver it again") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                }
+
+                and("it is not handled") {
+                    verify(exactly = 0) {
+                        indexingService.addOrUpdateZaak(any(), any())
+                        eventingService.send(any<ScreenEvent>())
+                    }
+                }
+            }
+        }
+
+        given("a body with a JSON null hoofdObject") {
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    """
+                        {
+                            "kanaal": "zaken",
+                            "hoofdObject": null,
+                            "resource": "zaak",
+                            "resourceUrl": "https://example.com/zaken/api/v1/zaken/${UUID.randomUUID()}",
+                            "actie": "create",
+                            "aanmaakdatum": "2026-11-29T12:00:00.000Z"
+                        }
+                    """.trimIndent()
+                )
+
+                then("it is refused with 400") {
+                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                }
+            }
+        }
+
         given("a body without the authorization header") {
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns null
 
@@ -677,6 +737,63 @@ class NotificationReceiverTest : BehaviorSpec({
 
             and("it is handled once") {
                 verify(exactly = 1) { indexingService.addOrUpdateZaak(zaakUUID, true) }
+            }
+        }
+    }
+
+    given("a productaanvraag notification that Open Notificaties delivers again while the first delivery is handled") {
+        val productaanvraagObjectUUID = UUID.randomUUID()
+        val notificatie = createNotificatie(
+            resourceUrl = URI("https://example.com/fakeproductaanvraag/$productaanvraagObjectUUID")
+        )
+        val deduplicatingNotificationReceiver = NotificationReceiver(
+            eventingService = eventingService,
+            productaanvraagService = productaanvraagService,
+            indexingService = indexingService,
+            inboxDocumentService = inboxDocumentService,
+            detachedDocumentService = detachedDocumentService,
+            zaaktypeConfigurationBeheerService = zaaktypeConfigurationBeheerService,
+            zaakProcessService = zaakProcessService,
+            signaleringService = signaleringService,
+            taskService = taskService,
+            zrcClientService = zrcClientService,
+            ztcClientService = ztcClientService,
+            brcClientService = brcClientService,
+            secret = SECRET,
+            httpSession = httpSessionInstance,
+            notificationEchoCorrelation = notificationEchoCorrelation,
+            receivedNotificationStore = InMemoryReceivedNotificationStore()
+        )
+        val responsesDuringFirstDelivery = mutableListOf<Response>()
+        every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+        every { httpSessionInstance.get() } returns httpSession
+        every { productaanvraagService.handleProductaanvraag(productaanvraagObjectUUID) } answers {
+            responsesDuringFirstDelivery.add(
+                deduplicatingNotificationReceiver.notificatieReceive(httpHeaders, notificatie.copy())
+            )
+            error("fakeExceptionMessage")
+        } andThen Unit
+
+        `when`("the first delivery fails after the second delivery arrived") {
+            val illegalStateException = shouldThrow<IllegalStateException> {
+                deduplicatingNotificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            }
+
+            then("the first delivery fails, so that Open Notificaties delivers it again") {
+                illegalStateException.message shouldBe "fakeExceptionMessage"
+            }
+
+            and("the second delivery is answered with 503 instead of being acknowledged as handled") {
+                responsesDuringFirstDelivery.map { it.status } shouldBe listOf(Response.Status.SERVICE_UNAVAILABLE.statusCode)
+            }
+        }
+
+        `when`("Open Notificaties delivers it once more") {
+            val response = deduplicatingNotificationReceiver.notificatieReceive(httpHeaders, notificatie.copy())
+
+            then("it is handled and acknowledged, so that the notification is not lost") {
+                response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                verify(exactly = 2) { productaanvraagService.handleProductaanvraag(productaanvraagObjectUUID) }
             }
         }
     }

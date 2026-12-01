@@ -24,26 +24,41 @@ class InMemoryReceivedNotificationStore : ReceivedNotificationStore {
         const val MAX_RECEIVED_NOTIFICATIONS = 10_000
     }
 
-    private val receivedAt = LinkedHashMap<NotificationIdentity, Instant>()
+    private class Receipt(val receivedAt: Instant, var isHandled: Boolean = false)
+
+    private val receipts = LinkedHashMap<NotificationIdentity, Receipt>()
 
     internal var clock: Clock = Clock.systemUTC()
 
     @Synchronized
-    override fun register(notification: Notification): Boolean {
+    override fun register(notification: Notification): NotificationReceipt {
         val now = clock.instant()
-        receivedAt.entries.iterator().let { entries ->
+        receipts.entries.iterator().let { entries ->
             while (entries.hasNext()) {
                 val entry = entries.next()
-                if (Duration.between(entry.value, now) <= RETENTION && receivedAt.size < MAX_RECEIVED_NOTIFICATIONS) break
+                if (Duration.between(entry.value.receivedAt, now) <= RETENTION &&
+                    receipts.size < MAX_RECEIVED_NOTIFICATIONS
+                ) {
+                    break
+                }
                 entries.remove()
             }
         }
-        return receivedAt.putIfAbsent(notification.identity(), now) == null
+        return when (receipts.putIfAbsent(notification.identity(), Receipt(now))?.isHandled) {
+            null -> NotificationReceipt.FIRST
+            true -> NotificationReceipt.HANDLED
+            false -> NotificationReceipt.IN_PROGRESS
+        }
+    }
+
+    @Synchronized
+    override fun markHandled(notification: Notification) {
+        receipts[notification.identity()]?.isHandled = true
     }
 
     @Synchronized
     override fun forget(notification: Notification) {
-        receivedAt.remove(notification.identity())
+        receipts.remove(notification.identity())
     }
 
     private fun Notification.identity() =

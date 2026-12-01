@@ -7,7 +7,11 @@ package nl.info.zac.notification
 import jakarta.enterprise.inject.Instance
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import jakarta.json.Json
 import jakarta.json.JsonException
+import jakarta.json.JsonObject
+import jakarta.json.JsonString
+import jakarta.json.JsonValue
 import jakarta.json.bind.JsonbBuilder
 import jakarta.json.bind.JsonbConfig
 import jakarta.json.bind.JsonbException
@@ -16,12 +20,15 @@ import jakarta.ws.rs.Consumes
 import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.Path
+import jakarta.ws.rs.ProcessingException
 import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.Context
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import nl.info.client.zgw.brc.BrcClientService
+import nl.info.client.zgw.brc.exception.BrcRuntimeException
+import nl.info.client.zgw.shared.exception.ZgwErrorException
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
@@ -36,10 +43,12 @@ import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.log.ZaakEvent
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.notification.log.BesluitOfNotificationNotRead
 import nl.info.zac.notification.log.FormerBehandelaarSignaleringenDeleted
 import nl.info.zac.notification.log.MalformedNotificationRejected
 import nl.info.zac.notification.log.NotificationDuplicateIgnored
 import nl.info.zac.notification.log.NotificationHandlingFailed
+import nl.info.zac.notification.log.NotificationInProgressDeferred
 import nl.info.zac.notification.log.NotificationReceived
 import nl.info.zac.notification.log.TestNotificationReceived
 import nl.info.zac.notification.log.ZaakSignaleringenDeleted
@@ -57,6 +66,7 @@ import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.websocket.event.FixedScreenEventResourceId
 import nl.info.zac.websocket.event.ScreenEventType
 import org.eclipse.microprofile.config.inject.ConfigProperty
+import java.io.StringReader
 import java.net.URI
 import java.util.UUID
 
@@ -96,6 +106,8 @@ class NotificationReceiver @Inject constructor(
     companion object {
         private val LOG = ZacLogger.getLogger(NotificationReceiver::class)
         private const val OBJECTTYPE_KENMERK = "objectType"
+        private val REQUIRED_FIELDS = listOf("kanaal", "hoofdObject", "resource", "resourceUrl", "actie", "aanmaakdatum")
+        private val CODE_FIELDS = listOf("kanaal", "resource", "actie")
 
         /**
          * Reads a notification as the REST layer reads its JSON bodies.
@@ -105,17 +117,27 @@ class NotificationReceiver @Inject constructor(
 
     /**
      * Reads the notification itself, so that a body that is not a valid notification gets a 400 without the
-     * details of the exception.
+     * details of the exception. A notification with a kanaal, resource or actie that ZAC does not know is valid:
+     * it gets a 204 and is not handled.
      */
     @POST
-    fun notificatieReceive(@Context headers: HttpHeaders, body: String): Response =
-        when {
-            !isAuthenticated(headers) -> Response.noContent().status(Response.Status.FORBIDDEN).build()
-            else -> readNotification(body)?.let { notificatieReceive(headers, it) } ?: run {
-                LOG.warning(MalformedNotificationRejected)
-                Response.status(Response.Status.BAD_REQUEST).build()
-            }
+    fun notificatieReceive(@Context headers: HttpHeaders, body: String): Response {
+        if (!isAuthenticated(headers)) {
+            return Response.noContent().status(Response.Status.FORBIDDEN).build()
         }
+        val json = readJsonObject(body)?.takeIf(::hasRequiredFields)
+        return when {
+            json == null -> rejectMalformedNotification()
+            hasUnknownCode(json) -> Response.noContent().build()
+            else -> readNotification(body)?.takeIf { it.hasRequiredFields() }?.let { notificatieReceive(headers, it) }
+                ?: rejectMalformedNotification()
+        }
+    }
+
+    private fun rejectMalformedNotification(): Response {
+        LOG.warning(MalformedNotificationRejected)
+        return Response.status(Response.Status.BAD_REQUEST).build()
+    }
 
     fun notificatieReceive(headers: HttpHeaders, notification: Notification): Response {
         if (!isAuthenticated(headers)) {
@@ -123,27 +145,62 @@ class NotificationReceiver @Inject constructor(
         }
         setFunctioneelGebruiker(httpSession.get())
         LOG.info(notification.toNotificationReceived())
-        if (receivedNotificationStore.register(notification)) {
-            handleFirstReceipt(notification)
-        } else {
-            LOG.info(NotificationDuplicateIgnored(notification.channel, notification.resourceUrl, notification.action))
+        return when (receivedNotificationStore.register(notification)) {
+            NotificationReceipt.FIRST -> {
+                handleFirstReceipt(notification)
+                Response.noContent().build()
+            }
+            NotificationReceipt.IN_PROGRESS -> {
+                LOG.info(
+                    NotificationInProgressDeferred(notification.channel, notification.resourceUrl, notification.action)
+                )
+                Response.status(Response.Status.SERVICE_UNAVAILABLE).build()
+            }
+            NotificationReceipt.HANDLED -> {
+                LOG.info(
+                    NotificationDuplicateIgnored(notification.channel, notification.resourceUrl, notification.action)
+                )
+                Response.noContent().build()
+            }
         }
-        return Response.noContent().build()
     }
 
+    /**
+     * When the handling fails, the store forgets the notification, so that the next delivery of it is handled.
+     */
     @Suppress("TooGenericExceptionCaught")
     private fun handleFirstReceipt(notification: Notification) {
         try {
             handleNotification(notification)
-        } catch (exception: RuntimeException) {
+        } catch (runtimeException: RuntimeException) {
             receivedNotificationStore.forget(notification)
-            throw exception
+            throw runtimeException
         }
+        receivedNotificationStore.markHandled(notification)
     }
 
-    private fun readNotification(body: String) =
+    private fun readJsonObject(body: String): JsonObject? =
         try {
-            JSONB.fromJson(body, Notification::class.java)?.takeIf { it.hasRequiredFields() }
+            Json.createReader(StringReader(body)).use { it.readObject() }
+        } catch (_: JsonException) {
+            null
+        }
+
+    private fun hasRequiredFields(json: JsonObject) =
+        REQUIRED_FIELDS.all { json[it].let { value -> value != null && value != JsonValue.NULL } } &&
+            CODE_FIELDS.all { json[it] is JsonString }
+
+    /**
+     * The adapters of the codes log each code that ZAC does not know.
+     */
+    private fun hasUnknownCode(json: JsonObject) =
+        Channel.Adapter().adaptFromJson(json.getString("kanaal")) == null ||
+            Resource.Adapter().adaptFromJson(json.getString("resource")) == null ||
+            Action.Adapter().adaptFromJson(json.getString("actie")) == null
+
+    private fun readNotification(body: String): Notification? =
+        try {
+            JSONB.fromJson(body, Notification::class.java)
         } catch (_: JsonbException) {
             null
         } catch (_: JsonException) {
@@ -240,11 +297,20 @@ class NotificationReceiver @Inject constructor(
         }
     }
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun zaakOfBesluit(besluit: URI): URI? =
         try {
             brcClientService.readBesluit(besluit.extractUuid()).zaak
-        } catch (exception: RuntimeException) {
+        } catch (notFoundException: NotFoundException) {
+            LOG.fine(BesluitOfNotificationNotRead(besluit), notFoundException)
+            null
+        } catch (zgwErrorException: ZgwErrorException) {
+            LOG.warning(BesluitOfNotificationNotRead(besluit), zgwErrorException)
+            null
+        } catch (brcRuntimeException: BrcRuntimeException) {
+            LOG.warning(BesluitOfNotificationNotRead(besluit), brcRuntimeException)
+            null
+        } catch (processingException: ProcessingException) {
+            LOG.warning(BesluitOfNotificationNotRead(besluit), processingException)
             null
         }
 

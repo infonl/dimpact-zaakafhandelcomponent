@@ -42,7 +42,7 @@ data class Notification(
     var properties: MutableMap<String, String>? = null
 ) {
     /**
-     * JSON-B leaves a field that is missing, or that holds an unknown code, `null` despite its type.
+     * JSON-B leaves a field that is missing `null` despite its type.
      */
     @JsonbTransient
     fun hasRequiredFields() =

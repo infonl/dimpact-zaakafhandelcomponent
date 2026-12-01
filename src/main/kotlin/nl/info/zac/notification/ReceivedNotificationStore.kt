@@ -10,12 +10,28 @@ package nl.info.zac.notification
  */
 interface ReceivedNotificationStore {
     /**
-     * Remembers [notification] and tells whether it was received for the first time.
+     * Remembers [notification] as being handled, unless it was received before, and tells which receipt this is.
      */
-    fun register(notification: Notification): Boolean
+    fun register(notification: Notification): NotificationReceipt
+
+    /**
+     * Remembers that [notification] was handled, so that a later delivery of it is acknowledged without handling it.
+     */
+    fun markHandled(notification: Notification)
 
     /**
      * Forgets [notification], so that it is handled again when Open Notificaties delivers it again.
      */
     fun forget(notification: Notification)
+}
+
+enum class NotificationReceipt {
+    FIRST,
+
+    /**
+     * The notification was received before and is still being handled; its outcome is not known yet.
+     */
+    IN_PROGRESS,
+
+    HANDLED
 }

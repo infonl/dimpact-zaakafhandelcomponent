@@ -28,23 +28,37 @@ class InMemoryReceivedNotificationStoreTest : BehaviorSpec({
 
     given("a notification that was received") {
         val store = storeAt(start)
-        store.register(notification) shouldBe true
+        store.register(notification) shouldBe NotificationReceipt.FIRST
+        store.markHandled(notification)
 
         `when`("Open Notificaties delivers it again 30 seconds later") {
             store.clock = Clock.fixed(start.plusSeconds(30), ZoneOffset.UTC)
-            val isFirstReceipt = store.register(notification.copy())
+            val receipt = store.register(notification.copy())
 
-            then("it is not received for the first time") {
-                isFirstReceipt shouldBe false
+            then("it is known as handled") {
+                receipt shouldBe NotificationReceipt.HANDLED
             }
         }
 
         `when`("Open Notificaties delivers it again 2 minutes later") {
             store.clock = Clock.fixed(start.plusSeconds(120), ZoneOffset.UTC)
-            val isFirstReceipt = store.register(notification.copy())
+            val receipt = store.register(notification.copy())
 
             then("it is received again, because the store keeps notifications for one minute only") {
-                isFirstReceipt shouldBe true
+                receipt shouldBe NotificationReceipt.FIRST
+            }
+        }
+    }
+
+    given("a notification that was received and is still being handled") {
+        val store = storeAt(start)
+        store.register(notification)
+
+        `when`("Open Notificaties delivers it again") {
+            val receipt = store.register(notification.copy())
+
+            then("it is known as in progress, not as handled, because its handling can still fail") {
+                receipt shouldBe NotificationReceipt.IN_PROGRESS
             }
         }
     }
@@ -55,10 +69,10 @@ class InMemoryReceivedNotificationStoreTest : BehaviorSpec({
         store.forget(notification)
 
         `when`("Open Notificaties delivers it again") {
-            val isFirstReceipt = store.register(notification.copy())
+            val receipt = store.register(notification.copy())
 
             then("it is handled again") {
-                isFirstReceipt shouldBe true
+                receipt shouldBe NotificationReceipt.FIRST
             }
         }
     }
@@ -68,10 +82,10 @@ class InMemoryReceivedNotificationStoreTest : BehaviorSpec({
         store.register(notification)
 
         `when`("it is received") {
-            val isFirstReceipt = store.register(notification.copy(creationDateTime = notification.creationDateTime.plusSeconds(1)))
+            val receipt = store.register(notification.copy(creationDateTime = notification.creationDateTime.plusSeconds(1)))
 
             then("it is received for the first time") {
-                isFirstReceipt shouldBe true
+                receipt shouldBe NotificationReceipt.FIRST
             }
         }
     }
