@@ -15,7 +15,7 @@ import { SCREEN_EVENT_MAP } from "../../shared/http/screen-event-map";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
 import { UtilService } from "../service/util.service";
-import { WebsocketService } from "./websocket.service";
+import { ScreenEventStreamService } from "./screen-event-stream.service";
 
 /** Events about the same entity within this time give one toast, e.g. ZAAK + ZAAK_ROLLEN + ZAAK_TAKEN. */
 export const NOTICE_WINDOW_MS = 2000;
@@ -39,13 +39,13 @@ export class ScreenEventSync {
   private readonly announcedDocuments = new Set<string>();
 
   constructor() {
-    const websocketService = inject(WebsocketService);
+    const screenEventStreamService = inject(ScreenEventStreamService);
     const destroyRef = inject(DestroyRef);
-    websocketService.messages$
+    screenEventStreamService.messages$
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe((event) => void this.apply(event));
     // the server denies a connection without a logged-in user, so the login check before the next one asks the server
-    websocketService.disconnected$
+    screenEventStreamService.disconnected$
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(
         () =>
@@ -54,7 +54,7 @@ export class ScreenEventSync {
             refetchType: "none",
           }),
       );
-    websocketService.reconnected$
+    screenEventStreamService.reconnected$
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => void this.queryClient.invalidateQueries());
   }

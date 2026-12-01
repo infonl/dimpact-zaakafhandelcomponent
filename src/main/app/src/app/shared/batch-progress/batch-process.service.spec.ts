@@ -16,13 +16,13 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { Observable, of } from "rxjs";
 import { testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
-import { WebsocketService } from "../../core/websocket/websocket.service";
+import { ScreenEventStreamService } from "../../core/websocket/screen-event-stream.service";
 import { GeneratedType } from "../utils/generated-types";
 import { BatchProcessService } from "./batch-process.service";
 
 describe(BatchProcessService.name, () => {
   let service: BatchProcessService;
-  let websocketService: WebsocketService;
+  let screenEventStreamService: ScreenEventStreamService;
   let utilService: UtilService;
   let translateService: TranslateService;
 
@@ -31,7 +31,7 @@ describe(BatchProcessService.name, () => {
     resource: string,
     detail: string | null = null,
   ) =>
-    websocketService.messages$.next({
+    screenEventStreamService.messages$.next({
       opcode: "UPDATED",
       objectType,
       objectId: { resource, detail },
@@ -44,7 +44,7 @@ describe(BatchProcessService.name, () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
         provideQueryClient(testQueryClient),
-        WebsocketService,
+        ScreenEventStreamService,
         UtilService,
         {
           provide: TranslateService,
@@ -58,7 +58,7 @@ describe(BatchProcessService.name, () => {
 
     service = TestBed.inject(BatchProcessService);
 
-    websocketService = TestBed.inject(WebsocketService);
+    screenEventStreamService = TestBed.inject(ScreenEventStreamService);
 
     utilService = TestBed.inject(UtilService);
     jest.spyOn(utilService, "closeProgressDialog").mockReturnValue();

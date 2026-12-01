@@ -13,8 +13,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.WebSocket
-import okhttp3.WebSocketListener
+import okhttp3.sse.EventSource
+import okhttp3.sse.EventSourceListener
+import okhttp3.sse.EventSources
 import java.net.URI
 import java.util.concurrent.TimeUnit
 
@@ -26,32 +27,31 @@ class ItestHttpClient {
         .followRedirects(false)
         .build()
 
+    // a stream is quiet for up to the 30 seconds between two heartbeats
+    private val streamHttpClient: OkHttpClient = okHttpClient.newBuilder()
+        .readTimeout(0, TimeUnit.SECONDS)
+        .build()
+
     /**
-     * Connects a new WebSocket to the given URL with the provided [webSocketListener] and optional headers.
-     * The [testUser] will be authenticated in Keycloak before the WebSocket connection is established,
-     * and will be logged out from Keycloak afterwards.
-     *
-     * @param url The URL to connect the WebSocket to.
-     * @param webSocketListener The [WebSocketListener] to handle WebSocket events.
-     * @param headers Optional headers to include in the WebSocket request. Defaults to standard headers.
-     * @param testUser The [TestUser] to authenticate to Keycloak before establishing the WebSocket connection.
-     * @return The established [WebSocket] connection.
+     * Opens a new screen event stream on the given [url] for the given [listener].
+     * The [testUser] is authenticated in Keycloak before the stream is opened, and logged out from Keycloak
+     * afterwards; the stream keeps the HTTP session that ZAC created for it.
      */
-    fun connectNewWebSocket(
+    fun connectNewScreenEventStream(
         url: String,
-        webSocketListener: WebSocketListener,
-        headers: Headers = buildHeaders(acceptType = null),
+        listener: EventSourceListener,
         testUser: TestUser
-    ): WebSocket {
+    ): EventSource {
         val tokens = authenticate(testUser)
-        logger.info { "Connecting new websocket on: '$url'" }
+        logger.info { "Opening new screen event stream on: '$url'" }
         val request = Request.Builder()
-            .headers(cloneHeadersWithAuthorization(headers, url, tokens.first))
+            .headers(cloneHeadersWithAuthorization(buildHeaders(acceptType = null), url, tokens.first))
+            .header("Accept", "text/event-stream")
             .url(url)
             .build()
-        val webSocket = okHttpClient.newWebSocket(request, webSocketListener)
+        val eventSource = EventSources.createFactory(streamHttpClient).newEventSource(request, listener)
         logout(testUser, tokens.second)
-        return webSocket
+        return eventSource
     }
 
     /**

@@ -22,7 +22,7 @@ import nl.info.zac.itest.config.ItestConfiguration.SCREEN_EVENT_TYPE_ZAAK_ROLLEN
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_3_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.config.RAADPLEGER_1
-import nl.info.zac.itest.util.WebSocketTestListener
+import nl.info.zac.itest.util.ScreenEventStreamTestListener
 import okhttp3.Headers
 import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
@@ -34,15 +34,15 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * This test tests the handling of zaak-update notifications, which should result in messages being sent to a
- * websocket listener.
+ * screen event stream listener.
  */
-class NotificationZaakUpdateWebSocketListenerTest : BehaviorSpec({
+class NotificationZaakUpdateScreenEventStreamTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
     val zacClient = ZacClient(itestHttpClient)
     lateinit var zaakUuid: UUID
 
     given(
-        """A zaak exists and a websocket is connected for a raadpleger who may read this zaak"""
+        """A zaak exists and a screen event stream is connected for a raadpleger who may read this zaak"""
     ) {
         zacClient.createZaakAndRetrieve(
             zaakTypeUUID = ZAAKTYPE_CMMN_TEST_3_UUID,
@@ -56,14 +56,14 @@ class NotificationZaakUpdateWebSocketListenerTest : BehaviorSpec({
                 zaakUuid = getString("uuid").run(UUID::fromString)
             }
         }
-        val websocketListener = WebSocketTestListener()
-        itestHttpClient.connectNewWebSocket(
-            url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
-            webSocketListener = websocketListener,
+        val screenEventStreamTestListener = ScreenEventStreamTestListener()
+        itestHttpClient.connectNewScreenEventStream(
+            url = ItestConfiguration.ZAC_SCREEN_EVENTS_URI,
+            listener = screenEventStreamTestListener,
             testUser = RAADPLEGER_1
         )
         `when`("""a notification is sent to ZAC that the zaak in question has been updated""") {
-            // wait a bit because it takes some time before the new websocket has been successfully created in ZAC
+            // wait a bit because it takes some time before the new screen event stream has been successfully created in ZAC
             eventually(30.seconds) {
                 val response = itestHttpClient.performJSONPostRequest(
                     url = "$ZAC_API_URI/notificaties",
@@ -91,27 +91,27 @@ class NotificationZaakUpdateWebSocketListenerTest : BehaviorSpec({
                 )
                 response.code shouldBe HTTP_NO_CONTENT
                 // because of the retries using eventually, we can end up with duplicate messages. that's ok.
-                websocketListener.screenEventsFor("ZAAK", zaakUuid).shouldNotBeEmpty()
+                screenEventStreamTestListener.screenEventsFor("ZAAK", zaakUuid).shouldNotBeEmpty()
             }
         }
         then(
-            """the response should be 'no content' and an event that the zaak has been updated should be sent to the websocket"""
+            """the response should be 'no content' and an event that the zaak has been updated should be sent to the screen event stream"""
         ) {
-            websocketListener.screenEventsFor("ZAAK", zaakUuid).forAtLeastOne {
+            screenEventStreamTestListener.screenEventsFor("ZAAK", zaakUuid).forAtLeastOne {
                 it.getString("opcode") shouldBe "UPDATED"
             }
         }
     }
 
-    given("""A websocket is connected for a raadpleger who may read the zaak""") {
-        val websocketListener = WebSocketTestListener()
-        itestHttpClient.connectNewWebSocket(
-            url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
-            webSocketListener = websocketListener,
+    given("""A screen event stream is connected for a raadpleger who may read the zaak""") {
+        val screenEventStreamTestListener = ScreenEventStreamTestListener()
+        itestHttpClient.connectNewScreenEventStream(
+            url = ItestConfiguration.ZAC_SCREEN_EVENTS_URI,
+            listener = screenEventStreamTestListener,
             testUser = RAADPLEGER_1
         )
         `when`("""a notification is sent to ZAC that a zaak-rol has been created""") {
-            // wait a bit because it takes some time before the new websocket has been successfully created in ZAC
+            // wait a bit because it takes some time before the new screen event stream has been successfully created in ZAC
             eventually(30.seconds) {
                 val response = itestHttpClient.performJSONPostRequest(
                     url = "$ZAC_API_URI/notificaties",
@@ -140,14 +140,14 @@ class NotificationZaakUpdateWebSocketListenerTest : BehaviorSpec({
                 )
                 response.code shouldBe HTTP_NO_CONTENT
                 // because of the retries using eventually, we can end up with duplicate messages. that's ok.
-                websocketListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_ROLLEN, zaakUuid).shouldNotBeEmpty()
+                screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_ROLLEN, zaakUuid).shouldNotBeEmpty()
             }
         }
         then(
             """the response should be 'no content' and an event that the zaak-rol
-                has been updated should be sent to the websocket"""
+                has been updated should be sent to the screen event stream"""
         ) {
-            websocketListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_ROLLEN, zaakUuid).forAtLeastOne {
+            screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_ROLLEN, zaakUuid).forAtLeastOne {
                 it.getString("opcode") shouldBe "UPDATED"
             }
         }

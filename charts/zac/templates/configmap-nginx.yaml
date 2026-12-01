@@ -305,8 +305,10 @@ data:
 
       include conf.d/proxy;
 
-      location /websocket {
-        client_max_body_size {{ .Values.nginx.client_max_body_size }};
+      # the screen event stream of a browser tab: server-sent events that must reach the browser at once
+      location = /rest/screen-events {
+        proxy_buffering off;
+        proxy_cache off;
         proxy_read_timeout 1d;
         proxy_send_timeout 1d;
         proxy_connect_timeout 300s;

@@ -12,7 +12,7 @@ import { sleep } from "../../../../../setupJest";
 import {
   createQueryOptions,
   fromPartial,
-  reconnectWebsocket,
+  reconnectScreenEventStream,
 } from "../../../../test-helpers";
 import { isPickedDate, toApiDate, toPickedDate } from "../../../date-time";
 import { InformatieObjectenService } from "../../../informatie-objecten/informatie-objecten.service";
@@ -462,7 +462,7 @@ describe(AanvullendeInformatieTaskForm.name, () => {
         const emailField = fields.find((f) => f.key === "emailadres");
         emailField?.control?.setValue("typed@example.com");
 
-        reconnectWebsocket();
+        reconnectScreenEventStream();
         await respondWithContactDetails(
           "person-123",
           fromPartial<GeneratedType<"RestContactDetails">>({

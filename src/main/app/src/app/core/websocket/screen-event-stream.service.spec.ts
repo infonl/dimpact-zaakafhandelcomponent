@@ -8,8 +8,7 @@ import { EnvironmentInjector, createEnvironmentInjector } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
-import { Subject, of } from "rxjs";
-import type { WebSocketSubjectConfig } from "rxjs/webSocket";
+import { of } from "rxjs";
 import {
   flushMicrotasks,
   fromPartial,
@@ -19,39 +18,69 @@ import { testQueryClient } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
-import { GeneratedType } from "../../shared/utils/generated-types";
 import { UtilService } from "../service/util.service";
+import { EVENT_SOURCE_FACTORY } from "./event-source-factory";
 import {
   FIRST_SPREAD_MS,
   MAX_SPREAD_MS,
   MIN_DELAY_MS,
 } from "./reconnect-delay";
+import {
+  LIVENESS_TIMEOUT_MS,
+  ScreenEventStreamService,
+} from "./screen-event-stream.service";
 import { ScreenEventSync } from "./screen-event-sync";
 import { TAB_ID } from "./tab-id";
-import { WEBSOCKET_FACTORY } from "./websocket-factory";
-import { LIVENESS_TIMEOUT_MS, WebsocketService } from "./websocket.service";
 
 const LONGEST_FIRST_RECONNECT_DELAY_MS = MIN_DELAY_MS + FIRST_SPREAD_MS;
 const LONGEST_SECOND_RECONNECT_DELAY_MS = MIN_DELAY_MS + FIRST_SPREAD_MS * 2;
 const LONGEST_RECONNECT_DELAY_MS = MIN_DELAY_MS + MAX_SPREAD_MS;
-const POLICY_VIOLATION_CLOSE_CODE = 1008;
 const LOGGED_IN_USER_QUERY_KEY = ["/rest/identity/loggedInUser"];
-const RESYNC_CLOSE_CODE = 4000;
 
-describe(WebsocketService.name, () => {
-  let service: WebsocketService;
-  let sockets: Subject<unknown>[];
-  let socketConfigs: WebSocketSubjectConfig<unknown>[];
+/** The `readyState` values of an `EventSource`, which jsdom does not define. */
+const CONNECTING = 0;
+const CLOSED = 2;
+
+/**
+ * An `EventSource` that the spec drives: it opens on its own, as the browser does once the server answers, when the
+ * server is reachable.
+ */
+class FakeEventSource extends EventTarget {
+  readyState = CONNECTING;
+  closed = false;
+
+  constructor(readonly url: string) {
+    super();
+  }
+
+  close() {
+    this.closed = true;
+    this.readyState = CLOSED;
+  }
+
+  receive(type: string, data: string) {
+    this.dispatchEvent(new MessageEvent(type, { data }));
+  }
+
+  /** The stream broke, or the server ended it: the browser would reconnect. */
+  fail() {
+    this.readyState = CONNECTING;
+    this.dispatchEvent(new Event("error"));
+  }
+
+  /** The server answered something other than a stream, such as a 403: the browser gives up. */
+  deny() {
+    this.readyState = CLOSED;
+    this.dispatchEvent(new Event("error"));
+  }
+}
+
+describe(ScreenEventStreamService.name, () => {
+  let service: ScreenEventStreamService;
+  let streams: FakeEventSource[];
   let isServerReachable: boolean;
   let readLoggedInUser: jest.Mock;
   let foutAfhandelen: jest.Mock;
-
-  const closeWithCode = (socketIndex: number, code: number) => {
-    socketConfigs[socketIndex].closeObserver?.next(
-      fromPartial<CloseEvent>({ code }),
-    );
-    sockets[socketIndex].complete();
-  };
 
   const makeTabVisible = (visibilityState: DocumentVisibilityState) => {
     jest
@@ -63,26 +92,21 @@ describe(WebsocketService.name, () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.spyOn(Math, "random").mockReturnValue(1);
-    sockets = [];
-    socketConfigs = [];
+    streams = [];
     isServerReachable = true;
     readLoggedInUser = jest.fn().mockResolvedValue({});
     foutAfhandelen = jest.fn().mockReturnValue(of());
-    const webSocketFactory = jest.fn(
-      (config: WebSocketSubjectConfig<unknown>) => {
-        const socket = new Subject<unknown>();
-        // Unlike a plain Subject, the real WebSocketSubject.next() sends a message to the server and
-        // does not deliver it back to this connection's own subscribers, so the spy must not call through.
-        jest.spyOn(socket, "next").mockImplementation(() => {});
-        sockets.push(socket);
-        socketConfigs.push(config);
-        // Deferred to a microtask because the real connection opens asynchronously too: `open()` only
-        // assigns `this.connection$` after this mock returns, and resubscribing reads that field.
-        if (isServerReachable)
-          queueMicrotask(() => config.openObserver?.next(new Event("open")));
-        return socket;
-      },
-    );
+    const eventSourceFactory = (url: string) => {
+      const stream = new FakeEventSource(url);
+      streams.push(stream);
+      if (isServerReachable)
+        queueMicrotask(() => {
+          if (stream.closed) return;
+          stream.readyState = 1;
+          stream.dispatchEvent(new Event("open"));
+        });
+      return stream as unknown as EventSource;
+    };
 
     TestBed.configureTestingModule({
       providers: [
@@ -100,7 +124,7 @@ describe(WebsocketService.name, () => {
           provide: FoutAfhandelingService,
           useValue: fromPartial<FoutAfhandelingService>({ foutAfhandelen }),
         },
-        { provide: WEBSOCKET_FACTORY, useValue: webSocketFactory },
+        { provide: EVENT_SOURCE_FACTORY, useValue: eventSourceFactory },
         { provide: TAB_ID, useValue: "fake-tab-id" },
         { provide: TranslateService, useValue: fromPartial({}) },
         { provide: UtilService, useValue: fromPartial({}) },
@@ -109,7 +133,7 @@ describe(WebsocketService.name, () => {
       ],
     });
 
-    service = TestBed.inject(WebsocketService);
+    service = TestBed.inject(ScreenEventStreamService);
     TestBed.inject(ScreenEventSync);
   });
 
@@ -119,30 +143,21 @@ describe(WebsocketService.name, () => {
   });
 
   it("opens a single connection on construction", () => {
-    expect(sockets.length).toBe(1);
+    expect(streams.length).toBe(1);
   });
 
   it("names this tab when it connects, so that the server can tell this tab from the user's other tabs", () => {
-    expect(socketConfigs[0].url).toMatch(/\/websocket\?clientId=fake-tab-id$/);
-  });
-
-  it("sends nothing to the server, because the server sends every event this user may read", async () => {
-    await flushMicrotasks();
-
-    expect(sockets[0].next).not.toHaveBeenCalled();
+    expect(streams[0].url).toBe("/rest/screen-events?tabId=fake-tab-id");
   });
 
   it("passes on the events of the connection that was opened again", async () => {
     const messages = jest.fn();
     service.messages$.subscribe(messages);
 
-    sockets[0].error(new Error("connection reset"));
+    streams[0].fail();
     jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
     await flushMicrotasks();
-    Subject.prototype.next.call(
-      sockets[1],
-      fromPartial<GeneratedType<"ScreenEvent">>({ objectType: "ZAAK" }),
-    );
+    streams[1].receive("message", JSON.stringify({ objectType: "ZAAK" }));
 
     expect(messages).toHaveBeenCalledWith(
       expect.objectContaining({ objectType: "ZAAK" }),
@@ -163,7 +178,7 @@ describe(WebsocketService.name, () => {
     service.reconnected$.subscribe(reconnected);
     await flushMicrotasks();
 
-    sockets[0].complete();
+    streams[0].fail();
     jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
     await flushMicrotasks();
 
@@ -172,76 +187,77 @@ describe(WebsocketService.name, () => {
 
   it("does not reconnect after the service is destroyed", () => {
     const childInjector = createEnvironmentInjector(
-      [WebsocketService],
+      [ScreenEventStreamService],
       TestBed.inject(EnvironmentInjector),
     );
-    const scopedSocketIndex = sockets.length;
-    const scopedService = childInjector.get(WebsocketService);
+    const scopedStreamIndex = streams.length;
+    const scopedService = childInjector.get(ScreenEventStreamService);
     expect(scopedService).toBeDefined();
 
     childInjector.destroy();
-    sockets[scopedSocketIndex].complete();
+    streams[scopedStreamIndex].fail();
     jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
 
-    expect(sockets.length).toBe(scopedSocketIndex + 1);
+    expect(streams[scopedStreamIndex].closed).toBe(true);
+    expect(streams.length).toBe(scopedStreamIndex + 1);
   });
 
   it("waits longer before each next attempt while the server stays unreachable", () => {
     jest.advanceTimersByTime(0);
     isServerReachable = false;
 
-    sockets[0].error(new Error("connection reset"));
+    streams[0].fail();
     jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
-    sockets[1].error(new Error("connection refused"));
+    streams[1].fail();
     jest.advanceTimersByTime(LONGEST_SECOND_RECONNECT_DELAY_MS - 1);
 
-    expect(sockets.length).toBe(2);
+    expect(streams.length).toBe(2);
 
     jest.advanceTimersByTime(1);
 
-    expect(sockets.length).toBe(3);
+    expect(streams.length).toBe(3);
   });
 
   it("starts over at the shortest wait once a connection has opened again", async () => {
     isServerReachable = false;
-    sockets[0].error(new Error("connection reset"));
+    streams[0].fail();
     jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
-    sockets[1].error(new Error("connection refused"));
+    streams[1].fail();
     isServerReachable = true;
     jest.advanceTimersByTime(LONGEST_SECOND_RECONNECT_DELAY_MS);
     await flushMicrotasks();
 
-    sockets[2].error(new Error("connection reset"));
+    streams[2].fail();
     jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
 
-    expect(sockets.length).toBe(4);
+    expect(streams.length).toBe(4);
   });
 
   it("reconnects immediately when the tab becomes visible while waiting to reconnect", () => {
-    sockets[0].error(new Error("connection reset"));
+    streams[0].fail();
 
     makeTabVisible("visible");
 
-    expect(sockets.length).toBe(2);
+    expect(streams.length).toBe(2);
   });
 
   it("does not reconnect when the tab becomes hidden while waiting to reconnect", () => {
-    sockets[0].error(new Error("connection reset"));
+    streams[0].fail();
 
     makeTabVisible("hidden");
 
-    expect(sockets.length).toBe(1);
+    expect(streams.length).toBe(1);
   });
 
   it("does not open another connection when the tab becomes visible while connected", () => {
     makeTabVisible("visible");
 
-    expect(sockets.length).toBe(1);
+    expect(streams.length).toBe(1);
   });
 
   describe("liveness", () => {
     const receiveHeartbeat = (socketIndex: number) =>
-      Subject.prototype.next.call(sockets[socketIndex], { heartbeat: true });
+      streams[socketIndex].receive("heartbeat", "1");
 
     beforeEach(() => {
       jest.advanceTimersByTime(0);
@@ -261,7 +277,7 @@ describe(WebsocketService.name, () => {
       receiveHeartbeat(0);
       jest.advanceTimersByTime(LIVENESS_TIMEOUT_MS - 1);
 
-      expect(sockets.length).toBe(1);
+      expect(streams.length).toBe(1);
     });
 
     it("drops a connection that received nothing, not even a heartbeat, and opens a new one", () => {
@@ -271,11 +287,11 @@ describe(WebsocketService.name, () => {
       jest.advanceTimersByTime(LIVENESS_TIMEOUT_MS);
 
       expect(disconnected).toHaveBeenCalledTimes(1);
-      expect(sockets[0].observed).toBe(false);
+      expect(streams[0].closed).toBe(true);
 
       jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
 
-      expect(sockets.length).toBe(2);
+      expect(streams.length).toBe(2);
     });
 
     it.each([
@@ -300,7 +316,7 @@ describe(WebsocketService.name, () => {
         wakeUp();
         jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
 
-        expect(sockets.length).toBe(2);
+        expect(streams.length).toBe(2);
       },
     );
 
@@ -310,7 +326,7 @@ describe(WebsocketService.name, () => {
       makeTabVisible("visible");
       window.dispatchEvent(new Event("online"));
 
-      expect(sockets.length).toBe(1);
+      expect(streams.length).toBe(1);
     });
   });
 
@@ -329,10 +345,9 @@ describe(WebsocketService.name, () => {
 
     it.each([
       [
-        "the server asks for a resync",
-        () => closeWithCode(0, RESYNC_CLOSE_CODE),
+        "the server ends the stream, for a resync or because it broke",
+        () => streams[0].fail(),
       ],
-      ["the connection breaks", () => sockets[0].error(new Error("reset"))],
       [
         "the connection received nothing for too long",
         () => jest.advanceTimersByTime(LIVENESS_TIMEOUT_MS),
@@ -345,7 +360,13 @@ describe(WebsocketService.name, () => {
     });
   });
 
-  describe("after the server denies the connection", () => {
+  describe.each([
+    ["denies the stream", (streamIndex: number) => streams[streamIndex].deny()],
+    [
+      "says the user signed out",
+      (streamIndex: number) => streams[streamIndex].receive("signed-out", "1"),
+    ],
+  ])("after the server %s", (_, deny) => {
     const settleLoginCheck = () => jest.advanceTimersByTimeAsync(0);
     let restoreQueryClientDefaults = () => {};
 
@@ -354,28 +375,28 @@ describe(WebsocketService.name, () => {
     });
 
     it("checks that the user is still logged in before reconnecting", async () => {
-      closeWithCode(0, POLICY_VIOLATION_CLOSE_CODE);
+      deny(0);
       await settleLoginCheck();
 
       expect(readLoggedInUser).toHaveBeenCalled();
-      expect(sockets.length).toBe(1);
+      expect(streams.length).toBe(1);
 
       jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
 
-      expect(sockets.length).toBe(2);
+      expect(streams.length).toBe(2);
     });
 
     it("stops reconnecting and hands the failure to the error handling once when the user is no longer logged in", async () => {
       const loggedOutError = new HttpErrorResponse({ status: 0 });
       readLoggedInUser.mockRejectedValue(loggedOutError);
 
-      closeWithCode(0, POLICY_VIOLATION_CLOSE_CODE);
+      deny(0);
       await settleLoginCheck();
       jest.advanceTimersByTime(LONGEST_RECONNECT_DELAY_MS);
 
       expect(foutAfhandelen).toHaveBeenCalledTimes(1);
       expect(foutAfhandelen).toHaveBeenCalledWith(loggedOutError);
-      expect(sockets.length).toBe(1);
+      expect(streams.length).toBe(1);
     });
 
     it("keeps reconnecting without reporting an error when checking the login fails for another reason than being logged out", async () => {
@@ -383,22 +404,22 @@ describe(WebsocketService.name, () => {
         new HttpErrorResponse({ status: 404 }),
       );
 
-      closeWithCode(0, POLICY_VIOLATION_CLOSE_CODE);
+      deny(0);
       await settleLoginCheck();
       jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
 
       expect(foutAfhandelen).not.toHaveBeenCalled();
-      expect(sockets.length).toBe(2);
+      expect(streams.length).toBe(2);
     });
 
     it("checks the login on the server again when the next connection is denied before it opens, instead of reusing the answer of the previous check", async () => {
       jest.advanceTimersByTime(0);
-      closeWithCode(0, POLICY_VIOLATION_CLOSE_CODE);
+      deny(0);
       await settleLoginCheck();
       isServerReachable = false;
       jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
 
-      closeWithCode(1, POLICY_VIOLATION_CLOSE_CODE);
+      deny(1);
       await settleLoginCheck();
 
       expect(readLoggedInUser).toHaveBeenCalledTimes(2);
@@ -410,7 +431,7 @@ describe(WebsocketService.name, () => {
       });
       readLoggedInUser.mockResolvedValue({ username: "fakeOtherUsername" });
 
-      closeWithCode(0, POLICY_VIOLATION_CLOSE_CODE);
+      deny(0);
       await settleLoginCheck();
 
       expect(readLoggedInUser).toHaveBeenCalled();
@@ -425,7 +446,7 @@ describe(WebsocketService.name, () => {
       });
       readLoggedInUser.mockRejectedValue(new HttpErrorResponse({ status: 0 }));
 
-      closeWithCode(0, POLICY_VIOLATION_CLOSE_CODE);
+      deny(0);
       await settleLoginCheck();
 
       expect(readLoggedInUser).toHaveBeenCalledTimes(1);
@@ -437,13 +458,29 @@ describe(WebsocketService.name, () => {
     const messages = jest.fn();
     service.messages$.subscribe(messages);
 
-    Subject.prototype.next.call(
-      sockets[0],
-      fromPartial<GeneratedType<"ScreenEvent">>({ objectType: "ZAAK" }),
-    );
+    streams[0].receive("message", JSON.stringify({ objectType: "ZAAK" }));
 
     expect(messages).toHaveBeenCalledWith(
       expect.objectContaining({ objectType: "ZAAK" }),
     );
+  });
+
+  it("passes no message on when the server sends an event it cannot read", () => {
+    const messages = jest.fn();
+    service.messages$.subscribe(messages);
+
+    streams[0].receive("message", "fakeNotJson");
+
+    expect(messages).not.toHaveBeenCalled();
+  });
+
+  it("ignores an error of a stream it already dropped, so that it opens only one new stream", () => {
+    jest.advanceTimersByTime(0);
+    jest.advanceTimersByTime(LIVENESS_TIMEOUT_MS);
+
+    streams[0].fail();
+    jest.advanceTimersByTime(LONGEST_RECONNECT_DELAY_MS);
+
+    expect(streams.length).toBe(2);
   });
 });
