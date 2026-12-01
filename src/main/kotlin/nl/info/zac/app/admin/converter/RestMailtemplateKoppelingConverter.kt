@@ -18,7 +18,6 @@ fun ZaaktypeMailtemplateParameters.toRestMailtemplateKoppeling() = RestMailtempl
 )
 
 fun RestMailtemplateKoppeling.toZaaktypeMailtemplateParameters(): ZaaktypeMailtemplateParameters {
-    // the request body can omit the mailtemplate at runtime despite the non-null type
     val suppliedMailtemplate: RestMailtemplate? = mailtemplate
     return ZaaktypeMailtemplateParameters().apply {
         mailTemplate = (
