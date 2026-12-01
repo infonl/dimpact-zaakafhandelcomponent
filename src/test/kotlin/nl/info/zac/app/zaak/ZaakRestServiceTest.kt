@@ -20,7 +20,6 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
-import jakarta.enterprise.event.Event
 import jakarta.enterprise.inject.Instance
 import nl.info.client.or.`object`.ObjectsClientService
 import nl.info.client.or.`object`.model.createORObject
@@ -138,7 +137,6 @@ import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.shared.helper.SuspensionZaakHelper
 import nl.info.zac.signalering.SignaleringService
 import nl.info.zac.time.ZacTime
-import nl.info.zac.websocket.audience.ZaakReadershipChanged
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakKoppelenService
@@ -193,7 +191,6 @@ class ZaakRestServiceTest : BehaviorSpec({
         requestOrigin = RequestOrigin(),
         recordedWriteStore = InMemoryRecordedWriteStore(recordLifetimeSeconds = 600)
     )
-    val zaakReadershipChangedEvent = mockk<Event<ZaakReadershipChanged>>(relaxed = true)
     val zaakRestService = ZaakRestService(
         bpmnService = bpmnService,
         configurationService = configurationService,
@@ -223,8 +220,7 @@ class ZaakRestServiceTest : BehaviorSpec({
         identificationService = identificationService,
         zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService,
         zaakKoppelenService = zaakKoppelenService,
-        notificationEchoCorrelation = notificationEchoCorrelation,
-        zaakReadershipChangedEvent = zaakReadershipChangedEvent
+        notificationEchoCorrelation = notificationEchoCorrelation
     )
 
     afterEach {
@@ -2628,10 +2624,6 @@ class ZaakRestServiceTest : BehaviorSpec({
                         eventingService.sendAfterCommit(ScreenEventType.ZAAK.updated(zaak.uuid))
                         eventingService.sendAfterCommit(ScreenEventType.ZAAK_ROLLEN.updated(zaak.uuid))
                     }
-                }
-
-                and("the audience of the events of the zaak is worked out again, because its readers changed") {
-                    verify(exactly = 1) { zaakReadershipChangedEvent.fire(ZaakReadershipChanged(zaak.uuid)) }
                 }
             }
         }

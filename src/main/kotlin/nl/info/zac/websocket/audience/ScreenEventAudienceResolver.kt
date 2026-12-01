@@ -27,6 +27,7 @@ import nl.info.zac.policy.ScreenEventReaderKind
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.ScreenEventConnectionRegistry
 import nl.info.zac.websocket.ScreenEventDeliveryStatistics
 import nl.info.zac.websocket.ZaakFactSource
 import nl.info.zac.websocket.audience.ScreenEventAudience.AnyOf
@@ -40,6 +41,7 @@ import nl.info.zac.websocket.event.SIGNALERING_INSTELLINGEN_OF_GROUP
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.websocket.log.ScreenEventAudienceResolutionFailed
+import nl.info.zac.websocket.log.ZaakReadersBeforeChangeUnknown
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.readZaakAutorisatieGegevens
 import java.time.Clock
@@ -62,7 +64,8 @@ class ScreenEventAudienceResolver @Inject constructor(
     private val flowableTaskService: FlowableTaskService,
     private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService,
     private val screenEventDeliveryStatistics: ScreenEventDeliveryStatistics,
-    private val zaakFactsMemory: ZaakFactsMemory
+    private val zaakFactsMemory: ZaakFactsMemory,
+    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(ScreenEventAudienceResolver::class)
@@ -105,8 +108,35 @@ class ScreenEventAudienceResolver @Inject constructor(
      * by replicas can forward this event to the other replicas.
      */
     fun onZaakReadershipChanged(@Observes zaakReadershipChanged: ZaakReadershipChanged) {
+        if (zaakReadershipChanged.isAboutToChange) rememberReadersBeforeChange(zaakReadershipChanged.zaakUuid)
         zaakFactsMemory.forgetCurrentFacts(zaakReadershipChanged.zaakUuid, clock.instant())
     }
+
+    /**
+     * Without a connection nobody can hold the zaak on screen, so the write is not slowed down by a read for nobody.
+     * A failed read does not fail the write: the event of the change then reaches the readers after it only.
+     */
+    private fun rememberReadersBeforeChange(zaakUuid: UUID) {
+        if (screenEventConnectionRegistry.listSessions().isEmpty() ||
+            zaakFactsMemory.currentFacts(zaakUuid, clock.instant()) != null
+        ) {
+            return
+        }
+        try {
+            runAsSystemUser { readAndRemember(zaakUuid, readAfterChange = zaakFactsMemory.lastChange()) }
+        } catch (webApplicationException: WebApplicationException) {
+            logReadersBeforeChangeUnknown(webApplicationException)
+        } catch (processingException: ProcessingException) {
+            logReadersBeforeChangeUnknown(processingException)
+        } catch (zgwRuntimeException: ZgwRuntimeException) {
+            logReadersBeforeChangeUnknown(zgwRuntimeException)
+        } catch (zgwErrorException: ZgwErrorException) {
+            logReadersBeforeChangeUnknown(zgwErrorException)
+        }
+    }
+
+    private fun logReadersBeforeChangeUnknown(exception: RuntimeException) =
+        LOG.warning(ZaakReadersBeforeChangeUnknown(errorType = exception.javaClass.name), exception)
 
     private fun nobodyUnlessTransient(event: ScreenEvent, exception: RuntimeException): Nobody {
         if (exception.isTransientFailure()) throw ScreenEventAudienceUnavailableException(exception)

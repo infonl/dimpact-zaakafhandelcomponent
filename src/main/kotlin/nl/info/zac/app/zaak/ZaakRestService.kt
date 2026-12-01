@@ -4,7 +4,6 @@
  */
 package nl.info.zac.app.zaak
 
-import jakarta.enterprise.event.Event
 import jakarta.enterprise.inject.Instance
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
@@ -106,7 +105,6 @@ import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.util.toValidatedLocalDate
-import nl.info.zac.websocket.audience.ZaakReadershipChanged
 import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakKoppelenService
 import nl.info.zac.zaak.ZaakService
@@ -152,8 +150,7 @@ class ZaakRestService @Inject constructor(
     private val identificationService: IdentificationService,
     private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService,
     private val zaakKoppelenService: ZaakKoppelenService,
-    private val notificationEchoCorrelation: NotificationEchoCorrelation,
-    private val zaakReadershipChangedEvent: Event<ZaakReadershipChanged>
+    private val notificationEchoCorrelation: NotificationEchoCorrelation
 ) {
     companion object {
         private const val ROL_VERWIJDER_REDEN = "Verwijderd door de medewerker tijdens het behandelen van de zaak"
@@ -717,9 +714,6 @@ class ZaakRestService @Inject constructor(
                 }
                 if (shouldZaakspecifiekeAutorisatieBeRemoved) {
                     zaakspecifiekeAutorisatieService.removeZaakspecifiekeAutorisatie(zaak, restZaakEditMetRedenGegevens.reden)
-                }
-                if (isReadershipChanged) {
-                    zaakReadershipChangedEvent.fire(ZaakReadershipChanged(zaakUUID))
                 }
                 zaakAssignment?.let { assignment ->
                     zaakService.assignZaak(zaak = zaak, zaakAssignment = assignment, reason = restZaakEditMetRedenGegevens.reden)

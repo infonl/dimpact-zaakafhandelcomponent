@@ -985,6 +985,13 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
                         indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
                     }
                 }
+
+                and("the screen events of the zaak reach the taakbehandelaar right after the rol is added") {
+                    verifyOrder {
+                        zrcClientService.createRol(any(), any())
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
+                    }
+                }
             }
         }
 
@@ -1835,10 +1842,14 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
                     isZaakLockHeldWhileCommitting shouldBe true
                 }
 
-                and("the screen events of the zaak are no longer routed to the medewerker, also not right after") {
+                and(
+                    "the readers of the zaak are noted before the rollen are deleted, so the event of the change " +
+                        "still reaches the medewerker, and screen events after it no longer do"
+                ) {
                     verifyOrder {
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid, isAboutToChange = true))
                         zrcClientService.deleteRol(any(), any())
-                        zaakReadershipChanged.fire(match { it.zaakUuid == zaak.uuid })
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
                     }
                 }
             }
@@ -1976,6 +1987,18 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
                         taskHistoryService.addZaakspecifiekGeautoriseerdeMedewerkerAddedEntry(any(), any())
                     }
                 }
+
+                and(
+                    "the readers of the zaak are noted before the marking and forgotten right after it, so that " +
+                        "the screen events during the rest of the change no longer reach the readers who lost access"
+                ) {
+                    verifyOrder {
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid, isAboutToChange = true))
+                        zrcClientService.createEigenschap(zaak.uuid, any(), "fakeReden")
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
+                        zrcClientService.createRol(any(), any())
+                    }
+                }
             }
         }
     }
@@ -2016,6 +2039,18 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
                         zrcClientService.deleteRol(firstGeautoriseerdeMedewerkerRol, "fakeReden")
                         zrcClientService.deleteRol(secondGeautoriseerdeMedewerkerRol, "fakeReden")
                         zrcClientService.deleteZaakeigenschap(zaak.uuid, geautoriseerdZaakEigenschap.uuid, "fakeReden")
+                    }
+                }
+
+                and(
+                    "the readers of the zaak are noted before the change and forgotten after it, so the event of " +
+                        "the change reaches the medewerkers who lose access"
+                ) {
+                    verifyOrder {
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid, isAboutToChange = true))
+                        zrcClientService.deleteRol(firstGeautoriseerdeMedewerkerRol, "fakeReden")
+                        zrcClientService.deleteZaakeigenschap(zaak.uuid, geautoriseerdZaakEigenschap.uuid, "fakeReden")
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
                     }
                 }
 
