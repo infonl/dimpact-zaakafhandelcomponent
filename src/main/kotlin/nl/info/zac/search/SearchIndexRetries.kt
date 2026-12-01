@@ -10,6 +10,7 @@ import nl.info.zac.search.log.SearchIndexRetryAbandoned
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.util.AllOpen
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * The objects whose indexing failed, for example because Solr or Keycloak was down, so that
@@ -27,9 +28,14 @@ class SearchIndexRetries {
 
     data class Key(val objectType: ZoekObjectType, val objectId: String)
 
-    data class Retry(val isRemoval: Boolean, val attempts: Int = 0)
+    /**
+     * Every failure gets its own [failure] number, which a counted attempt keeps, so that a retry of an older
+     * failure never removes or replaces a newer failure of the same object.
+     */
+    data class Retry(val isRemoval: Boolean, val failure: Long, val attempts: Int = 0)
 
     private val retries = ConcurrentHashMap<Key, Retry>()
+    private val failures = AtomicLong()
 
     fun indexingFailed(objectType: ZoekObjectType, objectId: String) = failed(Key(objectType, objectId), isRemoval = false)
 
@@ -67,6 +73,6 @@ class SearchIndexRetries {
             LOG.warning(SearchIndexRetryAbandoned(zoekObjectType = key.objectType, attempts = 0))
             return
         }
-        retries[key] = Retry(isRemoval)
+        retries[key] = Retry(isRemoval = isRemoval, failure = failures.incrementAndGet())
     }
 }
