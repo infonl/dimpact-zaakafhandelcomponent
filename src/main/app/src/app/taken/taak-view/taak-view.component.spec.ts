@@ -24,12 +24,15 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { randomUUID } from "crypto";
-import { ReplaySubject } from "rxjs";
+import { EMPTY, ReplaySubject } from "rxjs";
 import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { now, toApiDateTime } from "../../date-time";
 import { FormioCustomEvent } from "../../formulieren/formio-wrapper/formio-wrapper.component";
 import { TaakFormulierenService } from "../../formulieren/taken/taak-formulieren.service";
+import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
+import { FormField } from "../../shared/form/composed-form/form-field.types";
+import { StaleTimes } from "../../shared/http/zac-query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../../zaken/zaken.service";
 import { TakenService } from "../taken.service";
@@ -271,6 +274,9 @@ describe(TaakViewComponent.name, () => {
 
     const toelichting = async () =>
       (await screen.findAllByRole("textbox")).at(-1) as HTMLTextAreaElement;
+    let laterNow: jest.SpyInstance | undefined;
+
+    afterEach(() => laterNow?.mockRestore());
 
     beforeEach(async () => {
       jest
@@ -310,6 +316,53 @@ describe(TaakViewComponent.name, () => {
 
       expect(await toelichting()).toHaveValue("fakeToelichtingElders");
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("shows only the form of the newest change when an earlier build of the form finishes after it", async () => {
+      let finishEarlierBuild!: (formFields: FormField[]) => void;
+      jest
+        .spyOn(taakFormulierenService, "getAngularHandleFormBuilder")
+        .mockReturnValueOnce(
+          new Promise((resolve) => (finishEarlierBuild = resolve)),
+        )
+        .mockResolvedValue([]);
+      await changeElsewhere({ ...taak, toelichting: "fakeEersteToelichting" });
+
+      await changeElsewhere({
+        ...taak,
+        status: "AFGEROND",
+        toelichting: "fakeTweedeToelichting",
+      });
+      finishEarlierBuild([{ type: "input", key: "question" }]);
+      await answerReads();
+
+      expect(await screen.findAllByRole("textbox")).toHaveLength(1);
+      expect(await toelichting()).toHaveValue("fakeTweedeToelichting");
+    });
+
+    it("reports a failed read of the attachments when the user loads the change elsewhere", async () => {
+      const foutAfhandelen = jest
+        .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
+        .mockReturnValue(EMPTY);
+      await user.type(await toelichting(), "fakeEigenToelichting");
+      await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
+      const later = Date.now() + StaleTimes.Short + 1;
+      laterNow = jest.spyOn(Date, "now").mockReturnValue(later);
+
+      await user.click(
+        await screen.findByRole("button", {
+          name: "actie.taak.wijzigingen.laden",
+        }),
+      );
+      await sleep();
+      TestBed.inject(HttpTestingController)
+        .match("/rest/informatieobjecten/informatieobjectenList")
+        .forEach((request) =>
+          request.flush(null, { status: 400, statusText: "Bad Request" }),
+        );
+      await sleep();
+
+      expect(foutAfhandelen).toHaveBeenCalledTimes(1);
     });
 
     it("shows what was saved and who completed the taak when someone else completes it", async () => {

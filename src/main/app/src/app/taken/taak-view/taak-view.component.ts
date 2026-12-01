@@ -230,6 +230,8 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   /** The name of who completed the taak elsewhere while the form was open; empty when the taak names nobody. */
   protected readonly completedElsewhereBy = signal<string | null>(null);
   protected readonly changedElsewhere = signal(false);
+  /** Counts the builds of the form, so that a build that a newer one replaced stops after its next await. */
+  private formBuild = 0;
 
   constructor() {
     super();
@@ -341,18 +343,20 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     taak: GeneratedType<"RestTask">,
     zaak: GeneratedType<"RestZaak">,
   ) {
+    const build = ++this.formBuild;
     this.formTaak = taak;
     this.formioFormulier.set(undefined);
 
     this.changeDetectorRef.detectChanges();
 
     if (taak.formulierDefinitieId) {
-      void this.createHardCodedTaakForm(taak, zaak);
+      void this.createHardCodedTaakForm(taak, zaak, build);
     } else if (taak.formioFormulier) {
       await this.formioSetupService.createFormioForm(
         taak.formioFormulier,
         taak,
       );
+      if (build !== this.formBuild) return;
       this.formioFormulier.set(taak.formioFormulier);
     }
   }
@@ -360,16 +364,19 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   private async createHardCodedTaakForm(
     taak: GeneratedType<"RestTask">,
     zaak: GeneratedType<"RestZaak">,
+    build: number,
   ) {
+    const form = this.form;
     try {
       const formFields =
         await this.taakFormulierenService.getAngularHandleFormBuilder(
           taak,
           zaak,
         );
+      if (build !== this.formBuild) return;
 
       formFields.forEach((formField) => {
-        this.form.addControl(
+        form.addControl(
           formField.key,
           formField.control ??
             this.formBuilder.control(taak.taakdata?.[formField.key] ?? null),
@@ -379,7 +386,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
       const explanationControl = this.formBuilder.control(taak.toelichting, [
         Validators.maxLength(1000),
       ]);
-      this.form.addControl("toelichting", explanationControl);
+      form.addControl("toelichting", explanationControl);
       this.formFields.update((fields) => [
         ...fields,
         ...formFields,
@@ -390,19 +397,22 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
         ...(taak.taakdocumenten ?? []),
         ...mapStringToDocumentenStrings(taak.taakdata?.bijlagen),
       ];
-      const attachments = await this.queryClient.fetchQuery(
-        this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
+      const attachments = await this.queryClient.fetchQuery({
+        ...this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
           zaakUUID: zaak.uuid,
           informatieobjectUUIDs: allAttachments,
         }),
-      );
+        // the user waits on the attachments each time the form is built, also when loading a change elsewhere
+        meta: { reportFailedRefetch: true },
+      });
+      if (build !== this.formBuild) return;
 
       const attachmentsControl =
         this.formBuilder.control<
           GeneratedType<"RestEnkelvoudigInformatieobject">[]
         >(attachments); // Make sure the control initially has all the attachments checked
 
-      this.form.addControl("bijlagen", attachmentsControl);
+      form.addControl("bijlagen", attachmentsControl);
       this.formFields.update((fields) => [
         ...fields,
         {
