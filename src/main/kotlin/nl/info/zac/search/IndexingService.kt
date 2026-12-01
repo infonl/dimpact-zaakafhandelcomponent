@@ -150,8 +150,8 @@ class IndexingService @Inject constructor(
     private fun retryFailedIndexingRound() {
         try {
             runAsSystemUser { retryFailedIndexing() }
-        } catch (exception: RuntimeException) {
-            LOG.warning(SearchIndexRetryRoundFailed, exception)
+        } catch (runtimeException: RuntimeException) {
+            LOG.warning(SearchIndexRetryRoundFailed, runtimeException)
         }
     }
 

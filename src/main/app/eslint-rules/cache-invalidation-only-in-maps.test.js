@@ -20,7 +20,11 @@ const ruleTester = new RuleTester({
 
 const rule = plugin.rules["cache-invalidation-only-in-maps"];
 
-const invalid = (code, messageId) => ({ code, errors: [{ messageId }] });
+const invalid = (kind, code, messageId) => ({
+  name: `${kind}: ${code}`,
+  code,
+  errors: [{ messageId }],
+});
 
 ruleTester.run(RULE_NAME, rule, {
   valid: [
@@ -34,94 +38,129 @@ ruleTester.run(RULE_NAME, rule, {
     "let staleTime = 0; staleTime = 5; injectQuery(() => ({ queryKey: ['x'], queryFn, staleTime }));",
   ],
   invalid: [
-    // a method name computed from constants
     invalid(
+      "a method name computed from constants",
       "queryClient['invalidate' + 'Queries']({ queryKey: ['x'] });",
       "method",
     ),
     invalid(
+      "a method name computed from constants",
       "const method = 'invalidateQueries'; queryClient[method]({ queryKey: ['x'] });",
       "method",
     ),
     invalid(
+      "a method name computed from constants",
       "const part = 'Queries'; queryClient[`refetch${part}`]();",
       "method",
     ),
     invalid(
+      "a method name computed from constants",
       "Reflect.get(queryClient, 'invalidate' + 'Queries').call(queryClient);",
       "method",
     ),
     invalid(
+      "a method name computed from constants",
       "(window as any)['__TANSTACK_QUERY_CLIENT__']['invalidate' + 'Queries']();",
       "method",
     ),
 
-    // a method name that no constant gives
-    invalid("queryClient[methodName]({ queryKey: ['x'] });", "computed"),
-    invalid("this.queryClient[methodName].call(this.queryClient);", "computed"),
-    invalid("Reflect.get(queryClient, methodName)();", "computed"),
-
-    // a method of the query cache or of a query in it
     invalid(
+      "a method name that no constant gives",
+      "queryClient[methodName]({ queryKey: ['x'] });",
+      "computed",
+    ),
+    invalid(
+      "a method name that no constant gives",
+      "this.queryClient[methodName].call(this.queryClient);",
+      "computed",
+    ),
+    invalid(
+      "a method name that no constant gives",
+      "Reflect.get(queryClient, methodName)();",
+      "computed",
+    ),
+
+    invalid(
+      "a method of the query cache or of a query in it",
       "queryClient.getQueryCache().find({ queryKey: ['x'] })?.invalidate();",
       "queryMethod",
     ),
     invalid(
+      "a method of the query cache or of a query in it",
       "queryClient.getQueryCache().find({ queryKey: ['x'] })?.fetch();",
       "queryMethod",
     ),
     invalid(
+      "a method of the query cache or of a query in it",
       "queryClient.getQueryCache().findAll().forEach((query) => query.reset());",
       "queryMethod",
     ),
     invalid(
+      "a method of the query cache or of a query in it",
       "const query = queryClient.getQueryCache().find({ queryKey: ['x'] }); query?.setData(1);",
       "queryMethod",
     ),
-    invalid("queryClient.getQueryCache().clear();", "queryMethod"),
-    invalid("queryClient.clear();", "queryMethod"),
-
-    // a method that changes the defaults of every query
-    invalid("queryClient.setQueryDefaults(['x'], { gcTime: 5 });", "method"),
     invalid(
+      "a method of the query cache or of a query in it",
+      "queryClient.getQueryCache().clear();",
+      "queryMethod",
+    ),
+    invalid(
+      "a method of the query cache or of a query in it",
+      "queryClient.clear();",
+      "queryMethod",
+    ),
+
+    invalid(
+      "a method that changes the defaults of every query",
+      "queryClient.setQueryDefaults(['x'], { gcTime: 5 });",
+      "method",
+    ),
+    invalid(
+      "a method that changes the defaults of every query",
       "queryClient.setDefaultOptions({ queries: { gcTime: 5 } });",
       "method",
     ),
 
-    // a stale time of 0 or less, also through a constant, a type assertion or a function
     invalid(
+      "a stale time of 0 or less, also through a constant, a type assertion or a function",
       "injectQuery(() => ({ queryKey: ['x'], queryFn, staleTime: -1 }));",
       "notCached",
     ),
     invalid(
+      "a stale time of 0 or less, also through a constant, a type assertion or a function",
       "injectQuery(() => ({ queryKey: ['x'], queryFn, staleTime: 0 as const }));",
       "notCached",
     ),
     invalid(
+      "a stale time of 0 or less, also through a constant, a type assertion or a function",
       "const ZERO = 0; injectQuery(() => ({ queryKey: ['x'], queryFn, staleTime: ZERO }));",
       "notCached",
     ),
     invalid(
+      "a stale time of 0 or less, also through a constant, a type assertion or a function",
       "const staleTime = 0; injectQuery(() => ({ queryKey: ['x'], queryFn, staleTime }));",
       "notCached",
     ),
     invalid(
+      "a stale time of 0 or less, also through a constant, a type assertion or a function",
       "injectQuery(() => ({ queryKey: ['x'], queryFn, staleTime: () => 0 }));",
       "notCached",
     ),
     invalid(
+      "a stale time of 0 or less, also through a constant, a type assertion or a function",
       "injectQuery(() => ({ queryKey: ['x'], queryFn, staleTime: StaleTimes['Inst' + 'ant'] }));",
       "notCached",
     ),
 
-    // an option name computed from constants
     invalid(
+      "an option name computed from constants",
       "injectQuery(() => ({ queryKey: ['x'], queryFn, ['refetchOn' + 'Mount']: 'always' }));",
       "option",
     ),
 
-    // an alias of an option object that skips the cache
     {
+      name: "an alias of an option object that skips the cache",
       code: "const PER_VISIT = LOAD_PER_VISIT; injectQuery(() => ({ queryKey: ['x'], queryFn, ...PER_VISIT }));",
       errors: [{ messageId: "notCachedSpread", data: { name: "PER_VISIT" } }],
     },

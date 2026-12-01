@@ -10,6 +10,7 @@ import nl.info.zac.flowable.log.EndedTaskZaakNotFound
 import nl.info.zac.flowable.util.afterFlowableCommit
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.websocket.event.ScreenEventType
+import org.flowable.common.engine.api.FlowableException
 import org.flowable.common.engine.api.delegate.event.FlowableEngineEventType
 import org.flowable.common.engine.api.delegate.event.FlowableEntityEvent
 import org.flowable.common.engine.api.delegate.event.FlowableEvent
@@ -19,9 +20,8 @@ import org.flowable.task.service.impl.persistence.entity.TaskEntity
 import java.util.UUID
 
 /**
- * Sends `TAAK` and `ZAAK_TAKEN` screen events after the commit for every task that ends, also when it ends without
- * a REST call about the task: when its zaak is terminated or closed, or its process ends or is deleted.
- * A task that ends both completes and is deleted, so it is announced once per Flowable command.
+ * Listens to the engine instead of the REST calls, because a task also ends without a REST call about it: when its
+ * zaak is terminated or closed, or its process ends or is deleted.
  */
 class TaskEndedScreenEventListener : FlowableEventListener {
     companion object {
@@ -55,12 +55,13 @@ class TaskEndedScreenEventListener : FlowableEventListener {
     /**
      * Reads the zaak through the case or process of the task, which can already be gone when the task ends with it.
      */
-    @Suppress("TooGenericExceptionCaught")
     private fun readZaakUUID(task: TaskEntity): UUID? =
         try {
-            task.getVariable(VAR_ZAAK_UUID) as UUID
-        } catch (exception: RuntimeException) {
-            LOG.fine(EndedTaskZaakNotFound(taakId = task.id), exception)
+            (task.getVariable(VAR_ZAAK_UUID) as? UUID).also {
+                if (it == null) LOG.fine(EndedTaskZaakNotFound(taakId = task.id))
+            }
+        } catch (flowableException: FlowableException) {
+            LOG.fine(EndedTaskZaakNotFound(taakId = task.id), flowableException)
             null
         }
 

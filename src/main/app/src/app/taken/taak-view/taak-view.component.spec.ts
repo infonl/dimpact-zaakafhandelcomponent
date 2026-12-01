@@ -261,6 +261,7 @@ describe(TaakViewComponent.name, () => {
 
   describe("a taak that changes elsewhere while its form is open", () => {
     const user = userEvent.setup();
+    const answerAttachmentReadsOfRebuiltForm = answerReads;
     const changeElsewhere = async (changed: GeneratedType<"RestTask">) => {
       void receiveScreenEvent("TAAK", taak.id!);
       await sleep();
@@ -268,8 +269,7 @@ describe(TaakViewComponent.name, () => {
         .expectOne("/rest/taken/test-id")
         .flush(changed);
       await answerReads();
-      // a rebuilt form reads its attachments again
-      await answerReads();
+      await answerAttachmentReadsOfRebuiltForm();
     };
 
     const toelichting = async () =>

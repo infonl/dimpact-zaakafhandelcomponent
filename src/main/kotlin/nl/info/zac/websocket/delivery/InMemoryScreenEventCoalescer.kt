@@ -17,10 +17,8 @@ import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Delivers the first of identical events at once and, when more follow within [COALESCING_WINDOW], the last of
- * those once at the end of the window. A client that read the data on the first event thereby still reads a change
- * that the later events report. Events are identical when they have the same type, opcode, resource, detail, actor,
- * origin tab and audience set by their producer.
+ * Delivers the last of the identical events that follow within [COALESCING_WINDOW] too, not only the first, because
+ * a client that read the data on the first event must still read a change that the later events report.
  */
 @ApplicationScoped
 @AllOpen

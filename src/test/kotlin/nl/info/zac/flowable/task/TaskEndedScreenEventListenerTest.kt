@@ -18,6 +18,7 @@ import nl.info.zac.flowable.ZaakVariabelenService.Companion.VAR_ZAAK_UUID
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventId
 import nl.info.zac.websocket.event.ScreenEventType
+import org.flowable.common.engine.api.FlowableObjectNotFoundException
 import org.flowable.common.engine.api.delegate.event.FlowableEngineEventType
 import org.flowable.common.engine.api.delegate.event.FlowableEntityEvent
 import org.flowable.common.engine.impl.cfg.TransactionContext
@@ -104,7 +105,25 @@ class TaskEndedScreenEventListenerTest : BehaviorSpec({
     given("a task whose case is already gone when the task is deleted") {
         val task = mockk<TaskEntity>()
         every { task.id } returns "fakeOrphanTaskId"
-        every { task.getVariable(VAR_ZAAK_UUID) } throws IllegalStateException("fakeNoScope")
+        every { task.getVariable(VAR_ZAAK_UUID) } throws FlowableObjectNotFoundException("fakeNoScope")
+        val committedListeners = startCommand()
+
+        `when`("Flowable deletes the task and commits") {
+            sentEvents.clear()
+            TaskEndedScreenEventListener().onEvent(entityEvent(FlowableEngineEventType.ENTITY_DELETED, task))
+            stubSending()
+            committedListeners.forEach { it.execute(mockk()) }
+
+            then("only the task is announced as updated") {
+                sentEvents.map { it.objectType } shouldBe listOf(ScreenEventType.TAAK)
+            }
+        }
+    }
+
+    given("a task whose case no longer has the zaak variable when the task is deleted") {
+        val task = mockk<TaskEntity>()
+        every { task.id } returns "fakeTaskWithoutZaakId"
+        every { task.getVariable(VAR_ZAAK_UUID) } returns null
         val committedListeners = startCommand()
 
         `when`("Flowable deletes the task and commits") {

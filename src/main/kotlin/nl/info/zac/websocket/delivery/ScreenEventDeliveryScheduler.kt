@@ -28,13 +28,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Runs a later step of a screen event delivery on the delivery executor, after a delay. The timer thread only
- * hands the step over, so it never waits for Open Zaak or OPA.
+ * The timer thread only hands a step over to the delivery executor, so that it never waits for Open Zaak or OPA.
  *
- * When the delivery executor is full, an event or a step of its delivery is not run. The clients that were connected
- * then may have missed an event, so [RESYNC_DELAY_AFTER_REJECTION] later, once the executor had time to drain, they
- * are made to read everything again: once for all the rejections in that time, so that an overload does not make
- * them read everything again for every event.
+ * The clients that were connected when an event was rejected are made to read everything again
+ * [RESYNC_DELAY_AFTER_REJECTION] later, so that the executor had time to drain, and once for all the rejections in
+ * that time, so that an overload does not make them read everything again for every event.
  */
 @ApplicationScoped
 @AllOpen
@@ -67,18 +65,10 @@ class ScreenEventDeliveryScheduler @Inject constructor(
         if (this::timer.isInitialized) timer.shutdownNow()
     }
 
-    /**
-     * Runs [step] after [delay]. When the delivery executor is full then, [rejected] runs on the timer thread instead,
-     * and the clients are made to read everything again.
-     */
     fun runLater(event: ScreenEvent, delay: Duration, step: () -> Unit, rejected: () -> Unit = {}) {
         timer.schedule({ handOver(event, step, rejected) }, delay.toMillis(), TimeUnit.MILLISECONDS)
     }
 
-    /**
-     * Makes the clients that were connected when [event] was rejected read everything again, after
-     * [RESYNC_DELAY_AFTER_REJECTION].
-     */
     fun rejected(event: ScreenEvent) {
         screenEventDeliveryStatistics.recordRejected()
         LOG.warning(
