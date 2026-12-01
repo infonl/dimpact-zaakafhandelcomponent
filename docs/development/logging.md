@@ -121,7 +121,9 @@ To see values while you debug on your own machine, log free text with `LOG.debug
 LOG.debug("zaak ${zaak.uuid} has status $status")
 ```
 
-It writes the text at `FINE`, which the local WildFly writes for `nl.info`. detekt (`ForbiddenMethodCall`) fails on
+It writes the text at `FINE`, which the default local `INFO` configuration hides. To see it, enable `DEBUG` on both
+the logger and its handler; for the local kind chart, set the top-level `logLevel: DEBUG` in
+`scripts/kind/values/zac.yaml`. detekt (`ForbiddenMethodCall`) fails on
 every call, so remove it before you commit; a call never reaches a ZAC environment
 ([ADR-0026](../solution-architecture/decisions/0026-allow-free-text-debug-logging-on-a-developers-machine-only.md)).
 To keep a log record, log a `LogEvent` instead.
