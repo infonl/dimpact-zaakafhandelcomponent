@@ -83,7 +83,7 @@ class PoliciesDeployer @Inject constructor(
      */
     fun arePoliciesDeployed(): Boolean =
         try {
-            opaAdminClient.policyRead(LAST_MODULE_ID).status == Response.Status.OK.statusCode
+            opaAdminClient.policyRead(LAST_MODULE_ID).use { it.status == Response.Status.OK.statusCode }
         } catch (webApplicationException: WebApplicationException) {
             if (webApplicationException.response.status == Response.Status.NOT_FOUND.statusCode) {
                 false

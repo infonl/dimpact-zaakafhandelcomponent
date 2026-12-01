@@ -78,13 +78,19 @@ class PoliciesDeployerTest : BehaviorSpec({
 
         given("OPA that has the policies") {
             clearMocks(opaAdminClient)
-            every { opaAdminClient.policyRead("screen-event-ontvangers") } returns Response.ok().build()
+            val policyResponse = mockk<Response>(relaxed = true)
+            every { policyResponse.status } returns Response.Status.OK.statusCode
+            every { opaAdminClient.policyRead("screen-event-ontvangers") } returns policyResponse
 
             `when`("the periodic check runs") {
                 policiesDeployer.redeployWhenMissing()
 
                 then("no policy is deployed") {
                     verify(exactly = 0) { opaAdminClient.policyUpdate(any(), any()) }
+                }
+
+                then("the response of OPA is closed, so that the periodic check does not use up the connections to OPA") {
+                    verify { policyResponse.close() }
                 }
             }
         }
