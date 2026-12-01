@@ -40,6 +40,7 @@ import nl.info.zac.configuration.ConfigurationService.Companion.STATUSTYPE_OMSCH
 import nl.info.zac.healthcheck.exception.BuildInformationException
 import nl.info.zac.healthcheck.model.BuildInformation
 import nl.info.zac.healthcheck.model.ZaaktypeInrichtingscheck
+import nl.info.zac.time.ZacTime
 import nl.info.zac.time.dateNowIsBetween
 import nl.info.zac.util.NoArgConstructor
 import org.eclipse.microprofile.config.inject.ConfigProperty
@@ -79,9 +80,7 @@ class HealthCheckService @Inject constructor(
         }
 
     fun controleerZaaktypes(): List<ZaaktypeInrichtingscheck> =
-        ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI())
-            .filter { !it.concept }
-            .filter { it.isNuGeldig() }
+        ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI(), ZacTime.today())
             .map { it to zaaktypeConfigurationService.findConfiguration(it.url.extractUuid()) }
             .filterNot { (_, zaaktypeConfiguration) -> zaaktypeConfiguration?.getProcessEngine() == ProcessEngine.BPMN }
             .map { (zaaktype, zaaktypeConfiguration) -> controleerZaaktype(zaaktype, zaaktypeConfiguration) }

@@ -24,6 +24,7 @@ import nl.info.client.zgw.ztc.model.generated.RolType
 import nl.info.client.zgw.ztc.model.generated.StatusType
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import java.net.URI
+import java.time.LocalDate
 import java.util.UUID
 
 class ZtcClientServiceCacheInvalidationTest : BehaviorSpec({
@@ -95,6 +96,31 @@ class ZtcClientServiceCacheInvalidationTest : BehaviorSpec({
                 }
                 invalidatedZtcClientService.readStatustypen(otherZaakType.url) shouldBe listOf(otherStatusType)
                 verify(exactly = 1) { invalidatedZtcClient.statustypeList(any()) }
+            }
+        }
+    }
+
+    given("the list of all versions and the list of zaaktypen valid today in the caches") {
+        val invalidatedZtcClient = mockk<ZtcClient>()
+        val invalidatedZtcClientService = createZtcClientService(invalidatedZtcClient)
+        val catalogusUri = URI("https://example.com/catalogussen/${UUID.randomUUID()}")
+        val zaakType = createZaakType()
+        val fakeToday = LocalDate.of(2026, 3, 10)
+        every { invalidatedZtcClient.zaaktypeList(any()) } returns Results(listOf(zaakType), 1)
+        invalidatedZtcClientService.listZaaktypen(catalogusUri)
+        invalidatedZtcClientService.listZaaktypen(catalogusUri, fakeToday)
+
+        `when`("a notification for the zaaktype invalidates it") {
+            val zaakTypeListsBeforeInvalidation =
+                invalidatedZtcClientService.estimatedCacheSizes()["ZTC URI -> List<ZaakType>"]
+            invalidatedZtcClientService.invalidateZaaktype(zaakType.url)
+
+            then("both lists are removed from the caches, so that listing them again requests them from the ZTC") {
+                zaakTypeListsBeforeInvalidation shouldBe 2
+                invalidatedZtcClientService.estimatedCacheSizes()["ZTC URI -> List<ZaakType>"] shouldBe 0
+                invalidatedZtcClientService.listZaaktypen(catalogusUri)
+                invalidatedZtcClientService.listZaaktypen(catalogusUri, fakeToday)
+                verify(exactly = 4) { invalidatedZtcClient.zaaktypeList(any()) }
             }
         }
     }

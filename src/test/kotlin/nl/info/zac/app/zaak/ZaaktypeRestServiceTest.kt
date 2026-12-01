@@ -12,6 +12,8 @@ import io.mockk.checkUnnecessaryStub
 import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.verify
 import jakarta.enterprise.inject.Instance
 import jakarta.ws.rs.NotFoundException
@@ -36,6 +38,7 @@ import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.exception.PolicyException
 import nl.info.zac.time.ZacTime
 import java.net.URI
+import java.time.LocalDate
 import java.util.UUID
 
 class ZaaktypeRestServiceTest : BehaviorSpec({
@@ -54,8 +57,18 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         ztcClientService = ztcClientService
     )
 
+    val fakeToday = LocalDate.of(2026, 3, 10)
+    fun stubToday() {
+        mockkObject(ZacTime)
+        every { ZacTime.today(any()) } returns fakeToday
+    }
+
     afterEach {
         checkUnnecessaryStub()
+    }
+
+    afterSpec {
+        unmockkObject(ZacTime)
     }
 
     context("Listing the zaaktypen that the user can start") {
@@ -65,6 +78,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         and which are valid on the current date
         """
         ) {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogue")
             val now = ZacTime.today()
             val zaaktypes = listOf(
@@ -89,7 +103,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
                 applicationRolesPerZaaktype = mapOf("Zaaktype 1" to setOf("fakeStartrol"), "Zaaktype 2" to setOf("fakeStartrol"))
             )
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns zaaktypes
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns zaaktypes
             zaaktypes.forEach {
                 every { zaakProcessService.isZaaktypeReady(any(), it.url) } returns zaaktypeInrichtingscheck.isValide
                 every {
@@ -103,7 +117,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
 
                 then("both zaaktypes are returned and the start roles are read from OPA once for all zaaktypes") {
                     verify(exactly = 1) {
-                        ztcClientService.listZaaktypen(defaultCatalogueURI)
+                        ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday)
                         policyService.readStartrollen()
                     }
                     returnedRestZaaktypes shouldBe restZaaktypeKeuzes
@@ -112,6 +126,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("Two CMMN and one BPMN zaaktypes valid on the current date") {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogue")
             val now = ZacTime.today()
             val zaakType1UUID = UUID.randomUUID()
@@ -163,14 +178,14 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
                 )
 
                 every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-                every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns zaaktypes
+                every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns zaaktypes
 
                 `when`("the zaaktypes are listed") {
                     val returnedRestZaaktypes = zaaktypeRestService.listZaaktypen()
 
                     then("all zaaktypes are returned") {
                         verify(exactly = 1) {
-                            ztcClientService.listZaaktypen(defaultCatalogueURI)
+                            ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday)
                         }
                         verify(exactly = 3) {
                             zaaktypeConfigurationService.findConfiguration(any<UUID>())
@@ -194,7 +209,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
 
                     then("only the zaaktypes for which the user is authorised are returned") {
                         verify(exactly = 1) {
-                            ztcClientService.listZaaktypen(defaultCatalogueURI)
+                            ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday)
                         }
                         verify(exactly = 2) {
                             zaaktypeConfigurationService.findConfiguration(any<UUID>())
@@ -239,34 +254,45 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             }
         }
 
-        given("A concept zaaktype, a zaaktype not yet valid and an expired zaaktype") {
+        given(
+            """A concept zaaktype and an expired zaaktype in the list of zaaktypes valid today that the ZTC returns,
+            which the user may start and whose configuration is valid"""
+        ) {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueWithInvalidZaaktypes")
-            val now = ZacTime.today()
             val zaaktypes = listOf(
-                createZaakType(omschrijving = "fakeConceptZaaktype", concept = true, beginGeldigheid = now.minusDays(1)),
-                createZaakType(omschrijving = "fakeFutureZaaktype", beginGeldigheid = now.plusDays(1)),
+                createZaakType(omschrijving = "fakeConceptZaaktype", concept = true, beginGeldigheid = fakeToday),
                 createZaakType(
                     omschrijving = "fakeExpiredZaaktype",
-                    beginGeldigheid = now.minusDays(10),
-                    eindeGeldigheid = now.minusDays(1)
+                    beginGeldigheid = fakeToday.minusDays(10),
+                    eindeGeldigheid = fakeToday.minusDays(1)
                 )
             )
             clearMocks(policyService)
-            every { loggedInUserInstance.get() } returns createLoggedInUser()
+            every { loggedInUserInstance.get() } returns createLoggedInUser(
+                applicationRolesPerZaaktype = zaaktypes.associate { it.omschrijving to setOf("fakeStartrol") }
+            )
+            every { policyService.readStartrollen() } returns setOf("fakeStartrol")
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns zaaktypes
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns zaaktypes
+            zaaktypes.forEach {
+                every { zaakProcessService.isZaaktypeReady(any(), it.url) } returns true
+                every {
+                    zaaktypeConfigurationService.findConfiguration(it.url.extractUuid())
+                } returns createZaaktypeCmmnConfiguration(groupId = "fakeGroupId")
+            }
 
             `when`("the zaaktypes are listed") {
                 val returnedRestZaaktypes = zaaktypeRestService.listZaaktypen()
 
-                then("no zaaktypes are returned and the start roles are not read from OPA") {
-                    returnedRestZaaktypes shouldBe emptyList()
-                    verify(exactly = 0) { policyService.readStartrollen() }
+                then("both are returned, because the ZTC and not ZAC decides on publicatiestatus and geldigheid") {
+                    returnedRestZaaktypes.map { it.omschrijving } shouldBe listOf("fakeConceptZaaktype", "fakeExpiredZaaktype")
                 }
             }
         }
 
         given("Two valid versions of a CMMN zaaktype with the same omschrijving") {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueWithTwoVersions")
             val now = ZacTime.today()
             val zaaktypes = listOf(
@@ -282,7 +308,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             )
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns zaaktypes
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns zaaktypes
             zaaktypes.forEachIndexed { index, zaaktype ->
                 every {
                     zaaktypeConfigurationService.findConfiguration(zaaktype.url.extractUuid())
@@ -301,6 +327,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("A zaaktype without ZAC configuration and a zaaktype with an invalid CMMN configuration") {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueWithUnconfiguredZaaktypes")
             val now = ZacTime.today()
             val unconfiguredZaaktype = createZaakType(
@@ -313,7 +340,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             )
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
             every {
-                ztcClientService.listZaaktypen(defaultCatalogueURI)
+                ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday)
             } returns listOf(unconfiguredZaaktype, invalidlyConfiguredZaaktype)
             every { loggedInUserInstance.get() } returns createLoggedInUser(
                 applicationRolesPerZaaktype = mapOf(
@@ -343,13 +370,14 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("A zaaktype the user may start, whose configuration is valid, but that fails the inrichtingscheck") {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueWithAnUnreadyZaaktype")
             val zaaktype = createZaakType(
                 omschrijving = "fakeUnreadyZaaktype",
                 beginGeldigheid = ZacTime.today().minusDays(1)
             )
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns listOf(zaaktype)
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns listOf(zaaktype)
             every { loggedInUserInstance.get() } returns createLoggedInUser(
                 applicationRolesPerZaaktype = mapOf(zaaktype.omschrijving to setOf("fakeStartrol"))
             )
@@ -369,12 +397,13 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("A valid CMMN zaaktype and a user without roles for it, but with an overall start role") {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueForOverallRoles")
             val zaaktype = createZaakType(omschrijving = "fakeZaaktypeWithoutRoles", beginGeldigheid = ZacTime.today().minusDays(1))
             every { loggedInUserInstance.get() } returns createLoggedInUser(overallRoles = setOf("fakeStartrol"))
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns listOf(zaaktype)
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns listOf(zaaktype)
             every {
                 zaaktypeConfigurationService.findConfiguration(zaaktype.url.extractUuid())
             } returns createZaaktypeCmmnConfiguration(groupId = "fakeGroupId")
@@ -392,6 +421,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("A valid CMMN zaaktype and a user with only a non-start role for it") {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueForNonStartRoles")
             val zaaktype = createZaakType(omschrijving = "fakeZaaktypeWithReadRole", beginGeldigheid = ZacTime.today().minusDays(1))
             every { loggedInUserInstance.get() } returns createLoggedInUser(
@@ -399,7 +429,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             )
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns listOf(zaaktype)
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns listOf(zaaktype)
 
             `when`("the zaaktypes are listed") {
                 val returnedRestZaaktypes = zaaktypeRestService.listZaaktypen()
@@ -419,6 +449,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             a default behandelaar, the KVK koppeling switched on and the BRP koppeling switched off
             """
         ) {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueForCreationSettings")
             val zaaktype = createZaakType(
                 omschrijving = "fakeOfferedZaaktype",
@@ -437,7 +468,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             )
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns listOf(zaaktype)
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns listOf(zaaktype)
             every { zaaktypeConfigurationService.findConfiguration(zaaktypeUuid) } returns zaaktypeCmmnConfiguration
             every { zaaktypeConfigurationService.readConfiguration(zaaktypeUuid) } returns zaaktypeCmmnConfiguration
             every { zaakProcessService.isZaaktypeReady(zaaktypeCmmnConfiguration, zaaktype.url) } returns true
@@ -460,6 +491,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("A valid CMMN zaaktype that the user may not start") {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueForForbiddenCreationSettings")
             val zaaktype = createZaakType(
                 omschrijving = "fakeForbiddenZaaktype",
@@ -470,7 +502,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             )
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns listOf(zaaktype)
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns listOf(zaaktype)
 
             `when`("the settings of the zaaktype are read") {
                 val policyException = shouldThrow<PolicyException> {
@@ -488,6 +520,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("A zaaktype that the user may not start and that is not valid today") {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueForForbiddenExpiredZaaktype")
             val zaaktype = createZaakType(
                 omschrijving = "fakeForbiddenExpiredZaaktype",
@@ -499,7 +532,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             )
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns listOf(zaaktype)
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns listOf(zaaktype)
 
             `when`("the settings of the zaaktype are read") {
                 val policyException = shouldThrow<PolicyException> {
@@ -513,6 +546,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("A zaaktype that the user may start, but whose configuration has no groep") {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueForInvalidCreationSettings")
             val zaaktype = createZaakType(
                 omschrijving = "fakeInvalidlyConfiguredZaaktype",
@@ -523,7 +557,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             )
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns listOf(zaaktype)
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns listOf(zaaktype)
             every {
                 zaaktypeConfigurationService.findConfiguration(zaaktype.url.extractUuid())
             } returns createZaaktypeCmmnConfiguration(groupId = null)
@@ -541,6 +575,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("A zaaktype that the user may start, whose configuration is valid, but that fails the inrichtingscheck") {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueForAnUnreadyZaaktype")
             val zaaktype = createZaakType(
                 omschrijving = "fakeUnreadyZaaktype",
@@ -551,7 +586,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             )
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns listOf(zaaktype)
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns listOf(zaaktype)
             every {
                 zaaktypeConfigurationService.findConfiguration(zaaktype.url.extractUuid())
             } returns createZaaktypeCmmnConfiguration(groupId = "fakeGroupId")
@@ -569,11 +604,38 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             }
         }
 
+        given("An expired version of a zaaktype that is not in the list of zaaktypes valid today") {
+            stubToday()
+            val defaultCatalogueURI = URI("https://example.com/fakeCatalogueWithExpiredVersion")
+            val expiredZaaktype = createZaakType(
+                omschrijving = "fakeVersionedZaaktype",
+                beginGeldigheid = fakeToday.minusDays(10),
+                eindeGeldigheid = fakeToday.minusDays(1)
+            )
+            every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
+            every {
+                ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday)
+            } returns listOf(createZaakType(omschrijving = "fakeVersionedZaaktype", beginGeldigheid = fakeToday))
+
+            `when`("the settings of the expired version are read") {
+                val notFoundException = shouldThrow<NotFoundException> {
+                    zaaktypeRestService.readZaaktype(expiredZaaktype.url.extractUuid())
+                }
+
+                then("the zaaktype is not found, and the list of zaaktypes valid today was asked from the ZTC") {
+                    notFoundException.message shouldBe
+                        "Zaaktype '${expiredZaaktype.url.extractUuid()}' is not offered for zaak creation"
+                    verify(exactly = 1) { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) }
+                }
+            }
+        }
+
         given("A zaaktype UUID that is not in the default catalogus") {
+            stubToday()
             val defaultCatalogueURI = URI("https://example.com/fakeCatalogueWithoutTheZaaktype")
             val unknownZaaktypeUuid = UUID.randomUUID()
             every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogueURI
-            every { ztcClientService.listZaaktypen(defaultCatalogueURI) } returns listOf(createZaakType())
+            every { ztcClientService.listZaaktypen(defaultCatalogueURI, fakeToday) } returns listOf(createZaakType())
 
             `when`("the settings of the zaaktype are read") {
                 val notFoundException = shouldThrow<NotFoundException> {
