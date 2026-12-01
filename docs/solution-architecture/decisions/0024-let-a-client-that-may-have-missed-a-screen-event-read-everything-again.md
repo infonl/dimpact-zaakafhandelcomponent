@@ -38,7 +38,7 @@ Chosen option: "Retry, and when that fails, make the client read everything agai
 that keeps the screens correct without a store per user and without sending an event to a user who may not read it.
 
 * ZAC retries to determine the audience of an event a few times, with backoff, when Open Zaak or OPA fails
-  temporarily. When it still fails, ZAC closes the open screen event connections with the close code `4000`.
+  temporarily: a connection failure, a timeout, a 429 or a 5xx answer. When it still fails, ZAC closes the open screen event connections with the close code `4000`.
 * ZAC sends a heartbeat frame on every connection at a fixed interval. The client reconnects when it receives no
   frame for more than two intervals.
 * After every reconnect, the client marks all cached reads stale and reads the visible ones again, because it may

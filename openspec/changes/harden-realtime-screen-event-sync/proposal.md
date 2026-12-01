@@ -37,8 +37,8 @@ trace, came late, or named the wrong actor:
   backs off to one per 3 seconds while changes keep coming. Echo records and received notifications are bounded.
 - **Frontend.** `READ_POLICY` makes a decision for every GET path. The maps share their targets. The lint rule
   closes its bypasses. The taak form and the zaak edit form show a change by another user instead of hiding it.
-- **Privacy.** Events no longer carry `actorUsername`. A user without a read role gets no connection. Sign-out ends
-  the HTTP session.
+- **Privacy.** Events no longer carry `actorUsername`. A user without a read role gets no connection. Sign-out closes the
+  connections of its HTTP session and ends that session.
 
 ## Capabilities
 

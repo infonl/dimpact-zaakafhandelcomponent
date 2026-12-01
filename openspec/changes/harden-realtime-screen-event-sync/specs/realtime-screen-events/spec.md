@@ -35,12 +35,19 @@ on screen again.
 ### Requirement: The readers of a zaak are exact also when they change
 
 A write that changes who may read a zaak, such as a change of its zaakspecifiek geautoriseerde medewerkers, its
-behandelaar or its marking, SHALL clear the remembered facts of that zaak before its next event is routed. A `ZAAK`
+behandelaar or its marking, SHALL clear the remembered facts of that zaak before its next event is routed. A write
+that can take readers away SHALL note who could read the zaak before it starts, whenever a user is connected, so that
+the event of the change reaches them even if ZAC had not seen the zaak before. A `ZAAK`
 or `ZAAK_ROLLEN` event SHALL go to the users who could read the zaak before the change and to those who can read it
 after the change. A `DELETED` event of a zaak that Open Zaak no longer returns SHALL go to the readers of the last
 facts that ZAC remembered.
 
 #### Scenario: A zaakspecifiek geautoriseerde medewerker is removed
+- **WHEN** a beheerder removes medewerker M from the zaakspecifiek geautoriseerde medewerkers of zaak A
+- **THEN** M receives the event of that change and no later event about zaak A
+
+#### Scenario: A medewerker is removed from a zaak that ZAC has not seen since a restart
+- **GIVEN** ZAC restarted and has seen no event of zaak A since
 - **WHEN** a beheerder removes medewerker M from the zaakspecifiek geautoriseerde medewerkers of zaak A
 - **THEN** M receives the event of that change and no later event about zaak A
 
@@ -62,7 +69,8 @@ for the taak and `ZAAK_TAKEN` for its zaak after the Flowable transaction commit
 ### Requirement: ZAC recovers from an OPA restart and a Solr outage
 
 ZAC SHALL deploy its policies to OPA again when OPA reports a missing rule and when its periodic check finds the
-policies missing, and SHALL report itself as not ready while the policies are missing. A change that ZAC could not
+policies missing, and SHALL report itself as not ready while its last check found the policies missing or OPA
+unreachable. The readiness check SHALL NOT call OPA itself. A change that ZAC could not
 index while Solr was down SHALL be indexed when Solr is back, followed by a `ZOEKINDEX` event.
 
 #### Scenario: The OPA sidecar restarts
@@ -79,7 +87,9 @@ index while Solr was down SHALL be indexed when Solr is back, followed by a `ZOE
 
 When ZAC writes a resource to Open Zaak on behalf of a user, it SHALL record the resource URL, the action, the time
 and the browser tab. A notification SHALL match a record only when its resource and action are the same and its
-`aanmaakdatum` is at most 5 seconds from the recorded time. The matching notification SHALL produce events with that
+`aanmaakdatum` is at most 5 seconds from the recorded time. The recorded time SHALL be the `Date` header of the
+response of the ZGW API, so that a clock difference between ZAC and Open Zaak does not matter, and ZAC's own clock
+only when that header is missing. The matching notification SHALL produce events with that
 user as actor and SHALL use up the record. The tab that made the write SHALL NOT receive the echo. When ZAC already
 sent the screen events of the write directly, the echo SHALL NOT send them again, but SHALL keep its other effects.
 
@@ -90,6 +100,11 @@ sent the screen events of the write directly, the echo SHALL NOT send them again
 #### Scenario: The echo arrives late
 - **WHEN** user A adds a betrokkene to a zaak and Open Notificaties delivers the `rol` notification 4 minutes later
 - **THEN** the event is marked as `byYou` for the other connections of user A and gives user A no toast
+
+#### Scenario: The clocks of ZAC and Open Zaak differ
+- **GIVEN** the clock of Open Zaak runs 30 seconds ahead of the clock of ZAC
+- **WHEN** user A changes a zaak in ZAC and its notification arrives
+- **THEN** the notification matches the write of user A
 
 #### Scenario: A notification for an older write
 - **WHEN** a notification arrives whose `aanmaakdatum` is 20 seconds before the recorded write
@@ -145,7 +160,7 @@ zaakinformatieobject. It SHALL show at most one toast per entity per 2 seconds.
 ZAC SHALL accept a websocket connection only from a session with a logged-in user who has a read application role,
 and SHALL register it with that user and the tab id that the client passes in the handshake. ZAC SHALL determine the
 user of a connection from its HTTP session each time it delivers an event, so that a change in the user's rollen
-applies to events when it applies to REST calls. Signing out SHALL end the HTTP session and close its connections.
+applies to events when it applies to REST calls. Signing out SHALL close the connections of that HTTP session with code 1008 and end the HTTP session.
 
 #### Scenario: A connection without a logged-in user
 - **WHEN** a client opens a websocket connection without a logged-in user in its session
@@ -162,4 +177,5 @@ applies to events when it applies to REST calls. Signing out SHALL end the HTTP 
 
 #### Scenario: A user signs out
 - **WHEN** a user with an open connection signs out of ZAC
-- **THEN** ZAC closes the connection
+- **THEN** ZAC closes the connection with code 1008
+- **AND** the other connections of that user in other HTTP sessions stay open
