@@ -3,17 +3,21 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HttpHeaders, HttpResponse } from "@angular/common/http";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { notifyManager } from "@tanstack/query-core";
-import { fireEvent, render, screen, within } from "@testing-library/angular";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { createMutationOptions, fromPartial } from "src/test-helpers";
 import { sleep } from "../../../../../setupJest";
-import { UtilService } from "../../../core/service/util.service";
 import { FoutAfhandelingService } from "../../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { BpmnService } from "../../bpmn.service";
@@ -32,21 +36,6 @@ function makeFileList(...files: File[]): FileList {
     item: (index: number) => files[index] ?? null,
   });
 }
-
-const zipBlob = new Blob(["fakeZipContent"]);
-
-const zipResponse = new HttpResponse({
-  body: zipBlob,
-  headers: new HttpHeaders({
-    "Content-Disposition": 'attachment; filename="test-key-v2.zip"',
-  }),
-});
-
-const downloadQuery = (queryFn: () => Promise<HttpResponse<Blob>>) => ({
-  queryKey: ["fakeDownloadQueryKey"],
-  queryFn,
-  retry: false,
-});
 
 const uploadedForm: GeneratedType<"RestBpmnProcessDefinitionForm"> = {
   formKey: "form-uploaded",
@@ -97,23 +86,25 @@ function withDetails(details: Partial<ProcessDefinitionDetails>) {
 describe(BpmnProcessDefinitionItemComponent.name, () => {
   let bpmnService: Pick<
     BpmnService,
-    | "uploadProcessDefinitionForm"
-    | "deleteProcessDefinitionForm"
-    | "downloadProcessDefinition"
-  >;
-  let utilService: Pick<
-    UtilService,
-    "openSnackbar" | "openSnackbarError" | "downloadBlobResponse"
+    | "uploadProcessDefinitionForms"
+    | "deleteProcessDefinitionForms"
+    | "downloadProcessDefinitionZip"
   >;
   let foutAfhandelingService: Pick<FoutAfhandelingService, "foutAfhandelen">;
-  let uploadProcessDefinitionFormMutation: ReturnType<
-    typeof createMutationOptions<object, { filename: string; content: string }>
-  >;
-  let deleteProcessDefinitionFormMutation: ReturnType<
+  let uploadProcessDefinitionFormsMutation: ReturnType<
     typeof createMutationOptions<
       object,
-      { processDefinitionKey: string; name: string }
+      { filename: string; content: string }[]
     >
+  >;
+  let deleteProcessDefinitionFormsMutation: ReturnType<
+    typeof createMutationOptions<
+      object,
+      { processDefinitionKey: string; names: string[] }
+    >
+  >;
+  let downloadProcessDefinitionZipMutation: ReturnType<
+    typeof createMutationOptions<object, { key: string; version: number }>
   >;
   let dialogOpen: jest.SpyInstance;
   let container: HTMLElement;
@@ -128,7 +119,6 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
       providers: [
         provideTranslateService(),
         { provide: BpmnService, useValue: bpmnService },
-        { provide: UtilService, useValue: utilService },
         { provide: FoutAfhandelingService, useValue: foutAfhandelingService },
       ],
     });
@@ -168,29 +158,28 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
       .mockReturnValue(
         fromPartial<MatDialogRef<unknown>>({ afterClosed: () => of(false) }),
       );
-    uploadProcessDefinitionFormMutation = createMutationOptions<
+    uploadProcessDefinitionFormsMutation = createMutationOptions<
       object,
-      { filename: string; content: string }
+      { filename: string; content: string }[]
     >({});
-    deleteProcessDefinitionFormMutation = createMutationOptions<
+    deleteProcessDefinitionFormsMutation = createMutationOptions<
       object,
-      { processDefinitionKey: string; name: string }
+      { processDefinitionKey: string; names: string[] }
+    >({});
+    downloadProcessDefinitionZipMutation = createMutationOptions<
+      object,
+      { key: string; version: number }
     >({});
     bpmnService = {
-      uploadProcessDefinitionForm: jest
+      uploadProcessDefinitionForms: jest
         .fn()
-        .mockReturnValue(uploadProcessDefinitionFormMutation),
-      deleteProcessDefinitionForm: jest
+        .mockReturnValue(uploadProcessDefinitionFormsMutation),
+      deleteProcessDefinitionForms: jest
         .fn()
-        .mockReturnValue(deleteProcessDefinitionFormMutation),
-      downloadProcessDefinition: jest
+        .mockReturnValue(deleteProcessDefinitionFormsMutation),
+      downloadProcessDefinitionZip: jest
         .fn()
-        .mockReturnValue(downloadQuery(() => Promise.resolve(zipResponse))),
-    };
-    utilService = {
-      openSnackbar: jest.fn(),
-      openSnackbarError: jest.fn(),
-      downloadBlobResponse: jest.fn(),
+        .mockReturnValue(downloadProcessDefinitionZipMutation),
     };
     foutAfhandelingService = { foutAfhandelen: jest.fn() };
   });
@@ -216,152 +205,29 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
         name: "bpmn.process-definition.card.details.button.download",
       });
 
-    describe("in a browser that can ask where to save a file", () => {
-      let writableStream: { write: jest.Mock; close: jest.Mock };
-      let fileHandle: FileSystemFileHandle;
-
-      beforeEach(() => {
-        writableStream = { write: jest.fn(), close: jest.fn() };
-        fileHandle = fromPartial<FileSystemFileHandle>({
-          createWritable: jest.fn().mockResolvedValue(writableStream),
-        });
-        window.showSaveFilePicker = jest.fn().mockResolvedValue(fileHandle);
-      });
-
-      afterEach(() => {
-        delete window.showSaveFilePicker;
-      });
-
-      it("writes the zip to the file the user chose, under the suggested name of the version on screen", async () => {
-        await setup();
-
-        await user.click(downloadButton());
-        await sleep();
-
-        expect(window.showSaveFilePicker).toHaveBeenCalledWith({
-          suggestedName: "test-key-v2.zip",
-          types: [{ accept: { "application/zip": [".zip"] } }],
-        });
-        expect(writableStream.write).toHaveBeenCalledWith(zipBlob);
-        expect(writableStream.close).toHaveBeenCalled();
-        expect(utilService.downloadBlobResponse).not.toHaveBeenCalled();
-      });
-
-      it("asks where to save before requesting the zip, which outlives the user activation of the click", async () => {
-        let chooseFile!: (fileHandle: FileSystemFileHandle) => void;
-        window.showSaveFilePicker = jest.fn(
-          () =>
-            new Promise<FileSystemFileHandle>((resolve) => {
-              chooseFile = resolve;
-            }),
-        );
-        await setup();
-
-        await user.click(downloadButton());
-        await sleep();
-
-        expect(bpmnService.downloadProcessDefinition).not.toHaveBeenCalled();
-
-        chooseFile(fileHandle);
-        await sleep();
-
-        expect(bpmnService.downloadProcessDefinition).toHaveBeenCalledWith(
-          "test-key",
-        );
-        expect(writableStream.write).toHaveBeenCalledWith(zipBlob);
-      });
-
-      it("requests nothing and reports nothing when the user closes the dialog", async () => {
-        window.showSaveFilePicker = jest
-          .fn()
-          .mockRejectedValue(
-            new DOMException("fakeAbortMessage", "AbortError"),
-          );
-        await setup();
-
-        await user.click(downloadButton());
-        await sleep();
-
-        expect(bpmnService.downloadProcessDefinition).not.toHaveBeenCalled();
-        expect(utilService.openSnackbarError).not.toHaveBeenCalled();
-        expect(utilService.downloadBlobResponse).not.toHaveBeenCalled();
-      });
-
-      it("reports a failure of the request as any other", async () => {
-        (bpmnService.downloadProcessDefinition as jest.Mock).mockReturnValue(
-          downloadQuery(() => Promise.reject(new Error("fakeDownloadFailure"))),
-        );
-        await setup();
-
-        await user.click(downloadButton());
-        await sleep();
-
-        expect(utilService.openSnackbarError).toHaveBeenCalledWith(
-          "msg.error.bpmn.process.definition.download.failed",
-        );
-        expect(writableStream.write).not.toHaveBeenCalled();
-      });
-    });
-
-    it("names the zip after the Content-Disposition of the response", async () => {
+    it("downloads the key and version on screen", async () => {
       await setup();
 
       await user.click(downloadButton());
       await sleep();
 
-      expect(bpmnService.downloadProcessDefinition).toHaveBeenCalledWith(
-        "test-key",
+      expect(
+        downloadProcessDefinitionZipMutation.mutationFn,
+      ).toHaveBeenCalledWith(
+        { key: "test-key", version: 2 },
+        expect.anything(),
       );
-      expect(utilService.downloadBlobResponse).toHaveBeenCalledWith(
-        zipBlob,
-        "test-key-v2.zip",
-      );
-    });
-
-    it("falls back to the process definition key when the response has no filename", async () => {
-      (bpmnService.downloadProcessDefinition as jest.Mock).mockReturnValue(
-        downloadQuery(() =>
-          Promise.resolve(new HttpResponse({ body: zipBlob })),
-        ),
-      );
-      await setup();
-
-      await user.click(downloadButton());
-      await sleep();
-
-      expect(utilService.downloadBlobResponse).toHaveBeenCalledWith(
-        zipBlob,
-        "test-key.zip",
-      );
-    });
-
-    it("shows an error message and downloads nothing when the request fails", async () => {
-      (bpmnService.downloadProcessDefinition as jest.Mock).mockReturnValue(
-        downloadQuery(() => Promise.reject(new Error("fakeDownloadFailure"))),
-      );
-      await setup();
-
-      await user.click(downloadButton());
-      await sleep();
-
-      expect(utilService.openSnackbarError).toHaveBeenCalledWith(
-        "msg.error.bpmn.process.definition.download.failed",
-      );
-      expect(utilService.downloadBlobResponse).not.toHaveBeenCalled();
     });
 
     it("disables the button while the download is running", async () => {
       // let the mutation state reach the template without waiting for a batch
       notifyManager.setScheduler((fn) => fn());
       try {
-        let resolveDownload!: (response: HttpResponse<Blob>) => void;
-        (bpmnService.downloadProcessDefinition as jest.Mock).mockReturnValue(
-          downloadQuery(
-            () =>
-              new Promise<HttpResponse<Blob>>((resolve) => {
-                resolveDownload = resolve;
-              }),
-          ),
+        let finishDownload!: (value: object) => void;
+        downloadProcessDefinitionZipMutation.mutationFn.mockReturnValue(
+          new Promise<object>((resolve) => {
+            finishDownload = resolve;
+          }),
         );
         await setup();
 
@@ -371,7 +237,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
 
         expect(downloadButton()).toBeDisabled();
 
-        resolveDownload(new HttpResponse({ body: zipBlob }));
+        finishDownload({});
         await sleep();
         detectChanges();
 
@@ -470,7 +336,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     expect(click).toHaveBeenCalled();
   });
 
-  it("uploads the chosen task form and announces it", async () => {
+  it("uploads the chosen task form", async () => {
     jest.useFakeTimers();
     const fileContent = '{"form": true}';
     (readFileContent as jest.Mock).mockResolvedValue(fileContent);
@@ -479,30 +345,32 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     await user.upload(fileInput(), new File([fileContent], "test-form.json"));
     await jest.advanceTimersByTimeAsync(0);
 
-    expect(bpmnService.uploadProcessDefinitionForm).toHaveBeenCalledWith(
+    expect(bpmnService.uploadProcessDefinitionForms).toHaveBeenCalledWith(
       "test-key",
     );
-    expect(uploadProcessDefinitionFormMutation.mutationFn).toHaveBeenCalledWith(
-      { filename: "test-form.json", content: fileContent },
+    expect(
+      uploadProcessDefinitionFormsMutation.mutationFn,
+    ).toHaveBeenCalledWith(
+      [{ filename: "test-form.json", content: fileContent }],
       expect.anything(),
-    );
-    expect(utilService.openSnackbar).toHaveBeenCalledWith(
-      "msg.bpmn.task-forms.upload.success",
-      { namen: "test-form.json" },
     );
   });
 
-  it("announces nothing when the upload fails", async () => {
+  it("stops warning once every missing task form has been uploaded", async () => {
     (readFileContent as jest.Mock).mockResolvedValue("{}");
-    uploadProcessDefinitionFormMutation.mutationFn.mockRejectedValue(
-      new Error("fakeUploadFailure"),
-    );
     await setup();
 
-    await user.upload(fileInput(), new File(["{}"], "test-form.json"));
+    await user.upload(fileInput(), new File(["{}"], "form-missing.json"));
     await sleep();
+    detectChanges();
 
-    expect(utilService.openSnackbar).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(
+        screen.queryByText(
+          "bpmn.process-definition.card.task-forms.title.tooltip",
+        ),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("lets the same task form be chosen again after uploading it", async () => {
@@ -525,7 +393,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     expect(foutAfhandelingService.foutAfhandelen).toHaveBeenCalledWith(error);
   });
 
-  it("uploads dropped task forms and announces them", async () => {
+  it("uploads dropped task forms", async () => {
     jest.useFakeTimers();
     const fileContent = '{"form": true}';
     (readFileContent as jest.Mock).mockResolvedValue(fileContent);
@@ -534,16 +402,14 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     dropFiles(new File([fileContent], "dropped-form.json"));
     await jest.advanceTimersByTimeAsync(0);
 
-    expect(bpmnService.uploadProcessDefinitionForm).toHaveBeenCalledWith(
+    expect(bpmnService.uploadProcessDefinitionForms).toHaveBeenCalledWith(
       "test-key",
     );
-    expect(uploadProcessDefinitionFormMutation.mutationFn).toHaveBeenCalledWith(
-      { filename: "dropped-form.json", content: fileContent },
+    expect(
+      uploadProcessDefinitionFormsMutation.mutationFn,
+    ).toHaveBeenCalledWith(
+      [{ filename: "dropped-form.json", content: fileContent }],
       expect.anything(),
-    );
-    expect(utilService.openSnackbar).toHaveBeenCalledWith(
-      "msg.bpmn.task-forms.upload.success",
-      { namen: "dropped-form.json" },
     );
   });
 
@@ -555,11 +421,13 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     dropFiles(new File([fileContent], "form.JSON"));
     await sleep();
 
-    expect(bpmnService.uploadProcessDefinitionForm).toHaveBeenCalledWith(
+    expect(bpmnService.uploadProcessDefinitionForms).toHaveBeenCalledWith(
       "test-key",
     );
-    expect(uploadProcessDefinitionFormMutation.mutationFn).toHaveBeenCalledWith(
-      { filename: "form.JSON", content: fileContent },
+    expect(
+      uploadProcessDefinitionFormsMutation.mutationFn,
+    ).toHaveBeenCalledWith(
+      [{ filename: "form.JSON", content: fileContent }],
       expect.anything(),
     );
   });
@@ -571,7 +439,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     await sleep();
 
     expect(
-      uploadProcessDefinitionFormMutation.mutationFn,
+      uploadProcessDefinitionFormsMutation.mutationFn,
     ).not.toHaveBeenCalled();
   });
 
@@ -600,7 +468,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     expect(dialogData._melding.args).toEqual({ naam: "form-uploaded" });
   });
 
-  it("deletes the task form and announces it once confirmed", async () => {
+  it("deletes the task form once confirmed", async () => {
     await setup();
     confirmNextDialog();
 
@@ -611,13 +479,11 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     );
     await sleep();
 
-    expect(deleteProcessDefinitionFormMutation.mutationFn).toHaveBeenCalledWith(
-      { processDefinitionKey: "test-key", name: "form-uploaded" },
+    expect(
+      deleteProcessDefinitionFormsMutation.mutationFn,
+    ).toHaveBeenCalledWith(
+      { processDefinitionKey: "test-key", names: ["form-uploaded"] },
       expect.anything(),
-    );
-    expect(utilService.openSnackbar).toHaveBeenCalledWith(
-      "msg.bpmn.task-forms.deleted",
-      { namen: "form-uploaded" },
     );
   });
 
@@ -632,9 +498,8 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     await sleep();
 
     expect(
-      deleteProcessDefinitionFormMutation.mutationFn,
+      deleteProcessDefinitionFormsMutation.mutationFn,
     ).not.toHaveBeenCalled();
-    expect(utilService.openSnackbar).not.toHaveBeenCalled();
   });
 
   it("does not show the orphaned forms section when there are none", async () => {
@@ -647,7 +512,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     ).not.toBeInTheDocument();
   });
 
-  it("deletes every orphaned form and announces them in one message", async () => {
+  it("deletes every orphaned form at once", async () => {
     await setup(withDetails({ orphanedForms: [orphanedForm] }));
 
     await user.click(
@@ -665,13 +530,11 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     );
     await sleep();
 
-    expect(deleteProcessDefinitionFormMutation.mutationFn).toHaveBeenCalledWith(
-      { processDefinitionKey: "test-key", name: "form-orphaned" },
+    expect(
+      deleteProcessDefinitionFormsMutation.mutationFn,
+    ).toHaveBeenCalledWith(
+      { processDefinitionKey: "test-key", names: ["form-orphaned"] },
       expect.anything(),
-    );
-    expect(utilService.openSnackbar).toHaveBeenCalledWith(
-      "msg.bpmn.task-forms.deleted",
-      { namen: "form-orphaned" },
     );
   });
 });

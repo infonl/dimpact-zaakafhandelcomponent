@@ -19,6 +19,7 @@ import {
 } from "src/test-helpers";
 import { testQueryClient } from "../../../../../../setupJest";
 import { IdentityService } from "../../../../identity/identity.service";
+import { DialogWrite } from "../../../../shared/dialog/dialog-write";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { ZaakDialogService } from "../../../zaak-dialog.service";
 import { ZakenService } from "../../../zaken.service";
@@ -186,11 +187,11 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
     renderTab([addedMedewerker], true);
 
     screen().getByRole("button", { name: detachLabel }).click();
-    const [naam, callback] = openDetachSpy.mock.calls[0] as [
+    const [naam, write] = openDetachSpy.mock.calls[0] as [
       string,
-      (reden: string) => Promise<unknown>,
+      DialogWrite<string>,
     ];
-    void callback("fake-reden");
+    void write.mutateAsync("fake-reden");
     await new Promise(requestAnimationFrame);
 
     expect(naam).toBe("Emma Jansen");
@@ -212,11 +213,11 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
     renderTab([addedMedewerker], true, "fake-medewerker-id");
 
     screen().getByRole("button", { name: detachLabel }).click();
-    const [, callback] = openDetachSpy.mock.calls[0] as [
+    const [, write] = openDetachSpy.mock.calls[0] as [
       string,
-      (reden: string) => Promise<unknown>,
+      DialogWrite<string>,
     ];
-    void callback("fake-reden");
+    void write.mutateAsync("fake-reden");
     await new Promise(requestAnimationFrame);
 
     expect(deleteMedewerkerMutation.mutationFn).toHaveBeenCalledWith(

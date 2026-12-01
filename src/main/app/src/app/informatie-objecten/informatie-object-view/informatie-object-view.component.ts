@@ -44,6 +44,7 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../shared/confirm-dialog/confirm-dialog.component";
+import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DocumentIconComponent } from "../../shared/document-icon/document-icon.component";
 import { DocumentViewerComponent } from "../../shared/document-viewer/document-viewer.component";
@@ -464,7 +465,13 @@ export class InformatieObjectViewComponent
       .openVerwijderDocument({
         hasZaak: Boolean(this.zaak()),
         documentTitel: this.infoObject()?.titel,
-        delete: (reden) => this.deleteEnkelvoudigInformatieObject(reden),
+        write: dialogWrite(this.deleteMutation, (reden?: string) => ({
+          uuid: this.infoObject().uuid!,
+          zaakUuid: this.zaak()?.uuid,
+          reden,
+          documentTitel: this.infoObject().titel,
+          zaakIdentificatie: this.zaak()?.identificatie,
+        })),
       })
       .afterClosed()
       .subscribe(() => this.activeSideAction.set(null));
@@ -476,22 +483,10 @@ export class InformatieObjectViewComponent
         key: "msg.document.ondertekenen.bevestigen",
         args: { document: this.infoObject().titel },
       },
-      () => this.ondertekenMutation.mutateAsync(undefined as never),
+      dialogWrite(this.ondertekenMutation, () => undefined as never),
     );
 
     this.dialog.open(ConfirmDialogComponent, { data: dialogData });
-  }
-
-  private async deleteEnkelvoudigInformatieObject(reden?: string) {
-    const uuid = this.infoObject()?.uuid;
-    if (!uuid) return;
-    return this.deleteMutation.mutateAsync({
-      uuid,
-      zaakUuid: this.zaak()?.uuid,
-      reden,
-      documentTitel: this.infoObject()?.titel,
-      zaakIdentificatie: this.zaak()?.identificatie,
-    });
   }
 
   /**

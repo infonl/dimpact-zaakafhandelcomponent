@@ -635,10 +635,10 @@ describe(InformatieObjectViewComponent.name, () => {
       await user.click(
         screen.getByRole("button", { name: "actie.ondertekenen" }),
       );
-      const { confirm } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
+      const { write } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
         .data as ConfirmDialogData;
       const onSigned = jest.fn();
-      void confirm!().then(onSigned);
+      void write!.mutateAsync(undefined).then(onSigned);
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -684,9 +684,9 @@ describe(InformatieObjectViewComponent.name, () => {
         component.zaak.set(zaak);
 
         component["openDocumentVerwijderenDialog"]();
-        const { callback } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
+        const { write } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
           .data as RedenDialogData;
-        callback!("fakeReden").catch(() => undefined);
+        write!.mutateAsync("fakeReden").catch(() => undefined);
         await new Promise(requestAnimationFrame);
         httpTestingController
           .expectOne(documentUrl)
@@ -709,9 +709,9 @@ describe(InformatieObjectViewComponent.name, () => {
         component.zaak.set(zaak);
 
         component["openDocumentVerwijderenDialog"]();
-        const { callback } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
+        const { write } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
           .data as RedenDialogData;
-        const deleted = callback!("fakeReden");
+        const deleted = write!.mutateAsync("fakeReden");
         await new Promise(requestAnimationFrame);
         httpTestingController.expectOne(documentUrl).flush(null);
         await deleted;

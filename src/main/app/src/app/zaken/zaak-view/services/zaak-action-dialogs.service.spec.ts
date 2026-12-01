@@ -154,8 +154,8 @@ describe(ZaakActionDialogsService.name, () => {
         .mockReturnValue(dialogRefClosingWith());
 
       service.openAfbreken(zaak);
-      const [, callback] = afbrekenSpy.mock.calls[0];
-      void callback(fromPartial({ id: "fakeRedenId" }));
+      const [, write] = afbrekenSpy.mock.calls[0];
+      void write.mutateAsync(fromPartial({ id: "fakeRedenId" }));
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -188,7 +188,7 @@ describe(ZaakActionDialogsService.name, () => {
 
       expect(hervattenSpy).toHaveBeenCalledWith(
         expect.objectContaining({ verwachteDuur: 14 }),
-        expect.any(Function),
+        expect.objectContaining({ mutateAsync: expect.any(Function) }),
       );
     });
 
@@ -198,8 +198,8 @@ describe(ZaakActionDialogsService.name, () => {
         .mockReturnValue(dialogRefClosingWith());
 
       service.openHervatten(zaak);
-      const [, callback] = hervattenSpy.mock.calls[0];
-      void callback("fakeReden");
+      const [, write] = hervattenSpy.mock.calls[0];
+      void write.mutateAsync("fakeReden");
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -268,8 +268,8 @@ describe(ZaakActionDialogsService.name, () => {
         .mockReturnValue(dialogRefClosingWith());
 
       service.openHeropenen(zaak);
-      const [callback] = heropenenSpy.mock.calls[0];
-      void callback("fakeReden");
+      const [write] = heropenenSpy.mock.calls[0];
+      void write.mutateAsync("fakeReden");
       await sleep();
 
       const request = httpTestingController.expectOne(

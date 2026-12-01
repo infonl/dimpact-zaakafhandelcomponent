@@ -15,6 +15,7 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../../shared/confirm-dialog/confirm-dialog.component";
+import { dialogWrite } from "../../../shared/dialog/dialog-write";
 import { TypedMatCellDefDirective } from "../../../shared/directives/typed-mat-cell-def.directive";
 import { EmptyPipe } from "../../../shared/pipes/empty.pipe";
 import { GeneratedType } from "../../../shared/utils/generated-types";
@@ -74,10 +75,9 @@ export class ReferentieTabelItemComponent {
           key: "msg.referentietabel.waarde-verwijderen-bevestigen",
           args: { value: value.name },
         },
-        () =>
-          this.deleteValueMutation.mutateAsync(
-            this.deleteValueIntent().body(value),
-          ),
+        dialogWrite(this.deleteValueMutation, () =>
+          this.deleteValueIntent().body(value),
+        ),
       ),
     });
   }

@@ -7,6 +7,7 @@ import { inject, Injectable } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { TranslateService } from "@ngx-translate/core";
 import { Observable } from "rxjs";
+import { DialogWrite } from "../shared/dialog/dialog-write";
 import {
   RedenDialogData,
   RedenDialogFormComponent,
@@ -18,12 +19,12 @@ import {
 } from "./zaak-afbreken-dialog-form/zaak-afbreken-dialog-form.component";
 import { ZaakspecifiekeAutorisatieOpheffenDialogComponent } from "./zaakspecifieke-autorisatie-opheffen-dialog/zaakspecifieke-autorisatie-opheffen-dialog.component";
 
-type RedenCallback = (reden: string) => Promise<unknown>;
+type RedenWrite = DialogWrite<string>;
 
 /**
  * Opens the zaak confirmation dialogs (mostly a reden field + confirm/cancel).
  * The presentation config (title, icon, message keys) lives here; callers pass
- * only the dynamic values and the business callback, and handle `afterClosed()`.
+ * only the dynamic values and the write, and handle `afterClosed()`.
  */
 @Injectable({ providedIn: "root" })
 export class ZaakDialogService {
@@ -39,30 +40,28 @@ export class ZaakDialogService {
 
   openAfbreken(
     options: Observable<GeneratedType<"RestZaakbeeindigReden">[]>,
-    callback: (
-      reden: GeneratedType<"RestZaakbeeindigReden">,
-    ) => Promise<unknown>,
+    write: DialogWrite<GeneratedType<"RestZaakbeeindigReden">>,
   ) {
     return this.dialog.open<
       ZaakAfbrekenDialogFormComponent,
       ZaakAfbrekenDialogData
-    >(ZaakAfbrekenDialogFormComponent, { data: { options, callback } });
+    >(ZaakAfbrekenDialogFormComponent, { data: { options, write } });
   }
 
-  openHeropenen(callback: RedenCallback) {
+  openHeropenen(write: RedenWrite) {
     return this.openReden({
       titleKey: "actie.zaak.heropenen",
       icon: "restart_alt",
       label: "actie.zaak.heropenen.reden",
       maxlength: 100,
       confirmButtonActionKey: "actie.zaak.heropenen",
-      callback,
+      write,
     });
   }
 
   openHervatten(
     meldingArgs: { duur: number; verwachteDuur?: number | null },
-    callback: RedenCallback,
+    write: RedenWrite,
   ) {
     return this.openReden({
       titleKey: "actie.zaak.hervatten",
@@ -71,14 +70,11 @@ export class ZaakDialogService {
       maxlength: 200,
       melding: this.translateService.instant("msg.zaak.hervatten", meldingArgs),
       confirmButtonActionKey: "actie.zaak.hervatten",
-      callback,
+      write,
     });
   }
 
-  openWijzigInitiator(
-    naam: string | null | undefined,
-    callback: RedenCallback,
-  ) {
+  openWijzigInitiator(naam: string | null | undefined, write: RedenWrite) {
     return this.openReden({
       titleKey: "actie.initiator.wijzigen",
       icon: "link",
@@ -88,11 +84,11 @@ export class ZaakDialogService {
         naam,
       }),
       confirmButtonActionKey: "actie.initiator.wijzigen",
-      callback,
+      write,
     });
   }
 
-  openOntkoppelInitiator(callback: RedenCallback) {
+  openOntkoppelInitiator(write: RedenWrite) {
     return this.openReden({
       titleKey: "actie.initiator.ontkoppelen",
       icon: "link_off",
@@ -102,11 +98,11 @@ export class ZaakDialogService {
         "msg.initiator.ontkoppelen.bevestigen",
       ),
       confirmButtonActionKey: "actie.initiator.ontkoppelen",
-      callback,
+      write,
     });
   }
 
-  openOntkoppelBetrokkene(betrokkene: string, callback: RedenCallback) {
+  openOntkoppelBetrokkene(betrokkene: string, write: RedenWrite) {
     return this.openReden({
       titleKey: "actie.betrokkene.ontkoppelen",
       icon: "link_off",
@@ -117,13 +113,13 @@ export class ZaakDialogService {
         { betrokkene },
       ),
       confirmButtonActionKey: "actie.betrokkene.ontkoppelen",
-      callback,
+      write,
     });
   }
 
   openDetachZaakspecifiekGeautoriseerdeMedewerker(
     medewerker: string,
-    callback: RedenCallback,
+    write: RedenWrite,
   ) {
     return this.openReden({
       titleKey: "actie.zaakspecifiek-geautoriseerde-medewerker.ontkoppelen",
@@ -136,13 +132,13 @@ export class ZaakDialogService {
       ),
       confirmButtonActionKey:
         "actie.zaakspecifiek-geautoriseerde-medewerker.ontkoppelen",
-      callback,
+      write,
     });
   }
 
   openVerwijderBagObject(
     omschrijving: string | null | undefined,
-    callback: RedenCallback,
+    write: RedenWrite,
   ) {
     return this.openReden({
       titleKey: "actie.bag-object.ontkoppelen",
@@ -154,7 +150,7 @@ export class ZaakDialogService {
         { omschrijving },
       ),
       confirmButtonActionKey: "actie.bag-object.ontkoppelen",
-      callback,
+      write,
     });
   }
 

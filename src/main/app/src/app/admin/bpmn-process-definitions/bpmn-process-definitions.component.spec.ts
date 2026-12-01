@@ -58,8 +58,9 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
     | "listProcessDefinitionsQuery"
     | "uploadProcessDefinitionQuery"
     | "deleteProcessDefinition"
-    | "uploadProcessDefinitionForm"
-    | "deleteProcessDefinitionForm"
+    | "uploadProcessDefinitionForms"
+    | "deleteProcessDefinitionForms"
+    | "downloadProcessDefinitionZip"
   >;
   let utilService: Pick<UtilService, "setLoading" | "openSnackbar">;
   let foutAfhandelingService: Pick<FoutAfhandelingService, "foutAfhandelen">;
@@ -154,10 +155,15 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
       deleteProcessDefinition: jest
         .fn()
         .mockReturnValue(deleteProcessDefinitionMutation),
-      uploadProcessDefinitionForm: jest
+      uploadProcessDefinitionForms: jest
         .fn()
         .mockReturnValue(createMutationOptions({})),
-      deleteProcessDefinitionForm: jest.fn().mockReturnValue(of({})),
+      deleteProcessDefinitionForms: jest
+        .fn()
+        .mockReturnValue(createMutationOptions({})),
+      downloadProcessDefinitionZip: jest
+        .fn()
+        .mockReturnValue(createMutationOptions({})),
     };
     utilService = {
       setLoading: jest.fn(),

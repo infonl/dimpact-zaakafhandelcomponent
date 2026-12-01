@@ -47,6 +47,7 @@ import { HumanTaskDoComponent } from "../../plan-items/human-task-do/human-task-
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { ActionsViewComponent } from "../../shared/abstract-view/actions-view-component";
 import { detailExpand } from "../../shared/animations/animations";
+import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BesluitCreateComponent } from "../besluit-create/besluit-create.component";
@@ -385,13 +386,14 @@ export class ZaakViewComponent
   ) {
     const bagObject = bagObjectGegevens.zaakobject;
     this.zaakDialogService
-      .openVerwijderBagObject(bagObject?.omschrijving, (reden) =>
-        this.deleteBagObjectMutation.mutateAsync({
+      .openVerwijderBagObject(
+        bagObject?.omschrijving,
+        dialogWrite(this.deleteBagObjectMutation, (reden: string) => ({
           redenWijzigen: reden,
           bagObject,
           uuid: bagObjectGegevens.uuid,
           zaakUuid: this.zaak.uuid,
-        }),
+        })),
       )
       .afterClosed()
       .subscribe(() => this.sideActions.clear());

@@ -49,6 +49,7 @@ import {
 import { FileIcon } from "../../informatie-objecten/model/file-icon";
 import { GekoppeldeZaakEnkelvoudigInformatieobject } from "../../informatie-objecten/model/gekoppelde.zaak.enkelvoudig.informatieobject";
 import { detailExpand } from "../../shared/animations/animations";
+import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DocumentIconComponent } from "../../shared/document-icon/document-icon.component";
 import { DocumentViewerComponent } from "../../shared/document-viewer/document-viewer.component";
@@ -287,13 +288,14 @@ export class ZaakDocumentenComponent implements AfterViewInit {
             { document: informatieobject.titel },
           );
         }
-        this.documentDialogService.openOntkoppelDocument(melding, (reden) =>
-          this.ontkoppelMutation.mutateAsync({
+        this.documentDialogService.openOntkoppelDocument(
+          melding,
+          dialogWrite(this.ontkoppelMutation, (reden: string) => ({
             zaakUUID: this.zaak().uuid,
             documentUUID: informatieobject.uuid!,
             reden,
             documentTitel: informatieobject.titel,
-          }),
+          })),
         );
       });
   }

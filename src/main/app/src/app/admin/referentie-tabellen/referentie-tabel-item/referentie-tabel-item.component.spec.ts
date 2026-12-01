@@ -151,7 +151,7 @@ describe(ReferentieTabelItemComponent.name, () => {
     await setup();
 
     await user.click(buttonInRowOf("Waarde A1", "actie.verwijderen"));
-    void dialogOpen.mock.calls[0][1].data.confirm();
+    void dialogOpen.mock.calls[0][1].data.write.mutateAsync(undefined);
     await sleep();
 
     const request = httpTestingController.expectOne(

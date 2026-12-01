@@ -28,6 +28,7 @@ import { testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { KlantenService } from "../../klanten/klanten.service";
+import { DialogWrite } from "../../shared/dialog/dialog-write";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BetrokkeneIdentificatie } from "../model/betrokkeneIdentificatie";
 import { ZaakDialogService } from "../zaak-dialog.service";
@@ -248,10 +249,10 @@ describe(ZaakBetrokkeneListComponent.name, () => {
   describe("deleteBetrokkene", () => {
     function ontkoppelenWithReden(reden: string) {
       component["deleteBetrokkene"](makeBetrokkene({ rolid: "fake-rol-id" }));
-      const callback = openOntkoppelBetrokkeneSpy.mock.calls.at(-1)![1] as (
-        reden: string,
-      ) => Promise<unknown>;
-      return callback(reden);
+      const write = openOntkoppelBetrokkeneSpy.mock.calls.at(
+        -1,
+      )![1] as DialogWrite<string>;
+      return write.mutateAsync(reden);
     }
 
     it("ontkoppelt the betrokkene by its rol with the entered reden", async () => {

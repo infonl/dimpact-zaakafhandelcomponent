@@ -15,6 +15,7 @@ import {
   QueryClient,
 } from "@tanstack/angular-query-experimental";
 import { KlantenService } from "../../klanten/klanten.service";
+import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
@@ -138,12 +139,11 @@ export class ZaakBetrokkeneListComponent {
         betrokkene.naam);
     this.zaakDialogService.openOntkoppelBetrokkene(
       betrokkeneIdentificatie,
-      (reden) =>
-        this.deleteBetrokkeneMutation.mutateAsync({
-          rolUuid: betrokkene.rolid,
-          reden,
-          betrokkeneOmschrijving: betrokkeneIdentificatie,
-        }),
+      dialogWrite(this.deleteBetrokkeneMutation, (reden: string) => ({
+        rolUuid: betrokkene.rolid,
+        reden,
+        betrokkeneOmschrijving: betrokkeneIdentificatie,
+      })),
     );
   }
 }

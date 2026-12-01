@@ -24,6 +24,7 @@ import { KlantenService } from "../../klanten/klanten.service";
 import { KlantGegevens } from "../../klanten/model/klanten/klant-gegevens";
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { PolicyService } from "../../policy/policy.service";
+import { DialogWrite } from "../../shared/dialog/dialog-write";
 import { RedenDialogFormComponent } from "../../shared/dialog/reden-dialog-form/reden-dialog-form.component";
 import { ZaakIndicatiesComponent } from "../../shared/indicaties/zaak-indicaties/zaak-indicaties.component";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
@@ -303,8 +304,8 @@ describe(ZaakViewComponent.name, () => {
     const confirmWithReden = () => {
       const dialog = TestBed.inject(MatDialog);
       const { data } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!;
-      (data as { callback: (reden: string) => Promise<unknown> })
-        .callback("fakeReden")
+      (data as { write: DialogWrite<string> }).write
+        .mutateAsync("fakeReden")
         .catch(() => undefined);
     };
 
@@ -380,7 +381,7 @@ describe(ZaakViewComponent.name, () => {
 
       expect(openWijzigInitiator).toHaveBeenCalledWith(
         "fakeInitiatorNaam",
-        expect.any(Function),
+        expect.objectContaining({ mutateAsync: expect.any(Function) }),
       );
       expect(updateInitiator).not.toHaveBeenCalled();
     });

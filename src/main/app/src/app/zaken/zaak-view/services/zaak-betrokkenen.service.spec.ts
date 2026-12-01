@@ -199,7 +199,7 @@ describe(ZaakBetrokkenenService.name, () => {
 
       expect(openWijzigInitiator).toHaveBeenCalledWith(
         "fakeInitiatorNaam",
-        expect.any(Function),
+        expect.objectContaining({ mutateAsync: expect.any(Function) }),
       );
       httpTestingController.expectNone("/rest/zaken/initiator");
     });
@@ -212,7 +212,8 @@ describe(ZaakBetrokkenenService.name, () => {
       service.initiatorGeselecteerd(zaakMetInitiator, initiator);
       void jest
         .mocked(zaakDialogService.openWijzigInitiator)
-        .mock.calls.at(-1)![1]("fakeReden");
+        .mock.calls.at(-1)![1]
+        .mutateAsync("fakeReden");
       (await pendingRequest("/rest/zaken/initiator")).flush(gekoppeldeZaak);
       await settle();
 
@@ -242,7 +243,8 @@ describe(ZaakBetrokkenenService.name, () => {
       service.initiatorGeselecteerd(zaakMetInitiator, initiator);
       jest
         .mocked(zaakDialogService.openWijzigInitiator)
-        .mock.calls.at(-1)![1]("fakeReden")
+        .mock.calls.at(-1)![1]
+        .mutateAsync("fakeReden")
         .catch(() => undefined);
 
       const request = await pendingRequest("/rest/zaken/initiator");
@@ -283,7 +285,8 @@ describe(ZaakBetrokkenenService.name, () => {
       service.deleteInitiator(zaakMetInitiator);
       jest
         .mocked(zaakDialogService.openOntkoppelInitiator)
-        .mock.calls.at(-1)![0]("fakeReden")
+        .mock.calls.at(-1)![0]
+        .mutateAsync("fakeReden")
         .catch(() => undefined);
 
       const request = await pendingRequest(
@@ -298,7 +301,8 @@ describe(ZaakBetrokkenenService.name, () => {
       service.deleteInitiator(zaakMetInitiator);
       void jest
         .mocked(zaakDialogService.openOntkoppelInitiator)
-        .mock.calls.at(-1)![0]("fakeReden");
+        .mock.calls.at(-1)![0]
+        .mutateAsync("fakeReden");
       (await pendingRequest("/rest/zaken/fakeZaakUuid/initiator")).flush(
         zaakZonderInitiator,
       );

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, effect, inject, signal } from "@angular/core";
+import { Component, inject } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import {
   MAT_DIALOG_DATA,
@@ -17,6 +17,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { DialogWrite, injectDialogWrite } from "../dialog/dialog-write";
 
 @Component({
   templateUrl: "confirm-dialog.component.html",
@@ -39,25 +40,11 @@ export class ConfirmDialogComponent {
     inject<MatDialogRef<ConfirmDialogComponent>>(MatDialogRef);
   protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
 
-  protected readonly loading = signal(false);
-
-  constructor() {
-    effect(() => {
-      this.dialogRef.disableClose = this.loading();
-    });
-  }
+  private readonly write = injectDialogWrite(this.data.write);
+  protected readonly loading = this.write.isPending;
 
   protected confirm(): void {
-    if (!this.data.confirm) {
-      this.dialogRef.close(true);
-      return;
-    }
-
-    this.loading.set(true);
-    this.data.confirm().then(
-      () => this.dialogRef.close(true),
-      () => this.dialogRef.close(false),
-    );
+    this.write.run(undefined);
   }
 
   protected cancel(): void {
@@ -70,8 +57,8 @@ export class ConfirmDialogData {
 
   constructor(
     private translation: { key: string; args?: object } | string,
-    /** Runs the write on confirm, typically the `mutateAsync` of the caller's mutation. */
-    public confirm?: () => Promise<unknown>,
+    /** The write to run on confirm; without it, the dialog only asks for confirmation. */
+    public write?: DialogWrite<undefined>,
     public uitleg?: string,
     public opties: ConfirmDialogOpties = {},
   ) {

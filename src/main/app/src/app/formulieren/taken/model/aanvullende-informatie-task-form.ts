@@ -3,8 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { DestroyRef, inject, Injectable } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { inject, Injectable } from "@angular/core";
 import { Validators } from "@angular/forms";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { defer } from "rxjs";
@@ -36,7 +35,6 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
     InformatieObjectenService,
   );
   private readonly prefillContactEmail = injectContactEmailPrefill();
-  private readonly destroyRef = inject(DestroyRef);
   private readonly queryClient = inject(QueryClient);
 
   async requestForm(
@@ -60,11 +58,9 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
     const verzenderControl = this.formBuilder.control<
       (GeneratedType<"RestZaakAfzender"> & OptionValue) | null
     >(null, [Validators.required]);
-    verzenderControl.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => {
-        replyToControl.patchValue(value?.replyTo ?? null);
-      });
+    verzenderControl.valueChanges.subscribe((value) => {
+      replyToControl.patchValue(value?.replyTo ?? null);
+    });
 
     const defaultAfzender = afzendersVoorZaakOptions.find(
       ({ isDefaultMail }) => isDefaultMail,
@@ -96,11 +92,9 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
       this.getMessageFieldLabel(zaak, null),
     );
 
-    taakFataleDatumControl.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => {
-        messageControl.setValue(this.getMessageFieldLabel(zaak, value));
-      });
+    taakFataleDatumControl.valueChanges.subscribe((value) => {
+      messageControl.setValue(this.getMessageFieldLabel(zaak, value));
+    });
 
     const emailControl = this.formBuilder.control<string | null>(null, [
       Validators.required,
@@ -159,17 +153,15 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
 
     if (this.isZaakSuspendable(zaak)) {
       const zaakOpschortenControl = this.formBuilder.control(false);
-      zaakOpschortenControl.valueChanges
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe((value) => {
-          if (value) {
-            taakFataleDatumControl.addValidators([Validators.required]);
-          } else {
-            taakFataleDatumControl.removeValidators([Validators.required]);
-          }
-          taakFataleDatumControl.markAsTouched();
-          taakFataleDatumControl.updateValueAndValidity();
-        });
+      zaakOpschortenControl.valueChanges.subscribe((value) => {
+        if (value) {
+          taakFataleDatumControl.addValidators([Validators.required]);
+        } else {
+          taakFataleDatumControl.removeValidators([Validators.required]);
+        }
+        taakFataleDatumControl.markAsTouched();
+        taakFataleDatumControl.updateValueAndValidity();
+      });
 
       formFields.push({
         type: "checkbox",

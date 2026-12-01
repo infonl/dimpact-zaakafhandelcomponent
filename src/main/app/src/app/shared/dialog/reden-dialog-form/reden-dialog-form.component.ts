@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, effect, inject, signal } from "@angular/core";
+import { Component, inject } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import {
   MAT_DIALOG_DATA,
@@ -13,6 +13,7 @@ import {
 import { ZacFormActions } from "../../form/form-actions/form-actions.component";
 import { ZacInput } from "../../form/input/input";
 import { ZacTextarea } from "../../form/textarea/textarea";
+import { DialogWrite, injectDialogWrite } from "../dialog-write";
 import { GenericDialogComponent } from "../generic-dialog/generic-dialog.component";
 
 export type RedenDialogData = {
@@ -25,8 +26,8 @@ export type RedenDialogData = {
   uitleg?: string;
   confirmButtonActionKey?: string | null;
   cancelButtonActionKey?: string | null;
-  /** Runs the write on submit, typically the `mutateAsync` of the caller's mutation. */
-  callback?: (reden: string) => Promise<unknown>;
+  /** The write to run with the reden on submit. */
+  write?: DialogWrite<string>;
 };
 
 @Component({
@@ -47,13 +48,9 @@ export class RedenDialogFormComponent {
   protected readonly data = inject<RedenDialogData>(MAT_DIALOG_DATA);
   private readonly formBuilder = inject(FormBuilder);
 
-  protected readonly loading = signal(false);
+  private readonly write = injectDialogWrite(this.data.write);
+  protected readonly loading = this.write.isPending;
 
-  constructor() {
-    effect(() => {
-      this.dialogRef.disableClose = this.loading();
-    });
-  }
   protected readonly label = this.data.label ?? "reden";
   protected readonly submitLabel =
     this.data.confirmButtonActionKey ?? "actie.ja";
@@ -72,17 +69,7 @@ export class RedenDialogFormComponent {
   protected submit() {
     if (!this.form.valid || !this.form.dirty || this.loading()) return;
 
-    const reden = this.form.controls.reden.value ?? "";
-    if (!this.data.callback) {
-      this.dialogRef.close(true);
-      return;
-    }
-
-    this.loading.set(true);
-    this.data.callback(reden).then(
-      (result) => this.dialogRef.close(result ?? true),
-      () => this.dialogRef.close(false),
-    );
+    this.write.run(this.form.controls.reden.value ?? "");
   }
 
   protected close() {

@@ -60,6 +60,7 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
     signal<GeneratedType<"RestZoekopdracht"> | null>(null);
   protected readonly actieveFilters = signal(false);
   private filtersChangedSubscription$!: Subscription;
+  private appliedZoekopdrachtId: number | null = null;
   private readonly gebruikersvoorkeurenService = inject(
     GebruikersvoorkeurenService,
   );
@@ -115,6 +116,7 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
 
   protected setActief(zoekopdracht: GeneratedType<"RestZoekopdracht">) {
     this.actieveZoekopdracht.set(zoekopdracht);
+    this.appliedZoekopdrachtId = zoekopdracht.id ?? null;
     this.actieveFilters.set(true);
     this.zoekopdracht.emit(zoekopdracht);
     this.setZoekopdrachtActiefMutation.mutate(zoekopdracht);
@@ -130,6 +132,7 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
 
   protected clearActief(emit?: boolean) {
     this.actieveZoekopdracht.set(null);
+    this.appliedZoekopdrachtId = null;
     this.removeZoekopdrachtActiefMutation.mutate(this.werklijst());
     if (emit) {
       this.actieveFilters.set(false);
@@ -146,6 +149,10 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
       zoekopdrachten.find((zoekopdracht) => zoekopdracht.actief) ?? null;
     this.actieveZoekopdracht.set(actieveZoekopdracht);
     this.actieveFilters.set(this.heeftActieveFilters());
+
+    const actieveZoekopdrachtId = actieveZoekopdracht?.id ?? null;
+    if (actieveZoekopdrachtId === this.appliedZoekopdrachtId) return;
+    this.appliedZoekopdrachtId = actieveZoekopdrachtId;
 
     if (!actieveZoekopdracht) return;
     this.zoekopdracht.emit(actieveZoekopdracht);

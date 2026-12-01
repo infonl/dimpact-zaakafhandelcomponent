@@ -25,6 +25,7 @@ import {
   injectQuery,
 } from "@tanstack/angular-query-experimental";
 import { IdentityService } from "../../../../identity/identity.service";
+import { dialogWrite } from "../../../../shared/dialog/dialog-write";
 import { TypedMatCellDefDirective } from "../../../../shared/directives/typed-mat-cell-def.directive";
 import { EmptyPipe } from "../../../../shared/pipes/empty.pipe";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
@@ -93,14 +94,13 @@ export class ZaakDetailsMedewerkersTabComponent {
     const naam = medewerker.naam ?? medewerker.id;
     this.zaakDialogService.openDetachZaakspecifiekGeautoriseerdeMedewerker(
       naam,
-      (reden) =>
-        this.detachMedewerkerMutation.mutateAsync({
-          medewerkerId: medewerker.id,
-          medewerkerNaam: naam,
-          reden,
-          isLoggedInUser:
-            medewerker.id === this.loggedInUserQuery.data()?.username,
-        }),
+      dialogWrite(this.detachMedewerkerMutation, (reden: string) => ({
+        medewerkerId: medewerker.id,
+        medewerkerNaam: naam,
+        reden,
+        isLoggedInUser:
+          medewerker.id === this.loggedInUserQuery.data()?.username,
+      })),
     );
   }
 }

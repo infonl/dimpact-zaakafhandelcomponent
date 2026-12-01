@@ -81,21 +81,6 @@ const restrictedImportPaths = [
     message:
       "React to an input with computed() or effect() instead of ngOnChanges.",
   },
-  ...["fetchQuery", "prefetchQuery"].map((property) => ({
-    property,
-    message:
-      "Deprecated by TanStack: read once with queryClient.query(options), or show the data with injectQuery.",
-  })),
-  {
-    property: "ensureQueryData",
-    message:
-      'Deprecated by TanStack: use queryClient.query({ ...options, staleTime: "static" }).',
-  },
-  {
-    property: "getMutationCache",
-    message:
-      "Run a write with injectMutation and mutate or mutateAsync, so the mutation cache reports and invalidates it (ADR 0027).",
-  },
 ];
 const restrictedSyntax = [noNgDeep, typedMatCellDefImport];
 const removedTanStackHelperPatterns = [
@@ -205,6 +190,21 @@ const restrictedProperties = [
     property: "ngOnChanges",
     message:
       "React to an input with computed() or effect() instead of ngOnChanges.",
+  },
+  ...["fetchQuery", "prefetchQuery"].map((property) => ({
+    property,
+    message:
+      "Deprecated by TanStack: read once with queryClient.query(options), or show the data with injectQuery.",
+  })),
+  {
+    property: "ensureQueryData",
+    message:
+      'Deprecated by TanStack: use queryClient.query({ ...options, staleTime: "static" }).',
+  },
+  {
+    property: "getMutationCache",
+    message:
+      "Run a write with injectMutation and mutate or mutateAsync, so the mutation cache reports and invalidates it (ADR 0027).",
   },
 ];
 const noObjectValues = {

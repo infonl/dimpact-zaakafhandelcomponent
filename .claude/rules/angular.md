@@ -43,7 +43,9 @@ dialog, runs the effects of the service and applies the rule of `INVALIDATION_MA
   `toRequest` function, for example `PATCH(url, ({ uuid, reden }) => ({ parameters: { path: { uuid } }, body: { reden } }))`.
   Options that read a signal which you set just before `mutate` are stale: `injectMutation` applies new options in an
   effect.
-- A dialog that runs a write gets a function that returns `mutation.mutateAsync(variables)`.
+- A dialog that runs a write gets the mutation as data: `dialogWrite(this.mutation, (reden: string) => ({ uuid, reden }))`
+  from `shared/dialog/dialog-write.ts`. The dialog runs it with `injectDialogWrite`, which derives its loading state and
+  `disableClose` from `mutation.isPending()` and closes the dialog once the write is done.
 
 ## Invalidate the cache only through the two maps
 What a write changes goes in its rule in `INVALIDATION_MAP` (ADR 0020); what a change by someone else changes goes in

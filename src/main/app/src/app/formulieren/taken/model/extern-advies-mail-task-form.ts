@@ -3,8 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { DestroyRef, inject, Injectable } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { inject, Injectable } from "@angular/core";
 import { Validators } from "@angular/forms";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { defer } from "rxjs";
@@ -28,7 +27,6 @@ export class ExternAdviesMailTaskForm extends AbstractTaskForm {
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,
   );
-  private readonly destroyRef = inject(DestroyRef);
   private readonly queryClient = inject(QueryClient);
 
   async requestForm(zaak: GeneratedType<"RestZaak">): Promise<FormField[]> {
@@ -49,11 +47,9 @@ export class ExternAdviesMailTaskForm extends AbstractTaskForm {
     const verzenderControl = this.formBuilder.control<
       (GeneratedType<"RestZaakAfzender"> & OptionValue) | null
     >(null, [Validators.required]);
-    verzenderControl.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => {
-        replyToControl.patchValue(value?.replyTo ?? null);
-      });
+    verzenderControl.valueChanges.subscribe((value) => {
+      replyToControl.patchValue(value?.replyTo ?? null);
+    });
 
     const defaultAfzender = afzendersVoorZaakOptions.find(
       ({ isDefaultMail }: GeneratedType<"RestZaakAfzender">) => isDefaultMail,

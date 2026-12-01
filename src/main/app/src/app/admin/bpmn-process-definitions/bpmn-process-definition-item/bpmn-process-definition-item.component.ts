@@ -23,11 +23,7 @@ import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatTableModule } from "@angular/material/table";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
-import {
-  QueryClient,
-  injectMutation,
-} from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../../core/service/util.service";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { FoutAfhandelingService } from "../../../fout-afhandeling/fout-afhandeling.service";
 import {
   ConfirmDialogComponent,
@@ -38,12 +34,8 @@ import { TypedMatCellDefDirective } from "../../../shared/directives/typed-mat-c
 import { EmptyPipe } from "../../../shared/pipes/empty.pipe";
 import { StaticTextComponent } from "../../../shared/static-text/static-text.component";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import {
-  promptForSaveLocation,
-  writeFile,
-} from "../../../shared/utils/save-file";
 import { BpmnService } from "../../bpmn.service";
-import { extractAttachmentFilename, readFileContent } from "../file.helper";
+import { readFileContent } from "../file.helper";
 
 @Component({
   standalone: true,
@@ -103,49 +95,31 @@ export class BpmnProcessDefinitionItemComponent {
 
   private readonly dialog = inject(MatDialog);
   private readonly bpmnService = inject(BpmnService);
-  private readonly queryClient = inject(QueryClient);
-  private readonly utilService = inject(UtilService);
   private readonly foutAfhandelingService = inject(FoutAfhandelingService);
-  private readonly uploadProcessDefinitionFormMutation = injectMutation(() =>
-    this.bpmnService.uploadProcessDefinitionForm(this.processDefinition().key),
+  private readonly uploadProcessDefinitionFormsMutation = injectMutation(
+    () => ({
+      ...this.bpmnService.uploadProcessDefinitionForms(
+        this.processDefinition().key,
+      ),
+      onSuccess: (_response, forms) => {
+        if (forms.length >= this.missingForms().length) {
+          this.forceHideWarning.set(true);
+        }
+      },
+    }),
   );
-  private readonly deleteProcessDefinitionFormMutation = injectMutation(() =>
-    this.bpmnService.deleteProcessDefinitionForm(),
+  private readonly deleteProcessDefinitionFormsMutation = injectMutation(() =>
+    this.bpmnService.deleteProcessDefinitionForms(),
   );
 
-  protected readonly downloadMutation = injectMutation(() => ({
-    mutationFn: async () => {
-      const { key, version } = this.processDefinition();
-      const fileHandle = await promptForSaveLocation({
-        suggestedName: `${key}-v${version}.zip`,
-        types: [{ accept: { "application/zip": [".zip"] } }],
-      });
-      const response = await this.queryClient.query(
-        this.bpmnService.downloadProcessDefinition(key),
-      );
+  protected readonly downloadMutation = injectMutation(() =>
+    this.bpmnService.downloadProcessDefinitionZip(),
+  );
 
-      return { fileHandle, response };
-    },
-    onSuccess: async ({ fileHandle, response }) => {
-      if (!response.body) return;
-      if (fileHandle) {
-        await writeFile(fileHandle, response.body);
-        return;
-      }
-      this.utilService.downloadBlobResponse(
-        response.body,
-        extractAttachmentFilename(
-          response.headers.get("Content-Disposition"),
-        ) ?? `${this.processDefinition().key}.zip`,
-      );
-    },
-    onError: (error) => {
-      if (error.name === "AbortError") return;
-      this.utilService.openSnackbarError(
-        "msg.error.bpmn.process.definition.download.failed",
-      );
-    },
-  }));
+  protected download() {
+    const { key, version } = this.processDefinition();
+    this.downloadMutation.mutate({ key, version });
+  }
 
   protected uploadBpmnForm() {
     this.bpmnFormFileInput().nativeElement.click();
@@ -171,34 +145,15 @@ export class BpmnProcessDefinitionItemComponent {
 
     Promise.all(
       files.map((file) =>
-        readFileContent(file).then((content) => ({ file, content })),
+        readFileContent(file).then((content) => ({
+          filename: file.name,
+          content,
+        })),
       ),
     ).then(
-      (fileContents) =>
-        Promise.all(
-          fileContents.map(({ file, content }) =>
-            this.uploadProcessDefinitionFormMutation.mutateAsync({
-              filename: file.name,
-              content,
-            }),
-          ),
-        )
-          .then(() => this.announceUploadedForms(files))
-          // the query client already reported the failure to the user
-          .catch(() => undefined),
-      (error) => {
-        this.foutAfhandelingService.foutAfhandelen(error);
-      },
+      (forms) => this.uploadProcessDefinitionFormsMutation.mutate(forms),
+      (error) => this.foutAfhandelingService.foutAfhandelen(error),
     );
-  }
-
-  private announceUploadedForms(files: File[]) {
-    this.utilService.openSnackbar("msg.bpmn.task-forms.upload.success", {
-      namen: files.map((file) => file.name).join(", "),
-    });
-    if (files.length >= this.missingForms().length) {
-      this.forceHideWarning.set(true);
-    }
   }
 
   protected deleteBpmnForm(bpmnFormName: string) {
@@ -211,20 +166,11 @@ export class BpmnProcessDefinitionItemComponent {
       })
       .afterClosed()
       .subscribe((result) => {
-        if (result) {
-          this.deleteProcessDefinitionFormMutation.mutate(
-            {
-              processDefinitionKey: this.processDefinition().key,
-              name: bpmnFormName,
-            },
-            {
-              onSuccess: () =>
-                this.utilService.openSnackbar("msg.bpmn.task-forms.deleted", {
-                  namen: bpmnFormName,
-                }),
-            },
-          );
-        }
+        if (!result) return;
+        this.deleteProcessDefinitionFormsMutation.mutate({
+          processDefinitionKey: this.processDefinition().key,
+          names: [bpmnFormName],
+        });
       });
   }
 
@@ -232,20 +178,9 @@ export class BpmnProcessDefinitionItemComponent {
     const orphanedForms = this.processDefinition().details?.orphanedForms ?? [];
     if (!orphanedForms.length) return;
 
-    Promise.all(
-      orphanedForms.map((form) =>
-        this.deleteProcessDefinitionFormMutation.mutateAsync({
-          processDefinitionKey: this.processDefinition().key,
-          name: form.formKey,
-        }),
-      ),
-    )
-      .then(() =>
-        this.utilService.openSnackbar("msg.bpmn.task-forms.deleted", {
-          namen: orphanedForms.map(({ formKey }) => formKey).join(", "),
-        }),
-      )
-      // the query client already reported the failure to the user
-      .catch(() => undefined);
+    this.deleteProcessDefinitionFormsMutation.mutate({
+      processDefinitionKey: this.processDefinition().key,
+      names: orphanedForms.map(({ formKey }) => formKey),
+    });
   }
 }

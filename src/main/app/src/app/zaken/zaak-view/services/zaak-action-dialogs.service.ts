@@ -14,6 +14,7 @@ import { defer, Observable } from "rxjs";
 import { ActieOnmogelijkDialogComponent } from "src/app/fout-afhandeling/dialog/actie-onmogelijk-dialog.component";
 import { ZaakafhandelParametersService } from "../../../admin/zaakafhandel-parameters.service";
 import { daysElapsedSince } from "../../../date-time";
+import { dialogWrite } from "../../../shared/dialog/dialog-write";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { IntakeAfrondenDialogComponent } from "../../intake-afronden-dialog/intake-afronden-dialog.component";
 import { ZaakAfhandelenDialogComponent } from "../../zaak-afhandelen-dialog/zaak-afhandelen-dialog.component";
@@ -123,11 +124,10 @@ export class ZaakActionDialogsService {
               ),
             ),
           ),
-          (reden) =>
-            this.afbrekenMutation.mutateAsync({
-              uuid: zaak.uuid,
-              zaakbeeindigRedenId: reden.id!,
-            }),
+          dialogWrite(this.afbrekenMutation, (reden) => ({
+            uuid: zaak.uuid,
+            zaakbeeindigRedenId: reden.id!,
+          })),
         )
         .afterClosed(),
     );
@@ -136,8 +136,11 @@ export class ZaakActionDialogsService {
   openHeropenen(zaak: Zaak) {
     this.onClosed(
       this.zaakDialogService
-        .openHeropenen((reden) =>
-          this.heropenenMutation.mutateAsync({ uuid: zaak.uuid, reden }),
+        .openHeropenen(
+          dialogWrite(this.heropenenMutation, (reden: string) => ({
+            uuid: zaak.uuid,
+            reden,
+          })),
         )
         .afterClosed(),
     );
@@ -200,11 +203,10 @@ export class ZaakActionDialogsService {
             duur: werkelijkeOpschortDuur,
             verwachteDuur: opschorting?.duurDagen,
           },
-          (reden) =>
-            this.hervattenMutation.mutateAsync({
-              uuid: zaak.uuid,
-              reason: reden,
-            }),
+          dialogWrite(this.hervattenMutation, (reden: string) => ({
+            uuid: zaak.uuid,
+            reason: reden,
+          })),
         )
         .afterClosed(),
     );

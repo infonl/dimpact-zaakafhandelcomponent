@@ -9,12 +9,14 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
+import { injectPendingTestMutation } from "../../../test-helpers";
+import { dialogWrite } from "../dialog/dialog-write";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "./confirm-dialog.component";
 
-function setup(data: ConfirmDialogData) {
+function setup(data: ConfirmDialogData | (() => ConfirmDialogData)) {
   const mockDialogRef: Pick<
     MatDialogRef<ConfirmDialogComponent>,
     "close" | "disableClose"
@@ -25,7 +27,10 @@ function setup(data: ConfirmDialogData) {
     providers: [
       provideTranslateService(),
       { provide: MatDialogRef, useValue: mockDialogRef },
-      { provide: MAT_DIALOG_DATA, useValue: data },
+      {
+        provide: MAT_DIALOG_DATA,
+        useFactory: () => (typeof data === "function" ? data() : data),
+      },
     ],
   });
 
@@ -92,7 +97,7 @@ describe(ConfirmDialogComponent.name, () => {
     });
   });
 
-  describe("without observable", () => {
+  describe("without a write", () => {
     let mockDialogRef: Pick<
       MatDialogRef<ConfirmDialogComponent>,
       "close" | "disableClose"
@@ -131,13 +136,15 @@ describe(ConfirmDialogComponent.name, () => {
     let failWrite: (error: Error) => void;
 
     beforeEach(() => {
-      const write = new Promise<void>((resolve, reject) => {
-        finishWrite = resolve;
-        failWrite = reject;
-      });
-      ({ fixture, mockDialogRef } = setup(
-        new ConfirmDialogData("msg.key", () => write),
-      ));
+      ({ fixture, mockDialogRef } = setup(() => {
+        const pending = injectPendingTestMutation();
+        finishWrite = pending.finish;
+        failWrite = pending.fail;
+        return new ConfirmDialogData(
+          "msg.key",
+          dialogWrite(pending.mutation, () => undefined),
+        );
+      }));
     });
 
     const clickConfirm = async () => {
@@ -147,6 +154,10 @@ describe(ConfirmDialogComponent.name, () => {
 
     it("disables dialog close and shows spinner while the write is pending", async () => {
       await clickConfirm();
+      await waitFor(() => {
+        fixture.detectChanges();
+        expect(mockDialogRef.disableClose).toBe(true);
+      });
       fixture.detectChanges();
 
       expect(mockDialogRef.disableClose).toBe(true);
@@ -177,6 +188,10 @@ describe(ConfirmDialogComponent.name, () => {
 
     it("disables confirm and cancel buttons while loading", async () => {
       await clickConfirm();
+      await waitFor(() => {
+        fixture.detectChanges();
+        expect(mockDialogRef.disableClose).toBe(true);
+      });
       fixture.detectChanges();
 
       expect(screen.getByRole("button", { name: /actie\.ja/ })).toBeDisabled();

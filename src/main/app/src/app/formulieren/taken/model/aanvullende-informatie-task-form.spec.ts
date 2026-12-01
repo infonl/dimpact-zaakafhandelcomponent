@@ -4,6 +4,7 @@
  */
 
 import { HttpTestingController } from "@angular/common/http/testing";
+import { DestroyRef } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormGroup } from "@angular/forms";
 import { provideTranslateService } from "@ngx-translate/core";
@@ -129,6 +130,25 @@ describe(AanvullendeInformatieTaskForm.name, () => {
         const fields = await requestForm(suspendableZaak);
 
         expect(fields.map((f) => f.key)).toContain("zaakOpschorten");
+      });
+
+      it("ties none of its subscriptions to the application, so they end with the form", async () => {
+        const onApplicationDestroy = jest.spyOn(
+          TestBed.inject(DestroyRef),
+          "onDestroy",
+        );
+
+        await requestForm(
+          fromPartial<GeneratedType<"RestZaak">>({
+            uuid: "zaak-uuid",
+            zaaktype: { isOpschortingMogelijk: true },
+            rechten: { canBehandelen: true },
+            isHeropend: false,
+            hasEerdereOpschorting: false,
+          }),
+        );
+
+        expect(onApplicationDestroy).not.toHaveBeenCalled();
       });
 
       it("should return fields in the expected order", async () => {

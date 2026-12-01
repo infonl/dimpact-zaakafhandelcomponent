@@ -43,8 +43,9 @@ export type MutationOutcome = {
  */
 export type ZacMutationMeta = ZacMeta & {
   /**
-   * Applies the rule of `INVALIDATION_MAP` for the write, once the `onSuccess`
-   * of the mutation is done.
+   * Applies the rule of `INVALIDATION_MAP` for the write, once the write is
+   * settled: after the `onSuccess` or `onError` of the mutation, so also after
+   * a failure for a rule that invalidates then too.
    */
   invalidate: ((outcome: MutationOutcome) => unknown) | undefined;
   /**
@@ -75,9 +76,8 @@ export function reportsErrors(meta: ZacMeta | undefined) {
 }
 
 /**
- * A mutation reports its own failures through `onError`; a query has no such
- * option, so every read is reported from the cache instead. The cache reports
- * once a query has given up, not once per retry.
+ * Every read is reported from the cache, once a query has given up, not once
+ * per retry. `createZacMutationCache` does the same for every write.
  *
  * Only a response is reported: anything else that fails a read, such as a
  * read that is cancelled, is not a failure the server gave.
@@ -111,19 +111,31 @@ export function createZacQueryCache(
  *
  * TanStack runs the cache's `onSuccess` before the mutation's own, and the
  * cache's `onSettled` after it, so the invalidation is the last step of a save.
+ *
+ * TanStack runs the callbacks inside the write, so a callback that throws
+ * after the server accepted the write turns it into a failure. The server's
+ * response is kept, so the write is still invalidated and settled as the
+ * success it was.
  */
 export function createZacMutationCache(
   foutAfhandelingService: () => FoutAfhandelingService,
 ) {
+  const accepted = new WeakMap<object, { response: unknown }>();
+
   return new MutationCache({
     onError: (error, _variables, _onMutateResult, mutation) => {
-      if (!(error instanceof HttpErrorResponse)) return;
+      if (!(error instanceof HttpErrorResponse)) {
+        console.error(error);
+        return;
+      }
       if (!reportsErrors(mutation.meta)) return;
 
       foutAfhandelingService().foutAfhandelen(error);
     },
-    onSuccess: (response, variables, _onMutateResult, mutation) =>
-      mutation.meta?.onSuccess?.(response, variables),
+    onSuccess: (response, variables, _onMutateResult, mutation) => {
+      accepted.set(mutation, { response });
+      return mutation.meta?.onSuccess?.(response, variables);
+    },
     onSettled: async (
       response,
       error,
@@ -132,8 +144,17 @@ export function createZacMutationCache(
       mutation,
       { client },
     ) => {
-      await mutation.meta?.invalidate?.({ client, variables, response, error });
-      await mutation.meta?.onSettled?.(response, error, variables);
+      const outcome = accepted.get(mutation)
+        ? { response: accepted.get(mutation)?.response, error: null }
+        : { response, error };
+      accepted.delete(mutation);
+
+      await mutation.meta?.invalidate?.({ client, variables, ...outcome });
+      await mutation.meta?.onSettled?.(
+        outcome.response,
+        outcome.error,
+        variables,
+      );
     },
   });
 }

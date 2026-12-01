@@ -299,11 +299,7 @@ export class ZacQueryClient {
     });
   }
 
-  /**
-   * With `toRequest`, the variables are whatever the caller mutates with, as for
-   * {@link DELETE}, so one mutation serves every item the user can act on.
-   * Without it, the path parameters are fixed and the variables are the body.
-   */
+  /** Takes the same two forms as {@link POST}. */
   public PUT<Path extends PathsWithMethod<Paths, "put">, Variables>(
     url: Path,
     toRequest: (variables: Variables) => WriteRequestOf<Path, "put">,
@@ -417,11 +413,7 @@ export class ZacQueryClient {
     });
   }
 
-  /**
-   * With `toRequest`, the variables are whatever the caller mutates with, as for
-   * {@link DELETE}, so one mutation serves every item the user can act on.
-   * Without it, the path parameters are fixed and the variables are the body.
-   */
+  /** Takes the same two forms as {@link POST}. */
   public PATCH<Path extends PathsWithMethod<Paths, "patch">, Variables>(
     url: Path,
     toRequest: (variables: Variables) => WriteRequestOf<Path, "patch">,

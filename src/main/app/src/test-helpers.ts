@@ -406,3 +406,22 @@ export function useQueryClientDefaults(
   queryClient.setDefaultOptions(options);
   return () => queryClient.setDefaultOptions(earlierOptions);
 }
+
+/**
+ * A mutation for a dialog spec whose write stays pending until the spec calls
+ * `finish` or `fail`, so the spec can check the dialog while it waits.
+ */
+export function injectPendingTestMutation<TVariables = void>() {
+  let finish!: () => void;
+  let fail!: (error: Error) => void;
+  const response = new Promise<void>((resolve, reject) => {
+    finish = resolve;
+    fail = reject;
+  });
+  const mutationFn = jest.fn((_variables: TVariables) => response);
+  const mutation = injectTestMutation({
+    mutationFn,
+    meta: { invalidate: undefined, reportErrors: false },
+  });
+  return { mutation, mutationFn, finish, fail };
+}

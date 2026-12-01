@@ -6,6 +6,7 @@
 import { inject, Injectable } from "@angular/core";
 import { injectMutation } from "@tanstack/angular-query-experimental";
 import { KlantGegevens } from "../../../klanten/model/klanten/klant-gegevens";
+import { dialogWrite } from "../../../shared/dialog/dialog-write";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { BetrokkeneIdentificatie } from "../../model/betrokkeneIdentificatie";
 import { ZaakDialogService } from "../../zaak-dialog.service";
@@ -36,12 +37,13 @@ export class ZaakBetrokkenenService {
     this.sideActions.close();
 
     if (zaak.initiatorIdentificatie) {
-      this.zaakDialogService.openWijzigInitiator(initiator.naam, (reden) =>
-        this.updateInitiatorMutation.mutateAsync({
+      this.zaakDialogService.openWijzigInitiator(
+        initiator.naam,
+        dialogWrite(this.updateInitiatorMutation, (reden: string) => ({
           zaakUUID: zaak.uuid,
           betrokkeneIdentificatie: new BetrokkeneIdentificatie(initiator),
           toelichting: reden,
-        }),
+        })),
       );
       return;
     }
@@ -54,11 +56,11 @@ export class ZaakBetrokkenenService {
 
   deleteInitiator(zaak: Zaak) {
     this.zaakDialogService
-      .openOntkoppelInitiator((reden) =>
-        this.deleteInitiatorMutation.mutateAsync({
+      .openOntkoppelInitiator(
+        dialogWrite(this.deleteInitiatorMutation, (reden: string) => ({
           zaakUuid: zaak.uuid,
           reden,
-        }),
+        })),
       )
       .afterClosed()
       .subscribe(() => this.sideActions.clear());

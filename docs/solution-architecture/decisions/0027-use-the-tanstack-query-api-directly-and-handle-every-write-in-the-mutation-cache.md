@@ -38,6 +38,7 @@ because it is the only option that removes the helpers.
 
 * The `MutationCache` of the query client opens the error dialog for a failed write, unless the mutation has
   `meta: { reportErrors: false }`.
+  It reports only a response of the server; it logs any other error to the console.
 * `ZacQueryClient` puts the rule of `INVALIDATION_MAP` in `meta.invalidate` of the mutation. The `onSettled` of the
   `MutationCache` applies it. It runs after the `onSuccess` of the mutation and before the callbacks given to `mutate`.
   The rule itself is unchanged.
@@ -51,7 +52,8 @@ because it is the only option that removes the helpers.
   `injectMutation` its own reactions, such as closing a dialog, and calls `mutate(variables)` without callbacks.
 * The global loading indicator follows `injectIsMutating`, so a component does not set a loading state for a write.
   State such as `disableClose` of a dialog follows `isPending` of the mutation.
-* A dialog that runs a write gets a function that returns the `Promise` of `mutateAsync` of the caller's mutation.
+* A dialog that runs a write gets the caller's mutation with `dialogWrite(mutation, inputToVariables)`. The dialog
+  derives its loading state and `disableClose` from `isPending` of that mutation.
 * A one-time read, for example in a resolver or a Form.io callback, uses `queryClient.query`.
 
 ### Consequences
@@ -59,12 +61,15 @@ because it is the only option that removes the helpers.
 * Good, because the components contain only TanStack API.
 * Good, because a component cannot remove the error dialog, the invalidation or the effects of the service.
 * Bad, because `meta.onSuccess` and `meta.onSettled` are untyped in the `meta`; only `withEffects` types them.
+* Bad, because the callbacks of a mutation also run after its component is destroyed, and TanStack runs them inside
+  the write: a callback that throws turns a write that the server accepted into a failure. The `MutationCache` keeps
+  the response, so the invalidation and `meta.onSettled` still treat the write as the success it was.
 
 ### Confirmation
 
 `run-query.ts`, `run-mutation.ts`, `inject-mutation.ts` and `merge-mutation-options.ts` are deleted. ESLint
-`no-restricted-imports` rejects an import of them, and `@typescript-eslint/no-deprecated` rejects the deprecated
-TanStack calls.
+`no-restricted-imports` rejects an import of them, and `no-restricted-properties` rejects the deprecated TanStack
+calls `fetchQuery`, `prefetchQuery` and `ensureQueryData`, and `getMutationCache`.
 
 ## Pros and Cons of the Options
 
