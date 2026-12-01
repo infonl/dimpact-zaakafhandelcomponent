@@ -3,34 +3,36 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 import { HttpErrorResponse } from "@angular/common/http";
-import { DOCUMENT, DestroyRef, Injectable, inject } from "@angular/core";
+import { DestroyRef, Injectable, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { QueryClient } from "@tanstack/angular-query-experimental";
-import { EMPTY, Subject, fromEvent, merge, race, timer } from "rxjs";
-import { filter, switchMap, take } from "rxjs/operators";
+import { EMPTY, Subject, timer } from "rxjs";
+import { switchMap } from "rxjs/operators";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { EVENT_SOURCE_FACTORY } from "./event-source-factory";
-import { reconnectDelay } from "./reconnect-delay";
 import { TAB_ID } from "./tab-id";
 
 /** Sent by `ScreenEventHeartbeatScheduler` every 30 seconds; it is no screen event. */
 const HEARTBEAT_EVENT = "heartbeat";
 
-/** Sent by the server before it closes the stream of a user who signed out. */
-const SIGNED_OUT_EVENT = "signed-out";
-
-/** `EventSource.CLOSED`: the browser gave up, after an answer other than a 200 stream, such as the 403 without a login. */
+/** `EventSource.CLOSED`, which jsdom does not define. */
 const EVENT_SOURCE_CLOSED = 2;
 
 /** Two heartbeats missed, plus time for a slow network. */
 export const LIVENESS_TIMEOUT_MS = 75_000;
 
 /**
- * Receives the screen events of this tab as server-sent events. It reconnects itself, with a growing delay, instead
- * of letting the `EventSource` reconnect, so that it can check the login first and can tell when a connection opened
- * again.
+ * The average wait before the login check after a refused stream, spread from half to one and a half times, so that
+ * the tabs do not all ask at once after a ZAC restart.
+ */
+export const LOGIN_CHECK_DELAY_MS = 5_000;
+
+/**
+ * Receives the screen events of this tab as server-sent events. The `EventSource` reconnects by itself after a
+ * dropped stream. It gives up only when the server refuses the stream, usually because the session ended; then this
+ * service checks the login and opens a new one.
  */
 @Injectable({
   providedIn: "root",
@@ -42,15 +44,14 @@ export class ScreenEventStreamService {
   /** Every screen event as it arrives; `ScreenEventSync` and `BatchProcessService` read it. */
   readonly messages$ = new Subject<GeneratedType<"ScreenEvent">>();
 
-  /** A connection that closed; the events sent until the next one opens are lost. */
-  readonly disconnected$ = new Subject<void>();
-
-  /** A connection opened again after it was lost; the events sent in between are lost too. */
+  /** The stream opened again; the events sent while it was down are lost. */
   readonly reconnected$ = new Subject<void>();
 
-  private reconnectAttempt = 0;
+  /** The server refused the stream, so the login check that follows must ask the server. */
+  readonly refused$ = new Subject<void>();
+
   private eventSource: EventSource | null = null;
-  private lastEventAt: number | null = null;
+  private hasOpened = false;
   private readonly liveness$ = new Subject<boolean>();
 
   private readonly destroyRef = inject(DestroyRef);
@@ -58,86 +59,52 @@ export class ScreenEventStreamService {
   private readonly identityService = inject(IdentityService);
   private readonly foutAfhandelingService = inject(FoutAfhandelingService);
   private readonly eventSourceFactory = inject(EVENT_SOURCE_FACTORY);
-  private readonly document = inject(DOCUMENT);
-  private readonly tabBecameVisible$ = fromEvent(
-    this.document,
-    "visibilitychange",
-  ).pipe(filter(() => this.document.visibilityState === "visible"));
 
   constructor() {
     this.connect();
+    // a stream that dies without closing, after a network change or a sleeping laptop, never reports an error
     this.liveness$
       .pipe(
         switchMap((alive) => (alive ? timer(LIVENESS_TIMEOUT_MS) : EMPTY)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => this.dropDeadConnection());
-    // a background tab runs its timers late, and a network change can leave a connection dead without an error
-    merge(this.tabBecameVisible$, fromEvent(window, "online"))
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.checkLiveness());
+      .subscribe(() => {
+        console.warn(
+          "Screen event stream received nothing, not even a heartbeat",
+        );
+        this.connect();
+      });
     this.destroyRef.onDestroy(() => this.close());
   }
 
   private connect() {
+    this.close();
     const eventSource = this.eventSourceFactory(this.URL);
     this.eventSource = eventSource;
     eventSource.addEventListener("open", () => {
-      if (this.eventSource !== eventSource) return;
-      this.markAlive();
-      if (this.reconnectAttempt > 0) this.reconnected$.next();
-      this.reconnectAttempt = 0;
+      this.liveness$.next(true);
+      if (this.hasOpened) this.reconnected$.next();
+      this.hasOpened = true;
     });
     eventSource.addEventListener("message", (event) => {
-      this.markAlive();
+      this.liveness$.next(true);
       this.onMessage(event.data);
     });
-    eventSource.addEventListener(HEARTBEAT_EVENT, () => this.markAlive());
-    eventSource.addEventListener(SIGNED_OUT_EVENT, () =>
-      this.drop(eventSource, { checkLogin: true }),
+    eventSource.addEventListener(HEARTBEAT_EVENT, () =>
+      this.liveness$.next(true),
     );
-    eventSource.addEventListener("error", () =>
-      this.drop(eventSource, {
-        checkLogin: eventSource.readyState === EVENT_SOURCE_CLOSED,
-      }),
-    );
+    eventSource.addEventListener("error", () => {
+      if (eventSource.readyState !== EVENT_SOURCE_CLOSED) return;
+      this.liveness$.next(false);
+      this.refused$.next();
+      this.reconnectIfLoggedInLater();
+    });
   }
 
-  private markAlive() {
-    this.lastEventAt = Date.now();
-    this.liveness$.next(true);
-  }
-
-  private checkLiveness() {
-    if (
-      this.lastEventAt !== null &&
-      Date.now() - this.lastEventAt >= LIVENESS_TIMEOUT_MS
-    )
-      this.dropDeadConnection();
-  }
-
-  private dropDeadConnection() {
-    if (!this.eventSource) return;
-    console.warn("Screen event stream received nothing, not even a heartbeat");
-    this.drop(this.eventSource, { checkLogin: false });
-  }
-
-  private drop(
-    eventSource: EventSource,
-    { checkLogin }: { checkLogin: boolean },
-  ) {
-    // an event of a connection that was already dropped
-    if (this.eventSource !== eventSource) return;
-    eventSource.close();
-    this.eventSource = null;
-    this.lastEventAt = null;
-    this.liveness$.next(false);
-    this.disconnected$.next();
-    if (checkLogin) {
-      this.reconnectIfLoggedIn();
-      return;
-    }
-    this.reconnect();
+  private reconnectIfLoggedInLater() {
+    timer(LOGIN_CHECK_DELAY_MS * (0.5 + Math.random()))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.reconnectIfLoggedIn());
   }
 
   // An EventSource cannot follow the login redirect; a REST call can.
@@ -150,26 +117,16 @@ export class ScreenEventStreamService {
         meta: { reportErrors: false },
       })
       .then(
-        () => this.reconnect(),
+        () => this.connect(),
         (error: unknown) => {
-          // Status 0 = blocked login redirect; anything else is retried.
+          // Status 0 = blocked login redirect; anything else, such as a restarting ZAC, is tried again.
           if (error instanceof HttpErrorResponse && error.status === 0) {
             this.foutAfhandelingService.foutAfhandelen(error);
             return;
           }
-          this.reconnect();
+          this.reconnectIfLoggedInLater();
         },
       );
-  }
-
-  private reconnect() {
-    const delay = reconnectDelay(this.reconnectAttempt++);
-    console.warn(
-      `Screen event stream closed, reconnecting in ${Math.round(delay)}ms`,
-    );
-    race(timer(delay), this.tabBecameVisible$)
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.connect());
   }
 
   private close() {

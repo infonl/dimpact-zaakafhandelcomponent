@@ -5,6 +5,7 @@
 package nl.info.zac.screenevent
 
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.longs.shouldBeInRange
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.mockk.every
@@ -46,9 +47,13 @@ class ScreenEventStreamRestServiceTest : BehaviorSpec({
                 response = response
             )
 
-            then("the stream is registered for that tab, and a heartbeat tells the client it is open") {
+            then(
+                "the stream is registered for that tab, and a heartbeat tells the client it is open and how long " +
+                    "to wait before a reconnect, randomly, so that not all tabs reconnect at once after a restart"
+            ) {
                 connection.captured.tabId shouldBe tabId
                 sink.sent.map { it.name } shouldBe listOf("heartbeat")
+                sink.sent.single().reconnectDelay shouldBeInRange 1_000L..6_000L
                 verify(exactly = 1) { response.setHeader("X-Accel-Buffering", "no") }
             }
         }
@@ -94,8 +99,8 @@ class ScreenEventStreamRestServiceTest : BehaviorSpec({
                 response = response()
             )
 
-            then("the client is told it signed out and the stream closes without being registered") {
-                sink.sent.map { it.name } shouldBe listOf("signed-out")
+            then("the stream closes without an event and without being registered, so that the reconnect gets a 403") {
+                sink.sent shouldBe emptyList()
                 sink.closeCount shouldBe 1
                 verify(exactly = 0) { registry.register(any(), any()) }
             }

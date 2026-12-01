@@ -17,13 +17,17 @@ import java.util.concurrent.CompletionStage
 /**
  * A sent server-sent event; [name] is `null` for an unnamed event.
  */
-data class FakeSseEvent(private val name: String?, private val data: Any?) : OutboundSseEvent {
+data class FakeSseEvent(
+    private val name: String?,
+    private val data: Any?,
+    private val reconnectDelay: Long = -1L
+) : OutboundSseEvent {
     override fun getName() = name
     override fun getData() = data
     override fun getId(): String? = null
     override fun getComment(): String? = null
-    override fun getReconnectDelay() = -1L
-    override fun isReconnectDelaySet() = false
+    override fun getReconnectDelay() = reconnectDelay
+    override fun isReconnectDelaySet() = reconnectDelay >= 0
     override fun getType(): Class<*> = data?.javaClass ?: Any::class.java
     override fun getGenericType(): Type = getType()
     override fun getMediaType(): MediaType = MediaType.TEXT_PLAIN_TYPE
@@ -37,16 +41,17 @@ class FakeSse : Sse {
     private class Builder : OutboundSseEvent.Builder {
         private var name: String? = null
         private var data: Any? = null
+        private var reconnectDelay = -1L
 
         override fun id(id: String?) = this
         override fun name(name: String?) = apply { this.name = name }
-        override fun reconnectDelay(milliseconds: Long) = this
+        override fun reconnectDelay(milliseconds: Long) = apply { reconnectDelay = milliseconds }
         override fun mediaType(mediaType: MediaType?) = this
         override fun comment(comment: String?) = this
         override fun data(type: Class<*>?, data: Any?) = apply { this.data = data }
         override fun data(type: GenericType<*>?, data: Any?) = apply { this.data = data }
         override fun data(data: Any?) = apply { this.data = data }
-        override fun build(): OutboundSseEvent = FakeSseEvent(name, data)
+        override fun build(): OutboundSseEvent = FakeSseEvent(name, data, reconnectDelay)
     }
 }
 

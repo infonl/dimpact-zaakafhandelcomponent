@@ -44,8 +44,8 @@ export class ScreenEventSync {
     screenEventStreamService.messages$
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe((event) => void this.apply(event));
-    // the server denies a connection without a logged-in user, so the login check before the next one asks the server
-    screenEventStreamService.disconnected$
+    // the server refused the stream, so the login check before the next one asks the server
+    screenEventStreamService.refused$
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(
         () =>

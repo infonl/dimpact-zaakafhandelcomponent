@@ -50,11 +50,11 @@ describe(ScreenEventSync.name, () => {
   };
 
   let reconnected$: Subject<void>;
-  let disconnected$: Subject<void>;
+  let refused$: Subject<void>;
 
   beforeEach(() => {
     reconnected$ = new Subject<void>();
-    disconnected$ = new Subject<void>();
+    refused$ = new Subject<void>();
     clearQueryClient();
     zaakVersion = 1;
     failingDocumentLinks = new Set(["removed-link"]);
@@ -65,7 +65,7 @@ describe(ScreenEventSync.name, () => {
         provideQueryClient(testQueryClient),
         {
           provide: ScreenEventStreamService,
-          useValue: { messages$: new Subject(), reconnected$, disconnected$ },
+          useValue: { messages$: new Subject(), reconnected$, refused$ },
         },
         {
           provide: TranslateService,
@@ -368,12 +368,12 @@ describe(ScreenEventSync.name, () => {
     ).toEqual([true, true]);
   });
 
-  it("marks the logged-in user stale when the connection is lost without reading it, so the login check before the next connection asks the server", () => {
+  it("marks the logged-in user stale when the server refuses the stream, without reading it, so the login check before the next stream asks the server", () => {
     const loggedInUserKey = ["/rest/identity/loggedInUser"];
     testQueryClient.setQueryData(loggedInUserKey, { id: "fakeUserId" });
     testQueryClient.setQueryData(MAIL_TEMPLATES_KEY, []);
 
-    disconnected$.next();
+    refused$.next();
 
     expect(
       [loggedInUserKey, MAIL_TEMPLATES_KEY].map(
