@@ -10,7 +10,11 @@ import { provideRouter } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
 import { Subject, of } from "rxjs";
 import type { WebSocketSubjectConfig } from "rxjs/webSocket";
-import { flushMicrotasks, fromPartial } from "src/test-helpers";
+import {
+  flushMicrotasks,
+  fromPartial,
+  useQueryClientDefaults,
+} from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
@@ -342,11 +346,11 @@ describe(WebsocketService.name, () => {
   });
 
   describe("after the server denies the connection", () => {
-    const defaultOptions = testQueryClient.getDefaultOptions();
     const settleLoginCheck = () => jest.advanceTimersByTimeAsync(0);
+    let restoreQueryClientDefaults = () => {};
 
     afterEach(() => {
-      testQueryClient.setDefaultOptions(defaultOptions);
+      restoreQueryClientDefaults();
     });
 
     it("checks that the user is still logged in before reconnecting", async () => {
@@ -416,7 +420,7 @@ describe(WebsocketService.name, () => {
     });
 
     it("does not retry a failed login check, so that a blocked login redirect is reported at once", async () => {
-      testQueryClient.setDefaultOptions({
+      restoreQueryClientDefaults = useQueryClientDefaults({
         queries: { retry: 3, retryDelay: 0 },
       });
       readLoggedInUser.mockRejectedValue(new HttpErrorResponse({ status: 0 }));

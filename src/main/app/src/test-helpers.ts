@@ -373,3 +373,24 @@ export function reconnectWebsocket() {
 export function forgetCachedRead(queryKey: QueryKey) {
   TestBed.inject(QueryClient).removeQueries({ queryKey });
 }
+
+/**
+ * Empties the query client of a spec, so that the next step starts without cached reads. Only specs empty it; the
+ * app follows changes through `INVALIDATION_MAP` and `SCREEN_EVENT_MAP`.
+ */
+export function clearQueryClient(queryClient: QueryClient = testQueryClient) {
+  queryClient.clear();
+}
+
+/**
+ * Sets the default options of the query client of a spec, such as retries, and returns a function that restores
+ * the earlier ones.
+ */
+export function useQueryClientDefaults(
+  options: Parameters<QueryClient["setDefaultOptions"]>[0],
+  queryClient: QueryClient = testQueryClient,
+) {
+  const earlierOptions = queryClient.getDefaultOptions();
+  queryClient.setDefaultOptions(options);
+  return () => queryClient.setDefaultOptions(earlierOptions);
+}
