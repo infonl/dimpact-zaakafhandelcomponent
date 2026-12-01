@@ -117,7 +117,7 @@ class ScreenEventAudienceResolver @Inject constructor(
      * A failed read does not fail the write: the event of the change then reaches the readers after it only.
      */
     private fun rememberReadersBeforeChange(zaakUuid: UUID) {
-        if (screenEventConnectionRegistry.listSessions().isEmpty() ||
+        if (!screenEventConnectionRegistry.hasConnections() ||
             zaakFactsMemory.currentFacts(zaakUuid, clock.instant()) != null
         ) {
             return

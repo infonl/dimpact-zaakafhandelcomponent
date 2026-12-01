@@ -7,8 +7,8 @@ package nl.info.zac.websocket.log
 import nl.info.zac.log.Employee
 import nl.info.zac.log.LogEvent
 
-class WebSocketDenied(
+class ScreenEventStreamSendFailed(
     val reason: String,
-    val employee: Employee?,
-    val sessionId: String
-) : LogEvent("Open WebSocket denied")
+    val employee: Employee,
+    val tabId: String
+) : LogEvent("Screen event stream send failed, stream closed")

@@ -6,6 +6,4 @@ package nl.info.zac.websocket.log
 
 import nl.info.zac.log.LogEvent
 
-class WebSocketHeartbeatFailed(
-    val sessionId: String
-) : LogEvent("Failed to send WebSocket heartbeat")
+data object ScreenEventHeartbeatSchedulerStarted : LogEvent("Screen event heartbeat scheduler started")

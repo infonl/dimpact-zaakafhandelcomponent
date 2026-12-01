@@ -18,8 +18,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema
 @AllOpen
 @OpenAPIDefinition(
     info = Info(title = "Zaakafhandelcomponent backend API", version = "1.0"),
-    // The websocket messages are not part of any REST operation, so they are added to the OpenAPI spec explicitly
-    // to generate the frontend types for the websocket contract from it.
+    // The screen events are not part of any REST operation, so they are added to the OpenAPI spec explicitly
+    // to generate the frontend types for the screen event contract from it.
     components = Components(
         schemas = [
             Schema(name = "ScreenEvent", implementation = ScreenEvent::class),

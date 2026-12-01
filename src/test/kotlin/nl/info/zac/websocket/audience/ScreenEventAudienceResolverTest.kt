@@ -12,7 +12,6 @@ import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import jakarta.websocket.Session
 import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.ProcessingException
@@ -546,7 +545,7 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
     given("a zaak that ZAC did not see since it started, and a user who is connected") {
         val zaak = givenZaak()
         val zaaktypeAfterChange = createZaakType(omschrijving = "fakeZaaktypeAfterChange")
-        every { screenEventConnectionRegistry.listSessions() } returns setOf(mockk<Session>())
+        every { screenEventConnectionRegistry.hasConnections() } returns true
 
         `when`("a write takes readers away and the audience of its rol event is determined") {
             resolver.onZaakReadershipChanged(ZaakReadershipChanged(zaak.uuid, isAboutToChange = true))
@@ -564,7 +563,7 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
 
     given("a zaak that ZAC did not see since it started, and nobody who is connected") {
         val zaakUuid = UUID.randomUUID()
-        every { screenEventConnectionRegistry.listSessions() } returns emptySet()
+        every { screenEventConnectionRegistry.hasConnections() } returns false
 
         `when`("a write is about to take readers away") {
             resolver.onZaakReadershipChanged(ZaakReadershipChanged(zaakUuid, isAboutToChange = true))
@@ -577,7 +576,7 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
 
     given("a zaak whose facts were read just before, and a user who is connected") {
         val zaak = givenZaak()
-        every { screenEventConnectionRegistry.listSessions() } returns setOf(mockk<Session>())
+        every { screenEventConnectionRegistry.hasConnections() } returns true
         resolver.audienceOf(ScreenEventType.ZAAK_TAKEN.updated(zaak))
 
         `when`("a write is about to take readers away") {
@@ -591,7 +590,7 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
 
     given("a zaak that cannot be read before a write takes readers away, and a user who is connected") {
         val zaakUuid = UUID.randomUUID()
-        every { screenEventConnectionRegistry.listSessions() } returns setOf(mockk<Session>())
+        every { screenEventConnectionRegistry.hasConnections() } returns true
         every { zrcClientService.readZaak(zaakUuid) } throws ProcessingException("fakeExceptionMessage")
 
         `when`("the write is about to take readers away") {

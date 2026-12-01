@@ -216,7 +216,7 @@ class NotificationReceiver @Inject constructor(
         handleFlowableProcessData(notification)
         handleZaaktype(notification)
         handleBesluittypeAndInformatieobjecttype(notification)
-        handleWebsockets(notification)
+        handleScreenEvents(notification)
     }
 
     /**
@@ -315,7 +315,7 @@ class NotificationReceiver @Inject constructor(
         }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun handleWebsockets(notification: Notification) {
+    private fun handleScreenEvents(notification: Notification) {
         try {
             val write = notificationEchoCorrelation.matchNotification(
                 resourceUrl = notification.resourceUrl,
@@ -333,7 +333,7 @@ class NotificationReceiver @Inject constructor(
                 eventingService.send(it)
             }
         } catch (exception: RuntimeException) {
-            warning("websockets", notification, exception)
+            warning("screen events", notification, exception)
         }
     }
 

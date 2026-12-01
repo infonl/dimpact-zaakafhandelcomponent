@@ -37,8 +37,7 @@ data-source add \
 # overhead; this value corresponds to 1GB using the Base 2 format.
 /subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=max-post-size,value=1073741824)
 
-# Set read and write socket timeouts to infinite (=0) to avoid websocket timeouts
-# Also see: https://stackoverflow.com/questions/77127050/websocket-server-is-being-timeout-after-90-seconds
+# Set read and write socket timeouts to infinite (=0), so that Undertow does not close an idle screen event stream
 /subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=read-timeout,value=0)
 /subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=write-timeout,value=0)
 
