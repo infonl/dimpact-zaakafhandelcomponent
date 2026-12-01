@@ -225,13 +225,21 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   private readonly lastSubmitFailed = signal(false);
   protected readonly hasFailed = this.lastSubmitFailed.asReadonly();
 
+  /** The taak whose data the form shows, to tell a change elsewhere from the user's own input. */
+  private formTaak?: GeneratedType<"RestTask">;
+  /** The name of who completed the taak elsewhere while the form was open; empty when the taak names nobody. */
+  protected readonly completedElsewhereBy = signal<string | null>(null);
+  protected readonly changedElsewhere = signal(false);
+  /** Counts the builds of the form, so that a build that a newer one replaced stops after its next await. */
+  private formBuild = 0;
+
   constructor() {
     super();
 
     effect(() => {
       const task = this.rereadTaakQuery.data();
       if (!task || task === this.routedTaak) return;
-      untracked(() => this.init(task, false));
+      untracked(() => this.followChangeElsewhere(task));
     });
 
     effect(() => {
@@ -292,27 +300,63 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
       this.queryClient.query(this.zakenService.readZaak(taak.zaakUuid)),
     ).subscribe((zaak) => {
       this.zaak.set(zaak);
-      void this.createTaakForm(taak, zaak);
+      // the taak may have changed elsewhere while its zaak was read
+      void this.createTaakForm(this.taak() ?? taak, zaak);
       this.initialized.set(true);
       this.setupMenu();
     });
+  }
+
+  private followChangeElsewhere(taak: GeneratedType<"RestTask">) {
+    const formTaak = this.formTaak;
+    this.init(taak, false);
+    if (!formTaak) return;
+
+    if (taak.status === "AFGEROND" && formTaak.status !== "AFGEROND") {
+      this.completedElsewhereBy.set(taak.behandelaar?.naam ?? "");
+      this.rebuildForm(taak);
+      return;
+    }
+    if (formContent(taak) === formContent(formTaak)) return;
+    if (this.formFields().length && this.form.pristine) {
+      this.rebuildForm(taak);
+      return;
+    }
+    this.changedElsewhere.set(true);
+  }
+
+  protected loadChangesElsewhere() {
+    const taak = this.taak();
+    if (taak) this.rebuildForm(taak);
+  }
+
+  private rebuildForm(taak: GeneratedType<"RestTask">) {
+    this.changedElsewhere.set(false);
+    const zaak = this.zaak();
+    if (!zaak) return;
+    this.form = this.formBuilder.group({});
+    this.formFields.set([]);
+    void this.createTaakForm(taak, zaak);
   }
 
   private async createTaakForm(
     taak: GeneratedType<"RestTask">,
     zaak: GeneratedType<"RestZaak">,
   ) {
+    const build = ++this.formBuild;
+    this.formTaak = taak;
     this.formioFormulier.set(undefined);
 
     this.changeDetectorRef.detectChanges();
 
     if (taak.formulierDefinitieId) {
-      void this.createHardCodedTaakForm(taak, zaak);
+      void this.createHardCodedTaakForm(taak, zaak, build);
     } else if (taak.formioFormulier) {
       await this.formioSetupService.createFormioForm(
         taak.formioFormulier,
         taak,
       );
+      if (build !== this.formBuild) return;
       this.formioFormulier.set(taak.formioFormulier);
     }
   }
@@ -320,16 +364,19 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   private async createHardCodedTaakForm(
     taak: GeneratedType<"RestTask">,
     zaak: GeneratedType<"RestZaak">,
+    build: number,
   ) {
+    const form = this.form;
     try {
       const formFields =
         await this.taakFormulierenService.getAngularHandleFormBuilder(
           taak,
           zaak,
         );
+      if (build !== this.formBuild) return;
 
       formFields.forEach((formField) => {
-        this.form.addControl(
+        form.addControl(
           formField.key,
           formField.control ??
             this.formBuilder.control(taak.taakdata?.[formField.key] ?? null),
@@ -339,7 +386,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
       const explanationControl = this.formBuilder.control(taak.toelichting, [
         Validators.maxLength(1000),
       ]);
-      this.form.addControl("toelichting", explanationControl);
+      form.addControl("toelichting", explanationControl);
       this.formFields.update((fields) => [
         ...fields,
         ...formFields,
@@ -350,19 +397,22 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
         ...(taak.taakdocumenten ?? []),
         ...mapStringToDocumentenStrings(taak.taakdata?.bijlagen),
       ];
-      const attachments = await this.queryClient.fetchQuery(
-        this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
+      const attachments = await this.queryClient.fetchQuery({
+        ...this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
           zaakUUID: zaak.uuid,
           informatieobjectUUIDs: allAttachments,
         }),
-      );
+        // the user waits on the attachments each time the form is built, also when loading a change elsewhere
+        meta: { reportFailedRefetch: true },
+      });
+      if (build !== this.formBuild) return;
 
       const attachmentsControl =
         this.formBuilder.control<
           GeneratedType<"RestEnkelvoudigInformatieobject">[]
         >(attachments); // Make sure the control initially has all the attachments checked
 
-      this.form.addControl("bijlagen", attachmentsControl);
+      form.addControl("bijlagen", attachmentsControl);
       this.formFields.update((fields) => [
         ...fields,
         {
@@ -469,16 +519,14 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
     if (partial) {
       this.updateTaakdataMutation.mutate(taskBody, {
-        onSuccess: (task) => {
-          this.init(task, false);
-        },
+        onSuccess: (task) => this.initSaved(task),
       });
       return;
     }
 
     this.completeTaakMutation.mutate(taskBody, {
       onSuccess: (task) => {
-        this.init(task, false);
+        this.initSaved(task);
         void this.taakFormulierenService
           .getAngularTaskForm(task.formulierDefinitieId)
           .onTaskCompleted(task, this.form, this.formFields());
@@ -500,8 +548,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
     // Re-initialise from the response so the view reflects whatever the flow decided, without waiting
     // for the websocket event to arrive.
-    const onSuccess = (task: GeneratedType<"RestTask">) =>
-      this.init(task, false);
+    const onSuccess = (task: GeneratedType<"RestTask">) => this.initSaved(task);
     const onError = () => this.lastSubmitFailed.set(true);
 
     this.lastSubmitFailed.set(false);
@@ -512,6 +559,13 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     }
 
     this.updateTaakdataMutation.mutate(taak, { onSuccess, onError });
+  }
+
+  private initSaved(taak: GeneratedType<"RestTask">) {
+    this.formTaak = taak;
+    this.form.markAsPristine();
+    this.changedElsewhere.set(false);
+    this.init(taak, false);
   }
 
   onFormioFormChange(event: FormioChangeEvent) {
@@ -588,3 +642,6 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     > as GeneratedType<"RestZaak">);
   }
 }
+
+const formContent = (taak: GeneratedType<"RestTask">) =>
+  JSON.stringify([taak.taakdata, taak.toelichting ?? null]);

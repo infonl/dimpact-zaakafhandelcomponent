@@ -26,6 +26,8 @@ import {
   taken,
   takenVanZaak,
   zaak,
+  zaaktypeCatalogus,
+  zaaktypeConfiguraties,
 } from "./invalidation-map";
 
 export type ScreenEventContext = { id: string; detail: string | null };
@@ -55,6 +57,19 @@ const signaleringen = ({ detail }: ScreenEventContext) => {
   ];
 };
 
+const signaleringLijsten = (objectType: GeneratedType<"ZoekObjectType">) => {
+  switch (objectType) {
+    case "ZAAK":
+      return [search("/rest/signaleringen/zaken/{type}")];
+    case "TAAK":
+      return [read("/rest/signaleringen/taken/{type}")];
+    case "DOCUMENT":
+      return [read("/rest/signaleringen/informatieobjecten/{type}")];
+    default:
+      return [];
+  }
+};
+
 const referentietabellen = () => [
   read("/rest/referentietabellen"),
   read("/rest/referentietabellen/{id}"),
@@ -67,30 +82,6 @@ const referentietabellen = () => [
   read("/rest/referentietabellen/brp-verwerkingregister-waarde"),
   read("/rest/zaakafhandelparameters/replyTo"),
   read("/rest/health-check/referentietabellen"),
-];
-
-const zaaktypeConfiguraties = (zaaktypeUuid: string | null) => [
-  read("/rest/zaakafhandelparameters"),
-  read("/rest/zaaktypen"),
-  read("/rest/health-check/zaaktypes"),
-  ...(zaaktypeUuid
-    ? [
-        read("/rest/zaakafhandelparameters/{zaaktypeUUID}", {
-          path: { zaaktypeUUID: zaaktypeUuid },
-        }),
-        read(
-          "/rest/zaakafhandelparameters/{zaakafhandelUUID}/smartdocuments-templates-mapping",
-          { path: { zaakafhandelUUID: zaaktypeUuid } },
-        ),
-        read("/rest/zaaktypen/{zaaktypeUuid}", { path: { zaaktypeUuid } }),
-      ]
-    : [
-        read("/rest/zaakafhandelparameters/{zaaktypeUUID}"),
-        read(
-          "/rest/zaakafhandelparameters/{zaakafhandelUUID}/smartdocuments-templates-mapping",
-        ),
-        read("/rest/zaaktypen/{zaaktypeUuid}"),
-      ]),
 ];
 
 /**
@@ -154,10 +145,19 @@ export const SCREEN_EVENT_MAP: ScreenEventMap = {
   },
   SIGNALERINGEN: { refresh: signaleringen },
   ZAAKTYPE_CONFIGURATIES: {
-    refresh: ({ detail }) => zaaktypeConfiguraties(detail),
+    // a notification of the catalogue about a zaaktype comes without a detail, and so reads every zaaktype again
+    refresh: ({ detail }) => [
+      ...zaaktypeConfiguraties(detail),
+      ...zaaktypeCatalogus(detail),
+    ],
   },
   MAIL_TEMPLATES: {
-    refresh: () => [...mailtemplates(), ...mailtemplateKoppelingen()],
+    refresh: () => [
+      ...mailtemplates(),
+      // the event names no template, so every template that is open reads itself again
+      read("/rest/beheer/mailtemplates/{id}"),
+      ...mailtemplateKoppelingen(),
+    ],
   },
   REFERENTIETABELLEN: { refresh: referentietabellen },
   BPMN_PROCESS_DEFINITIONS: {
@@ -194,6 +194,8 @@ export const SCREEN_EVENT_MAP: ScreenEventMap = {
       }),
       // the global search, which shows every object type
       search("/rest/zoeken/list", { type: undefined }),
+      // a signalering on the dashboard shows the zaak, taak or document itself, which someone else may have changed
+      ...signaleringLijsten(id as GeneratedType<"ZoekObjectType">),
       ...(id === "ZAAK"
         ? [read("/rest/zaken/waarschuwing"), koppelbareZaken()]
         : []),

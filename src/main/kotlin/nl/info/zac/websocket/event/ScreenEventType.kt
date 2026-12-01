@@ -123,16 +123,18 @@ enum class ScreenEventType {
          * @param channel      the channel the notification came in on
          * @param mainResource the involved main resource (may be equal to the resource)
          * @param resource     the actually modified resource
+         * @param zaakOfBesluit  the zaak of a besluit, or `null` when it has none or cannot be read
          * @return the set of events that the parameters map to
          */
         fun getEvents(
             channel: Channel,
             mainResource: Notification.ResourceInfo,
-            resource: Notification.ResourceInfo
+            resource: Notification.ResourceInfo,
+            zaakOfBesluit: (besluit: URI) -> URI? = { null }
         ): Set<ScreenEvent> {
             val events = HashSet<ScreenEvent>()
             when (channel) {
-                Channel.BESLUITEN -> addBesluitenEvents(events, mainResource, resource)
+                Channel.BESLUITEN -> addBesluitenEvents(events, mainResource, resource, zaakOfBesluit)
                 Channel.INFORMATIEOBJECTEN -> addInformatieobjectenEvents(events, mainResource, resource)
                 Channel.ZAKEN -> addZakenEvents(events, mainResource, resource)
                 else -> {}
@@ -143,12 +145,16 @@ enum class ScreenEventType {
         private fun addBesluitenEvents(
             events: MutableSet<ScreenEvent>,
             mainResource: Notification.ResourceInfo,
-            resource: Notification.ResourceInfo
+            resource: Notification.ResourceInfo,
+            zaakOfBesluit: (besluit: URI) -> URI?
         ) {
             when (resource.type) {
                 Resource.BESLUIT -> BESLUIT.addEvent(events, resource, null)
                 Resource.BESLUITINFORMATIEOBJECT -> BESLUIT_INFORMATIEOBJECTEN.addEvent(events, mainResource, resource)
-                else -> {}
+                else -> return
+            }
+            if (resource.action in setOf(Action.CREATE, Action.UPDATE, Action.DELETE)) {
+                zaakOfBesluit(mainResource.url)?.let { events.add(ZAAK_BESLUITEN.updated(it)) }
             }
         }
 

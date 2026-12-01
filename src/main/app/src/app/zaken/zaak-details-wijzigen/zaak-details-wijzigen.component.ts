@@ -60,6 +60,32 @@ const behandelaarVerplicht: ValidatorFn = ({ value }) =>
         "zaak.zaakspecifiek-geautoriseerd.behandelaar-verplicht",
       );
 
+/** The fields of the form, by their label, with the value of the zaak that each one edits. */
+const EDITED_FIELDS: {
+  label: string;
+  value: (zaak: GeneratedType<"RestZaak">) => unknown;
+}[] = [
+  { label: "groep", value: (zaak) => zaak.groep?.id },
+  { label: "behandelaar", value: (zaak) => zaak.behandelaar?.username },
+  { label: "communicatiekanaal", value: (zaak) => zaak.communicatiekanaal },
+  { label: "startdatum", value: (zaak) => zaak.startdatum },
+  { label: "einddatum-gepland", value: (zaak) => zaak.einddatumGepland },
+  {
+    label: "uiterlijke-einddatum-afdoening",
+    value: (zaak) => zaak.uiterlijkeEinddatumAfdoening,
+  },
+  {
+    label: "vertrouwelijkheidaanduiding",
+    value: (zaak) => zaak.vertrouwelijkheidaanduiding,
+  },
+  { label: "omschrijving", value: (zaak) => zaak.omschrijving },
+  { label: "toelichting", value: (zaak) => zaak.toelichting },
+  {
+    label: "is-zaakspecifiek-geautoriseerd",
+    value: (zaak) => zaak.isZaakspecifiekGeautoriseerd,
+  },
+];
+
 @Component({
   selector: "zac-case-details-edit",
   templateUrl: "./zaak-details-wijzigen.component.html",
@@ -156,6 +182,22 @@ export class CaseDetailsEditComponent implements OnInit {
   });
   protected confidentialityDesignations =
     VertrouwelijkaanduidingToTranslationKeyPipe.selectList;
+
+  /** The zaak as the form was filled with it, which the form keeps while the zaak changes elsewhere. */
+  private readonly openedZaak = signal<GeneratedType<"RestZaak"> | undefined>(
+    undefined,
+  );
+
+  protected readonly fieldsChangedElsewhere = computed(() => {
+    const openedZaak = this.openedZaak();
+    if (!openedZaak) return "";
+    const zaak = this.zaak();
+    return EDITED_FIELDS.filter(
+      ({ value }) => (value(openedZaak) ?? null) !== (value(zaak) ?? null),
+    )
+      .map(({ label }) => this.translateService.instant(label))
+      .join(", ");
+  });
 
   protected readonly form = this.formBuilder.group({
     groep: this.formBuilder.control<GeneratedType<"RestGroup"> | null>(null, [
@@ -292,6 +334,7 @@ export class CaseDetailsEditComponent implements OnInit {
 
   ngOnInit() {
     const zaak = this.zaak();
+    this.openedZaak.set(zaak);
     const dateChangesAllowed = Boolean(
       zaak.rechten.canWijzigen && zaak.rechten.canWijzigenDoorlooptijd,
     );

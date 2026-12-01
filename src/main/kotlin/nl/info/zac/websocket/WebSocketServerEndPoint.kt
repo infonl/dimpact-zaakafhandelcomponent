@@ -17,7 +17,6 @@ import jakarta.websocket.Session
 import jakarta.websocket.server.ServerEndpoint
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.LOGGED_IN_USER_SESSION_ATTRIBUTE
 import nl.info.zac.authentication.getLoggedInUser
-import nl.info.zac.log.Employee
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSION
 import nl.info.zac.websocket.log.WebSocketClosed
@@ -36,6 +35,7 @@ class WebSocketServerEndPoint @Inject constructor(
     companion object {
         private val LOG = ZacLogger.getLogger(WebSocketServerEndPoint::class)
         const val CLIENT_ID_PARAMETER = "clientId"
+        private const val SEND_TIMEOUT_MILLISECONDS = 30_000L
     }
 
     @OnOpen
@@ -44,19 +44,25 @@ class WebSocketServerEndPoint @Inject constructor(
         val loggedInUser = httpSession?.let(::getLoggedInUser)
         if (httpSession == null || loggedInUser == null) {
             denyAccess(session, "no logged in user")
-        } else {
-            session.userProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] = loggedInUser.username
-            screenEventConnectionRegistry.register(
-                session,
-                WebSocketScreenEventConnection(session, httpSession, tabId(session))
-            )
-            LOG.fine (
-                WebSocketSessionEvent.WebSocketOpened(
-                    employee = session.employee(),
-                    sessionId = session.id
-                )
-            )
+            return
         }
+        session.userProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] = loggedInUser.username
+        if (!loggedInUser.hasReadApplicationRole) {
+            denyAccess(session, "no read application role")
+            return
+        }
+        session.asyncRemote.sendTimeout = SEND_TIMEOUT_MILLISECONDS
+        screenEventConnectionRegistry.register(
+            session,
+            WebSocketScreenEventConnection(session, httpSession, tabId(session)),
+            httpSession.id
+        )
+        LOG.fine(
+            WebSocketSessionEvent.WebSocketOpened(
+                employee = session.employee(),
+                sessionId = session.id
+            )
+        )
     }
 
     /**
@@ -101,8 +107,6 @@ class WebSocketServerEndPoint @Inject constructor(
             log(session, ioException)
         }
     }
-
-    private fun Session.employee() = (userProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] as String?)?.let(::Employee)
 
     private fun tabId(session: Session) =
         parseTabId(session.requestParameterMap[CLIENT_ID_PARAMETER]?.firstOrNull())

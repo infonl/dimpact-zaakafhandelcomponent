@@ -38,7 +38,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         displayName = null,
         email = null,
         roles = emptySet(),
-        groupIds = emptySet()
+        groupIds = emptySet(),
+        hasReadApplicationRole = true
     )
 
     afterEach {
@@ -129,6 +130,49 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         }
     }
 
+    given("a WebSocket open event with an HTTP session whose user has no read application role") {
+        val wsSession = mockk<Session>(relaxed = true)
+        val endpointConfig = mockk<EndpointConfig>()
+        val httpSession = mockk<HttpSession>()
+        val userWithoutReadRole = LoggedInUser(
+            username = "fakeUsernameWithoutReadRole",
+            firstName = null,
+            lastName = null,
+            displayName = null,
+            email = null,
+            roles = emptySet(),
+            groupIds = emptySet(),
+            hasReadApplicationRole = false
+        )
+        every { wsSession.id } returns "fakeSessionIdWithoutReadRole"
+        every { wsSession.userProperties } returns mutableMapOf()
+        every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
+        every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns userWithoutReadRole
+        ZacLogger.registerEmployee("fakeUsernameWithoutReadRole", "fakeKeycloakUserIdWithoutReadRole")
+
+        `when`("open is called") {
+            val records = LogCapture(WebSocketServerEndPoint::class).use { logCapture ->
+                endpoint.open(wsSession, endpointConfig)
+                logCapture.records
+            }
+
+            then("access is denied like for REST, so that the user receives no screen events") {
+                verify(exactly = 1) {
+                    wsSession.close(match { it.closeCode.code == CloseReason.CloseCodes.VIOLATED_POLICY.code })
+                }
+                verify(exactly = 0) { screenEventConnectionRegistry.register(any(), any(), any()) }
+            }
+
+            then("the denial is logged with its reason and the employee") {
+                with(records.single()) {
+                    message shouldBe "Open WebSocket denied"
+                    mdc["reason"] shouldBe "no read application role"
+                    mdc["employee"] shouldBe "fakeKeycloakUserIdWithoutReadRole"
+                }
+            }
+        }
+    }
+
     given("a WebSocket open event with an authenticated HTTP session and a tab id") {
         val wsSession = mockk<Session>(relaxed = true)
         val endpointConfig = mockk<EndpointConfig>()
@@ -141,7 +185,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
         ZacLogger.registerEmployee("user-123", "fakeKeycloakUserId")
-        every { screenEventConnectionRegistry.register(wsSession, capture(connection)) } just runs
+        every { httpSession.id } returns "fakeHttpSessionId"
+        every { screenEventConnectionRegistry.register(wsSession, capture(connection), "fakeHttpSessionId") } just runs
 
         `when`("open is called") {
             val records = LogCapture(WebSocketServerEndPoint::class).use { logCapture ->
@@ -176,7 +221,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { wsSession.requestParameterMap } returns mapOf("clientId" to listOf("<script>"))
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
-        every { screenEventConnectionRegistry.register(wsSession, capture(connection)) } just runs
+        every { httpSession.id } returns "fakeHttpSessionId"
+        every { screenEventConnectionRegistry.register(wsSession, capture(connection), "fakeHttpSessionId") } just runs
 
         `when`("open is called") {
             endpoint.open(wsSession, endpointConfig)
@@ -196,7 +242,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { wsSession.requestParameterMap } returns emptyMap()
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
-        every { screenEventConnectionRegistry.register(wsSession, capture(connections)) } just runs
+        every { httpSession.id } returns "fakeHttpSessionId"
+        every { screenEventConnectionRegistry.register(wsSession, capture(connections), "fakeHttpSessionId") } just runs
 
         `when`("open is called twice") {
             endpoint.open(wsSession, endpointConfig)

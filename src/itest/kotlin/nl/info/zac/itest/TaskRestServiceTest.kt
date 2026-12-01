@@ -206,7 +206,7 @@ class TaskRestServiceTest : BehaviorSpec({
                     screenEvents shouldHaveSize 1
                     with(screenEvents.first()) {
                         getString("opcode") shouldBe "UPDATED"
-                        getString("actorUsername") shouldBe COORDINATOR_1.username
+                        has("actorUsername") shouldBe false
                         getBoolean("byYou") shouldBe true
                     }
                 }
@@ -270,7 +270,7 @@ class TaskRestServiceTest : BehaviorSpec({
                     screenEvents shouldHaveSize 1
                     with(screenEvents.first()) {
                         getString("opcode") shouldBe "UPDATED"
-                        getString("actorUsername") shouldBe COORDINATOR_1.username
+                        has("actorUsername") shouldBe false
                         getBoolean("byYou") shouldBe true
                     }
                 }

@@ -142,15 +142,16 @@ describe(LoadingComponent.name, () => {
     });
 
     it("should show a query progress bar while fetching", async () => {
-      const query = testQueryClient
-        .getQueryCache()
-        .build<void, Error, void>(testQueryClient, {
-          queryKey: ["test-fetching"],
-          queryFn: () => new Promise<void>(() => {}),
-        });
+      const fetching = {
+        queryKey: ["test-fetching"],
+        queryFn: () => new Promise<void>(() => {}),
+      };
+      testQueryClient.getQueryCache().build(testQueryClient, fetching);
       // Swallow CancelledError thrown when testQueryClient.clear() cancels
       // the in-flight query in setupJest's global afterEach.
-      ngZone.run(() => void query.fetch().catch(() => {}));
+      ngZone.run(
+        () => void testQueryClient.fetchQuery(fetching).catch(() => {}),
+      );
       fixture.detectChanges();
 
       expect(await progressBarMode()).toBe("query");

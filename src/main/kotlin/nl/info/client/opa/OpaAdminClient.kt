@@ -5,6 +5,7 @@
 package nl.info.client.opa
 
 import jakarta.ws.rs.Consumes
+import jakarta.ws.rs.GET
 import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
@@ -22,4 +23,8 @@ interface OpaAdminClient {
     @PUT
     @Path("{id}")
     fun policyUpdate(@PathParam("id") id: String, policy: String): Response
+
+    @GET
+    @Path("{id}")
+    fun policyRead(@PathParam("id") id: String): Response
 }

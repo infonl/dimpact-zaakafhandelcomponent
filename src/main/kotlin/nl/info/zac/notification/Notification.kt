@@ -41,6 +41,13 @@ data class Notification(
     @set:JsonbProperty("kenmerken")
     var properties: MutableMap<String, String>? = null
 ) {
+    /**
+     * JSON-B leaves a field that is missing `null` despite its type.
+     */
+    @JsonbTransient
+    fun hasRequiredFields() =
+        listOf<Any?>(channel, mainResourceUrl, resource, resourceUrl, action, creationDateTime).none { it == null }
+
     @JsonbTransient
     fun getResourceInfo() = ResourceInfo(
         this.resource,

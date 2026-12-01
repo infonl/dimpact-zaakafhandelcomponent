@@ -18,6 +18,8 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
+import jakarta.enterprise.event.Event
+import jakarta.enterprise.inject.Instance
 import nl.info.client.pabc.PabcClientService
 import nl.info.client.pabc.model.createPabcGroupRepresentation
 import nl.info.client.zgw.model.createMedewerkerIdentificatie
@@ -53,6 +55,7 @@ import nl.info.client.zgw.ztc.model.generated.OmschrijvingGeneriekEnum
 import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.event.EventingService
 import nl.info.zac.event.Opcode
+import nl.info.zac.event.RequestOrigin
 import nl.info.zac.exception.ErrorCode
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.flowable.ZaakVariabelenService
@@ -66,9 +69,13 @@ import nl.info.zac.identity.model.createUser
 import nl.info.zac.log.EmployeeKeycloakUserIds
 import nl.info.zac.log.LogCapture
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.notification.Action
+import nl.info.zac.notification.InMemoryRecordedWriteStore
+import nl.info.zac.notification.NotificationEchoCorrelation
 import nl.info.zac.search.IndexingService
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.time.ZacTime
+import nl.info.zac.websocket.audience.ZaakReadershipChanged
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.exception.BetrokkeneIsAlreadyAddedToZaakException
@@ -94,6 +101,12 @@ class ZaakServiceTest : BehaviorSpec({
     val pabcClientService = mockk<PabcClientService>()
     val zaakspecifiekeAutorisatieService = mockk<ZaakspecifiekeAutorisatieService>()
     val zaakProcessService = mockk<ZaakProcessService>()
+    val notificationEchoCorrelation = NotificationEchoCorrelation(
+        eventingService = eventingService,
+        requestOrigin = RequestOrigin(),
+        recordedWriteStore = InMemoryRecordedWriteStore(recordLifetimeSeconds = 600)
+    )
+    val zaakReadershipChangedEvent = mockk<Event<ZaakReadershipChanged>>(relaxed = true)
     val zaakService = ZaakService(
         zrcClientService = zrcClientService,
         ztcClientService = ztcClientService,
@@ -104,7 +117,9 @@ class ZaakServiceTest : BehaviorSpec({
         indexingService = indexingService,
         zaakProcessService = zaakProcessService,
         pabcClientService = pabcClientService,
-        zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService
+        zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService,
+        notificationEchoCorrelation = notificationEchoCorrelation,
+        zaakReadershipChangedEvent = zaakReadershipChangedEvent
     )
     val explanation = "fakeExplanation"
     val screenEventResourceId = "fakeResourceId"
@@ -194,13 +209,31 @@ class ZaakServiceTest : BehaviorSpec({
             every { identityService.readUser(user.username, zaakAssignmentContext) } returns user
             every { identityService.readGroup(group.name, zaakAssignmentContext) } returns group
             every { zgwApiService.readBehandelaarRoltype(zaak.zaaktype) } returns behandelaarRolType
-            every { zrcClientService.createRol(capture(createdRollen), reason) } returns createRolMedewerker()
+            every { zrcClientService.createRol(capture(createdRollen), reason) } answers {
+                notificationEchoCorrelation.recordWrite(
+                    URI("https://example.com/zaken/api/v1/rollen/${UUID.randomUUID()}"),
+                    Action.CREATE,
+                    "fakeLoggedInUsername"
+                )
+                createRolMedewerker()
+            }
             every { zrcClientService.updateRol(zaak, capture(updatedRollen), reason) } just runs
             every { zaakProcessService.updateAssignment(zaak.uuid, group.name, user.username) } just runs
             every { indexingService.indexeerDirect(zaak.uuid.toString(), ZoekObjectType.ZAAK, false) } just runs
+            every { eventingService.sendAfterCommit(ScreenEventType.ZAAK_ROLLEN.updated(zaak.uuid)) } just runs
 
             `when`("the zaak is assigned to a group and a user") {
                 zaakService.assignZaak(zaak = zaak, groupId = group.name, userName = user.username, reason = reason)
+
+                then("the screens of the zaak are told about the changed rollen at once, not by the notifications") {
+                    verify(exactly = 1) {
+                        eventingService.sendAfterCommit(ScreenEventType.ZAAK_ROLLEN.updated(zaak.uuid))
+                    }
+                }
+
+                and("the audience of the events of the zaak is worked out again") {
+                    verify(exactly = 1) { zaakReadershipChangedEvent.fire(ZaakReadershipChanged(zaak.uuid)) }
+                }
 
                 then("a behandelaar rol is created for the user") {
                     with(createdRollen.single()) {

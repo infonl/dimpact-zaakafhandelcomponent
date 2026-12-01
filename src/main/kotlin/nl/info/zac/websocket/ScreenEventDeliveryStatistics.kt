@@ -18,12 +18,13 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Counts the routed delivery of screen events, to measure its load on OPA and Open Zaak. Logs a summary at most
- * once per [SUMMARY_INTERVAL].
+ * Counts the routed delivery of screen events, to measure its load on OPA and Open Zaak and how far delivery lags
+ * behind. Logs a summary at most once per [SUMMARY_INTERVAL].
  */
 @ApplicationScoped
 @AllOpen
 @NoArgConstructor
+@Suppress("TooManyFunctions")
 class ScreenEventDeliveryStatistics {
     companion object {
         private val LOG = ZacLogger.getLogger(ScreenEventDeliveryStatistics::class)
@@ -34,6 +35,12 @@ class ScreenEventDeliveryStatistics {
     private val messagesPerType = ConcurrentHashMap<ScreenEventType, AtomicLong>()
     private val zaakFactSources = ConcurrentHashMap<ZaakFactSource, AtomicLong>()
     private val totalDeliveryMillis = AtomicLong()
+    private val pendingDeliveries = AtomicLong()
+    private val maxPendingDeliveries = AtomicLong()
+    private val rejectedEvents = AtomicLong()
+    private val coalescedEvents = AtomicLong()
+    private val retriedDeliveries = AtomicLong()
+    private val resyncs = AtomicLong()
     private val lastSummary = AtomicReference<Instant?>(null)
 
     internal var clock: Clock = Clock.systemUTC()
@@ -49,11 +56,47 @@ class ScreenEventDeliveryStatistics {
         logSummaryWhenDue()
     }
 
+    /**
+     * A screen event was handed to the delivery executor and waits for, or is in, its delivery.
+     */
+    fun recordDeliveryQueued() {
+        val pending = pendingDeliveries.incrementAndGet()
+        maxPendingDeliveries.accumulateAndGet(pending, ::maxOf)
+    }
+
+    fun recordDeliveryFinished() {
+        pendingDeliveries.decrementAndGet()
+    }
+
+    fun pendingDeliveries() = pendingDeliveries.get()
+
+    fun recordRejected() {
+        rejectedEvents.incrementAndGet()
+    }
+
+    fun recordCoalesced() {
+        coalescedEvents.incrementAndGet()
+    }
+
+    fun recordRetry() {
+        retriedDeliveries.incrementAndGet()
+    }
+
+    fun recordResync() {
+        resyncs.incrementAndGet()
+    }
+
     fun summary() = ScreenEventDeliverySummarized(
         eventsPerType = eventsPerType.countsSortedByKey(),
         messagesPerType = messagesPerType.countsSortedByKey(),
         zaakFactsPerSource = zaakFactSources.countsSortedByKey(),
-        durationMs = totalDeliveryMillis.get()
+        durationMs = totalDeliveryMillis.get(),
+        pendingDeliveries = pendingDeliveries.get(),
+        maxPendingDeliveries = maxPendingDeliveries.get(),
+        rejectedEvents = rejectedEvents.get(),
+        coalescedEvents = coalescedEvents.get(),
+        retriedDeliveries = retriedDeliveries.get(),
+        resyncs = resyncs.get()
     )
 
     private fun logSummaryWhenDue() {

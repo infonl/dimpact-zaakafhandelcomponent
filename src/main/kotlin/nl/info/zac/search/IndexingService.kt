@@ -12,6 +12,8 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
@@ -28,10 +30,13 @@ import nl.info.zac.search.log.CompleteReindexingStarted
 import nl.info.zac.search.log.ReindexEvent
 import nl.info.zac.search.log.ReindexingFailed
 import nl.info.zac.search.log.ReindexingFailedUnexpectedly
+import nl.info.zac.search.log.SearchIndexRetryFailed
+import nl.info.zac.search.log.SearchIndexRetryRoundFailed
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.search.model.zoekobject.ZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.util.AllOpen
+import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -56,6 +61,7 @@ class IndexingService @Inject constructor(
     private val zaakZoekObjectConverter: ZaakZoekObjectConverter,
     private val taakZoekObjectConverter: TaakZoekObjectConverter,
     private val searchIndexChangeNotifier: SearchIndexChangeNotifier,
+    private val searchIndexRetries: SearchIndexRetries,
 
     /**
      * Declare a Kotlin coroutine dispatcher here so that it can be overridden in unit tests with a test dispatcher
@@ -69,6 +75,7 @@ class IndexingService @Inject constructor(
 
         private val LOG = ZacLogger.getLogger(IndexingService::class)
         private val reindexingViewfinder = ConcurrentHashMap.newKeySet<ZoekObjectType>()
+        private const val MAX_CONSECUTIVE_RETRY_FAILURES = 3
     }
 
     /**
@@ -96,15 +103,13 @@ class IndexingService @Inject constructor(
      * @param objectType    the object type
      * @param performCommit whether to perform a hard Solr commit
      */
-    fun indexeerDirect(objectId: String, objectType: ZoekObjectType, performCommit: Boolean) =
-        addToSolrIndexAndNotify(
-            reindexSupportService.getConverter(objectType).let { converter ->
-                listOf(
-                    reindexSupportService.continueOnExceptions(objectType) { converter.convert(objectId) }
-                )
-            },
-            performCommit
-        )
+    fun indexeerDirect(objectId: String, objectType: ZoekObjectType, performCommit: Boolean) {
+        val converter = reindexSupportService.getConverter(objectType)
+        val zoekObject = reindexSupportService.continueOnExceptions(objectType) {
+            retryLaterOnFailure(objectType, objectId) { converter.convert(objectId) }
+        }
+        retryLaterOnFailure(objectType, objectId) { addToSolrIndexAndNotify(listOf(zoekObject), performCommit) }
+    }
 
     /**
      * Add a list of objectIds to the Solr index and optionally performs a (hard) Solr commit so
@@ -115,11 +120,92 @@ class IndexingService @Inject constructor(
      * @param objectType    the object type
      * @param performCommit whether to perform a hard Solr commit
      */
-    fun indexeerDirect(objectIds: List<String>, objectType: ZoekObjectType, performCommit: Boolean) =
-        addToSolrIndexAndNotify(
-            reindexSupportService.convertObjects(objectIds, objectType).zoekObjecten(),
-            performCommit
-        )
+    fun indexeerDirect(objectIds: List<String>, objectType: ZoekObjectType, performCommit: Boolean) {
+        val zoekObjecten = reindexSupportService.convertObjects(objectIds, objectType).zoekObjecten()
+        try {
+            addToSolrIndexAndNotify(zoekObjecten, performCommit)
+        } catch (indexingException: IndexingException) {
+            objectIds.forEach { searchIndexRetries.indexingFailed(objectType, it) }
+            throw indexingException
+        }
+    }
+
+    /**
+     * Indexes the objects whose indexing failed before again, every [retryInterval], on [coroutineScope], until
+     * [shutdown].
+     */
+    fun retryFailedIndexingEvery(retryInterval: Duration) {
+        coroutineScope.launch {
+            while (isActive) {
+                delay(retryInterval.toMillis())
+                retryFailedIndexingRound()
+            }
+        }
+    }
+
+    /**
+     * An exception that escapes a round would end all later rounds.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun retryFailedIndexingRound() {
+        try {
+            runAsSystemUser { retryFailedIndexing() }
+        } catch (runtimeException: RuntimeException) {
+            LOG.warning(SearchIndexRetryRoundFailed, runtimeException)
+        }
+    }
+
+    /**
+     * Indexes the objects whose indexing failed before again. After a few failures in a row the round asks Solr
+     * whether it answers at all, and stops when it does not, so that an outage of Solr costs a few attempts per round
+     * and not one per object, while an object that fails on its own does not hold up the others. The objects of one
+     * zaak share one lookup of the zaak data.
+     */
+    fun retryFailedIndexing() {
+        val zaakAutorisatieGegevens = reindexSupportService.memoizedZaakAutorisatieGegevens()
+        var consecutiveFailures = 0
+        for ((key, retry) in searchIndexRetries.pending()) {
+            if (consecutiveFailures >= MAX_CONSECUTIVE_RETRY_FAILURES) {
+                if (!reindexSupportService.isSolrReachable()) return
+                consecutiveFailures = 0
+            }
+            try {
+                reindexSupportService.runTranslatingToIndexingException {
+                    retryIndexing(key, retry, zaakAutorisatieGegevens)
+                }
+                searchIndexRetries.retrySucceeded(key, retry)
+                consecutiveFailures = 0
+            } catch (indexingException: IndexingException) {
+                LOG.fine(SearchIndexRetryFailed(zoekObjectType = key.objectType), indexingException)
+                searchIndexRetries.retryFailed(key, retry)
+                consecutiveFailures++
+            }
+        }
+    }
+
+    private fun retryIndexing(
+        key: SearchIndexRetries.Key,
+        retry: SearchIndexRetries.Retry,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+    ) {
+        if (retry.isRemoval) {
+            reindexSupportService.removeFromSolrIndex(key.objectId)
+            searchIndexChangeNotifier.removed(key.objectType)
+        } else {
+            addToSolrIndexAndNotify(
+                listOf(reindexSupportService.getConverter(key.objectType).convert(key.objectId, zaakAutorisatieGegevens)),
+                performCommit = false
+            )
+        }
+    }
+
+    private fun <T> retryLaterOnFailure(objectType: ZoekObjectType, objectId: String, fn: () -> T): T =
+        try {
+            reindexSupportService.runTranslatingToIndexingException(fn)
+        } catch (indexingException: IndexingException) {
+            searchIndexRetries.indexingFailed(objectType, objectId)
+            throw indexingException
+        }
 
     /**
      * Launches [reindexAll] in the background on [coroutineScope] and returns immediately. Any
@@ -240,6 +326,7 @@ class IndexingService @Inject constructor(
             }
         } finally {
             reserved.forEach(reindexingViewfinder::remove)
+            objectTypes.forEach(searchIndexChangeNotifier::reindexed)
         }
     }
 
@@ -296,7 +383,9 @@ class IndexingService @Inject constructor(
                 ZoekObjectType.DOCUMENT -> reindexSupportService.reindexAllInformatieobjecten()
                 ZoekObjectType.TAAK -> reindexSupportService.reindexAllTaken()
             }
-            reindexSupportService.finishReindex(objectType, summary)
+            reindexSupportService.finishReindex(objectType, summary).also { isFinished ->
+                if (isFinished) searchIndexChangeNotifier.reindexed(objectType)
+            }
         }
 
     /**
@@ -395,18 +484,20 @@ class IndexingService @Inject constructor(
     fun addOrUpdateInformatieobjectenForZaak(zaakUUID: UUID) {
         val zaakAutorisatieGegevens = reindexSupportService.memoizedZaakAutorisatieGegevens()
         zrcClientService.listZaakinformatieobjecten(zrcClientService.readZaak(zaakUUID)).forEach {
+            val informatieobjectId = it.informatieobject.extractUuid().toString()
             reindexSupportService.continueOnExceptions(ZoekObjectType.DOCUMENT) {
-                addToSolrIndexAndNotify(
-                    listOf(
-                        reindexSupportService.continueOnExceptions(ZoekObjectType.DOCUMENT) {
-                            documentZoekObjectConverter.convert(
-                                it.informatieobject.extractUuid().toString(),
-                                zaakAutorisatieGegevens
-                            )
-                        }
-                    ),
-                    performCommit = false
-                )
+                retryLaterOnFailure(ZoekObjectType.DOCUMENT, informatieobjectId) {
+                    addToSolrIndexAndNotify(
+                        listOf(
+                            reindexSupportService.continueOnExceptions(ZoekObjectType.DOCUMENT) {
+                                retryLaterOnFailure(ZoekObjectType.DOCUMENT, informatieobjectId) {
+                                    documentZoekObjectConverter.convert(informatieobjectId, zaakAutorisatieGegevens)
+                                }
+                            }
+                        ),
+                        performCommit = false
+                    )
+                }
             }
         }
     }
@@ -431,41 +522,52 @@ class IndexingService @Inject constructor(
      */
     private fun addOrUpdateZaak(zaakUUID: UUID, zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens) =
         reindexSupportService.continueOnExceptions(ZoekObjectType.ZAAK) {
-            addToSolrIndexAndNotify(
-                listOf(
-                    reindexSupportService.continueOnExceptions(ZoekObjectType.ZAAK) {
-                        zaakZoekObjectConverter.convert(zaakUUID.toString(), zaakAutorisatieGegevens)
-                    }
-                ),
-                performCommit = false
-            )
+            retryLaterOnFailure(ZoekObjectType.ZAAK, zaakUUID.toString()) {
+                addToSolrIndexAndNotify(
+                    listOf(
+                        reindexSupportService.continueOnExceptions(ZoekObjectType.ZAAK) {
+                            retryLaterOnFailure(ZoekObjectType.ZAAK, zaakUUID.toString()) {
+                                zaakZoekObjectConverter.convert(zaakUUID.toString(), zaakAutorisatieGegevens)
+                            }
+                        }
+                    ),
+                    performCommit = false
+                )
+            }
         } != null
 
     private fun addOrUpdateTaak(taskID: String, zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens) =
         reindexSupportService.continueOnExceptions(ZoekObjectType.TAAK) {
-            addToSolrIndexAndNotify(
-                listOf(
-                    reindexSupportService.continueOnExceptions(ZoekObjectType.TAAK) {
-                        taakZoekObjectConverter.convert(taskID, zaakAutorisatieGegevens)
-                    }
-                ),
-                performCommit = false
-            )
+            retryLaterOnFailure(ZoekObjectType.TAAK, taskID) {
+                addToSolrIndexAndNotify(
+                    listOf(
+                        reindexSupportService.continueOnExceptions(ZoekObjectType.TAAK) {
+                            retryLaterOnFailure(ZoekObjectType.TAAK, taskID) {
+                                taakZoekObjectConverter.convert(taskID, zaakAutorisatieGegevens)
+                            }
+                        }
+                    ),
+                    performCommit = false
+                )
+            }
         }
 
-    fun removeZaak(zaakUUID: UUID) {
-        reindexSupportService.removeFromSolrIndex(zaakUUID.toString())
-        searchIndexChangeNotifier.removed(ZoekObjectType.ZAAK)
-    }
+    fun removeZaak(zaakUUID: UUID) = remove(ZoekObjectType.ZAAK, zaakUUID.toString())
 
-    fun removeInformatieobject(informatieobjectUUID: UUID) {
-        reindexSupportService.removeFromSolrIndex(informatieobjectUUID.toString())
-        searchIndexChangeNotifier.removed(ZoekObjectType.DOCUMENT)
-    }
+    fun removeInformatieobject(informatieobjectUUID: UUID) =
+        remove(ZoekObjectType.DOCUMENT, informatieobjectUUID.toString())
 
-    fun removeTaak(taskID: String) {
-        reindexSupportService.removeFromSolrIndex(taskID)
-        searchIndexChangeNotifier.removed(ZoekObjectType.TAAK)
+    fun removeTaak(taskID: String) = remove(ZoekObjectType.TAAK, taskID)
+
+    private fun remove(objectType: ZoekObjectType, objectId: String) {
+        try {
+            reindexSupportService.removeFromSolrIndex(objectId)
+        } catch (indexingException: IndexingException) {
+            searchIndexRetries.removalFailed(objectType, objectId)
+            throw indexingException
+        }
+        searchIndexRetries.succeeded(objectType, objectId)
+        searchIndexChangeNotifier.removed(objectType)
     }
 
     private fun addToSolrIndexAndNotify(zoekObjecten: List<ZoekObject?>, performCommit: Boolean) {

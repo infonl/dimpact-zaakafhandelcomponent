@@ -265,7 +265,9 @@ tmpVolumeSize: 4Gi
 # -- Enable Java remote debugging
 remoteDebug: false
 
-# -- The number of replicas to run
+# -- The number of replicas to run. Realtime screen events and the attribution of notification echoes to the user
+# who made the change currently work per replica: a user connected to one replica does not see the changes made on
+# another one. Run more than one replica only once these use a shared channel between the replicas.
 replicaCount: 1
 
 # image the image parameters to use
@@ -364,20 +366,16 @@ resources:
 
 # -- liveness probe configuration for the main ZAC container
 livenessProbe:
-   # -- Path used for the liveness probe.
-   # Defaults to /health/ready so Kubernetes restarts ZAC automatically when the OpenZaak
-   # catalogus is unreachable for longer than failureThreshold * periodSeconds.
-   # The root cause is that the ZGW-API-Client MicroProfile REST client has no connectTimeout /
-   # readTimeout configured, causing stale TCP connections in the pool after extended outages.
-   # Revert to /health/live (and lower failureThreshold back to 3) once proper HTTP timeouts
-   # are configured on ZGW-API-Client in the ZAC application.
-  path: /health/ready
-  failureThreshold: 16
+   # -- Path used for the liveness probe. An unreachable OpenZaak or OPA makes ZAC not ready, but does not restart it.
+  path: /health/live
+  failureThreshold: 3
   periodSeconds: 30
   timeoutSeconds: 1
 
 # autoscaling parameters
 autoscaling:
+  # -- Realtime screen events and notification echo attribution currently work per replica, see `replicaCount`.
+  # Enable autoscaling only once these use a shared channel between the replicas.
   enabled: false
   minReplicas: 1
   maxReplicas: 100

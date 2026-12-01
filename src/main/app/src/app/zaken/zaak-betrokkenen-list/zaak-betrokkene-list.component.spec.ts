@@ -20,7 +20,11 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { notifyManager } from "@tanstack/query-core";
 import { screen } from "@testing-library/angular";
 import { Observable, of } from "rxjs";
-import { createMutationOptions, fromPartial } from "src/test-helpers";
+import {
+  clearQueryClient,
+  createMutationOptions,
+  fromPartial,
+} from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { KlantenService } from "../../klanten/klanten.service";
@@ -81,7 +85,7 @@ describe(ZaakBetrokkeneListComponent.name, () => {
 
   afterEach(() => {
     notifyManager.setScheduler(queueMicrotask);
-    testQueryClient.clear();
+    clearQueryClient();
     jest.clearAllMocks();
   });
 

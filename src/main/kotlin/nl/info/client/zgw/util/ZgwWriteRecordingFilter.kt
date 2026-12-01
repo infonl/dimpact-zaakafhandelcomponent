@@ -18,10 +18,16 @@ import nl.info.zac.log.ZacLogger
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.NotificationEchoCorrelation
 import java.net.URI
+import java.time.Instant
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
 /**
  * Records each successful write to a ZGW API with the user who made it, for [NotificationEchoCorrelation]. A created
- * resource is named by the `Location` header of the response, any other by the URL of the request.
+ * resource is named by the `Location` header of the response, any other by the URL of the request. The time of the
+ * write is the `Date` header of the response, so that it comes from the same side as the `aanmaakdatum` of the
+ * notification about it.
  */
 class ZgwWriteRecordingFilter : ClientResponseFilter {
     companion object {
@@ -38,7 +44,7 @@ class ZgwWriteRecordingFilter : ClientResponseFilter {
             else -> requestContext.uri
         }
         if (action != null && resourceUrl != null) {
-            recordWrite(resourceUrl, action)
+            recordWrite(resourceUrl, action, writtenAtOf(responseContext))
         }
     }
 
@@ -47,16 +53,25 @@ class ZgwWriteRecordingFilter : ClientResponseFilter {
      * fallback to the functionele gebruiker here. A write that cannot be recorded still succeeded; its notification
      * then has the functionele gebruiker as actor.
      */
-    private fun recordWrite(resourceUrl: URI, action: Action) {
+    private fun recordWrite(resourceUrl: URI, action: Action, writtenAt: Instant?) {
         val actorUsername = loggedInUserInScopeOrNull()?.username?.takeIf { it !in SYSTEM_USERNAMES } ?: return
         try {
             // the rest client creates its providers itself, so CDI does not inject into this filter
             CDI.current().select(NotificationEchoCorrelation::class.java).get()
-                .recordWrite(resourceUrl, action, actorUsername)
+                .recordWrite(resourceUrl, action, actorUsername, writtenAt)
         } catch (exception: IllegalStateException) {
             LOG.warning(ZgwWriteRecordingFailed(action = action, resourceUrl = resourceUrl), exception)
         }
     }
+
+    private fun writtenAtOf(responseContext: ClientResponseContext) =
+        responseContext.getHeaderString(HttpHeaders.DATE)?.let {
+            try {
+                ZonedDateTime.parse(it, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant()
+            } catch (_: DateTimeParseException) {
+                null
+            }
+        }
 
     private fun actionOf(method: String) =
         when (method) {

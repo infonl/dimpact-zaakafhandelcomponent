@@ -56,4 +56,28 @@ class ScreenEventDeliveryStatisticsTest : BehaviorSpec({
             }
         }
     }
+
+    given("two queued deliveries of which one finished, a rejected event, a coalesced event, a retry and a resync") {
+        val statistics = ScreenEventDeliveryStatistics()
+        statistics.recordDeliveryQueued()
+        statistics.recordDeliveryQueued()
+        statistics.recordDeliveryFinished()
+        statistics.recordRejected()
+        statistics.recordCoalesced()
+        statistics.recordRetry()
+        statistics.recordResync()
+
+        `when`("the summary is read") {
+            val summary = statistics.summary()
+
+            then("it shows how far delivery lags behind and what it dropped, retried or resynced") {
+                summary.pendingDeliveries shouldBe 1L
+                summary.maxPendingDeliveries shouldBe 2L
+                summary.rejectedEvents shouldBe 1L
+                summary.coalescedEvents shouldBe 1L
+                summary.retriedDeliveries shouldBe 1L
+                summary.resyncs shouldBe 1L
+            }
+        }
+    }
 })

@@ -91,6 +91,7 @@ import nl.info.zac.history.model.HistoryLine
 import nl.info.zac.identification.BetrokkeneIdentificatie
 import nl.info.zac.identification.IdentificatieType
 import nl.info.zac.identification.IdentificationService
+import nl.info.zac.notification.NotificationEchoCorrelation
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.policy.output.ZaakRechten
@@ -148,7 +149,8 @@ class ZaakRestService @Inject constructor(
     private val ztcClientService: ZtcClientService,
     private val identificationService: IdentificationService,
     private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService,
-    private val zaakKoppelenService: ZaakKoppelenService
+    private val zaakKoppelenService: ZaakKoppelenService,
+    private val notificationEchoCorrelation: NotificationEchoCorrelation
 ) {
     companion object {
         private const val ROL_VERWIJDER_REDEN = "Verwijderd door de medewerker tijdens het behandelen van de zaak"
@@ -696,19 +698,27 @@ class ZaakRestService @Inject constructor(
             currentAndRequestedBehandelaarIds = setOfNotNull(currentBehandelaarId, requestedAssignment?.behandelaarId),
             loggedInUser = loggedInUser
         )
-        val updatedZaak = zrcClientService.patchZaak(
-            zaakUUID,
-            restZaakEditMetRedenGegevens.zaak.toPatchZaak(),
-            restZaakEditMetRedenGegevens.reden
+        val isReadershipChanged = shouldBeMarkedZaakspecifiekGeautoriseerd || shouldZaakspecifiekeAutorisatieBeRemoved
+        val directScreenEvents = setOfNotNull(
+            ScreenEventType.ZAAK.updated(zaakUUID),
+            ScreenEventType.ZAAK_ROLLEN.updated(zaakUUID).takeIf { isReadershipChanged }
         )
-        if (shouldBeMarkedZaakspecifiekGeautoriseerd) {
-            zaakspecifiekeAutorisatieService.markZaakspecifiekGeautoriseerd(zaak, restZaakEditMetRedenGegevens.reden)
-        }
-        if (shouldZaakspecifiekeAutorisatieBeRemoved) {
-            zaakspecifiekeAutorisatieService.removeZaakspecifiekeAutorisatie(zaak, restZaakEditMetRedenGegevens.reden)
-        }
-        zaakAssignment?.let {
-            zaakService.assignZaak(zaak = zaak, zaakAssignment = it, reason = restZaakEditMetRedenGegevens.reden)
+        val updatedZaak = notificationEchoCorrelation.sendScreenEventsDirectly(directScreenEvents) {
+            zrcClientService.patchZaak(
+                zaakUUID,
+                restZaakEditMetRedenGegevens.zaak.toPatchZaak(),
+                restZaakEditMetRedenGegevens.reden
+            ).also {
+                if (shouldBeMarkedZaakspecifiekGeautoriseerd) {
+                    zaakspecifiekeAutorisatieService.markZaakspecifiekGeautoriseerd(zaak, restZaakEditMetRedenGegevens.reden)
+                }
+                if (shouldZaakspecifiekeAutorisatieBeRemoved) {
+                    zaakspecifiekeAutorisatieService.removeZaakspecifiekeAutorisatie(zaak, restZaakEditMetRedenGegevens.reden)
+                }
+                zaakAssignment?.let { assignment ->
+                    zaakService.assignZaak(zaak = zaak, zaakAssignment = assignment, reason = restZaakEditMetRedenGegevens.reden)
+                }
+            }
         }
         applyZaakUpdateSideEffects(
             zaak = zaak,

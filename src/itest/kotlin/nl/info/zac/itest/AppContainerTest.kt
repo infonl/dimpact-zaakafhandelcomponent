@@ -178,6 +178,7 @@ class AppContainerTest : BehaviorSpec({
                 checkNames shouldContain "nl.info.zac.health.LivenessHealthCheck"
                 checkNames shouldContain "nl.info.zac.health.OpenZaakReadinessHealthCheck"
                 checkNames shouldContain "nl.info.zac.health.SolrReadinessHealthCheck"
+                checkNames shouldContain "nl.info.zac.health.OpaReadinessHealthCheck"
             }
         }
 

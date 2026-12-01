@@ -11,6 +11,7 @@ import net.atos.zac.flowable.delegate.log.DocumentsToSignFound
 import nl.info.zac.enkelvoudiginformatieobject.EnkelvoudigInformatieObjectUpdateService
 import nl.info.zac.flowable.FlowableHelper
 import nl.info.zac.flowable.ZaakVariabelenService
+import nl.info.zac.flowable.util.afterFlowableCommit
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.websocket.event.ScreenEventType
@@ -93,9 +94,8 @@ class SignDocumentDelegate : AbstractDelegate() {
             )
             enkelvoudigInformatieObjectUpdateService.ondertekenEnkelvoudigInformatieObject(uuid)
 
-            flowableHelper.eventingService.send(
-                ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT.updated(enkelvoudigInformatieobject)
-            )
+            val screenEvent = ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT.updated(enkelvoudigInformatieobject)
+            afterFlowableCommit { flowableHelper.eventingService.send(screenEvent) }
         }
     }
 }
