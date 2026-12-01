@@ -53,6 +53,9 @@ checks the rules again after a rebase on `main`.
 - [x] 2.5 Repeat the parallel PUTs of task 2.1, and check that every response is 200 or 409, that the 409 responses
       carry `msg.error.concurrent.update`, and that the stored configuration matches one of the 200 requests. Check in
       the JSON log at `FINE` that each 409 has one `ExceptionMappedToResponse` record without a stack trace or SQL.
+      Only the optimistic-lock conflicts answer 409: 13 of 40 concurrent first saves still answer 500 on the unique
+      constraint `zaaktype_configuration_uuid_zaaktype_key`, which
+      [PZ-13685](https://dimpact.atlassian.net/browse/PZ-13685) follows up.
 - [x] 2.6 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
       (design D9). Verify with `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
