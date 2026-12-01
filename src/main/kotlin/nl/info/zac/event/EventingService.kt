@@ -22,9 +22,9 @@ import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.util.event.JobEvent
 import nl.info.zac.websocket.ScreenEventDeliveryStatistics
+import nl.info.zac.websocket.delivery.ScreenEventDeliveryScheduler
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
-import nl.info.zac.websocket.log.ScreenEventDeliveryRejected
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 
@@ -40,7 +40,8 @@ class EventingService @Inject constructor(
     private val committedScreenEvent: Event<CommittedScreenEvent>,
     @ScreenEventDeliveryExecutor
     private val screenEventDeliveryExecutor: Executor,
-    private val screenEventDeliveryStatistics: ScreenEventDeliveryStatistics
+    private val screenEventDeliveryStatistics: ScreenEventDeliveryStatistics,
+    private val screenEventDeliveryScheduler: ScreenEventDeliveryScheduler
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(EventingService::class)
@@ -80,8 +81,8 @@ class EventingService @Inject constructor(
     }
 
     /**
-     * The delivery executor has a bounded queue. When it is full the event is not sent: its clients read the data
-     * again when they reconnect.
+     * The delivery executor has a bounded queue. When it is full the event is not sent, and the clients that were
+     * connected then are made to read everything again.
      */
     private fun fire(event: ScreenEvent) {
         screenEventDeliveryStatistics.recordDeliveryQueued()
@@ -90,14 +91,7 @@ class EventingService @Inject constructor(
                 .whenComplete { _, _ -> screenEventDeliveryStatistics.recordDeliveryFinished() }
         } catch (_: RejectedExecutionException) {
             screenEventDeliveryStatistics.recordDeliveryFinished()
-            screenEventDeliveryStatistics.recordRejected()
-            LOG.warning(
-                ScreenEventDeliveryRejected(
-                    opcode = event.opcode,
-                    screenEventType = event.objectType,
-                    pendingDeliveries = screenEventDeliveryStatistics.pendingDeliveries()
-                )
-            )
+            screenEventDeliveryScheduler.rejected(event)
         }
     }
 

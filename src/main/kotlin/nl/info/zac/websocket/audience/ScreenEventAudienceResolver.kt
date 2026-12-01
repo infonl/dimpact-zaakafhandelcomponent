@@ -78,18 +78,25 @@ class ScreenEventAudienceResolver @Inject constructor(
      * @throws ScreenEventAudienceUnavailableException when Open Zaak fails in a way that can pass, so that the
      * delivery can be tried again. Any other failure is a fault in ZAC and is thrown as it is.
      */
-    fun audienceOf(event: ScreenEvent): ScreenEventAudience =
-        event.audience?.also { screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.PRODUCER) }
+    fun audienceOf(event: ScreenEvent): ScreenEventAudience = resolve(event).audience
+
+    /**
+     * Like [audienceOf], together with what to do once the event reached that audience.
+     */
+    fun resolve(event: ScreenEvent): ResolvedScreenEventAudience =
+        event.audience
+            ?.also { screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.PRODUCER) }
+            ?.let(::ResolvedScreenEventAudience)
             ?: try {
-                runAsSystemUser { resolve(event) }
+                runAsSystemUser { resolveAudience(event) }
             } catch (webApplicationException: WebApplicationException) {
-                nobodyUnlessTransient(event, webApplicationException)
+                ResolvedScreenEventAudience(nobodyUnlessTransient(event, webApplicationException))
             } catch (processingException: ProcessingException) {
-                nobodyUnlessTransient(event, processingException)
+                ResolvedScreenEventAudience(nobodyUnlessTransient(event, processingException))
             } catch (zgwRuntimeException: ZgwRuntimeException) {
-                nobodyUnlessTransient(event, zgwRuntimeException)
+                ResolvedScreenEventAudience(nobodyUnlessTransient(event, zgwRuntimeException))
             } catch (zgwErrorException: ZgwErrorException) {
-                nobodyUnlessTransient(event, zgwErrorException)
+                ResolvedScreenEventAudience(nobodyUnlessTransient(event, zgwErrorException))
             }
 
     /**
@@ -98,7 +105,7 @@ class ScreenEventAudienceResolver @Inject constructor(
      * by replicas can forward this event to the other replicas.
      */
     fun onZaakReadershipChanged(@Observes zaakReadershipChanged: ZaakReadershipChanged) {
-        zaakFactsMemory.forgetCurrentFacts(zaakReadershipChanged.zaakUuid)
+        zaakFactsMemory.forgetCurrentFacts(zaakReadershipChanged.zaakUuid, clock.instant())
     }
 
     private fun nobodyUnlessTransient(event: ScreenEvent, exception: RuntimeException): Nobody {
@@ -115,11 +122,11 @@ class ScreenEventAudienceResolver @Inject constructor(
     private fun RuntimeException.isResourceGone() =
         this is WebApplicationException && response?.status == Response.Status.NOT_FOUND.statusCode
 
-    private fun resolve(event: ScreenEvent): ScreenEventAudience {
+    private fun resolveAudience(event: ScreenEvent): ResolvedScreenEventAudience {
         val resource = event.objectId.resource
-        return when (event.objectType) {
+        val audience = when (event.objectType) {
             ScreenEventType.ZAAK,
-            ScreenEventType.ZAAK_ROLLEN -> readersOfChangedZaak(event)
+            ScreenEventType.ZAAK_ROLLEN -> return readersOfChangedZaak(event)
             ScreenEventType.ZAAK_BESLUITEN,
             ScreenEventType.ZAAK_INFORMATIEOBJECTEN,
             ScreenEventType.ZAAK_NOTITIES,
@@ -150,22 +157,29 @@ class ScreenEventAudienceResolver @Inject constructor(
             ScreenEventType.TAKEN_VRIJGEVEN -> event.actorUsername?.let(::User) ?: Nobody
             ScreenEventType.ANY -> Nobody
         }
+        return ResolvedScreenEventAudience(audience)
     }
 
     /**
      * A change of the zaak or its rollen can change who may read it, so the zaak is read again, and the users who
      * could read it before the change receive the event too, so that a user who lost access drops what they hold
-     * of it. A deleted zaak can no longer be read, so its event goes to the users who could read it last.
+     * of it. A deleted zaak can no longer be read, so its event goes to the users who could read it last. The readers
+     * before the change are only forgotten once the event reached them, so that a retry of the delivery still has
+     * them.
      */
-    private fun readersOfChangedZaak(event: ScreenEvent): ScreenEventAudience {
+    private fun readersOfChangedZaak(event: ScreenEvent): ResolvedScreenEventAudience {
         val zaakUuid = UUID.fromString(event.objectId.resource)
+        val lastChange = zaakFactsMemory.lastChange()
         val previousFacts = zaakFactsMemory.lastKnownFacts(zaakUuid, clock.instant())
-        if (event.opcode == Opcode.DELETED && previousFacts.isNotEmpty()) {
+        val facts = if (event.opcode == Opcode.DELETED && previousFacts.isNotEmpty()) {
             screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.REMEMBERED)
-            return readersOf(ScreenEventReaderKind.ZAAK, previousFacts)
+            previousFacts
+        } else {
+            listOf(readAndRemember(zaakUuid, readAfterChange = lastChange)) + previousFacts
         }
-        val currentFacts = readAndRemember(zaakUuid, isReadershipChangeRouted = true)
-        return readersOf(ScreenEventReaderKind.ZAAK, listOf(currentFacts) + previousFacts)
+        return ResolvedScreenEventAudience(readersOf(ScreenEventReaderKind.ZAAK, facts)) {
+            zaakFactsMemory.readershipChangesRouted(zaakUuid, lastRoutedChange = lastChange)
+        }
     }
 
     private fun readersOf(kind: ScreenEventReaderKind, facts: List<ZaakFacts>): ScreenEventAudience {
@@ -202,9 +216,9 @@ class ScreenEventAudienceResolver @Inject constructor(
     private fun currentFacts(zaakUuid: UUID): ZaakFacts =
         zaakFactsMemory.currentFacts(zaakUuid, clock.instant())
             ?.also { screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.REMEMBERED) }
-            ?: readAndRemember(zaakUuid, isReadershipChangeRouted = false)
+            ?: readAndRemember(zaakUuid, readAfterChange = zaakFactsMemory.lastChange())
 
-    private fun readAndRemember(zaakUuid: UUID, isReadershipChangeRouted: Boolean): ZaakFacts {
+    private fun readAndRemember(zaakUuid: UUID, readAfterChange: Long): ZaakFacts {
         screenEventDeliveryStatistics.recordZaakFacts(ZaakFactSource.OPEN_ZAAK)
         val zaak = zrcClientService.readZaak(zaakUuid)
         val facts = ZaakFacts(
@@ -215,7 +229,7 @@ class ScreenEventAudienceResolver @Inject constructor(
             zaakUuid = zaakUuid,
             facts = facts,
             now = clock.instant(),
-            isReadershipChangeRouted = isReadershipChangeRouted
+            readAfterChange = readAfterChange
         )
         return facts
     }

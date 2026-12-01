@@ -30,6 +30,7 @@ import nl.info.zac.signalering.event.SignaleringEventId
 import nl.info.zac.signalering.model.SignaleringType
 import nl.info.zac.util.event.JobEvent
 import nl.info.zac.websocket.ScreenEventDeliveryStatistics
+import nl.info.zac.websocket.delivery.ScreenEventDeliveryScheduler
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
 import java.net.URI
@@ -53,6 +54,7 @@ class EventingServiceTest : BehaviorSpec({
     val committedScreenEvent = mockk<Event<CommittedScreenEvent>>()
     val screenEventDeliveryExecutor = mockk<Executor>()
     val screenEventDeliveryStatistics = ScreenEventDeliveryStatistics()
+    val screenEventDeliveryScheduler = mockk<ScreenEventDeliveryScheduler>()
     val eventingService = EventingService(
         screenUpdateEvent = screenUpdateEvent,
         signaleringEvent = signaleringEvent,
@@ -61,7 +63,8 @@ class EventingServiceTest : BehaviorSpec({
         requestOriginInstance = requestOriginInstance,
         committedScreenEvent = committedScreenEvent,
         screenEventDeliveryExecutor = screenEventDeliveryExecutor,
-        screenEventDeliveryStatistics = screenEventDeliveryStatistics
+        screenEventDeliveryStatistics = screenEventDeliveryStatistics,
+        screenEventDeliveryScheduler = screenEventDeliveryScheduler
     )
 
     context("Sending a screen event") {
@@ -264,18 +267,17 @@ class EventingServiceTest : BehaviorSpec({
             every {
                 screenUpdateEvent.fireAsync(screenEvent, any<NotificationOptions>())
             } throws RejectedExecutionException("fakeExceptionMessage")
+            every { screenEventDeliveryScheduler.rejected(screenEvent) } just runs
 
             `when`("it is sent") {
-                val rejectedBefore = screenEventDeliveryStatistics.summary().rejectedEvents
                 val pendingBefore = screenEventDeliveryStatistics.pendingDeliveries()
-                val logRecords = captureLogRecords { eventingService.send(screenEvent) }
+                eventingService.send(screenEvent)
 
-                then("the request that sent it does not fail, and the rejection is logged and counted") {
-                    with(logRecords.single()) {
-                        level shouldBe Level.WARNING
-                        message shouldBe "Screen event delivery executor is full, so the screen event is not sent"
-                    }
-                    screenEventDeliveryStatistics.summary().rejectedEvents shouldBe rejectedBefore + 1
+                then(
+                    "the request that sent it does not fail, and the clients that may have missed it are made to " +
+                        "read everything again"
+                ) {
+                    verify(exactly = 1) { screenEventDeliveryScheduler.rejected(screenEvent) }
                 }
 
                 then("it is not counted as waiting for its delivery") {

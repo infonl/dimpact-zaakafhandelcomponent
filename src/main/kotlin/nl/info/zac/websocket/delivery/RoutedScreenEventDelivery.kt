@@ -77,7 +77,11 @@ class RoutedScreenEventDelivery @Inject constructor(
                         errorType = (unavailableException.cause ?: unavailableException).javaClass.name
                     )
                 )
-                screenEventDeliveryScheduler.runLater(event, delay) { deliverWithRetries(event, attempt + 1, arrivedAt) }
+                screenEventDeliveryScheduler.runLater(
+                    event = event,
+                    delay = delay,
+                    step = { deliverWithRetries(event, attempt + 1, arrivedAt) }
+                )
             }
         }
     }
@@ -102,8 +106,9 @@ class RoutedScreenEventDelivery @Inject constructor(
             .mapNotNull { connection -> connection.loggedInUser()?.let { connection to it } }
             .filterNot { (connection, user) -> isOriginTab(connection, user, event) }
         if (connectedUsers.isEmpty()) return
+        val resolvedAudience = screenEventAudienceResolver.resolve(event)
         val recipientKeys = screenEventAudienceService.recipients(
-            audience = screenEventAudienceResolver.audienceOf(event),
+            audience = resolvedAudience.audience,
             users = connectedUsers.map { it.second }
         ).map { it.screenEventReaderKey() }.toSet()
         val messages = mutableMapOf<Boolean, String>()
@@ -112,6 +117,7 @@ class RoutedScreenEventDelivery @Inject constructor(
             val isByYou = user.username == event.actorUsername
             connection.send(messages.getOrPut(isByYou) { message(event, isByYou) })
         }
+        resolvedAudience.routed()
         screenEventDeliveryStatistics.recordDelivery(event.objectType, deliveries.size, Duration.between(start, Instant.now()))
     }
 

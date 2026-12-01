@@ -411,7 +411,8 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
         resolver.audienceOf(ScreenEventType.ZAAK_NOTITIES.updated(zaak.uuid))
 
         `when`("the audience of the rol event is determined") {
-            val audience = resolver.audienceOf(ScreenEventType.ZAAK_ROLLEN.updated(zaak))
+            val resolvedAudience = resolver.resolve(ScreenEventType.ZAAK_ROLLEN.updated(zaak))
+            val audience = resolvedAudience.audience
 
             then("the readers after and the readers before the change receive it, so a user who lost access learns it") {
                 audience.shouldBeInstanceOf<ScreenEventAudience.AnyOf>()
@@ -419,7 +420,15 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
                     listOf("fakeZaaktypeAfterChange", "fakeZaaktype")
             }
 
-            then("a later rol event goes to the readers after the change only") {
+            then("a retry of its delivery, before it reached anyone, still goes to the readers before the change") {
+                resolver.audienceOf(ScreenEventType.ZAAK_ROLLEN.updated(zaak))
+                    .shouldBeInstanceOf<ScreenEventAudience.AnyOf>()
+                    .audiences.map { (it as ScreenEventAudience.ZaakReaders).zaaktypeOmschrijving } shouldBe
+                    listOf("fakeZaaktypeAfterChange", "fakeZaaktype")
+            }
+
+            then("once it reached its readers, a later rol event goes to the readers after the change only") {
+                resolvedAudience.routed()
                 resolver.audienceOf(ScreenEventType.ZAAK_ROLLEN.updated(zaak))
                     .shouldBeInstanceOf<ScreenEventAudience.ZaakReaders>()
                     .zaaktypeOmschrijving shouldBe "fakeZaaktypeAfterChange"

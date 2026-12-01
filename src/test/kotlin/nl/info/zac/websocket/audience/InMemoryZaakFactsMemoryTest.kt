@@ -22,14 +22,14 @@ class InMemoryZaakFactsMemoryTest : BehaviorSpec({
             zaakUuid = oldestZaakUuid,
             facts = facts,
             now = now.minusSeconds(1),
-            isReadershipChangeRouted = true
+            readAfterChange = 0L
         )
         repeat(InMemoryZaakFactsMemory.MAX_REMEMBERED_ZAKEN - 1) {
-            memory.remember(zaakUuid = UUID.randomUUID(), facts = facts, now = now, isReadershipChangeRouted = true)
+            memory.remember(zaakUuid = UUID.randomUUID(), facts = facts, now = now, readAfterChange = 0L)
         }
 
         `when`("the facts of one more zaak are remembered") {
-            memory.remember(zaakUuid = UUID.randomUUID(), facts = facts, now = now, isReadershipChangeRouted = true)
+            memory.remember(zaakUuid = UUID.randomUUID(), facts = facts, now = now, readAfterChange = 0L)
 
             then("the facts read longest ago are forgotten, so the memory stays bounded") {
                 memory.lastKnownFacts(oldestZaakUuid, now).shouldBeEmpty()
@@ -45,12 +45,85 @@ class InMemoryZaakFactsMemoryTest : BehaviorSpec({
             zaakUuid = zaakUuid,
             facts = facts,
             now = now.minus(InMemoryZaakFactsMemory.ZAAK_FACTS_MEMORY),
-            isReadershipChangeRouted = true
+            readAfterChange = 0L
         )
 
         `when`("the last known facts are asked for") {
             then("there are none") {
                 memory.lastKnownFacts(zaakUuid, now).shouldBeEmpty()
+            }
+        }
+    }
+
+    given("a read of the facts of a zaak that started before a change of its readers") {
+        val memory = InMemoryZaakFactsMemory()
+        val zaakUuid = UUID.randomUUID()
+        val factsBefore = ZaakFacts("fakeZaaktypeBefore", ZaakAutorisatieGegevens(false) { emptyList() })
+        memory.remember(zaakUuid = zaakUuid, facts = factsBefore, now = now, readAfterChange = memory.lastChange())
+        val readStartedAfter = memory.lastChange()
+        memory.forgetCurrentFacts(zaakUuid, now)
+
+        `when`("the read ends after the change") {
+            memory.remember(zaakUuid = zaakUuid, facts = facts, now = now, readAfterChange = readStartedAfter)
+
+            then("its facts are not taken as current, because they may have the readers before the change") {
+                memory.currentFacts(zaakUuid, now) shouldBe null
+            }
+
+            then("the readers before the change are still known for the event of the change") {
+                memory.lastKnownFacts(zaakUuid, now) shouldBe listOf(factsBefore, facts)
+            }
+        }
+    }
+
+    given("a change of the readers of a zaak that was not remembered, during a read of its facts") {
+        val memory = InMemoryZaakFactsMemory()
+        val zaakUuid = UUID.randomUUID()
+        val readStartedAfter = memory.lastChange()
+        memory.forgetCurrentFacts(zaakUuid, now)
+
+        `when`("the read ends after the change") {
+            memory.remember(zaakUuid = zaakUuid, facts = facts, now = now, readAfterChange = readStartedAfter)
+
+            then("its facts are not taken as current") {
+                memory.currentFacts(zaakUuid, now) shouldBe null
+            }
+        }
+    }
+
+    given("two reads of the facts of a zaak, of which the older one ends last") {
+        val memory = InMemoryZaakFactsMemory()
+        val zaakUuid = UUID.randomUUID()
+        val olderFacts = ZaakFacts("fakeOlderZaaktype", ZaakAutorisatieGegevens(false) { emptyList() })
+        val olderReadStartedAfter = memory.lastChange()
+        memory.forgetCurrentFacts(UUID.randomUUID(), now)
+        memory.remember(zaakUuid = zaakUuid, facts = facts, now = now, readAfterChange = memory.lastChange())
+
+        `when`("the older read ends") {
+            memory.remember(zaakUuid = zaakUuid, facts = olderFacts, now = now, readAfterChange = olderReadStartedAfter)
+
+            then("the facts of the newer read stay current") {
+                memory.currentFacts(zaakUuid, now) shouldBe facts
+            }
+        }
+    }
+
+    given("two changes of the readers of a zaak, of which the event of the first is routed") {
+        val memory = InMemoryZaakFactsMemory()
+        val zaakUuid = UUID.randomUUID()
+        val factsBeforeFirstChange = ZaakFacts("fakeFirstZaaktype", ZaakAutorisatieGegevens(false) { emptyList() })
+        val factsBeforeSecondChange = ZaakFacts("fakeSecondZaaktype", ZaakAutorisatieGegevens(false) { emptyList() })
+        memory.remember(zaakUuid = zaakUuid, facts = factsBeforeFirstChange, now = now, readAfterChange = 0L)
+        memory.forgetCurrentFacts(zaakUuid, now)
+        val firstChange = memory.lastChange()
+        memory.remember(zaakUuid = zaakUuid, facts = factsBeforeSecondChange, now = now, readAfterChange = firstChange)
+        memory.forgetCurrentFacts(zaakUuid, now)
+
+        `when`("the event of the first change reached its readers") {
+            memory.readershipChangesRouted(zaakUuid, lastRoutedChange = firstChange)
+
+            then("only the readers before the second change are still known for the event of the second change") {
+                memory.lastKnownFacts(zaakUuid, now) shouldBe listOf(factsBeforeSecondChange, factsBeforeSecondChange)
             }
         }
     }

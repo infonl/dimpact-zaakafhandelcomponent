@@ -11,6 +11,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import nl.info.zac.websocket.ScreenEventDeliveryStatistics
+import nl.info.zac.websocket.audience.ScreenEventAudience
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
 import java.time.Duration
@@ -23,13 +24,18 @@ class InMemoryScreenEventCoalescerTest : BehaviorSpec({
         val coalescer = InMemoryScreenEventCoalescer(scheduler, statistics)
         val delivered = mutableListOf<ScreenEvent>()
         val windowEnds = mutableListOf<() -> Unit>()
+        val rejectedWindowEnds = mutableListOf<() -> Unit>()
 
         init {
             val delay = slot<Duration>()
             val step = slot<() -> Unit>()
-            every { scheduler.runLater(any(), capture(delay), capture(step)) } answers {
+            val rejected = slot<() -> Unit>()
+            every {
+                scheduler.runLater(event = any(), delay = capture(delay), step = capture(step), rejected = capture(rejected))
+            } answers {
                 delay.captured shouldBe InMemoryScreenEventCoalescer.COALESCING_WINDOW
                 windowEnds += step.captured
+                rejectedWindowEnds += rejected.captured
             }
         }
 
@@ -98,6 +104,43 @@ class InMemoryScreenEventCoalescerTest : BehaviorSpec({
 
             then("it is delivered once") {
                 fixture.delivered.size shouldBe 1
+            }
+        }
+    }
+
+    given("a window whose end the full delivery executor rejects") {
+        val fixture = Fixture()
+        val zaakUuid = UUID.randomUUID()
+        fixture.coalesce(zaakUpdated(zaakUuid))
+        fixture.coalesce(zaakUpdated(zaakUuid))
+
+        `when`("the rejection is handled and an identical event comes after it") {
+            fixture.rejectedWindowEnds.single()()
+            val next = zaakUpdated(zaakUuid)
+            fixture.coalesce(next)
+
+            then("the window is closed, so that the next event is delivered at once and not held back forever") {
+                fixture.delivered.last() shouldBe next
+                fixture.delivered.size shouldBe 2
+            }
+        }
+    }
+
+    given("two search index events within one window for different readers") {
+        val fixture = Fixture()
+        val first = ScreenEventType.ZOEKINDEX.updated("ZAAK").apply {
+            audience = ScreenEventAudience.User("fakeFirstUsername")
+        }
+        val second = ScreenEventType.ZOEKINDEX.updated("ZAAK").apply {
+            audience = ScreenEventAudience.User("fakeSecondUsername")
+        }
+
+        `when`("they are coalesced") {
+            fixture.coalesce(first)
+            fixture.coalesce(second)
+
+            then("both are delivered at once, so that the readers of each refresh their lists") {
+                fixture.delivered shouldBe listOf(first, second)
             }
         }
     }
