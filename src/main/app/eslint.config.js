@@ -143,7 +143,7 @@ const DIRECT_HTTP_CLIENT_ALLOWED = [
 const CACHE_INVALIDATION_ALLOWED = [
   "src/app/shared/http/invalidation.ts",
   "src/app/shared/http/zac-query-client.ts",
-  "src/app/core/websocket/screen-event-sync.ts",
+  "src/app/core/screen-events/screen-event-sync.ts",
   "src/test-helpers.ts",
   "setupJest.ts",
 ];

@@ -30,14 +30,14 @@ import nl.info.zac.identity.IdentityLookupSource
 import nl.info.zac.identity.IdentityService
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
+import nl.info.zac.screenevent.event.SIGNALERING_INSTELLINGEN_OF_GROUP
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.signalering.SignaleringService
 import nl.info.zac.signalering.model.SignaleringInstellingen
 import nl.info.zac.signalering.model.SignaleringInstellingenZoekParameters
 import nl.info.zac.signalering.model.SignaleringType
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.SIGNALERING_INSTELLINGEN_OF_GROUP
-import nl.info.zac.websocket.event.ScreenEventType
 import java.time.ZonedDateTime
 
 @Path("signaleringen")

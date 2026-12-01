@@ -4,7 +4,7 @@
  */
 package nl.info.zac.notification
 
-import nl.info.zac.websocket.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEvent
 import java.util.concurrent.atomic.AtomicInteger
 
 /**

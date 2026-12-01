@@ -5,8 +5,8 @@
 
 import { Injectable, computed, effect, inject, signal } from "@angular/core";
 import { Subscription } from "rxjs";
+import { ScreenEventStreamService } from "src/app/core/screen-events/screen-event-stream.service";
 import { UtilService } from "src/app/core/service/util.service";
-import { ScreenEventStreamService } from "src/app/core/websocket/screen-event-stream.service";
 import { GeneratedType } from "../utils/generated-types";
 
 type SubscriptionType = {

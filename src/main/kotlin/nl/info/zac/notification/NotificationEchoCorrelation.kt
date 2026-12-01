@@ -12,9 +12,9 @@ import nl.info.zac.event.EventingService
 import nl.info.zac.event.RequestOrigin
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.notification.log.NotificationEchoMatched
+import nl.info.zac.screenevent.event.ScreenEvent
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.ScreenEvent
 import java.net.URI
 import java.time.Clock
 import java.time.Duration

@@ -16,15 +16,15 @@ import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.LoggedInUserProvider
 import nl.info.zac.event.log.SignaleringEventHandlingFailed
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.screenevent.ScreenEventDeliveryStatistics
+import nl.info.zac.screenevent.delivery.ScreenEventDeliveryScheduler
+import nl.info.zac.screenevent.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.signalering.event.SignaleringEvent
 import nl.info.zac.signalering.event.signaleringEvent
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.util.event.JobEvent
-import nl.info.zac.websocket.ScreenEventDeliveryStatistics
-import nl.info.zac.websocket.delivery.ScreenEventDeliveryScheduler
-import nl.info.zac.websocket.event.ScreenEvent
-import nl.info.zac.websocket.event.ScreenEventType
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 

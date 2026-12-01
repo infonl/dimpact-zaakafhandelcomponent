@@ -31,10 +31,10 @@ import nl.info.zac.flowable.bpmn.model.isUsedIn
 import nl.info.zac.flowable.bpmn.nameOrKey
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
+import nl.info.zac.screenevent.event.FixedScreenEventResourceId
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.util.MediaTypes
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.FixedScreenEventResourceId
-import nl.info.zac.websocket.event.ScreenEventType
 
 @Singleton
 @Path("bpmn-process-definitions")

@@ -13,7 +13,7 @@ import jakarta.servlet.ServletResponse
 import jakarta.servlet.annotation.WebFilter
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
-import nl.info.zac.websocket.ScreenEventConnectionRegistry
+import nl.info.zac.screenevent.ScreenEventConnectionRegistry
 
 /**
  * If the requested resource doesn't exist, use index.html

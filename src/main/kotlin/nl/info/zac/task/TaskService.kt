@@ -15,6 +15,7 @@ import nl.info.zac.flowable.task.exception.TaskNotFoundException
 import nl.info.zac.flowable.task.readZaakUUID
 import nl.info.zac.log.Outcome
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.search.IndexingService
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.signalering.SignaleringService
@@ -27,7 +28,6 @@ import nl.info.zac.task.log.TakenReleased
 import nl.info.zac.task.log.TaskAssignmentSkipped
 import nl.info.zac.task.model.TaskDistribution
 import nl.info.zac.util.AllOpen
-import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.exception.ZaakspecifiekGeautoriseerdeMedewerkerRoltypeNotFoundException
 import org.flowable.task.api.Task

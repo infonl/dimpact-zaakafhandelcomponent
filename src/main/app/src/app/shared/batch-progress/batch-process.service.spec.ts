@@ -15,8 +15,8 @@ import { TranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { Observable, of } from "rxjs";
 import { testQueryClient } from "../../../../setupJest";
+import { ScreenEventStreamService } from "../../core/screen-events/screen-event-stream.service";
 import { UtilService } from "../../core/service/util.service";
-import { ScreenEventStreamService } from "../../core/websocket/screen-event-stream.service";
 import { GeneratedType } from "../utils/generated-types";
 import { BatchProcessService } from "./batch-process.service";
 

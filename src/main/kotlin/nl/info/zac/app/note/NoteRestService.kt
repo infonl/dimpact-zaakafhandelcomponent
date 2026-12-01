@@ -27,10 +27,10 @@ import nl.info.zac.note.NoteService
 import nl.info.zac.note.model.Note
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.ScreenEventType
 import java.util.UUID
 
 @Singleton

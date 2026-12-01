@@ -53,6 +53,8 @@ import nl.info.zac.notification.log.NotificationReceived
 import nl.info.zac.notification.log.TestNotificationReceived
 import nl.info.zac.notification.log.ZaakSignaleringenDeleted
 import nl.info.zac.productaanvraag.ProductaanvraagService
+import nl.info.zac.screenevent.event.FixedScreenEventResourceId
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.search.IndexingService
 import nl.info.zac.signalering.SignaleringService
 import nl.info.zac.signalering.event.getSignaleringEvents
@@ -63,8 +65,6 @@ import nl.info.zac.task.TaskService
 import nl.info.zac.time.ZonedDateTimeAdapter
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.FixedScreenEventResourceId
-import nl.info.zac.websocket.event.ScreenEventType
 import org.eclipse.microprofile.config.inject.ConfigProperty
 import java.io.StringReader
 import java.net.URI

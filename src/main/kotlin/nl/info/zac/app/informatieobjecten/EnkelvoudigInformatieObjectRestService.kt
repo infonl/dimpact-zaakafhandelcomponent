@@ -68,14 +68,14 @@ import nl.info.zac.log.ZacLogger
 import nl.info.zac.notification.NotificationEchoCorrelation
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
+import nl.info.zac.screenevent.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEventId
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.MediaTypes
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.webdav.WebdavHelper
-import nl.info.zac.websocket.event.ScreenEvent
-import nl.info.zac.websocket.event.ScreenEventId
-import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.model.RelatieType
 import nl.info.zac.zaak.readZaakAutorisatieGegevens

@@ -14,12 +14,12 @@ import nl.info.zac.event.EventingService
 import nl.info.zac.productaanvraag.model.InboxProductaanvraag
 import nl.info.zac.productaanvraag.model.InboxProductaanvraagListParameters
 import nl.info.zac.productaanvraag.model.InboxProductaanvraagResultaat
+import nl.info.zac.screenevent.event.FixedScreenEventResourceId
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.time.toDatePredicates
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.FixedScreenEventResourceId
-import nl.info.zac.websocket.event.ScreenEventType
 import java.util.Locale
 
 @ApplicationScoped

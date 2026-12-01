@@ -21,11 +21,11 @@ import nl.info.zac.flowable.cmmn.ZacCreateHumanTaskInterceptor.Companion.VAR_TRA
 import nl.info.zac.flowable.cmmn.ZacCreateHumanTaskInterceptor.Companion.VAR_TRANSIENT_TAAKDATA
 import nl.info.zac.flowable.cmmn.ZacCreateHumanTaskInterceptor.Companion.VAR_TRANSIENT_ZAAK_UUID
 import nl.info.zac.flowable.task.TaakVariabelenService
+import nl.info.zac.screenevent.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.search.IndexingService
 import nl.info.zac.signalering.event.SignaleringEvent
 import nl.info.zac.signalering.model.SignaleringType
-import nl.info.zac.websocket.event.ScreenEvent
-import nl.info.zac.websocket.event.ScreenEventType
 import org.flowable.cmmn.engine.impl.persistence.entity.PlanItemInstanceEntity
 import org.flowable.cmmn.engine.interceptor.CreateHumanTaskAfterContext
 import org.flowable.common.engine.impl.cfg.TransactionContext

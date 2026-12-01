@@ -31,8 +31,8 @@ import nl.info.zac.gebruikersvoorkeuren.model.createDashboardCardInstelling
 import nl.info.zac.gebruikersvoorkeuren.model.createTabelInstellingen
 import nl.info.zac.gebruikersvoorkeuren.model.createZoekopdracht
 import nl.info.zac.policy.PolicyService
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.signalering.model.SignaleringType
-import nl.info.zac.websocket.event.ScreenEventType
 
 class GebruikersvoorkeurenRestServiceTest : BehaviorSpec({
     val gebruikersvoorkeurenService = mockk<GebruikersvoorkeurenService>()

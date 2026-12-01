@@ -35,15 +35,15 @@ import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.log.LogCapture
 import nl.info.zac.productaanvraag.ProductaanvraagService
+import nl.info.zac.screenevent.event.FixedScreenEventResourceId
+import nl.info.zac.screenevent.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.search.IndexingService
 import nl.info.zac.signalering.SignaleringService
 import nl.info.zac.signalering.model.SignaleringSubject
 import nl.info.zac.signalering.model.SignaleringVerzondenZoekParameters
 import nl.info.zac.signalering.model.SignaleringZoekParameters
 import nl.info.zac.task.TaskService
-import nl.info.zac.websocket.event.FixedScreenEventResourceId
-import nl.info.zac.websocket.event.ScreenEvent
-import nl.info.zac.websocket.event.ScreenEventType
 import java.net.URI
 import java.util.UUID
 
@@ -1058,7 +1058,7 @@ class NotificationReceiverTest : BehaviorSpec({
                 }
                 verify(exactly = 0) {
                     // no screen event should be sent because it concerns a 'create' action
-                    // (no websocket can be listening for events on a resource that does not yet exis)
+                    // (no screen can show a resource that does not exist yet)
                     eventingService.send(any<ScreenEvent>())
                 }
             }

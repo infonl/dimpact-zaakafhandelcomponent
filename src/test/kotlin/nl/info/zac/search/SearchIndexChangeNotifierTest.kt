@@ -18,11 +18,11 @@ import io.mockk.verifyOrder
 import nl.info.zac.event.EventingService
 import nl.info.zac.log.LogCapture
 import nl.info.zac.policy.ScreenEventReaderKind
+import nl.info.zac.screenevent.audience.ScreenEventAudience
+import nl.info.zac.screenevent.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.search.model.zoekobject.ZaakZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
-import nl.info.zac.websocket.audience.ScreenEventAudience
-import nl.info.zac.websocket.event.ScreenEvent
-import nl.info.zac.websocket.event.ScreenEventType
 import java.time.Duration
 import java.util.logging.Level
 

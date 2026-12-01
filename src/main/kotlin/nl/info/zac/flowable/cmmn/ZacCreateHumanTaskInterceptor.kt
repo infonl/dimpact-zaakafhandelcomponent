@@ -5,10 +5,10 @@
 package nl.info.zac.flowable.cmmn
 
 import nl.info.zac.flowable.FlowableHelper
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.signalering.event.signaleringEvent
 import nl.info.zac.signalering.model.SignaleringType
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.ScreenEventType
 import org.flowable.cmmn.engine.interceptor.CreateHumanTaskAfterContext
 import org.flowable.cmmn.engine.interceptor.CreateHumanTaskBeforeContext
 import org.flowable.cmmn.engine.interceptor.CreateHumanTaskInterceptor
