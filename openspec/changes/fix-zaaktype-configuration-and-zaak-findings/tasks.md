@@ -11,24 +11,24 @@ checks the rules again after a rebase on `main`.
 
 ## 1. A5: plan item rights (pull request 1, PZ-13659)
 
-- [ ] 1.1 In `PlanItemsRestService.listHumanTaskPlanItems` and `listUserEventListenerPlanItems`, read the zaak first
+- [x] 1.1 In `PlanItemsRestService.listHumanTaskPlanItems` and `listUserEventListenerPlanItems`, read the zaak first
       and call `assertPolicy(policyService.readZaakRechten(zaak, loggedInUserInstance.get()).canLezen)` before
       the plan items are listed from Flowable (design D1). Use the plain `assertPolicy` without a `PolicyDenied`
       event, add no log line, and keep the `ZacLogger` that #8083 gave the class (design D9). Verify with
       `./gradlew compileKotlin`.
-- [ ] 1.2 In `readHumanTaskPlanItem`, read the zaak of the plan item and make the same check before the plan item is
+- [x] 1.2 In `readHumanTaskPlanItem`, read the zaak of the plan item and make the same check before the plan item is
       converted (design D1). Verify with `./gradlew compileKotlin`.
-- [ ] 1.3 In `PlanItemsRestServiceTest` (unit), test for each of the three endpoints that a user without `canLezen`
+- [x] 1.3 In `PlanItemsRestServiceTest` (unit), test for each of the three endpoints that a user without `canLezen`
       gets a `PolicyException` and that `cmmnService` lists or converts no plan items, and that a user with
       `canLezen` gets the plan items as before. Verify with
       `./gradlew test --tests "nl.info.zac.app.planitems.PlanItemsRestServiceTest"`.
-- [ ] 1.4 In the itest `PlanItemsRestServiceTest`, call the three endpoints for the zaak of test zaaktype 3 as a user
+- [x] 1.4 In the itest `PlanItemsRestServiceTest`, call the three endpoints for the zaak of test zaaktype 3 as a user
       without a role for that zaaktype, such as `BEHANDELAAR_2` in `ZaakRestServiceTest` (check that this user has
       none for zaaktype 3), and assert 403 with `msg.error.server.forbidden`. Verify with
       `KIND_PORT_OFFSET=2000 ./gradlew itest --tests "nl.info.zac.itest.PlanItemsRestServiceTest"`.
-- [ ] 1.5 On the local kind stack, open a zaak as a raadpleger and as a behandelaar, and check that the zaak menu and
+- [x] 1.5 On the local kind stack, open a zaak as a raadpleger and as a behandelaar, and check that the zaak menu and
       starting a task work as before, without an error dialog.
-- [ ] 1.6 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
+- [x] 1.6 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
       (design D9). Verify with
       `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
