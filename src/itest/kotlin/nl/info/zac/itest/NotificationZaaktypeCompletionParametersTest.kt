@@ -25,11 +25,11 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_VERSION_
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_VERSION_2_RESULTAATTYPE_GEWEIGERD_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_VERSION_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
-import nl.info.zac.itest.config.ItestConfiguration.ZAC_WEBSOCKET_BASE_URI
+import nl.info.zac.itest.config.ItestConfiguration.ZAC_SCREEN_EVENTS_URI
 import nl.info.zac.itest.config.ZaaktypeConfigurationType.BPMN
 import nl.info.zac.itest.config.ZaaktypeConfigurationType.CMMN
 import nl.info.zac.itest.config.ZaaktypeConfigurationUnderTest
-import nl.info.zac.itest.util.WebSocketTestListener
+import nl.info.zac.itest.util.ScreenEventStreamTestListener
 import nl.info.zac.itest.util.queryZacDatabase
 import okhttp3.Headers
 import org.json.JSONArray
@@ -189,29 +189,29 @@ class NotificationZaaktypeCompletionParametersTest : BehaviorSpec({
                 }.toString()
             )
             val productaanvraagtype = JSONObject(originalZaaktypeConfiguration).optString("productaanvraagtype")
-            val zaaktypeConfiguratiesWebSocketListener = WebSocketTestListener()
-            itestHttpClient.connectNewWebSocket(
-                url = ZAC_WEBSOCKET_BASE_URI,
-                webSocketListener = zaaktypeConfiguratiesWebSocketListener,
+            val zaaktypeConfiguratiesScreenEventStreamListener = ScreenEventStreamTestListener()
+            itestHttpClient.connectNewScreenEventStream(
+                url = ZAC_SCREEN_EVENTS_URI,
+                listener = zaaktypeConfiguratiesScreenEventStreamListener,
                 testUser = BEHEERDER_1
             )
 
             `when`(
                 "a notification is received that a second version of the zaaktype was published, resent until the " +
-                    "websocket, which ZAC registers asynchronously, receives the event"
+                    "screen event stream, which ZAC registers asynchronously, receives the event"
             ) {
                 eventually(30.seconds) {
                     sendZaaktypeCreatedNotification(zaaktypeConfigurationUnderTest.secondVersionZaaktypeUuid)
-                    zaaktypeConfiguratiesWebSocketListener
+                    zaaktypeConfiguratiesScreenEventStreamListener
                         .screenEventsFor("ZAAKTYPE_CONFIGURATIES", "zaaktype-configuraties")
                         .shouldNotBeEmpty()
                 }
 
                 then(
-                    """the websocket of the beheerder receives the ZAAKTYPE_CONFIGURATIES screen event with opcode UPDATED
+                    """the screen event stream of the beheerder receives the ZAAKTYPE_CONFIGURATIES screen event with opcode UPDATED
                         and id zaaktype-configuraties"""
                 ) {
-                    zaaktypeConfiguratiesWebSocketListener
+                    zaaktypeConfiguratiesScreenEventStreamListener
                         .screenEventsFor("ZAAKTYPE_CONFIGURATIES", "zaaktype-configuraties")
                         .forAtLeastOne { it.getString("opcode") shouldBe "UPDATED" }
                 }

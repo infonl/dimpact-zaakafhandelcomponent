@@ -156,6 +156,14 @@ Object.defineProperty(window, "navigation", {
   value: Object.assign(new EventTarget(), navigationStandIn()),
 });
 
+// jsdom has no EventSource; a screen event stream in a spec never opens
+Object.defineProperty(globalThis, "EventSource", {
+  value: class extends EventTarget {
+    readonly readyState = 0;
+    close() {}
+  },
+});
+
 Object.defineProperty(globalThis, "crypto", {
   value: cryptoPolyfill,
   writable: false,

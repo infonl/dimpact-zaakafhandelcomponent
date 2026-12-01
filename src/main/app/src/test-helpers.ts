@@ -31,8 +31,8 @@ import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { sleep, testQueryClient } from "../setupJest";
+import { ScreenEventStreamService } from "./app/core/websocket/screen-event-stream.service";
 import { ScreenEventSync } from "./app/core/websocket/screen-event-sync";
-import { WebsocketService } from "./app/core/websocket/websocket.service";
 import { provideZacDateAdapter } from "./app/date-time";
 import { GeneratedType } from "./app/shared/utils/generated-types";
 import { ZoekenService } from "./app/zoeken/zoeken.service";
@@ -361,7 +361,7 @@ export function expectedSearchFor(filter: WerklijstColumnFilter) {
 }
 
 /**
- * Hands a screen event to `ScreenEventSync`, as the websocket does, so that a spec shows how a screen follows it
+ * Hands a screen event to `ScreenEventSync`, as the screen event stream does, so that a spec shows how a screen follows it
  * through `SCREEN_EVENT_MAP`.
  */
 export function receiveScreenEvent(
@@ -379,12 +379,12 @@ export function receiveScreenEvent(
 }
 
 /**
- * Opens the websocket again after a lost connection, so that a spec shows how a screen follows `ScreenEventSync`
+ * Opens the screen event stream again after a lost connection, so that a spec shows how a screen follows `ScreenEventSync`
  * reading every cached read again.
  */
-export function reconnectWebsocket() {
+export function reconnectScreenEventStream() {
   TestBed.inject(ScreenEventSync);
-  TestBed.inject(WebsocketService).reconnected$.next();
+  TestBed.inject(ScreenEventStreamService).reconnected$.next();
 }
 
 /**

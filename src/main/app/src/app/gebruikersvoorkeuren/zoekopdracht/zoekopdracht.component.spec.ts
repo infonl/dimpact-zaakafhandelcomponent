@@ -22,7 +22,7 @@ import { defaultScheduler, notifyManager } from "@tanstack/query-core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { fromPartial, reconnectWebsocket } from "src/test-helpers";
+import { fromPartial, reconnectScreenEventStream } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZoekopdrachtSaveDialogComponent } from "../zoekopdracht-save-dialog/zoekopdracht-save-dialog.component";
@@ -306,7 +306,7 @@ describe(ZoekopdrachtComponent.name, () => {
       await loadZoekopdrachten([makeZoekopdracht({ id: 3, actief: true })]);
       zoekopdrachtEmitted.mockClear();
 
-      reconnectWebsocket();
+      reconnectScreenEventStream();
       await sleep();
       fixture.detectChanges();
       await loadZoekopdrachten([makeZoekopdracht({ id: 3, actief: true })]);
@@ -322,7 +322,7 @@ describe(ZoekopdrachtComponent.name, () => {
       ]);
       zoekopdrachtEmitted.mockClear();
 
-      reconnectWebsocket();
+      reconnectScreenEventStream();
       await sleep();
       fixture.detectChanges();
       await loadZoekopdrachten([

@@ -19,7 +19,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial, reconnectWebsocket } from "src/test-helpers";
+import { fromPartial, reconnectScreenEventStream } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { TakenService } from "../taken.service";
@@ -308,7 +308,7 @@ describe(TaakEditComponent.name, () => {
       );
       await respondWith("/rest/identity/groups/fakeOtherGroupId/users", []);
 
-      reconnectWebsocket();
+      reconnectScreenEventStream();
       await respondWith(
         "/rest/identity/zaaktype/fakeZaaktypeOmschrijving/behandelaar-groups",
         [
@@ -331,7 +331,7 @@ describe(TaakEditComponent.name, () => {
       await user.click(behandelaarSelect());
       await user.click(screen.getByRole("option", { name: "fakeUserNaam99" }));
 
-      reconnectWebsocket();
+      reconnectScreenEventStream();
       await respondWith("/rest/identity/groups/fakeGroupId/users", [
         makeUser(),
         makeUser({ username: "fakeUserId99", naam: "fakeUserNaam99" }),

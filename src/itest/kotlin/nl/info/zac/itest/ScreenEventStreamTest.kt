@@ -35,17 +35,18 @@ import nl.info.zac.itest.config.ItestConfiguration.VERTROUWELIJKHEIDAANDUIDING_O
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_3_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
-import nl.info.zac.itest.config.ItestConfiguration.ZAC_WEBSOCKET_BASE_URI
+import nl.info.zac.itest.config.ItestConfiguration.ZAC_SCREEN_EVENTS_URI
 import nl.info.zac.itest.config.RAADPLEGER_1
 import nl.info.zac.itest.config.TestUser
 import nl.info.zac.itest.config.USER_WITHOUT_READ_ROLE
-import nl.info.zac.itest.util.WebSocketTestListener
+import nl.info.zac.itest.util.ScreenEventStreamTestListener
 import nl.info.zac.itest.util.sleepForOpenZaakUniqueConstraint
 import nl.info.zac.itest.util.todayInZac
 import okhttp3.Headers
-import okhttp3.WebSocket
+import okhttp3.sse.EventSource
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
 import java.time.Instant
@@ -60,33 +61,31 @@ private const val SCREEN_EVENT_TYPE_ZAAK_TAKEN = "ZAAK_TAKEN"
 private const val SCREEN_EVENT_TYPE_ZAAK_NOTITIES = "ZAAK_NOTITIES"
 private const val SCREEN_EVENT_TYPE_SIGNALERINGEN = "SIGNALERINGEN"
 private const val CLIENT_ID_HEADER = "X-ZAC-Client-Id"
-private const val NORMAL_CLOSURE_STATUS = 1000
 private const val BESLUIT_PUBLICATION_MONTHS = 2L
 private const val BESLUIT_LAST_RESPONSE_MONTHS = 3L
 
-class WebSocketServerEndPointTest : BehaviorSpec({
+class ScreenEventStreamTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
     val zacClient = ZacClient(itestHttpClient)
     val taskHelper = TaskHelper(zacClient)
     val documentHelper = DocumentHelper(zacClient)
     val openZaakClient = OpenZaakClient(itestHttpClient)
     val testStartEpochSecond = Instant.now().epochSecond
-    val openWebSockets = mutableListOf<WebSocket>()
+    val openScreenEventStreams = mutableListOf<EventSource>()
     lateinit var zaakUuid: UUID
     lateinit var enkelvoudigInformatieobjectUuid: UUID
 
-    fun connectWebSocket(
+    fun connectScreenEventStream(
         testUser: TestUser = RAADPLEGER_1,
-        clientId: UUID? = null,
-        textsToBeSentOnOpen: List<String> = emptyList()
-    ): WebSocketTestListener {
-        val webSocketTestListener = WebSocketTestListener(textsToBeSentOnOpen)
-        openWebSockets += itestHttpClient.connectNewWebSocket(
-            url = clientId?.let { "$ZAC_WEBSOCKET_BASE_URI?clientId=$it" } ?: ZAC_WEBSOCKET_BASE_URI,
-            webSocketListener = webSocketTestListener,
+        tabId: UUID? = null
+    ): ScreenEventStreamTestListener {
+        val screenEventStreamTestListener = ScreenEventStreamTestListener()
+        openScreenEventStreams += itestHttpClient.connectNewScreenEventStream(
+            url = tabId?.let { "$ZAC_SCREEN_EVENTS_URI?tabId=$it" } ?: ZAC_SCREEN_EVENTS_URI,
+            listener = screenEventStreamTestListener,
             testUser = testUser
         )
-        return webSocketTestListener
+        return screenEventStreamTestListener
     }
 
     fun sendNotification(
@@ -242,24 +241,24 @@ class WebSocketServerEndPointTest : BehaviorSpec({
     }
 
     afterSpec {
-        openWebSockets.forEach { webSocket -> webSocket.close(NORMAL_CLOSURE_STATUS, null) }
+        openScreenEventStreams.forEach { eventSource -> eventSource.cancel() }
     }
 
-    context("Receiving a screen event on a websocket") {
-        given("a websocket of a raadpleger who may read a zaak") {
-            val webSocketTestListener = connectWebSocket()
+    context("Receiving a screen event on a screen event stream") {
+        given("a screen event stream of a raadpleger who may read a zaak") {
+            val screenEventStreamTestListener = connectScreenEventStream()
 
             `when`("a notification is sent to ZAC that the zaak has been updated") {
                 eventually(30.seconds) {
                     sendZaakNotification()
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
                 }
 
                 then(
-                    "the websocket receives the complete screen event, with the id of the zaak, without a detail " +
+                    "the screen event stream receives the complete screen event, with the id of the zaak, without a detail " +
                         "and not marked as caused by the raadpleger"
                 ) {
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).forAll {
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).forAll {
                         with(it) {
                             keySet() shouldBe setOf("timestamp", "opcode", "objectType", "objectId", "byYou")
                             getLong("timestamp") shouldBeGreaterThanOrEqual testStartEpochSecond
@@ -273,8 +272,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         }
     }
 
-    context("Receiving the screen events of a taak on a websocket") {
-        given("a zaak with an open taak, and a websocket of a behandelaar who may read the taak") {
+    context("Receiving the screen events of a taak on a screen event stream") {
+        given("a zaak with an open taak, and a screen event stream of a behandelaar who may read the taak") {
             val zaakMetTaakJson = zacClient.createZaakAndRetrieve(
                 zaakTypeUUID = ZAAKTYPE_CMMN_TEST_2_UUID,
                 groupId = GROUP_BEHANDELAARS_TEST_1.name,
@@ -293,7 +292,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                 group = GROUP_BEHANDELAARS_TEST_1,
                 testUser = BEHANDELAAR_1
             )
-            val webSocketTestListener = connectWebSocket(testUser = BEHANDELAAR_1)
+            val screenEventStreamTestListener = connectScreenEventStream(testUser = BEHANDELAAR_1)
 
             `when`("the behandelaar assigns the taak to themselves") {
                 eventually(30.seconds) {
@@ -310,12 +309,12 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                         """.trimIndent(),
                         testUser = BEHANDELAAR_1
                     ).code shouldBe HTTP_NO_CONTENT
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_TAAK, taskId).shouldNotBeEmpty()
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_TAKEN, zaakMetTaakUuid).shouldNotBeEmpty()
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_TAAK, taskId).shouldNotBeEmpty()
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_TAKEN, zaakMetTaakUuid).shouldNotBeEmpty()
                 }
 
-                then("the websocket receives an update of the taak, marked as caused by the behandelaar") {
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_TAAK, taskId).forAll {
+                then("the screen event stream receives an update of the taak, marked as caused by the behandelaar") {
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_TAAK, taskId).forAll {
                         with(it) {
                             getString("opcode") shouldBe "UPDATED"
                             getJSONObject("objectId").isNull("detail") shouldBe true
@@ -325,8 +324,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                     }
                 }
 
-                and("the websocket receives an update of the taken of the zaak, marked as caused by the behandelaar") {
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_TAKEN, zaakMetTaakUuid).forAll {
+                and("the screen event stream receives an update of the taken of the zaak, marked as caused by the behandelaar") {
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_TAKEN, zaakMetTaakUuid).forAll {
                         with(it) {
                             getString("opcode") shouldBe "UPDATED"
                             getJSONObject("objectId").isNull("detail") shouldBe true
@@ -339,7 +338,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         }
     }
 
-    context("Receiving the screen events of notifications about zaken, besluiten and documenten on a websocket") {
+    context("Receiving the screen events of notifications about zaken, besluiten and documenten on a screen event stream") {
         val besluitUuid by lazy { createBesluitOfNewZaak() }
 
         data class NotifiedResource(
@@ -405,16 +404,16 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             )
         ).forEach { notifiedResource ->
             given(
-                "a websocket of a user who may read an object, " +
+                "a screen event stream of a user who may read an object, " +
                     "and a notification about a ${notifiedResource.resource} of that object"
             ) {
                 val hoofdObjectUuid = notifiedResource.readHoofdObjectUuid()
                 val resourceUuid = notifiedResource.resourcePath?.let { UUID.randomUUID() }
                 val hoofdObjectUrl = "$OPEN_ZAAK_BASE_URI/${notifiedResource.hoofdObjectPath}/$hoofdObjectUuid"
-                val webSocketTestListener = connectWebSocket(testUser = notifiedResource.testUser)
+                val screenEventStreamTestListener = connectScreenEventStream(testUser = notifiedResource.testUser)
 
                 fun notifiedScreenEvents() =
-                    webSocketTestListener.screenEventsFor(notifiedResource.expectedScreenEventType, hoofdObjectUuid)
+                    screenEventStreamTestListener.screenEventsFor(notifiedResource.expectedScreenEventType, hoofdObjectUuid)
                         .filter {
                             with(it.getJSONObject("objectId")) {
                                 if (resourceUuid == null) isNull("detail") else optString("detail") == resourceUuid.toString()
@@ -435,7 +434,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                     }
 
                     then(
-                        "the websocket receives an update of the object, " +
+                        "the screen event stream receives an update of the object, " +
                             "with the id of the ${notifiedResource.resource} as detail if it is not the object itself"
                     ) {
                         notifiedScreenEvents().forAll { it.getString("opcode") shouldBe "UPDATED" }
@@ -445,18 +444,18 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         }
     }
 
-    context("Receiving the screen events of zaak notities on a websocket") {
-        given("a websocket of a raadpleger who may read a zaak") {
-            val webSocketTestListener = connectWebSocket()
+    context("Receiving the screen events of zaak notities on a screen event stream") {
+        given("a screen event stream of a raadpleger who may read a zaak") {
+            val screenEventStreamTestListener = connectScreenEventStream()
 
             `when`("a behandelaar adds a notitie to the zaak") {
                 eventually(30.seconds) {
                     addNotitie()
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid).shouldNotBeEmpty()
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid).shouldNotBeEmpty()
                 }
 
-                then("the websocket receives an update of the notities of the zaak, caused by the behandelaar") {
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid).forAll {
+                then("the screen event stream receives an update of the notities of the zaak, caused by the behandelaar") {
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid).forAll {
                         with(it) {
                             getString("opcode") shouldBe "UPDATED"
                             has("actorUsername") shouldBe false
@@ -468,10 +467,10 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         }
     }
 
-    context("Receiving the screen events of signaleringen on a websocket") {
+    context("Receiving the screen events of signaleringen on a screen event stream") {
         given(
             "a behandelaar who shows 'zaak op naam' signaleringen on the dashboard, a zaak assigned to this behandelaar, " +
-                "and a websocket of the behandelaar"
+                "and a screen event stream of the behandelaar"
         ) {
             itestHttpClient.performPutRequest(
                 url = "$ZAC_API_URI/signaleringen/instellingen",
@@ -501,7 +500,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                 }
                 .getString("url")
                 .replace(OPEN_ZAAK_EXTERNAL_URI, OPEN_ZAAK_BASE_URI)
-            val webSocketTestListener = connectWebSocket(testUser = BEHANDELAAR_1)
+            val screenEventStreamTestListener = connectScreenEventStream(testUser = BEHANDELAAR_1)
 
             `when`("a notification is sent to ZAC that the behandelaar rol of the zaak has been created") {
                 eventually(30.seconds) {
@@ -511,12 +510,12 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                         hoofdObject = "$OPEN_ZAAK_BASE_URI/zaken/api/v1/zaken/$zaakOpNaamUuid",
                         actie = "create"
                     )
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_SIGNALERINGEN, BEHANDELAAR_1.username)
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_SIGNALERINGEN, BEHANDELAAR_1.username)
                         .shouldNotBeEmpty()
                 }
 
-                then("the websocket receives an update of the 'zaak op naam' signaleringen of the behandelaar") {
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_SIGNALERINGEN, BEHANDELAAR_1.username)
+                then("the screen event stream receives an update of the 'zaak op naam' signaleringen of the behandelaar") {
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_SIGNALERINGEN, BEHANDELAAR_1.username)
                         .forAll {
                             it.getString("opcode") shouldBe "UPDATED"
                             it.getJSONObject("objectId").getString("detail") shouldBe "ZAAK_OP_NAAM"
@@ -527,40 +526,53 @@ class WebSocketServerEndPointTest : BehaviorSpec({
     }
 
     context("Receiving the screen events of all types of a zaak without subscribing to them") {
-        given("a websocket of a raadpleger who may read a zaak") {
-            val webSocketTestListener = connectWebSocket()
+        given("a screen event stream of a raadpleger who may read a zaak") {
+            val screenEventStreamTestListener = connectScreenEventStream()
 
             `when`("notifications are sent to ZAC that the zaak and one of its rollen have been updated") {
                 eventually(30.seconds) {
                     sendZaakNotification()
                     sendRolNotification()
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_ROLLEN, zaakUuid).shouldNotBeEmpty()
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_ROLLEN, zaakUuid).shouldNotBeEmpty()
                 }
 
-                then("the websocket receives the updates of both the zaak and its rollen") {
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_ROLLEN, zaakUuid).shouldNotBeEmpty()
+                then("the screen event stream receives the updates of both the zaak and its rollen") {
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
+                    screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_ROLLEN, zaakUuid).shouldNotBeEmpty()
+                }
+            }
+        }
+    }
+
+    context("Opening a screen event stream without a logged-in user") {
+        given("no logged-in user") {
+            `when`("a screen event stream is requested") {
+                val response = itestHttpClient.performGetRequest(url = ZAC_SCREEN_EVENTS_URI)
+
+                then("ZAC answers 403 instead of a login redirect, which an EventSource cannot follow") {
+                    response.code shouldBe HTTP_FORBIDDEN
                 }
             }
         }
     }
 
     context("Sending a screen event only to the users who may read it") {
-        given("a websocket of a raadpleger who may read a zaak, and a websocket of a user who may not read it") {
-            val raadplegerWebSocketTestListener = connectWebSocket()
-            val userWithoutReadRoleWebSocketTestListener = connectWebSocket(testUser = USER_WITHOUT_READ_ROLE)
+        given("a screen event stream of a raadpleger who may read a zaak, and a screen event stream of a user who may not read it") {
+            val raadplegerScreenEventStreamTestListener = connectScreenEventStream()
+            val userWithoutReadRoleScreenEventStreamTestListener = connectScreenEventStream(testUser = USER_WITHOUT_READ_ROLE)
 
             `when`("a notification is sent to ZAC that the zaak has been updated") {
                 eventually(30.seconds) {
                     sendZaakNotification()
-                    raadplegerWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
+                    raadplegerScreenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
                 }
 
-                then("the user without a read role gets no connection and never receives the event") {
+                then("the user without a read role gets a 403 instead of a stream, and never receives the event") {
+                    userWithoutReadRoleScreenEventStreamTestListener.failureStatusCode shouldBe HTTP_FORBIDDEN
                     continually(5.seconds) {
-                        userWithoutReadRoleWebSocketTestListener.isOpen shouldBe false
-                        userWithoutReadRoleWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid)
+                        userWithoutReadRoleScreenEventStreamTestListener.isOpen shouldBe false
+                        userWithoutReadRoleScreenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid)
                             .shouldBeEmpty()
                     }
                 }
@@ -570,7 +582,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
 
     context("Sending a screen event of a zaakspecifiek geautoriseerde zaak only to its geautoriseerde medewerkers") {
         given(
-            "a zaakspecifiek geautoriseerde zaak of a behandelaar, a websocket of that behandelaar, and a websocket " +
+            "a zaakspecifiek geautoriseerde zaak of a behandelaar, a screen event stream of that behandelaar, and a screen event stream " +
                 "of a coordinator who may read the zaaktype but is not a geautoriseerde medewerker"
         ) {
             val zaakspecifiekGeautoriseerdeZaakUuid = zacClient.createZaakAndRetrieve(
@@ -594,27 +606,27 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                 """.trimIndent(),
                 testUser = BEHANDELAAR_1
             ).code shouldBe HTTP_OK
-            val behandelaarWebSocketTestListener = connectWebSocket(testUser = BEHANDELAAR_1)
-            val coordinatorWebSocketTestListener = connectWebSocket(testUser = COORDINATOR_1)
+            val behandelaarScreenEventStreamTestListener = connectScreenEventStream(testUser = BEHANDELAAR_1)
+            val coordinatorScreenEventStreamTestListener = connectScreenEventStream(testUser = COORDINATOR_1)
 
             `when`("the behandelaar adds a notitie to the zaak") {
                 eventually(30.seconds) {
                     addNotitie(notitieZaakUuid = zaakspecifiekGeautoriseerdeZaakUuid)
-                    behandelaarWebSocketTestListener
+                    behandelaarScreenEventStreamTestListener
                         .screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakspecifiekGeautoriseerdeZaakUuid)
                         .shouldNotBeEmpty()
                 }
 
-                then("the websocket of the behandelaar, a geautoriseerde medewerker, receives the event") {
-                    behandelaarWebSocketTestListener
+                then("the screen event stream of the behandelaar, a geautoriseerde medewerker, receives the event") {
+                    behandelaarScreenEventStreamTestListener
                         .screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakspecifiekGeautoriseerdeZaakUuid)
                         .forAll { it.has("actorUsername") shouldBe false }
                 }
 
                 and("the coordinator keeps the connection but never receives the event") {
                     continually(5.seconds) {
-                        coordinatorWebSocketTestListener.isOpen shouldBe true
-                        coordinatorWebSocketTestListener
+                        coordinatorScreenEventStreamTestListener.isOpen shouldBe true
+                        coordinatorScreenEventStreamTestListener
                             .screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakspecifiekGeautoriseerdeZaakUuid)
                             .shouldBeEmpty()
                     }
@@ -623,77 +635,45 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         }
     }
 
-    context("Ignoring subscription messages of a client from before routed delivery") {
-        given("a websocket of a raadpleger who may read a zaak, which sends subscription messages when it opens") {
-            val webSocketTestListener = connectWebSocket(
-                textsToBeSentOnOpen = listOf(
-                    """
-                        {
-                            "subscriptionType": "CREATE",
-                            "event": {
-                                "opcode": "ANY",
-                                "objectType": "$SCREEN_EVENT_TYPE_ZAAK_ROLLEN",
-                                "objectId": { "resource": "$zaakUuid" },
-                                "_key": "ANY;$SCREEN_EVENT_TYPE_ZAAK_ROLLEN;$zaakUuid"
-                            }
-                        }
-                    """.trimIndent(),
-                    """{ "subscriptionType": "DELETE_ALL" }"""
-                )
-            )
-
-            `when`("a notification is sent to ZAC that the zaak has been updated") {
-                eventually(30.seconds) {
-                    sendZaakNotification()
-                    webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
-                }
-
-                then("the websocket keeps its connection and receives the event") {
-                    webSocketTestListener.isOpen shouldBe true
-                }
-            }
-        }
-    }
-
     context("Leaving out the browser tab whose request caused a screen event") {
         given(
-            "two websockets of a behandelaar, each with its own client id, and a websocket of a raadpleger, " +
+            "two screen event streams of a behandelaar, each with its own client id, and a screen event stream of a raadpleger, " +
                 "who may all read a zaak"
         ) {
             val originClientId = UUID.randomUUID()
-            val originWebSocketTestListener = connectWebSocket(testUser = BEHANDELAAR_1, clientId = originClientId)
-            val otherTabWebSocketTestListener = connectWebSocket(testUser = BEHANDELAAR_1, clientId = UUID.randomUUID())
-            val raadplegerWebSocketTestListener = connectWebSocket()
+            val originScreenEventStreamTestListener = connectScreenEventStream(testUser = BEHANDELAAR_1, tabId = originClientId)
+            val otherTabScreenEventStreamTestListener = connectScreenEventStream(testUser = BEHANDELAAR_1, tabId = UUID.randomUUID())
+            val raadplegerScreenEventStreamTestListener = connectScreenEventStream()
 
             `when`("the behandelaar adds a notitie to the zaak from the tab with the first client id") {
                 eventually(30.seconds) {
                     addNotitie(
                         headers = buildHeaders().newBuilder().add(CLIENT_ID_HEADER, originClientId.toString()).build()
                     )
-                    otherTabWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid)
+                    otherTabScreenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid)
                         .shouldNotBeEmpty()
-                    raadplegerWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid)
+                    raadplegerScreenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid)
                         .shouldNotBeEmpty()
                 }
 
-                then("the websocket of the other tab of the behandelaar receives the event, marked as caused by them") {
-                    otherTabWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid).forAll {
+                then("the screen event stream of the other tab of the behandelaar receives the event, marked as caused by them") {
+                    otherTabScreenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid).forAll {
                         it.has("actorUsername") shouldBe false
                         it.getBoolean("byYou") shouldBe true
                     }
                 }
 
-                and("the websocket of the raadpleger receives the event, not marked as caused by them") {
-                    raadplegerWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid).forAll {
+                and("the screen event stream of the raadpleger receives the event, not marked as caused by them") {
+                    raadplegerScreenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid).forAll {
                         it.has("actorUsername") shouldBe false
                         it.getBoolean("byYou") shouldBe false
                     }
                 }
 
-                and("the websocket of the tab that added the notitie never receives the event") {
+                and("the screen event stream of the tab that added the notitie never receives the event") {
                     continually(5.seconds) {
-                        originWebSocketTestListener.isOpen shouldBe true
-                        originWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid)
+                        originScreenEventStreamTestListener.isOpen shouldBe true
+                        originScreenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK_NOTITIES, zaakUuid)
                             .shouldBeEmpty()
                     }
                 }

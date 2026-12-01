@@ -351,6 +351,7 @@ testing {
                 implementation(libs.slf4j.simple)
                 implementation(libs.okhttp)
                 implementation(libs.okhttp.urlconnection)
+                implementation(libs.okhttp.sse)
                 implementation(libs.auth0.java.jwt)
                 implementation(libs.github.kotlin.logging)
                 implementation(libs.kotlin.csv.jvm)
