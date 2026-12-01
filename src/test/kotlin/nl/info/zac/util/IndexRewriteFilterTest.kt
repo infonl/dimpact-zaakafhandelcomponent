@@ -29,7 +29,7 @@ class IndexRewriteFilterTest : BehaviorSpec({
         checkUnnecessaryStub()
     }
 
-    listOf("/rest/zaken", "/assets/logo.svg", "/static/file", "/websocket", "/webdav/document", "/main.js", "/main.js.map", "/styles.css")
+    listOf("/rest/zaken", "/assets/logo.svg", "/static/file", "/webdav/document", "/main.js", "/main.js.map", "/styles.css")
         .forEach { path ->
             given("a request for resource path '$path'") {
                 val httpServletRequest = mockk<HttpServletRequest>()
@@ -73,7 +73,7 @@ class IndexRewriteFilterTest : BehaviorSpec({
             }
 
             then(
-                "the WebSocket connections of the HTTP session are closed before it ends, " +
+                "the screen event streams of the HTTP session are closed before it ends, " +
                     "so that no screen event reaches a tab after its user signed out"
             ) {
                 verifyOrder {

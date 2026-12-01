@@ -6,4 +6,6 @@ package nl.info.zac.websocket.log
 
 import nl.info.zac.log.LogEvent
 
-class WebSocketCloseFailed(val sessionId: String) : LogEvent("WebSocket could not be closed")
+class ScreenEventStreamDenied(
+    val tabId: String
+) : LogEvent("Screen event stream denied, no logged-in user")

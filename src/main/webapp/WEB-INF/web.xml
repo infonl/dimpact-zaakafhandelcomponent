@@ -92,26 +92,24 @@
     </security-constraint>
 
     <security-constraint>
-        <display-name>Deny all HTTP methods on '/websocket' except GET</display-name>
+        <display-name>Deny all HTTP methods on '/rest/screen-events' except GET</display-name>
         <web-resource-collection>
-            <web-resource-name>websocket</web-resource-name>
-            <description>Endpoint to manage websocket connections from end-user web browsers. These resources are secured for the logged-in user in the HTTP session. See the WebSocketServerEndPoint class for details.</description>
-            <url-pattern>/websocket</url-pattern>
+            <web-resource-name>screen-events</web-resource-name>
+            <description>The stream of screen events of a browser tab. It is secured for the logged-in user in the HTTP session by RequestAuthorizationFilter.</description>
+            <url-pattern>/rest/screen-events</url-pattern>
             <http-method-omission>GET</http-method-omission>
         </web-resource-collection>
         <auth-constraint/>
     </security-constraint>
-
     <security-constraint>
-        <display-name>Allow GET on '/websocket' without OIDC authentication (secured by HTTP session in application logic)</display-name>
+        <display-name>Allow GET on '/rest/screen-events' without OIDC authentication (secured by HTTP session in application logic)</display-name>
         <web-resource-collection>
-            <web-resource-name>websocket-get</web-resource-name>
-            <description>GET (WebSocket upgrade) is secured via HTTP session in WebSocketServerEndPoint, not OIDC.</description>
-            <url-pattern>/websocket</url-pattern>
+            <web-resource-name>screen-events-get</web-resource-name>
+            <description>GET is secured via the HTTP session in RequestAuthorizationFilter, not OIDC, because an EventSource cannot follow a login redirect.</description>
+            <url-pattern>/rest/screen-events</url-pattern>
             <http-method>GET</http-method>
         </web-resource-collection>
     </security-constraint>
-
     <security-constraint>
         <display-name>Allow unchecked access on '/webdav/*'</display-name>
         <web-resource-collection>

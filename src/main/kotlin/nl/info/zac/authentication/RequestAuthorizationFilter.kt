@@ -37,7 +37,8 @@ import nl.info.zac.util.NoArgConstructor
  * authenticate via Elytron OIDC and build the LoggedInUser in the session first.
  */
 @ApplicationScoped
-@WebFilter(filterName = "RequestAuthorizationFilter")
+// async, because the screen event stream behind it is
+@WebFilter(filterName = "RequestAuthorizationFilter", asyncSupported = true)
 @AllOpen
 @NoArgConstructor
 class RequestAuthorizationFilter @Inject constructor(
@@ -55,6 +56,7 @@ class RequestAuthorizationFilter @Inject constructor(
         private const val INFORMATIE_OBJECTEN_ROOT_PAGE = "/informatie-objecten"
         private const val START_ZAAK_PAGE = "/zaken/create"
         private const val NO_READ_APPLICATION_ROLE_ERROR_PAGE = "/static/error-403-no-read-role.html"
+        private const val SCREEN_EVENTS_PATH = "/rest/screen-events"
         private const val SERVER_ERROR_TEXTS_PATH = "/rest/referentietabellen/server-error-text"
         private val PUBLIC_STATIC_PATHS = setOf(
             "/sign-out",
@@ -90,10 +92,12 @@ class RequestAuthorizationFilter @Inject constructor(
             // allow unauthenticated access, but only for specific HTTP methods on the following paths
             requestPath == "/rest/notificaties" -> httpRequestMethod == POST
             requestPath.startsWith("/rest/internal/") -> httpRequestMethod == GET || httpRequestMethod == DELETE
-            requestPath == "/websocket" -> httpRequestMethod == GET
             requestPath.startsWith("/rest/document-creation/smartdocuments/callback/") -> httpRequestMethod == POST
             requestPath == "/static/smart-documents-result.html" -> httpRequestMethod == GET
             requestPath.startsWith("/assets/") || requestPath in PUBLIC_STATIC_PATHS -> httpRequestMethod == GET
+            // the stream is exempt from OIDC, so that a GET with an ended session gets a 403 below instead of a
+            // login redirect that an EventSource cannot follow
+            requestPath == SCREEN_EVENTS_PATH && httpRequestMethod != GET -> false
             // for all other paths, authorization is required
             else -> return authorizeUser(request, requestPath)
         }

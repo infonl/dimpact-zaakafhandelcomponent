@@ -20,14 +20,15 @@ import nl.info.zac.websocket.ScreenEventConnectionRegistry
  * more information at <a href="https://angular.io/guide/deployment#server-configuration">server configuration</a>
  */
 @ApplicationScoped
-@WebFilter(filterName = "indexRewriteFilter")
+// async, because the screen event stream behind it is
+@WebFilter(filterName = "indexRewriteFilter", asyncSupported = true)
 @AllOpen
 @NoArgConstructor
 class IndexRewriteFilter @Inject constructor(
     private val screenEventConnectionRegistry: ScreenEventConnectionRegistry
 ) : Filter {
     companion object {
-        private val RESOURCE_PATHS = listOf("/assets", "/static", "/rest", "/websocket", "/webdav")
+        private val RESOURCE_PATHS = listOf("/assets", "/static", "/rest", "/webdav")
         private val REGEX_RESOURCES = Regex(
             "\\.(js(on|\\.map)?|css|txt|jpe?g|png|gif|svg|ico|webmanifest|eot|ttf|woff2?)$"
         )

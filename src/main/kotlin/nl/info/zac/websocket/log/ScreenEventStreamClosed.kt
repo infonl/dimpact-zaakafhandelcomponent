@@ -7,8 +7,8 @@ package nl.info.zac.websocket.log
 import nl.info.zac.log.Employee
 import nl.info.zac.log.LogEvent
 
-class WebSocketSendFailed(
+class ScreenEventStreamClosed(
     val reason: String,
-    val employee: Employee?,
-    val sessionId: String
-) : LogEvent("WebSocket send failed, connection closed")
+    val employee: Employee,
+    val tabId: String
+) : LogEvent("Screen event stream closed")
