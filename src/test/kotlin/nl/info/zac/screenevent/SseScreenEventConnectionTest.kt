@@ -97,8 +97,8 @@ class SseScreenEventConnectionTest : BehaviorSpec({
             val stream = Stream { CompletableFuture.completedFuture(null) }
             stream.connection.close(CloseReason.SIGNED_OUT)
 
-            then("the client is told it signed out before the stream closes, so that it checks the login") {
-                stream.sent shouldContainExactly listOf("signed-out:1")
+            then("it closes without an event, because the reconnect of the client gets a 403 and checks the login") {
+                stream.sent shouldBe emptyList()
                 stream.isSinkClosed shouldBe true
                 stream.closedConnections shouldContainExactly listOf(stream.connection)
             }

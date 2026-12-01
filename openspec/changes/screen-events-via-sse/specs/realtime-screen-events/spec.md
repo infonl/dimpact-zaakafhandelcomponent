@@ -18,10 +18,11 @@ that its client reconnects. ZAC SHALL NOT send the event to a stream whose user 
 
 ### Requirement: A client detects a dead connection and reads again after a reconnect
 
-ZAC SHALL send the named event `heartbeat` on every screen event stream every 30 seconds. ZAC SHALL close a stream that
-has not received the previous heartbeat or that fails a send. The client SHALL reconnect when it receives no event for
-75 seconds, and SHALL check this when the tab becomes visible or the browser comes online. After every reconnect that
-follows a lost stream, the client SHALL mark all cached reads stale and read the ones on screen again.
+ZAC SHALL send the named event `heartbeat` on every screen event stream every 30 seconds, and SHALL set a random
+reconnect delay of 1 to 6 seconds when the stream opens. ZAC SHALL close a stream that has not received the previous
+heartbeat or that fails a send. The client SHALL let its `EventSource` reconnect a dropped stream, and SHALL replace a
+stream that receives no event for 75 seconds. After every reconnect that follows a lost stream, the client SHALL mark
+all cached reads stale and read the ones on screen again.
 
 #### Scenario: A connection dies without a close frame
 - **WHEN** the stream of a tab stops delivering events without closing
@@ -37,8 +38,8 @@ ZAC SHALL stream screen events as server-sent events on `/rest/screen-events`, o
 who has a read application role, and SHALL register the stream with that user and the tab id that the client passes as
 the query parameter `tabId`. Without such a user ZAC SHALL answer 403 instead of a login redirect. ZAC SHALL determine
 the user of a stream from its HTTP session each time it delivers an event, so that a change in the user's rollen
-applies to events when it applies to REST calls. Signing out SHALL send the named event `signed-out` to the streams of
-that HTTP session, close them and end the HTTP session.
+applies to events when it applies to REST calls. Signing out SHALL close the streams of that HTTP session and end the
+HTTP session. After a 403 the client SHALL check the login with a REST call before it opens a new stream.
 
 #### Scenario: A connection without a logged-in user
 - **WHEN** a client requests a screen event stream without a logged-in user in its session
@@ -55,7 +56,7 @@ that HTTP session, close them and end the HTTP session.
 
 #### Scenario: A user signs out
 - **WHEN** a user with an open stream signs out of ZAC
-- **THEN** ZAC sends `signed-out` and closes the stream, and the client checks the login before it reconnects
+- **THEN** ZAC closes the stream, its reconnect gets a 403, and the client checks the login before it opens a new one
 - **AND** the other streams of that user in other HTTP sessions stay open
 
 ### Requirement: Only the two maps invalidate the cache
@@ -82,7 +83,7 @@ Every read SHALL stay cached with the stale time of its neighbours, and the two 
 SHALL set a stale time or a garbage collection time of 0. A request that changes something on the server, such as the
 link that opens a document in the editor with a new WebDAV token, SHALL be a mutation with a rule in the map of
 writes. The own writes on a taak and on the process of its zaak SHALL mark the taak stale without reading it, so that
-an open taak form is not overwritten and the next visit reads the taak again. A lost screen event stream SHALL mark
+an open taak form is not overwritten and the next visit reads the taak again. A refused screen event stream SHALL mark
 the logged-in user stale, so that the login check before the next stream asks the server.
 
 #### Scenario: The taak view opens after a write on the taak

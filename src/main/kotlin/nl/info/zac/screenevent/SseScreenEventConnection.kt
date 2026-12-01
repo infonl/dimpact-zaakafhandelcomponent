@@ -21,8 +21,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * One browser tab that receives screen events as server-sent events.
  *
  * A screen event is an unnamed event, so the browser hands it to the `message` listener of its `EventSource`.
- * [CloseReason.SIGNED_OUT] is sent as the named event [SIGNED_OUT_EVENT] before the stream closes, because an
- * `EventSource` reconnects after every close and only the event tells the client to check the login first.
+ * Closing the stream is all it takes to make the client act: its `EventSource` reconnects by itself, and that request
+ * gets a 403 once the session has ended.
  */
 class SseScreenEventConnection(
     private val sink: SseEventSink,
@@ -37,7 +37,6 @@ class SseScreenEventConnection(
 
         /** The frontend uses it only to tell a quiet stream from a dead one. */
         const val HEARTBEAT_EVENT = "heartbeat"
-        const val SIGNED_OUT_EVENT = "signed-out"
 
         // an EventSource does not dispatch an event with empty data
         private const val EVENT_DATA = "1"
@@ -45,11 +44,6 @@ class SseScreenEventConnection(
         internal const val SEND_FAILED_REASON = "screen event not delivered"
         internal const val HEARTBEAT_NOT_DELIVERED_REASON = "previous heartbeat not delivered"
         internal const val HEARTBEAT_FAILED_REASON = "heartbeat not delivered"
-
-        fun signedOutEvent(sse: Sse): OutboundSseEvent = namedEvent(sse, SIGNED_OUT_EVENT)
-
-        private fun namedEvent(sse: Sse, name: String): OutboundSseEvent =
-            sse.newEventBuilder().name(name).mediaType(MediaType.TEXT_PLAIN_TYPE).data(EVENT_DATA).build()
     }
 
     enum class CloseReason(val description: String) {
@@ -70,23 +64,24 @@ class SseScreenEventConnection(
 
     /**
      * Sends [HEARTBEAT_EVENT], or closes the stream when the previous heartbeat is still not delivered: the client
-     * has then not read for a whole interval.
+     * has then not read for a whole interval. With [reconnectDelayMillis] it also tells the `EventSource` how long
+     * to wait before it reconnects after the stream drops.
      */
-    fun sendHeartbeat() {
+    fun sendHeartbeat(reconnectDelayMillis: Long? = null) {
         if (!heartbeatPending.compareAndSet(false, true)) {
             closeAfterFailedSend(HEARTBEAT_NOT_DELIVERED_REASON, null)
             return
         }
-        send(namedEvent(sse, HEARTBEAT_EVENT), HEARTBEAT_FAILED_REASON) { heartbeatPending.set(false) }
+        val heartbeat = sse.newEventBuilder()
+            .name(HEARTBEAT_EVENT)
+            .mediaType(MediaType.TEXT_PLAIN_TYPE)
+            .data(EVENT_DATA)
+            .apply { reconnectDelayMillis?.let(::reconnectDelay) }
+            .build()
+        send(heartbeat, HEARTBEAT_FAILED_REASON) { heartbeatPending.set(false) }
     }
 
-    fun close(closeReason: CloseReason) {
-        if (closeReason == CloseReason.SIGNED_OUT && isOpen) {
-            sink.send(signedOutEvent(sse)).whenComplete { _, _ -> closeSink(closeReason.description) }
-        } else {
-            closeSink(closeReason.description)
-        }
-    }
+    fun close(closeReason: CloseReason) = closeSink(closeReason.description)
 
     private fun send(event: OutboundSseEvent, failureReason: String, onDelivered: () -> Unit = {}) {
         if (!isOpen) return

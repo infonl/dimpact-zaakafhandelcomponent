@@ -25,6 +25,7 @@ import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import org.eclipse.microprofile.openapi.annotations.Operation
 import java.util.UUID
+import kotlin.random.Random
 
 /**
  * The stream of screen events of one browser tab. `RequestAuthorizationFilter` lets only a logged-in user with a
@@ -41,6 +42,8 @@ class ScreenEventStreamRestService @Inject constructor(
         private val LOG = ZacLogger.getLogger(ScreenEventStreamRestService::class)
         const val PATH = "screen-events"
         const val TAB_ID_PARAMETER = "tabId"
+        private const val MIN_RECONNECT_DELAY_MILLIS = 1_000L
+        private const val MAX_RECONNECT_DELAY_MILLIS = 6_000L
     }
 
     @GET
@@ -59,10 +62,10 @@ class ScreenEventStreamRestService @Inject constructor(
         val httpSession = request.getSession(false)
         val loggedInUser = httpSession?.let(::getLoggedInUser)
         if (httpSession == null || loggedInUser == null) {
-            // the session ended after RequestAuthorizationFilter let the request through
+            // The session ended after RequestAuthorizationFilter let the request through. The EventSource reconnects
+            // and then gets the 403.
             LOG.fine(ScreenEventStreamDenied(tabId = tabId))
-            sink.send(SseScreenEventConnection.signedOutEvent(sse))
-                .whenComplete { _, _ -> sink.close() }
+            sink.close()
             return
         }
         val employee = Employee(loggedInUser.username)
@@ -75,8 +78,11 @@ class ScreenEventStreamRestService @Inject constructor(
             onClosed = screenEventConnectionRegistry::unregister
         )
         screenEventConnectionRegistry.register(connection, httpSession.id)
-        // flushes the response headers, so that the client knows the stream is open
-        connection.sendHeartbeat()
+        // Flushes the response headers, so that the client knows the stream is open. The random reconnect delay
+        // spreads the reconnects of all tabs after a ZAC restart.
+        connection.sendHeartbeat(
+            reconnectDelayMillis = Random.nextLong(MIN_RECONNECT_DELAY_MILLIS, MAX_RECONNECT_DELAY_MILLIS)
+        )
         LOG.fine(ScreenEventStreamOpened(employee = employee, tabId = tabId))
     }
 }

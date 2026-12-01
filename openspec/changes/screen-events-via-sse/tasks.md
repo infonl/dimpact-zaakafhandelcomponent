@@ -7,7 +7,7 @@
 
 ## 2. Frontend
 
-- [x] 2.1 `ScreenEventStreamService` with a native `EventSource` that reconnects itself
+- [x] 2.1 `ScreenEventStreamService` with a native `EventSource` that reconnects by itself
 
 ## 3. Platform
 

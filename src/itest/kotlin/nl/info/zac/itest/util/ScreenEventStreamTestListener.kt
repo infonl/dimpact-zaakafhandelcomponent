@@ -23,7 +23,7 @@ class ScreenEventStreamTestListener : EventSourceListener() {
     // the stream reader thread appends while the test thread iterates
     val messagesReceived: MutableList<String> = CopyOnWriteArrayList()
 
-    /** The named events, such as `heartbeat` and `signed-out`, in the order they arrived. */
+    /** The named events, such as `heartbeat`, in the order they arrived. */
     val namedEventsReceived: MutableList<String> = CopyOnWriteArrayList()
 
     @Volatile
