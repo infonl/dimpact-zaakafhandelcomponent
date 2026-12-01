@@ -7,6 +7,7 @@ package nl.info.zac.websocket.audience
 import jakarta.ws.rs.ProcessingException
 import jakarta.ws.rs.WebApplicationException
 import jakarta.ws.rs.core.Response
+import nl.info.client.zgw.shared.exception.ZgwErrorException
 import nl.info.client.zgw.shared.exception.ZgwRuntimeException
 import nl.info.zac.policy.exception.OpaRuleNotConfiguredException
 
@@ -19,8 +20,13 @@ class ScreenEventAudienceUnavailableException(cause: RuntimeException) : Runtime
 internal fun RuntimeException.isTransientFailure() =
     when (this) {
         is ProcessingException -> true
-        is WebApplicationException -> response.status >= Response.Status.INTERNAL_SERVER_ERROR.statusCode
+        is WebApplicationException -> isTransientStatus(response.status)
+        is ZgwErrorException -> isTransientStatus(zgwError.status)
         is ZgwRuntimeException -> true
         is OpaRuleNotConfiguredException -> true
         else -> false
     }
+
+private fun isTransientStatus(status: Int) =
+    status == Response.Status.TOO_MANY_REQUESTS.statusCode ||
+        status >= Response.Status.INTERNAL_SERVER_ERROR.statusCode

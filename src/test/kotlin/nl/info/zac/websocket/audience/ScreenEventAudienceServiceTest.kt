@@ -7,11 +7,14 @@ package nl.info.zac.websocket.audience
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import jakarta.ws.rs.ProcessingException
+import jakarta.ws.rs.WebApplicationException
+import jakarta.ws.rs.core.Response
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.createLoggedInUser
 import nl.info.zac.policy.PolicyService
@@ -174,7 +177,7 @@ class ScreenEventAudienceServiceTest : BehaviorSpec({
         every { policyService.readScreenEventReaders(any(), any()) } throws processingException
 
         `when`("the recipients are determined") {
-            val exception = shouldThrow<ScreenEventAudienceUnavailableException> {
+            val screenEventAudienceUnavailableException = shouldThrow<ScreenEventAudienceUnavailableException> {
                 audienceService.recipients(
                     ScreenEventAudience.ZaakReaders(ScreenEventReaderKind.ZAAK, "fakeZaaktype", zaakAutorisatieGegevens),
                     users
@@ -182,7 +185,7 @@ class ScreenEventAudienceServiceTest : BehaviorSpec({
             }
 
             then("they are reported as unavailable for now, so that the delivery is tried again") {
-                exception.cause shouldBe processingException
+                screenEventAudienceUnavailableException.cause shouldBe processingException
             }
         }
     }
@@ -194,13 +197,34 @@ class ScreenEventAudienceServiceTest : BehaviorSpec({
         } throws OpaRuleNotConfiguredException("fakeRulePath")
 
         `when`("the recipients are determined") {
+            val screenEventAudienceUnavailableException = shouldThrow<ScreenEventAudienceUnavailableException> {
+                audienceService.recipients(
+                    ScreenEventAudience.ZaakReaders(ScreenEventReaderKind.ZAAK, "fakeZaaktype", zaakAutorisatieGegevens),
+                    users
+                )
+            }
+
             then("they are reported as unavailable for now") {
-                shouldThrow<ScreenEventAudienceUnavailableException> {
-                    audienceService.recipients(
-                        ScreenEventAudience.ZaakReaders(ScreenEventReaderKind.ZAAK, "fakeZaaktype", zaakAutorisatieGegevens),
-                        users
-                    )
-                }
+                screenEventAudienceUnavailableException.cause.shouldBeInstanceOf<OpaRuleNotConfiguredException>()
+            }
+        }
+    }
+
+    given("an event for the readers of a zaak while OPA answers that it gets too many requests") {
+        val zaakAutorisatieGegevens = ZaakAutorisatieGegevens(false) { emptyList() }
+        val webApplicationException = WebApplicationException(Response.Status.TOO_MANY_REQUESTS)
+        every { policyService.readScreenEventReaders(any(), any()) } throws webApplicationException
+
+        `when`("the recipients are determined") {
+            val screenEventAudienceUnavailableException = shouldThrow<ScreenEventAudienceUnavailableException> {
+                audienceService.recipients(
+                    ScreenEventAudience.ZaakReaders(ScreenEventReaderKind.ZAAK, "fakeZaaktype", zaakAutorisatieGegevens),
+                    users
+                )
+            }
+
+            then("they are reported as unavailable for now, so that the delivery is tried again") {
+                screenEventAudienceUnavailableException.cause shouldBe webApplicationException
             }
         }
     }
