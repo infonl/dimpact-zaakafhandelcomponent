@@ -5,9 +5,9 @@
 
 import { inject, Injectable } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
+import { mutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 import {
@@ -28,21 +28,19 @@ export class OntkoppeldeDocumentenService {
   }
 
   delete() {
-    return mergeMutationOptions(
-      this.zacQueryClient.DELETE(
+    return mutationOptions({
+      ...this.zacQueryClient.DELETE(
         "/rest/ontkoppeldedocumenten/{id}",
         (detachedDocument: GeneratedType<"RestDetachedDocument">) => ({
           parameters: { path: { id: detachedDocument.id ?? -1 } },
         }),
       ),
-      {
-        onSuccess: (_data, detachedDocument) => {
-          this.utilService.openSnackbar("msg.document.verwijderen.uitgevoerd", {
-            document: detachedDocument.titel,
-          });
-        },
+      onSuccess: (_data, detachedDocument) => {
+        this.utilService.openSnackbar("msg.document.verwijderen.uitgevoerd", {
+          document: detachedDocument.titel,
+        });
       },
-    );
+    });
   }
 
   deleteOntkoppeldeDocumenten() {

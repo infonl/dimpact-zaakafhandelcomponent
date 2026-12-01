@@ -32,7 +32,11 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { ActivatedRoute } from "@angular/router";
 import type { FormioForm } from "@formio/angular";
 import { TranslatePipe } from "@ngx-translate/core";
-import { QueryClient, injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  QueryClient,
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { from } from "rxjs";
 import { ZaakDocumentenComponent } from "src/app/zaken/zaak-documenten/zaak-documenten.component";
 import { mapStringToDocumentenStrings } from "../../documenten/document-utils";
@@ -61,7 +65,6 @@ import {
   FormConfig as NewFormConfig,
 } from "../../shared/form/composed-form/form-field.types";
 import { PatchBody, PutBody } from "../../shared/http/http-client";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
@@ -397,7 +400,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
         ...(taak.taakdocumenten ?? []),
         ...mapStringToDocumentenStrings(taak.taakdata?.bijlagen),
       ];
-      const attachments = await this.queryClient.fetchQuery({
+      const attachments = await this.queryClient.query({
         ...this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
           zaakUUID: zaak.uuid,
           informatieobjectUUIDs: allAttachments,

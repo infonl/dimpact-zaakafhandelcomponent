@@ -6,7 +6,6 @@
 import { inject, Injectable } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { TranslateService } from "@ngx-translate/core";
-import { Observable } from "rxjs";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -28,7 +27,7 @@ export class DocumentDialogService {
 
   openOntkoppelDocument(
     melding: string,
-    callback: (reden: string) => Observable<unknown>,
+    callback: (reden: string) => Promise<unknown>,
   ) {
     return this.dialog.open<RedenDialogFormComponent, RedenDialogData>(
       RedenDialogFormComponent,
@@ -54,7 +53,7 @@ export class DocumentDialogService {
   openVerwijderDocument(params: {
     hasZaak: boolean;
     documentTitel?: string | null;
-    delete: (reden?: string) => Observable<unknown>;
+    delete: (reden?: string) => Promise<unknown>;
   }) {
     if (params.hasZaak) {
       return this.dialog.open<RedenDialogFormComponent, RedenDialogData>(
@@ -82,7 +81,7 @@ export class DocumentDialogService {
           key: "msg.document.verwijderen.bevestigen",
           args: { document: params.documentTitel },
         },
-        params.delete(),
+        () => params.delete(),
       ),
     });
   }

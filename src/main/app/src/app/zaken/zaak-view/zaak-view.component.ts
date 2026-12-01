@@ -22,7 +22,11 @@ import {
   MatSidenavModule,
 } from "@angular/material/sidenav";
 import { ActivatedRoute } from "@angular/router";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { PolicyService } from "src/app/policy/policy.service";
 import { ZaakafhandelParametersService } from "../../admin/zaakafhandel-parameters.service";
 import { BagZoekComponent } from "../../bag/bag-zoek/bag-zoek.component";
@@ -44,9 +48,6 @@ import { HumanTaskDoComponent } from "../../plan-items/human-task-do/human-task-
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { ActionsViewComponent } from "../../shared/abstract-view/actions-view-component";
 import { detailExpand } from "../../shared/animations/animations";
-import { injectMutation } from "../../shared/http/inject-mutation";
-import { runMutation } from "../../shared/http/run-mutation";
-import { runQuery } from "../../shared/http/run-query";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BesluitCreateComponent } from "../besluit-create/besluit-create.component";
@@ -263,13 +264,12 @@ export class ZaakViewComponent
     this.zakenService.listBetrokkenenVoorZaakQuery(this.zaak.uuid),
   );
 
-  private readonly createBagObjectMutation = injectMutation(
-    () => this.bagService.create(),
-    {
-      onSuccess: () => {
-        this.utilService.openSnackbar("msg.bag-object.gekoppeld");
-      },
-    },
+  private readonly createBagObjectMutation = injectMutation(() =>
+    this.bagService.create(),
+  );
+
+  private readonly deleteBagObjectMutation = injectMutation(() =>
+    this.bagService.delete(),
   );
 
   constructor() {
@@ -312,13 +312,12 @@ export class ZaakViewComponent
     const actiefPlanItem = this.sideActions.actiefPlanItem();
     if (!actiefPlanItem || actiefPlanItem.id !== planItem.id) {
       this.sideActions.clear();
-      runQuery(
-        this.queryClient,
-        this.planItemsService.readHumanTaskPlanItem(planItem.id),
-      ).subscribe((planItem) => {
-        this.sideActions.actiefPlanItem.set(planItem);
-        this.sideActions.open(planItem.naam);
-      });
+      void this.queryClient
+        .query(this.planItemsService.readHumanTaskPlanItem(planItem.id))
+        .then((planItem) => {
+          this.sideActions.actiefPlanItem.set(planItem);
+          this.sideActions.open(planItem.naam);
+        });
       return;
     }
     this.sideActions.open(planItem.naam);
@@ -355,10 +354,17 @@ export class ZaakViewComponent
   }
 
   protected adresGeselecteerd(bagObject: GeneratedType<"RestBagObject">) {
-    this.createBagObjectMutation.mutate({
-      zaakUuid: this.zaak.uuid,
-      zaakobject: bagObject,
-    });
+    this.createBagObjectMutation.mutate(
+      {
+        zaakUuid: this.zaak.uuid,
+        zaakobject: bagObject,
+      },
+      {
+        onSuccess: () => {
+          this.utilService.openSnackbar("msg.bag-object.gekoppeld");
+        },
+      },
+    );
   }
 
   protected documentCreated() {
@@ -389,7 +395,7 @@ export class ZaakViewComponent
     const bagObject = bagObjectGegevens.zaakobject;
     this.zaakDialogService
       .openVerwijderBagObject(bagObject?.omschrijving, (reden) =>
-        runMutation(this.queryClient, this.bagService.delete(), {
+        this.deleteBagObjectMutation.mutateAsync({
           redenWijzigen: reden,
           bagObject,
           uuid: bagObjectGegevens.uuid,

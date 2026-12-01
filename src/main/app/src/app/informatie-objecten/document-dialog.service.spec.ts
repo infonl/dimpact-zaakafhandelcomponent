@@ -46,7 +46,7 @@ describe(DocumentDialogService.name, () => {
   describe("verwijderDocument", () => {
     it("opens a reden dialog when the document belongs to a zaak", () => {
       const { service, open } = setup();
-      const deleteFn = jest.fn().mockReturnValue(of(undefined));
+      const deleteFn = jest.fn().mockResolvedValue(undefined);
 
       service.openVerwijderDocument({
         hasZaak: true,
@@ -66,10 +66,9 @@ describe(DocumentDialogService.name, () => {
       expect(deleteFn).toHaveBeenCalledWith("mijn reden");
     });
 
-    it("opens a plain confirm dialog (no reden) when there is no zaak", () => {
+    it("opens a plain confirm dialog (no reden) that deletes the document on confirm when there is no zaak", async () => {
       const { service, open } = setup();
-      const deleteObservable = of(undefined);
-      const deleteFn = jest.fn().mockReturnValue(deleteObservable);
+      const deleteFn = jest.fn().mockResolvedValue(undefined);
 
       service.openVerwijderDocument({
         hasZaak: false,
@@ -81,8 +80,9 @@ describe(DocumentDialogService.name, () => {
         ConfirmDialogComponent,
         expect.anything(),
       );
+      expect(deleteFn).not.toHaveBeenCalled();
+      await open.mock.calls.at(-1)![1].data.confirm();
       expect(deleteFn).toHaveBeenCalledWith();
-      expect(open.mock.calls.at(-1)![1].data.observable).toBe(deleteObservable);
     });
   });
 });

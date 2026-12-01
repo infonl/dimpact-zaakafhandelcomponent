@@ -18,6 +18,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { Subject, takeUntil } from "rxjs";
 import {
   addDays,
@@ -31,7 +32,6 @@ import { ZacCheckbox } from "../../shared/form/checkbox/checkbox";
 import { trackControl } from "../../shared/form/control-state";
 import { ZacDate } from "../../shared/form/date/date";
 import { ZacInput } from "../../shared/form/input/input";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
@@ -67,16 +67,8 @@ export class ZaakVerlengenDialogComponent implements OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
 
-  protected extendZaakMutation = injectMutation(
-    () => this.zakenService.verlengenZaak(this.data.zaak.uuid),
-    {
-      onSuccess: (result) => {
-        this.dialogRef.close(result);
-      },
-      onError: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
+  protected extendZaakMutation = injectMutation(() =>
+    this.zakenService.verlengenZaak(this.data.zaak.uuid),
   );
 
   protected readonly form = this.formBuilder.group({
@@ -198,11 +190,21 @@ export class ZaakVerlengenDialogComponent implements OnDestroy {
 
     const formValues = this.form.value;
 
-    this.extendZaakMutation.mutate({
-      shouldTakenVerlengen: formValues.takenVerlengen ?? false,
-      redenVerlenging: formValues.redenVerlenging,
-      duurDagen: Number(formValues.duurDagen ?? 0),
-    });
+    this.extendZaakMutation.mutate(
+      {
+        shouldTakenVerlengen: formValues.takenVerlengen ?? false,
+        redenVerlenging: formValues.redenVerlenging,
+        duurDagen: Number(formValues.duurDagen ?? 0),
+      },
+      {
+        onSuccess: (result) => {
+          this.dialogRef.close(result);
+        },
+        onError: () => {
+          this.dialogRef.disableClose = false;
+        },
+      },
+    );
   }
 
   protected close() {

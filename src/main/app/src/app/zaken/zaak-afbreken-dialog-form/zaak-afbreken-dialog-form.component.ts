@@ -18,9 +18,7 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 
 export type ZaakAfbrekenDialogData = {
   options: Observable<GeneratedType<"RestZaakbeeindigReden">[]>;
-  callback: (
-    reden: GeneratedType<"RestZaakbeeindigReden">,
-  ) => Observable<unknown>;
+  callback: (reden: GeneratedType<"RestZaakbeeindigReden">) => Promise<unknown>;
 };
 
 @Component({
@@ -57,10 +55,10 @@ export class ZaakAfbrekenDialogFormComponent {
 
     this.dialogRef.disableClose = true;
     this.loading.set(true);
-    this.data.callback(reden).subscribe({
-      next: (result) => this.dialogRef.close(result ?? true),
-      error: () => this.dialogRef.close(false),
-    });
+    this.data.callback(reden).then(
+      (result) => this.dialogRef.close(result ?? true),
+      () => this.dialogRef.close(false),
+    );
   }
 
   protected close() {

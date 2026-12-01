@@ -4,8 +4,8 @@
  */
 
 import { inject, Injectable } from "@angular/core";
+import { mutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 
 @Injectable({
@@ -16,20 +16,20 @@ export class MailService {
   private readonly utilService = inject(UtilService);
 
   sendMail(zaakUuid: string) {
-    return mergeMutationOptions(
-      this.zacQueryClient.POST("/rest/mail/send/{zaakUuid}", {
+    return mutationOptions({
+      ...this.zacQueryClient.POST("/rest/mail/send/{zaakUuid}", {
         path: { zaakUuid },
       }),
-      { onSuccess: () => this.utilService.openSnackbar("msg.email.verstuurd") },
-    );
+      onSuccess: () => this.utilService.openSnackbar("msg.email.verstuurd"),
+    });
   }
 
   sendAcknowledgeReceipt(zaakUuid: string) {
-    return mergeMutationOptions(
-      this.zacQueryClient.POST("/rest/mail/acknowledge/{zaakUuid}", {
+    return mutationOptions({
+      ...this.zacQueryClient.POST("/rest/mail/acknowledge/{zaakUuid}", {
         path: { zaakUuid },
       }),
-      { onSuccess: () => this.utilService.openSnackbar("msg.email.verstuurd") },
-    );
+      onSuccess: () => this.utilService.openSnackbar("msg.email.verstuurd"),
+    });
   }
 }

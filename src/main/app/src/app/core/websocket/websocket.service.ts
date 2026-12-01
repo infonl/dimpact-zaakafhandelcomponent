@@ -185,7 +185,7 @@ export class WebsocketService {
   // A websocket cannot follow the login redirect; a REST call can.
   private reconnectIfLoggedIn(url: string) {
     this.queryClient
-      .fetchQuery({
+      .query({
         ...this.identityService.readLoggedInUser(),
         // a retry would delay telling the user about a blocked login redirect
         retry: false,

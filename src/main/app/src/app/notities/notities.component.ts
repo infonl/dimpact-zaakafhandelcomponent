@@ -23,9 +23,12 @@ import { MatInputModule } from "@angular/material/input";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { IdentityService } from "../identity/identity.service";
-import { injectMutation } from "../shared/http/inject-mutation";
 import { DatumPipe } from "../shared/pipes/datum.pipe";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { NotitieService } from "./notities.service";
@@ -88,41 +91,14 @@ export class NotitiesComponent {
   protected readonly nieuweNotitieTekst = signal("");
   protected readonly bewerkteNotitieTekst = signal("");
 
-  private readonly createNotitieMutation = injectMutation(
-    () => this.notitieService.createNotitie(),
-    {
-      onSuccess: (notitie) => {
-        this.updateCachedNotities((notities) => [notitie, ...notities]);
-        this.nieuweNotitieTekst.set("");
-        this.scrollTarget()?.nativeElement.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      },
-    },
+  private readonly createNotitieMutation = injectMutation(() =>
+    this.notitieService.createNotitie(),
   );
-  private readonly updateNotitieMutation = injectMutation(
-    () => this.notitieService.updateNotitie(),
-    {
-      onSuccess: (updatedNotitie, { id }) => {
-        this.updateCachedNotities((notities) =>
-          notities.map((notitie) =>
-            notitie.id === id ? { ...notitie, ...updatedNotitie } : notitie,
-          ),
-        );
-        this.geselecteerdeNotitieId.set(null);
-      },
-    },
+  private readonly updateNotitieMutation = injectMutation(() =>
+    this.notitieService.updateNotitie(),
   );
-  private readonly deleteNotitieMutation = injectMutation(
-    () => this.notitieService.deleteNotitie(),
-    {
-      onSuccess: (_data, id) => {
-        this.updateCachedNotities((notities) =>
-          notities.filter((notitie) => notitie.id !== id),
-        );
-      },
-    },
+  private readonly deleteNotitieMutation = injectMutation(() =>
+    this.notitieService.deleteNotitie(),
   );
 
   protected readonly geselecteerdeNotitieId = signal<number | null>(null);
@@ -155,11 +131,23 @@ export class NotitiesComponent {
     if (tekst.length === 0) return;
     if (tekst.length > this.maxLengteTextArea) return;
 
-    this.createNotitieMutation.mutate({
-      zaakUUID: this.zaakUuid(),
-      tekst: tekst,
-      gebruikersnaamMedewerker: loggedInUser.username,
-    });
+    this.createNotitieMutation.mutate(
+      {
+        zaakUUID: this.zaakUuid(),
+        tekst: tekst,
+        gebruikersnaamMedewerker: loggedInUser.username,
+      },
+      {
+        onSuccess: (notitie) => {
+          this.updateCachedNotities((notities) => [notitie, ...notities]);
+          this.nieuweNotitieTekst.set("");
+          this.scrollTarget()?.nativeElement.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        },
+      },
+    );
   }
 
   protected updateNotitie(notitie: GeneratedType<"RestNote">) {
@@ -170,11 +158,25 @@ export class NotitiesComponent {
     if (tekst.length === 0) return;
     if (tekst.length > this.maxLengteTextArea) return;
 
-    this.updateNotitieMutation.mutate({
-      ...notitie,
-      tekst,
-      gebruikersnaamMedewerker: loggedInUser.username,
-    });
+    this.updateNotitieMutation.mutate(
+      {
+        ...notitie,
+        tekst,
+        gebruikersnaamMedewerker: loggedInUser.username,
+      },
+      {
+        onSuccess: (updatedNotitie) => {
+          this.updateCachedNotities((notities) =>
+            notities.map((cachedNotitie) =>
+              cachedNotitie.id === notitie.id
+                ? { ...cachedNotitie, ...updatedNotitie }
+                : cachedNotitie,
+            ),
+          );
+          this.geselecteerdeNotitieId.set(null);
+        },
+      },
+    );
   }
 
   protected annuleerUpdateNotitie() {
@@ -184,6 +186,12 @@ export class NotitiesComponent {
   protected verwijderNotitie(id: GeneratedType<"RestNote">["id"]) {
     if (id == null) return;
 
-    this.deleteNotitieMutation.mutate(id);
+    this.deleteNotitieMutation.mutate(id, {
+      onSuccess: () => {
+        this.updateCachedNotities((notities) =>
+          notities.filter((notitie) => notitie.id !== id),
+        );
+      },
+    });
   }
 }

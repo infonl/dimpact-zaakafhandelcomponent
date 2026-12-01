@@ -83,6 +83,22 @@ const restrictedImportPaths = [
   },
 ];
 const restrictedSyntax = [noNgDeep, typedMatCellDefImport];
+const removedTanStackHelperPatterns = [
+  {
+    group: [
+      "**/shared/http/run-query",
+      "**/shared/http/run-mutation",
+      "**/shared/http/inject-mutation",
+      "**/shared/http/merge-mutation-options",
+      "./run-query",
+      "./run-mutation",
+      "./inject-mutation",
+      "./merge-mutation-options",
+    ],
+    message:
+      "Use injectQuery, injectMutation and queryClient.query from @tanstack/angular-query-experimental (ADR 0025).",
+  },
+];
 
 const NO_DIRECT_HTTP_CLIENT_MESSAGE =
   "Call the ZAC API through ZacQueryClient, so every request is cached, retried and its failure is reported.";
@@ -190,6 +206,7 @@ module.exports = defineConfig(
           patterns: [
             ...dateTimeRestrictedImportPatterns,
             ...httpClientRestrictedImportPatterns,
+            ...removedTanStackHelperPatterns,
           ],
         },
       ],
@@ -199,6 +216,21 @@ module.exports = defineConfig(
           property: "ngOnChanges",
           message:
             "React to an input with computed() or effect() instead of ngOnChanges.",
+        },
+        ...["fetchQuery", "prefetchQuery"].map((property) => ({
+          property,
+          message:
+            "Deprecated by TanStack: read once with queryClient.query(options), or show the data with injectQuery.",
+        })),
+        {
+          property: "ensureQueryData",
+          message:
+            'Deprecated by TanStack: use queryClient.query({ ...options, staleTime: "static" }).',
+        },
+        {
+          property: "getMutationCache",
+          message:
+            "Run a write with injectMutation and mutate or mutateAsync, so the mutation cache reports and invalidates it (ADR 0025).",
         },
       ],
       // Rejects a member named ngOnChanges, also in specs: the spec block replaces no-restricted-syntax with
@@ -236,7 +268,10 @@ module.exports = defineConfig(
         "error",
         {
           paths: [...restrictedImportPaths, ...dateTimeRestrictedImportPaths],
-          patterns: dateTimeRestrictedImportPatterns,
+          patterns: [
+            ...dateTimeRestrictedImportPatterns,
+            ...removedTanStackHelperPatterns,
+          ],
         },
       ],
     },
@@ -248,7 +283,10 @@ module.exports = defineConfig(
         "error",
         {
           paths: [...restrictedImportPaths, ...httpClientRestrictedImportPaths],
-          patterns: httpClientRestrictedImportPatterns,
+          patterns: [
+            ...httpClientRestrictedImportPatterns,
+            ...removedTanStackHelperPatterns,
+          ],
         },
       ],
       "no-restricted-syntax": [

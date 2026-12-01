@@ -33,7 +33,7 @@ describe("QUERY_CLIENT", () => {
     const queryClient = TestBed.inject(QUERY_CLIENT);
 
     await expect(
-      queryClient.fetchQuery({
+      queryClient.query({
         queryKey: ["fakeEndpoint"],
         queryFn: () => Promise.reject(error),
         retry: false,
@@ -48,7 +48,7 @@ describe("QUERY_CLIENT", () => {
     const alreadyReported = "De server heeft code 500 geretourneerd.";
 
     await expect(
-      queryClient.fetchQuery({
+      queryClient.query({
         queryKey: ["fakeEndpoint"],
         queryFn: () => Promise.reject(alreadyReported),
         retry: false,
@@ -62,7 +62,7 @@ describe("QUERY_CLIENT", () => {
     const queryClient = TestBed.inject(QUERY_CLIENT);
 
     await expect(
-      queryClient.fetchQuery({
+      queryClient.query({
         queryKey: ["fakeEndpoint"],
         queryFn: () => Promise.reject(error),
         retry: 2,
@@ -76,7 +76,7 @@ describe("QUERY_CLIENT", () => {
   it("reports nothing for a read that succeeds", async () => {
     const queryClient = TestBed.inject(QUERY_CLIENT);
 
-    await queryClient.fetchQuery({
+    await queryClient.query({
       queryKey: ["fakeEndpoint"],
       queryFn: () => Promise.resolve("fakeResponse"),
     });
@@ -89,7 +89,7 @@ describe("QUERY_CLIENT", () => {
     const httpParamsError = new HttpParamsError("fakeMissingParameter");
 
     await expect(
-      queryClient.fetchQuery({
+      queryClient.query({
         queryKey: ["fakeEndpoint"],
         queryFn: () => Promise.reject(httpParamsError),
         retry: false,
@@ -104,7 +104,7 @@ describe("QUERY_CLIENT", () => {
     const queryClient = TestBed.inject(QUERY_CLIENT);
 
     await expect(
-      queryClient.fetchQuery({
+      queryClient.query({
         queryKey: ["fakeEndpoint"],
         queryFn: () => Promise.reject(error),
         retry: false,
@@ -120,12 +120,12 @@ describe("QUERY_CLIENT", () => {
     const queryClient = TestBed.inject(QUERY_CLIENT);
     const queryKey = ["fakeEndpoint"];
 
-    await queryClient.fetchQuery({
+    await queryClient.query({
       queryKey,
       queryFn: () => Promise.resolve("fakeResponse"),
     });
     await expect(
-      queryClient.fetchQuery({
+      queryClient.query({
         queryKey,
         queryFn: () => Promise.reject(error),
         retry: false,
@@ -141,13 +141,13 @@ describe("QUERY_CLIENT", () => {
     const queryKey = ["fakeEndpoint"];
     const meta = { reportFailedRefetch: true };
 
-    await queryClient.fetchQuery({
+    await queryClient.query({
       queryKey,
       queryFn: () => Promise.resolve("fakeResponse"),
       meta,
     });
     await expect(
-      queryClient.fetchQuery({
+      queryClient.query({
         queryKey,
         queryFn: () => Promise.reject(error),
         retry: false,
@@ -167,12 +167,12 @@ describe("QUERY_CLIENT", () => {
       url: "https://example.com/rest/fakeEndpoint",
     });
 
-    await queryClient.fetchQuery({
+    await queryClient.query({
       queryKey,
       queryFn: () => Promise.resolve("fakeResponse"),
     });
     await expect(
-      queryClient.fetchQuery({
+      queryClient.query({
         queryKey,
         queryFn: () => Promise.reject(loggedOut),
         retry: false,

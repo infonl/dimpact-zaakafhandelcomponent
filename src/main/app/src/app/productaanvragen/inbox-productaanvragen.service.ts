@@ -4,9 +4,9 @@
  */
 
 import { inject, Injectable } from "@angular/core";
+import { mutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 
 @Injectable({
@@ -22,19 +22,17 @@ export class InboxProductaanvragenService {
   }
 
   delete() {
-    return mergeMutationOptions(
-      this.zacQueryClient.DELETE(
+    return mutationOptions({
+      ...this.zacQueryClient.DELETE(
         "/rest/inbox-productaanvragen/{id}",
         (id: number) => ({ parameters: { path: { id } } }),
       ),
-      {
-        onSuccess: () => {
-          this.utilService.openSnackbar(
-            "msg.inbox-productaanvraag.verwijderen.uitgevoerd",
-          );
-        },
+      onSuccess: () => {
+        this.utilService.openSnackbar(
+          "msg.inbox-productaanvraag.verwijderen.uitgevoerd",
+        );
       },
-    );
+    });
   }
 
   pdfPreview(aanvraagdocumentUUID: string): string {

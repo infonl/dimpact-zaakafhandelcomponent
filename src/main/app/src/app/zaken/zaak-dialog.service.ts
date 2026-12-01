@@ -18,7 +18,7 @@ import {
 } from "./zaak-afbreken-dialog-form/zaak-afbreken-dialog-form.component";
 import { ZaakspecifiekeAutorisatieOpheffenDialogComponent } from "./zaakspecifieke-autorisatie-opheffen-dialog/zaakspecifieke-autorisatie-opheffen-dialog.component";
 
-type RedenCallback = (reden: string) => Observable<unknown>;
+type RedenCallback = (reden: string) => Promise<unknown>;
 
 /**
  * Opens the zaak confirmation dialogs (mostly a reden field + confirm/cancel).
@@ -41,7 +41,7 @@ export class ZaakDialogService {
     options: Observable<GeneratedType<"RestZaakbeeindigReden">[]>,
     callback: (
       reden: GeneratedType<"RestZaakbeeindigReden">,
-    ) => Observable<unknown>,
+    ) => Promise<unknown>,
   ) {
     return this.dialog.open<
       ZaakAfbrekenDialogFormComponent,

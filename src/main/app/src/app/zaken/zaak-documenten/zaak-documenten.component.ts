@@ -32,7 +32,11 @@ import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { MatTooltip } from "@angular/material/tooltip";
 import { RouterLink } from "@angular/router";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { from } from "rxjs";
 import { map } from "rxjs/operators";
 import { UtilService } from "../../core/service/util.service";
@@ -48,8 +52,6 @@ import { detailExpand } from "../../shared/animations/animations";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DocumentIconComponent } from "../../shared/document-icon/document-icon.component";
 import { DocumentViewerComponent } from "../../shared/document-viewer/document-viewer.component";
-import { injectMutation } from "../../shared/http/inject-mutation";
-import { runMutation } from "../../shared/http/run-mutation";
 import { IndicatiesLayout } from "../../shared/indicaties/indicaties.component";
 import { InformatieObjectIndicatiesComponent } from "../../shared/indicaties/informatie-object-indicaties/informatie-object-indicaties.component";
 import { BestandsomvangPipe } from "../../shared/pipes/bestandsomvang.pipe";
@@ -158,12 +160,15 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   private readonly translate = inject(TranslateService);
   private readonly queryClient = inject(QueryClient);
 
-  private readonly zipDownloadMutation = injectMutation(
-    () => this.informatieObjectenService.getZIPDownload(),
-    {
-      onSuccess: (zip) =>
-        this.utilService.downloadBlobResponse(zip, this.zaak().identificatie),
-    },
+  private readonly zipDownloadMutation = injectMutation(() =>
+    this.informatieObjectenService.getZIPDownload(),
+  );
+
+  private readonly ontkoppelMutation = injectMutation(() =>
+    this.zakenService.ontkoppelInformatieObject(),
+  );
+  private readonly editMutation = injectMutation(() =>
+    this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(),
   );
 
   readonly indicatiesLayout = IndicatiesLayout;
@@ -285,15 +290,12 @@ export class ZaakDocumentenComponent implements AfterViewInit {
           );
         }
         this.documentDialogService.openOntkoppelDocument(melding, (reden) =>
-          runMutation(
-            this.queryClient,
-            this.zakenService.ontkoppelInformatieObject(informatieobject),
-            {
-              zaakUUID: this.zaak().uuid,
-              documentUUID: informatieobject.uuid!,
-              reden,
-            },
-          ),
+          this.ontkoppelMutation.mutateAsync({
+            zaakUUID: this.zaak().uuid,
+            documentUUID: informatieobject.uuid!,
+            reden,
+            documentTitel: informatieobject.titel,
+          }),
         );
       });
   }
@@ -337,7 +339,10 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     this.downloadAlsZipSelection.clear();
     this.selectAll.set(false);
 
-    this.zipDownloadMutation.mutate(uuids);
+    this.zipDownloadMutation.mutate(uuids, {
+      onSuccess: (zip) =>
+        this.utilService.downloadBlobResponse(zip, this.zaak().identificatie),
+    });
   }
 
   updateAll($event?: MatCheckboxChange) {
@@ -383,15 +388,12 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   bewerken(
     enkelvoudigInformatieobject: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {
-    runMutation(
-      this.queryClient,
-      this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(
-        enkelvoudigInformatieobject.uuid!,
-        this.zaak().uuid,
-      ),
-      undefined as never,
-    ).subscribe((url) => {
-      window.open(url);
-    });
+    this.editMutation
+      .mutateAsync({
+        uuid: enkelvoudigInformatieobject.uuid!,
+        zaakUuid: this.zaak().uuid,
+      })
+      .then((url) => window.open(url))
+      .catch(() => undefined);
   }
 }

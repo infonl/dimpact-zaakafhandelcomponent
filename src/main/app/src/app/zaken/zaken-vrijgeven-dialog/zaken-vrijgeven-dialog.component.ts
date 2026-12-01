@@ -15,9 +15,9 @@ import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZakenService } from "../zaken.service";
 
@@ -47,17 +47,8 @@ export class ZakenVrijgevenDialogComponent {
   }>(MAT_DIALOG_DATA);
   protected readonly data = this.dialogData.zaken;
 
-  protected readonly mutation = injectMutation(
-    () => this.zakenService.vrijgevenVanuitLijst(),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onMutate: () => {
-        this.dialogRef.disableClose = true;
-      },
-      onSettled: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
+  protected readonly mutation = injectMutation(() =>
+    this.zakenService.vrijgevenVanuitLijst(),
   );
 
   constructor() {
@@ -77,12 +68,23 @@ export class ZakenVrijgevenDialogComponent {
   }
 
   protected vrijgeven() {
-    this.mutation.mutate({
-      uuids: this.data
-        .filter(({ behandelaarGebruikersnaam }) => !!behandelaarGebruikersnaam)
-        .map(({ id }) => id),
-      screenEventResourceId: this.dialogData.screenEventResourceId,
-      reden: this.form.value.reden,
-    });
+    this.dialogRef.disableClose = true;
+    this.mutation.mutate(
+      {
+        uuids: this.data
+          .filter(
+            ({ behandelaarGebruikersnaam }) => !!behandelaarGebruikersnaam,
+          )
+          .map(({ id }) => id),
+        screenEventResourceId: this.dialogData.screenEventResourceId,
+        reden: this.form.value.reden,
+      },
+      {
+        onSuccess: () => this.dialogRef.close(true),
+        onSettled: () => {
+          this.dialogRef.disableClose = false;
+        },
+      },
+    );
   }
 }

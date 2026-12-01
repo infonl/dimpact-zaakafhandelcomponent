@@ -23,7 +23,10 @@ import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatTableModule } from "@angular/material/table";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  QueryClient,
+  injectMutation,
+} from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../../core/service/util.service";
 import { FoutAfhandelingService } from "../../../fout-afhandeling/fout-afhandeling.service";
 import {
@@ -32,7 +35,6 @@ import {
 } from "../../../shared/confirm-dialog/confirm-dialog.component";
 import { FileDragAndDropDirective } from "../../../shared/directives/file-drag-and-drop.directive";
 import { TypedMatCellDefDirective } from "../../../shared/directives/typed-mat-cell-def.directive";
-import { injectMutation } from "../../../shared/http/inject-mutation";
 import { EmptyPipe } from "../../../shared/pipes/empty.pipe";
 import { StaticTextComponent } from "../../../shared/static-text/static-text.component";
 import { GeneratedType } from "../../../shared/utils/generated-types";
@@ -111,43 +113,39 @@ export class BpmnProcessDefinitionItemComponent {
     this.bpmnService.deleteProcessDefinitionForm(),
   );
 
-  protected readonly downloadMutation = injectMutation(
-    () => ({
-      mutationFn: async () => {
-        const { key, version } = this.processDefinition();
-        const fileHandle = await promptForSaveLocation({
-          suggestedName: `${key}-v${version}.zip`,
-          types: [{ accept: { "application/zip": [".zip"] } }],
-        });
-        const response = await this.queryClient.query(
-          this.bpmnService.downloadProcessDefinition(key),
-        );
+  protected readonly downloadMutation = injectMutation(() => ({
+    mutationFn: async () => {
+      const { key, version } = this.processDefinition();
+      const fileHandle = await promptForSaveLocation({
+        suggestedName: `${key}-v${version}.zip`,
+        types: [{ accept: { "application/zip": [".zip"] } }],
+      });
+      const response = await this.queryClient.query(
+        this.bpmnService.downloadProcessDefinition(key),
+      );
 
-        return { fileHandle, response };
-      },
-    }),
-    {
-      onSuccess: async ({ fileHandle, response }) => {
-        if (!response.body) return;
-        if (fileHandle) {
-          await writeFile(fileHandle, response.body);
-          return;
-        }
-        this.utilService.downloadBlobResponse(
-          response.body,
-          extractAttachmentFilename(
-            response.headers.get("Content-Disposition"),
-          ) ?? `${this.processDefinition().key}.zip`,
-        );
-      },
-      onError: (error) => {
-        if (error.name === "AbortError") return;
-        this.utilService.openSnackbarError(
-          "msg.error.bpmn.process.definition.download.failed",
-        );
-      },
+      return { fileHandle, response };
     },
-  );
+    onSuccess: async ({ fileHandle, response }) => {
+      if (!response.body) return;
+      if (fileHandle) {
+        await writeFile(fileHandle, response.body);
+        return;
+      }
+      this.utilService.downloadBlobResponse(
+        response.body,
+        extractAttachmentFilename(
+          response.headers.get("Content-Disposition"),
+        ) ?? `${this.processDefinition().key}.zip`,
+      );
+    },
+    onError: (error) => {
+      if (error.name === "AbortError") return;
+      this.utilService.openSnackbarError(
+        "msg.error.bpmn.process.definition.download.failed",
+      );
+    },
+  }));
 
   protected uploadBpmnForm() {
     this.bpmnFormFileInput().nativeElement.click();

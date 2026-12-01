@@ -34,14 +34,13 @@ import { TranslatePipe } from "@ngx-translate/core";
 import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
 import { Subject, takeUntil } from "rxjs";
 import { ConfiguratieService } from "../../../configuratie/configuratie.service";
-import { UtilService } from "../../../core/service/util.service";
 import { PickedDate, toApiDate } from "../../../date-time";
 import { TypedMatCellDefDirective } from "../../../shared/directives/typed-mat-cell-def.directive";
 import { trackControl } from "../../../shared/form/control-state";
 import { ZacDate } from "../../../shared/form/date/date";
 import { ZacInput } from "../../../shared/form/input/input";
 import { ZacSelect } from "../../../shared/form/select/select";
-import { runQuery } from "../../../shared/http/run-query";
+import { PutBody } from "../../../shared/http/http-client";
 import { DatumPipe } from "../../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../../shared/pipes/empty.pipe";
 import {
@@ -76,7 +75,6 @@ import { FormCommunicatieService } from "../form-communicatie-service";
 })
 export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
   private readonly klantenService = inject(KlantenService);
-  private readonly utilService = inject(UtilService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
   private readonly configuratieService = inject(ConfiguratieService);
@@ -105,9 +103,26 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
     "verblijfplaats",
     "acties",
   ] as const;
-  readonly personen = signal<GeneratedType<"RestPersoon">[]>([]);
-  readonly foutmelding = signal<string | null | undefined>(null);
-  readonly loading = signal(false);
+  private readonly searchCriteria = signal<
+    | { body: PutBody<"/rest/klanten/personen">; zaaktypeUuid: string }
+    | undefined
+  >(undefined);
+  private readonly personenQuery = injectQuery(() => {
+    const criteria = this.searchCriteria();
+    return {
+      ...this.klantenService.listPersonen(
+        criteria?.body ?? {},
+        criteria?.zaaktypeUuid,
+      ),
+      enabled: criteria !== undefined,
+    };
+  });
+  private readonly searchResult = computed(() =>
+    this.searchCriteria() === undefined ? undefined : this.personenQuery.data(),
+  );
+  readonly personen = computed(() => this.searchResult()?.resultaten ?? []);
+  readonly foutmelding = computed(() => this.searchResult()?.foutmelding);
+  readonly loading = computed(() => this.personenQuery.isFetching());
   uuid = crypto.randomUUID();
 
   public formGroup = this.formBuilder.group({
@@ -260,12 +275,12 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   protected setGemeenteVanInschrijvingToCurrentGemeente() {
-    runQuery(
-      this.queryClient,
-      this.configuratieService.readGemeenteCode(),
-    ).subscribe((gemeenteCode) => {
-      this.formGroup.controls.gemeenteVanInschrijving?.setValue(gemeenteCode);
-    });
+    this.queryClient
+      .query(this.configuratieService.readGemeenteCode())
+      .then((gemeenteCode) => {
+        this.formGroup.controls.gemeenteVanInschrijving?.setValue(gemeenteCode);
+      })
+      .catch(() => undefined);
   }
 
   private updateControls(potential: GeneratedType<"RestPersonenParameters">[]) {
@@ -315,34 +330,17 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   zoekPersonen() {
-    this.loading.set(true);
-    this.utilService.setLoading(true);
-    this.personen.set([]);
     const { value } = this.formGroup;
-    runQuery(
-      this.queryClient,
-      this.klantenService.listPersonen(
-        {
-          ...value,
-          geboortedatum: toApiDate(value.geboortedatum),
-          gemeenteVanInschrijving:
-            typeof value.gemeenteVanInschrijving === "string"
-              ? value.gemeenteVanInschrijving
-              : value.gemeenteVanInschrijving?.code,
-        },
-        this.zaaktypeUUID() ?? "",
-      ),
-    ).subscribe({
-      next: (personen) => {
-        this.personen.set(personen.resultaten ?? []);
-        this.foutmelding.set(personen.foutmelding);
-        this.loading.set(false);
-        this.utilService.setLoading(false);
+    this.searchCriteria.set({
+      body: {
+        ...value,
+        geboortedatum: toApiDate(value.geboortedatum),
+        gemeenteVanInschrijving:
+          typeof value.gemeenteVanInschrijving === "string"
+            ? value.gemeenteVanInschrijving
+            : value.gemeenteVanInschrijving?.code,
       },
-      error: () => {
-        this.loading.set(false);
-        this.utilService.setLoading(false);
-      },
+      zaaktypeUuid: this.zaaktypeUUID() ?? "",
     });
   }
 
@@ -362,7 +360,7 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
 
   protected clearFormAndData() {
     this.formGroup.reset();
-    this.personen.set([]);
+    this.searchCriteria.set(undefined);
   }
 
   ngOnDestroy() {

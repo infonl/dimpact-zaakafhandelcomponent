@@ -15,13 +15,13 @@ import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../../core/service/util.service";
 import { PickedDate, startOfDay, toApiDate } from "../../../date-time";
 import { ZacDate } from "../../../shared/form/date/date";
 import { ZacFormActions } from "../../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../../shared/form/input/input";
 import { ZacSelect } from "../../../shared/form/select/select";
-import { injectMutation } from "../../../shared/http/inject-mutation";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { ZakenService } from "../../zaken.service";
 
@@ -91,17 +91,8 @@ export class BesluitIntrekkenDialogComponent {
     ),
   });
 
-  protected readonly mutation = injectMutation(
-    () => this.zakenService.intrekkenBesluit(),
-    {
-      onMutate: () => {
-        this.dialogRef.disableClose = true;
-      },
-      onSuccess: () => this.dialogRef.close(true),
-      onSettled: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
+  protected readonly mutation = injectMutation(() =>
+    this.zakenService.intrekkenBesluit(),
   );
 
   constructor() {
@@ -121,11 +112,20 @@ export class BesluitIntrekkenDialogComponent {
 
   protected intrekken() {
     const { vervaldatum, vervalreden, toelichting } = this.form.getRawValue();
-    this.mutation.mutate({
-      besluitUuid: this.besluit.uuid,
-      vervaldatum: toApiDate(vervaldatum),
-      vervalreden: vervalreden?.value ?? "",
-      reden: toelichting ?? "",
-    });
+    this.dialogRef.disableClose = true;
+    this.mutation.mutate(
+      {
+        besluitUuid: this.besluit.uuid,
+        vervaldatum: toApiDate(vervaldatum),
+        vervalreden: vervalreden?.value ?? "",
+        reden: toelichting ?? "",
+      },
+      {
+        onSuccess: () => this.dialogRef.close(true),
+        onSettled: () => {
+          this.dialogRef.disableClose = false;
+        },
+      },
+    );
   }
 }

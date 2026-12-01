@@ -51,7 +51,7 @@ describe(BedrijfResolverService.name, () => {
     TestBed.inject(KlantenService);
     queryClient = TestBed.inject(QueryClient);
     jest
-      .spyOn(queryClient, "ensureQueryData")
+      .spyOn(queryClient, "query")
       .mockResolvedValue(fromPartial<GeneratedType<"RestBedrijf">>({}));
   });
 
@@ -86,7 +86,7 @@ describe(BedrijfResolverService.name, () => {
           }),
         );
 
-        expect(queryClient.ensureQueryData).toHaveBeenCalledWith(
+        expect(queryClient.query).toHaveBeenCalledWith(
           expect.objectContaining({
             queryKey: expect.arrayContaining([
               expect.stringContaining("/rest/klanten/"),

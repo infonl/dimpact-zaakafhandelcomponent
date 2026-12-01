@@ -4,9 +4,9 @@
  */
 
 import { inject, Injectable } from "@angular/core";
+import { mutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PathParameters, PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 
 export type ZaakafhandelParametersListQuery = NonNullable<
@@ -69,18 +69,17 @@ export class ZaakafhandelParametersService {
   }
 
   updateZaakafhandelparameters(zaaktypeUUID: string) {
-    return mergeMutationOptions(
-      this.zacQueryClient.PUT("/rest/zaakafhandelparameters/{zaaktypeUUID}", {
-        path: { zaaktypeUUID },
-      }),
-      {
-        onSuccess: () => {
-          this.utilService.openSnackbar(
-            "msg.zaakafhandelparameters.opgeslagen",
-          );
+    return mutationOptions({
+      ...this.zacQueryClient.PUT(
+        "/rest/zaakafhandelparameters/{zaaktypeUUID}",
+        {
+          path: { zaaktypeUUID },
         },
+      ),
+      onSuccess: () => {
+        this.utilService.openSnackbar("msg.zaakafhandelparameters.opgeslagen");
       },
-    );
+    });
   }
 
   listFormulierDefinities() {

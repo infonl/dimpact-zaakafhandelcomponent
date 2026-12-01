@@ -7,6 +7,7 @@ import { DestroyRef, inject, Injectable } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Validators } from "@angular/forms";
 import { QueryClient } from "@tanstack/angular-query-experimental";
+import { defer } from "rxjs";
 import {
   addDays,
   DateInput,
@@ -20,7 +21,6 @@ import { InformatieObjectenService } from "../../../informatie-objecten/informat
 import { injectContactEmailPrefill } from "../../../klanten/inject-contact-email-prefill";
 import { MailtemplateService } from "../../../mailtemplate/mailtemplate.service";
 import { FormField } from "../../../shared/form/composed-form/form-field.types";
-import { runQuery } from "../../../shared/http/run-query";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { ZakenService } from "../../../zaken/zaken.service";
 import { OptionValue } from "../taak.utils";
@@ -72,7 +72,7 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
 
     verzenderControl.setValue(defaultAfzender ?? null);
 
-    const mailTemplate = await this.queryClient.fetchQuery(
+    const mailTemplate = await this.queryClient.query(
       this.mailtemplateService.findMailtemplate(
         "TAAK_AANVULLENDE_INFORMATIE",
         zaak.uuid,
@@ -108,6 +108,11 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
     ]);
     this.prefillContactEmail(emailControl, zaak);
 
+    const bijlagenQuery =
+      this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
+        zaakUUID: zaak.uuid,
+      });
+
     const formFields: FormField[] = [
       {
         type: "select",
@@ -136,12 +141,7 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
       {
         type: "documents",
         key: "bijlagen",
-        options: runQuery(
-          this.queryClient,
-          this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
-            zaakUUID: zaak.uuid,
-          }),
-        ),
+        options: defer(() => this.queryClient.query(bijlagenQuery)),
       },
       {
         type: "date",

@@ -4,9 +4,9 @@
  */
 
 import { inject, Injectable } from "@angular/core";
+import { mutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
@@ -22,23 +22,21 @@ export class InboxDocumentenService {
   }
 
   delete() {
-    return mergeMutationOptions(
-      this.zacQueryClient.DELETE(
+    return mutationOptions({
+      ...this.zacQueryClient.DELETE(
         "/rest/inboxdocumenten/{id}",
         (inboxDocument: GeneratedType<"RestInboxDocument">) => ({
           parameters: { path: { id: inboxDocument.id ?? -1 } },
         }),
       ),
-      {
-        onSuccess: (result, inboxDocument) => {
-          this.utilService.openSnackbar(
-            result?.isInformatieobjectDeleted === false
-              ? "msg.document.verwijderen.inbox.niet-verwijderd"
-              : "msg.document.verwijderen.uitgevoerd",
-            { document: inboxDocument.titel },
-          );
-        },
+      onSuccess: (result, inboxDocument) => {
+        this.utilService.openSnackbar(
+          result?.isInformatieobjectDeleted === false
+            ? "msg.document.verwijderen.inbox.niet-verwijderd"
+            : "msg.document.verwijderen.uitgevoerd",
+          { document: inboxDocument.titel },
+        );
       },
-    );
+    });
   }
 }

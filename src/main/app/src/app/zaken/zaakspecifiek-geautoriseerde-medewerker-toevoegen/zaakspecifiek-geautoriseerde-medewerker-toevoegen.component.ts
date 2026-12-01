@@ -14,12 +14,14 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer, MatSidenavModule } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { IdentityService } from "../../identity/identity.service";
 import { ZacCheckbox } from "../../shared/form/checkbox/checkbox";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacSelect } from "../../shared/form/select/select";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
@@ -83,21 +85,10 @@ export class ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent {
     };
   });
 
-  protected readonly mutation = injectMutation(
-    () =>
-      this.zakenService.addZaakspecifiekGeautoriseerdeMedewerker(
-        this.zaak().uuid,
-      ),
-    {
-      onSuccess: () => {
-        if (!this.form.controls.nogEenMedewerkerKoppelen.value) {
-          void this.sideNav().close();
-          return;
-        }
-        this.form.controls.groep.reset();
-        this.mutation.reset();
-      },
-    },
+  protected readonly mutation = injectMutation(() =>
+    this.zakenService.addZaakspecifiekGeautoriseerdeMedewerker(
+      this.zaak().uuid,
+    ),
   );
 
   constructor() {
@@ -113,9 +104,18 @@ export class ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent {
   protected toevoegen() {
     const { groep, medewerker } = this.form.getRawValue();
     if (!groep || !medewerker) return;
-    this.mutation.mutate({
-      groepId: groep.id,
-      medewerkerId: medewerker.username,
-    });
+    this.mutation.mutate(
+      { groepId: groep.id, medewerkerId: medewerker.username },
+      {
+        onSuccess: () => {
+          if (!this.form.controls.nogEenMedewerkerKoppelen.value) {
+            void this.sideNav().close();
+            return;
+          }
+          this.form.controls.groep.reset();
+          this.mutation.reset();
+        },
+      },
+    );
   }
 }

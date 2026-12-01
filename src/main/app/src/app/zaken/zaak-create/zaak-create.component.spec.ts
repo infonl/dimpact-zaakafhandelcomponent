@@ -194,10 +194,9 @@ describe(ZaakCreateComponent.name, () => {
         identificatie: "test-zaak-uuid-123",
       }),
     );
-    jest.spyOn(zakenService, "createZaak").mockReturnValue({
-      mutationKey: [],
-      mutationFn: createZaakMutationFn,
-    });
+    jest
+      .spyOn(zakenService, "createZaak")
+      .mockReturnValue(fromPartial({ mutationFn: createZaakMutationFn }));
 
     referentieTabelService = TestBed.inject(ReferentieTabelService);
     queryClient.setQueryData(
@@ -410,6 +409,7 @@ describe(ZaakCreateComponent.name, () => {
               "test-cmmn-user-id",
             ),
           );
+          await sleep();
 
           expect(
             fixture.componentInstance["form"].controls.behandelaar.value,
@@ -1316,7 +1316,7 @@ describe(ZaakCreateComponent.name, () => {
     ) => {
       jest
         .spyOn(zakenService, "createZaak")
-        .mockReturnValue({ mutationKey: [], mutationFn });
+        .mockReturnValue(fromPartial({ mutationFn }));
       return mutationFn;
     };
 

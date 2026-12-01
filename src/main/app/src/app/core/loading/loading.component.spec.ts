@@ -11,7 +11,10 @@ import { MatProgressBarHarness } from "@angular/material/progress-bar/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  provideQueryClient,
+} from "@tanstack/angular-query-experimental";
 import { notifyManager } from "@tanstack/query-core";
 import { screen } from "@testing-library/angular";
 import { testQueryClient } from "../../../../setupJest";
@@ -130,12 +133,12 @@ describe(LoadingComponent.name, () => {
     );
 
     it("should show an indeterminate progress bar while mutating", async () => {
-      const mutation = testQueryClient
-        .getMutationCache()
-        .build<void, Error, void, unknown>(testQueryClient, {
+      const mutation = TestBed.runInInjectionContext(() =>
+        injectMutation(() => ({
           mutationFn: () => new Promise<void>(() => {}),
-        });
-      ngZone.run(() => void mutation.execute(undefined));
+        })),
+      );
+      ngZone.run(() => mutation.mutate());
       fixture.detectChanges();
 
       expect(await progressBarMode()).toBe("indeterminate");
@@ -149,9 +152,7 @@ describe(LoadingComponent.name, () => {
       testQueryClient.getQueryCache().build(testQueryClient, fetching);
       // Swallow CancelledError thrown when testQueryClient.clear() cancels
       // the in-flight query in setupJest's global afterEach.
-      ngZone.run(
-        () => void testQueryClient.fetchQuery(fetching).catch(() => {}),
-      );
+      ngZone.run(() => void testQueryClient.query(fetching).catch(() => {}));
       fixture.detectChanges();
 
       expect(await progressBarMode()).toBe("query");

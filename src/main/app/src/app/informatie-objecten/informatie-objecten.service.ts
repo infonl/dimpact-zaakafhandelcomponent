@@ -4,10 +4,12 @@
  */
 import { HttpErrorResponse } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { type CreateMutationOptions } from "@tanstack/angular-query-experimental";
+import {
+  type CreateMutationOptions,
+  mutationOptions,
+} from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { DeleteBody, PostBody, PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 
 @Injectable({
@@ -65,21 +67,17 @@ export class InformatieObjectenService {
     documentReferenceId: string,
     taakObject: boolean,
   ) {
-    return mergeMutationOptions(
-      this.zacQueryClient.POST_WITH_PROGRESS(
+    return mutationOptions({
+      ...this.zacQueryClient.POST_WITH_PROGRESS(
         "/rest/informatieobjecten/informatieobject/{zaakUuid}/{documentReferenceId}",
         {
           path: { zaakUuid, documentReferenceId },
           query: { taakObject },
         },
       ),
-      {
-        onSuccess: () =>
-          this.utilService.openSnackbar(
-            "msg.document.nieuwe.versie.toegevoegd",
-          ),
-      },
-    );
+      onSuccess: () =>
+        this.utilService.openSnackbar("msg.document.nieuwe.versie.toegevoegd"),
+    });
   }
 
   createDocumentAttendedMutation() {
@@ -101,21 +99,17 @@ export class InformatieObjectenService {
   }
 
   updateEnkelvoudigInformatieobject(uuid: string, zaakUuid: string) {
-    return mergeMutationOptions(
-      this.zacQueryClient.PUT_WITH_PROGRESS(
+    return mutationOptions({
+      ...this.zacQueryClient.PUT_WITH_PROGRESS(
         "/rest/informatieobjecten/informatieobject/{uuid}",
         {
           path: { uuid },
           query: { zaak: zaakUuid },
         },
       ),
-      {
-        onSuccess: () =>
-          this.utilService.openSnackbar(
-            "msg.document.nieuwe.versie.toegevoegd",
-          ),
-      },
-    );
+      onSuccess: () =>
+        this.utilService.openSnackbar("msg.document.nieuwe.versie.toegevoegd"),
+    });
   }
 
   listEnkelvoudigInformatieobjecten(
@@ -163,19 +157,17 @@ export class InformatieObjectenService {
   }
 
   verzenden() {
-    return mergeMutationOptions(
-      this.zacQueryClient.POST(
+    return mutationOptions({
+      ...this.zacQueryClient.POST(
         "/rest/informatieobjecten/informatieobjecten/verzenden",
       ),
-      {
-        onSuccess: (_data, { informatieobjecten }) =>
-          this.utilService.openSnackbar(
-            informatieobjecten.length > 1
-              ? "msg.documenten.verzenden.uitgevoerd"
-              : "msg.document.verzenden.uitgevoerd",
-          ),
-      },
-    );
+      onSuccess: (_data, { informatieobjecten }) =>
+        this.utilService.openSnackbar(
+          informatieobjecten.length > 1
+            ? "msg.documenten.verzenden.uitgevoerd"
+            : "msg.document.verzenden.uitgevoerd",
+        ),
+    });
   }
 
   listHistorie(uuid: string) {
@@ -250,13 +242,12 @@ export class InformatieObjectenService {
     return `${this.basepath}/informatieobject/${uuid}/preview`;
   }
 
-  editEnkelvoudigInformatieObjectInhoud(uuid: string, zaakUuid: string) {
+  editEnkelvoudigInformatieObjectInhoud() {
     return this.zacQueryClient.POST(
       "/rest/informatieobjecten/informatieobject/{uuid}/edit",
-      {
-        path: { uuid },
-        query: { zaak: zaakUuid },
-      },
+      ({ uuid, zaakUuid }: { uuid: string; zaakUuid: string }) => ({
+        parameters: { path: { uuid }, query: { zaak: zaakUuid } },
+      }),
     );
   }
 

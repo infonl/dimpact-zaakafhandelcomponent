@@ -33,13 +33,13 @@ import { MatInputModule } from "@angular/material/input";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import * as proj from "ol/proj.js";
 import * as style from "ol/style.js";
 import { BehaviorSubject, Subject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
 import { trackControl } from "../../shared/form/control-state";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { LocationUtil } from "../../shared/location/location-util";
 import {
   AddressResult,
@@ -105,14 +105,8 @@ export class CaseLocationEditComponent
 
   protected readonly form = new FormGroup({ reason: this.reasonControl });
 
-  protected readonly mutation = injectMutation(
-    () => this.zakenService.updateZaakLocatie(this.zaak().uuid),
-    {
-      onSuccess: () => {
-        this.locatie.emit();
-        void this.sideNav().close();
-      },
-    },
+  protected readonly mutation = injectMutation(() =>
+    this.zakenService.updateZaakLocatie(this.zaak().uuid),
   );
 
   private unsubscribe$: Subject<void> = new Subject<void>();
@@ -257,10 +251,18 @@ export class CaseLocationEditComponent
   }
 
   save(): void {
-    this.mutation.mutate({
-      reden: this.reasonControl.value,
-      geometrie: this.markerLocatie$.getValue(),
-    });
+    this.mutation.mutate(
+      {
+        reden: this.reasonControl.value,
+        geometrie: this.markerLocatie$.getValue(),
+      },
+      {
+        onSuccess: () => {
+          this.locatie.emit();
+          void this.sideNav().close();
+        },
+      },
+    );
   }
 
   ngOnDestroy(): void {

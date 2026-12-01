@@ -23,7 +23,7 @@ export class DocumentVerzendenPostTaskForm extends AbstractTaskForm {
   private readonly queryClient = inject(QueryClient);
 
   async requestForm(zaak: GeneratedType<"RestZaak">): Promise<FormField[]> {
-    const documenten = await this.queryClient.fetchQuery(
+    const documenten = await this.queryClient.query(
       this.informatieObjectenService.listInformatieobjectenVoorVerzenden(
         zaak.uuid,
       ),
@@ -55,7 +55,7 @@ export class DocumentVerzendenPostTaskForm extends AbstractTaskForm {
     );
 
     const documenten = documentUUIDs.length
-      ? await this.queryClient.fetchQuery(
+      ? await this.queryClient.query(
           this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
             zaakUUID: taak.zaakUuid,
             informatieobjectUUIDs: documentUUIDs,

@@ -12,7 +12,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { notifyManager } from "@tanstack/query-core";
 import { within } from "@testing-library/angular";
-import { Observable, of } from "rxjs";
+import { of } from "rxjs";
 import {
   clearQueryClient,
   createMutationOptions,
@@ -193,9 +193,9 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
     screen().getByRole("button", { name: detachLabel }).click();
     const [naam, callback] = openDetachSpy.mock.calls[0] as [
       string,
-      (reden: string) => Observable<unknown>,
+      (reden: string) => Promise<unknown>,
     ];
-    callback("fake-reden").subscribe();
+    void callback("fake-reden");
     await new Promise(requestAnimationFrame);
 
     expect(naam).toBe("Emma Jansen");
@@ -236,9 +236,9 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
     screen().getByRole("button", { name: detachLabel }).click();
     const [, callback] = openDetachSpy.mock.calls[0] as [
       string,
-      (reden: string) => Observable<unknown>,
+      (reden: string) => Promise<unknown>,
     ];
-    callback("fake-reden").subscribe();
+    void callback("fake-reden");
     await new Promise(requestAnimationFrame);
 
     expect(deleteMedewerkerMutation.mutationFn).toHaveBeenCalledWith(

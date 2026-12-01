@@ -4,13 +4,9 @@
  */
 
 import { inject, Injectable } from "@angular/core";
-import {
-  injectMutation,
-  QueryClient,
-} from "@tanstack/angular-query-experimental";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../../core/service/util.service";
 import { KlantGegevens } from "../../../klanten/model/klanten/klant-gegevens";
-import { runMutation } from "../../../shared/http/run-mutation";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { BetrokkeneIdentificatie } from "../../model/betrokkeneIdentificatie";
 import { ZaakDialogService } from "../../zaak-dialog.service";
@@ -21,7 +17,6 @@ type Zaak = GeneratedType<"RestZaak">;
 
 @Injectable()
 export class ZaakBetrokkenenService {
-  private readonly queryClient = inject(QueryClient);
   private readonly utilService = inject(UtilService);
   private readonly zaakDialogService = inject(ZaakDialogService);
   private readonly zakenService = inject(ZakenService);
@@ -31,6 +26,9 @@ export class ZaakBetrokkenenService {
   );
   private readonly createBetrokkeneMutation = injectMutation(() =>
     this.zakenService.createBetrokkene(),
+  );
+  private readonly deleteInitiatorMutation = injectMutation(() =>
+    this.zakenService.deleteInitiator(),
   );
 
   initiatorGeselecteerd(
@@ -42,7 +40,7 @@ export class ZaakBetrokkenenService {
     if (zaak.initiatorIdentificatie) {
       this.zaakDialogService
         .openWijzigInitiator(initiator.naam, (reden) =>
-          runMutation(this.queryClient, this.zakenService.updateInitiator(), {
+          this.updateInitiatorMutation.mutateAsync({
             zaakUUID: zaak.uuid,
             betrokkeneIdentificatie: new BetrokkeneIdentificatie(initiator),
             toelichting: reden,
@@ -82,7 +80,7 @@ export class ZaakBetrokkenenService {
   deleteInitiator(zaak: Zaak) {
     this.zaakDialogService
       .openOntkoppelInitiator((reden) =>
-        runMutation(this.queryClient, this.zakenService.deleteInitiator(), {
+        this.deleteInitiatorMutation.mutateAsync({
           zaakUuid: zaak.uuid,
           reden,
         }),

@@ -20,9 +20,9 @@ import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { ZacFormActions } from "../../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../../shared/form/input/input";
-import { injectMutation } from "../../../shared/http/inject-mutation";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { ReferentieTabelService } from "../../referentie-tabel.service";
 
@@ -66,22 +66,19 @@ export class ReferentieTabelEditDialogComponent {
 
   protected readonly mutation = injectMutation(
     () => this.rename.mutationOptions,
-    {
-      onMutate: () => {
-        this.dialogRef.disableClose = true;
-      },
-      onSettled: () => {
-        this.dialogRef.disableClose = false;
-      },
-      onSuccess: () => this.dialogRef.close(true),
-    },
   );
 
   protected submit() {
     if (this.form.invalid) {
       return;
     }
-    this.mutation.mutate(this.rename.body(this.form.getRawValue().name));
+    this.dialogRef.disableClose = true;
+    this.mutation.mutate(this.rename.body(this.form.getRawValue().name), {
+      onSettled: () => {
+        this.dialogRef.disableClose = false;
+      },
+      onSuccess: () => this.dialogRef.close(true),
+    });
   }
 
   protected close() {

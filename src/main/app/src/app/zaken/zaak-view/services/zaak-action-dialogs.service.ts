@@ -6,13 +6,15 @@
 import { ComponentType } from "@angular/cdk/portal";
 import { inject, Injectable } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { defer, Observable } from "rxjs";
 import { ActieOnmogelijkDialogComponent } from "src/app/fout-afhandeling/dialog/actie-onmogelijk-dialog.component";
 import { ZaakafhandelParametersService } from "../../../admin/zaakafhandel-parameters.service";
 import { UtilService } from "../../../core/service/util.service";
 import { daysElapsedSince } from "../../../date-time";
-import { runMutation } from "../../../shared/http/run-mutation";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { toI18nKey } from "../../../shared/utils/i18n-key";
 import { IntakeAfrondenDialogComponent } from "../../intake-afronden-dialog/intake-afronden-dialog.component";
@@ -43,6 +45,16 @@ export class ZaakActionDialogsService {
   );
   private readonly zakenService = inject(ZakenService);
   private readonly sideActions = inject(ZaakSideActionService);
+
+  private readonly afbrekenMutation = injectMutation(() =>
+    this.zakenService.afbreken(),
+  );
+  private readonly heropenenMutation = injectMutation(() =>
+    this.zakenService.heropenen(),
+  );
+  private readonly hervattenMutation = injectMutation(() =>
+    this.zakenService.resumeZaak(),
+  );
 
   private onClosed<T>(
     closed: Observable<T>,
@@ -118,18 +130,17 @@ export class ZaakActionDialogsService {
       this.zaakDialogService
         .openAfbreken(
           defer(() =>
-            this.queryClient.fetchQuery(
+            this.queryClient.query(
               this.zaakafhandelParametersService.listZaakbeeindigRedenenForZaaktype(
                 zaak.zaaktype.uuid,
               ),
             ),
           ),
           (reden) =>
-            runMutation(
-              this.queryClient,
-              this.zakenService.afbreken(zaak.uuid),
-              { zaakbeeindigRedenId: reden.id! },
-            ),
+            this.afbrekenMutation.mutateAsync({
+              uuid: zaak.uuid,
+              zaakbeeindigRedenId: reden.id!,
+            }),
         )
         .afterClosed(),
     );
@@ -139,13 +150,7 @@ export class ZaakActionDialogsService {
     this.onClosed(
       this.zaakDialogService
         .openHeropenen((reden) =>
-          runMutation(
-            this.queryClient,
-            this.zakenService.heropenen(zaak.uuid),
-            {
-              reden,
-            },
-          ),
+          this.heropenenMutation.mutateAsync({ uuid: zaak.uuid, reden }),
         )
         .afterClosed(),
     );
@@ -222,11 +227,10 @@ export class ZaakActionDialogsService {
             verwachteDuur: opschorting?.duurDagen,
           },
           (reden) =>
-            runMutation(
-              this.queryClient,
-              this.zakenService.resumeZaak(zaak.uuid),
-              { reason: reden },
-            ),
+            this.hervattenMutation.mutateAsync({
+              uuid: zaak.uuid,
+              reason: reden,
+            }),
         )
         .afterClosed(),
     );

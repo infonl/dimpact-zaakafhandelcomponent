@@ -21,11 +21,13 @@ import {
 } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../../../core/service/util.service";
 import { IdentityService } from "../../../../identity/identity.service";
 import { TypedMatCellDefDirective } from "../../../../shared/directives/typed-mat-cell-def.directive";
-import { runMutation } from "../../../../shared/http/run-mutation";
 import { EmptyPipe } from "../../../../shared/pipes/empty.pipe";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { ZaakDialogService } from "../../../zaak-dialog.service";
@@ -59,7 +61,6 @@ export class ZaakDetailsMedewerkersTabComponent {
   private readonly zakenService = inject(ZakenService);
   private readonly zaakDialogService = inject(ZaakDialogService);
   private readonly utilService = inject(UtilService);
-  private readonly queryClient = inject(QueryClient);
   private readonly identityService = inject(IdentityService);
   private readonly router = inject(Router);
 
@@ -72,6 +73,12 @@ export class ZaakDetailsMedewerkersTabComponent {
 
   private readonly loggedInUserQuery = injectQuery(() =>
     this.identityService.readLoggedInUser(),
+  );
+
+  private readonly detachMedewerkerMutation = injectMutation(() =>
+    this.zakenService.deleteZaakspecifiekGeautoriseerdeMedewerker(
+      this.zaakUuid(),
+    ),
   );
 
   protected readonly medewerkers = computed(
@@ -92,13 +99,11 @@ export class ZaakDetailsMedewerkersTabComponent {
       medewerker.id === this.loggedInUserQuery.data()?.username;
     this.zaakDialogService
       .openDetachZaakspecifiekGeautoriseerdeMedewerker(naam, (reden) =>
-        runMutation(
-          this.queryClient,
-          this.zakenService.deleteZaakspecifiekGeautoriseerdeMedewerker(
-            this.zaakUuid(),
-          ),
-          { medewerkerId: medewerker.id, reden, isLoggedInUser },
-        ),
+        this.detachMedewerkerMutation.mutateAsync({
+          medewerkerId: medewerker.id,
+          reden,
+          isLoggedInUser,
+        }),
       )
       .afterClosed()
       .subscribe((result) => {

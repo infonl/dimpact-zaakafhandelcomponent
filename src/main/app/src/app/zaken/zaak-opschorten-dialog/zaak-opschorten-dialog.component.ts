@@ -19,6 +19,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import {
   addDays,
   daysBetween,
@@ -30,7 +31,6 @@ import { trackControl } from "../../shared/form/control-state";
 import { ZacDate } from "../../shared/form/date/date";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
@@ -167,16 +167,8 @@ export class ZaakOpschortenDialogComponent {
     this.form.updateValueAndValidity({ emitEvent: false });
   }
 
-  protected readonly suspendZaakMutation = injectMutation(
-    () => this.zakenService.suspendZaak(this.data.zaak.uuid),
-    {
-      onSuccess: (result) => {
-        this.dialogRef.close(result);
-      },
-      onError: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
+  protected readonly suspendZaakMutation = injectMutation(() =>
+    this.zakenService.suspendZaak(this.data.zaak.uuid),
   );
 
   protected opschorten() {
@@ -184,10 +176,20 @@ export class ZaakOpschortenDialogComponent {
 
     const value = this.form.getRawValue();
 
-    this.suspendZaakMutation.mutate({
-      reason: value.reason!,
-      numberOfDays: value.numberOfDays,
-    });
+    this.suspendZaakMutation.mutate(
+      {
+        reason: value.reason!,
+        numberOfDays: value.numberOfDays,
+      },
+      {
+        onSuccess: (result) => {
+          this.dialogRef.close(result);
+        },
+        onError: () => {
+          this.dialogRef.disableClose = false;
+        },
+      },
+    );
   }
 
   protected close() {

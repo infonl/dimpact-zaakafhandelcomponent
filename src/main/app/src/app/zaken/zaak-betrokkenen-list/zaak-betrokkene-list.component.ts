@@ -9,11 +9,14 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatTableModule } from "@angular/material/table";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../core/service/util.service";
 import { KlantenService } from "../../klanten/klanten.service";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
-import { runMutation } from "../../shared/http/run-mutation";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -52,6 +55,10 @@ export class ZaakBetrokkeneListComponent {
     this.zakenService.listBetrokkenenVoorZaakQuery(this.zaak().uuid),
   );
 
+  private readonly deleteBetrokkeneMutation = injectMutation(() =>
+    this.zakenService.deleteBetrokkene(),
+  );
+
   protected readonly betrokkenen = computed(
     () => this.betrokkenenQuery.data() ?? [],
   );
@@ -74,12 +81,13 @@ export class ZaakBetrokkeneListComponent {
     this.setBetrokkeneGegevens(betrokkene, "LOADING");
     switch (betrokkene.type) {
       case "NATUURLIJK_PERSOON": {
-        const persoon = await this.queryClient.ensureQueryData(
-          this.klantenService.readPersoon(
+        const persoon = await this.queryClient.query({
+          ...this.klantenService.readPersoon(
             betrokkene.temporaryPersonId!,
             this.zaak().zaaktype.uuid,
           ),
-        );
+          staleTime: "static",
+        });
         let gegevens = persoon.naam ?? "";
         if (persoon.geboortedatum) {
           gegevens += `, ${this.datumPipe.transform(persoon.geboortedatum)}`;
@@ -92,9 +100,10 @@ export class ZaakBetrokkeneListComponent {
       case "VESTIGING": {
         const betrokkeneIdentificatie = new BetrokkeneIdentificatie(betrokkene);
 
-        const bedrijf = await this.queryClient.ensureQueryData(
-          this.klantenService.readBedrijf(betrokkeneIdentificatie),
-        );
+        const bedrijf = await this.queryClient.query({
+          ...this.klantenService.readBedrijf(betrokkeneIdentificatie),
+          staleTime: "static",
+        });
 
         if (!bedrijf) return;
 
@@ -131,7 +140,7 @@ export class ZaakBetrokkeneListComponent {
         betrokkene.naam);
     this.zaakDialogService
       .openOntkoppelBetrokkene(betrokkeneIdentificatie, (reden) =>
-        runMutation(this.queryClient, this.zakenService.deleteBetrokkene(), {
+        this.deleteBetrokkeneMutation.mutateAsync({
           rolUuid: betrokkene.rolid,
           reden,
         }),

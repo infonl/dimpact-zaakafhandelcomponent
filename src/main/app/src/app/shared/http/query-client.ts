@@ -5,7 +5,11 @@
 
 import { HttpErrorResponse } from "@angular/common/http";
 import { inject, InjectionToken } from "@angular/core";
-import { QueryCache, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import {
   FoutAfhandelingService,
   isLoggedOut,
@@ -26,10 +30,24 @@ export type ZacMeta = {
   reportFailedRefetch?: boolean;
 };
 
+export type ZacMutationMeta = ZacMeta & {
+  /**
+   * Applies the rule of `INVALIDATION_MAP` for the write. The mutation cache
+   * calls it once the mutation and its own `onSuccess` are done, so it is the
+   * last step of every save, whoever defined the mutation.
+   */
+  invalidate?: (outcome: {
+    client: QueryClient;
+    variables: unknown;
+    response: unknown;
+    error: unknown;
+  }) => unknown;
+};
+
 declare module "@tanstack/angular-query-experimental" {
   interface Register {
     queryMeta: ZacMeta;
-    mutationMeta: ZacMeta;
+    mutationMeta: ZacMutationMeta;
   }
 }
 
@@ -68,12 +86,60 @@ export function createZacQueryCache(
   });
 }
 
+/**
+ * Every write reports its failure and invalidates what it changed here, so a
+ * mutation needs no callbacks of its own for either, and a component can spread
+ * and extend the options of a service without losing them.
+ *
+ * `onSettled` of the cache runs after the `onSuccess` of the mutation itself,
+ * so a service may first cancel the reads that the save overtook, which would
+ * also cancel a refresh.
+ */
+export function createZacMutationCache(
+  foutAfhandelingService: () => FoutAfhandelingService,
+) {
+  return new MutationCache({
+    onError: (error, _variables, _onMutateResult, mutation) => {
+      if (!(error instanceof HttpErrorResponse)) return;
+      if (!reportsErrors(mutation.meta)) return;
+
+      foutAfhandelingService().foutAfhandelen(error);
+    },
+    onSettled: (
+      response,
+      error,
+      variables,
+      _onMutateResult,
+      mutation,
+      { client },
+    ) =>
+      mutation.meta?.invalidate?.({
+        client,
+        variables,
+        response,
+        error,
+      }),
+  });
+}
+
+export function createZacQueryClient(
+  foutAfhandelingService: () => FoutAfhandelingService,
+  config: Omit<
+    ConstructorParameters<typeof QueryClient>[0] & object,
+    "queryCache" | "mutationCache"
+  > = {},
+) {
+  return new QueryClient({
+    ...config,
+    queryCache: createZacQueryCache(foutAfhandelingService),
+    mutationCache: createZacMutationCache(foutAfhandelingService),
+  });
+}
+
 export const QUERY_CLIENT = new InjectionToken<QueryClient>("QUERY_CLIENT", {
   providedIn: "root",
   factory: () => {
     const foutAfhandelingService = inject(FoutAfhandelingService);
-    return new QueryClient({
-      queryCache: createZacQueryCache(() => foutAfhandelingService),
-    });
+    return createZacQueryClient(() => foutAfhandelingService);
   },
 });

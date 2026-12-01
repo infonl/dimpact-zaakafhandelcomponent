@@ -36,7 +36,10 @@ import { MatSort, MatSortModule } from "@angular/material/sort";
 import { MatTable, MatTableModule } from "@angular/material/table";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { map } from "rxjs";
 import { BatchProcessService } from "src/app/shared/batch-progress/batch-process.service";
 import { UtilService } from "../../core/service/util.service";
@@ -51,7 +54,6 @@ import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werkli
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
 import { TextIcon } from "../../shared/edit/text-icon";
 import { ExportButtonComponent } from "../../shared/export-button/export-button.component";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { DagenPipe } from "../../shared/pipes/dagen.pipe";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
@@ -153,27 +155,8 @@ export class TakenWerkvoorraadComponent
   private readonly loggedInUserQuery = injectQuery(() =>
     this.identityService.readLoggedInUser(),
   );
-  protected readonly assignToMeMutation = injectMutation(
-    () => this.takenService.toekennenAanIngelogdeMedewerkerVanuitLijst(),
-    {
-      onSuccess: ({ behandelaar }, { taakId }) => {
-        if (!behandelaar) return;
-
-        const taakZoekObject = this.dataSource.data.find(
-          ({ id }) => id === taakId,
-        );
-        if (!taakZoekObject) return;
-
-        taakZoekObject.behandelaarNaam = behandelaar.naam;
-        taakZoekObject.behandelaarGebruikersnaam = behandelaar.username;
-      },
-      onSettled: (_taak, _error, { taakId }) =>
-        this.pendingTaakIds.update((ids) => {
-          const remaining = new Set(ids);
-          remaining.delete(taakId);
-          return remaining;
-        }),
-    },
+  protected readonly assignToMeMutation = injectMutation(() =>
+    this.takenService.toekennenAanIngelogdeMedewerkerVanuitLijst(),
   );
 
   constructor() {
@@ -206,11 +189,31 @@ export class TakenWerkvoorraadComponent
     event.stopPropagation();
     const taakId = taakZoekObject.id;
     this.pendingTaakIds.update((ids) => new Set(ids).add(taakId));
-    this.assignToMeMutation.mutate({
-      taakId,
-      zaakUuid: taakZoekObject.zaakUuid,
-      groepId: taakZoekObject.groepID,
-    });
+    this.assignToMeMutation
+      .mutateAsync({
+        taakId,
+        zaakUuid: taakZoekObject.zaakUuid,
+        groepId: taakZoekObject.groepID,
+      })
+      .then(({ behandelaar }) => {
+        if (!behandelaar) return;
+
+        const assignedTaak = this.dataSource.data.find(
+          ({ id }) => id === taakId,
+        );
+        if (!assignedTaak) return;
+
+        assignedTaak.behandelaarNaam = behandelaar.naam;
+        assignedTaak.behandelaarGebruikersnaam = behandelaar.username;
+      })
+      .catch(() => undefined)
+      .finally(() =>
+        this.pendingTaakIds.update((ids) => {
+          const remaining = new Set(ids);
+          remaining.delete(taakId);
+          return remaining;
+        }),
+      );
   }
 
   protected isAllSelected(): boolean {

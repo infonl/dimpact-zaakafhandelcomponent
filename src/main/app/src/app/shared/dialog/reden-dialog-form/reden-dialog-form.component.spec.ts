@@ -9,7 +9,6 @@ import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen, waitFor } from "@testing-library/angular";
-import { NEVER, of, throwError } from "rxjs";
 import { ZacInput } from "../../form/input/input";
 import { ZacTextarea } from "../../form/textarea/textarea";
 import {
@@ -77,7 +76,7 @@ describe(RedenDialogFormComponent.name, () => {
   });
 
   it("does not run the callback when submitted while pristine", () => {
-    const callback = jest.fn().mockReturnValue(of(true));
+    const callback = jest.fn().mockResolvedValue(true);
     const { component } = setup({ callback });
 
     component["form"].controls.reden.setValue("reden"); // valid but not dirty
@@ -87,7 +86,7 @@ describe(RedenDialogFormComponent.name, () => {
   });
 
   it("invokes the callback with the entered reden and closes with its result", async () => {
-    const callback = jest.fn().mockReturnValue(of("service-result"));
+    const callback = jest.fn().mockResolvedValue("service-result");
     const { component, dialogRefMock } = setup({ callback });
 
     enterReden(component, "mijn reden");
@@ -100,7 +99,7 @@ describe(RedenDialogFormComponent.name, () => {
   });
 
   it("closes with true when the callback returns a nullish result", async () => {
-    const callback = jest.fn().mockReturnValue(of(null));
+    const callback = jest.fn().mockResolvedValue(null);
     const { component, dialogRefMock } = setup({ callback });
 
     enterReden(component);
@@ -110,9 +109,7 @@ describe(RedenDialogFormComponent.name, () => {
   });
 
   it("closes with false when the callback errors", async () => {
-    const callback = jest
-      .fn()
-      .mockReturnValue(throwError(() => new Error("x")));
+    const callback = jest.fn().mockRejectedValue(new Error("x"));
     const { component, dialogRefMock } = setup({ callback });
 
     enterReden(component);
@@ -139,7 +136,9 @@ describe(RedenDialogFormComponent.name, () => {
   });
 
   it("close() does nothing while the callback is still running", async () => {
-    const { component, dialogRefMock } = setup({ callback: () => NEVER });
+    const { component, dialogRefMock } = setup({
+      callback: () => new Promise(() => undefined),
+    });
     enterReden(component);
     component["submit"]();
     await waitFor(() => expect(component["loading"]()).toBe(true));

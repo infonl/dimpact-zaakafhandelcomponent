@@ -48,7 +48,6 @@ import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werkli
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
 import { TextIcon } from "../../shared/edit/text-icon";
 import { ExportButtonComponent } from "../../shared/export-button/export-button.component";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { IndicatiesLayout } from "../../shared/indicaties/indicaties.component";
 import { ZaakIndicatiesComponent } from "../../shared/indicaties/zaak-indicaties/zaak-indicaties.component";
 import { DagenPipe } from "../../shared/pipes/dagen.pipe";
@@ -67,7 +66,10 @@ import { ZakenService } from "../zaken.service";
 
 import { ActivatedRoute } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { BatchProcessService } from "src/app/shared/batch-progress/batch-process.service";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
@@ -133,27 +135,8 @@ export class ZakenWerkvoorraadComponent
 
   protected readonly indicatiesLayout = IndicatiesLayout;
   protected readonly pendingZaakIds = signal<ReadonlySet<string>>(new Set());
-  private readonly assignToMeMutation = injectMutation(
-    () => this.zakenService.toekennenAanIngelogdeMedewerkerVanuitLijst(),
-    {
-      onSuccess: ({ behandelaar }, { zaakUUID }) => {
-        // the row's columns are not nullable, so there is nothing to show
-        // until the response names the behandelaar it assigned
-        if (!behandelaar) return;
-        const zaakZoekObject = this.dataSource.data.find(
-          ({ id }) => id === zaakUUID,
-        );
-        if (!zaakZoekObject) return;
-        zaakZoekObject.behandelaarNaam = behandelaar.naam;
-        zaakZoekObject.behandelaarGebruikersnaam = behandelaar.username;
-      },
-      onSettled: (_zaak, _error, { zaakUUID }) =>
-        this.pendingZaakIds.update((ids) => {
-          const remaining = new Set(ids);
-          remaining.delete(zaakUUID);
-          return remaining;
-        }),
-    },
+  private readonly assignToMeMutation = injectMutation(() =>
+    this.zakenService.toekennenAanIngelogdeMedewerkerVanuitLijst(),
   );
   protected readonly selection = new SelectionModel<ZaakZoekObject>(true, []);
   private readonly selectedZaken = toSignal(
@@ -294,14 +277,32 @@ export class ZakenWerkvoorraadComponent
     this.dataSource.filtersChanged();
   }
 
-  protected assignToMe(zaakZoekObject: ZaakZoekObject, $event: Event) {
+  protected async assignToMe(zaakZoekObject: ZaakZoekObject, $event: Event) {
     $event.stopPropagation();
     const zaakUUID = zaakZoekObject.id;
     this.pendingZaakIds.update((ids) => new Set(ids).add(zaakUUID));
-    this.assignToMeMutation.mutate({
-      zaakUUID,
-      groepId: zaakZoekObject.groepId,
-    });
+    try {
+      // mutateAsync, because a next mutate drops the callbacks of a pending one
+      const { behandelaar } = await this.assignToMeMutation.mutateAsync({
+        zaakUUID,
+        groepId: zaakZoekObject.groepId,
+      });
+      // the row's columns are not nullable, so there is nothing to show
+      // until the response names the behandelaar it assigned
+      if (!behandelaar) return;
+      const row = this.dataSource.data.find(({ id }) => id === zaakUUID);
+      if (!row) return;
+      row.behandelaarNaam = behandelaar.naam;
+      row.behandelaarGebruikersnaam = behandelaar.username;
+    } catch {
+      return;
+    } finally {
+      this.pendingZaakIds.update((ids) => {
+        const remaining = new Set(ids);
+        remaining.delete(zaakUUID);
+        return remaining;
+      });
+    }
   }
 
   protected showAssignToMe(zaakZoekObject: ZaakZoekObject) {

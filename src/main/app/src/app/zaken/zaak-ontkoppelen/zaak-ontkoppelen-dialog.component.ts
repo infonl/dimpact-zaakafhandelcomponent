@@ -16,9 +16,9 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { trackControl } from "../../shared/form/control-state";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
@@ -55,23 +55,25 @@ export class ZaakOntkoppelenDialogComponent {
   private readonly readForm = trackControl(signal(this.form));
   protected readonly formInvalid = this.readForm((form) => form.invalid);
 
-  protected readonly ontkoppelZaakMutation = injectMutation(
-    () => this.zakenService.ontkoppelZaak(),
-    {
-      onSuccess: () => {
-        this.dialogRef.close(true);
-      },
-      onError: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
+  protected readonly ontkoppelZaakMutation = injectMutation(() =>
+    this.zakenService.ontkoppelZaak(),
   );
 
   protected ontkoppel() {
     this.dialogRef.disableClose = true;
-    this.ontkoppelZaakMutation.mutate({
-      ...this.data,
-      reden: this.form.value.reden!,
-    });
+    this.ontkoppelZaakMutation.mutate(
+      {
+        ...this.data,
+        reden: this.form.value.reden!,
+      },
+      {
+        onSuccess: () => {
+          this.dialogRef.close(true);
+        },
+        onError: () => {
+          this.dialogRef.disableClose = false;
+        },
+      },
+    );
   }
 }

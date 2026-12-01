@@ -239,7 +239,7 @@ describe(ZaakBetrokkenenService.name, () => {
       jest
         .mocked(zaakDialogService.openWijzigInitiator)
         .mock.calls.at(-1)![1]("fakeReden")
-        .subscribe({ error: () => undefined });
+        .catch(() => undefined);
 
       const request = await pendingRequest("/rest/zaken/initiator");
 
@@ -280,7 +280,7 @@ describe(ZaakBetrokkenenService.name, () => {
       jest
         .mocked(zaakDialogService.openOntkoppelInitiator)
         .mock.calls.at(-1)![0]("fakeReden")
-        .subscribe({ error: () => undefined });
+        .catch(() => undefined);
 
       const request = await pendingRequest(
         "/rest/zaken/fakeZaakUuid/initiator",

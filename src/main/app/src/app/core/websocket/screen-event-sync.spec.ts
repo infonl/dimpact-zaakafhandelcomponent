@@ -46,7 +46,7 @@ describe(ScreenEventSync.name, () => {
       staleTime: Infinity,
     });
     stopObserving = observer.subscribe(() => {});
-    return testQueryClient.ensureQueryData({ queryKey: ZAAK_KEY });
+    return testQueryClient.query({ queryKey: ZAAK_KEY, staleTime: "static" });
   };
 
   let reconnected$: Subject<void>;
@@ -188,7 +188,10 @@ describe(ScreenEventSync.name, () => {
         staleTime: Infinity,
       });
       stopObserving = observer.subscribe(() => {});
-      return testQueryClient.ensureQueryData({ queryKey: DOCUMENTEN_KEY });
+      return testQueryClient.query({
+        queryKey: DOCUMENTEN_KEY,
+        staleTime: "static",
+      });
     };
 
     const documentEvent = (detail: string, byYou = false) =>
@@ -266,7 +269,10 @@ describe(ScreenEventSync.name, () => {
         staleTime: Infinity,
       });
       stopObserving = observer.subscribe(() => {});
-      await testQueryClient.ensureQueryData({ queryKey: historieKey });
+      await testQueryClient.query({
+        queryKey: historieKey,
+        staleTime: "static",
+      });
 
       await sync.apply(documentEvent("link-1"));
       await settle();

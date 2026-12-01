@@ -4,7 +4,6 @@
  */
 
 import {
-  HttpErrorResponse,
   HttpEventType,
   provideHttpClient,
   withInterceptorsFromDi,
@@ -18,15 +17,13 @@ import {
 import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import type { MutationFunctionContext } from "@tanstack/angular-query-experimental";
-import { EMPTY, lastValueFrom, of } from "rxjs";
+import { EMPTY, of } from "rxjs";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { fromPartial } from "../../../test-helpers";
+import { fromPartial, injectTestMutation } from "../../../test-helpers";
 import { UtilService } from "../../core/service/util.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { search } from "./invalidation";
 import { INVALIDATION_MAP } from "./invalidation-map";
-import { mergeMutationOptions } from "./merge-mutation-options";
-import { runMutation } from "./run-mutation";
 import { ZacQueryClient } from "./zac-query-client";
 
 type Mutable<Type> = { -readonly [Key in keyof Type]: Type[Key] };
@@ -90,13 +87,13 @@ describe(ZacQueryClient.name, () => {
         loaded: 100,
         total: 100,
       });
-      request.flush({ uuid: "document-1" });
-
-      expect(await response).toEqual({ uuid: "document-1" });
       expect(utilService.progress()).toEqual({
         percentage: 100,
         description: "msg.document.uploaden.voortgang",
       });
+      request.flush({ uuid: "document-1" });
+
+      expect(await response).toEqual({ uuid: "document-1" });
     });
 
     it("clears the global progress indicator once the upload has settled", async () => {
@@ -108,13 +105,6 @@ describe(ZacQueryClient.name, () => {
       );
       httpTestingController.expectOne(url).flush({ uuid: "document-1" });
       await response;
-      options.onSettled!(
-        { uuid: "document-1" } as never,
-        null,
-        new FormData() as never,
-        undefined,
-        fromPartial<MutationFunctionContext>({}),
-      );
 
       expect(utilService.progress()).toBeNull();
     });
@@ -123,12 +113,10 @@ describe(ZacQueryClient.name, () => {
       const foutAfhandelenSpy = jest
         .spyOn(foutAfhandelingService, "foutAfhandelen")
         .mockReturnValue(EMPTY);
-      const options = zacQueryClient.POST_WITH_PROGRESS(path, parameters);
-
-      const response = options.mutationFn!(
-        new FormData() as never,
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const response = injectTestMutation(
+        zacQueryClient.POST_WITH_PROGRESS(path, parameters),
+      ).mutateAsync(new FormData() as never);
+      await sleep();
       httpTestingController
         .expectOne(url)
         .flush(
@@ -137,31 +125,25 @@ describe(ZacQueryClient.name, () => {
         );
 
       await expect(response).rejects.toBeDefined();
-      options.onError!(
-        await response.catch((error) => error),
-        new FormData() as never,
-        undefined,
-        fromPartial<MutationFunctionContext>({}),
-      );
       expect(foutAfhandelenSpy).toHaveBeenCalled();
     });
 
-    it("leaves the error dialog closed for a mutation that reports its own failure", () => {
+    it("leaves the error dialog closed for a mutation that reports its own failure", async () => {
       const foutAfhandelenSpy = jest
         .spyOn(foutAfhandelingService, "foutAfhandelen")
         .mockReturnValue(EMPTY);
-      const options = mergeMutationOptions(
-        zacQueryClient.POST_WITH_PROGRESS(path, parameters),
-        { meta: { reportErrors: false } },
-      );
+      const options = zacQueryClient.POST_WITH_PROGRESS(path, parameters);
 
-      options.onError!(
-        new HttpErrorResponse({ status: 500 }),
-        new FormData() as never,
-        undefined,
-        fromPartial<MutationFunctionContext>({ meta: options.meta }),
-      );
+      const response = injectTestMutation({
+        ...options,
+        meta: { ...options.meta, reportErrors: false },
+      }).mutateAsync(new FormData() as never);
+      await sleep();
+      httpTestingController
+        .expectOne(url)
+        .flush(null, { status: 400, statusText: "Bad Request" });
 
+      await expect(response).rejects.toBeDefined();
       expect(foutAfhandelenSpy).not.toHaveBeenCalled();
     });
     describe("with the invalidation map", () => {
@@ -174,13 +156,11 @@ describe(ZacQueryClient.name, () => {
 
       async function upload(answer: (request: TestRequest) => void) {
         testQueryClient.setQueryData(documentList, "fakeData");
-        const uploaded = lastValueFrom(
-          runMutation(
-            testQueryClient,
-            zacQueryClient.POST_WITH_PROGRESS(path, parameters),
-            new FormData() as never,
-          ),
-        ).catch(() => undefined);
+        const uploaded = injectTestMutation(
+          zacQueryClient.POST_WITH_PROGRESS(path, parameters),
+        )
+          .mutateAsync(new FormData() as never)
+          .catch(() => undefined);
         await sleep();
         answer(httpTestingController.expectOne(url));
         await uploaded;
@@ -251,25 +231,27 @@ describe(ZacQueryClient.name, () => {
       expect(await response).toEqual({ uuid: "document-1", versie: 2 });
     });
 
-    it("leaves the error dialog closed for a mutation that reports its own failure", () => {
+    it("leaves the error dialog closed for a mutation that reports its own failure", async () => {
       const foutAfhandelenSpy = jest
         .spyOn(foutAfhandelingService, "foutAfhandelen")
         .mockReturnValue(EMPTY);
-      const options = mergeMutationOptions(
-        zacQueryClient.PUT_WITH_PROGRESS(
-          "/rest/informatieobjecten/informatieobject/{uuid}",
-          { path: { uuid: "document-1" }, query: { zaak: "zaak-1" } },
-        ),
-        { meta: { reportErrors: false } },
+      const options = zacQueryClient.PUT_WITH_PROGRESS(
+        "/rest/informatieobjecten/informatieobject/{uuid}",
+        { path: { uuid: "document-1" }, query: { zaak: "zaak-1" } },
       );
 
-      options.onError!(
-        new HttpErrorResponse({ status: 500 }),
-        new FormData() as never,
-        undefined,
-        fromPartial<MutationFunctionContext>({ meta: options.meta }),
-      );
+      const response = injectTestMutation({
+        ...options,
+        meta: { ...options.meta, reportErrors: false },
+      }).mutateAsync(new FormData() as never);
+      await sleep();
+      httpTestingController
+        .expectOne(
+          "/rest/informatieobjecten/informatieobject/document-1?zaak=zaak-1",
+        )
+        .flush(null, { status: 400, statusText: "Bad Request" });
 
+      await expect(response).rejects.toBeDefined();
       expect(foutAfhandelenSpy).not.toHaveBeenCalled();
     });
   });
@@ -330,7 +312,7 @@ describe(ZacQueryClient.name, () => {
       });
     });
 
-    it("reports a failure through the error handling", () => {
+    it("reports a failure through the error handling", async () => {
       const foutAfhandelen = jest
         .spyOn(foutAfhandelingService, "foutAfhandelen")
         .mockReturnValue(of());
@@ -341,13 +323,13 @@ describe(ZacQueryClient.name, () => {
         }),
       );
 
-      options.onError!(
-        { status: 500 } as never,
-        42 as never,
-        undefined,
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const response = injectTestMutation(options).mutateAsync(42);
+      await sleep();
+      httpTestingController
+        .expectOne("/rest/notities/42")
+        .flush(null, { status: 400, statusText: "Bad Request" });
 
+      await expect(response).rejects.toBeDefined();
       expect(foutAfhandelen).toHaveBeenCalled();
     });
   });
@@ -407,15 +389,12 @@ describe(ZacQueryClient.name, () => {
     async function release(answer: (request: TestRequest) => void) {
       testQueryClient.setQueryData(list, "fakeData");
       const staleInOnSuccess: unknown[] = [];
-      const released = lastValueFrom(
-        runMutation(
-          testQueryClient,
-          mergeMutationOptions(zacQueryClient.PUT(path), {
-            onSuccess: () => void staleInOnSuccess.push(isInvalidated()),
-          }),
-          fromPartial({}),
-        ),
-      ).catch(() => undefined);
+      const released = injectTestMutation({
+        ...zacQueryClient.PUT(path),
+        onSuccess: () => void staleInOnSuccess.push(isInvalidated()),
+      })
+        .mutateAsync(fromPartial({}))
+        .catch(() => undefined);
       await sleep();
       answer(httpTestingController.expectOne(path));
       await released;

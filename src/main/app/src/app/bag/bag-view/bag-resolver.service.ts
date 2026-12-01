@@ -26,7 +26,7 @@ export class BAGResolverService {
       );
     }
 
-    return this.queryClient.fetchQuery(
+    return this.queryClient.query(
       this.bagService.read(
         type.toUpperCase() as GeneratedType<"BagObjectType">,
         id,

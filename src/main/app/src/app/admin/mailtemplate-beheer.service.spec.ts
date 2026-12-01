@@ -14,8 +14,12 @@ import {
   type MutationFunctionContext,
   provideQueryClient,
 } from "@tanstack/angular-query-experimental";
-import { testQueryClient } from "../../../setupJest";
-import { fromPartial, runMutationOnSuccess } from "../../test-helpers";
+import { sleep, testQueryClient } from "../../../setupJest";
+import {
+  fromPartial,
+  injectTestMutation,
+  runMutationOnSuccess,
+} from "../../test-helpers";
 import { UtilService } from "../core/service/util.service";
 import { MailtemplateBeheerService } from "./mailtemplate-beheer.service";
 
@@ -41,17 +45,28 @@ describe(MailtemplateBeheerService.name, () => {
   });
 
   describe("saveMailtemplate", () => {
-    it("posts a template that has no id yet", () => {
-      expect(service.saveMailtemplate(null).mutationKey).toEqual([
+    it("posts a template that has no id yet", async () => {
+      injectTestMutation(service.saveMailtemplate(null)).mutate(
+        fromPartial({}),
+      );
+      await sleep();
+
+      const request = httpTestingController.expectOne(
         "/rest/beheer/mailtemplates",
-      ]);
+      );
+      expect(request.request.method).toBe("POST");
+      request.flush(null);
     });
 
-    it("puts a template that already has an id", () => {
-      expect(service.saveMailtemplate(1).mutationKey).toEqual([
-        "/rest/beheer/mailtemplates/{id}",
-        { path: { id: 1 } },
-      ]);
+    it("puts a template that already has an id", async () => {
+      injectTestMutation(service.saveMailtemplate(1)).mutate(fromPartial({}));
+      await sleep();
+
+      const request = httpTestingController.expectOne(
+        "/rest/beheer/mailtemplates/1",
+      );
+      expect(request.request.method).toBe("PUT");
+      request.flush(null);
     });
 
     it("confirms the save to the user", async () => {

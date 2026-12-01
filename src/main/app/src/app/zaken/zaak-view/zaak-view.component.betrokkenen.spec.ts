@@ -13,7 +13,7 @@ import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { queryOptions } from "@tanstack/angular-query-experimental";
 import { notifyManager } from "@tanstack/query-core";
-import { Observable, of, ReplaySubject } from "rxjs";
+import { of, ReplaySubject } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
@@ -303,9 +303,9 @@ describe(ZaakViewComponent.name, () => {
     const confirmWithReden = () => {
       const dialog = TestBed.inject(MatDialog);
       const { data } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!;
-      (data as { callback: (reden: string) => Observable<unknown> })
+      (data as { callback: (reden: string) => Promise<unknown> })
         .callback("fakeReden")
-        .subscribe({ error: () => undefined });
+        .catch(() => undefined);
     };
 
     const flushServerError = async (url: string) => {

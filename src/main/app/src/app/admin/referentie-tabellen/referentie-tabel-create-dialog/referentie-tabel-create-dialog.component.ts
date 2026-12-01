@@ -16,10 +16,10 @@ import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../../core/service/util.service";
 import { ZacFormActions } from "../../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../../shared/form/input/input";
-import { injectMutation } from "../../../shared/http/inject-mutation";
 import { ReferentieTabelService } from "../../referentie-tabel.service";
 
 @Component({
@@ -58,16 +58,8 @@ export class ReferentieTabelCreateDialogComponent {
     }),
   });
 
-  protected readonly mutation = injectMutation(
-    () => this.service.createReferentieTabelMutation(),
-    {
-      onMutate: () => {
-        this.dialogRef.disableClose = true;
-      },
-      onSettled: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
+  protected readonly mutation = injectMutation(() =>
+    this.service.createReferentieTabelMutation(),
   );
 
   protected submit() {
@@ -75,9 +67,13 @@ export class ReferentieTabelCreateDialogComponent {
       return;
     }
     const { code, name } = this.form.getRawValue();
+    this.dialogRef.disableClose = true;
     this.mutation.mutate(
       { code, name, systemTable: false, values: [] },
       {
+        onSettled: () => {
+          this.dialogRef.disableClose = false;
+        },
         onSuccess: (created) => {
           this.utilService.openSnackbar("msg.referentietabel.toegevoegd", {
             tabel: code,

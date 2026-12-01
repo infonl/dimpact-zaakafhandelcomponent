@@ -4,6 +4,10 @@
  */
 
 import { provideHttpClient, withXhr } from "@angular/common/http";
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { FormControl } from "@angular/forms";
 import { MatDrawer } from "@angular/material/sidenav";
@@ -13,11 +17,11 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { of } from "rxjs";
+import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { UtilService } from "../../core/service/util.service";
+import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { BAGService } from "../bag.service";
 import { BagZoekComponent } from "./bag-zoek.component";
 
 const makeBagObject = (
@@ -31,14 +35,13 @@ const makeBagObject = (
 
 describe(BagZoekComponent.name, () => {
   const user = userEvent.setup();
-  const listAdressen = jest.fn();
   let detectChanges: () => void;
   let sideNav: MatDrawer;
+  let httpTestingController: HttpTestingController;
+  let foundBagObjecten: GeneratedType<"RestBagObject">[] = [];
 
   function returnFromSearch(...bagObjecten: GeneratedType<"RestBagObject">[]) {
-    listAdressen.mockReturnValue(
-      createQueryOptions({ resultaten: bagObjecten }),
-    );
+    foundBagObjecten = bagObjecten;
   }
 
   async function setup({
@@ -63,23 +66,32 @@ describe(BagZoekComponent.name, () => {
         provideTranslateService(),
         provideQueryClient(testQueryClient),
         provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
         provideRouter([]),
-        {
-          provide: BAGService,
-          useValue: fromPartial<BAGService>({ listAdressen }),
-        },
       ],
     });
 
     detectChanges = rendered.detectChanges;
+    httpTestingController = TestBed.inject(HttpTestingController);
   }
 
-  async function search(trefwoorden: string) {
+  async function typeAndSearch(trefwoorden: string) {
     if (trefwoorden) {
       await user.type(screen.getByLabelText("bag-objecten"), trefwoorden);
     }
     await user.click(screen.getByRole("button", { name: "actie.zoeken" }));
     await sleep();
+  }
+
+  async function search(trefwoorden: string) {
+    await typeAndSearch(trefwoorden);
+    const request = httpTestingController.expectOne("/rest/bag/adres");
+    request.flush({ resultaten: foundBagObjecten });
+    await sleep();
+    detectChanges();
+    await sleep();
+    detectChanges();
+    return request;
   }
 
   function rowOf(identificatie: string) {
@@ -90,30 +102,50 @@ describe(BagZoekComponent.name, () => {
     returnFromSearch(makeBagObject());
     await setup();
 
-    await search("Teststraat 1");
+    const request = await search("Teststraat 1");
 
-    expect(listAdressen).toHaveBeenCalledWith({ trefwoorden: "Teststraat 1" });
+    expect(request.request.body).toEqual({ trefwoorden: "Teststraat 1" });
     expect(await rowOf("0363010000012345")).toBeVisible();
   });
 
-  it("stops the global loading indicator when the search fails", async () => {
-    listAdressen.mockReturnValue({
-      queryKey: ["test-query-failing"],
-      queryFn: jest.fn().mockRejectedValue(new Error("server error")),
-    });
+  it("shows the found bag objects again without a new read when the same keywords are searched again", async () => {
+    returnFromSearch(makeBagObject());
     await setup();
-
     await search("Teststraat 1");
 
-    expect(TestBed.inject(UtilService).loading()).toBe(false);
+    await user.click(screen.getByRole("button", { name: "actie.zoeken" }));
+    await sleep();
+    detectChanges();
+
+    httpTestingController.expectNone("/rest/bag/adres");
+    expect(await rowOf("0363010000012345")).toBeVisible();
+  });
+
+  it("stops loading when the search fails", async () => {
+    await setup();
+    jest
+      .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
+      .mockReturnValue(of());
+
+    await typeAndSearch("Teststraat 1");
+    httpTestingController
+      .expectOne("/rest/bag/adres")
+      .flush(null, { status: 400, statusText: "Bad Request" });
+    await sleep();
+    detectChanges();
+    await sleep();
+    detectChanges();
+
+    expect(screen.queryByText("msg.loading")).toBeNull();
+    expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
   });
 
   it("does not search when no keywords are entered", async () => {
     await setup();
 
-    await search("");
+    await typeAndSearch("");
 
-    expect(listAdressen).not.toHaveBeenCalled();
+    httpTestingController.expectNone("/rest/bag/adres");
     expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
   });
 

@@ -26,6 +26,18 @@ private readonly someQuery = injectQuery(() =>
 If no shared method exists yet for the endpoint you need, add one to the relevant service using
 `queryOptions()` from `@tanstack/angular-query-experimental`, so future callers can reuse it too.
 
+## Use the TanStack Query API directly
+Read with `injectQuery`, write with `injectMutation`, both from `@tanstack/angular-query-experimental` (ADR 0025).
+A one-time read, in a resolver or a Form.io callback, uses `queryClient.query`. The `MutationCache` opens the error
+dialog and applies the rule of `INVALIDATION_MAP` for every write, so a mutation needs no callbacks for either.
+- A component reacts to a write in the call: `mutation.mutate(variables, { onSuccess })`. Do not spread the options of
+  a service and set `onSuccess` yourself: that removes the `onSuccess` of the service.
+- Data that differs per call, such as the row the user clicked, goes in the variables. Give the `ZacQueryClient` write a
+  `toRequest` function, for example `PATCH(url, ({ uuid, reden }) => ({ parameters: { path: { uuid } }, body: { reden } }))`.
+  Options that read a signal which you set just before `mutate` are stale: `injectMutation` applies new options in an
+  effect.
+- A dialog that runs a write gets a function that returns `mutation.mutateAsync(variables)`.
+
 ## Invalidate the cache only through the two maps
 What a write changes goes in its rule in `INVALIDATION_MAP` (ADR 0020); what a change by someone else changes goes in
 the rule of its event in `SCREEN_EVENT_MAP` (ADR 0023). Do not call `invalidateQueries`, `refetch()` or the like in a

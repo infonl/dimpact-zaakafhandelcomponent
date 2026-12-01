@@ -27,7 +27,10 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import {
   isPickedDate,
   isSameOrAfter,
@@ -44,7 +47,6 @@ import { ZacDate } from "../../shared/form/date/date";
 import { FormHelper } from "../../shared/form/helpers";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { StaticTextComponent } from "../../shared/static-text/static-text.component";
@@ -144,21 +146,18 @@ export class ZaakAfhandelenDialogComponent {
     ),
   );
 
-  protected readonly afsluitenMutation = injectMutation(
-    () => this.zakenService.afsluitenMutation(this.data.zaak.uuid),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onError: () => this.dialogRef.close(false),
-    },
+  protected readonly afsluitenMutation = injectMutation(() =>
+    this.zakenService.afsluitenMutation(this.data.zaak.uuid),
   );
 
-  protected readonly planItemAfhandelenMutation = injectMutation(
-    () => this.planItemsService.doUserEventListenerPlanItem(),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onError: () => this.dialogRef.close(false),
-    },
+  protected readonly planItemAfhandelenMutation = injectMutation(() =>
+    this.planItemsService.doUserEventListenerPlanItem(),
   );
+
+  private readonly closeDialogWithResult = {
+    onSuccess: () => this.dialogRef.close(true),
+    onError: () => this.dialogRef.close(false),
+  };
 
   constructor() {
     const zaakafhandelparameters =
@@ -250,11 +249,14 @@ export class ZaakAfhandelenDialogComponent {
 
   private afsluiten() {
     const { value } = this.form;
-    this.afsluitenMutation.mutate({
-      reden: value.toelichting,
-      resultaattypeUuid: value.resultaattype!.id,
-      brondatum: toApiDate(value.brondatum),
-    });
+    this.afsluitenMutation.mutate(
+      {
+        reden: value.toelichting,
+        resultaattypeUuid: value.resultaattype!.id,
+        brondatum: toApiDate(value.brondatum),
+      },
+      this.closeDialogWithResult,
+    );
   }
 
   private planItemAfhandelen(planItem: GeneratedType<"RestPlanItem">) {
@@ -274,16 +276,20 @@ export class ZaakAfhandelenDialogComponent {
           } satisfies GeneratedType<"RestMailGegevens">)
         : undefined;
 
-    this.planItemAfhandelenMutation.mutate({
-      actie: "ZAAK_AFHANDELEN",
-      planItemInstanceId: planItem.id,
-      zaakUuid: this.data.zaak.uuid,
-      resultaattypeUuid:
-        this.data.zaak.resultaat?.resultaattype?.id ?? value.resultaattype?.id,
-      resultaatToelichting: value.toelichting,
-      restMailGegevens,
-      brondatum: toApiDate(value.brondatum),
-    });
+    this.planItemAfhandelenMutation.mutate(
+      {
+        actie: "ZAAK_AFHANDELEN",
+        planItemInstanceId: planItem.id,
+        zaakUuid: this.data.zaak.uuid,
+        resultaattypeUuid:
+          this.data.zaak.resultaat?.resultaattype?.id ??
+          value.resultaattype?.id,
+        resultaatToelichting: value.toelichting,
+        restMailGegevens,
+        brondatum: toApiDate(value.brondatum),
+      },
+      this.closeDialogWithResult,
+    );
   }
 
   protected setOntvanger() {

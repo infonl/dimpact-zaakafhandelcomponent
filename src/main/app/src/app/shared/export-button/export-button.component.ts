@@ -7,9 +7,9 @@ import { Component, inject, input } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../core/service/util.service";
 import { CsvService } from "../../csv/csv.service";
-import { injectMutation } from "../http/inject-mutation";
 import { GeneratedType } from "../utils/generated-types";
 
 @Component({
@@ -26,15 +26,16 @@ export class ExportButtonComponent {
     input.required<GeneratedType<"RestZoekParameters">>();
   readonly filename = input.required<string>();
 
-  private readonly exportMutation = injectMutation(
-    () => this.csvService.exportToCSV(),
-    {
-      onSuccess: (response) =>
-        this.utilService.downloadBlobResponse(response, this.filename()),
-    },
+  private readonly exportMutation = injectMutation(() =>
+    this.csvService.exportToCSV(),
   );
 
   downloadExport() {
-    this.exportMutation.mutate(this.zoekParameters());
+    this.exportMutation
+      .mutateAsync(this.zoekParameters())
+      .then((response) =>
+        this.utilService.downloadBlobResponse(response, this.filename()),
+      )
+      .catch(() => undefined);
   }
 }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import {
   MAT_DIALOG_DATA,
@@ -17,8 +17,6 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { firstValueFrom, Observable } from "rxjs";
-import { injectMutation } from "../http/inject-mutation";
 
 @Component({
   templateUrl: "confirm-dialog.component.html",
@@ -41,22 +39,20 @@ export class ConfirmDialogComponent {
     inject<MatDialogRef<ConfirmDialogComponent>>(MatDialogRef);
   protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
 
-  private readonly confirmMutation = injectMutation(() => ({
-    mutationFn: (observable: Observable<unknown>) =>
-      firstValueFrom(observable, { defaultValue: undefined }),
-    onSuccess: () => this.dialogRef.close(true),
-    onError: () => this.dialogRef.close(false),
-  }));
-
-  protected readonly loading = this.confirmMutation.isPending;
+  protected readonly loading = signal(false);
 
   protected confirm(): void {
-    if (this.data.observable) {
-      this.dialogRef.disableClose = true;
-      this.confirmMutation.mutate(this.data.observable);
-    } else {
+    if (!this.data.confirm) {
       this.dialogRef.close(true);
+      return;
     }
+
+    this.dialogRef.disableClose = true;
+    this.loading.set(true);
+    this.data.confirm().then(
+      () => this.dialogRef.close(true),
+      () => this.dialogRef.close(false),
+    );
   }
 
   protected cancel(): void {
@@ -69,7 +65,8 @@ export class ConfirmDialogData {
 
   constructor(
     private translation: { key: string; args?: object } | string,
-    public observable?: Observable<unknown>,
+    /** Runs the write on confirm, typically the `mutateAsync` of the caller's mutation. */
+    public confirm?: () => Promise<unknown>,
     public uitleg?: string,
     public opties: ConfirmDialogOpties = {},
   ) {

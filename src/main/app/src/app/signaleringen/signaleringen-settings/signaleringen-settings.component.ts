@@ -9,10 +9,12 @@ import { MatCardModule } from "@angular/material/card";
 import { MatCheckboxModule } from "@angular/material/checkbox";
 import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../core/service/util.service";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { SignaleringenSettingsService } from "../signaleringen-settings.service";
@@ -53,9 +55,7 @@ export class SignaleringenSettingsComponent {
 
   protected readonly instellingenQuery = injectQuery(() => this.service.list());
 
-  private readonly putMutation = injectMutation(() => this.service.put(), {
-    onSettled: () => this.utilService.setLoading(false),
-  });
+  private readonly putMutation = injectMutation(() => this.service.put());
 
   constructor() {
     effect(() => {
@@ -70,6 +70,9 @@ export class SignaleringenSettingsComponent {
   ) {
     this.utilService.setLoading(true);
     row[this.settingPerColumn[column]] = checked;
-    this.putMutation.mutate(row);
+    this.putMutation
+      .mutateAsync(row)
+      .catch(() => undefined)
+      .finally(() => this.utilService.setLoading(false));
   }
 }

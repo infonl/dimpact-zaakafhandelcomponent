@@ -18,10 +18,10 @@ import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../core/service/util.service";
 import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { trackControl } from "../../shared/form/control-state";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { GebruikersvoorkeurenService } from "../gebruikersvoorkeuren.service";
 
@@ -77,15 +77,8 @@ export class ZoekopdrachtSaveDialogComponent {
     this.findExisting(this.naamValue()) ? "actie.wijzigen" : "actie.toevoegen",
   );
 
-  protected readonly mutation = injectMutation(
-    () => this.gebruikersvoorkeurenService.createOrUpdateZoekOpdrachten(),
-    {
-      onSuccess: () => {
-        this.utilService.openSnackbar("msg.zoekopdracht.opgeslagen");
-        this.dialogRef.close(true);
-      },
-      onError: () => this.dialogRef.close(),
-    },
+  protected readonly mutation = injectMutation(() =>
+    this.gebruikersvoorkeurenService.createOrUpdateZoekOpdrachten(),
   );
 
   protected close() {
@@ -94,7 +87,13 @@ export class ZoekopdrachtSaveDialogComponent {
 
   protected opslaan() {
     this.dialogRef.disableClose = true;
-    this.mutation.mutate(this.zoekopdrachtToSave());
+    this.mutation.mutate(this.zoekopdrachtToSave(), {
+      onSuccess: () => {
+        this.utilService.openSnackbar("msg.zoekopdracht.opgeslagen");
+        this.dialogRef.close(true);
+      },
+      onError: () => this.dialogRef.close(),
+    });
   }
 
   private zoekopdrachtToSave() {

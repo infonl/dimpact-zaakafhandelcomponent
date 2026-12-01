@@ -155,7 +155,7 @@ export class ScreenEventSync {
     if (this.announcedDocuments.has(zaakinformatieobjectUuid)) return;
     this.announcedDocuments.add(zaakinformatieobjectUuid);
     void this.queryClient
-      .fetchQuery(
+      .query(
         this.informatieObjectenService.readEnkelvoudigInformatieobjectByZaakInformatieobjectUUID(
           zaakinformatieobjectUuid,
         ),

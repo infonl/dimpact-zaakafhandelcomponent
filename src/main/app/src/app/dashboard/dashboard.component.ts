@@ -43,11 +43,11 @@ import { MatSlideToggle } from "@angular/material/slide-toggle";
 import { TranslatePipe } from "@ngx-translate/core";
 import {
   injectIsFetching,
+  injectMutation,
   injectQuery,
 } from "@tanstack/angular-query-experimental";
 import { GebruikersvoorkeurenService } from "../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { trackControl } from "../shared/form/control-state";
-import { injectMutation } from "../shared/http/inject-mutation";
 import { I18nKeyPipe } from "../shared/pipes/i18n-key.pipe";
 import { SessionStorageUtil } from "../shared/storage/session-storage.util";
 import { GeneratedType } from "../shared/utils/generated-types";

@@ -165,7 +165,7 @@ describe(ZaakActionDialogsService.name, () => {
 
       service.openAfbreken(zaak);
       const [, callback] = afbrekenSpy.mock.calls[0];
-      callback(fromPartial({ id: "fakeRedenId" })).subscribe();
+      void callback(fromPartial({ id: "fakeRedenId" }));
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -209,7 +209,7 @@ describe(ZaakActionDialogsService.name, () => {
 
       service.openHervatten(zaak);
       const [, callback] = hervattenSpy.mock.calls[0];
-      callback("fakeReden").subscribe();
+      void callback("fakeReden");
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -294,7 +294,7 @@ describe(ZaakActionDialogsService.name, () => {
 
       service.openHeropenen(zaak);
       const [callback] = heropenenSpy.mock.calls[0];
-      callback("fakeReden").subscribe();
+      void callback("fakeReden");
       await sleep();
 
       const request = httpTestingController.expectOne(

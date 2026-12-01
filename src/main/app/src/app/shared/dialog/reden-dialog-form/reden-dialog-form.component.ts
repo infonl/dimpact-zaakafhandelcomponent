@@ -3,18 +3,16 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import {
   MAT_DIALOG_DATA,
   MatDialogActions,
   MatDialogRef,
 } from "@angular/material/dialog";
-import { firstValueFrom, Observable } from "rxjs";
 import { ZacFormActions } from "../../form/form-actions/form-actions.component";
 import { ZacInput } from "../../form/input/input";
 import { ZacTextarea } from "../../form/textarea/textarea";
-import { injectMutation } from "../../http/inject-mutation";
 import { GenericDialogComponent } from "../generic-dialog/generic-dialog.component";
 
 export type RedenDialogData = {
@@ -27,7 +25,8 @@ export type RedenDialogData = {
   uitleg?: string;
   confirmButtonActionKey?: string | null;
   cancelButtonActionKey?: string | null;
-  callback?: (reden: string) => Observable<unknown>;
+  /** Runs the write on submit, typically the `mutateAsync` of the caller's mutation. */
+  callback?: (reden: string) => Promise<unknown>;
 };
 
 @Component({
@@ -48,14 +47,7 @@ export class RedenDialogFormComponent {
   protected readonly data = inject<RedenDialogData>(MAT_DIALOG_DATA);
   private readonly formBuilder = inject(FormBuilder);
 
-  private readonly redenMutation = injectMutation(() => ({
-    mutationFn: (callback: Observable<unknown>) =>
-      firstValueFrom(callback, { defaultValue: undefined }),
-    onSuccess: (result: unknown) => this.dialogRef.close(result ?? true),
-    onError: () => this.dialogRef.close(false),
-  }));
-
-  protected readonly loading = this.redenMutation.isPending;
+  protected readonly loading = signal(false);
   protected readonly label = this.data.label ?? "reden";
   protected readonly submitLabel =
     this.data.confirmButtonActionKey ?? "actie.ja";
@@ -81,7 +73,11 @@ export class RedenDialogFormComponent {
     }
 
     this.dialogRef.disableClose = true;
-    this.redenMutation.mutate(this.data.callback(reden));
+    this.loading.set(true);
+    this.data.callback(reden).then(
+      (result) => this.dialogRef.close(result ?? true),
+      () => this.dialogRef.close(false),
+    );
   }
 
   protected close() {

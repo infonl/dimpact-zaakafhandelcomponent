@@ -3,20 +3,19 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, input } from "@angular/core";
+import { Component, computed, inject, input } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatIconModule } from "@angular/material/icon";
 import { MatTableModule } from "@angular/material/table";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../../shared/confirm-dialog/confirm-dialog.component";
 import { TypedMatCellDefDirective } from "../../../shared/directives/typed-mat-cell-def.directive";
-import { runMutation } from "../../../shared/http/run-mutation";
 import { EmptyPipe } from "../../../shared/pipes/empty.pipe";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { ReferentieTabelService } from "../../referentie-tabel.service";
@@ -44,7 +43,13 @@ export class ReferentieTabelItemComponent {
 
   private readonly service = inject(ReferentieTabelService);
   private readonly dialog = inject(MatDialog);
-  private readonly queryClient = inject(QueryClient);
+
+  private readonly deleteValueIntent = computed(() =>
+    this.service.deleteReferentieTabelValue(this.tabel()),
+  );
+  private readonly deleteValueMutation = injectMutation(
+    () => this.deleteValueIntent().mutationOptions,
+  );
 
   protected addValue() {
     this.dialog.open(ReferentieTabelValueDialogComponent, {
@@ -63,18 +68,16 @@ export class ReferentieTabelItemComponent {
   }
 
   protected deleteValue(value: GeneratedType<"RestReferenceTableValue">) {
-    const { mutationOptions, body } = this.service.deleteReferentieTabelValue(
-      this.tabel(),
-      value,
-    );
-
     this.dialog.open(ConfirmDialogComponent, {
       data: new ConfirmDialogData(
         {
           key: "msg.referentietabel.waarde-verwijderen-bevestigen",
           args: { value: value.name },
         },
-        runMutation(this.queryClient, mutationOptions, body),
+        () =>
+          this.deleteValueMutation.mutateAsync(
+            this.deleteValueIntent().body(value),
+          ),
       ),
     });
   }

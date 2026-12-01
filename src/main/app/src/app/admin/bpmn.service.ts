@@ -5,10 +5,12 @@
 
 import { HttpErrorResponse, HttpResponse } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { queryOptions } from "@tanstack/angular-query-experimental";
+import {
+  mutationOptions,
+  queryOptions,
+} from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PathParameters } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 
 const PROCESS_DEFINITIONS_PATH = "/rest/bpmn-process-definitions";
@@ -59,21 +61,19 @@ export class BpmnService {
   }
 
   deleteProcessDefinition() {
-    return mergeMutationOptions(
-      this.zacQueryClient.DELETE(
+    return mutationOptions({
+      ...this.zacQueryClient.DELETE(
         "/rest/bpmn-process-definitions/{key}",
         (processDefinition: { key: string; name: string }) => ({
           parameters: { path: { key: processDefinition.key } },
         }),
       ),
-      {
-        onSuccess: (_data, processDefinition) => {
-          this.utilService.openSnackbar("msg.bpmn.process-definition.deleted", {
-            naam: processDefinition.name,
-          });
-        },
+      onSuccess: (_data, processDefinition) => {
+        this.utilService.openSnackbar("msg.bpmn.process-definition.deleted", {
+          naam: processDefinition.name,
+        });
       },
-    );
+    });
   }
 
   uploadProcessDefinitionForm(key: string) {

@@ -6,11 +6,9 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { TranslateService } from "@ngx-translate/core";
-import { firstValueFrom } from "rxjs";
 import { sleep, testQueryClient } from "../../../setupJest";
-import { fromPartial } from "../../test-helpers";
+import { fromPartial, injectTestMutation } from "../../test-helpers";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
-import { runMutation } from "../shared/http/run-mutation";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { BAGService } from "./bag.service";
 
@@ -41,10 +39,10 @@ describe(BAGService.name, () => {
     });
 
     it("posts the bag object to couple to the zaak", async () => {
-      runMutation(testQueryClient, service.create(), {
+      injectTestMutation(service.create()).mutate({
         zaakUuid: "fakeZaakUuid",
         zaakobject,
-      }).subscribe();
+      });
       await sleep();
 
       const request = httpTestingController.expectOne("/rest/bag");
@@ -65,12 +63,10 @@ describe(BAGService.name, () => {
       ];
       testQueryClient.setQueryData(historie, []);
 
-      const deleted = firstValueFrom(
-        runMutation(testQueryClient, service.delete(), {
-          uuid: "fakeBagObjectGegevensUuid",
-          redenWijzigen: "fakeReden",
-        }),
-      );
+      const deleted = injectTestMutation(service.delete()).mutateAsync({
+        uuid: "fakeBagObjectGegevensUuid",
+        redenWijzigen: "fakeReden",
+      });
       await flushDelete();
       await deleted;
 

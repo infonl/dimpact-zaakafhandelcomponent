@@ -82,11 +82,8 @@ describe(ZakenService.name, () => {
   describe("ontkoppelInformatieObject", () => {
     it("names the document it unlinked", async () => {
       await runMutationOnSuccess(
-        service.ontkoppelInformatieObject(
-          fromPartial<GeneratedType<"RestEnkelvoudigInformatieobject">>({
-            titel: "fakeDocumentTitel",
-          }),
-        ),
+        service.ontkoppelInformatieObject(),
+        fromPartial({ documentTitel: "fakeDocumentTitel" }),
       );
 
       expect(utilService.openSnackbar).toHaveBeenCalledWith(
@@ -315,9 +312,9 @@ describe(ZakenService.name, () => {
       () => service.suspendZaak("fakeZaakUuid"),
       "msg.zaak.opgeschort",
     ],
-    ["resumeZaak", () => service.resumeZaak("fakeZaakUuid"), "msg.zaak.hervat"],
-    ["afbreken", () => service.afbreken("fakeZaakUuid"), "msg.zaak.afgebroken"],
-    ["heropenen", () => service.heropenen("fakeZaakUuid"), "msg.zaak.heropend"],
+    ["resumeZaak", () => service.resumeZaak(), "msg.zaak.hervat"],
+    ["afbreken", () => service.afbreken(), "msg.zaak.afgebroken"],
+    ["heropenen", () => service.heropenen(), "msg.zaak.heropend"],
   ])("%s", (_name, createMutation, message) => {
     it(`confirms the change with ${message}`, async () => {
       await createMutation().onSuccess?.(
@@ -402,9 +399,9 @@ describe(ZakenService.name, () => {
   describe.each([
     ["updateZaak", () => service.updateZaak("fakeZaakUuid1")],
     ["suspendZaak", () => service.suspendZaak("fakeZaakUuid1")],
-    ["resumeZaak", () => service.resumeZaak("fakeZaakUuid1")],
-    ["afbreken", () => service.afbreken("fakeZaakUuid1")],
-    ["heropenen", () => service.heropenen("fakeZaakUuid1")],
+    ["resumeZaak", () => service.resumeZaak()],
+    ["afbreken", () => service.afbreken()],
+    ["heropenen", () => service.heropenen()],
     ["verlengenZaak", () => service.verlengenZaak("fakeZaakUuid1")],
     ["updateZaakLocatie", () => service.updateZaakLocatie("fakeZaakUuid1")],
     ["afsluitenMutation", () => service.afsluitenMutation("fakeZaakUuid1")],
@@ -434,7 +431,7 @@ describe(ZakenService.name, () => {
       const queryKey = service.readZaakQuery("fakeZaakUuid1").queryKey;
       let resolveRefetch!: (zaak: GeneratedType<"RestZaak">) => void;
       const refetch = testQueryClient
-        .fetchQuery({
+        .query({
           queryKey,
           queryFn: () =>
             new Promise<GeneratedType<"RestZaak">>((resolve) => {
@@ -511,7 +508,7 @@ describe(ZakenService.name, () => {
       const options = service.listAfzendersVoorZaak("fakeZaakUuid");
       queryClient.setQueryData(options.queryKey, [afzender], { updatedAt: 0 });
 
-      const reRead = queryClient.fetchQuery({ ...options, retry: false });
+      const reRead = queryClient.query({ ...options, retry: false });
       await Promise.resolve();
       httpTestingController
         .expectOne(afzendersUrl)

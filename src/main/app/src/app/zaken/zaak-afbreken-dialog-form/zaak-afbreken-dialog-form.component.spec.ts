@@ -9,8 +9,9 @@ import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
-import { of, throwError } from "rxjs";
+import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
+import { flushMicrotasks } from "../../../test-helpers";
 import { ZacSelect } from "../../shared/form/select/select";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import {
@@ -25,7 +26,7 @@ const reden = fromPartial<GeneratedType<"RestZaakbeeindigReden">>({
 
 const setup = (data: Partial<ZaakAfbrekenDialogData> = {}) => {
   const dialogRefMock = { close: jest.fn(), disableClose: false };
-  const callback = jest.fn().mockReturnValue(of("afgebroken"));
+  const callback = jest.fn().mockResolvedValue("afgebroken");
 
   const dialogData: ZaakAfbrekenDialogData = {
     options: of([reden]),
@@ -74,26 +75,26 @@ describe(ZaakAfbrekenDialogFormComponent.name, () => {
     expect(submitButton()).not.toBeDisabled();
   });
 
-  it("invokes the callback with the selected reden and closes with its result", () => {
+  it("invokes the callback with the selected reden and closes with its result", async () => {
     const { component, dialogRefMock, callback } = setup();
 
     component["form"].controls.reden.setValue(reden);
     component["form"].controls.reden.markAsDirty();
     component["submit"]();
+    await flushMicrotasks();
 
     expect(callback).toHaveBeenCalledWith(reden);
     expect(dialogRefMock.close).toHaveBeenCalledWith("afgebroken");
   });
 
-  it("closes with false when the callback errors", () => {
-    const callback = jest
-      .fn()
-      .mockReturnValue(throwError(() => new Error("x")));
+  it("closes with false when the callback errors", async () => {
+    const callback = jest.fn().mockRejectedValue(new Error("x"));
     const { component, dialogRefMock } = setup({ callback });
 
     component["form"].controls.reden.setValue(reden);
     component["form"].controls.reden.markAsDirty();
     component["submit"]();
+    await flushMicrotasks();
 
     expect(dialogRefMock.close).toHaveBeenCalledWith(false);
   });

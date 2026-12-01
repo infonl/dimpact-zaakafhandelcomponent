@@ -8,9 +8,9 @@ import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
 import { sleep, testQueryClient } from "../../../setupJest";
+import { injectTestMutation } from "../../test-helpers";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
 import { applyRule } from "../shared/http/invalidation";
-import { runMutation } from "../shared/http/run-mutation";
 import { SCREEN_EVENT_MAP } from "../shared/http/screen-event-map";
 import { InformatieObjectenService } from "./informatie-objecten.service";
 
@@ -55,7 +55,7 @@ describe(InformatieObjectenService.name, () => {
     },
   ])("$action", ({ endpoint, mutation }) => {
     it("posts without a body to the document, scoped to its zaak", async () => {
-      runMutation(testQueryClient, mutation(), undefined as never).subscribe();
+      injectTestMutation(mutation()).mutate(undefined as never);
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -71,8 +71,8 @@ describe(InformatieObjectenService.name, () => {
         .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
         .mockReturnValue(of());
 
-      runMutation(testQueryClient, mutation(), undefined as never).subscribe({
-        error: () => undefined,
+      injectTestMutation(mutation()).mutate(undefined as never, {
+        onError: () => undefined,
       });
       await sleep();
 
@@ -89,11 +89,9 @@ describe(InformatieObjectenService.name, () => {
 
   describe("unlockInformatieObject", () => {
     it("leaves the zaak out of the query for a document without a zaak", async () => {
-      runMutation(
-        testQueryClient,
-        service.unlockInformatieObject(documentUuid),
+      injectTestMutation(service.unlockInformatieObject(documentUuid)).mutate(
         undefined as never,
-      ).subscribe();
+      );
       await sleep();
 
       const request = httpTestingController.expectOne(({ url }) =>
@@ -112,9 +110,9 @@ describe(InformatieObjectenService.name, () => {
       const zip = new Blob(["zip"], { type: "application/zip" });
       const onDownloaded = jest.fn();
 
-      runMutation(testQueryClient, service.getZIPDownload(), [
-        documentUuid,
-      ]).subscribe(onDownloaded);
+      injectTestMutation(service.getZIPDownload()).mutate([documentUuid], {
+        onSuccess: (download) => onDownloaded(download),
+      });
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -174,11 +172,12 @@ describe(InformatieObjectenService.name, () => {
         "https://example.com/edit-2",
       ]) {
         const opened = jest.fn();
-        runMutation(
-          testQueryClient,
-          service.editEnkelvoudigInformatieObjectInhoud(documentUuid, zaakUuid),
-          undefined as never,
-        ).subscribe(opened);
+        injectTestMutation(
+          service.editEnkelvoudigInformatieObjectInhoud(),
+        ).mutate(
+          { uuid: documentUuid, zaakUuid },
+          { onSuccess: (link) => opened(link) },
+        );
         await sleep();
         const request = httpTestingController.expectOne(editUrl);
         expect(request.request.method).toBe("POST");
@@ -191,11 +190,9 @@ describe(InformatieObjectenService.name, () => {
 
     it("does not retry the edit link, as a browser only allows window.open shortly after the click", async () => {
       const failed = jest.fn();
-      runMutation(
-        testQueryClient,
-        service.editEnkelvoudigInformatieObjectInhoud(documentUuid, zaakUuid),
-        undefined as never,
-      ).subscribe({ error: failed });
+      injectTestMutation(
+        service.editEnkelvoudigInformatieObjectInhoud(),
+      ).mutate({ uuid: documentUuid, zaakUuid }, { onError: failed });
       await sleep();
 
       httpTestingController

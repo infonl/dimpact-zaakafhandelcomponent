@@ -7,11 +7,11 @@ import { DestroyRef, inject, Injectable } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Validators } from "@angular/forms";
 import { QueryClient } from "@tanstack/angular-query-experimental";
+import { defer } from "rxjs";
 import { InformatieObjectenService } from "../../../informatie-objecten/informatie-objecten.service";
 import { injectContactEmailPrefill } from "../../../klanten/inject-contact-email-prefill";
 import { MailtemplateService } from "../../../mailtemplate/mailtemplate.service";
 import { FormField } from "../../../shared/form/composed-form/form-field.types";
-import { runQuery } from "../../../shared/http/run-query";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { CustomValidators } from "../../../shared/validators/customValidators";
 import { ZakenService } from "../../../zaken/zaken.service";
@@ -60,7 +60,7 @@ export class ExternAdviesMailTaskForm extends AbstractTaskForm {
     );
     verzenderControl.setValue(defaultAfzender ?? null);
 
-    const mailTemplate = await this.queryClient.fetchQuery(
+    const mailTemplate = await this.queryClient.query(
       this.mailtemplateService.findMailtemplate(
         "TAAK_ADVIES_EXTERN",
         zaak.uuid,
@@ -76,6 +76,11 @@ export class ExternAdviesMailTaskForm extends AbstractTaskForm {
       CustomValidators.emails,
     ]);
     this.prefillContactEmail(emailadresControl, zaak);
+
+    const bijlagenQuery =
+      this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
+        zaakUUID: zaak.uuid,
+      });
 
     return [
       {
@@ -113,12 +118,7 @@ export class ExternAdviesMailTaskForm extends AbstractTaskForm {
       {
         type: "documents",
         key: "bijlagen",
-        options: runQuery(
-          this.queryClient,
-          this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
-            zaakUUID: zaak.uuid,
-          }),
-        ),
+        options: defer(() => this.queryClient.query(bijlagenQuery)),
       },
     ];
   }

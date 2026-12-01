@@ -29,14 +29,16 @@ import { MatSort, MatSortHeader, MatSortModule } from "@angular/material/sort";
 import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { DateConditionals } from "src/app/shared/utils/date-conditionals";
 import { DateInput } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
 import { detailExpand } from "../../shared/animations/animations";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { ExpandableTableData } from "../../shared/dynamic-table/model/expandable-table-data";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
@@ -193,23 +195,25 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit {
     this.allTakenExpanded.set(filter.length === 0);
   }
 
-  protected readonly assignToMeMutation = injectMutation(
-    () => this.takenService.toekennenAanIngelogdeMedewerker(),
-    {
-      onSuccess: ({ behandelaar, status }, { taakId }) => {
-        this.takenDataSource.data = this.takenDataSource.data.map((row) => {
-          if (row.data.id !== taakId) return row;
-          const updatedRow = new ExpandableTableData({
-            ...row.data,
-            behandelaar,
-            status,
-          });
-          updatedRow.expanded = row.expanded;
-          return updatedRow;
-        });
-      },
-    },
+  protected readonly assignToMeMutation = injectMutation(() =>
+    this.takenService.toekennenAanIngelogdeMedewerker(),
   );
+
+  private showAssignedTaak(
+    taakId: string,
+    { behandelaar, status }: GeneratedType<"RestTask">,
+  ) {
+    this.takenDataSource.data = this.takenDataSource.data.map((row) => {
+      if (row.data.id !== taakId) return row;
+      const updatedRow = new ExpandableTableData({
+        ...row.data,
+        behandelaar,
+        status,
+      });
+      updatedRow.expanded = row.expanded;
+      return updatedRow;
+    });
+  }
 
   protected isAssigningTaakToMe(taak: GeneratedType<"RestTask">) {
     return (
@@ -235,11 +239,15 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit {
     $event.stopPropagation();
     if (!taak.id || this.isAssigningTaakToMe(taak)) return;
 
-    this.assignToMeMutation.mutate({
-      taakId: taak.id,
-      zaakUuid: taak.zaakUuid,
-      groepId: taak.groep!.id!,
-    });
+    const taakId = taak.id;
+    this.assignToMeMutation
+      .mutateAsync({
+        taakId,
+        zaakUuid: taak.zaakUuid,
+        groepId: taak.groep!.id!,
+      })
+      .then((assignedTaak) => this.showAssignedTaak(taakId, assignedTaak))
+      .catch(() => undefined);
   }
 
   protected filterTakenOpStatus() {

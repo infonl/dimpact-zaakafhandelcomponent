@@ -32,6 +32,7 @@ and its consequences. See [ADR-0007](0007-record-architecture-decisions-in-git-a
 | [0022](0022-mask-personal-data-in-log-records-and-their-fields-with-a-wildfly-logging-filter.md) | Mask personal data in log records and their fields with a WildFly logging filter | accepted | A WildFly logging filter masks BSNs and IBANs in the message, exceptions and MDC fields of every log record. |
 | [0023](0023-send-every-screen-event-to-the-connections-that-may-read-it.md) | Send every screen event to the connections that may read it | accepted | ZAC sends each screen event, without subscriptions, to the connections whose user may read the resource, and not to the tab that made the change; one exhaustive `SCREEN_EVENT_MAP` turns it into cache invalidation. |
 | [0024](0024-let-a-client-that-may-have-missed-a-screen-event-read-everything-again.md) | Let a client that may have missed a screen event read everything again | accepted | When ZAC cannot determine who may read an event, it retries and then closes the connections; after every reconnect, and when the heartbeat stops, the client reads its visible data again. |
+| [0025](0025-use-the-tanstack-query-api-directly-and-handle-every-write-in-the-mutation-cache.md) | Use the TanStack Query API directly and handle every write in the mutation cache | proposed | Components and services use the TanStack Query API without project helpers; the `MutationCache` opens the error dialog and applies the rule of `INVALIDATION_MAP` for every write. |
 
 ## When to write an ADR
 

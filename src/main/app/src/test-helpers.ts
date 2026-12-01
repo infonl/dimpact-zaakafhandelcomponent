@@ -20,10 +20,10 @@ import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import type {
   CreateMutationOptions,
-  MutationFunctionContext,
   QueryKey,
 } from "@tanstack/angular-query-experimental";
 import {
+  injectMutation,
   provideQueryClient,
   QueryClient,
 } from "@tanstack/angular-query-experimental";
@@ -46,11 +46,18 @@ type DeepPartial<T> = T extends null | undefined
 export const fromPartial = <T,>(partial: NoInfer<DeepPartial<T>>): T =>
   partial as T;
 
+/** TanStack's `injectMutation` for a spec that runs a service's mutation options outside a component. */
+export function injectTestMutation<TData, TError, TVariables, TOnMutateResult>(
+  options: CreateMutationOptions<TData, TError, TVariables, TOnMutateResult>,
+) {
+  return TestBed.runInInjectionContext(() => injectMutation(() => options));
+}
+
 /**
- * Invokes the `onSuccess` a service attached to its mutation options, without
- * going through TanStack Query.
+ * Runs a service's mutation as if the server answered `data`, so its own
+ * callbacks and the invalidation of the mutation cache run, without a request.
  */
-export function runMutationOnSuccess<
+export async function runMutationOnSuccess<
   TData,
   TError,
   TVariables,
@@ -60,19 +67,17 @@ export function runMutationOnSuccess<
   variables?: TVariables,
   data?: TData,
 ) {
-  return options.onSuccess?.(
-    data as TData,
-    variables as TVariables,
-    undefined as TOnMutateResult,
-    fromPartial<MutationFunctionContext>({ client: testQueryClient }),
-  );
+  await injectTestMutation({
+    ...options,
+    mutationFn: async () => data as TData,
+  }).mutateAsync(variables as TVariables);
 }
 
 /**
- * Invokes the `onSettled` a service attached to its mutation options, without
- * going through TanStack Query. Pass an `error` to settle it as failed.
+ * Runs a service's mutation as if the server answered `data`, or failed with
+ * `error`. A failure is not reported, so no error dialog opens.
  */
-export function runMutationOnSettled<
+export async function runMutationOnSettled<
   TData,
   TError,
   TVariables,
@@ -83,13 +88,16 @@ export function runMutationOnSettled<
   variables?: TVariables,
   data?: TData,
 ) {
-  return options.onSettled?.(
-    data,
-    error,
-    variables as TVariables,
-    undefined as TOnMutateResult,
-    fromPartial<MutationFunctionContext>({ client: testQueryClient }),
-  );
+  await injectTestMutation({
+    ...options,
+    mutationFn: async () => {
+      if (error !== null) throw error;
+      return data as TData;
+    },
+    meta: { ...options.meta, reportErrors: false },
+  })
+    .mutateAsync(variables as TVariables)
+    .catch(() => undefined);
 }
 
 export function createMutationOptions<TData, TVariables = void>(data: TData) {

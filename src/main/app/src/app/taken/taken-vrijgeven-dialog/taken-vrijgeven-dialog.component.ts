@@ -15,9 +15,9 @@ import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 import { TakenService } from "../taken.service";
 
@@ -47,17 +47,8 @@ export class TakenVrijgevenDialogComponent {
     screenEventResourceId: string;
   }>(MAT_DIALOG_DATA);
 
-  protected readonly mutation = injectMutation(
-    () => this.takenService.vrijgevenVanuitLijst(),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onMutate: () => {
-        this.dialogRef.disableClose = true;
-      },
-      onSettled: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
+  protected readonly mutation = injectMutation(() =>
+    this.takenService.vrijgevenVanuitLijst(),
   );
 
   protected readonly form = this.formBuilder.group({
@@ -77,15 +68,26 @@ export class TakenVrijgevenDialogComponent {
   }
 
   protected vrijgeven() {
-    this.mutation.mutate({
-      reden: this.form.value.reden,
-      screenEventResourceId: this.data.screenEventResourceId,
-      taken: this.data.taken
-        .filter(({ behandelaarGebruikersnaam }) => !!behandelaarGebruikersnaam)
-        .map(({ zaakUuid, id }) => ({
-          taakId: id,
-          zaakUuid,
-        })),
-    });
+    this.dialogRef.disableClose = true;
+    this.mutation.mutate(
+      {
+        reden: this.form.value.reden,
+        screenEventResourceId: this.data.screenEventResourceId,
+        taken: this.data.taken
+          .filter(
+            ({ behandelaarGebruikersnaam }) => !!behandelaarGebruikersnaam,
+          )
+          .map(({ zaakUuid, id }) => ({
+            taakId: id,
+            zaakUuid,
+          })),
+      },
+      {
+        onSuccess: () => this.dialogRef.close(true),
+        onSettled: () => {
+          this.dialogRef.disableClose = false;
+        },
+      },
+    );
   }
 }

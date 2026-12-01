@@ -6,11 +6,10 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { sleep, testQueryClient } from "../../../setupJest";
-import { fromPartial } from "../../test-helpers";
+import { sleep } from "../../../setupJest";
+import { fromPartial, injectTestMutation } from "../../test-helpers";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
 import { PostBody } from "../shared/http/http-client";
-import { runMutation } from "../shared/http/run-mutation";
 import { PlanItemsService } from "./plan-items.service";
 
 describe("PlanItemServiceService", () => {
@@ -43,11 +42,9 @@ describe("PlanItemServiceService", () => {
         zaakUuid: "fakeZaakUuid",
       });
 
-      runMutation(
-        testQueryClient,
-        service.doUserEventListenerPlanItem(),
+      injectTestMutation(service.doUserEventListenerPlanItem()).mutate(
         userEventListenerData,
-      ).subscribe();
+      );
       await sleep();
 
       const request = httpTestingController.expectOne(

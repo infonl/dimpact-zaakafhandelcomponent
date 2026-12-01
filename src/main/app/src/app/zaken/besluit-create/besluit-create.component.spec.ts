@@ -73,12 +73,9 @@ describe(BesluitCreateComponent.name, () => {
     const createBesluit = jest.fn<Promise<void>, [unknown]>(
       () => new Promise<void>(() => {}),
     );
-    jest.spyOn(ZakenService.prototype, "createBesluit").mockReturnValue(
-      fromPartial({
-        mutationKey: ["/rest/zaken/besluit"],
-        mutationFn: createBesluit,
-      }),
-    );
+    jest
+      .spyOn(ZakenService.prototype, "createBesluit")
+      .mockReturnValue(fromPartial({ mutationFn: createBesluit }));
 
     const sideNav = fromPartial<MatDrawer>({ close: jest.fn() });
 

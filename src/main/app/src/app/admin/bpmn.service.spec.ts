@@ -9,9 +9,12 @@ import { MatDialog } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { type MutationFunctionContext } from "@tanstack/angular-query-experimental";
 import { sleep, testQueryClient } from "../../../setupJest";
-import { fromPartial, runMutationOnSuccess } from "../../test-helpers";
+import {
+  fromPartial,
+  injectTestMutation,
+  runMutationOnSuccess,
+} from "../../test-helpers";
 import { UtilService } from "../core/service/util.service";
-import { runMutation } from "../shared/http/run-mutation";
 import { BpmnService } from "./bpmn.service";
 
 describe(BpmnService.name, () => {
@@ -134,11 +137,9 @@ describe(BpmnService.name, () => {
     it("posts the form to the process definition it belongs to", async () => {
       const form = { filename: "fakeFormName.json", content: '{"form": true}' };
 
-      runMutation(
-        testQueryClient,
+      injectTestMutation(
         service.uploadProcessDefinitionForm("fakeProcessDefinitionKey"),
-        form,
-      ).subscribe();
+      ).mutate(form);
       await sleep();
 
       const request = httpTestingController.expectOne(

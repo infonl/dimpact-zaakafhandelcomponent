@@ -10,6 +10,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
 } from "@angular/core";
@@ -26,12 +27,9 @@ import { MatTableModule } from "@angular/material/table";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { Router } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
-import { catchError, EMPTY, finalize } from "rxjs";
-import { UtilService } from "../../core/service/util.service";
+import { injectQuery } from "@tanstack/angular-query-experimental";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { trackControl } from "../../shared/form/control-state";
-import { runQuery } from "../../shared/http/run-query";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -75,7 +73,6 @@ type BagObjectTypeSchemas = {
 })
 export class BagZoekComponent {
   private readonly bagService = inject(BAGService);
-  private readonly utilService = inject(UtilService);
   private readonly router = inject(Router);
 
   readonly bagObject = output<GeneratedType<"RestBagObject">>();
@@ -102,8 +99,17 @@ export class BagZoekComponent {
   private readonly gekoppeldeBagObjectenControlValue = trackControl(
     this.gekoppeldeBagObjectenControl,
   )((control) => control.value);
-  protected readonly bagObjecten = signal<BagZoekRij[]>([]);
-  protected readonly loading = signal(false);
+  private readonly searchedTrefwoorden = signal<string | undefined>(undefined);
+  private readonly adressenQuery = injectQuery(() => ({
+    ...this.bagService.listAdressen({
+      trefwoorden: this.searchedTrefwoorden()!,
+    }),
+    enabled: this.searchedTrefwoorden() !== undefined,
+  }));
+  protected readonly bagObjecten = linkedSignal<BagZoekRij[]>(
+    () => this.adressenQuery.data()?.resultaten ?? [],
+  );
+  protected readonly loading = computed(() => this.adressenQuery.isFetching());
   protected columns: string[] = [
     "expand",
     "id",
@@ -112,30 +118,8 @@ export class BagZoekComponent {
     "acties",
   ];
 
-  private readonly queryClient = inject(QueryClient);
-
   protected zoek() {
-    this.bagObjecten.set([]);
-    if (this.trefwoorden.value) {
-      this.loading.set(true);
-      this.utilService.setLoading(true);
-      runQuery(
-        this.queryClient,
-        this.bagService.listAdressen({
-          trefwoorden: this.trefwoorden.value,
-        }),
-      )
-        .pipe(
-          catchError(() => EMPTY),
-          finalize(() => {
-            this.loading.set(false);
-            this.utilService.setLoading(false);
-          }),
-        )
-        .subscribe((adressen) => {
-          this.bagObjecten.set(adressen.resultaten ?? []);
-        });
-    }
+    this.searchedTrefwoorden.set(this.trefwoorden.value || undefined);
   }
 
   protected selectBagObject(bagObject: GeneratedType<"RestBagObject">) {
@@ -231,6 +215,6 @@ export class BagZoekComponent {
 
   protected wissen() {
     this.trefwoorden.reset();
-    this.bagObjecten.set([]);
+    this.searchedTrefwoorden.set(undefined);
   }
 }

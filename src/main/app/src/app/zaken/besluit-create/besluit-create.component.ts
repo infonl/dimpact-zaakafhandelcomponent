@@ -3,7 +3,14 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, input, output, signal } from "@angular/core";
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   FormBuilder,
@@ -18,7 +25,11 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  keepPreviousData,
+} from "@tanstack/angular-query-experimental";
 import {
   addDays,
   now,
@@ -34,8 +45,6 @@ import { ZacDocuments } from "../../shared/form/documents/documents";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacSelect } from "../../shared/form/select/select";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
-import { injectMutation } from "../../shared/http/inject-mutation";
-import { runQuery } from "../../shared/http/run-query";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
@@ -73,9 +82,23 @@ export class BesluitCreateComponent {
   protected readonly besluittypesQuery = injectQuery(() =>
     this.zakenService.listBesluittypes(this.zaak().zaaktype.uuid),
   );
-  protected readonly documents = signal<
-    GeneratedType<"RestEnkelvoudigInformatieobject">[]
-  >([]);
+  private readonly selectedBesluittypeUuid = signal<string | undefined>(
+    undefined,
+  );
+  private readonly documentsQuery = injectQuery(() => {
+    const besluittypeUuid = this.selectedBesluittypeUuid();
+    return {
+      ...this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
+        zaakUUID: this.zaak().uuid,
+        besluittypeUUID: besluittypeUuid!,
+      }),
+      enabled: besluittypeUuid !== undefined,
+      placeholderData: keepPreviousData,
+    };
+  });
+  protected readonly documents = computed(
+    () => this.documentsQuery.data() ?? [],
+  );
 
   protected form = this.formBuilder.group({
     besluit: this.formBuilder.control<GeneratedType<"RestBesluitType"> | null>(
@@ -110,14 +133,9 @@ export class BesluitCreateComponent {
   private uiterlijkereactiedatumMinDateValidator: ValidatorFn | null = null;
   private vervaldatumMinDateValidator: ValidatorFn | null = null;
 
-  protected readonly createBesluitMutation = injectMutation(
-    () => this.zakenService.createBesluit(),
-    {
-      onSuccess: () => this.besluitVastgelegd.emit(true),
-    },
+  protected readonly createBesluitMutation = injectMutation(() =>
+    this.zakenService.createBesluit(),
   );
-
-  private readonly queryClient = inject(QueryClient);
 
   constructor() {
     this.form.controls.ingangsdatum.valueChanges
@@ -146,15 +164,7 @@ export class BesluitCreateComponent {
       .subscribe((value) => {
         if (!value) return;
 
-        runQuery(
-          this.queryClient,
-          this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
-            zaakUUID: this.zaak().uuid,
-            besluittypeUUID: value.id,
-          }),
-        ).subscribe((documents) => {
-          this.documents.set(documents);
-        });
+        this.selectedBesluittypeUuid.set(value.id);
 
         this.form.controls.publicationEnabled.setValue(
           value.publication.isEnabled ?? null,
@@ -205,21 +215,24 @@ export class BesluitCreateComponent {
   submit() {
     const { value } = this.form;
 
-    this.createBesluitMutation.mutate({
-      ...value,
-      zaakUuid: this.zaak().uuid,
-      besluittypeUuid: value.besluit!.id,
-      ingangsdatum: toApiDate(value.ingangsdatum),
-      vervaldatum: toApiDate(value.vervaldatum),
-      informatieobjecten: value.documenten
-        ?.map(({ uuid }) => uuid!)
-        .filter(Boolean),
-      ...(value.publicationEnabled
-        ? {
-            publicationDate: toApiDate(value.publicatiedatum),
-            lastResponseDate: toApiDate(value.uiterlijkereactiedatum),
-          }
-        : {}),
-    });
+    this.createBesluitMutation.mutate(
+      {
+        ...value,
+        zaakUuid: this.zaak().uuid,
+        besluittypeUuid: value.besluit!.id,
+        ingangsdatum: toApiDate(value.ingangsdatum),
+        vervaldatum: toApiDate(value.vervaldatum),
+        informatieobjecten: value.documenten
+          ?.map(({ uuid }) => uuid!)
+          .filter(Boolean),
+        ...(value.publicationEnabled
+          ? {
+              publicationDate: toApiDate(value.publicatiedatum),
+              lastResponseDate: toApiDate(value.uiterlijkereactiedatum),
+            }
+          : {}),
+      },
+      { onSuccess: () => this.besluitVastgelegd.emit(true) },
+    );
   }
 }

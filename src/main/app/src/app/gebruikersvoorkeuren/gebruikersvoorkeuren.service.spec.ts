@@ -8,8 +8,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { type MutationFunctionContext } from "@tanstack/angular-query-experimental";
 import { sleep, testQueryClient } from "../../../setupJest";
-import { fromPartial } from "../../test-helpers";
-import { runMutation } from "../shared/http/run-mutation";
+import { fromPartial, injectTestMutation } from "../../test-helpers";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { GebruikersvoorkeurenService } from "./gebruikersvoorkeuren.service";
 
@@ -34,11 +33,9 @@ describe(GebruikersvoorkeurenService.name, () => {
         lijstID: "WERKVOORRAAD_ZAKEN",
       });
 
-      runMutation(
-        testQueryClient,
-        service.createOrUpdateZoekOpdrachten(),
+      injectTestMutation(service.createOrUpdateZoekOpdrachten()).mutate(
         zoekopdracht,
-      ).subscribe();
+      );
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -56,11 +53,7 @@ describe(GebruikersvoorkeurenService.name, () => {
         id: 42,
       });
 
-      runMutation(
-        testQueryClient,
-        service.setZoekopdrachtActief(),
-        zoekopdracht,
-      ).subscribe();
+      injectTestMutation(service.setZoekopdrachtActief()).mutate(zoekopdracht);
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -73,12 +66,11 @@ describe(GebruikersvoorkeurenService.name, () => {
   });
 
   describe("updateAantalPerPagina", () => {
-    it("addresses the werklijst and page size by path", async () => {
-      runMutation(
-        testQueryClient,
-        service.updateAantalPerPagina("MIJN_ZAKEN", 50),
-        undefined as never,
-      ).subscribe();
+    it("addresses the werklijst and page size it is mutated with by path", async () => {
+      injectTestMutation(service.updateAantalPerPagina()).mutate({
+        werklijst: "MIJN_ZAKEN",
+        aantal: 50,
+      });
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -96,11 +88,10 @@ describe(GebruikersvoorkeurenService.name, () => {
         }),
       );
 
-      runMutation(
-        testQueryClient,
-        service.updateAantalPerPagina("MIJN_ZAKEN", 50),
-        undefined as never,
-      ).subscribe();
+      injectTestMutation(service.updateAantalPerPagina()).mutate({
+        werklijst: "MIJN_ZAKEN",
+        aantal: 50,
+      });
       await sleep();
       httpTestingController
         .expectOne("/rest/gebruikersvoorkeuren/aantal-per-pagina/MIJN_ZAKEN/50")
@@ -132,11 +123,7 @@ describe(GebruikersvoorkeurenService.name, () => {
     }
 
     it("caches the card instellingen that adding a card returns", async () => {
-      runMutation(
-        testQueryClient,
-        service.addDashboardCard(),
-        instellingen[0],
-      ).subscribe();
+      injectTestMutation(service.addDashboardCard()).mutate(instellingen[0]);
       await sleep();
       httpTestingController
         .expectOne("/rest/gebruikersvoorkeuren/dasboardcard")
@@ -146,11 +133,7 @@ describe(GebruikersvoorkeurenService.name, () => {
     });
 
     it("caches the card instellingen that updating the cards returns", async () => {
-      runMutation(
-        testQueryClient,
-        service.updateDashboardCards(),
-        instellingen,
-      ).subscribe();
+      injectTestMutation(service.updateDashboardCards()).mutate(instellingen);
       await sleep();
       httpTestingController
         .expectOne("/rest/gebruikersvoorkeuren/dasboardcard/actief")
@@ -160,11 +143,7 @@ describe(GebruikersvoorkeurenService.name, () => {
     });
 
     it("caches the card instellingen that deleting a card returns", async () => {
-      runMutation(
-        testQueryClient,
-        service.deleteDashboardCard(),
-        instellingen[0],
-      ).subscribe();
+      injectTestMutation(service.deleteDashboardCard()).mutate(instellingen[0]);
       await sleep();
       httpTestingController
         .expectOne("/rest/gebruikersvoorkeuren/dasboardcard")
@@ -180,11 +159,7 @@ describe(GebruikersvoorkeurenService.name, () => {
         GeneratedType<"RestDashboardCardInstelling">
       >({ column: 1, row: 2 });
 
-      runMutation(
-        testQueryClient,
-        service.addDashboardCard(),
-        instelling,
-      ).subscribe();
+      injectTestMutation(service.addDashboardCard()).mutate(instelling);
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -205,11 +180,7 @@ describe(GebruikersvoorkeurenService.name, () => {
         }),
       ];
 
-      runMutation(
-        testQueryClient,
-        service.updateDashboardCards(),
-        instellingen,
-      ).subscribe();
+      injectTestMutation(service.updateDashboardCards()).mutate(instellingen);
       await sleep();
 
       const request = httpTestingController.expectOne(

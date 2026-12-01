@@ -13,11 +13,7 @@ import {
   queryOptions,
 } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
-import { PatchBody } from "../shared/http/http-client";
-import {
-  mergeMutationOptions,
-  runLast,
-} from "../shared/http/merge-mutation-options";
+import { PatchBody, PutBody } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { toI18nKey } from "../shared/utils/i18n-key";
@@ -83,9 +79,12 @@ export class ZakenService {
       TVariables,
       TOnMutateResult
     >,
+    snackbarMessage?: string,
   ) {
-    return mergeMutationOptions(base, {
+    return mutationOptions({
+      ...base,
       onSuccess: (zaak) => {
+        if (snackbarMessage) this.utilService.openSnackbar(snackbarMessage);
         // A refetch that a websocket event started during the save reads the zaak as it was
         // before the save, and would overwrite the saved zaak if it resolved after it.
         void this.queryClient.cancelQueries({
@@ -134,17 +133,8 @@ export class ZakenService {
           variables: ZaakDetailsUpdateVariables,
           context: MutationFunctionContext,
         ) => patch.mutationFn!(toBody(variables), context),
-        onSuccess: runLast(
-          (
-            zaak: GeneratedType<"RestZaak">,
-            variables: ZaakDetailsUpdateVariables,
-            onMutateResult: void,
-            context: MutationFunctionContext,
-          ) =>
-            patch.onSuccess?.(zaak, toBody(variables), onMutateResult, context),
-        ),
-        onError: (error, variables, onMutateResult, context) =>
-          patch.onError?.(error, toBody(variables), onMutateResult, context),
+        // the variables have the shape of the body, so the rule of the PATCH reads them as is
+        meta: patch.meta,
       }),
     );
   }
@@ -159,24 +149,27 @@ export class ZakenService {
   }
 
   suspendZaak(uuid: string) {
-    return mergeMutationOptions(
-      this.zaakMutation(
-        this.zacQueryClient.PATCH("/rest/zaken/zaak/{uuid}/suspend", {
-          path: { uuid },
-        }),
-      ),
-      { onSuccess: () => this.utilService.openSnackbar("msg.zaak.opgeschort") },
+    return this.zaakMutation(
+      this.zacQueryClient.PATCH("/rest/zaken/zaak/{uuid}/suspend", {
+        path: { uuid },
+      }),
+      "msg.zaak.opgeschort",
     );
   }
 
-  resumeZaak(uuid: string) {
-    return mergeMutationOptions(
-      this.zaakMutation(
-        this.zacQueryClient.PATCH("/rest/zaken/zaak/{uuid}/resume", {
-          path: { uuid },
+  resumeZaak() {
+    return this.zaakMutation(
+      this.zacQueryClient.PATCH(
+        "/rest/zaken/zaak/{uuid}/resume",
+        ({
+          uuid,
+          ...body
+        }: PatchBody<"/rest/zaken/zaak/{uuid}/resume"> & { uuid: string }) => ({
+          parameters: { path: { uuid } },
+          body,
         }),
       ),
-      { onSuccess: () => this.utilService.openSnackbar("msg.zaak.hervat") },
+      "msg.zaak.hervat",
     );
   }
 
@@ -262,30 +255,32 @@ export class ZakenService {
     );
   }
 
-  ontkoppelInformatieObject(
-    informatieobject: GeneratedType<"RestEnkelvoudigInformatieobject">,
-  ) {
-    return mergeMutationOptions(
-      this.zacQueryClient.PUT("/rest/zaken/zaakinformatieobjecten/ontkoppel"),
-      {
-        onSuccess: () =>
-          this.utilService.openSnackbar("msg.document.ontkoppelen.uitgevoerd", {
-            document: informatieobject.titel,
-          }),
-      },
-    );
+  ontkoppelInformatieObject() {
+    return mutationOptions({
+      ...this.zacQueryClient.PUT(
+        "/rest/zaken/zaakinformatieobjecten/ontkoppel",
+        ({
+          documentTitel: _documentTitel,
+          ...body
+        }: PutBody<"/rest/zaken/zaakinformatieobjecten/ontkoppel"> & {
+          documentTitel?: string | null;
+        }) => ({ body }),
+      ),
+      onSuccess: (_response, { documentTitel }) =>
+        this.utilService.openSnackbar("msg.document.ontkoppelen.uitgevoerd", {
+          document: documentTitel,
+        }),
+    });
   }
 
   toekennenAanIngelogdeMedewerkerVanuitLijst() {
-    return mergeMutationOptions(
-      this.zacQueryClient.PUT("/rest/zaken/lijst/toekennen/mij"),
-      {
-        onSuccess: (zaak) =>
-          this.utilService.openSnackbar("msg.zaak.toegekend", {
-            behandelaar: zaak.behandelaar?.naam,
-          }),
-      },
-    );
+    return mutationOptions({
+      ...this.zacQueryClient.PUT("/rest/zaken/lijst/toekennen/mij"),
+      onSuccess: (zaak) =>
+        this.utilService.openSnackbar("msg.zaak.toegekend", {
+          behandelaar: zaak.behandelaar?.naam,
+        }),
+    });
   }
 
   listHistorieVoorZaakQuery(uuid: string) {
@@ -318,20 +313,18 @@ export class ZakenService {
   }
 
   addZaakspecifiekGeautoriseerdeMedewerker(uuid: string) {
-    return mergeMutationOptions(
-      this.zacQueryClient.POST(
+    return mutationOptions({
+      ...this.zacQueryClient.POST(
         "/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers",
         { path: { uuid } },
       ),
-      {
-        onSuccess: (medewerker) => {
-          this.utilService.openSnackbar(
-            "msg.zaakspecifiek-geautoriseerde-medewerker.toegevoegd",
-            { medewerker: medewerker.naam },
-          );
-        },
+      onSuccess: (medewerker) => {
+        this.utilService.openSnackbar(
+          "msg.zaakspecifiek-geautoriseerde-medewerker.toegevoegd",
+          { medewerker: medewerker.naam },
+        );
       },
-    );
+    });
   }
 
   deleteZaakspecifiekGeautoriseerdeMedewerker(uuid: string) {
@@ -350,14 +343,20 @@ export class ZakenService {
       }),
     );
 
-    return {
+    return mutationOptions({
       ...remove,
-      // An employee who removes themselves may no longer read the zaak.
-      onSuccess: (
-        ...result: Parameters<NonNullable<typeof remove.onSuccess>>
-      ) =>
-        result[1].isLoggedInUser ? undefined : remove.onSuccess?.(...result),
-    };
+      meta: {
+        // An employee who removes themselves may no longer read the zaak.
+        invalidate: (outcome) =>
+          (
+            outcome.variables as Parameters<
+              typeof remove.mutationFn & object
+            >[0]
+          ).isLoggedInUser
+            ? undefined
+            : remove.meta?.invalidate?.(outcome),
+      },
+    });
   }
 
   listBetrokkenenVoorZaakQuery(uuid: string) {
@@ -378,25 +377,39 @@ export class ZakenService {
     });
   }
 
-  afbreken(uuid: string) {
-    return mergeMutationOptions(
-      this.zaakMutation(
-        this.zacQueryClient.PATCH("/rest/zaken/zaak/{uuid}/afbreken", {
-          path: { uuid },
+  afbreken() {
+    return this.zaakMutation(
+      this.zacQueryClient.PATCH(
+        "/rest/zaken/zaak/{uuid}/afbreken",
+        ({
+          uuid,
+          ...body
+        }: PatchBody<"/rest/zaken/zaak/{uuid}/afbreken"> & {
+          uuid: string;
+        }) => ({
+          parameters: { path: { uuid } },
+          body,
         }),
       ),
-      { onSuccess: () => this.utilService.openSnackbar("msg.zaak.afgebroken") },
+      "msg.zaak.afgebroken",
     );
   }
 
-  heropenen(uuid: string) {
-    return mergeMutationOptions(
-      this.zaakMutation(
-        this.zacQueryClient.PATCH("/rest/zaken/zaak/{uuid}/heropenen", {
-          path: { uuid },
+  heropenen() {
+    return this.zaakMutation(
+      this.zacQueryClient.PATCH(
+        "/rest/zaken/zaak/{uuid}/heropenen",
+        ({
+          uuid,
+          ...body
+        }: PatchBody<"/rest/zaken/zaak/{uuid}/heropenen"> & {
+          uuid: string;
+        }) => ({
+          parameters: { path: { uuid } },
+          body,
         }),
       ),
-      { onSuccess: () => this.utilService.openSnackbar("msg.zaak.heropend") },
+      "msg.zaak.heropend",
     );
   }
 
@@ -409,35 +422,28 @@ export class ZakenService {
   }
 
   createBesluit() {
-    return mergeMutationOptions(
-      this.zacQueryClient.POST("/rest/zaken/besluit"),
-      {
-        onSuccess: () =>
-          this.utilService.openSnackbar("msg.besluit.vastgelegd"),
-      },
-    );
+    return mutationOptions({
+      ...this.zacQueryClient.POST("/rest/zaken/besluit"),
+      onSuccess: () => this.utilService.openSnackbar("msg.besluit.vastgelegd"),
+    });
   }
 
   updateBesluit() {
-    return mergeMutationOptions(
-      this.zacQueryClient.PUT("/rest/zaken/besluit"),
-      {
-        onSuccess: () => {
-          this.utilService.openSnackbar("msg.besluit.gewijzigd");
-        },
+    return mutationOptions({
+      ...this.zacQueryClient.PUT("/rest/zaken/besluit"),
+      onSuccess: () => {
+        this.utilService.openSnackbar("msg.besluit.gewijzigd");
       },
-    );
+    });
   }
 
   intrekkenBesluit() {
-    return mergeMutationOptions(
-      this.zacQueryClient.PUT("/rest/zaken/besluit/intrekken"),
-      {
-        onSuccess: () => {
-          this.utilService.openSnackbar("msg.besluit.ingetrokken");
-        },
+    return mutationOptions({
+      ...this.zacQueryClient.PUT("/rest/zaken/besluit/intrekken"),
+      onSuccess: () => {
+        this.utilService.openSnackbar("msg.besluit.ingetrokken");
       },
-    );
+    });
   }
 
   listBesluittypes(zaaktypeUUID: string) {
@@ -466,13 +472,11 @@ export class ZakenService {
   }
 
   ontkoppelZaak() {
-    return mergeMutationOptions(
-      this.zacQueryClient.PATCH("/rest/zaken/zaak/ontkoppel"),
-      {
-        onSuccess: () =>
-          this.utilService.openSnackbar("msg.zaak.ontkoppelen.uitgevoerd"),
-      },
-    );
+    return mutationOptions({
+      ...this.zacQueryClient.PATCH("/rest/zaken/zaak/ontkoppel"),
+      onSuccess: () =>
+        this.utilService.openSnackbar("msg.zaak.ontkoppelen.uitgevoerd"),
+    });
   }
 
   listBesluitHistorie(uuid: string) {

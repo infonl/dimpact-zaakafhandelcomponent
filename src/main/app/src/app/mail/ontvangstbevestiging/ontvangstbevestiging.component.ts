@@ -20,7 +20,11 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../core/service/util.service";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { injectContactEmail } from "../../klanten/inject-contact-email";
@@ -30,8 +34,6 @@ import { ZacFormActions } from "../../shared/form/form-actions/form-actions.comp
 import { ZacHtmlEditor } from "../../shared/form/html-editor/html-editor";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
-import { injectMutation } from "../../shared/http/inject-mutation";
-import { runQuery } from "../../shared/http/run-query";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { injectAfzenders } from "../../zaken/inject-afzenders";
 import { MailService } from "../mail.service";
@@ -82,15 +84,17 @@ export class OntvangstbevestigingComponent implements OnInit {
     GeneratedType<"MailTemplateVariables">[]
   >([]);
   protected readonly contactEmailAddress = injectContactEmail(this.zaak);
-  protected readonly documents = signal<
-    GeneratedType<"RestEnkelvoudigInformatieobject">[]
-  >([]);
+  private readonly documentsQuery = injectQuery(() =>
+    this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
+      zaakUUID: this.zaak().uuid,
+    }),
+  );
+  protected readonly documents = computed(
+    () => this.documentsQuery.data() ?? [],
+  );
 
-  protected readonly sendAcknowledgeReceiptMutation = injectMutation(
-    () => this.mailService.sendAcknowledgeReceipt(this.zaak().uuid),
-    {
-      onSuccess: () => this.ontvangstBevestigd.emit(true),
-    },
+  protected readonly sendAcknowledgeReceiptMutation = injectMutation(() =>
+    this.mailService.sendAcknowledgeReceipt(this.zaak().uuid),
   );
 
   protected readonly form = this.formBuilder.group({
@@ -114,26 +118,19 @@ export class OntvangstbevestigingComponent implements OnInit {
   });
 
   ngOnInit() {
-    runQuery(
-      this.queryClient,
-      this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
-        zaakUUID: this.zaak().uuid,
-      }),
-    ).subscribe((documents) => {
-      this.documents.set(documents);
-    });
-
-    runQuery(
-      this.queryClient,
-      this.mailtemplateService.findMailtemplate(
-        "TAAK_ONTVANGSTBEVESTIGING",
-        this.zaak().uuid,
-      ),
-    ).subscribe((mailtemplate) => {
-      this.form.controls.onderwerp.setValue(mailtemplate?.onderwerp);
-      this.form.controls.body.setValue(mailtemplate?.body);
-      this.variables.set(mailtemplate?.variabelen ?? []);
-    });
+    this.queryClient
+      .query(
+        this.mailtemplateService.findMailtemplate(
+          "TAAK_ONTVANGSTBEVESTIGING",
+          this.zaak().uuid,
+        ),
+      )
+      .then((mailtemplate) => {
+        this.form.controls.onderwerp.setValue(mailtemplate?.onderwerp);
+        this.form.controls.body.setValue(mailtemplate?.body);
+        this.variables.set(mailtemplate?.variabelen ?? []);
+      })
+      .catch(() => undefined);
   }
 
   protected setOntvanger() {
@@ -142,16 +139,19 @@ export class OntvangstbevestigingComponent implements OnInit {
 
   protected submit() {
     const { value } = this.form;
-    this.sendAcknowledgeReceiptMutation.mutate({
-      ...value,
-      verzender: value.verzender!.mail!,
-      replyTo: value.verzender?.replyTo,
-      ontvanger: value.ontvanger!,
-      onderwerp: value.onderwerp!,
-      body: value.body!,
-      bijlagen: value.bijlagen?.map(({ uuid }) => uuid).join(";"),
-      shouldCreateDocumentFromMail: true,
-      vertrouwelijkheidaanduiding: "OPENBAAR",
-    });
+    this.sendAcknowledgeReceiptMutation.mutate(
+      {
+        ...value,
+        verzender: value.verzender!.mail!,
+        replyTo: value.verzender?.replyTo,
+        ontvanger: value.ontvanger!,
+        onderwerp: value.onderwerp!,
+        body: value.body!,
+        bijlagen: value.bijlagen?.map(({ uuid }) => uuid).join(";"),
+        shouldCreateDocumentFromMail: true,
+        vertrouwelijkheidaanduiding: "OPENBAAR",
+      },
+      { onSuccess: () => this.ontvangstBevestigd.emit(true) },
+    );
   }
 }

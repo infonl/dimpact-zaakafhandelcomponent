@@ -9,7 +9,6 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { Subject } from "rxjs";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -122,18 +121,22 @@ describe(ConfirmDialogComponent.name, () => {
     });
   });
 
-  describe("with observable", () => {
+  describe("with a write to run on confirm", () => {
     let fixture: ComponentFixture<ConfirmDialogComponent>;
     let mockDialogRef: Pick<
       MatDialogRef<ConfirmDialogComponent>,
       "close" | "disableClose"
     >;
-    let subject: Subject<void>;
+    let finishWrite: () => void;
+    let failWrite: (error: Error) => void;
 
     beforeEach(() => {
-      subject = new Subject<void>();
+      const write = new Promise<void>((resolve, reject) => {
+        finishWrite = resolve;
+        failWrite = reject;
+      });
       ({ fixture, mockDialogRef } = setup(
-        new ConfirmDialogData("msg.key", subject.asObservable()),
+        new ConfirmDialogData("msg.key", () => write),
       ));
     });
 
@@ -142,7 +145,7 @@ describe(ConfirmDialogComponent.name, () => {
       await user.click(screen.getByRole("button", { name: "actie.ja" }));
     };
 
-    it("disables dialog close and shows spinner while the observable is pending", async () => {
+    it("disables dialog close and shows spinner while the write is pending", async () => {
       await clickConfirm();
       fixture.detectChanges();
 
@@ -156,17 +159,17 @@ describe(ConfirmDialogComponent.name, () => {
       ).toBeInTheDocument();
     });
 
-    it("closes with true when the observable succeeds", async () => {
+    it("closes with true when the write succeeds", async () => {
       await clickConfirm();
-      subject.next();
+      finishWrite();
       await waitFor(() =>
         expect(mockDialogRef.close).toHaveBeenCalledWith(true),
       );
     });
 
-    it("closes with false when the observable errors", async () => {
+    it("closes with false when the write fails", async () => {
       await clickConfirm();
-      subject.error(new Error("fail"));
+      failWrite(new Error("fail"));
       await waitFor(() =>
         expect(mockDialogRef.close).toHaveBeenCalledWith(false),
       );

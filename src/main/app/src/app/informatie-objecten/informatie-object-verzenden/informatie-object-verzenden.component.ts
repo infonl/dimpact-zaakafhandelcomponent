@@ -12,14 +12,16 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../core/service/util.service";
 import { now, PickedDate, toApiDate } from "../../date-time";
 import { ZacDate } from "../../shared/form/date/date";
 import { ZacDocuments } from "../../shared/form/documents/documents";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 
@@ -71,21 +73,21 @@ export class InformatieObjectVerzendenComponent {
     ]),
   });
 
-  protected readonly verzendenMutation = injectMutation(
-    () => this.informatieObjectenService.verzenden(),
-    {
-      onSuccess: () => this.documentSent.emit(),
-    },
+  protected readonly verzendenMutation = injectMutation(() =>
+    this.informatieObjectenService.verzenden(),
   );
 
   protected submit() {
     const { documenten, verzenddatum, toelichting } = this.form.value;
 
-    this.verzendenMutation.mutate({
-      zaakUuid: this.zaak().uuid,
-      verzenddatum: toApiDate(verzenddatum)!,
-      informatieobjecten: documenten?.map(({ uuid }) => uuid!) ?? [],
-      toelichting,
-    });
+    this.verzendenMutation.mutate(
+      {
+        zaakUuid: this.zaak().uuid,
+        verzenddatum: toApiDate(verzenddatum)!,
+        informatieobjecten: documenten?.map(({ uuid }) => uuid!) ?? [],
+        toelichting,
+      },
+      { onSuccess: () => this.documentSent.emit() },
+    );
   }
 }

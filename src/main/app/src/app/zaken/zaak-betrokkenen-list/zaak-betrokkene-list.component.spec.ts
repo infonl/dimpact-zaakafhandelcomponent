@@ -10,7 +10,10 @@ import {
   withInterceptorsFromDi,
   withXhr,
 } from "@angular/common/http";
-import { provideHttpClientTesting } from "@angular/common/http/testing";
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
 import { MatTableHarness } from "@angular/material/table/testing";
@@ -19,14 +22,11 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { notifyManager } from "@tanstack/query-core";
 import { screen } from "@testing-library/angular";
-import { Observable, of } from "rxjs";
-import {
-  clearQueryClient,
-  createMutationOptions,
-  fromPartial,
-} from "src/test-helpers";
+import { of } from "rxjs";
+import { clearQueryClient, fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
+import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { KlantenService } from "../../klanten/klanten.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BetrokkeneIdentificatie } from "../model/betrokkeneIdentificatie";
@@ -70,12 +70,6 @@ describe(ZaakBetrokkeneListComponent.name, () => {
   let utilService: UtilService;
   let dialogRef: MatDialogRef<unknown>;
   let openOntkoppelBetrokkeneSpy: jest.Mock;
-  let deleteBetrokkeneMutation: ReturnType<
-    typeof createMutationOptions<
-      GeneratedType<"RestZaak">,
-      { rolUuid: string; reden: string }
-    >
-  >;
 
   const fakeZaak = makeZaak();
 
@@ -113,14 +107,6 @@ describe(ZaakBetrokkeneListComponent.name, () => {
     klantenService = TestBed.inject(KlantenService);
     utilService = TestBed.inject(UtilService);
     jest.spyOn(utilService, "openSnackbar").mockImplementation();
-
-    deleteBetrokkeneMutation = createMutationOptions<
-      GeneratedType<"RestZaak">,
-      { rolUuid: string; reden: string }
-    >(fromPartial<GeneratedType<"RestZaak">>({}));
-    jest
-      .spyOn(zakenService, "deleteBetrokkene")
-      .mockReturnValue(deleteBetrokkeneMutation as never);
 
     testQueryClient.setQueryData(
       zakenService.listBetrokkenenVoorZaakQuery(fakeZaak.uuid).queryKey,
@@ -260,24 +246,24 @@ describe(ZaakBetrokkeneListComponent.name, () => {
   });
 
   describe("deleteBetrokkene", () => {
-    it("calls zakenService.deleteBetrokkene with the betrokkene's rolid and the entered reden", async () => {
-      const betrokkene = makeBetrokkene({ rolid: "fake-rol-id" });
-
-      component["deleteBetrokkene"](betrokkene);
-
-      const callback = openOntkoppelBetrokkeneSpy.mock.calls[0][1] as (
+    function ontkoppelenWithReden(reden: string) {
+      component["deleteBetrokkene"](makeBetrokkene({ rolid: "fake-rol-id" }));
+      const callback = openOntkoppelBetrokkeneSpy.mock.calls.at(-1)![1] as (
         reden: string,
-      ) => Observable<unknown>;
-      callback("fake-reden").subscribe();
+      ) => Promise<unknown>;
+      return callback(reden);
+    }
+
+    it("ontkoppelt the betrokkene by its rol with the entered reden", async () => {
+      void ontkoppelenWithReden("fake-reden");
       await new Promise(requestAnimationFrame);
 
-      expect(deleteBetrokkeneMutation.mutationFn).toHaveBeenCalledWith(
-        { rolUuid: "fake-rol-id", reden: "fake-reden" },
-        expect.objectContaining({
-          client: testQueryClient,
-          mutationKey: deleteBetrokkeneMutation.mutationKey,
-        }),
+      const request = TestBed.inject(HttpTestingController).expectOne(
+        "/rest/zaken/betrokkene/fake-rol-id",
       );
+      expect(request.request.method).toBe("DELETE");
+      expect(request.request.body).toEqual({ reden: "fake-reden" });
+      request.flush(fakeZaak);
     });
 
     it("confirms the ontkoppelen to the user", () => {
@@ -312,24 +298,19 @@ describe(ZaakBetrokkeneListComponent.name, () => {
       expect(utilService.openSnackbar).not.toHaveBeenCalled();
     });
 
-    it("reports a failing ontkoppelen through the error handling of the mutation", async () => {
-      const onError = jest.fn();
-      jest.spyOn(zakenService, "deleteBetrokkene").mockReturnValue(
-        fromPartial({
-          mutationKey: ["fake-delete-betrokkene"],
-          mutationFn: () => Promise.reject(new Error("fakeError")),
-          onError,
-        }),
-      );
+    it("reports a failing ontkoppelen and keeps the dialog from confirming it", async () => {
+      const foutAfhandelen = jest
+        .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
+        .mockImplementation();
 
-      component["deleteBetrokkene"](makeBetrokkene());
-      const callback = openOntkoppelBetrokkeneSpy.mock.calls.at(-1)![1] as (
-        reden: string,
-      ) => Observable<unknown>;
-      callback("fake-reden").subscribe({ error: () => undefined });
+      const ontkoppelen = ontkoppelenWithReden("fake-reden");
       await new Promise(requestAnimationFrame);
+      TestBed.inject(HttpTestingController)
+        .expectOne("/rest/zaken/betrokkene/fake-rol-id")
+        .flush(null, { status: 400, statusText: "Bad Request" });
 
-      expect(onError).toHaveBeenCalled();
+      await expect(ontkoppelen).rejects.toBeDefined();
+      expect(foutAfhandelen).toHaveBeenCalled();
     });
   });
 });

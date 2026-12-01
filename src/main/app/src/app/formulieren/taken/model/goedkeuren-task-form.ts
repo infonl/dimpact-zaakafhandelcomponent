@@ -6,11 +6,10 @@
 import { inject, Injectable } from "@angular/core";
 import { FormGroup, Validators } from "@angular/forms";
 import { QueryClient } from "@tanstack/angular-query-experimental";
-import { map } from "rxjs";
+import { defer, map } from "rxjs";
 import { mapStringToDocumentenStrings } from "../../../documenten/document-utils";
 import { InformatieObjectenService } from "../../../informatie-objecten/informatie-objecten.service";
 import { FormField } from "../../../shared/form/composed-form/form-field.types";
-import { runQuery } from "../../../shared/http/run-query";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { toI18nKey } from "../../../shared/utils/i18n-key";
 import { Goedkeuring } from "../goedkeuring.enum";
@@ -26,6 +25,11 @@ export class GoedkeurenTaskForm extends AbstractTaskForm {
   private readonly queryClient = inject(QueryClient);
 
   async requestForm(zaak: GeneratedType<"RestZaak">): Promise<FormField[]> {
+    const documentenQuery =
+      this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
+        zaakUUID: zaak.uuid,
+      });
+
     return [
       {
         type: "textarea",
@@ -38,12 +42,7 @@ export class GoedkeurenTaskForm extends AbstractTaskForm {
       {
         type: "documents",
         key: "relevanteDocumenten",
-        options: runQuery(
-          this.queryClient,
-          this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
-            zaakUUID: zaak.uuid,
-          }),
-        ).pipe(
+        options: defer(() => this.queryClient.query(documentenQuery)).pipe(
           map(
             (documenten: GeneratedType<"RestEnkelvoudigInformatieobject">[]) =>
               documenten.filter((document) => !document.ondertekening),
@@ -63,7 +62,7 @@ export class GoedkeurenTaskForm extends AbstractTaskForm {
       taak.taakdata?.["ondertekenen"],
     );
 
-    const documents = await this.queryClient.fetchQuery(
+    const documents = await this.queryClient.query(
       this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
         zaakUUID: taak.zaakUuid,
         informatieobjectUUIDs: signedDocumentUUIDs,
@@ -78,7 +77,7 @@ export class GoedkeurenTaskForm extends AbstractTaskForm {
     taak: GeneratedType<"RestTask">,
     relevantDocumentUUIDs: string[],
   ) {
-    const documents = await this.queryClient.fetchQuery(
+    const documents = await this.queryClient.query(
       this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
         zaakUUID: taak.zaakUuid,
         informatieobjectUUIDs: relevantDocumentUUIDs,

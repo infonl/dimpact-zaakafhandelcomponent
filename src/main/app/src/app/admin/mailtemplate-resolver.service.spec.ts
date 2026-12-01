@@ -35,7 +35,7 @@ describe(MailtemplateResolver.name, () => {
     mailtemplateResolver = TestBed.inject(MailtemplateResolver);
     queryClient = TestBed.inject(QueryClient);
     jest
-      .spyOn(queryClient, "fetchQuery")
+      .spyOn(queryClient, "query")
       .mockResolvedValue(
         fromPartial<GeneratedType<"RestMailtemplate">>({ id: 42 }),
       );
@@ -62,7 +62,7 @@ describe(MailtemplateResolver.name, () => {
       }),
     );
 
-    expect(queryClient.fetchQuery).toHaveBeenCalledWith(
+    expect(queryClient.query).toHaveBeenCalledWith(
       expect.objectContaining({
         queryKey: expect.arrayContaining(["/rest/beheer/mailtemplates/{id}"]),
       }),

@@ -29,7 +29,10 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer, MatSidenavModule } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { map } from "rxjs";
 import { ReferentieTabelService } from "src/app/admin/referentie-tabel.service";
 import { ZacCheckbox } from "src/app/shared/form/checkbox/checkbox";
@@ -49,7 +52,6 @@ import {
 } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
 import { FormHelper } from "../../shared/form/helpers";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { ZaakDialogService } from "../zaak-dialog.service";
 import { ZakenService } from "../zaken.service";
 
@@ -248,21 +250,8 @@ export class CaseDetailsEditComponent implements OnInit {
     ),
   );
 
-  protected readonly updateZaakMutation = injectMutation(
-    () => this.zakenService.updateZaak(this.zaak().uuid),
-    {
-      onSuccess: () => {
-        void this.sideNav().close();
-      },
-      onError: (error) => {
-        console.error(
-          this.translateService.instant(
-            "console.error.case-details-change.editing",
-          ),
-          error,
-        );
-      },
-    },
+  protected readonly updateZaakMutation = injectMutation(() =>
+    this.zakenService.updateZaak(this.zaak().uuid),
   );
 
   /**
@@ -537,26 +526,41 @@ export class CaseDetailsEditComponent implements OnInit {
 
   private save(isZaakspecifiekGeautoriseerd: boolean | undefined) {
     const value = this.form.getRawValue();
-    this.updateZaakMutation.mutate({
-      reden: value.reden ?? "",
-      isBehandelaarVrijgegeven:
-        !value.behandelaar &&
-        (this.form.controls.behandelaar.dirty ||
-          value.groep?.id !== this.zaak().groep?.id),
-      zaak: {
-        groep: value.groep ?? undefined,
-        behandelaar: value.behandelaar ?? undefined,
-        communicatiekanaal: value.communicatiekanaal ?? undefined,
-        vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
-        startdatum: toApiDate(value.startdatum),
-        einddatumGepland: toApiDate(value.einddatumGepland),
-        uiterlijkeEinddatumAfdoening: toApiDate(
-          value.uiterlijkeEinddatumAfdoening,
-        ),
-        omschrijving: value.omschrijving ?? "",
-        toelichting: value.toelichting ?? undefined,
-        isZaakspecifiekGeautoriseerd,
+    this.updateZaakMutation.mutate(
+      {
+        reden: value.reden ?? "",
+        isBehandelaarVrijgegeven:
+          !value.behandelaar &&
+          (this.form.controls.behandelaar.dirty ||
+            value.groep?.id !== this.zaak().groep?.id),
+        zaak: {
+          groep: value.groep ?? undefined,
+          behandelaar: value.behandelaar ?? undefined,
+          communicatiekanaal: value.communicatiekanaal ?? undefined,
+          vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
+          startdatum: toApiDate(value.startdatum),
+          einddatumGepland: toApiDate(value.einddatumGepland),
+          uiterlijkeEinddatumAfdoening: toApiDate(
+            value.uiterlijkeEinddatumAfdoening,
+          ),
+          omschrijving: value.omschrijving ?? "",
+          toelichting: value.toelichting ?? undefined,
+          isZaakspecifiekGeautoriseerd,
+        },
       },
-    });
+      {
+        onSuccess: () => {
+          void this.sideNav().close();
+        },
+        onError: (error) => {
+          console.error(
+            this.translateService.instant(
+              "console.error.case-details-change.editing",
+            ),
+            error,
+          );
+        },
+      },
+    );
   }
 }

@@ -21,12 +21,14 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { IdentityService } from "../../identity/identity.service";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacSelect } from "../../shared/form/select/select";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { TakenService } from "../taken.service";
 
@@ -91,13 +93,8 @@ export class TaakEditComponent {
       ? `${group.naam ?? ""} (${this.translateService.instant("inactief").toLowerCase()})`
       : (group.naam ?? "");
 
-  protected readonly mutation = injectMutation(
-    () => this.takenService.toekennen(),
-    {
-      onSuccess: () => {
-        void this.sideNav().close();
-      },
-    },
+  protected readonly mutation = injectMutation(() =>
+    this.takenService.toekennen(),
   );
 
   protected readonly form = this.formBuilder.group({
@@ -154,12 +151,19 @@ export class TaakEditComponent {
   }
 
   protected formSubmit() {
-    this.mutation.mutate({
-      taakId: this.task().id!,
-      zaakUuid: this.task().zaakUuid!,
-      groepId: this.form.value.groep!.id,
-      behandelaarId: this.form.value.behandelaar?.username,
-      reden: this.form.value.reden,
-    });
+    this.mutation.mutate(
+      {
+        taakId: this.task().id!,
+        zaakUuid: this.task().zaakUuid!,
+        groepId: this.form.value.groep!.id,
+        behandelaarId: this.form.value.behandelaar?.username,
+        reden: this.form.value.reden,
+      },
+      {
+        onSuccess: () => {
+          void this.sideNav().close();
+        },
+      },
+    );
   }
 }

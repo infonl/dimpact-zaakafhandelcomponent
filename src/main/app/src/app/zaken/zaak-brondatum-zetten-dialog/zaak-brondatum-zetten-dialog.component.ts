@@ -26,6 +26,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import {
   isPickedDate,
   isSameOrAfter,
@@ -39,7 +40,6 @@ import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { trackControl } from "../../shared/form/control-state";
 import { ZacDate } from "../../shared/form/date/date";
 import { FormHelper } from "../../shared/form/helpers";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { ZacQueryClient } from "../../shared/http/zac-query-client";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -97,24 +97,20 @@ export class ZaakBrondatumZettenDialogComponent {
   private readonly readForm = trackControl(signal(this.form));
   protected readonly formValid = this.readForm((form) => form.valid);
 
-  protected readonly brondatumZettenMutation = injectMutation(
-    () =>
-      this.zacQueryClient.PUT("/rest/zaken/zaak/{uuid}/brondatum", {
-        path: { uuid: this.data.zaak.uuid },
-      }),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onError: () => this.dialogRef.close(false),
-    },
+  protected readonly brondatumZettenMutation = injectMutation(() =>
+    this.zacQueryClient.PUT("/rest/zaken/zaak/{uuid}/brondatum", {
+      path: { uuid: this.data.zaak.uuid },
+    }),
   );
 
-  protected readonly planItemAfhandelenMutation = injectMutation(
-    () => this.planItemsService.doUserEventListenerPlanItem(),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onError: () => this.dialogRef.close(false),
-    },
+  protected readonly planItemAfhandelenMutation = injectMutation(() =>
+    this.planItemsService.doUserEventListenerPlanItem(),
   );
+
+  private readonly closeDialogWithResult = {
+    onSuccess: () => this.dialogRef.close(true),
+    onError: () => this.dialogRef.close(false),
+  };
 
   private brondatumNietVoorMinimum(): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
@@ -153,18 +149,24 @@ export class ZaakBrondatumZettenDialogComponent {
   private afsluiten() {
     const brondatum = toApiDate(this.form.value.brondatum);
     if (brondatum) {
-      this.brondatumZettenMutation.mutate({ brondatum });
+      this.brondatumZettenMutation.mutate(
+        { brondatum },
+        this.closeDialogWithResult,
+      );
     }
   }
 
   private planItemAfhandelen(planItem: GeneratedType<"RestPlanItem">) {
     const { value } = this.form;
 
-    this.planItemAfhandelenMutation.mutate({
-      actie: "BRONDATUM_ZETTEN",
-      planItemInstanceId: planItem.id,
-      zaakUuid: this.data.zaak.uuid,
-      brondatum: toApiDate(value.brondatum),
-    });
+    this.planItemAfhandelenMutation.mutate(
+      {
+        actie: "BRONDATUM_ZETTEN",
+        planItemInstanceId: planItem.id,
+        zaakUuid: this.data.zaak.uuid,
+        brondatum: toApiDate(value.brondatum),
+      },
+      this.closeDialogWithResult,
+    );
   }
 }

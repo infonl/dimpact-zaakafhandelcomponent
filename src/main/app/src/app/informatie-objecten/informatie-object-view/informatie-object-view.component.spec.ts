@@ -384,10 +384,7 @@ describe(InformatieObjectViewComponent.name, () => {
       });
       const windowOpen = jest.spyOn(window, "open").mockImplementation();
 
-      const button = await loader.getHarness(
-        MatNavListItemHarness.with({ title: "actie.bewerken" }),
-      );
-      await button.click();
+      await user.click(screen.getByRole("button", { name: "actie.bewerken" }));
       await sleep();
       httpTestingController
         .expectOne(`${documentUrl}/edit?zaak=${zaak.uuid}`)
@@ -639,10 +636,10 @@ describe(InformatieObjectViewComponent.name, () => {
       await user.click(
         screen.getByRole("button", { name: "actie.ondertekenen" }),
       );
-      const { observable } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
+      const { confirm } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
         .data as ConfirmDialogData;
       const onSigned = jest.fn();
-      observable!.subscribe(onSigned);
+      void confirm!().then(onSigned);
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -690,7 +687,7 @@ describe(InformatieObjectViewComponent.name, () => {
         component["openDocumentVerwijderenDialog"]();
         const { callback } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
           .data as RedenDialogData;
-        callback!("fakeReden").subscribe({ error: () => undefined });
+        callback!("fakeReden").catch(() => undefined);
         await new Promise(requestAnimationFrame);
         httpTestingController
           .expectOne(documentUrl)

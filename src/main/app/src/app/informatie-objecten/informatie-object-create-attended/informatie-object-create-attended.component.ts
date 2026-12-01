@@ -23,7 +23,11 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import {
   catchError,
   EMPTY,
@@ -44,7 +48,6 @@ import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { ZacDate } from "../../shared/form/date/date";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import {
   NotificationDialogComponent,
   NotificationDialogData,
@@ -154,7 +157,9 @@ export class InformatieObjectCreateAttendedComponent
   }
 
   async ngOnInit() {
-    void this.queryClient.prefetchQuery(this.informatieobjecttypesQuery());
+    void this.queryClient
+      .query(this.informatieobjecttypesQuery())
+      .catch(() => undefined);
 
     this.form.controls.template.disable();
     this.form.controls.informationObjectType.disable();
@@ -211,7 +216,10 @@ export class InformatieObjectCreateAttendedComponent
             return EMPTY;
           }
           return from(
-            this.queryClient.ensureQueryData(this.informatieobjecttypesQuery()),
+            this.queryClient.query({
+              ...this.informatieobjecttypesQuery(),
+              staleTime: "static",
+            }),
           ).pipe(
             map((types) => ({ value, types })),
             catchError(() => EMPTY),
