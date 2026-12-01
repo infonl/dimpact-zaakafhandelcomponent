@@ -5,10 +5,7 @@
 
 import { HttpErrorResponse, HttpResponse } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import {
-  mutationOptions,
-  queryOptions,
-} from "@tanstack/angular-query-experimental";
+import { queryOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PathParameters } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
@@ -29,7 +26,17 @@ export class BpmnService {
   }
 
   uploadProcessDefinitionQuery() {
-    return this.zacQueryClient.POST(PROCESS_DEFINITIONS_PATH);
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST(PROCESS_DEFINITIONS_PATH),
+      {
+        onSuccess: (_response, { filename }) => {
+          this.utilService.openSnackbar(
+            "msg.bpmn.process-definition.upload.success",
+            { naam: filename },
+          );
+        },
+      },
+    );
   }
 
   /**

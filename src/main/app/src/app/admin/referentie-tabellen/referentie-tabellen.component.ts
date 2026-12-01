@@ -74,9 +74,14 @@ export class ReferentieTabellenComponent
   private readonly service = inject(ReferentieTabelService);
   private readonly dialog = inject(MatDialog);
   private readonly queryClient = inject(QueryClient);
-  private readonly deleteReferentieTabelMutation = injectMutation(() =>
-    this.service.deleteReferentieTabel(),
-  );
+  private readonly deleteReferentieTabelMutation = injectMutation(() => ({
+    ...this.service.deleteReferentieTabel(),
+    onSuccess: (_response, tabel) => {
+      if (this.expandedId() === tabel.id) {
+        this.expandedId.set(null);
+      }
+    },
+  }));
 
   protected readonly tabellenQuery = injectQuery(() =>
     this.service.listReferentieTabellen(),
@@ -185,13 +190,7 @@ export class ReferentieTabellenComponent
         if (!confirmed) {
           return;
         }
-        this.deleteReferentieTabelMutation.mutate(tabel, {
-          onSuccess: () => {
-            if (this.expandedId() === tabel.id) {
-              this.expandedId.set(null);
-            }
-          },
-        });
+        this.deleteReferentieTabelMutation.mutate(tabel);
       });
   }
 }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, OnDestroy, inject, signal } from "@angular/core";
+import { Component, OnDestroy, effect, inject, signal } from "@angular/core";
 import {
   AbstractControl,
   FormBuilder,
@@ -144,11 +144,16 @@ export class IntakeAfrondenDialogComponent implements OnDestroy {
   );
   private ngDestroy = new Subject<void>();
 
-  protected readonly afrondenMutation = injectMutation(() =>
-    this.planItemsService.doUserEventListenerPlanItem(),
-  );
+  protected readonly afrondenMutation = injectMutation(() => ({
+    ...this.planItemsService.doUserEventListenerPlanItem(),
+    onSuccess: () => this.dialogRef.close(true),
+    onError: () => this.dialogRef.close(false),
+  }));
 
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.afrondenMutation.isPending();
+    });
     this.formGroup
       .get("ontvankelijk")
       ?.valueChanges.pipe(takeUntil(this.ngDestroy))
@@ -188,37 +193,30 @@ export class IntakeAfrondenDialogComponent implements OnDestroy {
   }
 
   protected afronden(): void {
-    this.dialogRef.disableClose = true;
     const values = this.formGroup.value;
     const mailtemplate = values.ontvankelijk
       ? this.zaakOntvankelijkMailQuery.data()
       : this.zaakNietOntvankelijkMailQuery.data();
 
-    this.afrondenMutation.mutate(
-      {
-        actie: "INTAKE_AFRONDEN",
-        planItemInstanceId: this.data.planItem.id,
-        zaakUuid: this.data.zaak.uuid,
-        isZaakOntvankelijk: values.ontvankelijk,
-        resultaatToelichting: values.reden,
-        restMailGegevens:
-          values.sendMail && mailtemplate
-            ? {
-                verzender: values.verzender.mail,
-                replyTo: values.verzender.replyTo,
-                ontvanger: values.ontvanger,
-                onderwerp: mailtemplate.onderwerp,
-                body: mailtemplate.body,
-                shouldCreateDocumentFromMail: true,
-                vertrouwelijkheidaanduiding: "OPENBAAR",
-              }
-            : null,
-      },
-      {
-        onSuccess: () => this.dialogRef.close(true),
-        onError: () => this.dialogRef.close(false),
-      },
-    );
+    this.afrondenMutation.mutate({
+      actie: "INTAKE_AFRONDEN",
+      planItemInstanceId: this.data.planItem.id,
+      zaakUuid: this.data.zaak.uuid,
+      isZaakOntvankelijk: values.ontvankelijk,
+      resultaatToelichting: values.reden,
+      restMailGegevens:
+        values.sendMail && mailtemplate
+          ? {
+              verzender: values.verzender.mail,
+              replyTo: values.verzender.replyTo,
+              ontvanger: values.ontvanger,
+              onderwerp: mailtemplate.onderwerp,
+              body: mailtemplate.body,
+              shouldCreateDocumentFromMail: true,
+              vertrouwelijkheidaanduiding: "OPENBAAR",
+            }
+          : null,
+    });
   }
 
   ngOnDestroy(): void {

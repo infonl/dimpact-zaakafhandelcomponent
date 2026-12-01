@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, OnDestroy, signal } from "@angular/core";
+import { Component, effect, inject, OnDestroy, signal } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import {
@@ -67,9 +67,10 @@ export class ZaakVerlengenDialogComponent implements OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
 
-  protected extendZaakMutation = injectMutation(() =>
-    this.zakenService.verlengenZaak(this.data.zaak.uuid),
-  );
+  protected extendZaakMutation = injectMutation(() => ({
+    ...this.zakenService.verlengenZaak(this.data.zaak.uuid),
+    onSuccess: (result) => this.dialogRef.close(result),
+  }));
 
   protected readonly form = this.formBuilder.group({
     duurDagen: this.formBuilder.control<number | null>(null, [
@@ -111,6 +112,10 @@ export class ZaakVerlengenDialogComponent implements OnDestroy {
   protected readonly verlengduurHint: string;
 
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.extendZaakMutation.isPending();
+    });
+
     const data = this.data;
 
     this.verlengduurHint = this.translateService.instant(
@@ -186,25 +191,13 @@ export class ZaakVerlengenDialogComponent implements OnDestroy {
   }
 
   protected verlengen() {
-    this.dialogRef.disableClose = true;
-
     const formValues = this.form.value;
 
-    this.extendZaakMutation.mutate(
-      {
-        shouldTakenVerlengen: formValues.takenVerlengen ?? false,
-        redenVerlenging: formValues.redenVerlenging,
-        duurDagen: Number(formValues.duurDagen ?? 0),
-      },
-      {
-        onSuccess: (result) => {
-          this.dialogRef.close(result);
-        },
-        onError: () => {
-          this.dialogRef.disableClose = false;
-        },
-      },
-    );
+    this.extendZaakMutation.mutate({
+      shouldTakenVerlengen: formValues.takenVerlengen ?? false,
+      redenVerlenging: formValues.redenVerlenging,
+      duurDagen: Number(formValues.duurDagen ?? 0),
+    });
   }
 
   protected close() {

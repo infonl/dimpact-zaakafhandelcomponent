@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject } from "@angular/core";
+import { Component, effect, inject } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import {
@@ -47,9 +47,10 @@ export class TakenVrijgevenDialogComponent {
     screenEventResourceId: string;
   }>(MAT_DIALOG_DATA);
 
-  protected readonly mutation = injectMutation(() =>
-    this.takenService.vrijgevenVanuitLijst(),
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.takenService.vrijgevenVanuitLijst(),
+    onSuccess: () => this.dialogRef.close(true),
+  }));
 
   protected readonly form = this.formBuilder.group({
     reden: this.formBuilder.control<string | null>(null, [
@@ -59,6 +60,10 @@ export class TakenVrijgevenDialogComponent {
   });
 
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.mutation.isPending();
+    });
+
     if (this.data.taken.length) return;
     this.form.disable();
   }
@@ -68,26 +73,15 @@ export class TakenVrijgevenDialogComponent {
   }
 
   protected vrijgeven() {
-    this.dialogRef.disableClose = true;
-    this.mutation.mutate(
-      {
-        reden: this.form.value.reden,
-        screenEventResourceId: this.data.screenEventResourceId,
-        taken: this.data.taken
-          .filter(
-            ({ behandelaarGebruikersnaam }) => !!behandelaarGebruikersnaam,
-          )
-          .map(({ zaakUuid, id }) => ({
-            taakId: id,
-            zaakUuid,
-          })),
-      },
-      {
-        onSuccess: () => this.dialogRef.close(true),
-        onSettled: () => {
-          this.dialogRef.disableClose = false;
-        },
-      },
-    );
+    this.mutation.mutate({
+      reden: this.form.value.reden,
+      screenEventResourceId: this.data.screenEventResourceId,
+      taken: this.data.taken
+        .filter(({ behandelaarGebruikersnaam }) => !!behandelaarGebruikersnaam)
+        .map(({ zaakUuid, id }) => ({
+          taakId: id,
+          zaakUuid,
+        })),
+    });
   }
 }

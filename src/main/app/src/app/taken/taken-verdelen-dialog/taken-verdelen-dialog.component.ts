@@ -70,9 +70,10 @@ export class TakenVerdelenDialogComponent {
     screenEventResourceId: string;
   }>(MAT_DIALOG_DATA);
 
-  protected readonly mutation = injectMutation(() =>
-    this.takenService.verdelenVanuitLijst(),
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.takenService.verdelenVanuitLijst(),
+    onSuccess: () => this.dialogRef.close(this.form.value),
+  }));
 
   protected readonly form = this.formBuilder.group({
     groep: this.formBuilder.control<GeneratedType<"RestGroup"> | null>(null, [
@@ -141,18 +142,15 @@ export class TakenVerdelenDialogComponent {
   }
 
   protected verdeel() {
-    this.mutation.mutate(
-      {
-        taken: this.data.taken.map(({ id, zaakUuid }) => ({
-          taakId: id,
-          zaakUuid,
-        })),
-        behandelaarGebruikersnaam: this.form.value.medewerker?.username,
-        reden: this.form.value.reden ?? "",
-        groepId: this.form.value.groep!.id,
-        screenEventResourceId: this.data.screenEventResourceId,
-      },
-      { onSuccess: () => this.dialogRef.close(this.form.value) },
-    );
+    this.mutation.mutate({
+      taken: this.data.taken.map(({ id, zaakUuid }) => ({
+        taakId: id,
+        zaakUuid,
+      })),
+      behandelaarGebruikersnaam: this.form.value.medewerker?.username,
+      reden: this.form.value.reden ?? "",
+      groepId: this.form.value.groep!.id,
+      screenEventResourceId: this.data.screenEventResourceId,
+    });
   }
 }

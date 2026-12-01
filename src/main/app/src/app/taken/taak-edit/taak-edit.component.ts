@@ -93,9 +93,12 @@ export class TaakEditComponent {
       ? `${group.naam ?? ""} (${this.translateService.instant("inactief").toLowerCase()})`
       : (group.naam ?? "");
 
-  protected readonly mutation = injectMutation(() =>
-    this.takenService.toekennen(),
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.takenService.toekennen(),
+    onSuccess: () => {
+      void this.sideNav().close();
+    },
+  }));
 
   protected readonly form = this.formBuilder.group({
     groep: this.formBuilder.control<GeneratedType<"RestGroup"> | null>(null, [
@@ -151,19 +154,12 @@ export class TaakEditComponent {
   }
 
   protected formSubmit() {
-    this.mutation.mutate(
-      {
-        taakId: this.task().id!,
-        zaakUuid: this.task().zaakUuid!,
-        groepId: this.form.value.groep!.id,
-        behandelaarId: this.form.value.behandelaar?.username,
-        reden: this.form.value.reden,
-      },
-      {
-        onSuccess: () => {
-          void this.sideNav().close();
-        },
-      },
-    );
+    this.mutation.mutate({
+      taakId: this.task().id!,
+      zaakUuid: this.task().zaakUuid!,
+      groepId: this.form.value.groep!.id,
+      behandelaarId: this.form.value.behandelaar?.username,
+      reden: this.form.value.reden,
+    });
   }
 }

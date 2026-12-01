@@ -13,10 +13,8 @@ import {
 import { defer, Observable } from "rxjs";
 import { ActieOnmogelijkDialogComponent } from "src/app/fout-afhandeling/dialog/actie-onmogelijk-dialog.component";
 import { ZaakafhandelParametersService } from "../../../admin/zaakafhandel-parameters.service";
-import { UtilService } from "../../../core/service/util.service";
 import { daysElapsedSince } from "../../../date-time";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import { toI18nKey } from "../../../shared/utils/i18n-key";
 import { IntakeAfrondenDialogComponent } from "../../intake-afronden-dialog/intake-afronden-dialog.component";
 import { ZaakAfhandelenDialogComponent } from "../../zaak-afhandelen-dialog/zaak-afhandelen-dialog.component";
 import { ZaakBrondatumZettenDialogComponent } from "../../zaak-brondatum-zetten-dialog/zaak-brondatum-zetten-dialog.component";
@@ -31,14 +29,13 @@ type Zaak = GeneratedType<"RestZaak">;
 type PlanItem = GeneratedType<"RestPlanItem">;
 
 /**
- * Opens the dialogs that act on the zaak as a whole and applies their outcome:
- * refresh the zaak, refresh its taken and tell the user what happened.
+ * Opens the dialogs that act on the zaak as a whole and clears the side
+ * action once a dialog closes.
  */
 @Injectable()
 export class ZaakActionDialogsService {
   private readonly dialog = inject(MatDialog);
   private readonly queryClient = inject(QueryClient);
-  private readonly utilService = inject(UtilService);
   private readonly zaakDialogService = inject(ZaakDialogService);
   private readonly zaakafhandelParametersService = inject(
     ZaakafhandelParametersService,
@@ -76,18 +73,8 @@ export class ZaakActionDialogsService {
     this.onClosed(
       this.dialog.open(dialogComponent, { data: dialogData }).afterClosed(),
       (result) => {
-        if (!result) return;
-
-        if (result === "openBesluitVastleggen") {
-          this.sideActions.open("actie.besluit.vastleggen");
-          return;
-        }
-
-        this.utilService.openSnackbar(
-          toI18nKey(
-            `msg.planitem.uitgevoerd.${planItem.userEventListenerActie}`,
-          ),
-        );
+        if (result !== "openBesluitVastleggen") return;
+        this.sideActions.open("actie.besluit.vastleggen");
       },
     );
   }
@@ -163,10 +150,6 @@ export class ZaakActionDialogsService {
       this.dialog
         .open(ZaakAfhandelenDialogComponent, { data: { zaak } })
         .afterClosed(),
-      (result) => {
-        if (!result) return;
-        this.utilService.openSnackbar("msg.zaak.afgesloten");
-      },
     );
   }
 
@@ -177,10 +160,6 @@ export class ZaakActionDialogsService {
       this.dialog
         .open(ZaakBrondatumZettenDialogComponent, { data: { zaak } })
         .afterClosed(),
-      (result) => {
-        if (!result) return;
-        this.utilService.openSnackbar("msg.zaak.brondatum.gezet");
-      },
     );
   }
 
@@ -201,11 +180,6 @@ export class ZaakActionDialogsService {
       this.dialog
         .open(ZaakVerlengenDialogComponent, { data: { zaak } })
         .afterClosed(),
-      (result) => {
-        if (!result) return;
-        this.zakenService.cacheZaak(result);
-        this.utilService.openSnackbar("msg.zaak.verlengd");
-      },
     );
   }
 

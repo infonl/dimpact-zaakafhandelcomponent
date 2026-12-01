@@ -51,6 +51,21 @@ describe(ReferentieTabelService.name, () => {
     ],
   });
 
+  describe("createReferentieTabelMutation", () => {
+    it("names the created table in the confirmation", async () => {
+      await runMutationOnSuccess(
+        service.createReferentieTabelMutation(),
+        fromPartial({ code: "fakeTableCode", name: "fakeTableName" }),
+        fromPartial({ id: 42 }),
+      );
+
+      expect(utilService.openSnackbar).toHaveBeenCalledWith(
+        "msg.referentietabel.toegevoegd",
+        { tabel: "fakeTableCode" },
+      );
+    });
+  });
+
   describe("renameReferentieTabel", () => {
     it("puts the typed name and keeps the values", () => {
       const { body } = service.renameReferentieTabel(referenceTable);

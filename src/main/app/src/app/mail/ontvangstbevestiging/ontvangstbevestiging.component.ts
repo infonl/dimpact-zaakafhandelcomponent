@@ -93,9 +93,10 @@ export class OntvangstbevestigingComponent implements OnInit {
     () => this.documentsQuery.data() ?? [],
   );
 
-  protected readonly sendAcknowledgeReceiptMutation = injectMutation(() =>
-    this.mailService.sendAcknowledgeReceipt(this.zaak().uuid),
-  );
+  protected readonly sendAcknowledgeReceiptMutation = injectMutation(() => ({
+    ...this.mailService.sendAcknowledgeReceipt(this.zaak().uuid),
+    onSuccess: () => this.ontvangstBevestigd.emit(true),
+  }));
 
   protected readonly form = this.formBuilder.group({
     verzender:
@@ -139,19 +140,16 @@ export class OntvangstbevestigingComponent implements OnInit {
 
   protected submit() {
     const { value } = this.form;
-    this.sendAcknowledgeReceiptMutation.mutate(
-      {
-        ...value,
-        verzender: value.verzender!.mail!,
-        replyTo: value.verzender?.replyTo,
-        ontvanger: value.ontvanger!,
-        onderwerp: value.onderwerp!,
-        body: value.body!,
-        bijlagen: value.bijlagen?.map(({ uuid }) => uuid).join(";"),
-        shouldCreateDocumentFromMail: true,
-        vertrouwelijkheidaanduiding: "OPENBAAR",
-      },
-      { onSuccess: () => this.ontvangstBevestigd.emit(true) },
-    );
+    this.sendAcknowledgeReceiptMutation.mutate({
+      ...value,
+      verzender: value.verzender!.mail!,
+      replyTo: value.verzender?.replyTo,
+      ontvanger: value.ontvanger!,
+      onderwerp: value.onderwerp!,
+      body: value.body!,
+      bijlagen: value.bijlagen?.map(({ uuid }) => uuid).join(";"),
+      shouldCreateDocumentFromMail: true,
+      vertrouwelijkheidaanduiding: "OPENBAAR",
+    });
   }
 }

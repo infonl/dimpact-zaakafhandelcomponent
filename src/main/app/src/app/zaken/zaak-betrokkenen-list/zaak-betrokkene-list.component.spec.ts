@@ -266,10 +266,13 @@ describe(ZaakBetrokkeneListComponent.name, () => {
       request.flush(fakeZaak);
     });
 
-    it("confirms the ontkoppelen to the user", () => {
-      jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of(true));
-
-      component["deleteBetrokkene"](makeBetrokkene());
+    it("confirms the ontkoppelen to the user once the server is done", async () => {
+      const ontkoppeld = ontkoppelenWithReden("fake-reden");
+      await new Promise(requestAnimationFrame);
+      TestBed.inject(HttpTestingController)
+        .expectOne("/rest/zaken/betrokkene/fake-rol-id")
+        .flush(fakeZaak);
+      await ontkoppeld;
 
       expect(utilService.openSnackbar).toHaveBeenCalledWith(
         "msg.betrokkene.ontkoppelen.uitgevoerd",

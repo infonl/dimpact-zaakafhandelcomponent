@@ -26,16 +26,13 @@ export class ExportButtonComponent {
     input.required<GeneratedType<"RestZoekParameters">>();
   readonly filename = input.required<string>();
 
-  private readonly exportMutation = injectMutation(() =>
-    this.csvService.exportToCSV(),
-  );
+  private readonly exportMutation = injectMutation(() => ({
+    ...this.csvService.exportToCSV(),
+    onSuccess: (response) =>
+      this.utilService.downloadBlobResponse(response, this.filename()),
+  }));
 
   downloadExport() {
-    this.exportMutation
-      .mutateAsync(this.zoekParameters())
-      .then((response) =>
-        this.utilService.downloadBlobResponse(response, this.filename()),
-      )
-      .catch(() => undefined);
+    this.exportMutation.mutate(this.zoekParameters());
   }
 }

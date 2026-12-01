@@ -195,9 +195,11 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit {
     this.allTakenExpanded.set(filter.length === 0);
   }
 
-  protected readonly assignToMeMutation = injectMutation(() =>
-    this.takenService.toekennenAanIngelogdeMedewerker(),
-  );
+  protected readonly assignToMeMutation = injectMutation(() => ({
+    ...this.takenService.toekennenAanIngelogdeMedewerker(),
+    onSuccess: (assignedTaak, { taakId }) =>
+      this.showAssignedTaak(taakId, assignedTaak),
+  }));
 
   private showAssignedTaak(
     taakId: string,
@@ -239,15 +241,11 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit {
     $event.stopPropagation();
     if (!taak.id || this.isAssigningTaakToMe(taak)) return;
 
-    const taakId = taak.id;
-    this.assignToMeMutation
-      .mutateAsync({
-        taakId,
-        zaakUuid: taak.zaakUuid,
-        groepId: taak.groep!.id!,
-      })
-      .then((assignedTaak) => this.showAssignedTaak(taakId, assignedTaak))
-      .catch(() => undefined);
+    this.assignToMeMutation.mutate({
+      taakId: taak.id,
+      zaakUuid: taak.zaakUuid,
+      groepId: taak.groep!.id!,
+    });
   }
 
   protected filterTakenOpStatus() {

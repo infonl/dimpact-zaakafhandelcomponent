@@ -31,7 +31,6 @@ import { PolicyService } from "src/app/policy/policy.service";
 import { ZaakafhandelParametersService } from "../../admin/zaakafhandel-parameters.service";
 import { BagZoekComponent } from "../../bag/bag-zoek/bag-zoek.component";
 import { BAGService } from "../../bag/bag.service";
-import { UtilService } from "../../core/service/util.service";
 import { IdentityService } from "../../identity/identity.service";
 import { InformatieObjectAddComponent } from "../../informatie-objecten/informatie-object-add/informatie-object-add.component";
 import { InformatieObjectCreateAttendedComponent } from "../../informatie-objecten/informatie-object-create-attended/informatie-object-create-attended.component";
@@ -126,7 +125,6 @@ export class ZaakViewComponent
     ZaakafhandelParametersService,
   );
   private readonly route = inject(ActivatedRoute);
-  private readonly utilService = inject(UtilService);
   private readonly dialog = inject(MatDialog);
   private readonly bagService = inject(BAGService);
   private readonly policyService = inject(PolicyService);
@@ -354,17 +352,10 @@ export class ZaakViewComponent
   }
 
   protected adresGeselecteerd(bagObject: GeneratedType<"RestBagObject">) {
-    this.createBagObjectMutation.mutate(
-      {
-        zaakUuid: this.zaak.uuid,
-        zaakobject: bagObject,
-      },
-      {
-        onSuccess: () => {
-          this.utilService.openSnackbar("msg.bag-object.gekoppeld");
-        },
-      },
-    );
+    this.createBagObjectMutation.mutate({
+      zaakUuid: this.zaak.uuid,
+      zaakobject: bagObject,
+    });
   }
 
   protected documentCreated() {
@@ -403,14 +394,7 @@ export class ZaakViewComponent
         }),
       )
       .afterClosed()
-      .subscribe((result) => {
-        this.sideActions.clear();
-        if (!result) return;
-
-        this.utilService.openSnackbar("msg.bag-object.ontkoppelen.uitgevoerd", {
-          omschrijving: bagObject?.omschrijving,
-        });
-      });
+      .subscribe(() => this.sideActions.clear());
   }
 
   protected async menuItemChanged(event: string | null) {

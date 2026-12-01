@@ -14,7 +14,6 @@ import {
   injectQuery,
   QueryClient,
 } from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../core/service/util.service";
 import { KlantenService } from "../../klanten/klanten.service";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
@@ -45,7 +44,6 @@ export class ZaakBetrokkeneListComponent {
   private readonly zakenService = inject(ZakenService);
   private readonly klantenService = inject(KlantenService);
   private readonly zaakDialogService = inject(ZaakDialogService);
-  private readonly utilService = inject(UtilService);
   private readonly queryClient = inject(QueryClient);
   private readonly datumPipe = new DatumPipe();
 
@@ -138,21 +136,14 @@ export class ZaakBetrokkeneListComponent {
         betrokkene.kvkNummer ??
         betrokkene.bsn ??
         betrokkene.naam);
-    this.zaakDialogService
-      .openOntkoppelBetrokkene(betrokkeneIdentificatie, (reden) =>
+    this.zaakDialogService.openOntkoppelBetrokkene(
+      betrokkeneIdentificatie,
+      (reden) =>
         this.deleteBetrokkeneMutation.mutateAsync({
           rolUuid: betrokkene.rolid,
           reden,
+          betrokkeneOmschrijving: betrokkeneIdentificatie,
         }),
-      )
-      .afterClosed()
-      .subscribe((result) => {
-        if (result) {
-          this.utilService.openSnackbar(
-            "msg.betrokkene.ontkoppelen.uitgevoerd",
-            { betrokkene: betrokkeneIdentificatie },
-          );
-        }
-      });
+    );
   }
 }

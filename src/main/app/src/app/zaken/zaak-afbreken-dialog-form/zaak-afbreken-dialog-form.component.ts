@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, signal } from "@angular/core";
+import { Component, effect, inject, signal } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import {
   MAT_DIALOG_DATA,
@@ -40,6 +40,12 @@ export class ZaakAfbrekenDialogFormComponent {
 
   protected readonly loading = signal(false);
 
+  constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.loading();
+    });
+  }
+
   protected readonly form = this.formBuilder.group({
     reden:
       this.formBuilder.control<GeneratedType<"RestZaakbeeindigReden"> | null>(
@@ -53,7 +59,6 @@ export class ZaakAfbrekenDialogFormComponent {
     if (!this.form.valid || !this.form.dirty || this.loading() || !reden)
       return;
 
-    this.dialogRef.disableClose = true;
     this.loading.set(true);
     this.data.callback(reden).then(
       (result) => this.dialogRef.close(result ?? true),

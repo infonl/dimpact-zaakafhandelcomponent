@@ -4,10 +4,8 @@
  */
 
 import { inject, Injectable } from "@angular/core";
-import {
-  mutationOptions,
-  QueryClient,
-} from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query-experimental";
+import { UtilService } from "../core/service/util.service";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
@@ -17,6 +15,7 @@ import { GeneratedType } from "../shared/utils/generated-types";
 export class GebruikersvoorkeurenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly queryClient = inject(QueryClient);
+  private readonly utilService = inject(UtilService);
 
   listZoekOpdrachten(lijstID: GeneratedType<"Werklijst">) {
     return {
@@ -31,7 +30,14 @@ export class GebruikersvoorkeurenService {
   }
 
   createOrUpdateZoekOpdrachten() {
-    return this.zacQueryClient.POST("/rest/gebruikersvoorkeuren/zoekopdracht");
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST("/rest/gebruikersvoorkeuren/zoekopdracht"),
+      {
+        onSuccess: () => {
+          this.utilService.openSnackbar("msg.zoekopdracht.opgeslagen");
+        },
+      },
+    );
   }
 
   deleteZoekOpdrachten() {

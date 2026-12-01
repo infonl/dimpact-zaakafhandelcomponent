@@ -259,7 +259,6 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     if (!informatieobject.uuid) return;
 
     informatieobject["loading"] = true;
-    this.utilService.setLoading(true);
     from(
       this.queryClient.query(
         this.informatieObjectenService.listZaakIdentificatiesForInformatieobject(
@@ -270,7 +269,6 @@ export class ZaakDocumentenComponent implements AfterViewInit {
       .pipe(
         map((zaakIDs) => {
           delete informatieobject["loading"];
-          this.utilService.setLoading(false);
           return zaakIDs
             .filter((zaakID) => zaakID !== this.zaak().identificatie)
             .join(", ");
@@ -339,9 +337,9 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     this.downloadAlsZipSelection.clear();
     this.selectAll.set(false);
 
-    this.zipDownloadMutation.mutate(uuids, {
-      onSuccess: (zip) =>
-        this.utilService.downloadBlobResponse(zip, this.zaak().identificatie),
+    this.zipDownloadMutation.mutate({
+      uuids,
+      bestandsnaam: this.zaak().identificatie,
     });
   }
 
@@ -388,12 +386,9 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   bewerken(
     enkelvoudigInformatieobject: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {
-    this.editMutation
-      .mutateAsync({
-        uuid: enkelvoudigInformatieobject.uuid!,
-        zaakUuid: this.zaak().uuid,
-      })
-      .then((url) => window.open(url))
-      .catch(() => undefined);
+    this.editMutation.mutate({
+      uuid: enkelvoudigInformatieobject.uuid!,
+      zaakUuid: this.zaak().uuid,
+    });
   }
 }

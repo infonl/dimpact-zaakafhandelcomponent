@@ -137,18 +137,13 @@ export class MailtemplateComponent extends AdminComponent {
 
   protected saveMailtemplate() {
     const data = this.form.getRawValue();
-    this.saveMailtemplateMutation.mutate(
-      {
-        mail: data.mail!.value!,
-        mailTemplateNaam: data.mailTemplateNaam ?? "",
-        onderwerp: data.onderwerp ?? "",
-        body: data.body ?? "",
-        defaultMailtemplate: data.defaultMailtemplate ?? false,
-      },
-      {
-        onSuccess: () => void this.router.navigate(["/admin/mailtemplates"]),
-      },
-    );
+    this.saveMailtemplateMutation.mutate({
+      mail: data.mail!.value!,
+      mailTemplateNaam: data.mailTemplateNaam ?? "",
+      onderwerp: data.onderwerp ?? "",
+      body: data.body ?? "",
+      defaultMailtemplate: data.defaultMailtemplate ?? false,
+    });
   }
 
   protected cancel() {

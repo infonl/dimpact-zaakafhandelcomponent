@@ -75,9 +75,11 @@ export class MailCreateComponent implements OnInit {
 
   protected readonly mailVerstuurd = output<boolean>();
 
-  protected readonly sendMailMutation = injectMutation(() =>
-    this.mailService.sendMail(this.zaak().uuid),
-  );
+  protected readonly sendMailMutation = injectMutation(() => ({
+    ...this.mailService.sendMail(this.zaak().uuid),
+    onSuccess: () => this.mailVerstuurd.emit(true),
+    onError: () => this.mailVerstuurd.emit(false),
+  }));
 
   protected confidentialityNotices =
     VertrouwelijkaanduidingToTranslationKeyPipe.selectList;
@@ -147,23 +149,17 @@ export class MailCreateComponent implements OnInit {
   onFormSubmit() {
     const { value } = this.form;
 
-    this.sendMailMutation.mutate(
-      {
-        ...value,
-        verzender: value.verzender!.mail!,
-        replyTo: value.verzender?.replyTo,
-        vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding!.value,
-        ontvanger: value.ontvanger!,
-        onderwerp: value.onderwerp!,
-        body: value.body!,
-        bijlagen: value.bijlagen?.map(({ uuid }) => uuid).join(";"),
-        shouldCreateDocumentFromMail: true,
-      },
-      {
-        onSuccess: () => this.mailVerstuurd.emit(true),
-        onError: () => this.mailVerstuurd.emit(false),
-      },
-    );
+    this.sendMailMutation.mutate({
+      ...value,
+      verzender: value.verzender!.mail!,
+      replyTo: value.verzender?.replyTo,
+      vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding!.value,
+      ontvanger: value.ontvanger!,
+      onderwerp: value.onderwerp!,
+      body: value.body!,
+      bijlagen: value.bijlagen?.map(({ uuid }) => uuid).join(";"),
+      shouldCreateDocumentFromMail: true,
+    });
   }
 
   protected setOntvanger() {

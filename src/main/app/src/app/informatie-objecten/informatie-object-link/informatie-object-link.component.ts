@@ -29,7 +29,6 @@ import {
   injectQuery,
   QueryClient,
 } from "@tanstack/angular-query-experimental";
-import { UtilService } from "src/app/core/service/util.service";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
 import {
   LINKABLE_ZAKEN_PAGINATION_SIZE,
@@ -71,7 +70,6 @@ type DocumentAction = "actie.document.koppelen" | "actie.document.verplaatsen";
 export class InformatieObjectLinkComponent {
   private readonly zoekenService = inject(ZoekenService);
   private readonly informatieObjectService = inject(InformatieObjectenService);
-  private readonly utilService = inject(UtilService);
   private readonly ontkoppeldeDocumentenService = inject(
     OntkoppeldeDocumentenService,
   );
@@ -170,26 +168,21 @@ export class InformatieObjectLinkComponent {
   private readonly readForm = trackControl(signal(this.form));
   protected readonly formInvalid = this.readForm((form) => form.invalid);
 
-  protected readonly linkDocumentMutation = injectMutation(() =>
-    this.informatieObjectService.linkDocumentToCaseMutation(),
-  );
+  protected readonly linkDocumentMutation = injectMutation(() => ({
+    ...this.informatieObjectService.linkDocumentToCaseMutation(),
+    onSuccess: () => this.close(),
+  }));
 
-  private documentsBeingLinked: GeneratedType<"RestDetachedDocument">[] = [];
-
-  // Reports from the options of the mutation, because those also run after the employee left the page.
   protected readonly linkOntkoppeldeDocumentenMutation = injectMutation(() => ({
     ...this.ontkoppeldeDocumentenService.linkOntkoppeldeDocumenten(),
-    onSuccess: (
-      result: GeneratedType<"RestDetachedDocumentBulkResult">,
-      { nieuweZaakID }: PutBody<"/rest/ontkoppeldedocumenten/lijst/koppelen">,
-    ) => {
-      this.ontkoppeldeDocumentenService.reportBulkResult(
-        result,
-        "koppelen",
-        this.documentsBeingLinked,
-        { case: nieuweZaakID },
-      );
+    onSuccess: (result) => {
+      this.close();
+      this.bulkLinkFinished.emit({
+        notLinkedIds: result.mislukt?.map(({ id }) => id!) ?? [],
+      });
     },
+    onError: (_error, { ids }) =>
+      this.bulkLinkFinished.emit({ notLinkedIds: ids }),
   }));
 
   private readonly queryClient = inject(QueryClient);
@@ -229,27 +222,16 @@ export class InformatieObjectLinkComponent {
       return;
     }
 
-    this.linkDocumentMutation.mutate(
-      {
-        documentUUID: this.getDocumentUUID(),
-        bron: this.source(),
-        nieuweZaakID: row.identificatie ?? "",
-      },
-      {
-        onSuccess: () => {
-          const msgSnackbarKey =
-            this.actionLabel() === "actie.document.koppelen"
-              ? "msg.document.koppelen.uitgevoerd"
-              : "msg.document.verplaatsen.uitgevoerd";
-
-          this.utilService.openSnackbar(msgSnackbarKey, {
-            document: this.infoObject()!.titel,
-            case: row.identificatie,
-          });
-          this.close();
-        },
-      },
-    );
+    this.linkDocumentMutation.mutate({
+      documentUUID: this.getDocumentUUID(),
+      bron: this.source(),
+      nieuweZaakID: row.identificatie ?? "",
+      actie:
+        this.actionLabel() === "actie.document.koppelen"
+          ? "koppelen"
+          : "verplaatsen",
+      documentTitel: this.infoObject()?.titel,
+    });
   }
 
   protected isLinking(row: GeneratedType<"RestZaakKoppelenZoekObject">) {
@@ -277,24 +259,12 @@ export class InformatieObjectLinkComponent {
   }
 
   private linkBulkDocuments(row: GeneratedType<"RestZaakKoppelenZoekObject">) {
-    const selectedDocuments = this.bulkDocuments();
-    const ids = selectedDocuments.map(({ id }) => id!);
-    this.documentsBeingLinked = selectedDocuments;
-    this.linkOntkoppeldeDocumentenMutation.mutate(
-      {
-        ids,
-        nieuweZaakID: row.identificatie ?? "",
-      },
-      {
-        onSuccess: (result) => {
-          this.close();
-          this.bulkLinkFinished.emit({
-            notLinkedIds: result.mislukt?.map(({ id }) => id!) ?? [],
-          });
-        },
-        onError: () => this.bulkLinkFinished.emit({ notLinkedIds: ids }),
-      },
-    );
+    const documenten = this.bulkDocuments();
+    this.linkOntkoppeldeDocumentenMutation.mutate({
+      ids: documenten.map(({ id }) => id!),
+      nieuweZaakID: row.identificatie ?? "",
+      documenten,
+    });
   }
 
   private getDocumentUUID(): string {

@@ -79,9 +79,10 @@ export class HumanTaskDoComponent implements OnInit {
     enabled: !!this.selectedGroupId(),
   }));
 
-  protected readonly doHumanTaskPlanItemMutation = injectMutation(() =>
-    this.planItemsService.doHumanTaskPlanItem(),
-  );
+  protected readonly doHumanTaskPlanItemMutation = injectMutation(() => ({
+    ...this.planItemsService.doHumanTaskPlanItem(),
+    onSuccess: () => this.done.emit(),
+  }));
 
   protected form = this.formBuilder.group({});
   protected readonly formFields = signal<FormField[]>([]);
@@ -212,17 +213,14 @@ export class HumanTaskDoComponent implements OnInit {
   }
 
   protected onFormSubmit(formGroup: FormGroup) {
-    this.doHumanTaskPlanItemMutation.mutate(
-      {
-        planItemInstanceId: this.planItem()!.id!,
-        groep: this.form.get("group")!.value!,
-        medewerker: this.form.get("user")!.value!,
-        fataledatum: toApiDate(this.form.get("taakFataledatum")?.value),
-        taakdata: mapFormGroupToTaskData(formGroup, {
-          ignoreKeys: ["group", "user"],
-        }),
-      },
-      { onSuccess: () => this.done.emit() },
-    );
+    this.doHumanTaskPlanItemMutation.mutate({
+      planItemInstanceId: this.planItem()!.id!,
+      groep: this.form.get("group")!.value!,
+      medewerker: this.form.get("user")!.value!,
+      fataledatum: toApiDate(this.form.get("taakFataledatum")?.value),
+      taakdata: mapFormGroupToTaskData(formGroup, {
+        ignoreKeys: ["group", "user"],
+      }),
+    });
   }
 }

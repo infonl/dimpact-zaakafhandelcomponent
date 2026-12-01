@@ -19,13 +19,11 @@ import {
   MatRowDef,
   MatTable,
 } from "@angular/material/table";
-import { Router } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
 import {
   injectMutation,
   injectQuery,
 } from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../../../core/service/util.service";
 import { IdentityService } from "../../../../identity/identity.service";
 import { TypedMatCellDefDirective } from "../../../../shared/directives/typed-mat-cell-def.directive";
 import { EmptyPipe } from "../../../../shared/pipes/empty.pipe";
@@ -60,9 +58,7 @@ import { ZakenService } from "../../../zaken.service";
 export class ZaakDetailsMedewerkersTabComponent {
   private readonly zakenService = inject(ZakenService);
   private readonly zaakDialogService = inject(ZaakDialogService);
-  private readonly utilService = inject(UtilService);
   private readonly identityService = inject(IdentityService);
-  private readonly router = inject(Router);
 
   readonly zaakUuid = input.required<string>();
   readonly canDetach = input.required<boolean>();
@@ -95,24 +91,16 @@ export class ZaakDetailsMedewerkersTabComponent {
     medewerker: GeneratedType<"RestGeautoriseerdeMedewerker">,
   ) {
     const naam = medewerker.naam ?? medewerker.id;
-    const isLoggedInUser =
-      medewerker.id === this.loggedInUserQuery.data()?.username;
-    this.zaakDialogService
-      .openDetachZaakspecifiekGeautoriseerdeMedewerker(naam, (reden) =>
+    this.zaakDialogService.openDetachZaakspecifiekGeautoriseerdeMedewerker(
+      naam,
+      (reden) =>
         this.detachMedewerkerMutation.mutateAsync({
           medewerkerId: medewerker.id,
+          medewerkerNaam: naam,
           reden,
-          isLoggedInUser,
+          isLoggedInUser:
+            medewerker.id === this.loggedInUserQuery.data()?.username,
         }),
-      )
-      .afterClosed()
-      .subscribe((result) => {
-        if (!result) return;
-        this.utilService.openSnackbar(
-          "msg.zaakspecifiek-geautoriseerde-medewerker.ontkoppeld",
-          { medewerker: naam },
-        );
-        if (isLoggedInUser) void this.router.navigateByUrl("/");
-      });
+    );
   }
 }

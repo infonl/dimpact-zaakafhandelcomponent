@@ -9,6 +9,7 @@ import {
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
+import { provideRouter, Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   type MutationFunctionContext,
@@ -26,6 +27,7 @@ import { MailtemplateBeheerService } from "./mailtemplate-beheer.service";
 describe(MailtemplateBeheerService.name, () => {
   let service: MailtemplateBeheerService;
   let utilService: UtilService;
+  let router: Router;
   let httpTestingController: HttpTestingController;
 
   beforeEach(() => {
@@ -35,6 +37,7 @@ describe(MailtemplateBeheerService.name, () => {
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideQueryClient(testQueryClient),
+        provideRouter([]),
       ],
     });
 
@@ -42,6 +45,8 @@ describe(MailtemplateBeheerService.name, () => {
     utilService = TestBed.inject(UtilService);
     httpTestingController = TestBed.inject(HttpTestingController);
     jest.spyOn(utilService, "openSnackbar").mockImplementation(() => {});
+    router = TestBed.inject(Router);
+    jest.spyOn(router, "navigate").mockResolvedValue(true);
   });
 
   describe("saveMailtemplate", () => {
@@ -75,6 +80,12 @@ describe(MailtemplateBeheerService.name, () => {
       expect(utilService.openSnackbar).toHaveBeenCalledWith(
         "msg.mailtemplate.opgeslagen",
       );
+    });
+
+    it("returns to the overview once the template is saved", async () => {
+      await runMutationOnSuccess(service.saveMailtemplate(1));
+
+      expect(router.navigate).toHaveBeenCalledWith(["/admin/mailtemplates"]);
     });
 
     it("invalidates the template it updated", async () => {

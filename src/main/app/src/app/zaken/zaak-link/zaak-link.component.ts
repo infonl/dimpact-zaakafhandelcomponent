@@ -36,7 +36,6 @@ import {
   injectMutation,
   injectQuery,
 } from "@tanstack/angular-query-experimental";
-import { UtilService } from "src/app/core/service/util.service";
 import { ZacAutoComplete } from "src/app/shared/form/auto-complete/auto-complete";
 import { trackControl } from "src/app/shared/form/control-state";
 import { ZacInput } from "src/app/shared/form/input/input";
@@ -111,11 +110,14 @@ export class ZaakLinkComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly zoekenService = inject(ZoekenService);
   private readonly zakenService = inject(ZakenService);
-  private readonly utilService = inject(UtilService);
 
-  protected readonly koppelZaakMutation = injectMutation(() =>
-    this.zakenService.koppelZaakMutation(),
-  );
+  protected readonly koppelZaakMutation = injectMutation(() => ({
+    ...this.zakenService.koppelZaakMutation(),
+    onSuccess: () => {
+      this.zaakLinked.emit();
+      this.close();
+    },
+  }));
 
   private readonly searchParams = signal<
     Parameters<ZoekenService["findLinkableZaken"]>[0] | null
@@ -270,22 +272,12 @@ export class ZaakLinkComponent {
     if (this.koppelZaakMutation.isPending()) return;
     if (!row.id || !this.form.controls.caseRelationType.value?.value) return;
 
-    this.koppelZaakMutation.mutate(
-      {
-        zaakUuid: this.zaak().uuid,
-        teKoppelenZaakUuid: row.id,
-        relatieType: this.form.controls.caseRelationType.value.value,
-      },
-      {
-        onSuccess: () => {
-          this.utilService.openSnackbar("msg.zaak.gekoppeld", {
-            case: row.identificatie,
-          });
-          this.zaakLinked.emit();
-          this.close();
-        },
-      },
-    );
+    this.koppelZaakMutation.mutate({
+      zaakUuid: this.zaak().uuid,
+      teKoppelenZaakUuid: row.id,
+      teKoppelenZaakIdentificatie: row.identificatie,
+      relatieType: this.form.controls.caseRelationType.value.value,
+    });
   }
 
   protected readonly caseRelationType = toSignal(
@@ -368,10 +360,7 @@ export class ZaakLinkComponent {
     );
   }
 
-  protected linkedCaseCreated(identificatie: string) {
-    this.utilService.openSnackbar("msg.zaak.aangemaakt-en-gekoppeld", {
-      case: identificatie,
-    });
+  protected linkedCaseCreated() {
     this.zaakLinked.emit();
     this.close();
   }

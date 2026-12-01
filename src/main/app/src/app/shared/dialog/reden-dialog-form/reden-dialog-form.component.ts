@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, signal } from "@angular/core";
+import { Component, effect, inject, signal } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import {
   MAT_DIALOG_DATA,
@@ -48,6 +48,12 @@ export class RedenDialogFormComponent {
   private readonly formBuilder = inject(FormBuilder);
 
   protected readonly loading = signal(false);
+
+  constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.loading();
+    });
+  }
   protected readonly label = this.data.label ?? "reden";
   protected readonly submitLabel =
     this.data.confirmButtonActionKey ?? "actie.ja";
@@ -72,7 +78,6 @@ export class RedenDialogFormComponent {
       return;
     }
 
-    this.dialogRef.disableClose = true;
     this.loading.set(true);
     this.data.callback(reden).then(
       (result) => this.dialogRef.close(result ?? true),

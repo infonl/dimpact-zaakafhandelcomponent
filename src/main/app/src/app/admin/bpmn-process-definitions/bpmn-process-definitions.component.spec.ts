@@ -356,7 +356,7 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
     expect(foutAfhandelingService.foutAfhandelen).toHaveBeenCalledWith(error);
   });
 
-  it("announces the upload and expands the definition named in the uploaded file", async () => {
+  it("expands the definition named in the uploaded file", async () => {
     const content = '<definitions><process id="key-a"></process></definitions>';
     (readFileContent as jest.Mock).mockResolvedValue(content);
     (extractBpmnProcessKey as jest.Mock).mockReturnValue("key-a");
@@ -366,10 +366,6 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
     await sleep();
     await flushRendering();
 
-    expect(utilService.openSnackbar).toHaveBeenCalledWith(
-      "msg.bpmn.process-definition.upload.success",
-      { naam: "different-filename.bpmn" },
-    );
     expect(screen.getByText(detailsTitle)).toBeVisible();
   });
 

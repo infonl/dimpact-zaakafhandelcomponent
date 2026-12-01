@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, computed, effect, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   AbstractControl,
@@ -146,20 +146,27 @@ export class ZaakAfhandelenDialogComponent {
     ),
   );
 
-  protected readonly afsluitenMutation = injectMutation(() =>
-    this.zakenService.afsluitenMutation(this.data.zaak.uuid),
-  );
-
-  protected readonly planItemAfhandelenMutation = injectMutation(() =>
-    this.planItemsService.doUserEventListenerPlanItem(),
-  );
-
   private readonly closeDialogWithResult = {
     onSuccess: () => this.dialogRef.close(true),
     onError: () => this.dialogRef.close(false),
   };
 
+  protected readonly afsluitenMutation = injectMutation(() => ({
+    ...this.zakenService.afsluitenMutation(this.data.zaak.uuid),
+    ...this.closeDialogWithResult,
+  }));
+
+  protected readonly planItemAfhandelenMutation = injectMutation(() => ({
+    ...this.planItemsService.doUserEventListenerPlanItem(),
+    ...this.closeDialogWithResult,
+  }));
+
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose =
+        this.afsluitenMutation.isPending() ||
+        this.planItemAfhandelenMutation.isPending();
+    });
     const zaakafhandelparameters =
       this.data.zaak.zaaktype.zaakafhandelparameters;
     this.sendMailDefault =
@@ -238,7 +245,6 @@ export class ZaakAfhandelenDialogComponent {
   }
 
   protected afhandelen() {
-    this.dialogRef.disableClose = true;
     if (!this.data.planItem) {
       this.afsluiten();
       return;
@@ -249,14 +255,11 @@ export class ZaakAfhandelenDialogComponent {
 
   private afsluiten() {
     const { value } = this.form;
-    this.afsluitenMutation.mutate(
-      {
-        reden: value.toelichting,
-        resultaattypeUuid: value.resultaattype!.id,
-        brondatum: toApiDate(value.brondatum),
-      },
-      this.closeDialogWithResult,
-    );
+    this.afsluitenMutation.mutate({
+      reden: value.toelichting,
+      resultaattypeUuid: value.resultaattype!.id,
+      brondatum: toApiDate(value.brondatum),
+    });
   }
 
   private planItemAfhandelen(planItem: GeneratedType<"RestPlanItem">) {
@@ -276,20 +279,16 @@ export class ZaakAfhandelenDialogComponent {
           } satisfies GeneratedType<"RestMailGegevens">)
         : undefined;
 
-    this.planItemAfhandelenMutation.mutate(
-      {
-        actie: "ZAAK_AFHANDELEN",
-        planItemInstanceId: planItem.id,
-        zaakUuid: this.data.zaak.uuid,
-        resultaattypeUuid:
-          this.data.zaak.resultaat?.resultaattype?.id ??
-          value.resultaattype?.id,
-        resultaatToelichting: value.toelichting,
-        restMailGegevens,
-        brondatum: toApiDate(value.brondatum),
-      },
-      this.closeDialogWithResult,
-    );
+    this.planItemAfhandelenMutation.mutate({
+      actie: "ZAAK_AFHANDELEN",
+      planItemInstanceId: planItem.id,
+      zaakUuid: this.data.zaak.uuid,
+      resultaattypeUuid:
+        this.data.zaak.resultaat?.resultaattype?.id ?? value.resultaattype?.id,
+      resultaatToelichting: value.toelichting,
+      restMailGegevens,
+      brondatum: toApiDate(value.brondatum),
+    });
   }
 
   protected setOntvanger() {

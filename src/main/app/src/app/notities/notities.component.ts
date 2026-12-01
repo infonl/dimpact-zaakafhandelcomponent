@@ -26,7 +26,6 @@ import { TranslatePipe } from "@ngx-translate/core";
 import {
   injectMutation,
   injectQuery,
-  QueryClient,
 } from "@tanstack/angular-query-experimental";
 import { IdentityService } from "../identity/identity.service";
 import { DatumPipe } from "../shared/pipes/datum.pipe";
@@ -66,7 +65,6 @@ function nieuwsteWijzigingEerst(
 export class NotitiesComponent {
   private readonly identityService = inject(IdentityService);
   private readonly notitieService = inject(NotitieService);
-  private readonly queryClient = inject(QueryClient);
 
   readonly sideNav = input.required<MatDrawer>();
   readonly zaakUuid = input.required<string>();
@@ -91,12 +89,20 @@ export class NotitiesComponent {
   protected readonly nieuweNotitieTekst = signal("");
   protected readonly bewerkteNotitieTekst = signal("");
 
-  private readonly createNotitieMutation = injectMutation(() =>
-    this.notitieService.createNotitie(),
-  );
-  private readonly updateNotitieMutation = injectMutation(() =>
-    this.notitieService.updateNotitie(),
-  );
+  private readonly createNotitieMutation = injectMutation(() => ({
+    ...this.notitieService.createNotitie(),
+    onSuccess: () => {
+      this.nieuweNotitieTekst.set("");
+      this.scrollTarget()?.nativeElement.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    },
+  }));
+  private readonly updateNotitieMutation = injectMutation(() => ({
+    ...this.notitieService.updateNotitie(),
+    onSuccess: () => this.geselecteerdeNotitieId.set(null),
+  }));
   private readonly deleteNotitieMutation = injectMutation(() =>
     this.notitieService.deleteNotitie(),
   );
@@ -113,17 +119,6 @@ export class NotitiesComponent {
     return (event.target as HTMLTextAreaElement).value;
   }
 
-  private updateCachedNotities(
-    update: (
-      notities: GeneratedType<"RestNote">[],
-    ) => GeneratedType<"RestNote">[],
-  ) {
-    this.queryClient.setQueryData(
-      this.notitieService.listNotities(this.zaakUuid()).queryKey,
-      (notities) => update(notities ?? []),
-    );
-  }
-
   protected maakNotitieAan() {
     const tekst = this.nieuweNotitieTekst();
     const loggedInUser = this.loggedInUserQuery.data();
@@ -131,23 +126,11 @@ export class NotitiesComponent {
     if (tekst.length === 0) return;
     if (tekst.length > this.maxLengteTextArea) return;
 
-    this.createNotitieMutation.mutate(
-      {
-        zaakUUID: this.zaakUuid(),
-        tekst: tekst,
-        gebruikersnaamMedewerker: loggedInUser.username,
-      },
-      {
-        onSuccess: (notitie) => {
-          this.updateCachedNotities((notities) => [notitie, ...notities]);
-          this.nieuweNotitieTekst.set("");
-          this.scrollTarget()?.nativeElement.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          });
-        },
-      },
-    );
+    this.createNotitieMutation.mutate({
+      zaakUUID: this.zaakUuid(),
+      tekst: tekst,
+      gebruikersnaamMedewerker: loggedInUser.username,
+    });
   }
 
   protected updateNotitie(notitie: GeneratedType<"RestNote">) {
@@ -158,25 +141,11 @@ export class NotitiesComponent {
     if (tekst.length === 0) return;
     if (tekst.length > this.maxLengteTextArea) return;
 
-    this.updateNotitieMutation.mutate(
-      {
-        ...notitie,
-        tekst,
-        gebruikersnaamMedewerker: loggedInUser.username,
-      },
-      {
-        onSuccess: (updatedNotitie) => {
-          this.updateCachedNotities((notities) =>
-            notities.map((cachedNotitie) =>
-              cachedNotitie.id === notitie.id
-                ? { ...cachedNotitie, ...updatedNotitie }
-                : cachedNotitie,
-            ),
-          );
-          this.geselecteerdeNotitieId.set(null);
-        },
-      },
-    );
+    this.updateNotitieMutation.mutate({
+      ...notitie,
+      tekst,
+      gebruikersnaamMedewerker: loggedInUser.username,
+    });
   }
 
   protected annuleerUpdateNotitie() {
@@ -186,12 +155,6 @@ export class NotitiesComponent {
   protected verwijderNotitie(id: GeneratedType<"RestNote">["id"]) {
     if (id == null) return;
 
-    this.deleteNotitieMutation.mutate(id, {
-      onSuccess: () => {
-        this.updateCachedNotities((notities) =>
-          notities.filter((notitie) => notitie.id !== id),
-        );
-      },
-    });
+    this.deleteNotitieMutation.mutate({ id, zaakUuid: this.zaakUuid() });
   }
 }

@@ -85,13 +85,25 @@ export class InformatieObjectAddComponent {
     this.configuratieService.readDefaultTaal(),
   );
 
-  protected createDocumentMutation = injectMutation(() =>
-    this.informatieObjectenService.createEnkelvoudigInformatieobject(
+  protected createDocumentMutation = injectMutation(() => ({
+    ...this.informatieObjectenService.createEnkelvoudigInformatieobject(
       this.zaakUuid(),
       this.taakId() ?? this.zaakUuid(),
       !!this.taakId(),
     ),
-  );
+    onSuccess: (document) => {
+      this.document.emit(document);
+      if (this.form.controls.addOtherInfoObject.value) {
+        const oldValues = this.form.getRawValue();
+        oldValues.titel = null;
+        oldValues.bestand = null;
+        this.form.reset(oldValues);
+        this.createDocumentMutation.reset();
+        return;
+      }
+      this.resetAndClose();
+    },
+  }));
 
   protected readonly informatieobjectStatussen =
     this.utilService.getEnumAsSelectListExceptFor(
@@ -246,20 +258,6 @@ export class InformatieObjectAddComponent {
 
     this.createDocumentMutation.mutate(
       formData as unknown as PostBody<"/rest/informatieobjecten/informatieobject/{zaakUuid}/{documentReferenceId}">,
-      {
-        onSuccess: (document) => {
-          this.document.emit(document);
-          if (this.form.controls.addOtherInfoObject.value) {
-            const oldValues = this.form.getRawValue();
-            oldValues.titel = null;
-            oldValues.bestand = null;
-            this.form.reset(oldValues);
-            this.createDocumentMutation.reset();
-            return;
-          }
-          this.resetAndClose();
-        },
-      },
     );
   }
 

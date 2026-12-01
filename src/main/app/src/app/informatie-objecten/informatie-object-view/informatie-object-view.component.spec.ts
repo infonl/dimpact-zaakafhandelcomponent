@@ -22,7 +22,6 @@ import userEvent from "@testing-library/user-event";
 import { of, ReplaySubject } from "rxjs";
 import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
-import { Breadcrumb } from "../../core/breadcrumbs/route-title";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { ConfirmDialogData } from "../../shared/confirm-dialog/confirm-dialog.component";
 import { RedenDialogData } from "../../shared/dialog/reden-dialog-form/reden-dialog-form.component";
@@ -699,60 +698,26 @@ describe(InformatieObjectViewComponent.name, () => {
     });
 
     describe("once the document is deleted", () => {
-      let router: Router;
-
-      beforeEach(() => {
-        jest
-          .mocked(dialog.open)
-          .mockReturnValue(
-            fromPartial<MatDialogRef<unknown>>({ afterClosed: () => of(true) }),
-          );
-        router = TestBed.inject(Router);
+      it("leaves the page for the zaak of the document", async () => {
+        const router = TestBed.inject(Router);
         jest.spyOn(router, "navigateByUrl").mockResolvedValue(true);
-      });
-
-      function givenNavigationTrail(navigationTrail: Breadcrumb[]) {
         TestBed.inject(Location).replaceState(
           `/informatie-objecten/${enkelvoudigInformatieobject.uuid}`,
           "",
-          { navigationTrail },
+          { navigationTrail: [] },
         );
-      }
-
-      it("returns to the page the document was opened from", () => {
-        givenNavigationTrail([
-          { title: "fakeZaak", url: "/zaken/fakeZaak", key: "fakeKey" },
-          { title: "fakeDocument", url: "/informatie-objecten/fakeUuid" },
-        ]);
         component.zaak.set(zaak);
 
         component["openDocumentVerwijderenDialog"]();
-
-        expect(router.navigateByUrl).toHaveBeenCalledWith("/zaken/fakeZaak");
-      });
-
-      it("goes to the zaak of the document when it was not opened from another page, so that a new tab does not land on a page the user may not see", () => {
-        givenNavigationTrail([
-          { title: "fakeDocumenten", url: "/informatie-objecten" },
-          { title: "fakeDocument", url: "/informatie-objecten/fakeUuid" },
-        ]);
-        component.zaak.set(zaak);
-
-        component["openDocumentVerwijderenDialog"]();
+        const { callback } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
+          .data as RedenDialogData;
+        const deleted = callback!("fakeReden");
+        await new Promise(requestAnimationFrame);
+        httpTestingController.expectOne(documentUrl).flush(null);
+        await deleted;
 
         expect(router.navigateByUrl).toHaveBeenCalledWith(
           `/zaken/${zaak.identificatie}`,
-        );
-      });
-
-      it("goes to the ontkoppelde documenten when it was not opened from another page and has no zaak", () => {
-        givenNavigationTrail([]);
-        component.zaak.set(undefined);
-
-        component["openDocumentVerwijderenDialog"]();
-
-        expect(router.navigateByUrl).toHaveBeenCalledWith(
-          "/documenten/ontkoppelde",
         );
       });
     });

@@ -29,9 +29,16 @@ If no shared method exists yet for the endpoint you need, add one to the relevan
 ## Use the TanStack Query API directly
 Read with `injectQuery`, write with `injectMutation`, both from `@tanstack/angular-query-experimental` (ADR 0025).
 A one-time read, in a resolver or a Form.io callback, uses `queryClient.query`. The `MutationCache` opens the error
-dialog and applies the rule of `INVALIDATION_MAP` for every write, so a mutation needs no callbacks for either.
-- A component reacts to a write in the call: `mutation.mutate(variables, { onSuccess })`. Do not spread the options of
-  a service and set `onSuccess` yourself: that removes the `onSuccess` of the service.
+dialog, runs the effects of the service and applies the rule of `INVALIDATION_MAP` for every write.
+- Snackbars, navigation and other platform calls (`window.open`, opening a notification) that follow a write belong in
+  the service: add them with `ZacQueryClient.withEffects(options, { onSuccess, onSettled })`. Pass the data they need
+  in the variables.
+- The callbacks of a component only manage the state of that component, such as closing its dialog:
+  `injectMutation(() => ({ ...this.service.save(), onSuccess: () => this.dialogRef.close(true) }))`. Call
+  `mutate(variables)` without callbacks.
+- Do not set a loading state for a write: the global indicator follows `injectIsMutating`. Derive state such as
+  `disableClose` from `mutation.isPending()`.
+- Spread the original when you set `meta`: `meta: { ...options.meta, reportErrors: false }`.
 - Data that differs per call, such as the row the user clicked, goes in the variables. Give the `ZacQueryClient` write a
   `toRequest` function, for example `PATCH(url, ({ uuid, reden }) => ({ parameters: { path: { uuid } }, body: { reden } }))`.
   Options that read a signal which you set just before `mutate` are stale: `injectMutation` applies new options in an

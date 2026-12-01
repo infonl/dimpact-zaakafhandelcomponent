@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject } from "@angular/core";
+import { Component, effect, inject } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import {
@@ -91,11 +91,15 @@ export class BesluitIntrekkenDialogComponent {
     ),
   });
 
-  protected readonly mutation = injectMutation(() =>
-    this.zakenService.intrekkenBesluit(),
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.zakenService.intrekkenBesluit(),
+    onSuccess: () => this.dialogRef.close(true),
+  }));
 
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.mutation.isPending();
+    });
     if (this.besluit.ingangsdatum) {
       this.form.controls.vervaldatum.addValidators(
         Validators.min(startOfDay(this.besluit.ingangsdatum).valueOf()),
@@ -112,20 +116,11 @@ export class BesluitIntrekkenDialogComponent {
 
   protected intrekken() {
     const { vervaldatum, vervalreden, toelichting } = this.form.getRawValue();
-    this.dialogRef.disableClose = true;
-    this.mutation.mutate(
-      {
-        besluitUuid: this.besluit.uuid,
-        vervaldatum: toApiDate(vervaldatum),
-        vervalreden: vervalreden?.value ?? "",
-        reden: toelichting ?? "",
-      },
-      {
-        onSuccess: () => this.dialogRef.close(true),
-        onSettled: () => {
-          this.dialogRef.disableClose = false;
-        },
-      },
-    );
+    this.mutation.mutate({
+      besluitUuid: this.besluit.uuid,
+      vervaldatum: toApiDate(vervaldatum),
+      vervalreden: vervalreden?.value ?? "",
+      reden: toelichting ?? "",
+    });
   }
 }

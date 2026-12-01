@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Location } from "@angular/common";
 import {
   AfterViewInit,
   Component,
@@ -40,7 +39,6 @@ import {
 import { from } from "rxjs";
 import { map } from "rxjs/operators";
 import { AsyncButtonMenuItem } from "src/app/shared/side-nav/menu-item/subscription-button-menu-item";
-import { UtilService } from "../../core/service/util.service";
 import { ActionsViewComponent } from "../../shared/abstract-view/actions-view-component";
 import {
   ConfirmDialogComponent,
@@ -51,10 +49,6 @@ import { DocumentIconComponent } from "../../shared/document-icon/document-icon.
 import { DocumentViewerComponent } from "../../shared/document-viewer/document-viewer.component";
 import { IndicatiesLayout } from "../../shared/indicaties/indicaties.component";
 import { InformatieObjectIndicatiesComponent } from "../../shared/indicaties/informatie-object-indicaties/informatie-object-indicaties.component";
-import {
-  findOrigin,
-  navigateToBreadcrumb,
-} from "../../shared/navigation/navigation-origin";
 import { BestandsomvangPipe } from "../../shared/pipes/bestandsomvang.pipe";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
@@ -120,9 +114,7 @@ export class InformatieObjectViewComponent
     InformatieObjectenService,
   );
   private readonly route = inject(ActivatedRoute);
-  private readonly utilService = inject(UtilService);
   private readonly router = inject(Router);
-  private readonly location = inject(Location);
   private readonly translate = inject(TranslateService);
   private readonly dialog = inject(MatDialog);
   private readonly zakenService = inject(ZakenService);
@@ -185,18 +177,20 @@ export class InformatieObjectViewComponent
   private readonly editInhoudMutation = injectMutation(() =>
     this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(),
   );
-  private readonly lockMutation = injectMutation(() =>
-    this.informatieObjectenService.lockInformatieObject(
+  private readonly lockMutation = injectMutation(() => ({
+    ...this.informatieObjectenService.lockInformatieObject(
       this.documentUuid()!,
       this.zaakUuid()!,
     ),
-  );
-  private readonly unlockMutation = injectMutation(() =>
-    this.informatieObjectenService.unlockInformatieObject(
+    onSuccess: () => (this.volgtLaatsteVersie = true),
+  }));
+  private readonly unlockMutation = injectMutation(() => ({
+    ...this.informatieObjectenService.unlockInformatieObject(
       this.documentUuid()!,
       this.zaakUuid(),
     ),
-  );
+    onSuccess: () => (this.volgtLaatsteVersie = true),
+  }));
   private readonly convertToPdfMutation = injectMutation(() =>
     this.informatieObjectenService.convertInformatieObjectToPDF(
       this.documentUuid()!,
@@ -252,6 +246,15 @@ export class InformatieObjectViewComponent
 
     effect(() => {
       this.historie.data = this.historieRegels();
+    });
+
+    effect(() => {
+      const isLocking = this.lockMutation.isPending();
+      const isUnlocking = this.unlockMutation.isPending();
+      for (const menuItem of this.menu()) {
+        if (menuItem.title === "actie.lock") menuItem.disabled = isLocking;
+        if (menuItem.title === "actie.unlock") menuItem.disabled = isUnlocking;
+      }
     });
   }
 
@@ -343,12 +346,10 @@ export class InformatieObjectViewComponent
         new ButtonMenuItem(
           "actie.bewerken",
           () => {
-            this.editInhoudMutation.mutate(
-              { uuid: this.documentUuid()!, zaakUuid: this.zaakUuid()! },
-              {
-                onSuccess: (url) => window.open(url),
-              },
-            );
+            this.editInhoudMutation.mutate({
+              uuid: this.documentUuid()!,
+              zaakUuid: this.zaakUuid()!,
+            });
           },
           "edit",
         ),
@@ -359,42 +360,26 @@ export class InformatieObjectViewComponent
       !laatsteVersieInfoObject?.gelockedDoor &&
       laatsteVersieInfoObject?.rechten?.canVergrendelen
     ) {
-      const button = new ButtonMenuItem(
-        "actie.lock",
-        () => {
-          button.disabled = true;
-          this.lockMutation.mutate(undefined as never, {
-            onSuccess: () => (this.volgtLaatsteVersie = true),
-            // we only need to do this on error, because on success we get a new button
-            onError: () => {
-              button.disabled = false;
-            },
-          });
-        },
-        "lock",
+      menu.push(
+        new ButtonMenuItem(
+          "actie.lock",
+          () => this.lockMutation.mutate(undefined as never),
+          "lock",
+        ),
       );
-      menu.push(button);
     }
 
     if (
       laatsteVersieInfoObject?.gelockedDoor &&
       laatsteVersieInfoObject?.rechten?.canOntgrendelen
     ) {
-      const button = new ButtonMenuItem(
-        "actie.unlock",
-        () => {
-          button.disabled = true;
-          this.unlockMutation.mutate(undefined as never, {
-            onSuccess: () => (this.volgtLaatsteVersie = true),
-            // we only need to do this on error, because on success we get a new button
-            onError: () => {
-              button.disabled = false;
-            },
-          });
-        },
-        "lock_open",
+      menu.push(
+        new ButtonMenuItem(
+          "actie.unlock",
+          () => this.unlockMutation.mutate(undefined as never),
+          "lock_open",
+        ),
       );
-      menu.push(button);
     }
 
     if (
@@ -482,24 +467,7 @@ export class InformatieObjectViewComponent
         delete: (reden) => this.deleteEnkelvoudigInformatieObject(reden),
       })
       .afterClosed()
-      .subscribe((result) => {
-        this.activeSideAction.set(null);
-
-        if (result) {
-          const zaak = this.zaak();
-          this.utilService.openSnackbar("msg.document.verwijderen.uitgevoerd", {
-            document: this.infoObject().titel,
-          });
-          const origin = findOrigin(this.location);
-          void (origin?.key
-            ? navigateToBreadcrumb(origin, this.router)
-            : this.router.navigateByUrl(
-                zaak
-                  ? `/zaken/${zaak.identificatie}`
-                  : "/documenten/ontkoppelde",
-              ));
-        }
-      });
+      .subscribe(() => this.activeSideAction.set(null));
   }
 
   private openDocumentOndertekenenDialog() {
@@ -521,6 +489,8 @@ export class InformatieObjectViewComponent
       uuid,
       zaakUuid: this.zaak()?.uuid,
       reden,
+      documentTitel: this.infoObject()?.titel,
+      zaakIdentificatie: this.zaak()?.identificatie,
     });
   }
 

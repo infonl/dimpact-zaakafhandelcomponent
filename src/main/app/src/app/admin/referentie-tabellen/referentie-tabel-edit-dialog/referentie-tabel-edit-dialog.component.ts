@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject } from "@angular/core";
+import { Component, effect, inject } from "@angular/core";
 import {
   FormControl,
   FormGroup,
@@ -64,21 +64,22 @@ export class ReferentieTabelEditDialogComponent {
 
   private readonly rename = this.service.renameReferentieTabel(this.data);
 
-  protected readonly mutation = injectMutation(
-    () => this.rename.mutationOptions,
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.rename.mutationOptions,
+    onSuccess: () => this.dialogRef.close(true),
+  }));
+
+  constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.mutation.isPending();
+    });
+  }
 
   protected submit() {
     if (this.form.invalid) {
       return;
     }
-    this.dialogRef.disableClose = true;
-    this.mutation.mutate(this.rename.body(this.form.getRawValue().name), {
-      onSettled: () => {
-        this.dialogRef.disableClose = false;
-      },
-      onSuccess: () => this.dialogRef.close(true),
-    });
+    this.mutation.mutate(this.rename.body(this.form.getRawValue().name));
   }
 
   protected close() {

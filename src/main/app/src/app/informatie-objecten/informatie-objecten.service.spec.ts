@@ -3,12 +3,16 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
+import { Location } from "@angular/common";
 import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
+import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
 import { sleep, testQueryClient } from "../../../setupJest";
-import { injectTestMutation } from "../../test-helpers";
+import { injectTestMutation, runMutationOnSuccess } from "../../test-helpers";
+import { Breadcrumb } from "../core/breadcrumbs/route-title";
+import { UtilService } from "../core/service/util.service";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
 import { applyRule } from "../shared/http/invalidation";
 import { SCREEN_EVENT_MAP } from "../shared/http/screen-event-map";
@@ -106,12 +110,15 @@ describe(InformatieObjectenService.name, () => {
   });
 
   describe("getZIPDownload", () => {
-    it("posts the document uuids and resolves with the zip as a blob", async () => {
+    it("posts the document uuids and downloads the zip as a blob under the given name", async () => {
       const zip = new Blob(["zip"], { type: "application/zip" });
-      const onDownloaded = jest.fn();
+      const downloadBlobResponse = jest
+        .spyOn(TestBed.inject(UtilService), "downloadBlobResponse")
+        .mockImplementation(() => undefined);
 
-      injectTestMutation(service.getZIPDownload()).mutate([documentUuid], {
-        onSuccess: (download) => onDownloaded(download),
+      injectTestMutation(service.getZIPDownload()).mutate({
+        uuids: [documentUuid],
+        bestandsnaam: "ZAAK-001",
       });
       await sleep();
 
@@ -124,7 +131,7 @@ describe(InformatieObjectenService.name, () => {
       request.flush(zip);
       await sleep();
 
-      expect(onDownloaded).toHaveBeenCalledWith(zip);
+      expect(downloadBlobResponse).toHaveBeenCalledWith(zip, "ZAAK-001");
     });
   });
 
@@ -202,6 +209,141 @@ describe(InformatieObjectenService.name, () => {
 
       expect(failed).toHaveBeenCalled();
       httpTestingController.expectNone(editUrl);
+    });
+  });
+
+  describe("linkDocumentToCaseMutation", () => {
+    beforeEach(() => {
+      jest
+        .spyOn(TestBed.inject(UtilService), "openSnackbar")
+        .mockImplementation(() => {});
+    });
+
+    it("sends only the document, its source and the new zaak", async () => {
+      injectTestMutation(service.linkDocumentToCaseMutation()).mutate({
+        documentUUID: documentUuid,
+        bron: "fakeBron",
+        nieuweZaakID: "ZAAK-001",
+        actie: "koppelen",
+        documentTitel: "fakeDocument",
+      });
+      await sleep();
+
+      const request = httpTestingController.expectOne(
+        "/rest/informatieobjecten/informatieobject/verplaats",
+      );
+      expect(request.request.body).toEqual({
+        documentUUID: documentUuid,
+        bron: "fakeBron",
+        nieuweZaakID: "ZAAK-001",
+      });
+      request.flush(null);
+    });
+
+    it.each(["koppelen", "verplaatsen"] as const)(
+      "tells the user that the document is %s to the zaak",
+      async (actie) => {
+        await runMutationOnSuccess(service.linkDocumentToCaseMutation(), {
+          documentUUID: documentUuid,
+          bron: "fakeBron",
+          nieuweZaakID: "ZAAK-001",
+          actie,
+          documentTitel: "fakeDocument",
+        });
+
+        expect(TestBed.inject(UtilService).openSnackbar).toHaveBeenCalledWith(
+          `msg.document.${actie}.uitgevoerd`,
+          { document: "fakeDocument", case: "ZAAK-001" },
+        );
+      },
+    );
+  });
+
+  describe("deleteEnkelvoudigInformatieObject", () => {
+    let router: Router;
+    let utilService: UtilService;
+
+    beforeEach(() => {
+      router = TestBed.inject(Router);
+      jest.spyOn(router, "navigateByUrl").mockResolvedValue(true);
+      utilService = TestBed.inject(UtilService);
+      jest.spyOn(utilService, "openSnackbar").mockImplementation(() => {});
+    });
+
+    function givenNavigationTrail(navigationTrail: Breadcrumb[]) {
+      TestBed.inject(Location).replaceState(
+        `/informatie-objecten/${documentUuid}`,
+        "",
+        { navigationTrail },
+      );
+    }
+
+    const deleteDocument = (zaakIdentificatie?: string) =>
+      runMutationOnSuccess(service.deleteEnkelvoudigInformatieObject(), {
+        uuid: documentUuid,
+        documentTitel: "fakeDocument",
+        zaakIdentificatie,
+      });
+
+    it("deletes the document with the reden in the body", async () => {
+      injectTestMutation(service.deleteEnkelvoudigInformatieObject()).mutate({
+        uuid: documentUuid,
+        zaakUuid,
+        reden: "fakeReden",
+        documentTitel: "fakeDocument",
+        zaakIdentificatie: "fakeZaak",
+      });
+      await sleep();
+
+      const request = httpTestingController.expectOne(
+        `/rest/informatieobjecten/informatieobject/${documentUuid}`,
+      );
+      expect(request.request.method).toBe("DELETE");
+      expect(request.request.body).toEqual({ zaakUuid, reden: "fakeReden" });
+      request.flush(null);
+    });
+
+    it("tells the user which document is deleted", async () => {
+      givenNavigationTrail([]);
+
+      await deleteDocument();
+
+      expect(utilService.openSnackbar).toHaveBeenCalledWith(
+        "msg.document.verwijderen.uitgevoerd",
+        { document: "fakeDocument" },
+      );
+    });
+
+    it("returns to the page the document was opened from", async () => {
+      givenNavigationTrail([
+        { title: "fakeZaak", url: "/zaken/fakeZaak", key: "fakeKey" },
+        { title: "fakeDocument", url: `/informatie-objecten/${documentUuid}` },
+      ]);
+
+      await deleteDocument("otherZaak");
+
+      expect(router.navigateByUrl).toHaveBeenCalledWith("/zaken/fakeZaak");
+    });
+
+    it("goes to the zaak of the document when it was not opened from another page, so that a new tab does not land on a page the user may not see", async () => {
+      givenNavigationTrail([
+        { title: "fakeDocumenten", url: "/informatie-objecten" },
+        { title: "fakeDocument", url: `/informatie-objecten/${documentUuid}` },
+      ]);
+
+      await deleteDocument("fakeZaak");
+
+      expect(router.navigateByUrl).toHaveBeenCalledWith("/zaken/fakeZaak");
+    });
+
+    it("goes to the ontkoppelde documenten when it was not opened from another page and has no zaak", async () => {
+      givenNavigationTrail([]);
+
+      await deleteDocument();
+
+      expect(router.navigateByUrl).toHaveBeenCalledWith(
+        "/documenten/ontkoppelde",
+      );
     });
   });
 

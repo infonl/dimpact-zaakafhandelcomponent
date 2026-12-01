@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, computed, effect, inject, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
@@ -19,7 +19,6 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
 import { injectMutation } from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../core/service/util.service";
 import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { trackControl } from "../../shared/form/control-state";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -54,7 +53,6 @@ export class ZoekopdrachtSaveDialogComponent {
   private readonly gebruikersvoorkeurenService = inject(
     GebruikersvoorkeurenService,
   );
-  private readonly utilService = inject(UtilService);
   private readonly formBuilder = inject(FormBuilder);
 
   protected readonly form = this.formBuilder.group({
@@ -77,23 +75,24 @@ export class ZoekopdrachtSaveDialogComponent {
     this.findExisting(this.naamValue()) ? "actie.wijzigen" : "actie.toevoegen",
   );
 
-  protected readonly mutation = injectMutation(() =>
-    this.gebruikersvoorkeurenService.createOrUpdateZoekOpdrachten(),
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.gebruikersvoorkeurenService.createOrUpdateZoekOpdrachten(),
+    onSuccess: () => this.dialogRef.close(true),
+    onError: () => this.dialogRef.close(),
+  }));
+
+  constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.mutation.isPending();
+    });
+  }
 
   protected close() {
     this.dialogRef.close();
   }
 
   protected opslaan() {
-    this.dialogRef.disableClose = true;
-    this.mutation.mutate(this.zoekopdrachtToSave(), {
-      onSuccess: () => {
-        this.utilService.openSnackbar("msg.zoekopdracht.opgeslagen");
-        this.dialogRef.close(true);
-      },
-      onError: () => this.dialogRef.close(),
-    });
+    this.mutation.mutate(this.zoekopdrachtToSave());
   }
 
   private zoekopdrachtToSave() {

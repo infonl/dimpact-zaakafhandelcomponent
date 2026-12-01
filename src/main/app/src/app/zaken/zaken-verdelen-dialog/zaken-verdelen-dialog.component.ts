@@ -79,9 +79,10 @@ export class ZakenVerdelenDialogComponent {
   protected readonly isBehandelaarRequired =
     this.zaakspecifiekGeautoriseerdeZaken.length > 0;
 
-  protected readonly mutation = injectMutation(() =>
-    this.zakenService.verdelenVanuitLijst(),
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.zakenService.verdelenVanuitLijst(),
+    onSuccess: () => this.dialogRef.close(this.form.value),
+  }));
 
   protected readonly form = this.formBuilder.group({
     groep: this.formBuilder.control<GeneratedType<"RestGroup"> | null>(null, [
@@ -129,6 +130,10 @@ export class ZakenVerdelenDialogComponent {
 
   constructor() {
     effect(() => {
+      this.dialogRef.disableClose = this.mutation.isPending();
+    });
+
+    effect(() => {
       const usersLoaded =
         !!this.selectedGroupId() && this.usersQuery.isSuccess();
       untracked(() => {
@@ -163,16 +168,12 @@ export class ZakenVerdelenDialogComponent {
   }
 
   protected verdeel() {
-    this.dialogRef.disableClose = true;
-    this.mutation.mutate(
-      {
-        uuids: this.data.map(({ id }) => id),
-        screenEventResourceId: this.dialogData.screenEventResourceId,
-        groepId: this.form.value.groep!.id,
-        behandelaarGebruikersnaam: this.form.value.medewerker?.username,
-        reden: this.form.value.reden,
-      },
-      { onSuccess: () => this.dialogRef.close(this.form.value) },
-    );
+    this.mutation.mutate({
+      uuids: this.data.map(({ id }) => id),
+      screenEventResourceId: this.dialogData.screenEventResourceId,
+      groepId: this.form.value.groep!.id,
+      behandelaarGebruikersnaam: this.form.value.medewerker?.username,
+      reden: this.form.value.reden,
+    });
   }
 }

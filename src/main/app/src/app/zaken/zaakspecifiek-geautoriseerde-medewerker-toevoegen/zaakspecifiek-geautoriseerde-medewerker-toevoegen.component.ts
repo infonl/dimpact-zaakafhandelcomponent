@@ -85,11 +85,19 @@ export class ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent {
     };
   });
 
-  protected readonly mutation = injectMutation(() =>
-    this.zakenService.addZaakspecifiekGeautoriseerdeMedewerker(
+  protected readonly mutation = injectMutation(() => ({
+    ...this.zakenService.addZaakspecifiekGeautoriseerdeMedewerker(
       this.zaak().uuid,
     ),
-  );
+    onSuccess: () => {
+      if (!this.form.controls.nogEenMedewerkerKoppelen.value) {
+        void this.sideNav().close();
+        return;
+      }
+      this.form.controls.groep.reset();
+      this.mutation.reset();
+    },
+  }));
 
   constructor() {
     this.form.controls.groep.valueChanges
@@ -104,18 +112,9 @@ export class ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent {
   protected toevoegen() {
     const { groep, medewerker } = this.form.getRawValue();
     if (!groep || !medewerker) return;
-    this.mutation.mutate(
-      { groepId: groep.id, medewerkerId: medewerker.username },
-      {
-        onSuccess: () => {
-          if (!this.form.controls.nogEenMedewerkerKoppelen.value) {
-            void this.sideNav().close();
-            return;
-          }
-          this.form.controls.groep.reset();
-          this.mutation.reset();
-        },
-      },
-    );
+    this.mutation.mutate({
+      groepId: groep.id,
+      medewerkerId: medewerker.username,
+    });
   }
 }

@@ -5,7 +5,6 @@
 
 import { inject, Injectable } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
-import { mutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PutBody } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
@@ -46,14 +45,40 @@ export class OntkoppeldeDocumentenService {
   }
 
   deleteOntkoppeldeDocumenten() {
-    return this.zacQueryClient.PUT(
-      "/rest/ontkoppeldedocumenten/lijst/verwijderen",
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT(
+        "/rest/ontkoppeldedocumenten/lijst/verwijderen",
+        ({
+          documenten: _documenten,
+          ...body
+        }: PutBody<"/rest/ontkoppeldedocumenten/lijst/verwijderen"> & {
+          documenten: GeneratedType<"RestDetachedDocument">[];
+        }) => ({ body }),
+      ),
+      {
+        onSuccess: (result, { documenten }) =>
+          this.reportBulkResult(result, "verwijderen", documenten),
+      },
     );
   }
 
   linkOntkoppeldeDocumenten() {
-    return this.zacQueryClient.PUT(
-      "/rest/ontkoppeldedocumenten/lijst/koppelen",
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT(
+        "/rest/ontkoppeldedocumenten/lijst/koppelen",
+        ({
+          documenten: _documenten,
+          ...body
+        }: PutBody<"/rest/ontkoppeldedocumenten/lijst/koppelen"> & {
+          documenten: GeneratedType<"RestDetachedDocument">[];
+        }) => ({ body }),
+      ),
+      {
+        onSuccess: (result, { documenten, nieuweZaakID }) =>
+          this.reportBulkResult(result, "koppelen", documenten, {
+            case: nieuweZaakID,
+          }),
+      },
     );
   }
 

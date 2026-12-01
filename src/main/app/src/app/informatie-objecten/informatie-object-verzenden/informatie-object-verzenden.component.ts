@@ -73,21 +73,19 @@ export class InformatieObjectVerzendenComponent {
     ]),
   });
 
-  protected readonly verzendenMutation = injectMutation(() =>
-    this.informatieObjectenService.verzenden(),
-  );
+  protected readonly verzendenMutation = injectMutation(() => ({
+    ...this.informatieObjectenService.verzenden(),
+    onSuccess: () => this.documentSent.emit(),
+  }));
 
   protected submit() {
     const { documenten, verzenddatum, toelichting } = this.form.value;
 
-    this.verzendenMutation.mutate(
-      {
-        zaakUuid: this.zaak().uuid,
-        verzenddatum: toApiDate(verzenddatum)!,
-        informatieobjecten: documenten?.map(({ uuid }) => uuid!) ?? [],
-        toelichting,
-      },
-      { onSuccess: () => this.documentSent.emit() },
-    );
+    this.verzendenMutation.mutate({
+      zaakUuid: this.zaak().uuid,
+      verzenddatum: toApiDate(verzenddatum)!,
+      informatieobjecten: documenten?.map(({ uuid }) => uuid!) ?? [],
+      toelichting,
+    });
   }
 }

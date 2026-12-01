@@ -105,9 +105,13 @@ export class CaseLocationEditComponent
 
   protected readonly form = new FormGroup({ reason: this.reasonControl });
 
-  protected readonly mutation = injectMutation(() =>
-    this.zakenService.updateZaakLocatie(this.zaak().uuid),
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.zakenService.updateZaakLocatie(this.zaak().uuid),
+    onSuccess: () => {
+      this.locatie.emit();
+      void this.sideNav().close();
+    },
+  }));
 
   private unsubscribe$: Subject<void> = new Subject<void>();
   protected readonly readonly = computed(
@@ -251,18 +255,10 @@ export class CaseLocationEditComponent
   }
 
   save(): void {
-    this.mutation.mutate(
-      {
-        reden: this.reasonControl.value,
-        geometrie: this.markerLocatie$.getValue(),
-      },
-      {
-        onSuccess: () => {
-          this.locatie.emit();
-          void this.sideNav().close();
-        },
-      },
-    );
+    this.mutation.mutate({
+      reden: this.reasonControl.value,
+      geometrie: this.markerLocatie$.getValue(),
+    });
   }
 
   ngOnDestroy(): void {

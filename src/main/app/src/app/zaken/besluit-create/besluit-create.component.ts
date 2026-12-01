@@ -133,9 +133,10 @@ export class BesluitCreateComponent {
   private uiterlijkereactiedatumMinDateValidator: ValidatorFn | null = null;
   private vervaldatumMinDateValidator: ValidatorFn | null = null;
 
-  protected readonly createBesluitMutation = injectMutation(() =>
-    this.zakenService.createBesluit(),
-  );
+  protected readonly createBesluitMutation = injectMutation(() => ({
+    ...this.zakenService.createBesluit(),
+    onSuccess: () => this.besluitVastgelegd.emit(true),
+  }));
 
   constructor() {
     this.form.controls.ingangsdatum.valueChanges
@@ -215,24 +216,21 @@ export class BesluitCreateComponent {
   submit() {
     const { value } = this.form;
 
-    this.createBesluitMutation.mutate(
-      {
-        ...value,
-        zaakUuid: this.zaak().uuid,
-        besluittypeUuid: value.besluit!.id,
-        ingangsdatum: toApiDate(value.ingangsdatum),
-        vervaldatum: toApiDate(value.vervaldatum),
-        informatieobjecten: value.documenten
-          ?.map(({ uuid }) => uuid!)
-          .filter(Boolean),
-        ...(value.publicationEnabled
-          ? {
-              publicationDate: toApiDate(value.publicatiedatum),
-              lastResponseDate: toApiDate(value.uiterlijkereactiedatum),
-            }
-          : {}),
-      },
-      { onSuccess: () => this.besluitVastgelegd.emit(true) },
-    );
+    this.createBesluitMutation.mutate({
+      ...value,
+      zaakUuid: this.zaak().uuid,
+      besluittypeUuid: value.besluit!.id,
+      ingangsdatum: toApiDate(value.ingangsdatum),
+      vervaldatum: toApiDate(value.vervaldatum),
+      informatieobjecten: value.documenten
+        ?.map(({ uuid }) => uuid!)
+        .filter(Boolean),
+      ...(value.publicationEnabled
+        ? {
+            publicationDate: toApiDate(value.publicatiedatum),
+            lastResponseDate: toApiDate(value.uiterlijkereactiedatum),
+          }
+        : {}),
+    });
   }
 }

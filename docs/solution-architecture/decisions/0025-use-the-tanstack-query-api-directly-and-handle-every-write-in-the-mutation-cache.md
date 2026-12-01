@@ -21,7 +21,9 @@ and TanStack 5.105 deprecates `fetchQuery`, `ensureQueryData` and `prefetchQuery
 ## Decision Drivers
 
 * A component reads like the TanStack Query documentation, without project helpers.
-* A component cannot remove the error dialog or the invalidation of a write by accident.
+* A component cannot remove the error dialog, the invalidation or the effects of a service by accident.
+* What follows a write, such as a snackbar or leaving the page, is defined as close to the write as possible: in the
+  service.
 * No deprecated TanStack API.
 
 ## Considered Options
@@ -39,23 +41,24 @@ because it is the only option that removes the helpers.
 * `ZacQueryClient` puts the rule of `INVALIDATION_MAP` in `meta.invalidate` of the mutation. The `onSettled` of the
   `MutationCache` applies it. It runs after the `onSuccess` of the mutation and before the callbacks given to `mutate`.
   The rule itself is unchanged.
-* The mutation options of `ZacQueryClient` have no callbacks. A service may add callbacks with
-  `mutationOptions({ ...options, onSuccess })`.
-* A component uses `injectQuery` and `injectMutation` from `@tanstack/angular-query-experimental`. It reacts to a write
-  with the callbacks of `mutate(variables, { onSuccess, onError, onSettled })`, which never replace those of the
-  service.
+* The mutation options of `ZacQueryClient` have no callbacks. A service adds its effects, such as a snackbar, caching
+  the response or leaving the page, with `ZacQueryClient.withEffects`, which puts them in `meta.onSuccess` and
+  `meta.onSettled`. The `MutationCache` runs `meta.onSuccess` before the `onSuccess` of the mutation, and the
+  invalidation and `meta.onSettled` after it.
+* `invalidate` is a required key of the mutation `meta`, so a `meta` written by hand that does not spread the original
+  does not compile.
+* A component uses `injectQuery` and `injectMutation` from `@tanstack/angular-query-experimental`. It gives
+  `injectMutation` its own reactions, such as closing a dialog, and calls `mutate(variables)` without callbacks.
+* The global loading indicator follows `injectIsMutating`, so a component does not set a loading state for a write.
+  State such as `disableClose` of a dialog follows `isPending` of the mutation.
 * A dialog that runs a write gets a function that returns the `Promise` of `mutateAsync` of the caller's mutation.
 * A one-time read, for example in a resolver or a Form.io callback, uses `queryClient.query`.
 
 ### Consequences
 
-* Good, because the components and services contain only TanStack API.
-* Good, because a component cannot remove the error dialog or the invalidation of a write.
-* Bad, because the callbacks of `mutate` run after the invalidation has started. A rule with `awaitRefresh` makes them
-  wait until the reads are done.
-* Bad, because the callbacks of `mutate` do not run when the component is destroyed before the write is done.
-* Bad, because a component that spreads the options of a service and sets `onSuccess` itself still removes the
-  `onSuccess` of the service. The compiler does not prevent this.
+* Good, because the components contain only TanStack API.
+* Good, because a component cannot remove the error dialog, the invalidation or the effects of the service.
+* Bad, because `meta.onSuccess` and `meta.onSettled` are untyped in the `meta`; only `withEffects` types them.
 
 ### Confirmation
 

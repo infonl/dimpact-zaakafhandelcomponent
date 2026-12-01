@@ -5,6 +5,7 @@
 
 import { HttpErrorResponse } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
+import { Router } from "@angular/router";
 import {
   type CreateMutationOptions,
   type MutationFunctionContext,
@@ -13,7 +14,7 @@ import {
   queryOptions,
 } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
-import { PatchBody, PutBody } from "../shared/http/http-client";
+import { PatchBody, PostBody, PutBody } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { toI18nKey } from "../shared/utils/i18n-key";
@@ -54,6 +55,7 @@ export class ZakenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);
   private readonly queryClient = inject(QueryClient);
+  private readonly router = inject(Router);
 
   readZaak(uuid: string) {
     return {
@@ -101,7 +103,20 @@ export class ZakenService {
   }
 
   createZaak() {
-    return this.zacQueryClient.POST("/rest/zaken/zaak");
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST("/rest/zaken/zaak"),
+      {
+        onSuccess: ({ identificatie }, { koppeling }) => {
+          if (koppeling) {
+            this.utilService.openSnackbar("msg.zaak.aangemaakt-en-gekoppeld", {
+              case: identificatie,
+            });
+            return;
+          }
+          void this.router.navigate(["/zaken/", identificatie]);
+        },
+      },
+    );
   }
 
   updateZaak(uuid: string) {
@@ -177,6 +192,7 @@ export class ZakenService {
       this.zacQueryClient.PATCH("/rest/zaken/zaak/{uuid}/verlenging", {
         path: { uuid },
       }),
+      "msg.zaak.verlengd",
     );
   }
 
@@ -211,9 +227,29 @@ export class ZakenService {
   }
 
   updateInitiator() {
-    return this.zaakMutation(
-      this.zacQueryClient.PATCH("/rest/zaken/initiator"),
+    return this.zacQueryClient.withEffects(
+      this.zaakMutation(this.zacQueryClient.PATCH("/rest/zaken/initiator")),
+      {
+        onSuccess: (zaak, { toelichting }) =>
+          this.reportNewInitiator(
+            toelichting === undefined
+              ? "msg.initiator.gekoppeld"
+              : "msg.initiator.gewijzigd",
+            zaak,
+          ),
+      },
     );
+  }
+
+  private reportNewInitiator(
+    notification: string,
+    { initiatorIdentificatie }: GeneratedType<"RestZaak">,
+  ) {
+    const naam = [
+      initiatorIdentificatie?.kvkNummer,
+      initiatorIdentificatie?.vestigingsnummer,
+    ].filter(Boolean);
+    this.utilService.openSnackbar(notification, { naam: naam.join(" - ") });
   }
 
   deleteInitiator() {
@@ -225,24 +261,57 @@ export class ZakenService {
           body: { reden },
         }),
       ),
+      "msg.initiator.ontkoppelen.uitgevoerd",
     );
   }
 
   createBetrokkene() {
-    return this.zaakMutation(
-      this.zacQueryClient.POST("/rest/zaken/betrokkene"),
+    return this.zacQueryClient.withEffects(
+      this.zaakMutation(
+        this.zacQueryClient.POST(
+          "/rest/zaken/betrokkene",
+          ({
+            roltypeNaam: _roltypeNaam,
+            ...body
+          }: PostBody<"/rest/zaken/betrokkene"> & {
+            roltypeNaam?: string | null;
+          }) => ({ body }),
+        ),
+      ),
+      {
+        onSuccess: (_zaak, { roltypeNaam }) =>
+          this.utilService.openSnackbar("msg.betrokkene.gekoppeld", {
+            roltype: roltypeNaam,
+          }),
+      },
     );
   }
 
   deleteBetrokkene() {
-    return this.zaakMutation(
-      this.zacQueryClient.DELETE(
-        "/rest/zaken/betrokkene/{uuid}",
-        ({ rolUuid, reden }: { rolUuid: string; reden: string }) => ({
-          parameters: { path: { uuid: rolUuid } },
-          body: { reden },
-        }),
+    return this.zacQueryClient.withEffects(
+      this.zaakMutation(
+        this.zacQueryClient.DELETE(
+          "/rest/zaken/betrokkene/{uuid}",
+          ({
+            rolUuid,
+            reden,
+          }: {
+            rolUuid: string;
+            reden: string;
+            betrokkeneOmschrijving: string;
+          }) => ({
+            parameters: { path: { uuid: rolUuid } },
+            body: { reden },
+          }),
+        ),
       ),
+      {
+        onSuccess: (_zaak, { betrokkeneOmschrijving }) =>
+          this.utilService.openSnackbar(
+            "msg.betrokkene.ontkoppelen.uitgevoerd",
+            { betrokkene: betrokkeneOmschrijving },
+          ),
+      },
     );
   }
 
@@ -340,6 +409,7 @@ export class ZakenService {
         reden,
       }: {
         medewerkerId: string;
+        medewerkerNaam: string;
         reden: string;
         isLoggedInUser?: boolean;
       }) => ({
@@ -348,21 +418,32 @@ export class ZakenService {
       }),
     );
 
-    return mutationOptions({
-      ...remove,
-      meta: {
-        ...remove.meta,
-        // An employee who removes themselves may no longer read the zaak.
-        invalidate: (outcome) =>
-          (
-            outcome.variables as Parameters<
-              typeof remove.mutationFn & object
-            >[0]
-          ).isLoggedInUser
-            ? undefined
-            : remove.meta?.invalidate?.(outcome),
+    return this.zacQueryClient.withEffects(
+      mutationOptions({
+        ...remove,
+        meta: {
+          ...remove.meta,
+          // An employee who removes themselves may no longer read the zaak.
+          invalidate: (outcome) =>
+            (
+              outcome.variables as Parameters<
+                typeof remove.mutationFn & object
+              >[0]
+            ).isLoggedInUser
+              ? undefined
+              : remove.meta?.invalidate?.(outcome),
+        },
+      }),
+      {
+        onSuccess: (_response, { medewerkerNaam, isLoggedInUser }) => {
+          this.utilService.openSnackbar(
+            "msg.zaakspecifiek-geautoriseerde-medewerker.ontkoppeld",
+            { medewerker: medewerkerNaam },
+          );
+          if (isLoggedInUser) void this.router.navigateByUrl("/");
+        },
       },
-    });
+    );
   }
 
   listBetrokkenenVoorZaakQuery(uuid: string) {
@@ -424,6 +505,19 @@ export class ZakenService {
       this.zacQueryClient.PATCH("/rest/zaken/zaak/{uuid}/afsluiten", {
         path: { uuid },
       }),
+      "msg.zaak.afgesloten",
+    );
+  }
+
+  zetBrondatum(uuid: string) {
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT("/rest/zaken/zaak/{uuid}/brondatum", {
+        path: { uuid },
+      }),
+      {
+        onSuccess: () =>
+          this.utilService.openSnackbar("msg.zaak.brondatum.gezet"),
+      },
     );
   }
 
@@ -481,7 +575,23 @@ export class ZakenService {
   }
 
   koppelZaakMutation() {
-    return this.zacQueryClient.PATCH("/rest/zaken/zaak/koppel");
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PATCH(
+        "/rest/zaken/zaak/koppel",
+        ({
+          teKoppelenZaakIdentificatie: _teKoppelenZaakIdentificatie,
+          ...body
+        }: PatchBody<"/rest/zaken/zaak/koppel"> & {
+          teKoppelenZaakIdentificatie?: string | null;
+        }) => ({ body }),
+      ),
+      {
+        onSuccess: (_response, { teKoppelenZaakIdentificatie }) =>
+          this.utilService.openSnackbar("msg.zaak.gekoppeld", {
+            case: teKoppelenZaakIdentificatie,
+          }),
+      },
+    );
   }
 
   ontkoppelZaak() {

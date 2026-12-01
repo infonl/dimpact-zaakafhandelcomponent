@@ -133,6 +133,20 @@ describe(BpmnService.name, () => {
     });
   });
 
+  describe("uploadProcessDefinitionQuery", () => {
+    it("names the uploaded file in the confirmation", async () => {
+      await runMutationOnSuccess(service.uploadProcessDefinitionQuery(), {
+        filename: "fakeFilename.bpmn",
+        content: "<definitions />",
+      });
+
+      expect(utilService.openSnackbar).toHaveBeenCalledWith(
+        "msg.bpmn.process-definition.upload.success",
+        { naam: "fakeFilename.bpmn" },
+      );
+    });
+  });
+
   describe("uploadProcessDefinitionForm", () => {
     it("posts the form to the process definition it belongs to", async () => {
       const form = { filename: "fakeFormName.json", content: '{"form": true}' };
@@ -166,7 +180,10 @@ describe(BpmnService.name, () => {
       });
 
     it("invalidates every listing variant after an upload", async () => {
-      await runMutationOnSuccess(service.uploadProcessDefinitionQuery());
+      await runMutationOnSuccess(service.uploadProcessDefinitionQuery(), {
+        filename: "fakeFilename.bpmn",
+        content: "<definitions />",
+      });
 
       expectListingInvalidated();
     });

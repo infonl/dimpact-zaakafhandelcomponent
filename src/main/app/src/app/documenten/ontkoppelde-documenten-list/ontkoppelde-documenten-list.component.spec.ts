@@ -807,7 +807,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
             OntkoppeldeDocumentenService,
           ).linkOntkoppeldeDocumenten(),
         ),
-      ).mutate({ ids: [42, 43], nieuweZaakID: "fakeZaakId" });
+      ).mutate({ ids: [42, 43], nieuweZaakID: "fakeZaakId", documenten: [] });
       await sleep();
       fixture.detectChanges();
 

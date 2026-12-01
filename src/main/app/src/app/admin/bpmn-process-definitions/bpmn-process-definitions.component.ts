@@ -110,9 +110,23 @@ export class BpmnProcessDefinitionsComponent
   private readonly foutAfhandelingService = inject(FoutAfhandelingService);
   private readonly injector = inject(Injector);
 
-  private readonly uploadMutation = injectMutation(() =>
-    this.bpmnService.uploadProcessDefinitionQuery(),
-  );
+  private readonly uploadMutation = injectMutation(() => ({
+    ...this.bpmnService.uploadProcessDefinitionQuery(),
+    onSuccess: (_response, { content }) => {
+      const processKey = extractBpmnProcessKey(content);
+      this.expandedKey.set(processKey);
+      afterNextRender(
+        () =>
+          this.nodeRows()
+            .find((row) => row.key() === processKey)
+            ?.el.nativeElement.scrollIntoView({
+              behavior: "smooth",
+              block: "nearest",
+            }),
+        { injector: this.injector },
+      );
+    },
+  }));
 
   private readonly deleteMutation = injectMutation(() =>
     this.bpmnService.deleteProcessDefinition(),
@@ -143,32 +157,9 @@ export class BpmnProcessDefinitionsComponent
 
   private uploadBpmnFile(file: File) {
     readFileContent(file)
-      .then((content) => {
-        const processKey = extractBpmnProcessKey(content);
-        return this.uploadMutation.mutate(
-          { content, filename: file.name },
-          {
-            onSuccess: () => {
-              this.utilService.openSnackbar(
-                "msg.bpmn.process-definition.upload.success",
-                { naam: file.name },
-              );
-              // the mutation-level onSuccess already refetches the list
-              this.expandedKey.set(processKey);
-              afterNextRender(
-                () =>
-                  this.nodeRows()
-                    .find((row) => row.key() === processKey)
-                    ?.el.nativeElement.scrollIntoView({
-                      behavior: "smooth",
-                      block: "nearest",
-                    }),
-                { injector: this.injector },
-              );
-            },
-          },
-        );
-      })
+      .then((content) =>
+        this.uploadMutation.mutate({ content, filename: file.name }),
+      )
       .catch((error) => this.foutAfhandelingService.foutAfhandelen(error));
   }
 

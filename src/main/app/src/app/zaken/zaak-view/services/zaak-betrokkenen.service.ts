@@ -5,7 +5,6 @@
 
 import { inject, Injectable } from "@angular/core";
 import { injectMutation } from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../../core/service/util.service";
 import { KlantGegevens } from "../../../klanten/model/klanten/klant-gegevens";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { BetrokkeneIdentificatie } from "../../model/betrokkeneIdentificatie";
@@ -17,7 +16,6 @@ type Zaak = GeneratedType<"RestZaak">;
 
 @Injectable()
 export class ZaakBetrokkenenService {
-  private readonly utilService = inject(UtilService);
   private readonly zaakDialogService = inject(ZaakDialogService);
   private readonly zakenService = inject(ZakenService);
   private readonly sideActions = inject(ZaakSideActionService);
@@ -38,42 +36,19 @@ export class ZaakBetrokkenenService {
     this.sideActions.close();
 
     if (zaak.initiatorIdentificatie) {
-      this.zaakDialogService
-        .openWijzigInitiator(initiator.naam, (reden) =>
-          this.updateInitiatorMutation.mutateAsync({
-            zaakUUID: zaak.uuid,
-            betrokkeneIdentificatie: new BetrokkeneIdentificatie(initiator),
-            toelichting: reden,
-          }),
-        )
-        .afterClosed()
-        .subscribe((updatedZaak) =>
-          this.reportNewInitiator("msg.initiator.gewijzigd", updatedZaak),
-        );
+      this.zaakDialogService.openWijzigInitiator(initiator.naam, (reden) =>
+        this.updateInitiatorMutation.mutateAsync({
+          zaakUUID: zaak.uuid,
+          betrokkeneIdentificatie: new BetrokkeneIdentificatie(initiator),
+          toelichting: reden,
+        }),
+      );
       return;
     }
 
-    this.updateInitiatorMutation.mutate(
-      {
-        zaakUUID: zaak.uuid,
-        betrokkeneIdentificatie: new BetrokkeneIdentificatie(initiator),
-      },
-      {
-        onSuccess: (updatedZaak) =>
-          this.reportNewInitiator("msg.initiator.gekoppeld", updatedZaak),
-      },
-    );
-  }
-
-  private reportNewInitiator(notification: string, updatedZaak?: Zaak) {
-    if (!updatedZaak) return;
-
-    const naam = [
-      updatedZaak.initiatorIdentificatie?.kvkNummer,
-      updatedZaak.initiatorIdentificatie?.vestigingsnummer,
-    ].filter(Boolean);
-    this.utilService.openSnackbar(notification, {
-      naam: naam.join(" - "),
+    this.updateInitiatorMutation.mutate({
+      zaakUUID: zaak.uuid,
+      betrokkeneIdentificatie: new BetrokkeneIdentificatie(initiator),
     });
   }
 
@@ -86,32 +61,17 @@ export class ZaakBetrokkenenService {
         }),
       )
       .afterClosed()
-      .subscribe((result) => {
-        this.sideActions.clear();
-        if (!result) return;
-
-        this.utilService.openSnackbar("msg.initiator.ontkoppelen.uitgevoerd");
-      });
+      .subscribe(() => this.sideActions.clear());
   }
 
   betrokkeneGeselecteerd(zaak: Zaak, klantgegevens: KlantGegevens) {
     this.sideActions.close();
-    this.createBetrokkeneMutation.mutate(
-      {
-        zaakUUID: zaak.uuid,
-        roltypeUUID: klantgegevens.betrokkeneRoltype.uuid!,
-        roltoelichting: klantgegevens.betrokkeneToelichting,
-        betrokkeneIdentificatie: new BetrokkeneIdentificatie(
-          klantgegevens.klant,
-        ),
-      },
-      {
-        onSuccess: () => {
-          this.utilService.openSnackbar("msg.betrokkene.gekoppeld", {
-            roltype: klantgegevens.betrokkeneRoltype.naam,
-          });
-        },
-      },
-    );
+    this.createBetrokkeneMutation.mutate({
+      zaakUUID: zaak.uuid,
+      roltypeUUID: klantgegevens.betrokkeneRoltype.uuid!,
+      roltoelichting: klantgegevens.betrokkeneToelichting,
+      roltypeNaam: klantgegevens.betrokkeneRoltype.naam,
+      betrokkeneIdentificatie: new BetrokkeneIdentificatie(klantgegevens.klant),
+    });
   }
 }

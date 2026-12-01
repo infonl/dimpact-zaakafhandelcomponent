@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, signal } from "@angular/core";
+import { Component, effect, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
@@ -85,6 +85,10 @@ export class ZaakOpschortenDialogComponent {
   protected readonly formValid = this.readForm((form) => form.valid);
 
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.suspendZaakMutation.isPending();
+    });
+
     const { einddatumGepland, uiterlijkeEinddatumAfdoening } = this.data.zaak;
 
     if (einddatumGepland) {
@@ -167,29 +171,18 @@ export class ZaakOpschortenDialogComponent {
     this.form.updateValueAndValidity({ emitEvent: false });
   }
 
-  protected readonly suspendZaakMutation = injectMutation(() =>
-    this.zakenService.suspendZaak(this.data.zaak.uuid),
-  );
+  protected readonly suspendZaakMutation = injectMutation(() => ({
+    ...this.zakenService.suspendZaak(this.data.zaak.uuid),
+    onSuccess: (result) => this.dialogRef.close(result),
+  }));
 
   protected opschorten() {
-    this.dialogRef.disableClose = true;
-
     const value = this.form.getRawValue();
 
-    this.suspendZaakMutation.mutate(
-      {
-        reason: value.reason!,
-        numberOfDays: value.numberOfDays,
-      },
-      {
-        onSuccess: (result) => {
-          this.dialogRef.close(result);
-        },
-        onError: () => {
-          this.dialogRef.disableClose = false;
-        },
-      },
-    );
+    this.suspendZaakMutation.mutate({
+      reason: value.reason!,
+      numberOfDays: value.numberOfDays,
+    });
   }
 
   protected close() {

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, signal } from "@angular/core";
+import { Component, effect, inject, signal } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import {
@@ -55,25 +55,21 @@ export class ZaakOntkoppelenDialogComponent {
   private readonly readForm = trackControl(signal(this.form));
   protected readonly formInvalid = this.readForm((form) => form.invalid);
 
-  protected readonly ontkoppelZaakMutation = injectMutation(() =>
-    this.zakenService.ontkoppelZaak(),
-  );
+  protected readonly ontkoppelZaakMutation = injectMutation(() => ({
+    ...this.zakenService.ontkoppelZaak(),
+    onSuccess: () => this.dialogRef.close(true),
+  }));
+
+  constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.ontkoppelZaakMutation.isPending();
+    });
+  }
 
   protected ontkoppel() {
-    this.dialogRef.disableClose = true;
-    this.ontkoppelZaakMutation.mutate(
-      {
-        ...this.data,
-        reden: this.form.value.reden!,
-      },
-      {
-        onSuccess: () => {
-          this.dialogRef.close(true);
-        },
-        onError: () => {
-          this.dialogRef.disableClose = false;
-        },
-      },
-    );
+    this.ontkoppelZaakMutation.mutate({
+      ...this.data,
+      reden: this.form.value.reden!,
+    });
   }
 }

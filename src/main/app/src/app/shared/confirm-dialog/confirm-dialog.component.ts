@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, signal } from "@angular/core";
+import { Component, effect, inject, signal } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import {
   MAT_DIALOG_DATA,
@@ -41,13 +41,18 @@ export class ConfirmDialogComponent {
 
   protected readonly loading = signal(false);
 
+  constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.loading();
+    });
+  }
+
   protected confirm(): void {
     if (!this.data.confirm) {
       this.dialogRef.close(true);
       return;
     }
 
-    this.dialogRef.disableClose = true;
     this.loading.set(true);
     this.data.confirm().then(
       () => this.dialogRef.close(true),

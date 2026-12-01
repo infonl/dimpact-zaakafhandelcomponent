@@ -165,9 +165,10 @@ export class ZaakCreateComponent {
   protected confidentialityNotices =
     VertrouwelijkaanduidingToTranslationKeyPipe.selectList;
 
-  protected createZaakMutation = injectMutation(() =>
-    this.zakenService.createZaak(),
-  );
+  protected createZaakMutation = injectMutation(() => ({
+    ...this.zakenService.createZaak(),
+    onSuccess: ({ identificatie }) => this.zaakCreated.emit(identificatie),
+  }));
 
   protected readonly form = this.formBuilder.group({
     zaaktype:
@@ -364,32 +365,21 @@ export class ZaakCreateComponent {
     if (!this.areZaaktypeSettingsApplied()) return;
     const value = this.form.getRawValue();
 
-    this.createZaakMutation.mutate(
-      {
-        zaak: {
-          ...value,
-          initiatorIdentificatie: value.initiatorIdentificatie
-            ? new BetrokkeneIdentificatie(value.initiatorIdentificatie)
-            : null,
-          vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
-          startdatum: toApiDate(value.startdatum),
-          omschrijving: value.omschrijving!,
-          zaaktype: { uuid: value.zaaktype!.uuid },
-        },
-        bagObjecten: value.bagObjecten,
-        inboxProductaanvraag: this.inboxProductaanvraag,
-        koppeling: this.toRestZaakAanmaakKoppeling(this.koppeling()),
+    this.createZaakMutation.mutate({
+      zaak: {
+        ...value,
+        initiatorIdentificatie: value.initiatorIdentificatie
+          ? new BetrokkeneIdentificatie(value.initiatorIdentificatie)
+          : null,
+        vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
+        startdatum: toApiDate(value.startdatum),
+        omschrijving: value.omschrijving!,
+        zaaktype: { uuid: value.zaaktype!.uuid },
       },
-      {
-        onSuccess: ({ identificatie }) => {
-          if (this.koppeling()) {
-            this.zaakCreated.emit(identificatie);
-            return;
-          }
-          void this.router.navigate(["/zaken/", identificatie]);
-        },
-      },
-    );
+      bagObjecten: value.bagObjecten,
+      inboxProductaanvraag: this.inboxProductaanvraag,
+      koppeling: this.toRestZaakAanmaakKoppeling(this.koppeling()),
+    });
   }
 
   protected copiedInitiatorTooltip(koppeling: ZaakCreateKoppeling) {

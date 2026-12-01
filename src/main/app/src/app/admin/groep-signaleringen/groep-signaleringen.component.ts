@@ -114,11 +114,7 @@ export class GroepSignaleringenComponent
   ): void {
     const groepId = this.groepId();
     if (!groepId) return;
-    this.utilService.setLoading(true);
     row[this.settingPerColumn[column]] = checked;
-    this.putInstellingenMutation
-      .mutateAsync(row)
-      .catch(() => undefined)
-      .finally(() => this.utilService.setLoading(false));
+    this.putInstellingenMutation.mutate(row);
   }
 }

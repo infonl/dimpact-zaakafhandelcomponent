@@ -136,7 +136,11 @@ describe(ZacQueryClient.name, () => {
 
       const response = injectTestMutation({
         ...options,
-        meta: { ...options.meta, reportErrors: false },
+        meta: {
+          ...options.meta,
+          invalidate: options.meta?.invalidate,
+          reportErrors: false,
+        },
       }).mutateAsync(new FormData() as never);
       await sleep();
       httpTestingController
@@ -242,7 +246,11 @@ describe(ZacQueryClient.name, () => {
 
       const response = injectTestMutation({
         ...options,
-        meta: { ...options.meta, reportErrors: false },
+        meta: {
+          ...options.meta,
+          invalidate: options.meta?.invalidate,
+          reportErrors: false,
+        },
       }).mutateAsync(new FormData() as never);
       await sleep();
       httpTestingController

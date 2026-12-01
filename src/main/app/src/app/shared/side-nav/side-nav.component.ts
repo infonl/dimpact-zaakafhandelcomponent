@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, input, output, signal } from "@angular/core";
+import { Component, input, output, signal } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
@@ -13,7 +13,6 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { RouterModule } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
 import { finalize } from "rxjs";
-import { UtilService } from "src/app/core/service/util.service";
 import { rotate180, sideNavToggle } from "../animations/animations";
 import { ButtonMenuItem } from "./menu-item/button-menu-item";
 import { HrefMenuItem } from "./menu-item/href-menu-item";
@@ -40,8 +39,6 @@ import { SideNavUtil } from "./side-nav.util";
   ],
 })
 export class SideNavComponent {
-  private readonly utilService = inject(UtilService);
-
   protected readonly menu = input.required<MenuItem[]>();
   protected readonly activeItem = input<string | null>(null);
   protected readonly mode = output<string>();
@@ -92,13 +89,11 @@ export class SideNavComponent {
     this.activeItemChange.emit(buttonMenuItem.title);
 
     if (buttonMenuItem instanceof AsyncButtonMenuItem) {
-      this.utilService.setLoading(true);
       buttonMenuItem.disabled = true;
       buttonMenuItem
         .fn()
         .pipe(
           finalize(() => {
-            this.utilService.setLoading(false);
             buttonMenuItem.disabled = false;
           }),
         )

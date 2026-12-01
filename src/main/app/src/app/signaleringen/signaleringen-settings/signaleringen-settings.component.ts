@@ -13,7 +13,6 @@ import {
   injectMutation,
   injectQuery,
 } from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../core/service/util.service";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -40,7 +39,6 @@ const SETTING_PER_COLUMN = {
 })
 export class SignaleringenSettingsComponent {
   private readonly service = inject(SignaleringenSettingsService);
-  private readonly utilService = inject(UtilService);
 
   protected readonly columns = [
     "subjecttype",
@@ -68,11 +66,7 @@ export class SignaleringenSettingsComponent {
     column: keyof typeof SETTING_PER_COLUMN,
     checked: boolean,
   ) {
-    this.utilService.setLoading(true);
     row[this.settingPerColumn[column]] = checked;
-    this.putMutation
-      .mutateAsync(row)
-      .catch(() => undefined)
-      .finally(() => this.utilService.setLoading(false));
+    this.putMutation.mutate(row);
   }
 }

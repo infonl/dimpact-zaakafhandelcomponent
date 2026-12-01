@@ -414,7 +414,7 @@ describe(ZaakViewComponent.name, () => {
       });
     });
 
-    it("reports the ontkoppelen when the dialog confirms, leaving the zaak to the mutation", () => {
+    it("forgets the active panel when the ontkoppelen dialog closes, leaving the zaak to the mutation", () => {
       mockActivatedRoute.data.next({ zaak });
       fixture.detectChanges();
       const zaakDialogService = TestBed.inject(ZaakDialogService);
@@ -424,13 +424,9 @@ describe(ZaakViewComponent.name, () => {
         }),
       );
       const readZaak = jest.spyOn(zakenService, "readZaak");
-      const openSnackbar = jest.spyOn(utilService, "openSnackbar");
 
       fixture.componentInstance["deleteInitiator"]();
 
-      expect(openSnackbar).toHaveBeenCalledWith(
-        "msg.initiator.ontkoppelen.uitgevoerd",
-      );
       expect(readZaak).not.toHaveBeenCalled();
       expect(sideActions.activeAction()).toBeNull();
     });

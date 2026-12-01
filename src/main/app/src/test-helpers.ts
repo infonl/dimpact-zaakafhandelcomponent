@@ -94,7 +94,11 @@ export async function runMutationOnSettled<
       if (error !== null) throw error;
       return data as TData;
     },
-    meta: { ...options.meta, reportErrors: false },
+    meta: {
+      ...options.meta,
+      invalidate: options.meta?.invalidate,
+      reportErrors: false,
+    },
   })
     .mutateAsync(variables as TVariables)
     .catch(() => undefined);

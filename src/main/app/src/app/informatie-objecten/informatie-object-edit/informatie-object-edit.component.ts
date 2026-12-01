@@ -82,12 +82,16 @@ export class InformatieObjectEditComponent {
   protected readonly document =
     output<GeneratedType<"RestEnkelvoudigInformatieobject">>();
 
-  protected readonly updateDocumentMutation = injectMutation(() =>
-    this.informatieObjectenService.updateEnkelvoudigInformatieobject(
+  protected readonly updateDocumentMutation = injectMutation(() => ({
+    ...this.informatieObjectenService.updateEnkelvoudigInformatieobject(
       this.infoObject()?.uuid ?? "",
       this.zaakUuid(),
     ),
-  );
+    onSuccess: (document) => {
+      this.document.emit(document);
+      this.resetAndClose();
+    },
+  }));
 
   protected readonly informatieobjectStatussen =
     this.utilService.getEnumAsSelectListExceptFor(
@@ -272,12 +276,6 @@ export class InformatieObjectEditComponent {
 
     this.updateDocumentMutation.mutate(
       formData as unknown as PutBody<"/rest/informatieobjecten/informatieobject/{uuid}">,
-      {
-        onSuccess: (document) => {
-          this.document.emit(document);
-          this.resetAndClose();
-        },
-      },
     );
   }
 

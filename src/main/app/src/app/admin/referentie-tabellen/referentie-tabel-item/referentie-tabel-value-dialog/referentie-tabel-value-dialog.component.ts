@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject } from "@angular/core";
+import { Component, effect, inject } from "@angular/core";
 import {
   FormControl,
   FormGroup,
@@ -73,21 +73,22 @@ export class ReferentieTabelValueDialogComponent {
     ? this.service.updateReferentieTabelValue(this.data.tabel, this.data.value)
     : this.service.addReferentieTabelValue(this.data.tabel);
 
-  protected readonly mutation = injectMutation(
-    () => this.intent.mutationOptions,
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.intent.mutationOptions,
+    onSuccess: () => this.dialogRef.close(true),
+  }));
+
+  constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.mutation.isPending();
+    });
+  }
 
   protected submit() {
     if (this.form.invalid) {
       return;
     }
-    this.dialogRef.disableClose = true;
-    this.mutation.mutate(this.intent.body(this.form.getRawValue().name), {
-      onSettled: () => {
-        this.dialogRef.disableClose = false;
-      },
-      onSuccess: () => this.dialogRef.close(true),
-    });
+    this.mutation.mutate(this.intent.body(this.form.getRawValue().name));
   }
 
   protected close() {

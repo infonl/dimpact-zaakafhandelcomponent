@@ -8,7 +8,12 @@ import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { type MutationFunctionContext } from "@tanstack/angular-query-experimental";
 import { sleep, testQueryClient } from "../../../setupJest";
-import { fromPartial, injectTestMutation } from "../../test-helpers";
+import {
+  fromPartial,
+  injectTestMutation,
+  runMutationOnSuccess,
+} from "../../test-helpers";
+import { UtilService } from "../core/service/util.service";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { GebruikersvoorkeurenService } from "./gebruikersvoorkeuren.service";
 
@@ -44,6 +49,16 @@ describe(GebruikersvoorkeurenService.name, () => {
       expect(request.request.method).toBe("POST");
       expect(request.request.body).toEqual(zoekopdracht);
       request.flush(zoekopdracht);
+    });
+
+    it("confirms the save to the user", async () => {
+      const openSnackbar = jest
+        .spyOn(TestBed.inject(UtilService), "openSnackbar")
+        .mockImplementation(() => undefined);
+
+      await runMutationOnSuccess(service.createOrUpdateZoekOpdrachten());
+
+      expect(openSnackbar).toHaveBeenCalledWith("msg.zoekopdracht.opgeslagen");
     });
   });
 

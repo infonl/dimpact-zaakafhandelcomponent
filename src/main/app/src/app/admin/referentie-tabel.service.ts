@@ -4,7 +4,6 @@
  */
 
 import { inject, Injectable } from "@angular/core";
-import { mutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PutBody } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
@@ -28,7 +27,16 @@ export class ReferentieTabelService {
   }
 
   createReferentieTabelMutation() {
-    return this.zacQueryClient.POST("/rest/referentietabellen");
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST("/rest/referentietabellen"),
+      {
+        onSuccess: (_created, referenceTable) => {
+          this.utilService.openSnackbar("msg.referentietabel.toegevoegd", {
+            tabel: referenceTable.code,
+          });
+        },
+      },
+    );
   }
 
   readReferentieTabelByCode(code: string) {

@@ -128,9 +128,10 @@ export class BesluitEditComponent implements OnInit {
   private lastResponseDateMinDate: PickedDate | null = null;
   private documentsInitialised = false;
 
-  protected readonly updateBesluitMutation = injectMutation(() =>
-    this.zakenService.updateBesluit(),
-  );
+  protected readonly updateBesluitMutation = injectMutation(() => ({
+    ...this.zakenService.updateBesluit(),
+    onSuccess: () => this.besluitGewijzigd.emit(true),
+  }));
 
   constructor() {
     this.form.controls.vervaldatum.addValidators(
@@ -212,24 +213,21 @@ export class BesluitEditComponent implements OnInit {
       reden,
     } = this.form.getRawValue();
 
-    this.updateBesluitMutation.mutate(
-      {
-        besluitUuid: besluit.uuid,
-        toelichting,
-        ingangsdatum: toApiDate(ingangsdatum),
-        vervaldatum: toApiDate(vervaldatum),
-        informatieobjecten:
-          documenten?.map(({ uuid }) => uuid!).filter(Boolean) ?? [],
-        ...(besluit.besluittype?.publication.isEnabled
-          ? {
-              publicationDate: toApiDate(publicationDate),
-              lastResponseDate: toApiDate(lastResponseDate),
-            }
-          : {}),
-        reden: reden!,
-      },
-      { onSuccess: () => this.besluitGewijzigd.emit(true) },
-    );
+    this.updateBesluitMutation.mutate({
+      besluitUuid: besluit.uuid,
+      toelichting,
+      ingangsdatum: toApiDate(ingangsdatum),
+      vervaldatum: toApiDate(vervaldatum),
+      informatieobjecten:
+        documenten?.map(({ uuid }) => uuid!).filter(Boolean) ?? [],
+      ...(besluit.besluittype?.publication.isEnabled
+        ? {
+            publicationDate: toApiDate(publicationDate),
+            lastResponseDate: toApiDate(lastResponseDate),
+          }
+        : {}),
+      reden: reden!,
+    });
   }
 
   private readonly vervaldatumNotBeforeIngangsdatum: ValidatorFn = (

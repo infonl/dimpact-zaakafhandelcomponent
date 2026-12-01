@@ -101,16 +101,6 @@ describe(ZaakActionDialogsService.name, () => {
       });
     });
 
-    it("reports success when confirmed", () => {
-      service.openAfsluiten(zaak);
-
-      closedWith(true);
-
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.zaak.afgesloten",
-      );
-    });
-
     it("only forgets the active panel when the dialog is cancelled", () => {
       sideActions.activeAction.set("actie.zaak.afsluiten");
       service.openAfsluiten(zaak);
@@ -259,21 +249,6 @@ describe(ZaakActionDialogsService.name, () => {
       });
     });
 
-    it("caches the returned zaak without refreshing the taken", () => {
-      const returnedZaak = fromPartial<GeneratedType<"RestZaak">>({
-        uuid: zaak.uuid,
-      });
-
-      service.openVerlengen(zaak);
-      closedWith(returnedZaak);
-
-      expect(zakenService.cacheZaak).toHaveBeenCalledWith(returnedZaak);
-      expect(invalidateSpy).not.toHaveBeenCalled();
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.zaak.verlengd",
-      );
-    });
-
     it("only forgets the active panel when the dialog is cancelled", () => {
       sideActions.activeAction.set("actie.zaak.verlengen");
 
@@ -313,15 +288,6 @@ describe(ZaakActionDialogsService.name, () => {
       expect(openDialog).toHaveBeenCalledWith(
         ZaakBrondatumZettenDialogComponent,
         { data: { zaak } },
-      );
-    });
-
-    it("reports success when confirmed", () => {
-      service.openBrondatumZetten(zaak);
-      closedWith(true);
-
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.zaak.brondatum.gezet",
       );
     });
   });
@@ -374,16 +340,6 @@ describe(ZaakActionDialogsService.name, () => {
       expect(sideActions.activeAction()).toBe("actie.besluit.vastleggen");
       expect(sidenav.open).toHaveBeenCalled();
       expect(utilService.openSnackbar).not.toHaveBeenCalled();
-    });
-
-    it("reports the executed plan item otherwise", () => {
-      service.openPlanItemStarten(zaak, intakePlanItem);
-
-      closedWith(true);
-
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.planitem.uitgevoerd.intake-afronden",
-      );
     });
   });
 
