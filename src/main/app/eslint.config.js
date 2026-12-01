@@ -123,6 +123,66 @@ const CACHE_INVALIDATION_ALLOWED = [
   "setupJest.ts",
 ];
 
+// Frozen lists: files that broke a rule when it was introduced. Never add a file; remove it once it complies, and
+// delete the list (and its block below) when it is empty.
+const EQEQEQ_FROZEN = [
+  "src/app/admin/groep-signaleringen/groep-signaleringen.component.ts",
+  "src/app/admin/mailtemplate-beheer.service.ts",
+  "src/app/admin/mailtemplates/mailtemplates.component.ts",
+  "src/app/admin/referentie-tabellen/referentie-tabel-item/referentie-tabel-value-dialog/referentie-tabel-value-dialog.component.ts",
+  "src/app/admin/referentie-tabellen/referentie-tabellen.component.ts",
+  "src/app/dashboard/dashboard-card/dashboard-card.component.ts",
+  "src/app/dashboard/dashboard.component.ts",
+  "src/app/dashboard/informatieobjecten-card/informatieobjecten-card.component.spec.ts",
+  "src/app/dashboard/informatieobjecten-card/informatieobjecten-card.component.ts",
+  "src/app/dashboard/taken-card/taken-card.component.spec.ts",
+  "src/app/dashboard/taken-card/taken-card.component.ts",
+  "src/app/dashboard/zaken-card/zaken-card.component.ts",
+  "src/app/notities/notities.component.ts",
+  "src/app/shared/form/radio/radio.spec.ts",
+  "src/app/shared/location/location-util.ts",
+  "src/app/shared/paginator/paginator-translator.ts",
+  "src/app/shared/pipes/location.pipe.ts",
+  "src/app/shared/table-zoek-filters/date-range-filter/date-range-filter.component.ts",
+  "src/app/zaken/besluit-view/besluit-intrekken-dialog/besluit-intrekken-dialog.component.ts",
+  "src/app/zoeken/model/zoek-parameters.ts",
+  "src/app/zoeken/zoek/filters/zaak-betrokkene-filter/zaak-betrokkene-filter.component.ts",
+];
+const OBJECT_VALUES_FROZEN = [
+  "src/app/admin/parameters-edit/steps/parameters-step-beeindiging/zaakbeeindiging-form.ts",
+  "src/app/admin/parameters-edit/steps/parameters-step-koppelingen/koppelingen-form.ts",
+  "src/app/admin/referentie-tabel.service.spec.ts",
+  "src/app/core/service/util.service.ts",
+  "src/app/core/websocket/websocket.service.ts",
+  "src/app/fout-afhandeling/fout-afhandeling.service.ts",
+  "src/app/formulieren/taken/model/goedkeuren-task-form.spec.ts",
+  "src/app/formulieren/taken/model/goedkeuren-task-form.ts",
+  "src/app/identity/identity.component.ts",
+  "src/app/klanten/zoek/bedrijven/bedrijf-zoek.component.ts",
+  "src/app/klanten/zoek/personen/persoon-zoek.component.ts",
+  "src/app/mail/mail-create/mail-create.component.spec.ts",
+  "src/app/mail/ontvangstbevestiging/ontvangstbevestiging.component.spec.ts",
+  "src/app/shared/batch-progress/batch-process.service.ts",
+  "src/app/shared/pipes/mimetypeToExtension.pipe.spec.ts",
+  "src/app/zaken/intake-afronden-dialog/intake-afronden-dialog.component.spec.ts",
+  "src/app/zoeken/model/zoek-parameters.ts",
+  "src/app/zoeken/zoek/filters/multi-facet-filter/multi-facet-filter.component.ts",
+];
+
+const restrictedProperties = [
+  {
+    property: "ngOnChanges",
+    message:
+      "React to an input with computed() or effect() instead of ngOnChanges.",
+  },
+];
+const noObjectValues = {
+  object: "Object",
+  property: "values",
+  message:
+    "Read the typed controls or values instead, e.g. form.controls.name.getRawValue(), or keep the items in an array or a Map: Object.values() loses the keys and their types.",
+};
+
 const typeScriptLanguageOptions = {
   parserOptions: {
     project: "tsconfig.json",
@@ -195,12 +255,11 @@ module.exports = defineConfig(
       ],
       "no-restricted-properties": [
         "error",
-        {
-          property: "ngOnChanges",
-          message:
-            "React to an input with computed() or effect() instead of ngOnChanges.",
-        },
+        ...restrictedProperties,
+        noObjectValues,
       ],
+      // Strict equality only, so a check for null cannot silently miss undefined, or the other way around.
+      eqeqeq: "error",
       // Rejects a member named ngOnChanges, also in specs: the spec block replaces no-restricted-syntax with
       // warnings, while no block touches this rule. Together with the OnChanges import ban above.
       "@typescript-eslint/naming-convention": [
@@ -299,6 +358,18 @@ module.exports = defineConfig(
             "Use fromPartial<T>({ … }) from src/test-helpers instead of casting an object literal through unknown: it keeps the fields you do write type-checked.",
         },
       ],
+    },
+  },
+  {
+    files: EQEQEQ_FROZEN,
+    rules: {
+      eqeqeq: "off",
+    },
+  },
+  {
+    files: OBJECT_VALUES_FROZEN,
+    rules: {
+      "no-restricted-properties": ["error", ...restrictedProperties],
     },
   },
   {
