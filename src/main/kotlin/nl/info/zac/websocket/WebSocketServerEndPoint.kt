@@ -54,7 +54,8 @@ class WebSocketServerEndPoint @Inject constructor(
         session.asyncRemote.sendTimeout = SEND_TIMEOUT_MILLISECONDS
         screenEventConnectionRegistry.register(
             session,
-            WebSocketScreenEventConnection(session, httpSession, tabId(session))
+            WebSocketScreenEventConnection(session, httpSession, tabId(session)),
+            httpSession.id
         )
         LOG.fine(
             WebSocketSessionEvent.WebSocketOpened(

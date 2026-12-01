@@ -160,7 +160,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                 verify(exactly = 1) {
                     wsSession.close(match { it.closeCode.code == CloseReason.CloseCodes.VIOLATED_POLICY.code })
                 }
-                verify(exactly = 0) { screenEventConnectionRegistry.register(any(), any()) }
+                verify(exactly = 0) { screenEventConnectionRegistry.register(any(), any(), any()) }
             }
 
             then("the denial is logged with its reason and the employee") {
@@ -185,7 +185,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
         ZacLogger.registerEmployee("user-123", "fakeKeycloakUserId")
-        every { screenEventConnectionRegistry.register(wsSession, capture(connection)) } just runs
+        every { httpSession.id } returns "fakeHttpSessionId"
+        every { screenEventConnectionRegistry.register(wsSession, capture(connection), "fakeHttpSessionId") } just runs
 
         `when`("open is called") {
             val records = LogCapture(WebSocketServerEndPoint::class).use { logCapture ->
@@ -220,7 +221,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { wsSession.requestParameterMap } returns mapOf("clientId" to listOf("<script>"))
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
-        every { screenEventConnectionRegistry.register(wsSession, capture(connection)) } just runs
+        every { httpSession.id } returns "fakeHttpSessionId"
+        every { screenEventConnectionRegistry.register(wsSession, capture(connection), "fakeHttpSessionId") } just runs
 
         `when`("open is called") {
             endpoint.open(wsSession, endpointConfig)
@@ -240,7 +242,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         every { wsSession.requestParameterMap } returns emptyMap()
         every { endpointConfig.userProperties } returns mutableMapOf<String, Any>(HTTP_SESSION to httpSession)
         every { httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
-        every { screenEventConnectionRegistry.register(wsSession, capture(connections)) } just runs
+        every { httpSession.id } returns "fakeHttpSessionId"
+        every { screenEventConnectionRegistry.register(wsSession, capture(connections), "fakeHttpSessionId") } just runs
 
         `when`("open is called twice") {
             endpoint.open(wsSession, endpointConfig)

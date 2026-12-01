@@ -4,6 +4,8 @@
  */
 package nl.info.zac.util
 
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
 import jakarta.servlet.Filter
 import jakarta.servlet.FilterChain
 import jakarta.servlet.ServletRequest
@@ -11,13 +13,19 @@ import jakarta.servlet.ServletResponse
 import jakarta.servlet.annotation.WebFilter
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import nl.info.zac.websocket.ScreenEventConnectionRegistry
 
 /**
  * If the requested resource doesn't exist, use index.html
  * more information at <a href="https://angular.io/guide/deployment#server-configuration">server configuration</a>
  */
+@ApplicationScoped
 @WebFilter(filterName = "indexRewriteFilter")
-class IndexRewriteFilter : Filter {
+@AllOpen
+@NoArgConstructor
+class IndexRewriteFilter @Inject constructor(
+    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry
+) : Filter {
     companion object {
         private val RESOURCE_PATHS = listOf("/assets", "/static", "/rest", "/websocket", "/webdav")
         private val REGEX_RESOURCES = Regex(
@@ -38,7 +46,10 @@ class IndexRewriteFilter : Filter {
 
     private fun logout(request: HttpServletRequest, response: HttpServletResponse) {
         request.logout()
-        request.getSession(false)?.invalidate()
+        request.getSession(false)?.let { httpSession ->
+            screenEventConnectionRegistry.closeForSignOut(httpSession.id)
+            httpSession.invalidate()
+        }
         response.sendRedirect("/")
     }
 

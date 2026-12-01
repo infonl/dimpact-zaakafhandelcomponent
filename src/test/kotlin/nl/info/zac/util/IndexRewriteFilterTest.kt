@@ -19,9 +19,11 @@ import jakarta.servlet.ServletResponse
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import jakarta.servlet.http.HttpSession
+import nl.info.zac.websocket.ScreenEventConnectionRegistry
 
 class IndexRewriteFilterTest : BehaviorSpec({
-    val indexRewriteFilter = IndexRewriteFilter()
+    val screenEventConnectionRegistry = mockk<ScreenEventConnectionRegistry>()
+    val indexRewriteFilter = IndexRewriteFilter(screenEventConnectionRegistry)
 
     afterEach {
         checkUnnecessaryStub()
@@ -54,7 +56,9 @@ class IndexRewriteFilterTest : BehaviorSpec({
         every { httpServletRequest.servletPath } returns "/sign-out"
         every { httpServletRequest.logout() } just Runs
         every { httpServletRequest.getSession(false) } returns httpSession
+        every { httpSession.id } returns "fakeHttpSessionId"
         every { httpSession.invalidate() } just Runs
+        every { screenEventConnectionRegistry.closeForSignOut("fakeHttpSessionId") } returns 2
         every { httpServletResponse.sendRedirect("/") } just Runs
 
         `when`("the filter is applied") {
@@ -68,9 +72,13 @@ class IndexRewriteFilterTest : BehaviorSpec({
                 verify(exactly = 0) { filterChain.doFilter(any(), any()) }
             }
 
-            then("the HTTP session ends after the logout, so that the container closes its WebSocket connections") {
+            then(
+                "the WebSocket connections of the HTTP session are closed before it ends, " +
+                    "so that no screen event reaches a tab after its user signed out"
+            ) {
                 verifyOrder {
                     httpServletRequest.logout()
+                    screenEventConnectionRegistry.closeForSignOut("fakeHttpSessionId")
                     httpSession.invalidate()
                 }
             }
@@ -91,6 +99,7 @@ class IndexRewriteFilterTest : BehaviorSpec({
             then("the user is redirected to the root path without a new session being created") {
                 verify(exactly = 1) { httpServletResponse.sendRedirect("/") }
                 verify(exactly = 0) { httpServletRequest.getSession(true) }
+                verify(exactly = 0) { screenEventConnectionRegistry.closeForSignOut(any()) }
             }
         }
     }

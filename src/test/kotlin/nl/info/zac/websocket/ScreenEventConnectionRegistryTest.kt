@@ -26,8 +26,8 @@ class ScreenEventConnectionRegistryTest : BehaviorSpec({
         val secondSession = mockk<Session>()
         val firstConnection = mockk<ScreenEventConnection>()
         val secondConnection = mockk<ScreenEventConnection>()
-        registry.register(firstSession, firstConnection)
-        registry.register(secondSession, secondConnection)
+        registry.register(firstSession, firstConnection, "fakeHttpSessionId")
+        registry.register(secondSession, secondConnection, "fakeHttpSessionId")
 
         `when`("the connections are listed") {
             val connections = registry.listConnections()
@@ -70,9 +70,9 @@ class ScreenEventConnectionRegistryTest : BehaviorSpec({
         every { earlierSession.isOpen } returns true
         every { earlierSession.close(any()) } just runs
         registry.clock = Clock.fixed(eventArrivedAt.minusSeconds(1), ZoneOffset.UTC)
-        registry.register(earlierSession, mockk())
+        registry.register(earlierSession, mockk(), "fakeHttpSessionId")
         registry.clock = Clock.fixed(eventArrivedAt.plusSeconds(1), ZoneOffset.UTC)
-        registry.register(laterSession, mockk())
+        registry.register(laterSession, mockk(), "fakeHttpSessionId")
 
         `when`("the connections are closed for a resync of that event") {
             val closedConnections = registry.closeForResync(registeredBefore = eventArrivedAt)
@@ -83,6 +83,53 @@ class ScreenEventConnectionRegistryTest : BehaviorSpec({
                     earlierSession.close(match { it.closeCode.code == 4000 && it.reasonPhrase == "resync" })
                 }
                 verify(exactly = 0) { laterSession.close(any()) }
+            }
+        }
+    }
+
+    given("two connections of the HTTP session that signs out and one of another HTTP session") {
+        val registry = ScreenEventConnectionRegistry()
+        val firstSignedOutSession = mockk<Session>()
+        val secondSignedOutSession = mockk<Session>()
+        val otherSession = mockk<Session>()
+        listOf(firstSignedOutSession, secondSignedOutSession).forEach { session ->
+            every { session.isOpen } returns true
+            every { session.close(any()) } just runs
+        }
+        registry.register(firstSignedOutSession, mockk(), "fakeSignedOutHttpSessionId")
+        registry.register(secondSignedOutSession, mockk(), "fakeSignedOutHttpSessionId")
+        registry.register(otherSession, mockk(), "fakeOtherHttpSessionId")
+
+        `when`("the connections are closed for the sign-out") {
+            val closedConnections = registry.closeForSignOut("fakeSignedOutHttpSessionId")
+
+            then(
+                "only the connections of that HTTP session are closed, with the policy violation close code, " +
+                    "so that their clients check the login instead of reconnecting in a loop"
+            ) {
+                closedConnections shouldBe 2
+                listOf(firstSignedOutSession, secondSignedOutSession).forEach { session ->
+                    verify(exactly = 1) {
+                        session.close(match { it.closeCode.code == 1008 && it.reasonPhrase == "signed out" })
+                    }
+                }
+                verify(exactly = 0) { otherSession.close(any()) }
+            }
+        }
+    }
+
+    given("a connection of an HTTP session that was unregistered") {
+        val registry = ScreenEventConnectionRegistry()
+        val session = mockk<Session>()
+        registry.register(session, mockk(), "fakeHttpSessionId")
+        registry.unregister(session)
+
+        `when`("the connections are closed for the sign-out of that HTTP session") {
+            val closedConnections = registry.closeForSignOut("fakeHttpSessionId")
+
+            then("no connection is closed") {
+                closedConnections shouldBe 0
+                verify(exactly = 0) { session.close(any()) }
             }
         }
     }
