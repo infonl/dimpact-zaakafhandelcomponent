@@ -5,11 +5,14 @@
  */
 
 import { LowerCasePipe } from "@angular/common";
-import {Component, effect, input, signal} from "@angular/core";
+import { Component, effect, input, signal } from "@angular/core";
 import { AbstractControl, ReactiveFormsModule } from "@angular/forms";
 import { MatAutocompleteModule } from "@angular/material/autocomplete";
 import { MatButtonModule } from "@angular/material/button";
-import {MatFormFieldModule, SubscriptSizing} from "@angular/material/form-field";
+import {
+  MatFormFieldModule,
+  SubscriptSizing,
+} from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
@@ -44,7 +47,6 @@ export class ZacAutoComplete<
   protected filteredOptions = signal<Array<Option>>([]);
 
   public readonly subscriptSizing = input<SubscriptSizing>("fixed");
-
 
   constructor() {
     super();
