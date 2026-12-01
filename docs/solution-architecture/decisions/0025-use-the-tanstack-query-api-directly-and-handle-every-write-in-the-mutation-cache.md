@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-01
 decision-makers: Team Genève
 tags: [frontend, caching, tanstack-query]
@@ -80,6 +80,8 @@ TanStack calls.
 
 ## More Information
 
-* [ADR 0020](0020-declare-what-each-write-invalidates-in-one-exhaustive-map.md) says that `ZacQueryClient` applies the
-  rule as the last `onSuccess` step. This ADR changes where the rule is applied, not the map.
+* [ADR 0020](0020-declare-what-each-write-invalidates-in-one-exhaustive-map.md) stays in force: every write still has
+  one rule in `INVALIDATION_MAP`. This ADR changes only where the rule is applied: no longer as the last `onSuccess`
+  step of the options of `ZacQueryClient`, but in the `onSettled` of the `MutationCache`, which runs after the
+  `onSuccess` of the mutation.
 * [TanStack Query: mutation side effects](https://tanstack.com/query/latest/docs/framework/angular/guides/mutations#mutation-side-effects)
