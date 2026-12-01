@@ -27,7 +27,7 @@ If no shared method exists yet for the endpoint you need, add one to the relevan
 `queryOptions()` from `@tanstack/angular-query-experimental`, so future callers can reuse it too.
 
 ## Use the TanStack Query API directly
-Read with `injectQuery`, write with `injectMutation`, both from `@tanstack/angular-query-experimental` (ADR 0025).
+Read with `injectQuery`, write with `injectMutation`, both from `@tanstack/angular-query-experimental` (ADR 0027).
 A one-time read, in a resolver or a Form.io callback, uses `queryClient.query`. The `MutationCache` opens the error
 dialog, runs the effects of the service and applies the rule of `INVALIDATION_MAP` for every write.
 - Snackbars, navigation and other platform calls (`window.open`, opening a notification) that follow a write belong in

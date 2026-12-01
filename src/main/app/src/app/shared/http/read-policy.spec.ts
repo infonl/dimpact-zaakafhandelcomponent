@@ -48,6 +48,13 @@ function eventsByReadPath() {
 
 const policies = Object.entries(READ_POLICY) as [string, ReadPolicy][];
 
+function reasonOf(policy: ReadPolicy) {
+  if ("static" in policy) return policy.static;
+  if ("external" in policy) return policy.external;
+  if ("notCached" in policy) return policy.notCached;
+  return undefined;
+}
+
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const path = join(directory, entry.name);
@@ -91,8 +98,7 @@ describe("READ_POLICY", () => {
 
   it("gives a reason for every read that no screen event reads again", () => {
     const withoutReason = policies.filter(
-      ([, policy]) =>
-        !("events" in policy) && !Object.values(policy)[0]?.trim(),
+      ([, policy]) => !("events" in policy) && !reasonOf(policy)?.trim(),
     );
 
     expect(withoutReason).toEqual([]);

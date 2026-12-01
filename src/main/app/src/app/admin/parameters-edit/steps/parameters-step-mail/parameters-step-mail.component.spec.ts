@@ -277,6 +277,20 @@ describe(ParametersStepMailComponent.name, () => {
     });
   });
 
+  describe("mailtemplate koppelingen without a chosen template", () => {
+    it("leaves out a mail whose template is undefined", async () => {
+      const form = await setup();
+      const [mail] = Object.keys(
+        form.controls.mailtemplateKoppelingen.controls,
+      );
+      form.controls.mailtemplateKoppelingen.controls[mail].setValue(
+        undefined as unknown as null,
+      );
+
+      expect(toMailtemplateKoppelingen(form)).toEqual([]);
+    });
+  });
+
   describe("automatische ontvangstbevestiging", () => {
     it("starts switched off without asking for a template or a sender", async () => {
       await setup();
