@@ -10,7 +10,7 @@ import { TranslateService } from "@ngx-translate/core";
 import { Query, QueryClient } from "@tanstack/angular-query-experimental";
 import { forkJoin } from "rxjs";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
-import { read, ReadTarget } from "../../shared/http/invalidation";
+import { read, ReadTarget, search } from "../../shared/http/invalidation";
 import { SCREEN_EVENT_MAP } from "../../shared/http/screen-event-map";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
@@ -70,6 +70,10 @@ export class ScreenEventSync {
     const markStale = rule.markStale?.(context) ?? [];
     const refresh = rule.refresh?.(context) ?? [];
     const before = this.dataOnScreen(refresh);
+    const zaakinformatieobjectUuid = addedDocument(event);
+    const isDocumentListOnScreen =
+      !!zaakinformatieobjectUuid &&
+      this.dataOnScreen(documentListOf(context.id)).size > 0;
     markStale.forEach(
       (queryKey) =>
         void this.queryClient.invalidateQueries({
@@ -86,10 +90,10 @@ export class ScreenEventSync {
         ),
       ),
     );
-    const zaakinformatieobjectUuid = addedDocument(event);
     if (zaakinformatieobjectUuid) {
       // an earlier event about the document may already have put it in the list on screen
-      if (before.size > 0) this.announceAddedDocument(zaakinformatieobjectUuid);
+      if (isDocumentListOnScreen)
+        this.announceAddedDocument(zaakinformatieobjectUuid);
       return;
     }
     if (rule.notice && !event.byYou && this.hasChanged(before)) {
@@ -176,6 +180,12 @@ export class ScreenEventSync {
       .catch(() => undefined);
   }
 }
+
+const documentListOf = (zaakUuid: string) => [
+  search("/rest/informatieobjecten/informatieobjectenList", {
+    zaakUUID: zaakUuid,
+  }),
+];
 
 /** The link of the document to the zaak, which the server sends as the detail when a document is added. */
 const addedDocument = (event: GeneratedType<"ScreenEvent">) =>

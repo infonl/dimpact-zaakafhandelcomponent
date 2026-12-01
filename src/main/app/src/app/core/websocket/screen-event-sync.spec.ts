@@ -11,6 +11,7 @@ import {
   QueryObserver,
 } from "@tanstack/angular-query-experimental";
 import { of, Subject } from "rxjs";
+import { clearQueryClient } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -53,7 +54,7 @@ describe(ScreenEventSync.name, () => {
   beforeEach(() => {
     reconnected$ = new Subject<void>();
     disconnected$ = new Subject<void>();
-    testQueryClient.clear();
+    clearQueryClient();
     zaakVersion = 1;
     openSnackbar = jest.fn();
     openSnackbarAction = jest.fn(() => of());
@@ -246,6 +247,25 @@ describe(ScreenEventSync.name, () => {
     });
 
     it("is not announced when no screen shows the documents of the zaak", async () => {
+      await sync.apply(documentEvent("link-1"));
+      await settle();
+
+      expect(openSnackbarAction).not.toHaveBeenCalled();
+    });
+
+    it("is not announced when only the historie of a taak of another zaak is on screen", async () => {
+      const historieKey = [
+        "/rest/taken/{taskId}/historie",
+        { path: { taskId: "taak-of-zaak-2" } },
+      ];
+      const observer = new QueryObserver(testQueryClient, {
+        queryKey: historieKey,
+        queryFn: () => Promise.resolve([]),
+        staleTime: Infinity,
+      });
+      stopObserving = observer.subscribe(() => {});
+      await testQueryClient.ensureQueryData({ queryKey: historieKey });
+
       await sync.apply(documentEvent("link-1"));
       await settle();
 
