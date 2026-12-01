@@ -12,7 +12,7 @@ import { InformatieObjectenService } from "../../../informatie-objecten/informat
 import { FormField } from "../../../shared/form/composed-form/form-field.types";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { toI18nKey } from "../../../shared/utils/i18n-key";
-import { GOEDKEURINGEN } from "../goedkeuring.enum";
+import { GOEDKEURINGEN } from "../goedkeuring";
 import { AbstractTaskForm } from "./abstract-task-form";
 
 @Injectable({

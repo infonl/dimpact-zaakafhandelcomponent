@@ -64,7 +64,7 @@ export class BatchProcessService {
   subscribe(options: Options) {
     this.stop();
     this.options = options;
-    this.state.set(new Map(options.ids.map((x) => [x, false])));
+    this.state.set(new Map(options.ids.map((id) => [id, false])));
     const pending = new Set(options.ids);
     this.messages = this.websocketService.messages$.subscribe((message) => {
       const id = message.objectId.resource;
@@ -108,7 +108,7 @@ export class BatchProcessService {
 
   update(ids: string[]) {
     this.state.update(
-      (state) => new Map([...state, ...ids.map((x) => [x, true] as const)]),
+      (state) => new Map([...state, ...ids.map((id) => [id, true] as const)]),
     );
   }
 

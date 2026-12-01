@@ -42,18 +42,21 @@ export function getDefaultZoekParameters(): ZoekParameters {
 
 export function hasActiveSearchFilters(zoekFilters: ZoekFilters) {
   if (zoekFilters.zoeken) {
-    return Object.entries(zoekFilters.zoeken).some(([, zoekTekst]) =>
+    // eslint-disable-next-line no-restricted-properties -- only the values matter: is any search text filled in?
+    return Object.values(zoekFilters.zoeken).some((zoekTekst) =>
       Boolean(zoekTekst),
     );
   }
   if (zoekFilters.filters) {
-    return Object.entries(zoekFilters.filters).some(
-      ([, filter]) => filter?.values?.length,
+    // eslint-disable-next-line no-restricted-properties -- only the values matter: does any filter have a value?
+    return Object.values(zoekFilters.filters).some(
+      (filter) => filter?.values?.length,
     );
   }
   if (zoekFilters.datums) {
-    return Object.entries(zoekFilters.datums).some(
-      ([, { from, through }]) =>
+    // eslint-disable-next-line no-restricted-properties -- only the values matter: does any date range have a bound?
+    return Object.values(zoekFilters.datums).some(
+      ({ from, through }) =>
         (from !== null && from !== undefined) ||
         (through !== null && through !== undefined),
     );

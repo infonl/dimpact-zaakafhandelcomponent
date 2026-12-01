@@ -14,7 +14,6 @@ import { testQueryClient } from "../../../../../setupJest";
 import { createQueryOptions, fromPartial } from "../../../../test-helpers";
 import { InformatieObjectenService } from "../../../informatie-objecten/informatie-objecten.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import { GOEDKEURINGEN } from "../goedkeuring.enum";
 import { GoedkeurenTaskForm } from "./goedkeuren-task-form";
 
 describe(GoedkeurenTaskForm.name, () => {
@@ -507,13 +506,15 @@ describe(GoedkeurenTaskForm.name, () => {
     });
 
     describe("goedkeuren field", () => {
-      it("should have options derived from GOEDKEURINGEN with goedkeuren. prefix", async () => {
+      it("should have the stored goedkeuren options", async () => {
         const fields = await formulier.handleForm(mockTaak);
 
         const field = fields.find((f) => f.key === "goedkeuren");
-        expect("options" in field! ? field.options : []).toEqual(
-          GOEDKEURINGEN.map((goedkeuring) => `goedkeuren.${goedkeuring}`),
-        );
+        expect("options" in field! ? field.options : []).toEqual([
+          "goedkeuren.AKKOORD",
+          "goedkeuren.NIET_AKKOORD",
+          "goedkeuren.GEDEELTELIJK_AKKOORD",
+        ]);
       });
 
       it("should require goedkeuren", async () => {
