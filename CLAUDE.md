@@ -58,7 +58,7 @@ The local stack must run ZAC with the test doubles:
 ```bash
 ./start-e2e-with-local-env.sh       # E2E journeys against ZAC in the local kind stack
 ./start-e2e-with-local-env.sh --ui  # ... in the Playwright UI; other arguments go to Playwright too
-./start-e2e-with-test-env.sh        # The cucumber-js suite against the TEST environment, until its features are replaced
+./start-e2e-with-test-env.sh        # ... against the TEST environment
 ```
 
 ### Local Kubernetes Stack (kind)
@@ -87,7 +87,8 @@ Run `./gradlew spotlessApply detektApply` before committing backend changes.
 - **Runtime**: WildFly (bootable JAR via Galleon provisioning) with Jakarta EE
 - **Language**: Kotlin (primary); any Java code encountered should be converted to Kotlin, not modified (see [Convert Java to Kotlin in a separate pull request](#convert-java-to-kotlin-in-a-separate-pull-request))
 - **DI**: Weld CDI with **constructor-based injection** (not field injection)
-- **Logging**: Use lambda syntax — `logger.debug { "Value: $value" }` — to avoid unnecessary string interpolation
+- **Logging**: Log only through `ZacLogger` with a typed `LogEvent`, never free text — `LOG.info(MailSendCompleted(...))`.
+  Mark personal-data fields `@Redacted` and log employees as `Employee`; see [logging.md](docs/development/logging.md)
 - **Database**: PostgreSQL with Flyway migrations (`src/main/resources/schemas/`)
 - **Search**: Apache Solr
 - **Auth**: Keycloak (OpenID Connect) + Open Policy Agent for authorization

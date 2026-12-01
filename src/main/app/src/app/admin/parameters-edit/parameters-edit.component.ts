@@ -225,12 +225,11 @@ export class ParametersEditComponent
   private async showConfigurationIfProcessDefinitionLocked() {
     this.isReadingStoredConfiguration.set(true);
     const storedConfiguration = await this.queryClient
-      .query({
-        ...this.zaakafhandelParametersService.readZaakafhandelparameters(
+      .query(
+        this.zaakafhandelParametersService.readZaakafhandelparameters(
           this.configuration().zaaktype.uuid,
         ),
-        staleTime: 0,
-      })
+      )
       .catch(() => null)
       .finally(() => this.isReadingStoredConfiguration.set(false));
     if (

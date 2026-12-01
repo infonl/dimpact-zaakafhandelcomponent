@@ -12,8 +12,10 @@ import jakarta.ws.rs.core.MediaType
 import nl.info.client.opa.model.RoleNamesResponse
 import nl.info.client.opa.model.RuleQuery
 import nl.info.client.opa.model.RuleResponse
+import nl.info.client.opa.model.UsernamesResponse
 import nl.info.zac.policy.input.BrpInput
 import nl.info.zac.policy.input.DocumentInput
+import nl.info.zac.policy.input.ScreenEventOntvangersInput
 import nl.info.zac.policy.input.TaakInput
 import nl.info.zac.policy.input.UserInput
 import nl.info.zac.policy.input.ZaakInput
@@ -40,6 +42,7 @@ interface OpaEvaluationClient {
         const val BRP_RECHTEN_PATH = "brp/brp_rechten"
         const val LEESROLLEN_PATH = "rol/leesrollen"
         const val STARTROLLEN_PATH = "rol/startrollen"
+        const val SCREEN_EVENT_ONTVANGERS_PATH = "screenevent/ontvangers"
     }
 
     @POST
@@ -77,4 +80,8 @@ interface OpaEvaluationClient {
     @GET
     @Path(STARTROLLEN_PATH)
     fun readStartrollen(): RoleNamesResponse
+
+    @POST
+    @Path(SCREEN_EVENT_ONTVANGERS_PATH)
+    fun readScreenEventOntvangers(query: RuleQuery<ScreenEventOntvangersInput>): UsernamesResponse
 }

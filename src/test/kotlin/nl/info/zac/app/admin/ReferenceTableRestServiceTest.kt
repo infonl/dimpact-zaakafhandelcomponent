@@ -25,6 +25,7 @@ import nl.info.zac.admin.model.createReferenceTable
 import nl.info.zac.admin.model.createReferenceTableValue
 import nl.info.zac.app.admin.model.createRestReferenceTableUpdate
 import nl.info.zac.app.admin.model.createRestReferenceTableValue
+import nl.info.zac.event.EventingService
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_REFERENCE_TABLE_SYSTEM_VALUES_CANNOT_BE_CHANGED
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.policy.PolicyService
@@ -33,10 +34,12 @@ class ReferenceTableRestServiceTest : BehaviorSpec({
     val referenceTableService = mockk<ReferenceTableService>()
     val referenceTableAdminService = mockk<ReferenceTableAdminService>()
     val policyService = mockk<PolicyService>()
+    val eventingService = mockk<EventingService>(relaxed = true)
     val referenceTableRestService = ReferenceTableRestService(
         referenceTableService,
         referenceTableAdminService,
-        policyService
+        policyService,
+        eventingService
     )
 
     afterEach {

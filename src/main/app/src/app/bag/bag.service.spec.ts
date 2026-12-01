@@ -12,12 +12,10 @@ import { fromPartial } from "../../test-helpers";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
 import { runMutation } from "../shared/http/run-mutation";
 import { GeneratedType } from "../shared/utils/generated-types";
-import { ZakenService } from "../zaken/zaken.service";
 import { BAGService } from "./bag.service";
 
 describe(BAGService.name, () => {
   let service: BAGService;
-  let zakenService: ZakenService;
   let httpTestingController: HttpTestingController;
 
   const flushDelete = async () => {
@@ -34,7 +32,6 @@ describe(BAGService.name, () => {
     });
 
     service = TestBed.inject(BAGService);
-    zakenService = TestBed.inject(ZakenService);
     httpTestingController = TestBed.inject(HttpTestingController);
   });
 
@@ -58,65 +55,15 @@ describe(BAGService.name, () => {
       });
       request.flush(null);
     });
-
-    it("invalidates the historie of the zaak the bag object is coupled to, so every caller gets a fresh one", async () => {
-      const invalidateHistorie = jest.spyOn(zakenService, "invalidateHistorie");
-
-      const created = firstValueFrom(
-        runMutation(testQueryClient, service.create(), {
-          zaakUuid: "fakeZaakUuid",
-          zaakobject,
-        }),
-      );
-      await sleep();
-      httpTestingController.expectOne("/rest/bag").flush(null);
-      await created;
-
-      expect(invalidateHistorie).toHaveBeenCalledWith("fakeZaakUuid");
-    });
-
-    it("invalidates no historie when the request carries no zaak uuid, which the endpoint types allow", async () => {
-      const invalidateHistorie = jest.spyOn(zakenService, "invalidateHistorie");
-
-      const created = firstValueFrom(
-        runMutation(testQueryClient, service.create(), { zaakobject }),
-      );
-      await sleep();
-      httpTestingController.expectOne("/rest/bag").flush(null);
-      await created;
-
-      expect(invalidateHistorie).not.toHaveBeenCalled();
-    });
   });
 
   describe("delete", () => {
-    it("invalidates the historie of the zaak the bag object was coupled to, so every caller gets a fresh one", async () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      const deleted = firstValueFrom(
-        runMutation(testQueryClient, service.delete(), {
-          uuid: "fakeBagObjectGegevensUuid",
-          zaakUuid: "fakeZaakUuid",
-          redenWijzigen: "fakeReden",
-        }),
-      );
-      await flushDelete();
-      await deleted;
-
-      expect(invalidateQueries).toHaveBeenCalledWith(
-        {
-          queryKey:
-            zakenService.listHistorieVoorZaakQuery("fakeZaakUuid").queryKey,
-        },
-        { cancelRefetch: false },
-      );
-    });
-
     it("invalidates no historie when the request carries no zaak uuid, which the endpoint types allow", async () => {
-      const invalidateHistorie = jest.spyOn(zakenService, "invalidateHistorie");
+      const historie = [
+        "/rest/zaken/zaak/{uuid}/historie",
+        { path: { uuid: "fakeZaakUuid" } },
+      ];
+      testQueryClient.setQueryData(historie, []);
 
       const deleted = firstValueFrom(
         runMutation(testQueryClient, service.delete(), {
@@ -127,7 +74,9 @@ describe(BAGService.name, () => {
       await flushDelete();
       await deleted;
 
-      expect(invalidateHistorie).not.toHaveBeenCalled();
+      expect(testQueryClient.getQueryState(historie)?.isInvalidated).toBe(
+        false,
+      );
     });
   });
 });

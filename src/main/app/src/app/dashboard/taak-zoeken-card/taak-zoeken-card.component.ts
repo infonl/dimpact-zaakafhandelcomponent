@@ -110,10 +110,7 @@ export class TaakZoekenCardComponent extends DashboardCardComponent<TaakZoekObje
 
   protected readonly search = injectLastSuccessfulSearch({
     requested: this.requestedZoekParameters,
-    query: (zoekParameters) => ({
-      ...this.zoekenService.list(zoekParameters),
-      refetchInterval: 60 * 1000,
-    }),
+    query: (zoekParameters) => this.zoekenService.list(zoekParameters),
   });
 
   protected readonly zoekParameters = this.search.requested;

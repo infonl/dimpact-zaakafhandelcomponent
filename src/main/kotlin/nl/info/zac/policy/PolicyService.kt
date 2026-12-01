@@ -29,16 +29,23 @@ import nl.info.zac.enkelvoudiginformatieobject.util.isSigned
 import nl.info.zac.flowable.task.readZaakUUID
 import nl.info.zac.flowable.task.readZaaktypeOmschrijving
 import nl.info.zac.flowable.util.isOpen
+import nl.info.zac.log.LogEvent
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.exception.OpaRuleNotConfiguredException
 import nl.info.zac.policy.exception.PolicyException
 import nl.info.zac.policy.input.BrpInput
 import nl.info.zac.policy.input.DocumentData
 import nl.info.zac.policy.input.DocumentInput
+import nl.info.zac.policy.input.ScreenEventOntvangersInput
+import nl.info.zac.policy.input.ScreenEventOntvangersSoort
+import nl.info.zac.policy.input.ScreenEventOntvangersVraag
+import nl.info.zac.policy.input.ScreenEventZaakObject
 import nl.info.zac.policy.input.TaakData
 import nl.info.zac.policy.input.TaakInput
 import nl.info.zac.policy.input.UserInput
 import nl.info.zac.policy.input.ZaakData
 import nl.info.zac.policy.input.ZaakInput
+import nl.info.zac.policy.input.userData
 import nl.info.zac.policy.output.DocumentRechten
 import nl.info.zac.policy.output.NotitieRechten
 import nl.info.zac.policy.output.TaakRechten
@@ -58,7 +65,6 @@ import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.readZaakAutorisatieGegevens
 import org.eclipse.microprofile.rest.client.inject.RestClient
 import org.flowable.task.api.TaskInfo
-import java.util.logging.Logger
 
 @ApplicationScoped
 @NoArgConstructor
@@ -276,6 +282,41 @@ class PolicyService @Inject constructor(
     ) = ZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd) { zaakGeautoriseerdeMedewerkers.orEmpty() }
         .isGeautoriseerdeMedewerker(loggedInUserInstance.get().username)
 
+    /**
+     * The usernames among [users] who belong to any of [readers], with one OPA call for all of them.
+     * The geautoriseerde medewerkers of a zaak are only read when it is zaakspecifiek geautoriseerd.
+     */
+    fun readScreenEventReaders(readers: Collection<ScreenEventReaders>, users: Collection<LoggedInUser>): Set<String> =
+        if (readers.isEmpty() || users.isEmpty()) {
+            emptySet()
+        } else {
+            evaluationClient.readScreenEventOntvangers(
+                RuleQuery(ScreenEventOntvangersInput(readers.map { screenEventOntvangersVraag(it, users) }))
+            ).result ?: throw OpaRuleNotConfiguredException(OpaEvaluationClient.SCREEN_EVENT_ONTVANGERS_PATH)
+        }
+
+    private fun screenEventOntvangersVraag(readers: ScreenEventReaders, users: Collection<LoggedInUser>) =
+        when (readers) {
+            is ScreenEventReaders.OfZaak -> ScreenEventOntvangersVraag(
+                soort = readers.kind.soort,
+                users = users.map { userData(it, readers.zaaktypeOmschrijving) },
+                zaakObject = ScreenEventZaakObject(
+                    zaaktype = readers.zaaktypeOmschrijving,
+                    isZaakspecifiekGeautoriseerd = readers.zaakAutorisatieGegevens.isZaakspecifiekGeautoriseerd
+                ),
+                geautoriseerdeMedewerkers = if (readers.zaakAutorisatieGegevens.isZaakspecifiekGeautoriseerd) {
+                    readers.zaakAutorisatieGegevens.geautoriseerdeMedewerkers
+                } else {
+                    emptyList()
+                }
+            )
+            is ScreenEventReaders.WithWerklijstRecht -> ScreenEventOntvangersVraag(
+                soort = ScreenEventOntvangersSoort.WERKLIJST,
+                users = users.map { userData(it) },
+                werklijstRecht = readers.werklijstRecht
+            )
+        }
+
     fun readNotitieRechten(): NotitieRechten =
         evaluationClient.readNotitieRechten(
             RuleQuery(
@@ -328,11 +369,11 @@ fun assertPolicy(policy: Boolean) {
 
 /**
  * Assert that the given policy is true.
- * If it is not, log the event with the passed logger and message and finally throw a [PolicyException].
+ * If it is not, log the event at INFO with the passed logger and finally throw a [PolicyException].
  */
-fun assertPolicy(policy: Boolean, logger: Logger, message: String) {
+fun assertPolicy(policy: Boolean, logger: ZacLogger, logEvent: LogEvent) {
     if (!policy) {
-        logger.info(message)
+        logger.info(logEvent)
         throw PolicyException()
     }
 }

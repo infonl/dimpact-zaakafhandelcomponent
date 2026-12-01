@@ -112,16 +112,8 @@ export class ZaakBetrokkenenService {
           this.utilService.openSnackbar("msg.betrokkene.gekoppeld", {
             roltype: klantgegevens.betrokkeneRoltype.naam,
           });
-          this.invalidateBetrokkenen(zaak);
         },
       },
     );
-  }
-
-  invalidateBetrokkenen(zaak: Zaak) {
-    this.queryClient.invalidateQueries({
-      queryKey: this.zakenService.listBetrokkenenVoorZaakQuery(zaak.uuid)
-        .queryKey,
-    });
   }
 }

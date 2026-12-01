@@ -19,8 +19,6 @@ import { StaticTextComponent } from "src/app/shared/static-text/static-text.comp
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { KlantenService } from "../../klanten/klanten.service";
 import { KlantGegevens } from "../../klanten/model/klanten/klant-gegevens";
@@ -59,7 +57,6 @@ describe(ZaakViewComponent.name, () => {
   let bagObjectenQuery: ReturnType<typeof createQueryOptions<never[]>>;
   let planItemsService: PlanItemsService;
   let dialogRef: MatDialogRef<unknown>;
-  let websocketService: WebsocketService;
 
   const mockActivatedRoute = {
     data: new ReplaySubject<{ zaak: GeneratedType<"RestZaak"> }>(1),
@@ -181,14 +178,6 @@ describe(ZaakViewComponent.name, () => {
     );
 
     TestBed.inject(KlantenService);
-
-    websocketService = TestBed.inject(WebsocketService);
-    jest
-      .spyOn(websocketService, "addListener")
-      .mockReturnValue(fromPartial<WebsocketListener>({}));
-    jest.spyOn(websocketService, "doubleSuspendListener").mockImplementation();
-    jest.spyOn(websocketService, "removeListener").mockImplementation();
-    jest.spyOn(websocketService, "suspendListener").mockImplementation();
 
     TestBed.inject(PolicyService);
     TestBed.inject(MatDialog);
@@ -495,7 +484,7 @@ describe(ZaakViewComponent.name, () => {
       });
     });
 
-    it("reloads the BAG-objecten after coupling an adres", async () => {
+    it("couples an adres to the zaak", async () => {
       const bagObject = fromPartial<GeneratedType<"RestBagObject">>({
         omschrijving: "fakeBagObjectOmschrijving",
       });
@@ -517,7 +506,6 @@ describe(ZaakViewComponent.name, () => {
         zaakUuid: zaak.uuid,
         zaakobject: bagObject,
       });
-      expect(bagObjectenQuery.queryFn).toHaveBeenCalled();
       expect(openSnackbar).toHaveBeenCalledWith("msg.bag-object.gekoppeld");
     });
   });

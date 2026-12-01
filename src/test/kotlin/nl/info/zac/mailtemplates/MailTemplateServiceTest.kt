@@ -21,12 +21,19 @@ import jakarta.persistence.criteria.CriteriaQuery
 import jakarta.persistence.criteria.Path
 import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
+import nl.info.zac.admin.MailTemplateKoppelingenService
 import nl.info.zac.admin.ZaaktypeConfigurationService
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_MAIL_TEMPLATE_CANNOT_BE_CREATED_AS_SYSTEM_MAIL_TEMPLATE
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_MAIL_TEMPLATE_IS_IN_USE_BY_ZAAKTYPE_CONFIGURATION
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_CONVERTED
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_DELETED
+import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.mailtemplates.exception.MailTemplateNotConfiguredException
 import nl.info.zac.mailtemplates.exception.MailTemplateNotFoundException
 import nl.info.zac.mailtemplates.model.Mail
 import nl.info.zac.mailtemplates.model.MailTemplate
 import nl.info.zac.mailtemplates.model.createMailTemplate
+import java.util.UUID
 
 class MailTemplateServiceTest : BehaviorSpec({
     val entityManager = mockk<EntityManager>()
@@ -37,30 +44,84 @@ class MailTemplateServiceTest : BehaviorSpec({
     val mailTemplateNamePath = mockk<Path<String>>()
     val typedQuery = mockk<TypedQuery<MailTemplate>>()
     val zaaktypeConfigurationService = mockk<ZaaktypeConfigurationService>()
-    val mailTemplateService = MailTemplateService(entityManager, zaaktypeConfigurationService)
+    val mailTemplateKoppelingenService = mockk<MailTemplateKoppelingenService>()
+    val mailTemplateService = MailTemplateService(
+        entityManager,
+        zaaktypeConfigurationService,
+        mailTemplateKoppelingenService
+    )
 
     afterEach {
         checkUnnecessaryStub()
     }
 
     context("Mail templates can be deleted") {
-        given("an existing mail template") {
+        given("a normal mail template that no zaaktype configuration links") {
             val mailTemplateId = 1234L
-            val mailTemplate = createMailTemplate()
+            val mailTemplate = createMailTemplate(id = mailTemplateId, isDefaultMailTemplate = false)
 
             every { entityManager.find(MailTemplate::class.java, mailTemplateId) } returns mailTemplate
             every { entityManager.remove(mailTemplate) } just Runs
-            clearMocks(zaaktypeConfigurationService)
-            every { zaaktypeConfigurationService.clearManagedCache() } returns "fakeCacheCleared"
+            clearMocks(zaaktypeConfigurationService, mailTemplateKoppelingenService)
+            every { mailTemplateKoppelingenService.listZaaktypeUuidsLinkedTo(mailTemplateId) } returns emptyList()
 
             `when`("delete is called with the ID") {
                 mailTemplateService.delete(mailTemplateId)
 
-                then("it should remove the mail template and clear the cached zaaktype configurations") {
-                    verify(exactly = 1) {
-                        entityManager.remove(mailTemplate)
+                then("it removes the mail template and leaves the cached zaaktype configurations alone") {
+                    verify(exactly = 1) { entityManager.remove(mailTemplate) }
+                    verify(exactly = 0) {
+                        zaaktypeConfigurationService.evict(any())
                         zaaktypeConfigurationService.clearManagedCache()
                     }
+                }
+            }
+        }
+
+        given("a system mail template") {
+            val mailTemplateId = 1234L
+            val mailTemplate = createMailTemplate(id = mailTemplateId, isDefaultMailTemplate = true)
+            every { entityManager.find(MailTemplate::class.java, mailTemplateId) } returns mailTemplate
+            clearMocks(firstMock = entityManager, answers = false, recordedCalls = true, childMocks = false)
+            clearMocks(mailTemplateKoppelingenService)
+
+            `when`("delete is called with the ID") {
+                val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                    mailTemplateService.delete(mailTemplateId)
+                }
+
+                then(
+                    "it is refused with the error code for a system mail template, before the links are checked, " +
+                        "so that a linked system mail template gets the same error"
+                ) {
+                    inputValidationFailedException.errorCode shouldBe ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_DELETED
+                    verify(exactly = 0) {
+                        entityManager.remove(any())
+                        mailTemplateKoppelingenService.listZaaktypeUuidsLinkedTo(any())
+                    }
+                }
+            }
+        }
+
+        given("a normal mail template that a zaaktype configuration links") {
+            val mailTemplateId = 1234L
+            val mailTemplate = createMailTemplate(id = mailTemplateId, isDefaultMailTemplate = false)
+            every { entityManager.find(MailTemplate::class.java, mailTemplateId) } returns mailTemplate
+            clearMocks(firstMock = entityManager, answers = false, recordedCalls = true, childMocks = false)
+            clearMocks(mailTemplateKoppelingenService)
+            every {
+                mailTemplateKoppelingenService.listZaaktypeUuidsLinkedTo(mailTemplateId)
+            } returns listOf(UUID.randomUUID())
+
+            `when`("delete is called with the ID") {
+                val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                    mailTemplateService.delete(mailTemplateId)
+                }
+
+                then("it is refused with the error code for a linked mail template, instead of the database error") {
+                    inputValidationFailedException.errorCode shouldBe
+                        ERROR_CODE_MAIL_TEMPLATE_IS_IN_USE_BY_ZAAKTYPE_CONFIGURATION
+                    verify(exactly = 0) { entityManager.remove(any()) }
                 }
             }
         }
@@ -255,7 +316,7 @@ class MailTemplateServiceTest : BehaviorSpec({
     }
 
     context("Mail templates can be created") {
-        val mailTemplate = createMailTemplate()
+        val mailTemplate = createMailTemplate(isDefaultMailTemplate = false)
 
         given("a new mail template with an ID") {
             every { entityManager.persist(mailTemplate) } just Runs
@@ -272,7 +333,7 @@ class MailTemplateServiceTest : BehaviorSpec({
         }
 
         given("a new mail template without an ID") {
-            val newMailTemplate = createMailTemplate(id = 0L)
+            val newMailTemplate = createMailTemplate(id = 0L, isDefaultMailTemplate = false)
             every { entityManager.persist(newMailTemplate) } just Runs
 
             `when`("createMailtemplate is called") {
@@ -281,6 +342,26 @@ class MailTemplateServiceTest : BehaviorSpec({
                 then("it should persist the mail template") {
                     verify(exactly = 1) { entityManager.persist(newMailTemplate) }
                     result shouldBe newMailTemplate
+                }
+            }
+        }
+
+        given("a new mail template with the system flag on") {
+            val systemMailTemplate = createMailTemplate(id = 0L, isDefaultMailTemplate = true)
+            clearMocks(firstMock = entityManager, answers = false, recordedCalls = true, childMocks = false)
+
+            `when`("createMailtemplate is called") {
+                val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                    mailTemplateService.createMailtemplate(systemMailTemplate)
+                }
+
+                then(
+                    "it is refused with the error code for creating a system mail template, and nothing is " +
+                        "persisted, so that each mail type keeps the one system mail template that ZAC created"
+                ) {
+                    inputValidationFailedException.errorCode shouldBe
+                        ERROR_CODE_MAIL_TEMPLATE_CANNOT_BE_CREATED_AS_SYSTEM_MAIL_TEMPLATE
+                    verify(exactly = 0) { entityManager.persist(any()) }
                 }
             }
         }
@@ -296,11 +377,13 @@ class MailTemplateServiceTest : BehaviorSpec({
             body = "updatedBody"
         )
 
-        given("an existing mail template") {
+        given("an existing system mail template and a change of its name, subject and body") {
             every { entityManager.find(MailTemplate::class.java, mailTemplateId) } returns existingTemplate
             every { entityManager.merge(existingTemplate) } returns existingTemplate
-            clearMocks(zaaktypeConfigurationService)
-            every { zaaktypeConfigurationService.clearManagedCache() } returns "fakeCacheCleared"
+            clearMocks(zaaktypeConfigurationService, mailTemplateKoppelingenService)
+            val linkedZaaktypeUuids = listOf(UUID.randomUUID(), UUID.randomUUID())
+            every { mailTemplateKoppelingenService.listZaaktypeUuidsLinkedTo(mailTemplateId) } returns linkedZaaktypeUuids
+            linkedZaaktypeUuids.forEach { every { zaaktypeConfigurationService.evict(it) } just Runs }
 
             `when`("updateMailtemplate is called") {
                 val result = mailTemplateService.updateMailtemplate(mailTemplateId, updatedTemplate)
@@ -314,8 +397,98 @@ class MailTemplateServiceTest : BehaviorSpec({
                     result shouldBe existingTemplate
                 }
 
-                then("the cached zaaktype configurations are cleared, so that they no longer hold the old mail template") {
-                    verify(exactly = 1) { zaaktypeConfigurationService.clearManagedCache() }
+                then(
+                    "the cached configuration of each zaaktype that links the template is evicted, " +
+                        "so that it no longer holds the old mail template"
+                ) {
+                    linkedZaaktypeUuids.forEach { verify(exactly = 1) { zaaktypeConfigurationService.evict(it) } }
+                    verify(exactly = 0) { zaaktypeConfigurationService.clearManagedCache() }
+                }
+            }
+        }
+
+        mapOf(
+            "the system flag off" to createMailTemplate(isDefaultMailTemplate = false),
+            "another mail type" to createMailTemplate(mail = Mail.ZAAK_ALGEMEEN, isDefaultMailTemplate = true)
+        ).forEach { (change, requestedTemplate) ->
+            given("an existing system mail template and a request with $change and a changed subject") {
+                val systemMailTemplate = createMailTemplate(
+                    id = mailTemplateId,
+                    onderwerp = "fakeOriginalOnderwerp",
+                    mail = Mail.SIGNALERING_TAAK_OP_NAAM,
+                    isDefaultMailTemplate = true
+                )
+                requestedTemplate.onderwerp = "fakeChangedOnderwerp"
+                every { entityManager.find(MailTemplate::class.java, mailTemplateId) } returns systemMailTemplate
+                clearMocks(firstMock = entityManager, answers = false, recordedCalls = true, childMocks = false)
+
+                `when`("updateMailtemplate is called") {
+                    val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                        mailTemplateService.updateMailtemplate(mailTemplateId, requestedTemplate)
+                    }
+
+                    then(
+                        "it is refused with the error code for converting a system mail template, " +
+                            "and the template keeps its mail type, its system flag and its subject"
+                    ) {
+                        inputValidationFailedException.errorCode shouldBe
+                            ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_CONVERTED
+                        with(systemMailTemplate) {
+                            mail shouldBe Mail.SIGNALERING_TAAK_OP_NAAM
+                            isDefaultMailtemplate shouldBe true
+                            onderwerp shouldBe "fakeOriginalOnderwerp"
+                        }
+                        verify(exactly = 0) { entityManager.merge(any<MailTemplate>()) }
+                    }
+                }
+            }
+        }
+
+        given("an existing normal mail template and a request with another mail type") {
+            val normalMailTemplate = createMailTemplate(
+                id = mailTemplateId,
+                mail = Mail.ZAAK_ONTVANKELIJK,
+                isDefaultMailTemplate = false
+            )
+            every { entityManager.find(MailTemplate::class.java, mailTemplateId) } returns normalMailTemplate
+            every { entityManager.merge(normalMailTemplate) } returns normalMailTemplate
+            clearMocks(zaaktypeConfigurationService, mailTemplateKoppelingenService)
+            every { mailTemplateKoppelingenService.listZaaktypeUuidsLinkedTo(mailTemplateId) } returns emptyList()
+
+            `when`("updateMailtemplate is called") {
+                val result = mailTemplateService.updateMailtemplate(
+                    mailTemplateId,
+                    createMailTemplate(mail = Mail.ZAAK_ALGEMEEN, isDefaultMailTemplate = false)
+                )
+
+                then("the new mail type is stored, because only a system mail template keeps its mail type") {
+                    result.mail shouldBe Mail.ZAAK_ALGEMEEN
+                    result.isDefaultMailtemplate shouldBe false
+                    verify(exactly = 1) { entityManager.merge(normalMailTemplate) }
+                }
+            }
+        }
+
+        given("an existing normal mail template and a request with the system flag on") {
+            val normalMailTemplate = createMailTemplate(id = mailTemplateId, isDefaultMailTemplate = false)
+            every { entityManager.find(MailTemplate::class.java, mailTemplateId) } returns normalMailTemplate
+            clearMocks(firstMock = entityManager, answers = false, recordedCalls = true, childMocks = false)
+
+            `when`("updateMailtemplate is called") {
+                val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                    mailTemplateService.updateMailtemplate(
+                        mailTemplateId,
+                        createMailTemplate(isDefaultMailTemplate = true)
+                    )
+                }
+
+                then(
+                    "it is refused with the error code for converting a system mail template, " +
+                        "and the template stays a normal mail template"
+                ) {
+                    inputValidationFailedException.errorCode shouldBe ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_CONVERTED
+                    normalMailTemplate.isDefaultMailtemplate shouldBe false
+                    verify(exactly = 0) { entityManager.merge(any<MailTemplate>()) }
                 }
             }
         }
@@ -336,11 +509,10 @@ class MailTemplateServiceTest : BehaviorSpec({
 
     context("Mail templates can be stored (backward compatibility)") {
         given("a new mail template") {
-            val newMailTemplate = createMailTemplate()
+            val newMailTemplate = createMailTemplate(isDefaultMailTemplate = false)
             every { entityManager.find(MailTemplate::class.java, newMailTemplate.id) } returns null
             every { entityManager.persist(newMailTemplate) } just Runs
             clearMocks(zaaktypeConfigurationService)
-            every { zaaktypeConfigurationService.clearManagedCache() } returns "fakeCacheCleared"
 
             `when`("storeMailtemplate is called") {
                 val result = mailTemplateService.storeMailtemplate(newMailTemplate)
@@ -351,8 +523,11 @@ class MailTemplateServiceTest : BehaviorSpec({
                     result shouldBe newMailTemplate
                 }
 
-                then("the cached zaaktype configurations are cleared") {
-                    verify(exactly = 1) { zaaktypeConfigurationService.clearManagedCache() }
+                then("no cached zaaktype configuration is evicted, because none of them holds a new template") {
+                    verify(exactly = 0) {
+                        zaaktypeConfigurationService.evict(any())
+                        zaaktypeConfigurationService.clearManagedCache()
+                    }
                 }
             }
         }
@@ -362,8 +537,10 @@ class MailTemplateServiceTest : BehaviorSpec({
             val existingTemplate = createMailTemplate(id = 5678L)
             every { entityManager.find(MailTemplate::class.java, existingMailTemplate.id) } returns existingTemplate
             every { entityManager.merge(existingTemplate) } returns existingTemplate
-            clearMocks(zaaktypeConfigurationService)
-            every { zaaktypeConfigurationService.clearManagedCache() } returns "fakeCacheCleared"
+            clearMocks(zaaktypeConfigurationService, mailTemplateKoppelingenService)
+            val linkedZaaktypeUuid = UUID.randomUUID()
+            every { mailTemplateKoppelingenService.listZaaktypeUuidsLinkedTo(5678L) } returns listOf(linkedZaaktypeUuid)
+            every { zaaktypeConfigurationService.evict(linkedZaaktypeUuid) } just Runs
 
             `when`("storeMailtemplate is called with an existing ID") {
                 val result = mailTemplateService.storeMailtemplate(existingMailTemplate)
@@ -379,8 +556,9 @@ class MailTemplateServiceTest : BehaviorSpec({
                     result shouldBe existingTemplate
                 }
 
-                then("the cached zaaktype configurations are cleared once") {
-                    verify(exactly = 1) { zaaktypeConfigurationService.clearManagedCache() }
+                then("the cached configuration of the zaaktype that links the template is evicted once") {
+                    verify(exactly = 1) { zaaktypeConfigurationService.evict(linkedZaaktypeUuid) }
+                    verify(exactly = 0) { zaaktypeConfigurationService.clearManagedCache() }
                 }
             }
         }

@@ -4,85 +4,68 @@
  */
 package nl.info.zac.websocket.event
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
-import io.mockk.checkUnnecessaryStub
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
-import io.mockk.slot
+import io.mockk.runs
 import io.mockk.verify
-import jakarta.websocket.RemoteEndpoint
-import jakarta.websocket.Session
 import nl.info.zac.event.Opcode
-import nl.info.zac.websocket.SessionRegistry
+import nl.info.zac.log.LogCapture
+import nl.info.zac.websocket.delivery.RoutedScreenEventDelivery
 
 class ScreenEventObserverTest : BehaviorSpec({
-    val sessionRegistry = mockk<SessionRegistry>()
-    val screenEventObserver = ScreenEventObserver(sessionRegistry)
-    val objectMapper = ObjectMapper()
+    val routedScreenEventDelivery = mockk<RoutedScreenEventDelivery>()
+    val screenEventObserver = ScreenEventObserver(routedScreenEventDelivery)
 
-    afterEach {
-        checkUnnecessaryStub()
+    given("a screen event") {
+        val screenEvent = createScreenEvent()
+        every { routedScreenEventDelivery.deliver(screenEvent) } just runs
+
+        `when`("the event is fired") {
+            screenEventObserver.onFire(screenEvent)
+
+            then("it is delivered to the connections that may read it") {
+                verify(exactly = 1) { routedScreenEventDelivery.deliver(screenEvent) }
+            }
+        }
     }
 
-    context("Handling a screen event") {
-        given("a screen event to which a session has subscribed") {
-            val screenEvent = createScreenEvent(
-                opcode = Opcode.UPDATED,
-                screenEventType = ScreenEventType.ZAAK,
-                screenEventId = createScreenEventId(resource = "fakeResource", detail = "fakeDetail")
-            ).apply { actorUsername = "fakeUsername" }
-            val session = mockk<Session>()
-            val asyncRemoteEndpoint = mockk<RemoteEndpoint.Async>()
-            val jsonSlot = slot<String>()
-            every { sessionRegistry.listSessions(screenEvent) } returns setOf(session)
-            every { session.asyncRemote } returns asyncRemoteEndpoint
-            every { asyncRemoteEndpoint.sendText(capture(jsonSlot)) } returns mockk()
+    given("a screen event for the signaleringen of an employee, whose object ID is the username") {
+        val screenEvent = createScreenEvent(
+            opcode = Opcode.UPDATED,
+            screenEventType = ScreenEventType.SIGNALERINGEN,
+            screenEventId = createScreenEventId(resource = "fakeSignaleringenUsername")
+        )
+        every { routedScreenEventDelivery.deliver(screenEvent) } just runs
 
-            `when`("the event is fired") {
+        `when`("the event is fired") {
+            val records = LogCapture(ScreenEventObserver::class).use { logCapture ->
                 screenEventObserver.onFire(screenEvent)
+                logCapture.records
+            }
 
-                then("the event is sent to the session as JSON") {
-                    verify(exactly = 1) { asyncRemoteEndpoint.sendText(any()) }
-                    objectMapper.readTree(jsonSlot.captured) shouldBe objectMapper.readTree(
-                        """
-                        {
-                            "timestamp": ${screenEvent.timestamp},
-                            "opcode": "UPDATED",
-                            "objectType": "ZAAK",
-                            "objectId": { "resource": "fakeResource", "detail": "fakeDetail" },
-                            "actorUsername": "fakeUsername"
-                        }
-                        """.trimIndent()
-                    )
+            then("the event is logged with its opcode and type, but not with the username in its ID") {
+                with(records.single()) {
+                    message shouldBe "Received screen event"
+                    mdc["opcode"] shouldBe "UPDATED"
+                    mdc["screenEventType"] shouldBe "SIGNALERINGEN"
+                    containsAnywhere("fakeSignaleringenUsername") shouldBe false
                 }
             }
         }
+    }
 
-        given("a screen event to which no session has subscribed") {
-            val screenEvent = createScreenEvent()
-            every { sessionRegistry.listSessions(screenEvent) } returns emptySet()
+    given("a screen event whose delivery fails") {
+        val screenEvent = createScreenEvent(screenEventType = ScreenEventType.TAAK)
+        every { routedScreenEventDelivery.deliver(screenEvent) } throws IllegalStateException("fakeMessage")
 
-            `when`("the event is fired") {
-                screenEventObserver.onFire(screenEvent)
+        `when`("the event is fired") {
+            screenEventObserver.onFire(screenEvent)
 
-                then("nothing is sent") {
-                    verify(exactly = 1) { sessionRegistry.listSessions(screenEvent) }
-                }
-            }
-        }
-
-        given("a screen event for which listing the subscribed sessions fails") {
-            val screenEvent = createScreenEvent(screenEventType = ScreenEventType.TAAK)
-            every { sessionRegistry.listSessions(screenEvent) } throws IllegalStateException("fakeMessage")
-
-            `when`("the event is fired") {
-                screenEventObserver.onFire(screenEvent)
-
-                then("the failure is logged and not thrown, because nobody awaits the asynchronous event") {
-                    verify(exactly = 1) { sessionRegistry.listSessions(screenEvent) }
-                }
+            then("the failure is caught, so the asynchronous observer does not end") {
+                verify(exactly = 1) { routedScreenEventDelivery.deliver(screenEvent) }
             }
         }
     }

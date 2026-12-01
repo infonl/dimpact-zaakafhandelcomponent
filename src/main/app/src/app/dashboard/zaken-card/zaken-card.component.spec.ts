@@ -19,7 +19,6 @@ import userEvent from "@testing-library/user-event";
 
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { DashboardCard } from "../model/dashboard-card";
 import { DashboardCardId } from "../model/dashboard-card-id";
@@ -79,7 +78,6 @@ describe(ZakenCardComponent.name, () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideTanStackQuery(testQueryClient),
-        { provide: WebsocketService, useValue: { addListener: jest.fn() } },
       ],
     });
 

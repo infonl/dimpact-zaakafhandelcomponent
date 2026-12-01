@@ -13,9 +13,10 @@ import { MatNativeDateModule } from "@angular/material/core";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
+import { focusManager } from "@tanstack/angular-query-experimental";
 import { screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
@@ -122,7 +123,9 @@ describe(ParametersComponent.name, () => {
   });
 
   afterEach(() => {
+    TestBed.resetTestingModule();
     jest.restoreAllMocks();
+    focusManager.setFocused(undefined);
   });
 
   it("shows the loading message while the first page is being read", async () => {
@@ -169,6 +172,63 @@ describe(ParametersComponent.name, () => {
     expect(
       within(row).getByRole("link", { name: "actie.bewerken" }),
     ).toHaveAttribute("href", "/admin/parameters/uuid-Fake-zaaktype");
+  });
+
+  it("shows the cached configurations when the beheerder returns to the list, because ZAAKTYPE_CONFIGURATIES keeps them current", async () => {
+    await render();
+    await answer(await expectPageRequest(), {
+      resultaten: [fakeZaaktypeConfigurationOverzicht("Nieuwe versie")],
+    });
+    fixture.destroy();
+
+    await render();
+
+    httpTestingController.expectNone(
+      ({ url }) => url.split("?")[0] === "/rest/zaakafhandelparameters",
+    );
+    expect(screen.getByText("Fake procesmodel")).toBeVisible();
+  });
+
+  it("reads the configurations again when ZAC signals ZAAKTYPE_CONFIGURATIES, keeping the shown rows meanwhile, so that a configuration that ZAC created meanwhile shows its procesmodel", async () => {
+    const zaaktypeConfigurationWithoutProcessDefinition = {
+      ...fakeZaaktypeConfigurationOverzicht("Nieuwe versie"),
+      processDefinition: undefined,
+    };
+    await render();
+    await answer(await expectPageRequest(), {
+      resultaten: [zaaktypeConfigurationWithoutProcessDefinition],
+    });
+
+    void receiveScreenEvent("ZAAKTYPE_CONFIGURATIES", "zaaktype-configuraties");
+    const refreshRequest = await expectPageRequest();
+    fixture.detectChanges();
+
+    expect(
+      screen.getByRole("row", { name: /Nieuwe versie/ }),
+    ).not.toHaveTextContent("Fake procesmodel");
+
+    await answer(refreshRequest, {
+      resultaten: [fakeZaaktypeConfigurationOverzicht("Nieuwe versie")],
+    });
+
+    expect(
+      screen.getByRole("row", { name: /Nieuwe versie/ }),
+    ).toHaveTextContent("Fake procesmodel");
+  });
+
+  it("does not read the configurations again when the beheerder comes back to the browser tab", async () => {
+    await render();
+    await answer(await expectPageRequest(), {
+      resultaten: [fakeZaaktypeConfigurationOverzicht()],
+    });
+
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await sleep();
+
+    httpTestingController.expectNone(
+      ({ url }) => url.split("?")[0] === "/rest/zaakafhandelparameters",
+    );
   });
 
   it("reads the next page when the beheerder goes to the next page", async () => {

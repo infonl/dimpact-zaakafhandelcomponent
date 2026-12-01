@@ -7,9 +7,12 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { FormGroup } from "@angular/forms";
 import { provideTranslateService } from "@ngx-translate/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
 import { sleep } from "../../../../../setupJest";
-import { createQueryOptions, fromPartial } from "../../../../test-helpers";
+import {
+  createQueryOptions,
+  fromPartial,
+  reconnectWebsocket,
+} from "../../../../test-helpers";
 import { isPickedDate, toApiDate, toPickedDate } from "../../../date-time";
 import { InformatieObjectenService } from "../../../informatie-objecten/informatie-objecten.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
@@ -439,7 +442,7 @@ describe(AanvullendeInformatieTaskForm.name, () => {
         const emailField = fields.find((f) => f.key === "emailadres");
         emailField?.control?.setValue("typed@example.com");
 
-        void TestBed.inject(QueryClient).invalidateQueries();
+        reconnectWebsocket();
         await respondWithContactDetails(
           "person-123",
           fromPartial<GeneratedType<"RestContactDetails">>({

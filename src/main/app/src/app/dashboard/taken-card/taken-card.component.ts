@@ -26,6 +26,7 @@ import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
+import { StaleTimes } from "../../shared/http/zac-query-client";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -89,6 +90,7 @@ export class TakenCardComponent extends DashboardCardComponent<
       this.parameters().signaleringType!,
     ),
     enabled: this.parameters().signaleringType != null,
+    staleTime: this.staleWhenReadEarlier(StaleTimes.Long),
   }));
 
   constructor() {
@@ -100,10 +102,6 @@ export class TakenCardComponent extends DashboardCardComponent<
   }
 
   protected onLoad(): void {
-    if (!this.data().signaleringType) {
-      this.dataSource.data = [];
-      return;
-    }
-    this.takenQuery.refetch();
+    if (!this.data().signaleringType) this.dataSource.data = [];
   }
 }

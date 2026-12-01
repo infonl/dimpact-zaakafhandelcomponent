@@ -151,10 +151,9 @@ export class SmartDocumentsFormComponent {
     this.smartDocumentsService.getAllSmartDocumentsTemplateGroups(),
   );
 
-  private readonly currentTemplateMappingsQuery = injectQuery(() => ({
-    ...this.smartDocumentsService.getTemplatesMappingQuery(this.zaakTypeUuid()),
-    refetchOnWindowFocus: false,
-  }));
+  private readonly currentTemplateMappingsQuery = injectQuery(() =>
+    this.smartDocumentsService.getTemplatesMappingQuery(this.zaakTypeUuid()),
+  );
 
   private readonly informationObjectTypesQuery = injectQuery(() =>
     this.informatieObjectenService.listInformatieobjecttypes(

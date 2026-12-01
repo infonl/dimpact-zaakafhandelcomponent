@@ -11,8 +11,12 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.context.Initialized
 import jakarta.enterprise.event.Observes
 import nl.info.zac.database.flyway.exception.DatabaseConfigurationException
+import nl.info.zac.database.flyway.log.DatabaseMigrationCompleted
+import nl.info.zac.log.Outcome
+import nl.info.zac.log.ZacLogger
 import org.flywaydb.core.Flyway
-import java.util.logging.Logger
+import java.util.concurrent.TimeUnit
+import java.util.logging.Level
 import javax.sql.DataSource
 
 /**
@@ -23,7 +27,7 @@ import javax.sql.DataSource
 class FlywayIntegrator {
     companion object {
         const val SCHEMA = "zaakafhandelcomponent"
-        private val LOG = Logger.getLogger(FlywayIntegrator::class.java.name)
+        private val LOG = ZacLogger.getLogger(FlywayIntegrator::class)
         private const val SCHEMA_FILES_LOCATION = "schemas"
         private const val SCHEMA_PLACEHOLDER = "schema"
     }
@@ -42,11 +46,23 @@ class FlywayIntegrator {
             .placeholders(mapOf(SCHEMA_PLACEHOLDER to SCHEMA))
             .outOfOrder(false)
             .load()
-        flyway.info().current()?.let {
-            LOG.info("Found existing ZAC database: version '${it.version}', description: '${it.description}'")
-        } ?: LOG.info("No existing ZAC database at the configured datasource")
-
-        flyway.migrate()
-        LOG.info("Successfully migrated to database version: '${flyway.info().current().version}'")
+        val previousMigration = flyway.info().current()
+        val startTime = System.nanoTime()
+        var isMigrated = false
+        try {
+            flyway.migrate()
+            isMigrated = true
+        } finally {
+            LOG.log(
+                if (isMigrated) Level.INFO else Level.SEVERE,
+                DatabaseMigrationCompleted(
+                    previousVersion = previousMigration?.version?.toString(),
+                    previousDescription = previousMigration?.description,
+                    currentVersion = if (isMigrated) flyway.info().current()?.version?.toString() else null,
+                    outcome = if (isMigrated) Outcome.SUCCESS else Outcome.FAILURE,
+                    durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)
+                )
+            )
+        }
     }
 }

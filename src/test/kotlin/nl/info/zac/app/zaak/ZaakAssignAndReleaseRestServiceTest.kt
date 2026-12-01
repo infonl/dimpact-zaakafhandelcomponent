@@ -18,7 +18,6 @@ import jakarta.servlet.http.HttpSession
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import nl.info.client.zgw.model.createZaak
-import nl.info.client.zgw.zrc.model.generated.ArchiefnominatieEnum
 import nl.info.client.zgw.ztc.model.createZaakType
 import nl.info.zac.app.zaak.converter.RestZaakConverter
 import nl.info.zac.app.zaak.converter.RestZaakOverzichtConverter
@@ -30,7 +29,6 @@ import nl.info.zac.app.zaak.model.createRestZaakAssignmentToLoggedInUserData
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.LoggedInUserProvider
 import nl.info.zac.authentication.createLoggedInUser
-import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.model.createGroup
 import nl.info.zac.identity.model.createUser
 import nl.info.zac.policy.PolicyService
@@ -38,11 +36,11 @@ import nl.info.zac.policy.exception.PolicyException
 import nl.info.zac.policy.output.createWerklijstRechten
 import nl.info.zac.policy.output.createWerklijstRechtenAllDeny
 import nl.info.zac.policy.output.createZaakRechtenAllDeny
+import nl.info.zac.time.ZacTime
 import nl.info.zac.zaak.ZaakService
 import java.util.UUID
 
 class ZaakAssignAndReleaseRestServiceTest : BehaviorSpec({
-    val identityService = mockk<IdentityService>()
     val loggedInUserInstance = mockk<Instance<LoggedInUser>>()
     val policyService = mockk<PolicyService>()
     val restZaakConverter = mockk<RestZaakConverter>()
@@ -51,7 +49,6 @@ class ZaakAssignAndReleaseRestServiceTest : BehaviorSpec({
     val testDispatcher = StandardTestDispatcher()
     val zaakAssignAndReleaseRestService = ZaakAssignAndReleaseRestService(
         dispatcher = testDispatcher,
-        identityService = identityService,
         loggedInUserInstance = loggedInUserInstance,
         policyService = policyService,
         restZaakConverter = restZaakConverter,
@@ -76,28 +73,27 @@ class ZaakAssignAndReleaseRestServiceTest : BehaviorSpec({
             )
             every { policyService.readWerklijstRechten() } returns createWerklijstRechten()
             every {
-                zaakService.assignZaken(zaakUUIDs = any(), group = any(), user = any(), explanation = any(), screenEventResourceId = any())
+                zaakService.assignZaken(
+                    zaakUUIDs = any(),
+                    groupId = any(),
+                    userName = any(),
+                    explanation = any(),
+                    screenEventResourceId = any()
+                )
             } just runs
             every { loggedInUserInstance.get() } returns createLoggedInUser()
-            every { identityService.readGroup(group.name, "assigning zaken from the werklijst") } returns group
-            every {
-                identityService.readUser(
-                    restZakenVerdeelGegevens.behandelaarGebruikersnaam!!,
-                    "assigning zaken from the werklijst"
-                )
-            } returns user
 
             `when`("the assign zaken from a list function is called") {
                 runTest(testDispatcher) {
                     zaakAssignAndReleaseRestService.assignFromList(restZakenVerdeelGegevens)
                 }
 
-                then("the zaken are assigned to the group and user") {
+                then("the zaken are assigned to the group and user, which are read in the background") {
                     verify(exactly = 1) {
                         zaakService.assignZaken(
                             zaakUUIDs = zaakUUIDs,
-                            group = group,
-                            user = user,
+                            groupId = group.name,
+                            userName = user.username,
                             explanation = restZakenVerdeelGegevens.reden,
                             screenEventResourceId = restZakenVerdeelGegevens.screenEventResourceId
                         )
@@ -208,8 +204,7 @@ class ZaakAssignAndReleaseRestServiceTest : BehaviorSpec({
     context("Assigning a closed zaak to the logged-in user") {
         given("when zaak is closed and toekennen policy is assigned to the logged-in user") {
             val restZaakAssignmentToLoggedInUserData = createRestZaakAssignmentToLoggedInUserData()
-            val zaak = createZaak()
-            zaak.archiefnominatie = ArchiefnominatieEnum.VERNIETIGEN
+            val zaak = createZaak(endDate = ZacTime.today())
             val zaakType = createZaakType()
             val restZaak = createRestZaak()
 
@@ -324,10 +319,14 @@ class ZaakAssignAndReleaseRestServiceTest : BehaviorSpec({
             var userResolvedWhileAssigning: LoggedInUser? = null
             every { loggedInUserInstance.get() } returns loggedInUser
             every { policyService.readWerklijstRechten() } returns createWerklijstRechten()
-            every { identityService.readGroup(group.name, "assigning zaken from the werklijst") } returns group
-            every { identityService.readUser(user.username, "assigning zaken from the werklijst") } returns user
             every {
-                zaakService.assignZaken(zaakUUIDs = any(), group = any(), user = any(), explanation = any(), screenEventResourceId = any())
+                zaakService.assignZaken(
+                    zaakUUIDs = any(),
+                    groupId = any(),
+                    userName = any(),
+                    explanation = any(),
+                    screenEventResourceId = any()
+                )
             } answers {
                 userResolvedWhileAssigning = loggedInUserProvider.getLoggedInUser()
             }

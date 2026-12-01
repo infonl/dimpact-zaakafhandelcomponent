@@ -5,26 +5,43 @@
 package nl.info.zac.websocket
 
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import jakarta.websocket.RemoteEndpoint
 import jakarta.websocket.Session
+import nl.info.zac.log.LogCapture
+import nl.info.zac.websocket.log.WebSocketHeartbeatSchedulerStarted
 import java.io.IOException
 
 class WebSocketHeartbeatSchedulerTest : BehaviorSpec({
-    val sessionRegistry = mockk<SessionRegistry>()
-    val webSocketHeartbeatScheduler = WebSocketHeartbeatScheduler(sessionRegistry)
+    val screenEventConnectionRegistry = mockk<ScreenEventConnectionRegistry>()
+    val webSocketHeartbeatScheduler = WebSocketHeartbeatScheduler(screenEventConnectionRegistry)
 
     afterEach {
         checkUnnecessaryStub()
     }
 
+    given("an application that starts") {
+        `when`("the scheduler observes the start of the application scope") {
+            val records = LogCapture(WebSocketHeartbeatScheduler::class).use { logCapture ->
+                webSocketHeartbeatScheduler.onStartup(Any())
+                logCapture.records
+            }
+
+            then("the starting of the scheduler is logged") {
+                records.single().message shouldBe
+                    WebSocketHeartbeatSchedulerStarted.description
+            }
+        }
+    }
+
     given("an open WebSocket session") {
         val session = mockk<Session>()
         val basicRemote = mockk<RemoteEndpoint.Basic>(relaxed = true)
-        every { sessionRegistry.listAllSessions() } returns setOf(session)
+        every { screenEventConnectionRegistry.listSessions() } returns setOf(session)
         every { session.isOpen } returns true
         every { session.basicRemote } returns basicRemote
 
@@ -39,7 +56,7 @@ class WebSocketHeartbeatSchedulerTest : BehaviorSpec({
 
     given("a closed WebSocket session") {
         val session = mockk<Session>()
-        every { sessionRegistry.listAllSessions() } returns setOf(session)
+        every { screenEventConnectionRegistry.listSessions() } returns setOf(session)
         every { session.isOpen } returns false
 
         `when`("heartbeats are sent") {
@@ -56,7 +73,7 @@ class WebSocketHeartbeatSchedulerTest : BehaviorSpec({
         val failingBasicRemote = mockk<RemoteEndpoint.Basic>()
         val healthySession = mockk<Session>()
         val healthyBasicRemote = mockk<RemoteEndpoint.Basic>(relaxed = true)
-        every { sessionRegistry.listAllSessions() } returns setOf(failingSession, healthySession)
+        every { screenEventConnectionRegistry.listSessions() } returns setOf(failingSession, healthySession)
         every { failingSession.isOpen } returns true
         every { failingSession.basicRemote } returns failingBasicRemote
         every { failingSession.id } returns "failing-session-id"

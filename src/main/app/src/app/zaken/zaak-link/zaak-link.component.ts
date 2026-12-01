@@ -239,10 +239,6 @@ export class ZaakLinkComponent {
       this.caseRelationType();
       this.clearSearchResult();
     });
-
-    effect(() => {
-      this.utilService.setLoading(this.casesQuery.isFetching());
-    });
   }
 
   protected searchCases() {
@@ -255,7 +251,7 @@ export class ZaakLinkComponent {
 
     if (!caseRelationType?.value) return;
 
-    this.searchParams.set({
+    const searchParams = {
       zaakUuid: this.zaak().uuid,
       zoekZaakIdentifier: caseNumberToSearchFor,
       zoekZaakOmschrijving: caseDescriptionToSearchFor,
@@ -263,7 +259,8 @@ export class ZaakLinkComponent {
       relationType: caseRelationType.value,
       startdatum: { ...this.startdatum() },
       einddatum: { ...this.einddatum() },
-    });
+    };
+    this.searchParams.set(searchParams);
   }
 
   protected selectCase(row: GeneratedType<"RestZaakKoppelenZoekObject">) {

@@ -10,6 +10,7 @@ import jakarta.persistence.EntityManager
 import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
 import jakarta.transaction.Transactional
+import nl.info.zac.event.EventingService
 import nl.info.zac.productaanvraag.model.InboxProductaanvraag
 import nl.info.zac.productaanvraag.model.InboxProductaanvraagListParameters
 import nl.info.zac.productaanvraag.model.InboxProductaanvraagResultaat
@@ -17,6 +18,8 @@ import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.time.toDatePredicates
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
+import nl.info.zac.websocket.event.ScreenEventType
 import java.util.Locale
 
 @ApplicationScoped
@@ -24,7 +27,8 @@ import java.util.Locale
 @AllOpen
 @NoArgConstructor
 class InboxProductaanvraagService @Inject constructor(
-    private val entityManager: EntityManager
+    private val entityManager: EntityManager,
+    private val eventingService: EventingService
 ) {
     companion object {
         private const val LIKE = "%%%s%%"
@@ -32,13 +36,17 @@ class InboxProductaanvraagService @Inject constructor(
 
     fun create(inboxProductaanvraag: InboxProductaanvraag) {
         entityManager.persist(inboxProductaanvraag)
+        inboxProductaanvragenChanged()
     }
 
     fun list(listParameters: InboxProductaanvraagListParameters): InboxProductaanvraagResultaat =
         InboxProductaanvraagResultaat(query(listParameters), count(listParameters), listTypes(listParameters))
 
     fun delete(id: Long) {
-        find(id)?.run(entityManager::remove)
+        find(id)?.let {
+            entityManager.remove(it)
+            inboxProductaanvragenChanged()
+        }
     }
 
     fun find(id: Long): InboxProductaanvraag? =
@@ -100,4 +108,9 @@ class InboxProductaanvraagService @Inject constructor(
         @Suppress("SpreadOperator")
         return builder.and(*predicates.toTypedArray())
     }
+
+    private fun inboxProductaanvragenChanged() =
+        eventingService.sendAfterCommit(
+            ScreenEventType.INBOX_PRODUCTAANVRAGEN.updated(FixedScreenEventResourceId.INBOX_PRODUCTAANVRAGEN)
+        )
 }

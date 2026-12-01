@@ -25,6 +25,7 @@ import nl.info.zac.app.gebruikersvoorkeuren.model.toRestZoekopdracht
 import nl.info.zac.app.gebruikersvoorkeuren.model.toZoekopdracht
 import nl.info.zac.app.policy.model.toRestWerklijstRechten
 import nl.info.zac.authentication.LoggedInUser
+import nl.info.zac.event.EventingService
 import nl.info.zac.gebruikersvoorkeuren.GebruikersvoorkeurenService
 import nl.info.zac.gebruikersvoorkeuren.model.DashboardCardInstelling
 import nl.info.zac.gebruikersvoorkeuren.model.TabelInstellingen
@@ -34,6 +35,7 @@ import nl.info.zac.gebruikersvoorkeuren.model.ZoekopdrachtListParameters
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.ScreenEventType
 
 @Singleton
 @Path("gebruikersvoorkeuren")
@@ -41,10 +43,12 @@ import nl.info.zac.util.NoArgConstructor
 @Produces(MediaType.APPLICATION_JSON)
 @NoArgConstructor
 @AllOpen
+@Suppress("TooManyFunctions")
 class GebruikersvoorkeurenRestService @Inject constructor(
     private val gebruikersvoorkeurenService: GebruikersvoorkeurenService,
     private val loggedInUserInstance: Instance<LoggedInUser>,
-    private val policyService: PolicyService
+    private val policyService: PolicyService,
+    private val eventingService: EventingService
 ) {
     @GET
     @Path("zoekopdracht/{lijstID}")
@@ -55,7 +59,8 @@ class GebruikersvoorkeurenRestService @Inject constructor(
 
     @DELETE
     @Path("zoekopdracht/{id}")
-    fun deleteZoekopdracht(@PathParam("id") id: Long) = gebruikersvoorkeurenService.deleteZoekopdracht(id)
+    fun deleteZoekopdracht(@PathParam("id") id: Long) =
+        gebruikersvoorkeurenService.deleteZoekopdracht(id).also { voorkeurenChanged() }
 
     @POST
     @Path("zoekopdracht")
@@ -63,6 +68,7 @@ class GebruikersvoorkeurenRestService @Inject constructor(
         restZoekopdracht.toZoekopdracht(loggedInUserInstance.get())
             .let(gebruikersvoorkeurenService::createZoekopdracht)
             .toRestZoekopdracht()
+            .also { voorkeurenChanged() }
 
     @PUT
     @Path("zoekopdracht/actief")
@@ -100,6 +106,7 @@ class GebruikersvoorkeurenRestService @Inject constructor(
                 lijstID = werklijst
                 medewerkerID = loggedInUserInstance.get().username
             }.let(gebruikersvoorkeurenService::updateTabelInstellingen)
+            voorkeurenChanged()
         }
     }
 
@@ -116,6 +123,7 @@ class GebruikersvoorkeurenRestService @Inject constructor(
             loggedInUserInstance.get().username,
             instellingen.map(RestDashboardCardInstelling::toDashboardCardInstelling)
         )
+        voorkeurenChanged()
         return listDashboardCards()
     }
 
@@ -126,6 +134,7 @@ class GebruikersvoorkeurenRestService @Inject constructor(
             loggedInUserInstance.get().username,
             instelling.toDashboardCardInstelling()
         )
+        voorkeurenChanged()
         return listDashboardCards()
     }
 
@@ -136,6 +145,10 @@ class GebruikersvoorkeurenRestService @Inject constructor(
             loggedInUserInstance.get().username,
             instelling.toDashboardCardInstelling()
         )
+        voorkeurenChanged()
         return listDashboardCards()
     }
+
+    private fun voorkeurenChanged() =
+        eventingService.sendAfterCommit(ScreenEventType.GEBRUIKERSVOORKEUREN.updated(loggedInUserInstance.get().username))
 }
