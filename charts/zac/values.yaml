@@ -718,7 +718,7 @@ office_converter:
    # url: ""
   image:
     repository: docker.io/gotenberg/gotenberg
-    tag: "9.11.0@sha256:af079892eed11cd6e39a04a30bd5f59b7b212dadac944e6d89cecad2d7a34c81"
+    tag: "9.11.1@sha256:a27a92b9413b850e9facffb9f3b919dde1a5ca58ee595a0986055b2c8fb80867"
     pullPolicy: IfNotPresent
   name: "office-converter"
   replicas: 1
@@ -730,6 +730,8 @@ office_converter:
   env:
     CHROMIUM_DISABLE_ROUTES: "true"
     API_ENABLE_BASIC_AUTH: "true"
+    # ZAC only sends documents, so LibreOffice never needs to fetch from an internal address (CVE-2026-5202)
+    LIBREOFFICE_DENY_PRIVATE_IPS: "true"
   resources:
     requests:
       cpu: 100m
