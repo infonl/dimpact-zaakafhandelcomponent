@@ -69,17 +69,18 @@ export class ZaakafhandelParametersService {
   }
 
   updateZaakafhandelparameters(zaaktypeUUID: string) {
-    return mutationOptions({
-      ...this.zacQueryClient.PUT(
-        "/rest/zaakafhandelparameters/{zaaktypeUUID}",
-        {
-          path: { zaaktypeUUID },
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT("/rest/zaakafhandelparameters/{zaaktypeUUID}", {
+        path: { zaaktypeUUID },
+      }),
+      {
+        onSuccess: () => {
+          this.utilService.openSnackbar(
+            "msg.zaakafhandelparameters.opgeslagen",
+          );
         },
-      ),
-      onSuccess: () => {
-        this.utilService.openSnackbar("msg.zaakafhandelparameters.opgeslagen");
       },
-    });
+    );
   }
 
   listFormulierDefinities() {

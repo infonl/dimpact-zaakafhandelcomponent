@@ -317,11 +317,10 @@ describe(ZakenService.name, () => {
     ["heropenen", () => service.heropenen(), "msg.zaak.heropend"],
   ])("%s", (_name, createMutation, message) => {
     it(`confirms the change with ${message}`, async () => {
-      await createMutation().onSuccess?.(
-        fromPartial<GeneratedType<"RestZaak">>({ uuid: "fakeZaakUuid" }),
+      await runMutationOnSuccess(
+        createMutation(),
         fromPartial({}),
-        undefined,
-        fromPartial<MutationFunctionContext>({ client: testQueryClient }),
+        fromPartial<GeneratedType<"RestZaak">>({ uuid: "fakeZaakUuid" }),
       );
 
       expect(utilService.openSnackbar).toHaveBeenCalledWith(message);
@@ -414,15 +413,10 @@ describe(ZakenService.name, () => {
       uuid: "fakeZaakUuid1",
     });
 
-    it("caches the zaak the server answers with", () => {
+    it("caches the zaak the server answers with", async () => {
       const cacheZaak = jest.spyOn(service, "cacheZaak");
 
-      createMutation().onSuccess?.(
-        zaak,
-        fromPartial({}),
-        undefined,
-        fromPartial<MutationFunctionContext>({ client: testQueryClient }),
-      );
+      await runMutationOnSuccess(createMutation(), fromPartial({}), zaak);
 
       expect(cacheZaak).toHaveBeenCalledWith(zaak);
     });
@@ -440,12 +434,7 @@ describe(ZakenService.name, () => {
         })
         .catch(() => undefined);
 
-      createMutation().onSuccess?.(
-        zaak,
-        fromPartial({}),
-        undefined,
-        fromPartial<MutationFunctionContext>({ client: testQueryClient }),
-      );
+      await runMutationOnSuccess(createMutation(), fromPartial({}), zaak);
       resolveRefetch(
         fromPartial<GeneratedType<"RestZaak">>({
           uuid: "fakeZaakUuid1",

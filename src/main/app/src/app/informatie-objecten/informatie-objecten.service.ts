@@ -67,17 +67,21 @@ export class InformatieObjectenService {
     documentReferenceId: string,
     taakObject: boolean,
   ) {
-    return mutationOptions({
-      ...this.zacQueryClient.POST_WITH_PROGRESS(
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST_WITH_PROGRESS(
         "/rest/informatieobjecten/informatieobject/{zaakUuid}/{documentReferenceId}",
         {
           path: { zaakUuid, documentReferenceId },
           query: { taakObject },
         },
       ),
-      onSuccess: () =>
-        this.utilService.openSnackbar("msg.document.nieuwe.versie.toegevoegd"),
-    });
+      {
+        onSuccess: () =>
+          this.utilService.openSnackbar(
+            "msg.document.nieuwe.versie.toegevoegd",
+          ),
+      },
+    );
   }
 
   createDocumentAttendedMutation() {
@@ -99,17 +103,21 @@ export class InformatieObjectenService {
   }
 
   updateEnkelvoudigInformatieobject(uuid: string, zaakUuid: string) {
-    return mutationOptions({
-      ...this.zacQueryClient.PUT_WITH_PROGRESS(
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT_WITH_PROGRESS(
         "/rest/informatieobjecten/informatieobject/{uuid}",
         {
           path: { uuid },
           query: { zaak: zaakUuid },
         },
       ),
-      onSuccess: () =>
-        this.utilService.openSnackbar("msg.document.nieuwe.versie.toegevoegd"),
-    });
+      {
+        onSuccess: () =>
+          this.utilService.openSnackbar(
+            "msg.document.nieuwe.versie.toegevoegd",
+          ),
+      },
+    );
   }
 
   listEnkelvoudigInformatieobjecten(
@@ -157,17 +165,19 @@ export class InformatieObjectenService {
   }
 
   verzenden() {
-    return mutationOptions({
-      ...this.zacQueryClient.POST(
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST(
         "/rest/informatieobjecten/informatieobjecten/verzenden",
       ),
-      onSuccess: (_data, { informatieobjecten }) =>
-        this.utilService.openSnackbar(
-          informatieobjecten.length > 1
-            ? "msg.documenten.verzenden.uitgevoerd"
-            : "msg.document.verzenden.uitgevoerd",
-        ),
-    });
+      {
+        onSuccess: (_data, { informatieobjecten }) =>
+          this.utilService.openSnackbar(
+            informatieobjecten.length > 1
+              ? "msg.documenten.verzenden.uitgevoerd"
+              : "msg.document.verzenden.uitgevoerd",
+          ),
+      },
+    );
   }
 
   listHistorie(uuid: string) {

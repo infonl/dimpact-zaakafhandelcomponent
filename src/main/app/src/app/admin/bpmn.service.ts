@@ -61,19 +61,21 @@ export class BpmnService {
   }
 
   deleteProcessDefinition() {
-    return mutationOptions({
-      ...this.zacQueryClient.DELETE(
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.DELETE(
         "/rest/bpmn-process-definitions/{key}",
         (processDefinition: { key: string; name: string }) => ({
           parameters: { path: { key: processDefinition.key } },
         }),
       ),
-      onSuccess: (_data, processDefinition) => {
-        this.utilService.openSnackbar("msg.bpmn.process-definition.deleted", {
-          naam: processDefinition.name,
-        });
+      {
+        onSuccess: (_data, processDefinition) => {
+          this.utilService.openSnackbar("msg.bpmn.process-definition.deleted", {
+            naam: processDefinition.name,
+          });
+        },
       },
-    });
+    );
   }
 
   uploadProcessDefinitionForm(key: string) {

@@ -84,26 +84,24 @@ export class GebruikersvoorkeurenService {
   }
 
   updateDashboardCards() {
-    return mutationOptions({
-      ...this.zacQueryClient.PUT(
-        "/rest/gebruikersvoorkeuren/dasboardcard/actief",
-      ),
-      onSuccess: (instellingen) => this.cacheDashboardCards(instellingen),
-    });
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT("/rest/gebruikersvoorkeuren/dasboardcard/actief"),
+      { onSuccess: (instellingen) => this.cacheDashboardCards(instellingen) },
+    );
   }
 
   addDashboardCard() {
-    return mutationOptions({
-      ...this.zacQueryClient.PUT("/rest/gebruikersvoorkeuren/dasboardcard"),
-      onSuccess: (instellingen) => this.cacheDashboardCards(instellingen),
-    });
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT("/rest/gebruikersvoorkeuren/dasboardcard"),
+      { onSuccess: (instellingen) => this.cacheDashboardCards(instellingen) },
+    );
   }
 
   deleteDashboardCard() {
-    return mutationOptions({
-      ...this.zacQueryClient.DELETE("/rest/gebruikersvoorkeuren/dasboardcard"),
-      onSuccess: (instellingen) => this.cacheDashboardCards(instellingen),
-    });
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.DELETE("/rest/gebruikersvoorkeuren/dasboardcard"),
+      { onSuccess: (instellingen) => this.cacheDashboardCards(instellingen) },
+    );
   }
 
   private cacheDashboardCards(

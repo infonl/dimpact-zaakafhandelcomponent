@@ -321,7 +321,6 @@ export class HttpClient {
 }
 
 export type UploadProgress<T> =
-  | { state: "uploading"; percentage: number }
-  | { state: "done"; body: T };
+  { state: "uploading"; percentage: number } | { state: "done"; body: T };
 
 export class HttpParamsError extends Error {}

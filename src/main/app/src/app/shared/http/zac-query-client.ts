@@ -113,6 +113,60 @@ export class ZacQueryClient {
     };
   }
 
+  /**
+   * Adds what a service does after the write to its options: a snackbar,
+   * caching the response, leaving the page. The mutation cache runs these, so a
+   * component that gives `injectMutation` its own `onSuccess` keeps them.
+   */
+  public withEffects<
+    TData,
+    TError,
+    TVariables,
+    TOnMutateResult,
+    TOptions extends CreateMutationOptions<
+      TData,
+      TError,
+      TVariables,
+      TOnMutateResult
+    >,
+  >(
+    options: TOptions &
+      CreateMutationOptions<TData, TError, TVariables, TOnMutateResult>,
+    effects: {
+      onSuccess?: (response: TData, variables: TVariables) => unknown;
+      onSettled?: (
+        response: TData | undefined,
+        error: TError | null,
+        variables: TVariables,
+      ) => unknown;
+    },
+  ): TOptions {
+    const { onSuccess, onSettled } = options.meta ?? {};
+    return {
+      ...options,
+      meta: {
+        ...options.meta,
+        invalidate: options.meta?.invalidate,
+        onSuccess: async (response: unknown, variables: unknown) => {
+          await onSuccess?.(response, variables);
+          await effects.onSuccess?.(response as TData, variables as TVariables);
+        },
+        onSettled: async (
+          response: unknown,
+          error: unknown,
+          variables: unknown,
+        ) => {
+          await onSettled?.(response, error, variables);
+          await effects.onSettled?.(
+            response as TData | undefined,
+            error as TError | null,
+            variables as TVariables,
+          );
+        },
+      },
+    };
+  }
+
   public GET<
     Path extends PathsWithMethod<Paths, Method>,
     Method extends Methods = "get",

@@ -22,21 +22,23 @@ export class InboxDocumentenService {
   }
 
   delete() {
-    return mutationOptions({
-      ...this.zacQueryClient.DELETE(
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.DELETE(
         "/rest/inboxdocumenten/{id}",
         (inboxDocument: GeneratedType<"RestInboxDocument">) => ({
           parameters: { path: { id: inboxDocument.id ?? -1 } },
         }),
       ),
-      onSuccess: (result, inboxDocument) => {
-        this.utilService.openSnackbar(
-          result?.isInformatieobjectDeleted === false
-            ? "msg.document.verwijderen.inbox.niet-verwijderd"
-            : "msg.document.verwijderen.uitgevoerd",
-          { document: inboxDocument.titel },
-        );
+      {
+        onSuccess: (result, inboxDocument) => {
+          this.utilService.openSnackbar(
+            result?.isInformatieobjectDeleted === false
+              ? "msg.document.verwijderen.inbox.niet-verwijderd"
+              : "msg.document.verwijderen.uitgevoerd",
+            { document: inboxDocument.titel },
+          );
+        },
       },
-    });
+    );
   }
 }

@@ -53,15 +53,17 @@ export class ReferentieTabelService {
   ) {
     const id = referenceTable.id ?? -1;
 
-    return mutationOptions({
-      ...this.zacQueryClient.PUT("/rest/referentietabellen/{id}", {
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT("/rest/referentietabellen/{id}", {
         path: { id },
       }),
-      onSuccess: (_data, body) => {
-        const { key, args } = message(body);
-        this.utilService.openSnackbar(key, args);
+      {
+        onSuccess: (_data, body) => {
+          const { key, args } = message(body);
+          this.utilService.openSnackbar(key, args);
+        },
       },
-    });
+    );
   }
 
   renameReferentieTabel(referenceTable: GeneratedType<"RestReferenceTable">) {
@@ -137,19 +139,21 @@ export class ReferentieTabelService {
   }
 
   deleteReferentieTabel() {
-    return mutationOptions({
-      ...this.zacQueryClient.DELETE(
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.DELETE(
         "/rest/referentietabellen/{id}",
         (referenceTable: GeneratedType<"RestReferenceTable">) => ({
           parameters: { path: { id: referenceTable.id ?? -1 } },
         }),
       ),
-      onSuccess: (_data, referenceTable) => {
-        this.utilService.openSnackbar("msg.tabel.verwijderen.uitgevoerd", {
-          tabel: referenceTable.code,
-        });
+      {
+        onSuccess: (_data, referenceTable) => {
+          this.utilService.openSnackbar("msg.tabel.verwijderen.uitgevoerd", {
+            tabel: referenceTable.code,
+          });
+        },
       },
-    });
+    );
   }
 
   listAfzenders() {

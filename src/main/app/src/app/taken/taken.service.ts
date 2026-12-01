@@ -53,17 +53,17 @@ export class TakenService {
   }
 
   toekennenAanIngelogdeMedewerker() {
-    return mutationOptions({
-      ...this.zacQueryClient.PATCH("/rest/taken/toekennen/mij"),
-      onSuccess: (taak) => this.reportToegekend(taak),
-    });
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PATCH("/rest/taken/toekennen/mij"),
+      { onSuccess: (taak) => this.reportToegekend(taak) },
+    );
   }
 
   toekennenAanIngelogdeMedewerkerVanuitLijst() {
-    return mutationOptions({
-      ...this.zacQueryClient.PATCH("/rest/taken/lijst/toekennen/mij"),
-      onSuccess: (taak) => this.reportToegekend(taak),
-    });
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PATCH("/rest/taken/lijst/toekennen/mij"),
+      { onSuccess: (taak) => this.reportToegekend(taak) },
+    );
   }
 
   private reportToegekend({ behandelaar }: GeneratedType<"RestTask">) {
@@ -73,29 +73,31 @@ export class TakenService {
   }
 
   updateTaakdata() {
-    return mutationOptions({
-      ...this.zacQueryClient.PUT("/rest/taken/taakdata"),
-      onSuccess: () => {
-        this.utilService.openSnackbar("msg.taak.opgeslagen");
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT("/rest/taken/taakdata"),
+      {
+        onSuccess: () => {
+          this.utilService.openSnackbar("msg.taak.opgeslagen");
+        },
+        onSettled: (_taak, error) => {
+          if (!error) void this.leaveTaak();
+        },
       },
-      // After the last `onSuccess` step, so that the page it returns to reads again.
-      onSettled: (_taak, error) => {
-        if (!error) void this.leaveTaak();
-      },
-    });
+    );
   }
 
   complete() {
-    return mutationOptions({
-      ...this.zacQueryClient.PATCH("/rest/taken/complete"),
-      onSuccess: () => {
-        this.utilService.openSnackbar("msg.taak.afgerond");
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PATCH("/rest/taken/complete"),
+      {
+        onSuccess: () => {
+          this.utilService.openSnackbar("msg.taak.afgerond");
+        },
+        onSettled: (_taak, error) => {
+          if (!error) void this.leaveTaak();
+        },
       },
-      // After the last `onSuccess` step, so that the page it returns to reads again.
-      onSettled: (_taak, error) => {
-        if (!error) void this.leaveTaak();
-      },
-    });
+    );
   }
 
   private leaveTaak() {

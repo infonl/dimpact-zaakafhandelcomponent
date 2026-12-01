@@ -22,17 +22,19 @@ export class InboxProductaanvragenService {
   }
 
   delete() {
-    return mutationOptions({
-      ...this.zacQueryClient.DELETE(
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.DELETE(
         "/rest/inbox-productaanvragen/{id}",
         (id: number) => ({ parameters: { path: { id } } }),
       ),
-      onSuccess: () => {
-        this.utilService.openSnackbar(
-          "msg.inbox-productaanvraag.verwijderen.uitgevoerd",
-        );
+      {
+        onSuccess: () => {
+          this.utilService.openSnackbar(
+            "msg.inbox-productaanvraag.verwijderen.uitgevoerd",
+          );
+        },
       },
-    });
+    );
   }
 
   pdfPreview(aanvraagdocumentUUID: string): string {

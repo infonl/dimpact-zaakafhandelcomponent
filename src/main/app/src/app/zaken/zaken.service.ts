@@ -81,8 +81,7 @@ export class ZakenService {
     >,
     snackbarMessage?: string,
   ) {
-    return mutationOptions({
-      ...base,
+    return this.zacQueryClient.withEffects(base, {
       onSuccess: (zaak) => {
         if (snackbarMessage) this.utilService.openSnackbar(snackbarMessage);
         // A refetch that a websocket event started during the save reads the zaak as it was
@@ -256,8 +255,8 @@ export class ZakenService {
   }
 
   ontkoppelInformatieObject() {
-    return mutationOptions({
-      ...this.zacQueryClient.PUT(
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT(
         "/rest/zaken/zaakinformatieobjecten/ontkoppel",
         ({
           documentTitel: _documentTitel,
@@ -266,21 +265,25 @@ export class ZakenService {
           documentTitel?: string | null;
         }) => ({ body }),
       ),
-      onSuccess: (_response, { documentTitel }) =>
-        this.utilService.openSnackbar("msg.document.ontkoppelen.uitgevoerd", {
-          document: documentTitel,
-        }),
-    });
+      {
+        onSuccess: (_response, { documentTitel }) =>
+          this.utilService.openSnackbar("msg.document.ontkoppelen.uitgevoerd", {
+            document: documentTitel,
+          }),
+      },
+    );
   }
 
   toekennenAanIngelogdeMedewerkerVanuitLijst() {
-    return mutationOptions({
-      ...this.zacQueryClient.PUT("/rest/zaken/lijst/toekennen/mij"),
-      onSuccess: (zaak) =>
-        this.utilService.openSnackbar("msg.zaak.toegekend", {
-          behandelaar: zaak.behandelaar?.naam,
-        }),
-    });
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT("/rest/zaken/lijst/toekennen/mij"),
+      {
+        onSuccess: (zaak) =>
+          this.utilService.openSnackbar("msg.zaak.toegekend", {
+            behandelaar: zaak.behandelaar?.naam,
+          }),
+      },
+    );
   }
 
   listHistorieVoorZaakQuery(uuid: string) {
@@ -313,18 +316,20 @@ export class ZakenService {
   }
 
   addZaakspecifiekGeautoriseerdeMedewerker(uuid: string) {
-    return mutationOptions({
-      ...this.zacQueryClient.POST(
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST(
         "/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers",
         { path: { uuid } },
       ),
-      onSuccess: (medewerker) => {
-        this.utilService.openSnackbar(
-          "msg.zaakspecifiek-geautoriseerde-medewerker.toegevoegd",
-          { medewerker: medewerker.naam },
-        );
+      {
+        onSuccess: (medewerker) => {
+          this.utilService.openSnackbar(
+            "msg.zaakspecifiek-geautoriseerde-medewerker.toegevoegd",
+            { medewerker: medewerker.naam },
+          );
+        },
       },
-    });
+    );
   }
 
   deleteZaakspecifiekGeautoriseerdeMedewerker(uuid: string) {
@@ -346,6 +351,7 @@ export class ZakenService {
     return mutationOptions({
       ...remove,
       meta: {
+        ...remove.meta,
         // An employee who removes themselves may no longer read the zaak.
         invalidate: (outcome) =>
           (
@@ -422,28 +428,35 @@ export class ZakenService {
   }
 
   createBesluit() {
-    return mutationOptions({
-      ...this.zacQueryClient.POST("/rest/zaken/besluit"),
-      onSuccess: () => this.utilService.openSnackbar("msg.besluit.vastgelegd"),
-    });
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST("/rest/zaken/besluit"),
+      {
+        onSuccess: () =>
+          this.utilService.openSnackbar("msg.besluit.vastgelegd"),
+      },
+    );
   }
 
   updateBesluit() {
-    return mutationOptions({
-      ...this.zacQueryClient.PUT("/rest/zaken/besluit"),
-      onSuccess: () => {
-        this.utilService.openSnackbar("msg.besluit.gewijzigd");
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT("/rest/zaken/besluit"),
+      {
+        onSuccess: () => {
+          this.utilService.openSnackbar("msg.besluit.gewijzigd");
+        },
       },
-    });
+    );
   }
 
   intrekkenBesluit() {
-    return mutationOptions({
-      ...this.zacQueryClient.PUT("/rest/zaken/besluit/intrekken"),
-      onSuccess: () => {
-        this.utilService.openSnackbar("msg.besluit.ingetrokken");
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT("/rest/zaken/besluit/intrekken"),
+      {
+        onSuccess: () => {
+          this.utilService.openSnackbar("msg.besluit.ingetrokken");
+        },
       },
-    });
+    );
   }
 
   listBesluittypes(zaaktypeUUID: string) {
@@ -472,11 +485,13 @@ export class ZakenService {
   }
 
   ontkoppelZaak() {
-    return mutationOptions({
-      ...this.zacQueryClient.PATCH("/rest/zaken/zaak/ontkoppel"),
-      onSuccess: () =>
-        this.utilService.openSnackbar("msg.zaak.ontkoppelen.uitgevoerd"),
-    });
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PATCH("/rest/zaken/zaak/ontkoppel"),
+      {
+        onSuccess: () =>
+          this.utilService.openSnackbar("msg.zaak.ontkoppelen.uitgevoerd"),
+      },
+    );
   }
 
   listBesluitHistorie(uuid: string) {

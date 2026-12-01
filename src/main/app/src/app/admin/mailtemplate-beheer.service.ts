@@ -36,17 +36,19 @@ export class MailtemplateBeheerService {
   }
 
   deleteMailtemplate() {
-    return mutationOptions({
-      ...this.zacQueryClient.DELETE(
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.DELETE(
         "/rest/beheer/mailtemplates/{id}",
         (id: number) => ({ parameters: { path: { id } } }),
       ),
-      onSuccess: () => {
-        this.utilService.openSnackbar(
-          "msg.mailtemplate.verwijderen.uitgevoerd",
-        );
+      {
+        onSuccess: () => {
+          this.utilService.openSnackbar(
+            "msg.mailtemplate.verwijderen.uitgevoerd",
+          );
+        },
       },
-    });
+    );
   }
 
   saveMailtemplate(id: number | null | undefined) {
@@ -66,8 +68,7 @@ export class MailtemplateBeheerService {
       void
     >;
 
-    return mutationOptions({
-      ...save,
+    return this.zacQueryClient.withEffects(save, {
       onSuccess: () => {
         this.utilService.openSnackbar("msg.mailtemplate.opgeslagen");
       },

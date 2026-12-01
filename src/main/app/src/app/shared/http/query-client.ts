@@ -30,18 +30,36 @@ export type ZacMeta = {
   reportFailedRefetch?: boolean;
 };
 
+export type MutationOutcome = {
+  client: QueryClient;
+  variables: unknown;
+  response: unknown;
+  error: unknown;
+};
+
+/**
+ * Required, so that a `meta` written by hand cannot drop the rule of the write:
+ * spread the `meta` of the options it extends.
+ */
 export type ZacMutationMeta = ZacMeta & {
   /**
-   * Applies the rule of `INVALIDATION_MAP` for the write. The mutation cache
-   * calls it once the mutation and its own `onSuccess` are done, so it is the
-   * last step of every save, whoever defined the mutation.
+   * Applies the rule of `INVALIDATION_MAP` for the write, once the `onSuccess`
+   * of the mutation is done.
    */
-  invalidate?: (outcome: {
-    client: QueryClient;
-    variables: unknown;
-    response: unknown;
-    error: unknown;
-  }) => unknown;
+  invalidate: ((outcome: MutationOutcome) => unknown) | undefined;
+  /**
+   * What the service does after a write that succeeds, such as a snackbar or
+   * caching the response. It runs before the `onSuccess` of the mutation, so a
+   * component can set its own `onSuccess` without removing it.
+   * Set it through `ZacQueryClient.withEffects`, which types it.
+   */
+  onSuccess?: (response: unknown, variables: unknown) => unknown;
+  /** What the service does once a write is settled, after its invalidation. */
+  onSettled?: (
+    response: unknown,
+    error: unknown,
+    variables: unknown,
+  ) => unknown;
 };
 
 declare module "@tanstack/angular-query-experimental" {
@@ -87,13 +105,12 @@ export function createZacQueryCache(
 }
 
 /**
- * Every write reports its failure and invalidates what it changed here, so a
- * mutation needs no callbacks of its own for either, and a component can spread
- * and extend the options of a service without losing them.
+ * Every write reports its failure, runs the effects of its service and
+ * invalidates what it changed here, so a component can give `injectMutation`
+ * its own callbacks without removing any of them.
  *
- * `onSettled` of the cache runs after the `onSuccess` of the mutation itself,
- * so a service may first cancel the reads that the save overtook, which would
- * also cancel a refresh.
+ * TanStack runs the cache's `onSuccess` before the mutation's own, and the
+ * cache's `onSettled` after it, so the invalidation is the last step of a save.
  */
 export function createZacMutationCache(
   foutAfhandelingService: () => FoutAfhandelingService,
@@ -105,20 +122,19 @@ export function createZacMutationCache(
 
       foutAfhandelingService().foutAfhandelen(error);
     },
-    onSettled: (
+    onSuccess: (response, variables, _onMutateResult, mutation) =>
+      mutation.meta?.onSuccess?.(response, variables),
+    onSettled: async (
       response,
       error,
       variables,
       _onMutateResult,
       mutation,
       { client },
-    ) =>
-      mutation.meta?.invalidate?.({
-        client,
-        variables,
-        response,
-        error,
-      }),
+    ) => {
+      await mutation.meta?.invalidate?.({ client, variables, response, error });
+      await mutation.meta?.onSettled?.(response, error, variables);
+    },
   });
 }
 

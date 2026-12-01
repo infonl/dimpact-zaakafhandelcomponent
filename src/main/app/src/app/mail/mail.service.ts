@@ -16,20 +16,20 @@ export class MailService {
   private readonly utilService = inject(UtilService);
 
   sendMail(zaakUuid: string) {
-    return mutationOptions({
-      ...this.zacQueryClient.POST("/rest/mail/send/{zaakUuid}", {
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST("/rest/mail/send/{zaakUuid}", {
         path: { zaakUuid },
       }),
-      onSuccess: () => this.utilService.openSnackbar("msg.email.verstuurd"),
-    });
+      { onSuccess: () => this.utilService.openSnackbar("msg.email.verstuurd") },
+    );
   }
 
   sendAcknowledgeReceipt(zaakUuid: string) {
-    return mutationOptions({
-      ...this.zacQueryClient.POST("/rest/mail/acknowledge/{zaakUuid}", {
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST("/rest/mail/acknowledge/{zaakUuid}", {
         path: { zaakUuid },
       }),
-      onSuccess: () => this.utilService.openSnackbar("msg.email.verstuurd"),
-    });
+      { onSuccess: () => this.utilService.openSnackbar("msg.email.verstuurd") },
+    );
   }
 }

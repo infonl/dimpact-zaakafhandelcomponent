@@ -28,19 +28,21 @@ export class OntkoppeldeDocumentenService {
   }
 
   delete() {
-    return mutationOptions({
-      ...this.zacQueryClient.DELETE(
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.DELETE(
         "/rest/ontkoppeldedocumenten/{id}",
         (detachedDocument: GeneratedType<"RestDetachedDocument">) => ({
           parameters: { path: { id: detachedDocument.id ?? -1 } },
         }),
       ),
-      onSuccess: (_data, detachedDocument) => {
-        this.utilService.openSnackbar("msg.document.verwijderen.uitgevoerd", {
-          document: detachedDocument.titel,
-        });
+      {
+        onSuccess: (_data, detachedDocument) => {
+          this.utilService.openSnackbar("msg.document.verwijderen.uitgevoerd", {
+            document: detachedDocument.titel,
+          });
+        },
       },
-    });
+    );
   }
 
   deleteOntkoppeldeDocumenten() {
