@@ -5,6 +5,7 @@
 package nl.info.zac.zaak
 
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.enterprise.event.Event
 import jakarta.inject.Inject
 import nl.info.client.pabc.ROLE_NAME_ZAAKSPECIFIEK_GEAUTORISEERD
 import nl.info.client.zgw.shared.ZgwApiService
@@ -30,6 +31,8 @@ import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.task.TaskHistoryService
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.audience.ZaakReadershipChanged
+import nl.info.zac.websocket.audience.changeReadership
 import nl.info.zac.zaak.exception.GroupNotBehandelaarForZaaktypeException
 import nl.info.zac.zaak.exception.MedewerkerAlreadyZaakspecifiekGeautoriseerdException
 import nl.info.zac.zaak.exception.MedewerkerCannotBeDetachedException
@@ -58,7 +61,8 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
     private val indexingService: IndexingService,
     private val identityService: IdentityService,
     private val flowableTaskService: FlowableTaskService,
-    private val taskHistoryService: TaskHistoryService
+    private val taskHistoryService: TaskHistoryService,
+    private val zaakReadershipChanged: Event<ZaakReadershipChanged>
 ) {
     companion object {
         const val ROLTOELICHTING_ZAAKSPECIFIEK_GEAUTORISEERDE_MEDEWERKER =
@@ -232,6 +236,7 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
                     zaakspecifiekGeautoriseerdeMedewerkers = zaakToewijzing.zaakspecifiekGeautoriseerdeMedewerkers
                 )
             if (isGranted) {
+                zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
                 indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
                 task?.let { taskHistoryService.addZaakspecifiekGeautoriseerdeMedewerkerAddedEntry(it, medewerkerId) }
             }
@@ -280,10 +285,12 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
             if (medewerkerId in listNonDetachableMedewerkerIds(zaak, zaakToewijzing)) {
                 throw MedewerkerCannotBeDetachedException()
             }
-            zaakToewijzing.zaakspecifiekGeautoriseerdeMedewerkers
+            val rollen = zaakToewijzing.zaakspecifiekGeautoriseerdeMedewerkers
                 .filter { it.identificatienummer == medewerkerId }
                 .ifEmpty { throw MedewerkerNotZaakspecifiekGeautoriseerdException() }
-                .forEach { zrcClientService.deleteRol(it, reden) }
+            zaakReadershipChanged.changeReadership(zaak.uuid) {
+                rollen.forEach { zrcClientService.deleteRol(it, reden) }
+            }
             indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
             indexingService.commit()
         }
@@ -340,13 +347,16 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
                     reason = ROLTOELICHTING_ZAAKSPECIFIEK_GEAUTORISEERDE_MEDEWERKER,
                     zaakspecifiekGeautoriseerdeMedewerkers = zaakToewijzing.zaakspecifiekGeautoriseerdeMedewerkers
                 )
+                zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
                 indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
             }
         }
     }
 
     fun markZaakspecifiekGeautoriseerd(zaak: Zaak, reden: String) {
-        zrcClientService.markZaakspecifiekGeautoriseerd(zaak, ztcClientService, reden)
+        zaakReadershipChanged.changeReadership(zaak.uuid) {
+            zrcClientService.markZaakspecifiekGeautoriseerd(zaak, ztcClientService, reden)
+        }
         flowableTaskService.listOpenTasksForZaak(zaak.uuid)
             .filter { it.assignee != null }
             .distinctBy { it.assignee }
@@ -361,9 +371,11 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
      */
     fun removeZaakspecifiekeAutorisatie(zaak: Zaak, reason: String) {
         lockForZaak(zaak.uuid).withLock {
-            zgwApiService.listZaakspecifiekGeautoriseerdeMedewerkerRolesForZaak(zaak)
-                .forEach { zrcClientService.deleteRol(it, reason) }
-            zrcClientService.unmarkZaakspecifiekGeautoriseerd(zaak.uuid, reason)
+            zaakReadershipChanged.changeReadership(zaak.uuid) {
+                zgwApiService.listZaakspecifiekGeautoriseerdeMedewerkerRolesForZaak(zaak)
+                    .forEach { zrcClientService.deleteRol(it, reason) }
+                zrcClientService.unmarkZaakspecifiekGeautoriseerd(zaak.uuid, reason)
+            }
             indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
             indexingService.commit()
         }

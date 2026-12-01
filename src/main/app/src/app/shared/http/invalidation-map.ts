@@ -17,21 +17,36 @@ const RESPONSE_IS_CACHED = "the caller puts the response in the cache";
 /** The API types an id as optional in some bodies, and a rule must not fail a write that succeeded. */
 type OptionalId = string | null | undefined;
 
-const zaak = (uuid: OptionalId) =>
+export const zaak = (uuid: OptionalId) =>
   uuid
     ? [
         read("/rest/zaken/zaak/{uuid}", { path: { uuid } }),
         read("/rest/zaken/zaak/{uuid}/historie", { path: { uuid } }),
+        // keyed by the identificatie, which neither a write nor a screen event knows
+        read("/rest/zaken/zaak/id/{identificatie}"),
       ]
     : [];
 
-const opschorting = (uuid: string) =>
+export const opschorting = (uuid: string) =>
   read("/rest/zaken/zaak/{uuid}/opschorting", { path: { uuid } });
 
-const takenVanZaak = (zaakUUID: OptionalId) =>
-  zaakUUID ? [read("/rest/taken/zaak/{zaakUUID}", { path: { zaakUUID } })] : [];
+// keyed by the taskId, which the writes on the taken of a zaak do not all know
+const taakHistorie = () => read("/rest/taken/{taskId}/historie");
 
-const planItems = (uuid: OptionalId) =>
+// keyed by the taskId too; only marked stale, because reading the taak again would overwrite its open form
+export const taken = () => read("/rest/taken/{taskId}");
+
+export const takenVanZaak = (zaakUUID: OptionalId) => [
+  ...(zaakUUID
+    ? [read("/rest/taken/zaak/{zaakUUID}", { path: { zaakUUID } })]
+    : []),
+  taakHistorie(),
+];
+
+// keyed by the id of the plan item, which a change of the zaak does not name
+const humanTaskPlanItem = () => read("/rest/planitems/humanTaskPlanItem/{id}");
+
+export const planItems = (uuid: OptionalId) =>
   uuid
     ? [
         read("/rest/planitems/zaak/{uuid}/humanTaskPlanItems", {
@@ -40,6 +55,7 @@ const planItems = (uuid: OptionalId) =>
         read("/rest/planitems/zaak/{uuid}/userEventListenerPlanItems", {
           path: { uuid },
         }),
+        humanTaskPlanItem(),
       ]
     : [];
 
@@ -49,7 +65,19 @@ const zaakProces = (uuid: OptionalId) => [
   ...planItems(uuid),
 ];
 
-const documentenVanZaak = (zaakUUID: OptionalId) =>
+// keyed by the document, which a change of the documents of a zaak does not name
+const zakenVanDocument = () =>
+  read(
+    "/rest/informatieobjecten/informatieobject/{informatieObjectUuid}/zaakidentificaties",
+  );
+
+const teVerzenden = (zaakUuid?: string) =>
+  read(
+    "/rest/informatieobjecten/informatieobjecten/zaak/{zaakUuid}/teVerzenden",
+    zaakUuid ? { path: { zaakUuid } } : undefined,
+  );
+
+export const documentenVanZaak = (zaakUUID: OptionalId) =>
   zaakUUID
     ? [
         search("/rest/informatieobjecten/informatieobjectenList", { zaakUUID }),
@@ -57,11 +85,23 @@ const documentenVanZaak = (zaakUUID: OptionalId) =>
           shouldIncludeGekoppeldeZaakDocumenten: true,
         }),
         read("/rest/zaken/zaak/{uuid}/historie", { path: { uuid: zaakUUID } }),
+        teVerzenden(zaakUUID),
+        zakenVanDocument(),
       ]
     : [];
 
-const document = (uuid: string) => [
+/** Every zaak may list the document, so every list of documents of a zaak is read again. */
+export const documentenVanElkeZaak = () => [
+  search("/rest/informatieobjecten/informatieobjectenList"),
+  teVerzenden(),
+  zakenVanDocument(),
+];
+
+export const document = (uuid: string) => [
   read("/rest/informatieobjecten/informatieobject/{uuid}", { path: { uuid } }),
+  // a version carries the rights and the lock of the document; its key needs the version, which a change does not
+  // name, and only the screen of one version reads it
+  read("/rest/informatieobjecten/informatieobject/versie/{uuid}/{version}"),
   read("/rest/informatieobjecten/informatieobject/{uuid}/huidigeversie", {
     path: { uuid },
   }),
@@ -72,6 +112,12 @@ const document = (uuid: string) => [
     "/rest/informatieobjecten/informatieobject/{uuid}/zaakinformatieobjecten",
     { path: { uuid } },
   ),
+  read(
+    "/rest/informatieobjecten/informatieobject/{informatieObjectUuid}/zaakidentificaties",
+    { path: { informatieObjectUuid: uuid } },
+  ),
+  // keyed by the link of the document to a zaak, which a change of the document does not name
+  read("/rest/informatieobjecten/zaakinformatieobject/{uuid}/informatieobject"),
 ];
 
 const documentAction = (
@@ -79,23 +125,27 @@ const documentAction = (
   zaakUUID: OptionalId,
 ): readonly ReadTarget[] => [
   ...document(uuid),
-  ...(zaakUUID
-    ? documentenVanZaak(zaakUUID)
-    : [search("/rest/informatieobjecten/informatieobjectenList")]),
+  ...(zaakUUID ? documentenVanZaak(zaakUUID) : documentenVanElkeZaak()),
 ];
 
-const zaakLijsten = () => [
+// whether a zaak can be linked follows its status and its links
+export const koppelbareZaken = () =>
+  search("/rest/zaken/gekoppelde-zaken/{zaakUuid}/zoek-koppelbare-zaken");
+
+export const zaakLijsten = () => [
   search("/rest/zoeken/list"),
   search("/rest/signaleringen/zaken/{type}"),
   read("/rest/zaken/waarschuwing"),
 ];
 
-const taakLijsten = () => [
+export const taakLijsten = () => [
   search("/rest/zoeken/list"),
   read("/rest/signaleringen/taken/{type}"),
+  taakHistorie(),
+  taken(),
 ];
 
-const bagObjecten = (zaakUuid: OptionalId) =>
+export const bagObjecten = (zaakUuid: OptionalId) =>
   zaakUuid
     ? [
         read("/rest/bag/zaak/{zaakUuid}", { path: { zaakUuid } }),
@@ -103,20 +153,89 @@ const bagObjecten = (zaakUuid: OptionalId) =>
       ]
     : [];
 
-const mailtemplates = () => [
+export const mailtemplates = () => [
   read("/rest/beheer/mailtemplates"),
   read("/rest/beheer/mailtemplates/koppelbaar"),
   read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
 ];
 
-const mailtemplateKoppelingen = () => [
+export const mailtemplateKoppelingen = () => [
   read("/rest/beheer/mailtemplatekoppeling"),
   read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
 ];
 
-const processDefinitions = () => [
+/** Without a zaaktype, the parameters of a read of every zaaktype. */
+const ofZaaktype = <Name extends string>(
+  name: Name,
+  zaaktypeUuid: OptionalId,
+) =>
+  zaaktypeUuid
+    ? { path: { [name]: zaaktypeUuid } as Record<Name, string> }
+    : undefined;
+
+/** What a change of the configuration of a zaaktype changes, for the write and for the screen event of it. */
+export const zaaktypeConfiguraties = (zaaktypeUuid: OptionalId) => [
+  read("/rest/zaakafhandelparameters"),
+  read(
+    "/rest/zaakafhandelparameters/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/zaakafhandelparameters/zaakbeeindigredenen/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/zaakafhandelparameters/{zaakafhandelUUID}/smartdocuments-templates-mapping",
+    ofZaaktype("zaakafhandelUUID", zaaktypeUuid),
+  ),
+  // keyed by a zaak or a mailtemplate, which a change of the zaaktype does not name
+  read("/rest/beheer/mailtemplatekoppeling"),
+  read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
+  read("/rest/zaken/zaak/{uuid}/afzender"),
+  read("/rest/zaaktypen"),
+  read(
+    "/rest/zaaktypen/{zaaktypeUuid}",
+    ofZaaktype("zaaktypeUuid", zaaktypeUuid),
+  ),
+  read("/rest/health-check/zaaktypes"),
+];
+
+/** The types in the catalogue (ZTC) that a zaaktype offers, which follow a change of the zaaktype. */
+export const zaaktypeCatalogus = (zaaktypeUuid: OptionalId) => [
+  read(
+    "/rest/zaken/statustypes/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/zaken/besluittypes/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/zaken/resultaattypes/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/zaakafhandelparameters/resultaattypes/{zaaktypeUUID}",
+    ofZaaktype("zaaktypeUUID", zaaktypeUuid),
+  ),
+  read(
+    "/rest/informatieobjecten/informatieobjecttypes/{zaakTypeUuid}",
+    ofZaaktype("zaakTypeUuid", zaaktypeUuid),
+  ),
+  read(
+    "/rest/klanten/roltype/{zaaktypeUuid}/betrokkene",
+    ofZaaktype("zaaktypeUuid", zaaktypeUuid),
+  ),
+  // keyed by a zaak, or not by a zaaktype at all
+  read("/rest/informatieobjecten/informatieobjecttypes/zaak/{zaakUuid}"),
+  read("/rest/klanten/roltype"),
+  read("/rest/zaken/gekoppelde-zaken/zaaktypen"),
+];
+
+export const processDefinitions = () => [
   read("/rest/bpmn-process-definitions"),
   read("/rest/zaakafhandelparameters/process-definitions"),
+  read("/rest/bpmn-process-definitions/{key}/download"),
 ];
 
 const SYSTEM_REFERENTIETABELLEN: Partial<Record<string, () => ReadTarget[]>> = {
@@ -141,10 +260,10 @@ const SYSTEM_REFERENTIETABELLEN: Partial<Record<string, () => ReadTarget[]>> = {
   ],
 };
 
-const besluitHistorie = (uuid: OptionalId) =>
+export const besluitHistorie = (uuid: OptionalId) =>
   uuid ? [read("/rest/zaken/besluit/{uuid}/historie", { path: { uuid } })] : [];
 
-const geautoriseerdeMedewerkers = (uuid: string) => [
+export const geautoriseerdeMedewerkers = (uuid: string) => [
   read("/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers", {
     path: { uuid },
   }),
@@ -161,14 +280,16 @@ const byPathUuid =
 
 const zaakByPath = { refresh: byPathUuid(zaak), markStale: zaakLijsten };
 
+const zaakProcesLijsten = () => [...zaakLijsten(), taken()];
+
 const zaakProcesByPath = {
   refresh: byPathUuid(zaakProces),
-  markStale: zaakLijsten,
+  markStale: zaakProcesLijsten,
 };
 
 const opschortingByPath = {
   refresh: byPathUuid((uuid) => [...zaakProces(uuid), opschorting(uuid)]),
-  markStale: zaakLijsten,
+  markStale: zaakProcesLijsten,
 };
 
 const besluitByBody = {
@@ -275,11 +396,16 @@ export const INVALIDATION_MAP: InvalidationMap = {
   "DELETE /rest/gebruikersvoorkeuren/zoekopdracht/{id}": {
     refresh: () => [read("/rest/gebruikersvoorkeuren/zoekopdracht/{lijstID}")],
   },
+  // the list on screen already shows the choice, so it is read again on the next visit
   "PUT /rest/gebruikersvoorkeuren/zoekopdracht/actief": {
-    none: "the list on screen already shows the choice, and is read on every visit",
+    markStale: () => [
+      read("/rest/gebruikersvoorkeuren/zoekopdracht/{lijstID}"),
+    ],
   },
   "DELETE /rest/gebruikersvoorkeuren/zoekopdracht/{werklijst}/actief": {
-    none: "the list on screen already shows the choice, and is read on every visit",
+    markStale: () => [
+      read("/rest/gebruikersvoorkeuren/zoekopdracht/{lijstID}"),
+    ],
   },
 
   "POST /rest/identity/behandelaar-groups": { none: READ_OVER_WRITE_VERB },
@@ -293,10 +419,6 @@ export const INVALIDATION_MAP: InvalidationMap = {
     refresh: () => [search("/rest/inboxdocumenten")],
   },
 
-  "POST /rest/indexeren/commit-pending-changes-to-search-index": {
-    markStale: zaakLijsten,
-  },
-
   "POST /rest/informatieobjecten/download/zip": {
     none: "a download changes nothing on the server",
   },
@@ -304,7 +426,7 @@ export const INVALIDATION_MAP: InvalidationMap = {
     refresh: () => [
       search("/rest/inboxdocumenten"),
       search("/rest/ontkoppeldedocumenten"),
-      search("/rest/informatieobjecten/informatieobjectenList"),
+      ...documentenVanElkeZaak(),
       read("/rest/zaken/zaak/{uuid}/historie"),
     ],
   },
@@ -319,6 +441,9 @@ export const INVALIDATION_MAP: InvalidationMap = {
   },
   "POST /rest/informatieobjecten/informatieobject/{uuid}/convert":
     documentActionByPath,
+  "POST /rest/informatieobjecten/informatieobject/{uuid}/edit": {
+    none: "creates a WebDAV token to open the document in the editor, and changes no read",
+  },
   "POST /rest/informatieobjecten/informatieobject/{uuid}/lock":
     documentActionByPath,
   "POST /rest/informatieobjecten/informatieobject/{uuid}/onderteken":
@@ -359,7 +484,7 @@ export const INVALIDATION_MAP: InvalidationMap = {
     afterFailureToo: true,
     refresh: () => [
       search("/rest/ontkoppeldedocumenten"),
-      search("/rest/informatieobjecten/informatieobjectenList"),
+      ...documentenVanElkeZaak(),
       read("/rest/zaken/zaak/{uuid}/historie"),
     ],
   },
@@ -377,17 +502,21 @@ export const INVALIDATION_MAP: InvalidationMap = {
       read("/rest/taken/zaak/{zaakUUID}"),
       read("/rest/planitems/zaak/{uuid}/humanTaskPlanItems"),
       read("/rest/planitems/zaak/{uuid}/userEventListenerPlanItems"),
+      humanTaskPlanItem(),
       read("/rest/zaken/zaak/{uuid}/historie"),
     ],
     markStale: taakLijsten,
   },
   "POST /rest/planitems/doUserEventListenerPlanItem": {
     refresh: ({ body }) => zaakProces(body?.zaakUuid),
-    markStale: zaakLijsten,
+    markStale: zaakProcesLijsten,
   },
 
   "POST /rest/referentietabellen": {
-    refresh: () => [read("/rest/referentietabellen")],
+    refresh: () => [
+      read("/rest/referentietabellen"),
+      read("/rest/health-check/referentietabellen"),
+    ],
   },
   "PUT /rest/referentietabellen/{id}": {
     refresh: ({ parameters, body }) => [
@@ -397,10 +526,14 @@ export const INVALIDATION_MAP: InvalidationMap = {
       }),
       read("/rest/referentietabellen/code/{code}"),
       ...(SYSTEM_REFERENTIETABELLEN[body?.code ?? ""]?.() ?? []),
+      read("/rest/health-check/referentietabellen"),
     ],
   },
   "DELETE /rest/referentietabellen/{id}": {
-    refresh: () => [read("/rest/referentietabellen")],
+    refresh: () => [
+      read("/rest/referentietabellen"),
+      read("/rest/health-check/referentietabellen"),
+    ],
     markStale: ({ parameters }) => [
       read("/rest/referentietabellen/{id}", {
         path: { id: parameters.path.id },
@@ -475,20 +608,8 @@ export const INVALIDATION_MAP: InvalidationMap = {
       ],
     },
   "PUT /rest/zaakafhandelparameters/{zaaktypeUUID}": {
-    refresh: ({ parameters: { path } }) => [
-      read("/rest/zaakafhandelparameters/{zaaktypeUUID}", { path }),
-      read("/rest/zaakafhandelparameters"),
-      read("/rest/zaakafhandelparameters/zaakbeeindigredenen/{zaaktypeUUID}", {
-        path,
-      }),
-      read("/rest/beheer/mailtemplatekoppeling"),
-      read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
-      read("/rest/zaken/zaak/{uuid}/afzender"),
-      read("/rest/zaaktypen"),
-      read("/rest/zaaktypen/{zaaktypeUuid}", {
-        path: { zaaktypeUuid: path.zaaktypeUUID },
-      }),
-    ],
+    refresh: ({ parameters }) =>
+      zaaktypeConfiguraties(parameters.path.zaaktypeUUID),
   },
 
   "POST /rest/zaken/besluit": {
@@ -527,14 +648,22 @@ export const INVALIDATION_MAP: InvalidationMap = {
     refresh: ({ body }) => zaak(body?.koppeling?.zaakUuid),
     markStale: () => [...zaakLijsten(), search("/rest/inbox-productaanvragen")],
   },
+  // the documents of a zaak include those of the zaken linked to it
   "PATCH /rest/zaken/zaak/koppel": {
     refresh: ({ body }) => [
       ...zaak(body?.zaakUuid),
+      ...documentenVanZaak(body?.zaakUuid),
       ...zaak(body?.teKoppelenZaakUuid),
+      ...documentenVanZaak(body?.teKoppelenZaakUuid),
+      koppelbareZaken(),
     ],
   },
   "PATCH /rest/zaken/zaak/ontkoppel": {
-    refresh: ({ body }) => zaak(body?.zaakUuid),
+    refresh: ({ body }) => [
+      ...zaak(body?.zaakUuid),
+      ...documentenVanZaak(body?.zaakUuid),
+      koppelbareZaken(),
+    ],
   },
   "PATCH /rest/zaken/zaak/{uuid}": zaakByPath,
   "PATCH /rest/zaken/zaak/{uuid}/afbreken": zaakProcesByPath,

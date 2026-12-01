@@ -7,6 +7,7 @@ package net.atos.zac.flowable.delegate
 
 import net.atos.zac.flowable.delegate.log.ZaakExtensionStarted
 import nl.info.zac.flowable.FlowableHelper
+import nl.info.zac.flowable.util.afterFlowableCommit
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.policy.log.PolicyDenied
@@ -65,9 +66,11 @@ class ExtendZaakDelegate : AbstractDelegate() {
         )
 
         if (takenVerlengen?.resolveValueAsBoolean(execution) ?: false) {
-            flowableHelper.suspensionZaakHelper.extendTasks(zaak, numberOfDays)
-                .forEach { flowableHelper.eventingService.send(ScreenEventType.TAAK.updated(it)) }
-                .also { flowableHelper.eventingService.send(ScreenEventType.ZAAK_TAKEN.updated(updatedZaak)) }
+            val extendedTasks = flowableHelper.suspensionZaakHelper.extendTasks(zaak, numberOfDays)
+            afterFlowableCommit {
+                extendedTasks.forEach { flowableHelper.eventingService.send(ScreenEventType.TAAK.updated(it)) }
+                flowableHelper.eventingService.send(ScreenEventType.ZAAK_TAKEN.updated(updatedZaak))
+            }
         }
     }
 }

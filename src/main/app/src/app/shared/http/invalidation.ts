@@ -25,6 +25,7 @@ export type SearchPath = Extract<
   | "/rest/informatieobjecten/informatieobjectenList"
   | "/rest/ontkoppeldedocumenten"
   | "/rest/signaleringen/zaken/{type}"
+  | "/rest/zaken/gekoppelde-zaken/{zaakUuid}/zoek-koppelbare-zaken"
   | "/rest/zoeken/list"
 >;
 
@@ -62,7 +63,7 @@ export type ReadTarget = QueryKey & { readonly [readTarget]: true };
 
 type Targets<Context> = (context: Context) => readonly ReadTarget[];
 
-type NoInvalidation = {
+export type NoInvalidation = {
   none: string;
   refresh?: never;
   markStale?: never;
@@ -70,7 +71,7 @@ type NoInvalidation = {
   awaitRefresh?: never;
 };
 
-type AfterSuccess<Context> = {
+export type AfterSuccess<Context> = {
   none?: never;
   afterFailureToo?: never;
   awaitRefresh?: never;

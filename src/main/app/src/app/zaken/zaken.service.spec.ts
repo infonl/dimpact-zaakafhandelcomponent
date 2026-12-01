@@ -115,16 +115,13 @@ describe(ZakenService.name, () => {
       omschrijving: "fakeServerOmschrijving",
     });
 
-    it("asks the server even when the zaak is cached, because the taak view reads it after a change", async () => {
+    it("answers from the cache when the zaak is cached, because the maps keep it current", async () => {
       service.cacheZaak(cachedZaak);
 
-      const read = testQueryClient.query(service.readZaak("fakeZaakUuid1"));
-      await sleep();
-      httpTestingController
-        .expectOne("/rest/zaken/zaak/fakeZaakUuid1")
-        .flush(serverZaak);
-
-      await expect(read).resolves.toEqual(serverZaak);
+      await expect(
+        testQueryClient.query(service.readZaak("fakeZaakUuid1")),
+      ).resolves.toEqual(cachedZaak);
+      httpTestingController.expectNone("/rest/zaken/zaak/fakeZaakUuid1");
     });
 
     it("writes the answer into the cache entry that the zaak view reads", async () => {
@@ -166,22 +163,16 @@ describe(ZakenService.name, () => {
       return read;
     }
 
-    it("asks the server every time, because a route or a document opens it once per visit", async () => {
+    it("keeps the zaak it read, as the changes to the zaak mark it stale", async () => {
       await readOnce();
       await sleep();
 
-      await expect(readOnce()).resolves.toEqual(zaak);
-    });
-
-    it("keeps no copy of the zaak after the read", async () => {
-      await readOnce();
-      await sleep();
-
-      expect(
-        testQueryClient.getQueryState(
-          service.readZaakByID("ZAAK-2026-0000000001").queryKey,
-        ),
-      ).toBeUndefined();
+      await expect(
+        testQueryClient.query(service.readZaakByID("ZAAK-2026-0000000001")),
+      ).resolves.toEqual(zaak);
+      httpTestingController.expectNone(
+        "/rest/zaken/zaak/id/ZAAK-2026-0000000001",
+      );
     });
   });
 
@@ -190,26 +181,6 @@ describe(ZakenService.name, () => {
       expect(service.readOpschortingZaak("fakeZaakUuid1").meta).toEqual({
         reportFailedRefetch: true,
       });
-    });
-  });
-
-  describe("listBesluitenForZaak", () => {
-    it("keeps no copy of the besluiten, because the zaak view writes them into the zaak", async () => {
-      const read = testQueryClient.query(
-        service.listBesluitenForZaak("fakeZaakUuid1"),
-      );
-      await sleep();
-      httpTestingController
-        .expectOne("/rest/zaken/besluit/zaakUuid/fakeZaakUuid1")
-        .flush([]);
-      await read;
-      await sleep();
-
-      expect(
-        testQueryClient.getQueryState(
-          service.listBesluitenForZaak("fakeZaakUuid1").queryKey,
-        ),
-      ).toBeUndefined();
     });
   });
 
@@ -273,37 +244,6 @@ describe(ZakenService.name, () => {
           service.readZaakQuery("fakeZaakUuid1").queryKey,
         ),
       ).toBe(zaak);
-    });
-  });
-
-  describe("invalidateHistorie", () => {
-    it("invalidates the historie of the zaak it is given", () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      service.invalidateHistorie("fakeZaakUuid1");
-
-      expect(invalidateQueries).toHaveBeenCalledWith(
-        {
-          queryKey: service.listHistorieVoorZaakQuery("fakeZaakUuid1").queryKey,
-        },
-        expect.anything(),
-      );
-    });
-
-    it("leaves a refetch that is already running alone, because the zaak view invalidates repeatedly", () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      service.invalidateHistorie("fakeZaakUuid1");
-
-      expect(invalidateQueries).toHaveBeenCalledWith(expect.anything(), {
-        cancelRefetch: false,
-      });
     });
   });
 
@@ -569,13 +509,9 @@ describe(ZakenService.name, () => {
         .mockReturnValue(EMPTY);
       const queryClient = TestBed.inject(QUERY_CLIENT);
       const options = service.listAfzendersVoorZaak("fakeZaakUuid");
-      queryClient.setQueryData(options.queryKey, [afzender]);
+      queryClient.setQueryData(options.queryKey, [afzender], { updatedAt: 0 });
 
-      const reRead = queryClient.fetchQuery({
-        ...options,
-        retry: false,
-        staleTime: 0,
-      });
+      const reRead = queryClient.fetchQuery({ ...options, retry: false });
       await Promise.resolve();
       httpTestingController
         .expectOne(afzendersUrl)

@@ -366,14 +366,19 @@ describe(DashboardComponent.name, () => {
   });
 
   it("places the cards the server returns, not an outdated cached copy, so the next drag does not save that copy", async () => {
-    testQueryClient.setQueryData([DASHBOARD_CARDS_URL], [
-      { cardId: "MIJN_TAKEN", column: 0, row: 0 },
-    ] satisfies GeneratedType<"RestDashboardCardInstelling">[]);
+    const outdated = { updatedAt: 0 };
+    testQueryClient.setQueryData(
+      [DASHBOARD_CARDS_URL],
+      [
+        { cardId: "MIJN_TAKEN", column: 0, row: 0 },
+      ] satisfies GeneratedType<"RestDashboardCardInstelling">[],
+      outdated,
+    );
     testQueryClient.setQueryData(
       [SIGNALERING_TYPEN_URL],
       ["ZAAK_OP_NAAM", "ZAAK_DOCUMENT_TOEGEVOEGD"],
+      outdated,
     );
-    await testQueryClient.invalidateQueries();
 
     await setup();
 

@@ -22,15 +22,17 @@ import { ActivatedRoute, RouterModule } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { screen, within } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { randomUUID } from "crypto";
-import { ReplaySubject } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { EMPTY, ReplaySubject } from "rxjs";
+import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { ScreenEventId } from "../../core/websocket/model/screen-event-id";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { now, toApiDateTime } from "../../date-time";
 import { FormioCustomEvent } from "../../formulieren/formio-wrapper/formio-wrapper.component";
 import { TaakFormulierenService } from "../../formulieren/taken/taak-formulieren.service";
+import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
+import { FormField } from "../../shared/form/composed-form/form-field.types";
+import { StaleTimes } from "../../shared/http/zac-query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../../zaken/zaken.service";
 import { TakenService } from "../taken.service";
@@ -41,7 +43,6 @@ describe(TaakViewComponent.name, () => {
   let fixture: ComponentFixture<TaakViewComponent>;
   let component: ComponentRef<TaakViewComponent>;
 
-  let websocketService: WebsocketService;
   let taakFormulierenService: TaakFormulierenService;
 
   let mockActivatedRoute: {
@@ -150,7 +151,6 @@ describe(TaakViewComponent.name, () => {
       ],
       providers: [
         provideTranslateService(),
-        WebsocketService,
         TakenService,
         ZakenService,
         TaakFormulierenService,
@@ -169,71 +169,65 @@ describe(TaakViewComponent.name, () => {
     mockActivatedRoute.data.next({ taak });
     fixture.detectChanges();
 
-    websocketService = TestBed.inject(WebsocketService);
-
     taakFormulierenService = TestBed.inject(TaakFormulierenService);
   });
 
   afterEach(() => answerReads());
 
   describe(TaakViewComponent.prototype.documentCreated.name, () => {
-    it("should subscribe to UPDATED on ZAAK_INFORMATIEOBJECTEN", async () => {
-      const addListener = jest.spyOn(websocketService, "addListener");
-
-      component.instance.documentCreated();
-
-      expect(addListener).toHaveBeenCalledTimes(1);
-      expect(addListener).toHaveBeenCalledWith(
-        "UPDATED",
-        "ZAAK_INFORMATIEOBJECTEN",
-        taak.zaakUuid,
-        expect.any(Function),
-      );
-    });
-
-    it("should reload the history when an UPDATED on ZAAK_INFORMATIEOBJECTEN is received", async () => {
+    it("reloads the historie when a document is added to the zaak, also when SmartDocuments adds it later", async () => {
       const httpTestingController = TestBed.inject(HttpTestingController);
       await sleep();
       httpTestingController.expectOne("/rest/taken/test-id/historie").flush([]);
       await sleep();
 
       component.instance.documentCreated();
-      websocketService["onMessage"]({
-        timestamp: 1,
-        opcode: "UPDATED",
-        objectType: "ZAAK_INFORMATIEOBJECTEN",
-        objectId: new ScreenEventId(taak.zaakUuid),
-      });
+      void receiveScreenEvent("ZAAK_INFORMATIEOBJECTEN", taak.zaakUuid);
       await sleep();
 
       httpTestingController.expectOne("/rest/taken/test-id/historie").flush([]);
     });
 
-    it("should read the task again when a screen event is received", async () => {
+    it("reads the taak again when it changes elsewhere", async () => {
       const httpTestingController = TestBed.inject(HttpTestingController);
 
-      websocketService["onMessage"]({
-        timestamp: 1,
-        opcode: "ANY",
-        objectType: "TAAK",
-        objectId: new ScreenEventId(taak.id!),
-      });
+      void receiveScreenEvent("TAAK", taak.id!);
       await sleep();
 
       httpTestingController.expectOne("/rest/taken/test-id").flush(taak);
     });
+
+    it("reads the historie of the taak again once when the taak changes elsewhere", async () => {
+      const httpTestingController = TestBed.inject(HttpTestingController);
+      await answerReads();
+
+      void receiveScreenEvent("TAAK", taak.id!);
+      await sleep();
+      httpTestingController
+        .expectOne("/rest/taken/test-id")
+        .flush({ ...taak, toelichting: "fakeGewijzigdeToelichting" });
+      await sleep();
+
+      httpTestingController.expectOne("/rest/taken/test-id/historie").flush([]);
+    });
+
+    it("does not read the taak again when it opens, as it starts from the routed taak", async () => {
+      await answerReads();
+
+      TestBed.inject(HttpTestingController).expectNone("/rest/taken/test-id");
+    });
   });
 
   describe("opening a taak whose zaak is cached", () => {
-    it("reads the zaak from the server again, so the taak never shows an outdated zaak", async () => {
+    it("shows the cached zaak without reading it again, because the maps keep it current", async () => {
       await answerReads();
 
       mockActivatedRoute.data.next({ taak });
       await sleep();
 
-      TestBed.inject(HttpTestingController)
-        .expectOne(`/rest/zaken/zaak/${taak.zaakUuid}`)
-        .flush(zaak);
+      TestBed.inject(HttpTestingController).expectNone(
+        `/rest/zaken/zaak/${taak.zaakUuid}`,
+      );
     });
   });
 
@@ -262,6 +256,131 @@ describe(TaakViewComponent.name, () => {
       await answerReads();
 
       expect(await screen.findAllByRole("textbox")).toHaveLength(2);
+    });
+  });
+
+  describe("a taak that changes elsewhere while its form is open", () => {
+    const user = userEvent.setup();
+    const answerAttachmentReadsOfRebuiltForm = answerReads;
+    const changeElsewhere = async (changed: GeneratedType<"RestTask">) => {
+      void receiveScreenEvent("TAAK", taak.id!);
+      await sleep();
+      TestBed.inject(HttpTestingController)
+        .expectOne("/rest/taken/test-id")
+        .flush(changed);
+      await answerReads();
+      await answerAttachmentReadsOfRebuiltForm();
+    };
+
+    const toelichting = async () =>
+      (await screen.findAllByRole("textbox")).at(-1) as HTMLTextAreaElement;
+    let laterNow: jest.SpyInstance | undefined;
+
+    afterEach(() => laterNow?.mockRestore());
+
+    beforeEach(async () => {
+      jest
+        .spyOn(taakFormulierenService, "getAngularHandleFormBuilder")
+        .mockResolvedValue([]);
+      await answerReads();
+    });
+
+    it("shows the new data in a form the user did not change", async () => {
+      await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
+
+      expect(await toelichting()).toHaveValue("fakeToelichtingElders");
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("keeps the user's input and says that saving overwrites the change elsewhere", async () => {
+      await user.type(await toelichting(), "fakeEigenToelichting");
+
+      await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
+
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "msg.taak.gewijzigd.elders",
+      );
+      expect(await toelichting()).toHaveValue("fakeEigenToelichting");
+    });
+
+    it("shows the change elsewhere instead of the user's input when the user loads it", async () => {
+      await user.type(await toelichting(), "fakeEigenToelichting");
+      await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
+
+      await user.click(
+        await screen.findByRole("button", {
+          name: "actie.taak.wijzigingen.laden",
+        }),
+      );
+      await answerReads();
+
+      expect(await toelichting()).toHaveValue("fakeToelichtingElders");
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("shows only the form of the newest change when an earlier build of the form finishes after it", async () => {
+      let finishEarlierBuild!: (formFields: FormField[]) => void;
+      jest
+        .spyOn(taakFormulierenService, "getAngularHandleFormBuilder")
+        .mockReturnValueOnce(
+          new Promise((resolve) => (finishEarlierBuild = resolve)),
+        )
+        .mockResolvedValue([]);
+      await changeElsewhere({ ...taak, toelichting: "fakeEersteToelichting" });
+
+      await changeElsewhere({
+        ...taak,
+        status: "AFGEROND",
+        toelichting: "fakeTweedeToelichting",
+      });
+      finishEarlierBuild([{ type: "input", key: "question" }]);
+      await answerReads();
+
+      expect(await screen.findAllByRole("textbox")).toHaveLength(1);
+      expect(await toelichting()).toHaveValue("fakeTweedeToelichting");
+    });
+
+    it("reports a failed read of the attachments when the user loads the change elsewhere", async () => {
+      const foutAfhandelen = jest
+        .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
+        .mockReturnValue(EMPTY);
+      await user.type(await toelichting(), "fakeEigenToelichting");
+      await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
+      const later = Date.now() + StaleTimes.Short + 1;
+      laterNow = jest.spyOn(Date, "now").mockReturnValue(later);
+
+      await user.click(
+        await screen.findByRole("button", {
+          name: "actie.taak.wijzigingen.laden",
+        }),
+      );
+      await sleep();
+      TestBed.inject(HttpTestingController)
+        .match("/rest/informatieobjecten/informatieobjectenList")
+        .forEach((request) =>
+          request.flush(null, { status: 400, statusText: "Bad Request" }),
+        );
+      await sleep();
+
+      expect(foutAfhandelen).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows what was saved and who completed the taak when someone else completes it", async () => {
+      await user.type(await toelichting(), "fakeEigenToelichting");
+
+      await changeElsewhere({
+        ...taak,
+        status: "AFGEROND",
+        toelichting: "fakeToelichtingVanCoordinator",
+        behandelaar: fromPartial<GeneratedType<"RestUser">>({
+          naam: "fakeCoordinator",
+        }),
+      });
+
+      expect(await screen.findByRole("status")).toHaveTextContent(
+        "msg.taak.afgerond.door",
+      );
+      expect(await toelichting()).toHaveValue("fakeToelichtingVanCoordinator");
     });
   });
 

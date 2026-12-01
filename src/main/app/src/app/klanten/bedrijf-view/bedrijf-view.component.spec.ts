@@ -13,8 +13,8 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY, Subject } from "rxjs";
-import { fromPartial } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { fromPartial, reconnectWebsocket } from "src/test-helpers";
+import { sleep } from "../../../../setupJest";
 import { KlantContactmomentenTabelComponent } from "../../contactmomenten/klant-contactmomenten-tabel/klant-contactmomenten-tabel.component";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -341,7 +341,7 @@ describe(BedrijfViewComponent.name, () => {
     it("shows the KvK error instead of the earlier fetched adressen when refetching the profiel fails", async () => {
       await flushProfiel(vestigingsprofielUrl, makeBedrijfsprofiel());
 
-      void testQueryClient.refetchQueries();
+      reconnectWebsocket();
       await sleep();
       httpController
         .expectOne(vestigingsprofielUrl)

@@ -6,13 +6,9 @@
 import { Location } from "@angular/common";
 import { inject, Injectable } from "@angular/core";
 import { Router } from "@angular/router";
-import { QueryClient } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
-import {
-  LOAD_PER_VISIT,
-  ZacQueryClient,
-} from "../shared/http/zac-query-client";
+import { ZacQueryClient } from "../shared/http/zac-query-client";
 import {
   findOrigin,
   navigateToBreadcrumb,
@@ -24,7 +20,6 @@ import { GeneratedType } from "../shared/utils/generated-types";
 })
 export class TakenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
-  private readonly queryClient = inject(QueryClient);
   private readonly utilService = inject(UtilService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
@@ -34,7 +29,6 @@ export class TakenService {
       ...this.zacQueryClient.GET("/rest/taken/{taskId}", {
         path: { taskId },
       }),
-      ...LOAD_PER_VISIT,
       meta: { reportFailedRefetch: true },
     };
   }
@@ -45,18 +39,11 @@ export class TakenService {
     });
   }
 
-  invalidateTakenVoorZaak(zaakUUID: string) {
-    return this.queryClient.invalidateQueries({
-      queryKey: this.listTakenVoorZaak(zaakUUID).queryKey,
-    });
-  }
-
   listHistorieVoorTaak(taskId: string) {
     return {
       ...this.zacQueryClient.GET("/rest/taken/{taskId}/historie", {
         path: { taskId },
       }),
-      ...LOAD_PER_VISIT,
       meta: { reportFailedRefetch: true },
     };
   }

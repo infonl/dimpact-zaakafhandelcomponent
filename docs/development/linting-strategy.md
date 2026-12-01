@@ -134,6 +134,7 @@ Coding conventions that a linter can check are enforced there rather than only d
 | Component inputs use `input()`, not the `@Input()` decorator  | ESLint `@angular-eslint/prefer-signals`                          |
 | Component outputs use `output()`, not the `@Output()` decorator | ESLint `@angular-eslint/prefer-output-emitter-ref`            |
 | No `ngOnChanges`, also in specs; react to inputs with `computed()`/`effect()` | ESLint `no-restricted-imports` (`OnChanges`, `SimpleChange(s)`), `no-restricted-properties` (calls), `@typescript-eslint/naming-convention` (members named `ngOnChanges`) |
+| The frontend invalidates its cache only through `INVALIDATION_MAP` (ADR 0020) and `SCREEN_EVENT_MAP` (ADR 0023): no `invalidateQueries`, `refetchQueries`, `resetQueries`, `removeQueries`, `setQueriesData` or `refetch()`, no `refetchInterval`/`refetchOn*` options, no `staleTime` or `gcTime` of 0 and no spread of `LOAD_PER_VISIT` or `NOT_CACHED`, also in specs and without disable comments | ESLint `zac/cache-invalidation-only-in-maps` (`src/main/app/eslint-rules/`), off only in the files that apply the maps |
 | Every segment of an i18n key is lowercase kebab-case          | `src/main/app/src/app/core/translations.spec.ts` (`npm test`)    |
 | `nl.json` and `en.json` hold the same i18n keys               | `src/main/app/src/app/core/translations.spec.ts` (`npm test`)    |
 

@@ -26,6 +26,25 @@ private readonly someQuery = injectQuery(() =>
 If no shared method exists yet for the endpoint you need, add one to the relevant service using
 `queryOptions()` from `@tanstack/angular-query-experimental`, so future callers can reuse it too.
 
+## Invalidate the cache only through the two maps
+What a write changes goes in its rule in `INVALIDATION_MAP` (ADR 0020); what a change by someone else changes goes in
+the rule of its event in `SCREEN_EVENT_MAP` (ADR 0023). Do not call `invalidateQueries`, `refetch()` or the like in a
+service, component or spec, do not poll, and do not set a `staleTime` or `gcTime` of 0: every read stays cached and
+the maps keep it current. A request with a side effect on the server is a mutation, also when the endpoint only returns
+data. A retry button reads under a key of its own. ESLint `zac/cache-invalidation-only-in-maps` enforces this and
+rejects disable comments for it.
+
+## Give every `GET` path a `READ_POLICY` entry
+`READ_POLICY` in `shared/http/read-policy.ts` says for every `GET` path of the API how its cached read follows a change
+on the server, so a new `GET` endpoint does not compile until it has an entry. Choose one:
+- `events`: the screen event types whose rule in `SCREEN_EVENT_MAP` reads it again; a spec checks that those rules
+  exist.
+- `static`: it changes only with a deployment, so the cache never goes stale.
+- `external`: another system owns it and sends ZAC no notifications, so it follows the `staleTime` of the read.
+- `notCached`: the frontend does not read it through the query cache, for example an admin endpoint or a download.
+
+Give the reason of `static`, `external` and `notCached` with one of the shared constants in that file, or add one.
+
 ## Look up an i18n key built at runtime through `toI18nKey`
 When you build a key from a prefix and an enum value, field name or external value, pass it through
 `toI18nKey` or the `i18nKey` pipe before you translate it: `{{ "taak.status." + taak.status | i18nKey | translate }}`.

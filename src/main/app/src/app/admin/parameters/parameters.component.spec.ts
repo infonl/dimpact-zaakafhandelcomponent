@@ -16,13 +16,10 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { focusManager } from "@tanstack/angular-query-experimental";
 import { screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { SessionStorageUtil } from "../../shared/storage/session-storage.util";
 import { ToggleSwitchOptions } from "../../shared/table-zoek-filters/toggle-filter/toggle-switch-options";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -58,35 +55,6 @@ const fakePage = (
     ...page,
   });
 
-type WebsocketCallback = Parameters<WebsocketService["addListener"]>[3];
-
-function mockWebsocketListener() {
-  const websocketService = TestBed.inject(WebsocketService);
-  const listener = fromPartial<WebsocketListener>({});
-  let zaaktypeConfiguratiesChanged: WebsocketCallback | undefined;
-  const addListener = jest
-    .spyOn(websocketService, "addListener")
-    .mockImplementation((_opcode, _objectType, _objectId, callback) => {
-      zaaktypeConfiguratiesChanged = callback;
-      return listener;
-    });
-  const removeListener = jest
-    .spyOn(websocketService, "removeListener")
-    .mockImplementation();
-  return {
-    listener,
-    addListener,
-    removeListener,
-    sendZaaktypeConfiguratiesEvent: () =>
-      zaaktypeConfiguratiesChanged?.(
-        new ScreenEvent("UPDATED", "ZAAKTYPE_CONFIGURATIES", {
-          resource: "zaaktype-configuraties",
-          detail: null,
-        }),
-      ),
-  };
-}
-
 const configureTestingModule = () =>
   TestBed.configureTestingModule({
     imports: [ParametersComponent, NoopAnimationsModule, MatNativeDateModule],
@@ -104,7 +72,6 @@ const configureTestingModule = () =>
 describe(ParametersComponent.name, () => {
   let fixture: ComponentFixture<ParametersComponent>;
   let httpTestingController: HttpTestingController;
-  let websocketMock: ReturnType<typeof mockWebsocketListener>;
 
   async function render() {
     httpTestingController = TestBed.inject(HttpTestingController);
@@ -153,11 +120,9 @@ describe(ParametersComponent.name, () => {
   beforeEach(async () => {
     await configureTestingModule();
     sessionStorage.clear();
-    websocketMock = mockWebsocketListener();
   });
 
   afterEach(() => {
-    // destroys the page while removeListener is still mocked
     TestBed.resetTestingModule();
     jest.restoreAllMocks();
     focusManager.setFocused(undefined);
@@ -209,34 +174,19 @@ describe(ParametersComponent.name, () => {
     ).toHaveAttribute("href", "/admin/parameters/uuid-Fake-zaaktype");
   });
 
-  it("reads the configurations again when the beheerder returns to the list, so that a configuration that ZAC created meanwhile shows its procesmodel", async () => {
-    const zaaktypeConfigurationWithoutProcessDefinition = {
-      ...fakeZaaktypeConfigurationOverzicht("Nieuwe versie"),
-      processDefinition: undefined,
-    };
-    await render();
-    await answer(await expectPageRequest(), {
-      resultaten: [zaaktypeConfigurationWithoutProcessDefinition],
-    });
-    fixture.destroy();
-
+  it("shows the cached configurations when the beheerder returns to the list, because ZAAKTYPE_CONFIGURATIES keeps them current", async () => {
     await render();
     await answer(await expectPageRequest(), {
       resultaten: [fakeZaaktypeConfigurationOverzicht("Nieuwe versie")],
     });
+    fixture.destroy();
 
-    expect(screen.getByText("Fake procesmodel")).toBeVisible();
-  });
-
-  it("listens to the ZAAKTYPE_CONFIGURATIES screen event while the page is open", async () => {
     await render();
 
-    expect(websocketMock.addListener).toHaveBeenCalledWith(
-      "UPDATED",
-      "ZAAKTYPE_CONFIGURATIES",
-      "zaaktype-configuraties",
-      expect.any(Function),
+    httpTestingController.expectNone(
+      ({ url }) => url.split("?")[0] === "/rest/zaakafhandelparameters",
     );
+    expect(screen.getByText("Fake procesmodel")).toBeVisible();
   });
 
   it("reads the configurations again when ZAC signals ZAAKTYPE_CONFIGURATIES, keeping the shown rows meanwhile, so that a configuration that ZAC created meanwhile shows its procesmodel", async () => {
@@ -249,7 +199,7 @@ describe(ParametersComponent.name, () => {
       resultaten: [zaaktypeConfigurationWithoutProcessDefinition],
     });
 
-    websocketMock.sendZaaktypeConfiguratiesEvent();
+    void receiveScreenEvent("ZAAKTYPE_CONFIGURATIES", "zaaktype-configuraties");
     const refreshRequest = await expectPageRequest();
     fixture.detectChanges();
 
@@ -278,16 +228,6 @@ describe(ParametersComponent.name, () => {
 
     httpTestingController.expectNone(
       ({ url }) => url.split("?")[0] === "/rest/zaakafhandelparameters",
-    );
-  });
-
-  it("stops listening to the ZAAKTYPE_CONFIGURATIES screen event when the page is closed", async () => {
-    await render();
-
-    fixture.destroy();
-
-    expect(websocketMock.removeListener).toHaveBeenCalledWith(
-      websocketMock.listener,
     );
   });
 
@@ -555,7 +495,6 @@ describe(`${ParametersComponent.name} on a second visit`, () => {
   it("shows the cached rows of the page it showed before", async () => {
     await configureTestingModule();
     sessionStorage.clear();
-    mockWebsocketListener();
     testQueryClient.setQueryData(
       TestBed.inject(ZaakafhandelParametersService).listZaakafhandelParameters(
         toZaaktypeConfigurationListQuery(

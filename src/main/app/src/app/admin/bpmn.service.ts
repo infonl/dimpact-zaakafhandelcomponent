@@ -9,10 +9,7 @@ import { queryOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PathParameters } from "../shared/http/http-client";
 import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
-import {
-  LOAD_PER_VISIT,
-  ZacQueryClient,
-} from "../shared/http/zac-query-client";
+import { ZacQueryClient } from "../shared/http/zac-query-client";
 
 const PROCESS_DEFINITIONS_PATH = "/rest/bpmn-process-definitions";
 
@@ -38,7 +35,7 @@ export class BpmnService {
    * fetches this, instead of by the generic error dialog as well.
    */
   downloadProcessDefinition(key: string) {
-    const { queryKey, queryFn } = this.zacQueryClient.GET(
+    const { queryKey, queryFn, staleTime, gcTime } = this.zacQueryClient.GET(
       "/rest/bpmn-process-definitions/{key}/download",
       {
         path: { key },
@@ -54,7 +51,8 @@ export class BpmnService {
     return queryOptions<HttpResponse<Blob>, HttpErrorResponse>({
       queryKey,
       queryFn: queryFn as unknown as () => Promise<HttpResponse<Blob>>,
-      ...LOAD_PER_VISIT,
+      staleTime: staleTime as number,
+      gcTime,
       retry: false,
       meta: { reportErrors: false },
     });

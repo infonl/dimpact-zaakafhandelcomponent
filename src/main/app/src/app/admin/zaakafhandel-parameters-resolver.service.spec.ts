@@ -45,7 +45,7 @@ describe(ZaakafhandelParametersResolver.name, () => {
     );
   });
 
-  it("resolves the configuration of the zaaktype with one fresh read", async () => {
+  it("resolves the configuration of the zaaktype with one read", async () => {
     const result = await resolver.resolve(routeWith("fakeZaaktypeUuid"));
 
     expect(result).toBe(configuration);
@@ -55,7 +55,6 @@ describe(ZaakafhandelParametersResolver.name, () => {
         queryKey: TestBed.inject(
           ZaakafhandelParametersService,
         ).readZaakafhandelparameters("fakeZaaktypeUuid").queryKey,
-        staleTime: 0,
       }),
     );
   });

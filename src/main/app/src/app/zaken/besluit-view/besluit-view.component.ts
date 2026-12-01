@@ -4,7 +4,6 @@
  */
 
 import { Component, inject, input, output, signal } from "@angular/core";
-import { takeUntilDestroyed, toObservable } from "@angular/core/rxjs-interop";
 
 import { FormBuilder, FormControl, FormGroup } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
@@ -17,7 +16,6 @@ import { MatTabsModule } from "@angular/material/tabs";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
-import { skip } from "rxjs";
 import { DateConditionals } from "src/app/shared/utils/date-conditionals";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { TextIcon } from "../../shared/edit/text-icon";
@@ -97,16 +95,6 @@ export class BesluitViewComponent {
     "pointer",
     true,
   );
-
-  constructor() {
-    toObservable(this.besluiten)
-      .pipe(skip(1), takeUntilDestroyed())
-      .subscribe((besluiten) => {
-        besluiten.forEach(({ uuid }) =>
-          this.zakenService.invalidateBesluitHistorie(uuid),
-        );
-      });
-  }
 
   loadBesluitData(uuid: string) {
     this.geopendBesluitUuid.set(uuid);

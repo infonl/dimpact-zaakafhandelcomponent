@@ -12,12 +12,10 @@ import { fromPartial } from "../../test-helpers";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
 import { runMutation } from "../shared/http/run-mutation";
 import { GeneratedType } from "../shared/utils/generated-types";
-import { ZakenService } from "../zaken/zaken.service";
 import { BAGService } from "./bag.service";
 
 describe(BAGService.name, () => {
   let service: BAGService;
-  let zakenService: ZakenService;
   let httpTestingController: HttpTestingController;
 
   const flushDelete = async () => {
@@ -34,7 +32,6 @@ describe(BAGService.name, () => {
     });
 
     service = TestBed.inject(BAGService);
-    zakenService = TestBed.inject(ZakenService);
     httpTestingController = TestBed.inject(HttpTestingController);
   });
 
@@ -62,7 +59,11 @@ describe(BAGService.name, () => {
 
   describe("delete", () => {
     it("invalidates no historie when the request carries no zaak uuid, which the endpoint types allow", async () => {
-      const invalidateHistorie = jest.spyOn(zakenService, "invalidateHistorie");
+      const historie = [
+        "/rest/zaken/zaak/{uuid}/historie",
+        { path: { uuid: "fakeZaakUuid" } },
+      ];
+      testQueryClient.setQueryData(historie, []);
 
       const deleted = firstValueFrom(
         runMutation(testQueryClient, service.delete(), {
@@ -73,7 +74,9 @@ describe(BAGService.name, () => {
       await flushDelete();
       await deleted;
 
-      expect(invalidateHistorie).not.toHaveBeenCalled();
+      expect(testQueryClient.getQueryState(historie)?.isInvalidated).toBe(
+        false,
+      );
     });
   });
 });

@@ -24,8 +24,10 @@ import nl.info.zac.document.inboxdocument.repository.model.InboxDocument
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocumentListParameters
 import nl.info.zac.document.inboxdocument.repository.model.createInboxDocument
 import nl.info.zac.document.inboxdocument.repository.model.createInboxDocumentListParameters
+import nl.info.zac.event.EventingService
 import nl.info.zac.time.DateRange
 import nl.info.zac.time.ZacTime
+import nl.info.zac.websocket.event.ScreenEventType
 import java.net.URI
 import java.util.UUID
 
@@ -34,7 +36,9 @@ class InboxDocumentServiceTest : BehaviorSpec({
     val drcClientService = mockk<DrcClientService>()
     val zrcClientService = mockk<ZrcClientService>()
 
-    val inboxDocumentService = InboxDocumentService(inboxDocumentRepository, zrcClientService, drcClientService)
+    val eventingService = mockk<EventingService>(relaxed = true)
+
+    val inboxDocumentService = InboxDocumentService(inboxDocumentRepository, zrcClientService, drcClientService, eventingService)
 
     afterEach {
         checkUnnecessaryStub()
@@ -248,6 +252,10 @@ class InboxDocumentServiceTest : BehaviorSpec({
                 then("deletion is delegated to the repository") {
                     verify { inboxDocumentRepository.delete(document) }
                 }
+
+                then("the open inbox lists are told after the commit that the list changed") {
+                    verify { eventingService.sendAfterCommit(match { it.objectType == ScreenEventType.INBOX_DOCUMENTEN }) }
+                }
             }
         }
 
@@ -258,8 +266,11 @@ class InboxDocumentServiceTest : BehaviorSpec({
             `when`("deleteIfExists is called with that ID") {
                 inboxDocumentService.deleteIfExists(id)
 
-                then("no document is removed via the repository") {
-                    verify(exactly = 0) { inboxDocumentRepository.delete(any()) }
+                then("no document is removed via the repository and no event is sent") {
+                    verify(exactly = 0) {
+                        inboxDocumentRepository.delete(any())
+                        eventingService.sendAfterCommit(any())
+                    }
                 }
             }
         }

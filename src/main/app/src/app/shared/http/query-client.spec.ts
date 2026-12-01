@@ -129,7 +129,6 @@ describe("QUERY_CLIENT", () => {
         queryKey,
         queryFn: () => Promise.reject(error),
         retry: false,
-        staleTime: 0,
       }),
     ).rejects.toBe(error);
 
@@ -152,7 +151,6 @@ describe("QUERY_CLIENT", () => {
         queryKey,
         queryFn: () => Promise.reject(error),
         retry: false,
-        staleTime: 0,
         meta,
       }),
     ).rejects.toBe(error);
@@ -178,7 +176,6 @@ describe("QUERY_CLIENT", () => {
         queryKey,
         queryFn: () => Promise.reject(loggedOut),
         retry: false,
-        staleTime: 0,
       }),
     ).rejects.toBe(loggedOut);
 

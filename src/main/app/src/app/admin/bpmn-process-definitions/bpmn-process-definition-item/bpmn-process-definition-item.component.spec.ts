@@ -15,7 +15,6 @@ import { createMutationOptions, fromPartial } from "src/test-helpers";
 import { sleep } from "../../../../../setupJest";
 import { UtilService } from "../../../core/service/util.service";
 import { FoutAfhandelingService } from "../../../fout-afhandeling/fout-afhandeling.service";
-import { LOAD_PER_VISIT } from "../../../shared/http/zac-query-client";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { BpmnService } from "../../bpmn.service";
 import { readFileContent } from "../file.helper";
@@ -46,7 +45,6 @@ const zipResponse = new HttpResponse({
 const downloadQuery = (queryFn: () => Promise<HttpResponse<Blob>>) => ({
   queryKey: ["fakeDownloadQueryKey"],
   queryFn,
-  ...LOAD_PER_VISIT,
   retry: false,
 });
 

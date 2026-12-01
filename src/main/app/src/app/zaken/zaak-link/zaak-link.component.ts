@@ -32,7 +32,7 @@ import { MatTabsModule } from "@angular/material/tabs";
 import { MatToolbar } from "@angular/material/toolbar";
 import { MatTooltip } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
-import { hashKey, injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query-experimental";
 import { UtilService } from "src/app/core/service/util.service";
 import { ZacAutoComplete } from "src/app/shared/form/auto-complete/auto-complete";
 import { trackControl } from "src/app/shared/form/control-state";
@@ -260,10 +260,6 @@ export class ZaakLinkComponent {
       startdatum: { ...this.startdatum() },
       einddatum: { ...this.einddatum() },
     };
-    if (hashKey([searchParams]) === hashKey([this.searchParams()])) {
-      void this.casesQuery.refetch();
-      return;
-    }
     this.searchParams.set(searchParams);
   }
 

@@ -82,6 +82,33 @@ enum class ScreenEventType {
 
     ZAKEN_VRIJGEVEN,
 
+    /** Mail templates and their koppelingen to zaaktypes; the resource is [FixedScreenEventResourceId.MAIL_TEMPLATES]. */
+    MAIL_TEMPLATES,
+
+    /** The referentietabellen; the resource is [FixedScreenEventResourceId.REFERENTIETABELLEN]. */
+    REFERENTIETABELLEN,
+
+    /** The BPMN process definitions and their forms; the resource is [FixedScreenEventResourceId.BPMN_PROCESS_DEFINITIONS]. */
+    BPMN_PROCESS_DEFINITIONS,
+
+    /** The inbox documenten list; the resource is [FixedScreenEventResourceId.INBOX_DOCUMENTEN]. */
+    INBOX_DOCUMENTEN,
+
+    /** The ontkoppelde documenten list; the resource is [FixedScreenEventResourceId.ONTKOPPELDE_DOCUMENTEN]. */
+    ONTKOPPELDE_DOCUMENTEN,
+
+    /** The inbox productaanvragen list; the resource is [FixedScreenEventResourceId.INBOX_PRODUCTAANVRAGEN]. */
+    INBOX_PRODUCTAANVRAGEN,
+
+    /** The gebruikersvoorkeuren of one user; the resource is the username. */
+    GEBRUIKERSVOORKEUREN,
+
+    /** The signalering instellingen of one user or group; the resource is the username or the group id. */
+    SIGNALERING_INSTELLINGEN,
+
+    /** Solr shows changed objects of one type; the resource is the object type: ZAAK, TAAK or DOCUMENT. */
+    ZOEKINDEX,
+
     ANY;
 
     companion object {
@@ -96,16 +123,18 @@ enum class ScreenEventType {
          * @param channel      the channel the notification came in on
          * @param mainResource the involved main resource (may be equal to the resource)
          * @param resource     the actually modified resource
+         * @param zaakOfBesluit  the zaak of a besluit, or `null` when it has none or cannot be read
          * @return the set of events that the parameters map to
          */
         fun getEvents(
             channel: Channel,
             mainResource: Notification.ResourceInfo,
-            resource: Notification.ResourceInfo
+            resource: Notification.ResourceInfo,
+            zaakOfBesluit: (besluit: URI) -> URI? = { null }
         ): Set<ScreenEvent> {
             val events = HashSet<ScreenEvent>()
             when (channel) {
-                Channel.BESLUITEN -> addBesluitenEvents(events, mainResource, resource)
+                Channel.BESLUITEN -> addBesluitenEvents(events, mainResource, resource, zaakOfBesluit)
                 Channel.INFORMATIEOBJECTEN -> addInformatieobjectenEvents(events, mainResource, resource)
                 Channel.ZAKEN -> addZakenEvents(events, mainResource, resource)
                 else -> {}
@@ -116,12 +145,16 @@ enum class ScreenEventType {
         private fun addBesluitenEvents(
             events: MutableSet<ScreenEvent>,
             mainResource: Notification.ResourceInfo,
-            resource: Notification.ResourceInfo
+            resource: Notification.ResourceInfo,
+            zaakOfBesluit: (besluit: URI) -> URI?
         ) {
             when (resource.type) {
                 Resource.BESLUIT -> BESLUIT.addEvent(events, resource, null)
                 Resource.BESLUITINFORMATIEOBJECT -> BESLUIT_INFORMATIEOBJECTEN.addEvent(events, mainResource, resource)
-                else -> {}
+                else -> return
+            }
+            if (resource.action in setOf(Action.CREATE, Action.UPDATE, Action.DELETE)) {
+                zaakOfBesluit(mainResource.url)?.let { events.add(ZAAK_BESLUITEN.updated(it)) }
             }
         }
 

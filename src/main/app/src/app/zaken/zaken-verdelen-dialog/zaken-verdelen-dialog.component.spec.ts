@@ -24,7 +24,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { clearQueryClient, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
@@ -46,7 +46,7 @@ const setup = async (
   data: ZaakZoekObject[],
   groups: GeneratedType<"RestGroup">[] = mockGroups,
 ) => {
-  testQueryClient.clear();
+  clearQueryClient();
   const dialogRefMock = { close: jest.fn(), disableClose: false };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({

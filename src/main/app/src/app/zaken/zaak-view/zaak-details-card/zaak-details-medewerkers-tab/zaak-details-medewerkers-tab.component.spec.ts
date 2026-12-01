@@ -13,7 +13,11 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { notifyManager } from "@tanstack/query-core";
 import { within } from "@testing-library/angular";
 import { Observable, of } from "rxjs";
-import { createMutationOptions, fromPartial } from "src/test-helpers";
+import {
+  clearQueryClient,
+  createMutationOptions,
+  fromPartial,
+} from "src/test-helpers";
 import { testQueryClient } from "../../../../../../setupJest";
 import { UtilService } from "../../../../core/service/util.service";
 import { IdentityService } from "../../../../identity/identity.service";
@@ -111,7 +115,7 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
 
   afterEach(() => {
     notifyManager.setScheduler(queueMicrotask);
-    testQueryClient.clear();
+    clearQueryClient();
   });
 
   it("shows each medewerker with access to the zaak together with their rol, in the order the backend sorted them", () => {

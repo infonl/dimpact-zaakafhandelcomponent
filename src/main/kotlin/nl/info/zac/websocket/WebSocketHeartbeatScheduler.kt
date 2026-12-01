@@ -16,27 +16,37 @@ import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.websocket.log.WebSocketHeartbeatFailed
 import nl.info.zac.websocket.log.WebSocketHeartbeatSchedulerStarted
-import java.io.IOException
-import java.nio.ByteBuffer
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
 /**
- * Periodically sends a WebSocket ping frame to every open connection, so that a proxy or load balancer between
- * the client and this server keeps seeing traffic on an otherwise idle connection and does not close it because
- * of its own idle timeout.
+ * Periodically sends the text frame [HEARTBEAT_MESSAGE] to every open connection, so that a proxy or load balancer
+ * between the client and this server keeps seeing traffic on an otherwise idle connection and does not close it
+ * because of its own idle timeout, and so that the client can tell a silently dead connection from a quiet one.
+ *
+ * It is a text frame and not a ping, because the container sends a ping with a blocking write, so that one client
+ * that stops reading would delay the heartbeat of every other connection. A connection whose previous heartbeat
+ * is still not delivered has not read for a whole interval and is closed.
  */
 @ApplicationScoped
 @AllOpen
 @NoArgConstructor
 class WebSocketHeartbeatScheduler @Inject constructor(
-    private val sessionRegistry: SessionRegistry
+    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(WebSocketHeartbeatScheduler::class)
         private const val HEARTBEAT_INTERVAL_SECONDS = 30L
+
+        /** The frontend recognises this frame and does not handle it as a screen event. */
+        const val HEARTBEAT_MESSAGE = """{"heartbeat":true}"""
+        internal const val HEARTBEAT_NOT_DELIVERED_REASON = "previous heartbeat not delivered"
+        internal const val HEARTBEAT_FAILED_REASON = "heartbeat not delivered"
     }
+
+    private val undeliveredHeartbeats: MutableSet<Session> = ConcurrentHashMap.newKeySet()
 
     private lateinit var executor: ScheduledExecutorService
 
@@ -67,16 +77,26 @@ class WebSocketHeartbeatScheduler @Inject constructor(
     }
 
     internal fun sendHeartbeats() {
-        sessionRegistry.listAllSessions().forEach(::sendPing)
+        val sessions = screenEventConnectionRegistry.listSessions()
+        undeliveredHeartbeats.retainAll(sessions)
+        sessions.filter { it.isOpen }.forEach(::sendHeartbeat)
     }
 
-    private fun sendPing(session: Session) {
+    private fun sendHeartbeat(session: Session) {
+        if (!undeliveredHeartbeats.add(session)) {
+            LOG.info(session.closeAfterFailedSend(HEARTBEAT_NOT_DELIVERED_REASON))
+            return
+        }
         try {
-            if (session.isOpen) {
-                session.basicRemote.sendPing(ByteBuffer.allocate(0))
+            session.asyncRemote.sendText(HEARTBEAT_MESSAGE) { result ->
+                if (result.isOK) {
+                    undeliveredHeartbeats.remove(session)
+                } else {
+                    LOG.info(session.closeAfterFailedSend(HEARTBEAT_FAILED_REASON), result.exception)
+                }
             }
-        } catch (ioException: IOException) {
-            LOG.fine(WebSocketHeartbeatFailed(sessionId = session.id), ioException)
+        } catch (illegalStateException: IllegalStateException) {
+            LOG.fine(WebSocketHeartbeatFailed(sessionId = session.id), illegalStateException)
         }
     }
 }

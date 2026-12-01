@@ -23,7 +23,6 @@ import {
 } from "@tanstack/angular-query-experimental";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { IdentityService } from "../../identity/identity.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { DashboardCard } from "../model/dashboard-card";
@@ -67,9 +66,6 @@ describe(ZaakWaarschuwingenCardComponent.name, () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideTanStackQuery(testQueryClient),
-        // useValue: real WebsocketService opens a websocket connection in its
-        // constructor; the cards only need addListener as a no-op in tests.
-        { provide: WebsocketService, useValue: { addListener: jest.fn() } },
       ],
     }).compileComponents();
 
@@ -106,13 +102,27 @@ describe(ZaakWaarschuwingenCardComponent.name, () => {
     notifyManager.setScheduler((callback) => setTimeout(callback, 0));
   });
 
-  it("reads the zaak waarschuwingen again on load, so that a cached list is refreshed", async () => {
+  it("reads the zaak waarschuwingen again on the next visit, so that a cached list is refreshed", async () => {
     await answerWaarschuwingen([]);
+    await sleep(1);
 
-    component["onLoad"]();
+    const nextVisit = TestBed.createComponent(ZaakWaarschuwingenCardComponent);
+    nextVisit.componentRef.setInput("data", makeDashboardCard());
+    nextVisit.detectChanges();
     await sleep();
 
     TestBed.inject(HttpTestingController).expectOne("/rest/zaken/waarschuwing");
+  });
+
+  it("does not read the zaak waarschuwingen again within the same visit", async () => {
+    await answerWaarschuwingen([]);
+
+    fixture.detectChanges();
+    await sleep();
+
+    TestBed.inject(HttpTestingController).expectNone(
+      "/rest/zaken/waarschuwing",
+    );
   });
 
   it("populates dataSource with zaken returned by the service", async () => {

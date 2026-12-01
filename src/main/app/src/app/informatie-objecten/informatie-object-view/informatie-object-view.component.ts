@@ -10,7 +10,6 @@ import {
   computed,
   effect,
   inject,
-  OnDestroy,
   OnInit,
   signal,
   untracked,
@@ -35,11 +34,9 @@ import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
 import { from, Observable, of } from "rxjs";
-import { map, tap } from "rxjs/operators";
+import { map } from "rxjs/operators";
 import { AsyncButtonMenuItem } from "src/app/shared/side-nav/menu-item/subscription-button-menu-item";
 import { UtilService } from "../../core/service/util.service";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { ActionsViewComponent } from "../../shared/abstract-view/actions-view-component";
 import {
   ConfirmDialogComponent,
@@ -114,14 +111,13 @@ import { FileFormat, FileFormatUtil } from "../model/file-format";
 })
 export class InformatieObjectViewComponent
   extends ActionsViewComponent
-  implements OnInit, AfterViewInit, OnDestroy
+  implements OnInit, AfterViewInit
 {
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,
   );
   private readonly route = inject(ActivatedRoute);
   private readonly utilService = inject(UtilService);
-  private readonly websocketService = inject(WebsocketService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly translate = inject(TranslateService);
@@ -200,7 +196,6 @@ export class InformatieObjectViewComponent
   readonly sideNavContainer =
     viewChild.required<MatSidenavContainer>("sideNavContainer");
   readonly sort = viewChild(MatSort);
-  private documentListener?: WebsocketListener;
 
   constructor() {
     super();
@@ -245,13 +240,6 @@ export class InformatieObjectViewComponent
             this.infoObject().formaat as FileFormat,
           ),
         );
-
-        this.documentListener = this.websocketService.addListener(
-          "UPDATED",
-          "ENKELVOUDIG_INFORMATIEOBJECT",
-          this.infoObject().uuid!,
-          () => this.herlaadInformatieObject(),
-        );
       }),
     );
   }
@@ -268,10 +256,6 @@ export class InformatieObjectViewComponent
       }
     };
     this.historie.sort = this.sort() ?? null;
-  }
-
-  ngOnDestroy() {
-    this.websocketService.removeListener(this.documentListener);
   }
 
   private toevoegenActies() {
@@ -324,13 +308,13 @@ export class InformatieObjectViewComponent
         new ButtonMenuItem(
           "actie.bewerken",
           () => {
-            from(
-              this.queryClient.query(
-                this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(
-                  infoObject.uuid!,
-                  zaak!.uuid!,
-                ),
+            runMutation(
+              this.queryClient,
+              this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(
+                infoObject.uuid!,
+                zaak!.uuid!,
               ),
+              undefined as never,
             ).subscribe((url) => {
               window.open(url);
             });
@@ -446,18 +430,15 @@ export class InformatieObjectViewComponent
     this.menu.set(menu);
   }
 
-  private herlaadInformatieObject() {
-    this.volgtLaatsteVersie = true;
-    void this.informatieObjectenService.invalidateInformatieobject(
-      this.infoObject().uuid!,
-    );
-  }
-
   private verwerkLaatsteVersie(
     laatsteVersie: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {
+    const vorigeLaatsteVersie = this.laatsteVersieInfoObject();
+    const toontLaatsteVersie =
+      vorigeLaatsteVersie !== undefined &&
+      this.infoObject()?.versie === vorigeLaatsteVersie.versie;
     this.laatsteVersieInfoObject.set(laatsteVersie);
-    if (this.volgtLaatsteVersie) {
+    if (this.volgtLaatsteVersie || toontLaatsteVersie) {
       this.infoObject.set(laatsteVersie);
       this.documentPreviewBeschikbaar.set(
         FileFormatUtil.isPreviewAvailable(laatsteVersie.formaat as FileFormat),
@@ -467,7 +448,6 @@ export class InformatieObjectViewComponent
   }
 
   protected haalVersieOp(versie: number) {
-    this.websocketService.removeListener(this.documentListener);
     this.router.navigate([
       "/informatie-objecten",
       this.infoObject().uuid,
@@ -536,8 +516,6 @@ export class InformatieObjectViewComponent
       this.queryClient,
       this.informatieObjectenService.deleteEnkelvoudigInformatieObject(),
       { uuid, zaakUuid: this.zaak()?.uuid, reden },
-    ).pipe(
-      tap(() => this.websocketService.suspendListener(this.documentListener)),
     );
   }
 

@@ -19,9 +19,12 @@ import nl.info.zac.document.detacheddocument.repository.DetachedDocumentReposito
 import nl.info.zac.document.detacheddocument.repository.model.DetachedDocument
 import nl.info.zac.document.detacheddocument.repository.model.DetachedDocumentListParameters
 import nl.info.zac.document.detacheddocument.repository.model.DetachedDocumentResult
+import nl.info.zac.event.EventingService
 import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
+import nl.info.zac.websocket.event.ScreenEventType
 import java.util.UUID
 
 @ApplicationScoped
@@ -30,7 +33,8 @@ import java.util.UUID
 @AllOpen
 class DetachedDocumentService @Inject constructor(
     private val detachedDocumentRepository: DetachedDocumentRepository,
-    private val loggedInUserInstance: Instance<LoggedInUser>
+    private val loggedInUserInstance: Instance<LoggedInUser>,
+    private val eventingService: EventingService
 ) {
     @Transactional(REQUIRED)
     fun create(
@@ -50,6 +54,7 @@ class DetachedDocumentService @Inject constructor(
             reden = reason
         }
         detachedDocumentRepository.save(detachedDocument)
+        detachedDocumentsChanged()
     }
 
     fun getDetachedDocumentResult(listParameters: DetachedDocumentListParameters) = DetachedDocumentResult(
@@ -69,11 +74,21 @@ class DetachedDocumentService @Inject constructor(
 
     @Transactional(REQUIRED)
     fun deleteIfExists(detachedDocumentID: Long) {
-        detachedDocumentRepository.find(detachedDocumentID)?.run(detachedDocumentRepository::delete)
+        detachedDocumentRepository.find(detachedDocumentID)?.run(::delete)
     }
 
     @Transactional(REQUIRED)
     fun deleteIfExists(detachedDocumentUUID: UUID) {
-        detachedDocumentRepository.find(detachedDocumentUUID)?.run(detachedDocumentRepository::delete)
+        detachedDocumentRepository.find(detachedDocumentUUID)?.run(::delete)
     }
+
+    private fun delete(detachedDocument: DetachedDocument) {
+        detachedDocumentRepository.delete(detachedDocument)
+        detachedDocumentsChanged()
+    }
+
+    private fun detachedDocumentsChanged() =
+        eventingService.sendAfterCommit(
+            ScreenEventType.ONTKOPPELDE_DOCUMENTEN.updated(FixedScreenEventResourceId.ONTKOPPELDE_DOCUMENTEN)
+        )
 }

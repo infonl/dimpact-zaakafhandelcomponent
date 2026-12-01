@@ -32,12 +32,15 @@ import nl.info.zac.app.admin.model.toReferenceTable
 import nl.info.zac.app.admin.model.toReferenceTableValue
 import nl.info.zac.app.admin.model.toRestReferenceTable
 import nl.info.zac.configuration.ConfigurationService.Companion.COMMUNICATIEKANAAL_EFORMULIER
+import nl.info.zac.event.EventingService
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_REFERENCE_TABLE_SYSTEM_VALUES_CANNOT_BE_CHANGED
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
+import nl.info.zac.websocket.event.ScreenEventType
 
 @Singleton
 @Path("referentietabellen")
@@ -49,7 +52,8 @@ import nl.info.zac.util.NoArgConstructor
 class ReferenceTableRestService @Inject constructor(
     private val referenceTableService: ReferenceTableService,
     private val referenceTableAdminService: ReferenceTableAdminService,
-    private val policyService: PolicyService
+    private val policyService: PolicyService,
+    private val eventingService: EventingService
 ) {
     @GET
     fun listReferenceTables(): List<RestReferenceTable> {
@@ -65,7 +69,7 @@ class ReferenceTableRestService @Inject constructor(
             restReferenceTable.toReferenceTable()
         ).toRestReferenceTable(
             true
-        )
+        ).also { referenceTablesChanged() }
     }
 
     @GET
@@ -105,6 +109,7 @@ class ReferenceTableRestService @Inject constructor(
                 ) { throw InputValidationFailedException(ERROR_CODE_REFERENCE_TABLE_SYSTEM_VALUES_CANNOT_BE_CHANGED) }
                 referenceTableAdminService.updateReferenceTable(updatedReferenceTable)
                     .toRestReferenceTable(true)
+                    .also { referenceTablesChanged() }
             }
         }
     }
@@ -114,6 +119,7 @@ class ReferenceTableRestService @Inject constructor(
     fun deleteReferenceTable(@PathParam("id") id: Long) {
         assertPolicy(policyService.readOverigeRechten().canBeheren)
         referenceTableAdminService.deleteReferenceTable(id)
+        referenceTablesChanged()
     }
 
     @GET
@@ -180,4 +186,9 @@ class ReferenceTableRestService @Inject constructor(
             .map { it.toReferenceTableValue(this) }
             .toMutableList()
     }
+
+    private fun referenceTablesChanged() =
+        eventingService.sendAfterCommit(
+            ScreenEventType.REFERENTIETABELLEN.updated(FixedScreenEventResourceId.REFERENTIETABELLEN)
+        )
 }

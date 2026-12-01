@@ -6,7 +6,6 @@ import { CommonModule } from "@angular/common";
 import {
   ChangeDetectorRef,
   Component,
-  OnDestroy,
   OnInit,
   computed,
   effect,
@@ -36,8 +35,6 @@ import { TranslatePipe } from "@ngx-translate/core";
 import { QueryClient, injectQuery } from "@tanstack/angular-query-experimental";
 import { from } from "rxjs";
 import { ZaakDocumentenComponent } from "src/app/zaken/zaak-documenten/zaak-documenten.component";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { mapStringToDocumentenStrings } from "../../documenten/document-utils";
 import type {
   FormioChangeEvent,
@@ -120,14 +117,10 @@ import { FormioSetupService } from "./formio/formio-setup-service";
     ZacComposedForm,
   ],
 })
-export class TaakViewComponent
-  extends ActionsViewComponent
-  implements OnInit, OnDestroy
-{
+export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly takenService = inject(TakenService);
   private readonly zakenService = inject(ZakenService);
-  private readonly websocketService = inject(WebsocketService);
   private readonly taakFormulierenService = inject(TaakFormulierenService);
   private readonly identityService = inject(IdentityService);
   private readonly formioSetupService = inject(FormioSetupService);
@@ -183,7 +176,6 @@ export class TaakViewComponent
   protected readonly fataledatumIcon = signal<TextIcon | null>(null);
   protected readonly initialized = signal(false);
 
-  private taakListener?: WebsocketListener;
   readonly TaakStatusAfgerond =
     "AFGEROND" satisfies GeneratedType<"TaakStatus">;
 
@@ -216,10 +208,11 @@ export class TaakViewComponent
   private readonly queryClient = inject(QueryClient);
 
   private readonly taakIdToReread = signal<string | null>(null);
+  private routedTaak?: GeneratedType<"RestTask">;
   private readonly rereadTaakQuery = injectQuery(() => ({
     ...this.takenService.readTaak(this.taakIdToReread()!),
     enabled: !!this.taakIdToReread(),
-    structuralSharing: false,
+    staleTime: Infinity,
   }));
 
   private readonly historieTaakId = signal<string | null>(null);
@@ -232,13 +225,21 @@ export class TaakViewComponent
   private readonly lastSubmitFailed = signal(false);
   protected readonly hasFailed = this.lastSubmitFailed.asReadonly();
 
+  /** The taak whose data the form shows, to tell a change elsewhere from the user's own input. */
+  private formTaak?: GeneratedType<"RestTask">;
+  /** The name of who completed the taak elsewhere while the form was open; empty when the taak names nobody. */
+  protected readonly completedElsewhereBy = signal<string | null>(null);
+  protected readonly changedElsewhere = signal(false);
+  /** Counts the builds of the form, so that a build that a newer one replaced stops after its next await. */
+  private formBuild = 0;
+
   constructor() {
     super();
 
     effect(() => {
       const task = this.rereadTaakQuery.data();
-      if (!task) return;
-      untracked(() => this.init(task, false));
+      if (!task || task === this.routedTaak) return;
+      untracked(() => this.followChangeElsewhere(task));
     });
 
     effect(() => {
@@ -251,12 +252,7 @@ export class TaakViewComponent
       this.createZaakFromTaak(data.taak);
       this.init(data.taak);
 
-      this.taakListener = this.websocketService.addListenerWithSnackbar(
-        "ANY",
-        "TAAK",
-        data.taak.id,
-        () => this.rereadTaak(data.taak.id),
-      );
+      this.followTaak(data.taak);
 
       this.historieSrc.sortingDataAccessor = (item, property) => {
         switch (property) {
@@ -284,11 +280,6 @@ export class TaakViewComponent
     });
   }
 
-  ngOnDestroy() {
-    super.ngOnDestroy();
-    this.websocketService.removeListener(this.taakListener);
-  }
-
   private initTaakGegevens(taak: GeneratedType<"RestTask">) {
     this.taak.set(taak);
     this.loadHistorie();
@@ -309,27 +300,63 @@ export class TaakViewComponent
       this.queryClient.query(this.zakenService.readZaak(taak.zaakUuid)),
     ).subscribe((zaak) => {
       this.zaak.set(zaak);
-      void this.createTaakForm(taak, zaak);
+      // the taak may have changed elsewhere while its zaak was read
+      void this.createTaakForm(this.taak() ?? taak, zaak);
       this.initialized.set(true);
       this.setupMenu();
     });
+  }
+
+  private followChangeElsewhere(taak: GeneratedType<"RestTask">) {
+    const formTaak = this.formTaak;
+    this.init(taak, false);
+    if (!formTaak) return;
+
+    if (taak.status === "AFGEROND" && formTaak.status !== "AFGEROND") {
+      this.completedElsewhereBy.set(taak.behandelaar?.naam ?? "");
+      this.rebuildForm(taak);
+      return;
+    }
+    if (formContent(taak) === formContent(formTaak)) return;
+    if (this.formFields().length && this.form.pristine) {
+      this.rebuildForm(taak);
+      return;
+    }
+    this.changedElsewhere.set(true);
+  }
+
+  protected loadChangesElsewhere() {
+    const taak = this.taak();
+    if (taak) this.rebuildForm(taak);
+  }
+
+  private rebuildForm(taak: GeneratedType<"RestTask">) {
+    this.changedElsewhere.set(false);
+    const zaak = this.zaak();
+    if (!zaak) return;
+    this.form = this.formBuilder.group({});
+    this.formFields.set([]);
+    void this.createTaakForm(taak, zaak);
   }
 
   private async createTaakForm(
     taak: GeneratedType<"RestTask">,
     zaak: GeneratedType<"RestZaak">,
   ) {
+    const build = ++this.formBuild;
+    this.formTaak = taak;
     this.formioFormulier.set(undefined);
 
     this.changeDetectorRef.detectChanges();
 
     if (taak.formulierDefinitieId) {
-      void this.createHardCodedTaakForm(taak, zaak);
+      void this.createHardCodedTaakForm(taak, zaak, build);
     } else if (taak.formioFormulier) {
       await this.formioSetupService.createFormioForm(
         taak.formioFormulier,
         taak,
       );
+      if (build !== this.formBuild) return;
       this.formioFormulier.set(taak.formioFormulier);
     }
   }
@@ -337,16 +364,19 @@ export class TaakViewComponent
   private async createHardCodedTaakForm(
     taak: GeneratedType<"RestTask">,
     zaak: GeneratedType<"RestZaak">,
+    build: number,
   ) {
+    const form = this.form;
     try {
       const formFields =
         await this.taakFormulierenService.getAngularHandleFormBuilder(
           taak,
           zaak,
         );
+      if (build !== this.formBuild) return;
 
       formFields.forEach((formField) => {
-        this.form.addControl(
+        form.addControl(
           formField.key,
           formField.control ??
             this.formBuilder.control(taak.taakdata?.[formField.key] ?? null),
@@ -356,7 +386,7 @@ export class TaakViewComponent
       const explanationControl = this.formBuilder.control(taak.toelichting, [
         Validators.maxLength(1000),
       ]);
-      this.form.addControl("toelichting", explanationControl);
+      form.addControl("toelichting", explanationControl);
       this.formFields.update((fields) => [
         ...fields,
         ...formFields,
@@ -367,19 +397,22 @@ export class TaakViewComponent
         ...(taak.taakdocumenten ?? []),
         ...mapStringToDocumentenStrings(taak.taakdata?.bijlagen),
       ];
-      const attachments = await this.queryClient.fetchQuery(
-        this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
+      const attachments = await this.queryClient.fetchQuery({
+        ...this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
           zaakUUID: zaak.uuid,
           informatieobjectUUIDs: allAttachments,
         }),
-      );
+        // the user waits on the attachments each time the form is built, also when loading a change elsewhere
+        meta: { reportFailedRefetch: true },
+      });
+      if (build !== this.formBuild) return;
 
       const attachmentsControl =
         this.formBuilder.control<
           GeneratedType<"RestEnkelvoudigInformatieobject">[]
         >(attachments); // Make sure the control initially has all the attachments checked
 
-      this.form.addControl("bijlagen", attachmentsControl);
+      form.addControl("bijlagen", attachmentsControl);
       this.formFields.update((fields) => [
         ...fields,
         {
@@ -434,22 +467,21 @@ export class TaakViewComponent
     this.menu.set(menu);
   }
 
-  private rereadTaak(taakId: string) {
-    if (this.taakIdToReread() === taakId) {
-      void this.rereadTaakQuery.refetch();
-      return;
-    }
-    this.taakIdToReread.set(taakId);
+  /** `SCREEN_EVENT_MAP` reads the taak again on a change elsewhere; the routed taak starts the cache. */
+  private followTaak(taak: GeneratedType<"RestTask">) {
+    if (!taak.id) return;
+    this.routedTaak = taak;
+    this.queryClient.setQueryData(
+      this.takenService.readTaak(taak.id).queryKey,
+      taak,
+    );
+    this.taakIdToReread.set(taak.id);
   }
 
   private loadHistorie() {
     const taakId = this.taak()?.id;
     if (!taakId) return;
 
-    if (this.historieTaakId() === taakId) {
-      void this.historieQuery.refetch();
-      return;
-    }
     this.historieTaakId.set(taakId);
   }
 
@@ -487,16 +519,14 @@ export class TaakViewComponent
 
     if (partial) {
       this.updateTaakdataMutation.mutate(taskBody, {
-        onSuccess: (task) => {
-          this.init(task, false);
-        },
+        onSuccess: (task) => this.initSaved(task),
       });
       return;
     }
 
     this.completeTaakMutation.mutate(taskBody, {
       onSuccess: (task) => {
-        this.init(task, false);
+        this.initSaved(task);
         void this.taakFormulierenService
           .getAngularTaskForm(task.formulierDefinitieId)
           .onTaskCompleted(task, this.form, this.formFields());
@@ -518,8 +548,7 @@ export class TaakViewComponent
 
     // Re-initialise from the response so the view reflects whatever the flow decided, without waiting
     // for the websocket event to arrive.
-    const onSuccess = (task: GeneratedType<"RestTask">) =>
-      this.init(task, false);
+    const onSuccess = (task: GeneratedType<"RestTask">) => this.initSaved(task);
     const onError = () => this.lastSubmitFailed.set(true);
 
     this.lastSubmitFailed.set(false);
@@ -530,6 +559,13 @@ export class TaakViewComponent
     }
 
     this.updateTaakdataMutation.mutate(taak, { onSuccess, onError });
+  }
+
+  private initSaved(taak: GeneratedType<"RestTask">) {
+    this.formTaak = taak;
+    this.form.markAsPristine();
+    this.changedElsewhere.set(false);
+    this.init(taak, false);
   }
 
   onFormioFormChange(event: FormioChangeEvent) {
@@ -577,18 +613,6 @@ export class TaakViewComponent
 
   documentCreated() {
     void this.actionsSidenav().close();
-
-    const taak = this.taak();
-    if (!taak) return;
-    const listener = this.websocketService.addListener(
-      "UPDATED",
-      "ZAAK_INFORMATIEOBJECTEN",
-      taak.zaakUuid,
-      () => {
-        this.websocketService.removeListener(listener);
-        this.loadHistorie();
-      },
-    );
   }
 
   documentMoveToCase(
@@ -618,3 +642,6 @@ export class TaakViewComponent
     > as GeneratedType<"RestZaak">);
   }
 }
+
+const formContent = (taak: GeneratedType<"RestTask">) =>
+  JSON.stringify([taak.taakdata, taak.toelichting ?? null]);
