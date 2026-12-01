@@ -42,7 +42,11 @@ describe(ReferentieTabelItemComponent.name, () => {
   let dialogOpen: jest.SpyInstance;
   let httpTestingController: HttpTestingController;
 
-  const user = userEvent.setup();
+  let user: ReturnType<typeof userEvent.setup>;
+
+  beforeEach(() => {
+    user = userEvent.setup();
+  });
 
   async function setup(
     referenceTable: GeneratedType<"RestReferenceTable"> = tabel,

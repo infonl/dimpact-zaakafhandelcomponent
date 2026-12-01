@@ -62,7 +62,11 @@ const fakeEditableDocument = fromPartial<
 });
 
 describe(ZaakDocumentenComponent.name, () => {
-  const user = userEvent.setup();
+  let user: ReturnType<typeof userEvent.setup>;
+
+  beforeEach(() => {
+    user = userEvent.setup();
+  });
 
   let rendered: RenderResult<ZaakDocumentenComponent>;
   let fixture: ComponentFixture<ZaakDocumentenComponent>;
