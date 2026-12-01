@@ -24,7 +24,7 @@ data class RestZakenVerdeelGegevens(
     /**
      * Unique screen event resource ID which can be used
      * to track the progress of the 'assign zaken from list' asynchronous job
-     * using web sockets.
+     * through the screen event stream.
      */
     var screenEventResourceId: String? = null
 )

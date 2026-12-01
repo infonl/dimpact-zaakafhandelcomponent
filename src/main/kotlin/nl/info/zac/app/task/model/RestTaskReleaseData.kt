@@ -17,7 +17,7 @@ data class RestTaskReleaseData(
     /**
      * Unique screen event resource ID which can be used
      * to track the progress of the 'assign taken from list' asynchronous job
-     * using web sockets.
+     * through the screen event stream.
      */
     var screenEventResourceId: String? = null
 )
