@@ -34,6 +34,17 @@ the maps keep it current. A request with a side effect on the server is a mutati
 data. A retry button reads under a key of its own. ESLint `zac/cache-invalidation-only-in-maps` enforces this and
 rejects disable comments for it.
 
+## Give every `GET` path a `READ_POLICY` entry
+`READ_POLICY` in `shared/http/read-policy.ts` says for every `GET` path of the API how its cached read follows a change
+on the server, so a new `GET` endpoint does not compile until it has an entry. Choose one:
+- `events`: the screen event types whose rule in `SCREEN_EVENT_MAP` reads it again; a spec checks that those rules
+  exist.
+- `static`: it changes only with a deployment, so the cache never goes stale.
+- `external`: another system owns it and sends ZAC no notifications, so it follows the `staleTime` of the read.
+- `notCached`: the frontend does not read it through the query cache, for example an admin endpoint or a download.
+
+Give the reason of `static`, `external` and `notCached` with one of the shared constants in that file, or add one.
+
 ## Look up an i18n key built at runtime through `toI18nKey`
 When you build a key from a prefix and an enum value, field name or external value, pass it through
 `toI18nKey` or the `i18nKey` pipe before you translate it: `{{ "taak.status." + taak.status | i18nKey | translate }}`.
