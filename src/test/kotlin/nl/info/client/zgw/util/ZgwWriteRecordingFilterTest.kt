@@ -30,6 +30,7 @@ import nl.info.zac.log.LogCapture
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.NotificationEchoCorrelation
 import java.net.URI
+import java.time.Instant
 import java.util.logging.Level
 
 class ZgwWriteRecordingFilterTest : BehaviorSpec({
@@ -46,7 +47,9 @@ class ZgwWriteRecordingFilterTest : BehaviorSpec({
         every { CDI.current() } returns cdi
         every { cdi.select(NotificationEchoCorrelation::class.java) } returns correlationInstance
         every { correlationInstance.get() } returns correlation
-        every { correlation.recordWrite(any(), any(), any()) } just runs
+        every {
+            correlation.recordWrite(resourceUrl = any(), action = any(), actorUsername = any(), writtenAt = any())
+        } just runs
     }
 
     fun request(method: String, uri: String) = mockk<ClientRequestContext>().also {
@@ -54,10 +57,12 @@ class ZgwWriteRecordingFilterTest : BehaviorSpec({
         every { it.uri } returns URI(uri)
     }
 
-    fun response(status: Response.Status, location: String? = null) = mockk<ClientResponseContext>().also {
-        every { it.statusInfo } returns status
-        every { it.getHeaderString(HttpHeaders.LOCATION) } returns location
-    }
+    fun response(status: Response.Status, location: String? = null, date: String? = null) =
+        mockk<ClientResponseContext>().also {
+            every { it.statusInfo } returns status
+            every { it.getHeaderString(HttpHeaders.LOCATION) } returns location
+            every { it.getHeaderString(HttpHeaders.DATE) } returns date
+        }
 
     given("a rol that a user creates through ZAC") {
         givenRecording()
@@ -73,9 +78,10 @@ class ZgwWriteRecordingFilterTest : BehaviorSpec({
             then("the created rol is recorded as the user's") {
                 verify {
                     correlation.recordWrite(
-                        URI("https://openzaak.example.com/zaken/api/v1/rollen/fakeRolUuid"),
-                        Action.CREATE,
-                        "fakeUsername"
+                        resourceUrl = URI("https://openzaak.example.com/zaken/api/v1/rollen/fakeRolUuid"),
+                        action = Action.CREATE,
+                        actorUsername = "fakeUsername",
+                        writtenAt = null
                     )
                 }
             }
@@ -96,9 +102,54 @@ class ZgwWriteRecordingFilterTest : BehaviorSpec({
             then("the zaak is recorded as the user's update") {
                 verify {
                     correlation.recordWrite(
-                        URI("https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"),
-                        Action.UPDATE,
-                        "fakeUsername"
+                        resourceUrl = URI("https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"),
+                        action = Action.UPDATE,
+                        actorUsername = "fakeUsername",
+                        writtenAt = null
+                    )
+                }
+            }
+        }
+    }
+
+    given("a zaak that a user patches through ZAC, with a clock that differs from the clock of ZAC") {
+        givenRecording()
+
+        `when`("Open Zaak answers 200 with the time of its own clock in the Date header") {
+            runAsLoggedInUser(fakeLoggedInUser) {
+                filter.filter(
+                    request("PATCH", "https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"),
+                    response(Response.Status.OK, date = "Sun, 29 Nov 2026 12:00:30 GMT")
+                )
+            }
+
+            then("the write is recorded at the time of Open Zaak, which also sets the aanmaakdatum of its notification") {
+                verify {
+                    correlation.recordWrite(
+                        resourceUrl = URI("https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"),
+                        action = Action.UPDATE,
+                        actorUsername = "fakeUsername",
+                        writtenAt = Instant.parse("2026-11-29T12:00:30Z")
+                    )
+                }
+            }
+        }
+
+        `when`("Open Zaak answers 200 with a Date header that is not a date") {
+            runAsLoggedInUser(fakeLoggedInUser) {
+                filter.filter(
+                    request("PATCH", "https://openzaak.example.com/zaken/api/v1/zaken/fakeOtherZaakUuid"),
+                    response(Response.Status.OK, date = "fakeDate")
+                )
+            }
+
+            then("the write is recorded without the time of Open Zaak, so that ZAC uses its own clock") {
+                verify {
+                    correlation.recordWrite(
+                        resourceUrl = URI("https://openzaak.example.com/zaken/api/v1/zaken/fakeOtherZaakUuid"),
+                        action = Action.UPDATE,
+                        actorUsername = "fakeUsername",
+                        writtenAt = null
                     )
                 }
             }

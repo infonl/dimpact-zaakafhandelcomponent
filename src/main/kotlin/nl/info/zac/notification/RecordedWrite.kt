@@ -8,14 +8,17 @@ import nl.info.zac.websocket.event.ScreenEvent
 import java.time.Instant
 
 /**
- * A write that a user made through ZAC to a ZGW API, with the browser tab that made it, if any.
+ * A write that a user made through ZAC to a ZGW API, with the browser tab that made it, if any. ZAC recorded it [at]
+ * by its own clock; [writtenAt] is when the ZGW API answered by the clock of that API, which also sets the
+ * `aanmaakdatum` of the notification about the write.
  */
 class RecordedWrite internal constructor(
     internal val resourceKey: Pair<String, Action>,
     val actorUsername: String,
     val originTabId: String?,
     internal val at: Instant,
-    private val directScreenEvents: DirectScreenEvents?
+    private val directScreenEvents: DirectScreenEvents?,
+    internal val writtenAt: Instant = at
 ) {
     /**
      * Whether ZAC already sent [screenEvent] itself for this write, so that its notification must not send it again.

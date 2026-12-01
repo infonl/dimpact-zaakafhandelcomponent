@@ -24,6 +24,8 @@ import java.time.Instant
  * Remembers which user, and which browser tab, made each write that ZAC sends to a ZGW API, so that the notification
  * about that write gets that user as actor instead of the functionele gebruiker. A notification matches one write
  * by resource and action, made within [MATCH_TOLERANCE] of the `aanmaakdatum` of the notification, and uses it up.
+ * The time of the write is taken from the clock of the ZGW API when it is known, so that a difference between the
+ * clocks of ZAC and the ZGW API does not prevent the match.
  * How late Open Notificaties delivers the notification does not matter, as long as [recordedWriteStore] still keeps
  * the write.
  *
@@ -52,7 +54,10 @@ class NotificationEchoCorrelation @Inject constructor(
 
     internal var clock: Clock = Clock.systemUTC()
 
-    fun recordWrite(resourceUrl: URI, action: Action, actorUsername: String) {
+    /**
+     * @param writtenAt when the ZGW API answered, by its own clock, or `null` when it is not known
+     */
+    fun recordWrite(resourceUrl: URI, action: Action, actorUsername: String, writtenAt: Instant? = null) {
         val now = clock.instant()
         val currentDirectScreenEvents = directScreenEvents.get()
         recordedWriteStore.add(
@@ -61,7 +66,8 @@ class NotificationEchoCorrelation @Inject constructor(
                 actorUsername = actorUsername,
                 originTabId = originTabIdOfRequest(),
                 at = now,
-                directScreenEvents = currentDirectScreenEvents
+                directScreenEvents = currentDirectScreenEvents,
+                writtenAt = writtenAt ?: now
             ),
             now
         )
@@ -74,7 +80,7 @@ class NotificationEchoCorrelation @Inject constructor(
     fun matchNotification(resourceUrl: URI, action: Action, creationDateTime: Instant): RecordedWrite? {
         val now = clock.instant()
         val write = recordedWriteStore.find(resourceKey(resourceUrl) to action, now)
-            .map { it to Duration.between(it.at, creationDateTime).abs() }
+            .map { it to Duration.between(it.writtenAt, creationDateTime).abs() }
             .filter { (_, distance) -> distance <= MATCH_TOLERANCE }
             .sortedBy { (_, distance) -> distance }
             .map { (write, _) -> write }

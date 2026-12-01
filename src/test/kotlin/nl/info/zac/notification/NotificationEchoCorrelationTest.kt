@@ -63,6 +63,44 @@ class NotificationEchoCorrelationTest : BehaviorSpec({
         }
     }
 
+    given("a write to Open Zaak, whose clock runs 30 seconds ahead of the clock of ZAC") {
+        val correlation = correlationAt(start)
+        val openZaakTime = start.plusSeconds(30)
+        correlation.recordWrite(
+            resourceUrl = internalRolUrl,
+            action = Action.UPDATE,
+            actorUsername = "fakeUsername",
+            writtenAt = openZaakTime
+        )
+
+        `when`("the notification arrives with an aanmaakdatum by the clock of Open Zaak") {
+            correlation.at(start.plusSeconds(1))
+            val write = correlation.matchNotification(internalRolUrl, Action.UPDATE, openZaakTime.plusMillis(400))
+
+            then("the notification still gets the user as actor") {
+                write?.actorUsername shouldBe "fakeUsername"
+            }
+        }
+    }
+
+    given("a write to Open Zaak whose time by the clock of Open Zaak is not known") {
+        val correlation = correlationAt(start)
+        correlation.recordWrite(
+            resourceUrl = internalRolUrl,
+            action = Action.UPDATE,
+            actorUsername = "fakeUsername",
+            writtenAt = null
+        )
+
+        `when`("the notification arrives with an aanmaakdatum at the time ZAC recorded the write") {
+            val write = correlation.matchNotification(internalRolUrl, Action.UPDATE, start.plusMillis(400))
+
+            then("it gets the user as actor, by the clock of ZAC") {
+                write?.actorUsername shouldBe "fakeUsername"
+            }
+        }
+    }
+
     given("a write whose notification Open Notificaties delivers minutes late") {
         val correlation = correlationAt(start)
         correlation.recordWrite(internalRolUrl, Action.UPDATE, "fakeUsername")
