@@ -80,7 +80,7 @@ spec:
       containers:
         - name: office-converter
           image: {{ .Values.officeConverter.image }}
-          args: ["gotenberg", "--chromium-disable-routes=true", "--api-enable-basic-auth=true"]
+          args: ["gotenberg", "--chromium-disable-routes=true", "--api-enable-basic-auth=true", "--libreoffice-deny-private-ips=true"]
           env:
             - name: GOTENBERG_API_BASIC_AUTH_USERNAME
               value: {{ .Values.officeConverter.username | quote }}
