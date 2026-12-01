@@ -304,21 +304,21 @@ describe(FormioCustomFunctions.name, () => {
       expect(requestedUuids).toEqual([UUID_A]);
     });
 
-    it("reads the document again on every form, so that a form shows a title that was changed since the last form", async () => {
+    it("takes the title of a document from the cache on the next form, because the maps keep the document current", async () => {
       await prepareFormContext(formWithFunction("ZAAK_Docs"), {
         ZAAK_Docs: [UUID_A],
       });
 
-      const context = await prepareFormContext(
+      const context = await service.prepareFormContext(
         formWithFunction("ZAAK_Docs"),
         { ZAAK_Docs: [UUID_A] },
-        () => ({ titel: "Nieuwe titel" }),
       );
       const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
         uuids: string[],
       ) => string;
 
-      expect(getDocumentTitles([UUID_A])).toBe("Nieuwe titel");
+      expect(documentRequests()).toHaveLength(0);
+      expect(getDocumentTitles([UUID_A])).toBe(TITLES[UUID_A]);
     });
   });
   describe("the zaak and the taak in the eval context", () => {

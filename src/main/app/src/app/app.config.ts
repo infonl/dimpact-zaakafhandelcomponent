@@ -3,7 +3,12 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HttpClient, provideHttpClient, withXhr } from "@angular/common/http";
+import {
+  HttpClient,
+  provideHttpClient,
+  withInterceptors,
+  withXhr,
+} from "@angular/common/http";
 import {
   ApplicationConfig,
   inject,
@@ -46,10 +51,15 @@ import { APP_ROUTES } from "./app.routes";
 import { ZacTitleStrategy } from "./core/breadcrumbs/zac-title-strategy";
 import { provideStartupPrefetch } from "./core/startup-prefetch";
 import { createCacheBustingTranslateLoader } from "./core/translate-loader.service";
+import { clientIdInterceptor } from "./core/websocket/client-id.interceptor";
+import { ScreenEventSync } from "./core/websocket/screen-event-sync";
 import { provideZacDateAdapter } from "./date-time";
 import { RouteReuseStrategyService } from "./informatie-objecten/route-reuse-strategy.service";
 import { QUERY_CLIENT } from "./shared/http/query-client";
-import { shouldDehydrateQuery } from "./shared/http/should-dehydrate-query";
+import {
+  PERSISTED_READS_VERSION,
+  shouldDehydrateQuery,
+} from "./shared/http/should-dehydrate-query";
 import { paginatorLanguageInitializerFactory } from "./shared/paginator/paginator-language-initializer";
 import { PaginatorTranslator } from "./shared/paginator/paginator-translator";
 
@@ -58,9 +68,10 @@ export const appConfig: ApplicationConfig = {
     // Keeps zone.js when v21 defaults zoneless
     provideZoneChangeDetection(),
     provideAnimationsAsync(),
-    provideHttpClient(withXhr()),
+    provideHttpClient(withXhr(), withInterceptors([clientIdInterceptor])),
     provideRouter(APP_ROUTES),
     { provide: TitleStrategy, useClass: ZacTitleStrategy },
+    provideEnvironmentInitializer(() => inject(ScreenEventSync)),
     // When a resolver fails on the first page load, Angular resets the address bar to the
     // root url. Keep the url the user asked for, so a reload retries it. This listens to the
     // public router events because they fire after that reset; withNavigationErrorHandler
@@ -134,6 +145,7 @@ export const appConfig: ApplicationConfig = {
           storage: window.sessionStorage,
           key: "zac:tanstack:query",
         }),
+        buster: PERSISTED_READS_VERSION,
         dehydrateOptions: { shouldDehydrateQuery },
       });
     }),

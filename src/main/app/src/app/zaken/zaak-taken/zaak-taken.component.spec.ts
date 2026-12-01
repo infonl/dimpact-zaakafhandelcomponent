@@ -22,12 +22,9 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { notifyManager } from "@tanstack/query-core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { SessionStorageUtil } from "../../shared/storage/session-storage.util";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
@@ -67,7 +64,6 @@ const taak = (fields: Partial<GeneratedType<"RestTask">> = {}) =>
 describe(ZaakTakenComponent.name, () => {
   let fixture: ComponentFixture<ZaakTakenComponent>;
   let httpTestingController: HttpTestingController;
-  let websocketService: WebsocketService;
   let openSnackbar: jest.SpyInstance;
 
   const user = userEvent.setup();
@@ -85,12 +81,6 @@ describe(ZaakTakenComponent.name, () => {
     taken: GeneratedType<"RestTask">[] = [taak()],
     zaakToShow: GeneratedType<"RestZaak"> = zaak,
   ) {
-    websocketService = fromPartial<WebsocketService>({
-      addListener: jest.fn(() => fromPartial<WebsocketListener>({})),
-      removeListener: jest.fn(),
-      suspendListener: jest.fn(),
-    });
-
     const rendered = await render(ZaakTakenComponent, {
       inputs: { zaak: zaakToShow },
       imports: [NoopAnimationsModule],
@@ -100,7 +90,6 @@ describe(ZaakTakenComponent.name, () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideQueryClient(testQueryClient),
-        { provide: WebsocketService, useValue: websocketService },
       ],
     });
 
@@ -179,32 +168,9 @@ describe(ZaakTakenComponent.name, () => {
     expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
   });
 
-  it("listens for taak updates on the zaak", async () => {
+  it("fetches the taken again when the taken of the zaak change elsewhere", async () => {
     await setup();
-
-    expect(websocketService.addListener).toHaveBeenCalledWith(
-      "UPDATED",
-      "ZAAK_TAKEN",
-      zaak.uuid,
-      expect.any(Function),
-    );
-  });
-
-  it("stops listening when it is taken off the screen", async () => {
-    await setup();
-
-    fixture.destroy();
-
-    expect(websocketService.removeListener).toHaveBeenCalled();
-  });
-
-  it("fetches the taken again when the websocket reports an update", async () => {
-    await setup();
-    const [[, , , onZaakTakenUpdated]] = jest.mocked(
-      websocketService.addListener,
-    ).mock.calls;
-
-    onZaakTakenUpdated(fromPartial<ScreenEvent>({}));
+    void receiveScreenEvent("ZAAK_TAKEN", zaak.uuid);
     await sleep();
     await respondWithTaken([taak({ naam: "bijgewerkteTaakNaam" })]);
 
@@ -306,6 +272,58 @@ describe(ZaakTakenComponent.name, () => {
       fixture.detectChanges();
 
       expect(collapseAllControl()).toBeVisible();
+    });
+
+    describe("when the taken of the zaak change", () => {
+      async function updateTaken(taken: GeneratedType<"RestTask">[]) {
+        void receiveScreenEvent("ZAAK_TAKEN", zaak.uuid);
+        await sleep();
+        await respondWithTaken(taken);
+        fixture.detectChanges();
+      }
+
+      it("keeps the expanded taak expanded", async () => {
+        await setup([
+          taak({ id: "eersteTaakId", naam: "eersteTaak" }),
+          taak({ id: "tweedeTaakId", naam: "tweedeTaak" }),
+        ]);
+        await user.click(rowOf("eersteTaak"));
+        fixture.detectChanges();
+
+        await updateTaken([
+          taak({
+            id: "eersteTaakId",
+            naam: "eersteTaak",
+            status: "NIET_TOEGEKEND",
+          }),
+          taak({ id: "tweedeTaakId", naam: "tweedeTaak" }),
+        ]);
+
+        expect(rowOf("eersteTaak")).toHaveAttribute("aria-expanded", "true");
+        expect(rowOf("tweedeTaak")).toHaveAttribute("aria-expanded", "false");
+      });
+
+      it("keeps every taak expanded after expand all, so the toggle matches the rows", async () => {
+        await setup([
+          taak({ id: "eersteTaakId", naam: "eersteTaak" }),
+          taak({ id: "tweedeTaakId", naam: "tweedeTaak" }),
+        ]);
+        await user.click(expandAllControl());
+        fixture.detectChanges();
+
+        await updateTaken([
+          taak({
+            id: "eersteTaakId",
+            naam: "eersteTaak",
+            status: "NIET_TOEGEKEND",
+          }),
+          taak({ id: "tweedeTaakId", naam: "tweedeTaak" }),
+        ]);
+
+        expect(rowOf("eersteTaak")).toHaveAttribute("aria-expanded", "true");
+        expect(rowOf("tweedeTaak")).toHaveAttribute("aria-expanded", "true");
+        expect(collapseAllControl()).toBeVisible();
+      });
     });
 
     it("counts the afgeronde taken as well while those are shown", async () => {
@@ -509,6 +527,27 @@ describe(ZaakTakenComponent.name, () => {
       expect(assignToMeButtonIn("fakeTaakNaam")).toBeNull();
     });
 
+    it("keeps the expanded taken expanded, and does not read the taken again", async () => {
+      await setup([
+        taak({ id: "taakIdA", naam: "taakNaamA" }),
+        taak({ id: "taakIdB", naam: "taakNaamB" }),
+      ]);
+      await user.click(rowOf("taakNaamA"));
+      await user.click(rowOf("taakNaamB"));
+
+      await user.click(assignToMeButtonIn("taakNaamA")!);
+      await sleep();
+      httpTestingController
+        .expectOne("/rest/taken/toekennen/mij")
+        .flush(taak({ id: "taakIdA", naam: "taakNaamA" }));
+      await sleep();
+      fixture.detectChanges();
+
+      httpTestingController.expectNone("/rest/taken/zaak/fakeZaakUuid");
+      expect(rowOf("taakNaamA")).toHaveAttribute("aria-expanded", "true");
+      expect(rowOf("taakNaamB")).toHaveAttribute("aria-expanded", "true");
+    });
+
     it("shows the assigned behandelaar on every row that was assigned before the first response arrived", async () => {
       await setup([
         taak({ id: "taakIdA", naam: "taakNaamA" }),
@@ -541,20 +580,6 @@ describe(ZaakTakenComponent.name, () => {
       expect(
         within(rowOf("taakNaamB")).getByText("behandelaarVantaakIdB"),
       ).toBeVisible();
-    });
-
-    it("suspends the taak updates while the assignment is in flight", async () => {
-      await setup();
-
-      await user.click(assignToMeButtonIn("fakeTaakNaam")!);
-      await sleep();
-
-      expect(websocketService.suspendListener).toHaveBeenCalled();
-
-      httpTestingController
-        .expectOne("/rest/taken/toekennen/mij")
-        .flush(taak());
-      await sleep();
     });
 
     it("refuses a second click while the assignment is in flight", async () => {

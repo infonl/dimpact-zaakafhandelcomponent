@@ -27,7 +27,7 @@ import {
 } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, reconnectWebsocket } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { IdentityService } from "../../identity/identity.service";
 import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
@@ -172,9 +172,7 @@ describe(TakenVerdelenDialogComponent.name, () => {
     it("should keep the picked medewerker when the users of the groep are read again", async () => {
       await fillInForm();
 
-      void testQueryClient.invalidateQueries({
-        queryKey: ["/rest/identity/groups/{groupId}/users"],
-      });
+      reconnectWebsocket();
       await sleep();
       await respondWithUsers([
         mockUser,

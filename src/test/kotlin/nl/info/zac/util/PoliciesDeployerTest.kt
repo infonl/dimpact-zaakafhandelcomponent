@@ -39,7 +39,8 @@ class PoliciesDeployerTest : BehaviorSpec({
                         "werklijst-rechten",
                         "notitie-rechten",
                         "overige-rechten",
-                        "brp-rechten"
+                        "brp-rechten",
+                        "screen-event-ontvangers"
                     )
                 }
 

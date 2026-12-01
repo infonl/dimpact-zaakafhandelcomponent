@@ -14,7 +14,11 @@ import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { fromPartial, runMutationOnSuccess } from "src/test-helpers";
+import {
+  fromPartial,
+  runMutationOnSettled,
+  runMutationOnSuccess,
+} from "src/test-helpers";
 import { testQueryClient } from "../../../setupJest";
 import { UtilService } from "../core/service/util.service";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
@@ -50,9 +54,9 @@ describe(TakenService.name, () => {
       });
     });
 
-    it("reads the taak again every time and keeps no cached copy, so a failed read is reported to the user instead of only logged", () => {
+    it("reports a failed read again to the user instead of only logging it", () => {
       expect(service.readTaak("taak-1")).toEqual(
-        expect.objectContaining({ staleTime: 0, gcTime: 0 }),
+        expect.objectContaining({ meta: { reportFailedRefetch: true } }),
       );
     });
   });
@@ -67,21 +71,6 @@ describe(TakenService.name, () => {
     });
   });
 
-  describe("invalidateTakenVoorZaak", () => {
-    it("invalidates the taken listing of the given zaak", async () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      await service.invalidateTakenVoorZaak("zaak-uuid-1");
-
-      expect(invalidateQueries).toHaveBeenCalledWith({
-        queryKey: service.listTakenVoorZaak("zaak-uuid-1").queryKey,
-      });
-    });
-  });
-
   describe("listHistorieVoorTaak", () => {
     it("builds query options for the given task id", () => {
       jest.spyOn(zacQueryClient, "GET");
@@ -91,10 +80,10 @@ describe(TakenService.name, () => {
       });
     });
 
-    it("reads the historie again every time and keeps no cached copy, so a failed read is reported to the user instead of only logged", () => {
-      expect(service.listHistorieVoorTaak("taak-1")).toEqual(
-        expect.objectContaining({ staleTime: 0, gcTime: 0 }),
-      );
+    it("reports a failed refetch to the user instead of only logging it", () => {
+      expect(service.listHistorieVoorTaak("taak-1").meta).toEqual({
+        reportFailedRefetch: true,
+      });
     });
   });
 
@@ -185,6 +174,11 @@ describe(TakenService.name, () => {
     let router: Router;
     const taak = fromPartial<GeneratedType<"RestTask">>({ zaakUuid: "zaak-1" });
 
+    async function succeed(options: ReturnType<TakenService["complete"]>) {
+      await runMutationOnSuccess(options, taak);
+      await runMutationOnSettled(options, null, taak);
+    }
+
     beforeEach(() => {
       jest
         .spyOn(TestBed.inject(UtilService), "openSnackbar")
@@ -202,7 +196,7 @@ describe(TakenService.name, () => {
         ],
       });
 
-      await runMutationOnSuccess(mutationOptions(service), taak);
+      await succeed(mutationOptions(service));
 
       expect(router.navigateByUrl).toHaveBeenCalledWith("/zaken/ZAAK-1");
     });
@@ -216,7 +210,7 @@ describe(TakenService.name, () => {
         ],
       });
 
-      await runMutationOnSuccess(mutationOptions(service), taak);
+      await succeed(mutationOptions(service));
 
       expect(router.navigateByUrl).toHaveBeenCalledWith("/");
     });
@@ -224,7 +218,7 @@ describe(TakenService.name, () => {
     it("goes to the dashboard when the navigation trail has no page before the taak", async () => {
       jest.spyOn(router, "url", "get").mockReturnValue("/taken/1");
 
-      await runMutationOnSuccess(mutationOptions(service), taak);
+      await succeed(mutationOptions(service));
 
       expect(router.navigateByUrl).toHaveBeenCalledWith("/");
     });
@@ -232,7 +226,7 @@ describe(TakenService.name, () => {
     it("stays on the taak when it was opened from an e-mail", async () => {
       jest.spyOn(router, "url", "get").mockReturnValue("/taken/1?bron=email");
 
-      await runMutationOnSuccess(mutationOptions(service), taak);
+      await succeed(mutationOptions(service));
 
       expect(router.navigateByUrl).not.toHaveBeenCalled();
     });
@@ -258,7 +252,7 @@ describe(TakenService.name, () => {
         return true;
       });
 
-      await runMutationOnSuccess(mutationOptions(service), taak);
+      await succeed(mutationOptions(service));
 
       expect(staleWhenLeaving).toEqual([true, true, true]);
     });

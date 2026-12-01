@@ -166,15 +166,14 @@ export abstract class ZoekenDataSource<
   }
 
   /**
-   * Searches with the current `zoekParameters`. When they have not changed, it
-   * searches again, for example to show what a bulk action changed after
-   * `delay` milliseconds.
+   * Searches with the current `zoekParameters`. When they have not changed, the cached rows stay: the `ZOEKINDEX`
+   * screen event reads them again once the search index shows a change, also one of a bulk action.
    */
-  load(delay = 0) {
+  load() {
     setTimeout(() => {
       const zoekParameters = this.updateZoekParameters();
       this.search.request(JSON.parse(JSON.stringify(zoekParameters)));
-    }, delay);
+    });
   }
 
   private revert(zoekParameters: ZoekParameters) {

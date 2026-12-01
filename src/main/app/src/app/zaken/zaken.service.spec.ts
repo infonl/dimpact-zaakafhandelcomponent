@@ -115,16 +115,13 @@ describe(ZakenService.name, () => {
       omschrijving: "fakeServerOmschrijving",
     });
 
-    it("asks the server even when the zaak is cached, because the taak view reads it after a change", async () => {
+    it("answers from the cache when the zaak is cached, because the maps keep it current", async () => {
       service.cacheZaak(cachedZaak);
 
-      const read = testQueryClient.query(service.readZaak("fakeZaakUuid1"));
-      await sleep();
-      httpTestingController
-        .expectOne("/rest/zaken/zaak/fakeZaakUuid1")
-        .flush(serverZaak);
-
-      await expect(read).resolves.toEqual(serverZaak);
+      await expect(
+        testQueryClient.query(service.readZaak("fakeZaakUuid1")),
+      ).resolves.toEqual(cachedZaak);
+      httpTestingController.expectNone("/rest/zaken/zaak/fakeZaakUuid1");
     });
 
     it("writes the answer into the cache entry that the zaak view reads", async () => {
@@ -166,22 +163,16 @@ describe(ZakenService.name, () => {
       return read;
     }
 
-    it("asks the server every time, because a route or a document opens it once per visit", async () => {
+    it("keeps the zaak it read, as the changes to the zaak mark it stale", async () => {
       await readOnce();
       await sleep();
 
-      await expect(readOnce()).resolves.toEqual(zaak);
-    });
-
-    it("keeps no copy of the zaak after the read", async () => {
-      await readOnce();
-      await sleep();
-
-      expect(
-        testQueryClient.getQueryState(
-          service.readZaakByID("ZAAK-2026-0000000001").queryKey,
-        ),
-      ).toBeUndefined();
+      await expect(
+        testQueryClient.query(service.readZaakByID("ZAAK-2026-0000000001")),
+      ).resolves.toEqual(zaak);
+      httpTestingController.expectNone(
+        "/rest/zaken/zaak/id/ZAAK-2026-0000000001",
+      );
     });
   });
 
@@ -190,26 +181,6 @@ describe(ZakenService.name, () => {
       expect(service.readOpschortingZaak("fakeZaakUuid1").meta).toEqual({
         reportFailedRefetch: true,
       });
-    });
-  });
-
-  describe("listBesluitenForZaak", () => {
-    it("keeps no copy of the besluiten, because the zaak view writes them into the zaak", async () => {
-      const read = testQueryClient.query(
-        service.listBesluitenForZaak("fakeZaakUuid1"),
-      );
-      await sleep();
-      httpTestingController
-        .expectOne("/rest/zaken/besluit/zaakUuid/fakeZaakUuid1")
-        .flush([]);
-      await read;
-      await sleep();
-
-      expect(
-        testQueryClient.getQueryState(
-          service.listBesluitenForZaak("fakeZaakUuid1").queryKey,
-        ),
-      ).toBeUndefined();
     });
   });
 
@@ -276,76 +247,6 @@ describe(ZakenService.name, () => {
     });
   });
 
-  describe("invalidateHistorie", () => {
-    it("invalidates the historie of the zaak it is given", () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      service.invalidateHistorie("fakeZaakUuid1");
-
-      expect(invalidateQueries).toHaveBeenCalledWith(
-        {
-          queryKey: service.listHistorieVoorZaakQuery("fakeZaakUuid1").queryKey,
-        },
-        expect.anything(),
-      );
-    });
-
-    it("leaves a refetch that is already running alone, because the zaak view invalidates repeatedly", () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      service.invalidateHistorie("fakeZaakUuid1");
-
-      expect(invalidateQueries).toHaveBeenCalledWith(expect.anything(), {
-        cancelRefetch: false,
-      });
-    });
-  });
-
-  describe.each([
-    [
-      "updateBesluit",
-      () =>
-        runMutationOnSuccess(
-          service.updateBesluit(),
-          fromPartial<GeneratedType<"RestBesluitChangeData">>({
-            besluitUuid: "fakeBesluitUuid",
-          }),
-        ),
-    ],
-    [
-      "intrekkenBesluit",
-      () =>
-        runMutationOnSuccess(
-          service.intrekkenBesluit(),
-          fromPartial<GeneratedType<"RestBesluitWithdrawalData">>({
-            besluitUuid: "fakeBesluitUuid",
-          }),
-        ),
-    ],
-  ])("%s", (_name, runOnSuccess) => {
-    it("refreshes the historie of the besluit it changed, because the change adds a line to it", async () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      await runOnSuccess();
-
-      expect(invalidateQueries).toHaveBeenCalledWith(
-        {
-          queryKey: service.listBesluitHistorie("fakeBesluitUuid").queryKey,
-        },
-        { cancelRefetch: false },
-      );
-    });
-  });
-
   describe("listBesluitHistorie", () => {
     it("opens the error dialog when a refetch fails, because the user waits on it after changing the besluit", () => {
       expect(service.listBesluitHistorie("fakeBesluitUuid").meta).toEqual({
@@ -358,7 +259,7 @@ describe(ZakenService.name, () => {
     it("addresses the zaak by its uuid and sends the reden as the body", async () => {
       const request = service.deleteInitiator().mutationFn!(
         { zaakUuid: "fakeZaakUuid", reden: "fakeReden" },
-        fromPartial<MutationFunctionContext>({}),
+        fromPartial<MutationFunctionContext>({ client: testQueryClient }),
       );
       const httpRequest = httpTestingController.expectOne(
         "/rest/zaken/fakeZaakUuid/initiator",
@@ -374,7 +275,7 @@ describe(ZakenService.name, () => {
     it("addresses the zaak by its uuid and sends only the changed zaakgegevens with the reden", async () => {
       const request = service.updateZaak("fakeZaakUuid").mutationFn!(
         { zaak: { omschrijving: "fakeOmschrijving" }, reden: "fakeReden" },
-        fromPartial<MutationFunctionContext>({}),
+        fromPartial<MutationFunctionContext>({ client: testQueryClient }),
       );
       const httpRequest = httpTestingController.expectOne(
         "/rest/zaken/zaak/fakeZaakUuid",
@@ -392,7 +293,7 @@ describe(ZakenService.name, () => {
     it("sends the release of the behandelaar along with the zaakgegevens", async () => {
       const request = service.updateZaak("fakeZaakUuid").mutationFn!(
         { zaak: {}, reden: "fakeReden", isBehandelaarVrijgegeven: true },
-        fromPartial<MutationFunctionContext>({}),
+        fromPartial<MutationFunctionContext>({ client: testQueryClient }),
       );
       const httpRequest = httpTestingController.expectOne(
         "/rest/zaken/zaak/fakeZaakUuid",
@@ -423,7 +324,7 @@ describe(ZakenService.name, () => {
         fromPartial<GeneratedType<"RestZaak">>({ uuid: "fakeZaakUuid" }),
         fromPartial({}),
         undefined,
-        fromPartial<MutationFunctionContext>({}),
+        fromPartial<MutationFunctionContext>({ client: testQueryClient }),
       );
 
       expect(utilService.openSnackbar).toHaveBeenCalledWith(message);
@@ -438,14 +339,6 @@ describe(ZakenService.name, () => {
       reden: "fakeReden",
     };
 
-    it("refetches the zaak it unlinked from, because the server answers without it", async () => {
-      const invalidateZaak = jest.spyOn(service, "invalidateZaak");
-
-      await runMutationOnSuccess(service.ontkoppelZaak(), unlinkData);
-
-      expect(invalidateZaak).toHaveBeenCalledWith("fakeZaakUuid");
-    });
-
     it("confirms the unlinking", async () => {
       await runMutationOnSuccess(service.ontkoppelZaak(), unlinkData);
 
@@ -459,7 +352,7 @@ describe(ZakenService.name, () => {
     it("addresses the rol by its uuid and sends the reden as the body", async () => {
       const request = service.deleteBetrokkene().mutationFn!(
         { rolUuid: "fakeRolUuid", reden: "fakeReden" },
-        fromPartial<MutationFunctionContext>({}),
+        fromPartial<MutationFunctionContext>({ client: testQueryClient }),
       );
       const httpRequest = httpTestingController.expectOne(
         "/rest/zaken/betrokkene/fakeRolUuid",
@@ -477,7 +370,10 @@ describe(ZakenService.name, () => {
     it("addresses the medewerker of the zaak and sends the reden as the body", async () => {
       const request = service.deleteZaakspecifiekGeautoriseerdeMedewerker(
         "fakeZaakUuid",
-      ).mutationFn!(variables, fromPartial<MutationFunctionContext>({}));
+      ).mutationFn!(
+        variables,
+        fromPartial<MutationFunctionContext>({ client: testQueryClient }),
+      );
       const httpRequest = httpTestingController.expectOne(
         "/rest/zaken/zaak/fakeZaakUuid/zaakspecifiek-geautoriseerde-medewerkers/fakeMedewerkerId",
       );
@@ -486,30 +382,6 @@ describe(ZakenService.name, () => {
       expect(httpRequest.request.method).toBe("DELETE");
       expect(httpRequest.request.body).toEqual({ reden: "fakeReden" });
       await request;
-    });
-
-    it("refreshes the medewerkers, the kandidaten and the historie of the zaak, because they all changed", async () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-      const invalidateHistorie = jest.spyOn(service, "invalidateHistorie");
-
-      await runMutationOnSuccess(
-        service.deleteZaakspecifiekGeautoriseerdeMedewerker("fakeZaakUuid"),
-        variables,
-      );
-
-      expect(invalidateQueries).toHaveBeenCalledWith({
-        queryKey:
-          service.listGeautoriseerdeMedewerkersQuery("fakeZaakUuid").queryKey,
-      });
-      expect(invalidateQueries).toHaveBeenCalledWith({
-        queryKey: [
-          "/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers/kandidaten",
-        ],
-      });
-      expect(invalidateHistorie).toHaveBeenCalledWith("fakeZaakUuid");
     });
 
     it("refreshes nothing after the logged-in user detaches themselves, because they may no longer read the zaak", async () => {
@@ -552,7 +424,7 @@ describe(ZakenService.name, () => {
         zaak,
         fromPartial({}),
         undefined,
-        fromPartial<MutationFunctionContext>({}),
+        fromPartial<MutationFunctionContext>({ client: testQueryClient }),
       );
 
       expect(cacheZaak).toHaveBeenCalledWith(zaak);
@@ -575,7 +447,7 @@ describe(ZakenService.name, () => {
         zaak,
         fromPartial({}),
         undefined,
-        fromPartial<MutationFunctionContext>({}),
+        fromPartial<MutationFunctionContext>({ client: testQueryClient }),
       );
       resolveRefetch(
         fromPartial<GeneratedType<"RestZaak">>({
@@ -586,36 +458,6 @@ describe(ZakenService.name, () => {
       await refetch;
 
       expect(testQueryClient.getQueryData(queryKey)).toBe(zaak);
-    });
-
-    it("refetches the zaak after caching it, so a concurrent change that a cancelled refetch carried still shows", () => {
-      const cacheZaak = jest.spyOn(service, "cacheZaak");
-      const invalidateZaak = jest.spyOn(service, "invalidateZaak");
-
-      createMutation().onSuccess?.(
-        zaak,
-        fromPartial({}),
-        undefined,
-        fromPartial<MutationFunctionContext>({}),
-      );
-
-      expect(invalidateZaak).toHaveBeenCalledWith("fakeZaakUuid1");
-      expect(cacheZaak.mock.invocationCallOrder[0]).toBeLessThan(
-        invalidateZaak.mock.invocationCallOrder[0],
-      );
-    });
-
-    it("refreshes the historie of that zaak, because the server accepted the change", () => {
-      const invalidateHistorie = jest.spyOn(service, "invalidateHistorie");
-
-      createMutation().onSuccess?.(
-        zaak,
-        fromPartial({}),
-        undefined,
-        fromPartial<MutationFunctionContext>({}),
-      );
-
-      expect(invalidateHistorie).toHaveBeenCalledWith("fakeZaakUuid1");
     });
   });
 
@@ -661,51 +503,15 @@ describe(ZakenService.name, () => {
       httpTestingController.expectNone(afzendersUrl);
     });
 
-    it("reads the afzenders of every zaak again after invalidateAfzenders, so that a changed zaaktype configuration reaches the forms", async () => {
-      const afzenderOptions = service.listAfzendersVoorZaak("fakeZaakUuid");
-      const otherAfzenderOptions =
-        service.listAfzendersVoorZaak("fakeOtherZaakUuid");
-      testQueryClient.setQueryData(afzenderOptions.queryKey, [afzender]);
-      testQueryClient.setQueryData(otherAfzenderOptions.queryKey, [afzender]);
-
-      await service.invalidateAfzenders();
-
-      expect(
-        testQueryClient.getQueryState(afzenderOptions.queryKey)?.isInvalidated,
-      ).toBe(true);
-      expect(
-        testQueryClient.getQueryState(otherAfzenderOptions.queryKey)
-          ?.isInvalidated,
-      ).toBe(true);
-    });
-
-    it("leaves the other reads of a zaak alone on invalidateAfzenders", async () => {
-      const zaakOptions = service.readZaakQuery("fakeZaakUuid");
-      testQueryClient.setQueryData(
-        zaakOptions.queryKey,
-        fromPartial<GeneratedType<"RestZaak">>({ uuid: "fakeZaakUuid" }),
-      );
-
-      await service.invalidateAfzenders();
-
-      expect(
-        testQueryClient.getQueryState(zaakOptions.queryKey)?.isInvalidated,
-      ).toBe(false);
-    });
-
     it("opens the error dialog on a failed re-read, as opening a form is an action the user waits on", async () => {
       const foutAfhandelen = jest
         .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
         .mockReturnValue(EMPTY);
       const queryClient = TestBed.inject(QUERY_CLIENT);
       const options = service.listAfzendersVoorZaak("fakeZaakUuid");
-      queryClient.setQueryData(options.queryKey, [afzender]);
+      queryClient.setQueryData(options.queryKey, [afzender], { updatedAt: 0 });
 
-      const reRead = queryClient.fetchQuery({
-        ...options,
-        retry: false,
-        staleTime: 0,
-      });
+      const reRead = queryClient.fetchQuery({ ...options, retry: false });
       await Promise.resolve();
       httpTestingController
         .expectOne(afzendersUrl)

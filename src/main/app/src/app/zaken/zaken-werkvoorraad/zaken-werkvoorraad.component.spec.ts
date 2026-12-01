@@ -19,12 +19,14 @@ import { EMPTY, of } from "rxjs";
 import {
   expectedSearchFor,
   fromPartial,
+  receiveScreenEvent,
   searchThroughColumnFilter,
   WerklijstColumnFilter,
 } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
-import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
+
+import { WebsocketService } from "../../core/websocket/websocket.service";
 import { IdentityService } from "../../identity/identity.service";
 import { TabelGegevens } from "../../shared/dynamic-table/model/tabel-gegevens";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
@@ -52,6 +54,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
   };
 
   const mockActivatedRoute = fromPartial<ActivatedRoute>({
+    snapshot: { data: { werklijst: "WERKVOORRAAD_ZAKEN" } },
     data: of(mockRouteData),
   });
 
@@ -492,7 +495,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       jest
         .spyOn(component["dialog"], "open")
         .mockImplementation((_component, config) => {
-          dialogData = config?.data as ZaakZoekObject[];
+          dialogData = (config?.data as { zaken: ZaakZoekObject[] }).zaken;
           return fromPartial<MatDialogRef<unknown>>({
             beforeClosed: () => of(dialogResult),
           });
@@ -563,9 +566,6 @@ describe(ZakenWerkvoorraadComponent.name, () => {
     });
 
     describe("when the batch has finished", () => {
-      const commitUrl =
-        "/rest/indexeren/commit-pending-changes-to-search-index";
-
       async function finishBatch() {
         await setupWithMockedBatchProcess();
         const stop = jest
@@ -586,38 +586,238 @@ describe(ZakenWerkvoorraadComponent.name, () => {
         return { stop, load, finished };
       }
 
-      it("reloads the zaken only after the pending changes are committed to the search index", async () => {
+      it("ends the batch without reading the list itself, as the list reads again on the ZOEKINDEX event", async () => {
         const { stop, load, finished } = await finishBatch();
-
-        const request = httpTestingController.expectOne(commitUrl);
-        expect(request.request.method).toBe("POST");
-        expect(load).not.toHaveBeenCalled();
-        expect(stop).not.toHaveBeenCalled();
-
-        request.flush(null);
         await finished;
 
-        expect(load).toHaveBeenCalledWith(5_000);
+        expect(load).not.toHaveBeenCalled();
         expect(stop).toHaveBeenCalled();
         expect(component["selection"].isEmpty()).toBe(true);
         expect(component["zakenLoading"]()).toBe(false);
       });
+    });
+  });
 
-      it("leaves the zaken as they are when the commit to the search index fails", async () => {
-        const { stop, load, finished } = await finishBatch();
-        jest
-          .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
-          .mockReturnValue(EMPTY);
+  describe("following ZAC's own events in a batch verdelen or vrijgeven", () => {
+    const eersteZaak = fromPartial<ZaakZoekObject>({
+      id: "zaak-1",
+      groepId: "groupA",
+      groepNaam: "Groep A",
+      behandelaarGebruikersnaam: "user2",
+      behandelaarNaam: "Tweede Gebruiker",
+    });
+    const tweedeZaak = fromPartial<ZaakZoekObject>({
+      id: "zaak-2",
+      groepId: "groupA",
+      groepNaam: "Groep A",
+      behandelaarGebruikersnaam: "user2",
+      behandelaarNaam: "Tweede Gebruiker",
+    });
+    const toekenning = {
+      groep: { id: "groupB", naam: "Groep B" },
+      medewerker: { username: "user3", naam: "Derde Gebruiker" },
+    };
 
-        httpTestingController
-          .expectOne(commitUrl)
-          .flush(null, { status: 500, statusText: "Server Error" });
+    let openSnackbar: jest.SpyInstance;
+    let screenEventResourceId: string;
 
-        await expect(finished).rejects.toBeDefined();
-        expect(load).not.toHaveBeenCalled();
-        expect(stop).not.toHaveBeenCalled();
-        expect(component["selection"].isEmpty()).toBe(false);
+    async function startBatch(release = false) {
+      await setup();
+      const utilService = TestBed.inject(UtilService);
+      jest.spyOn(utilService, "openProgressDialog").mockReturnValue(EMPTY);
+      jest.spyOn(utilService, "closeProgressDialog").mockReturnValue();
+      openSnackbar = jest
+        .spyOn(utilService, "openSnackbar")
+        .mockImplementation(() => undefined);
+      jest
+        .spyOn(component["dataSource"], "load")
+        .mockImplementation(() => undefined);
+      jest
+        .spyOn(component["dataSource"], "data", "get")
+        .mockReturnValue([eersteZaak, tweedeZaak]);
+      jest
+        .spyOn(component["dialog"], "open")
+        .mockImplementation((_component, config) => {
+          screenEventResourceId = (
+            config?.data as { screenEventResourceId: string }
+          ).screenEventResourceId;
+          return fromPartial<MatDialogRef<unknown>>({
+            beforeClosed: () => of(release ? true : toekenning),
+          });
+        });
+      component["selection"].select(eersteZaak, tweedeZaak);
+      if (release) {
+        component["openVrijgevenScherm"]();
+      } else {
+        component["openVerdelenScherm"]();
+      }
+    }
+
+    function emit(
+      opcode: GeneratedType<"Opcode">,
+      objectType: GeneratedType<"ScreenEventType">,
+      resource: string,
+      detail: string | null = null,
+    ) {
+      TestBed.inject(WebsocketService).messages$.next({
+        opcode,
+        objectType,
+        objectId: { resource, detail },
+        timestamp: 0,
       });
+    }
+
+    async function finishWithFailedCount(
+      objectType: GeneratedType<"ScreenEventType">,
+      failedCount: string,
+    ) {
+      emit("UPDATED", objectType, screenEventResourceId, failedCount);
+      await sleep();
+    }
+
+    beforeEach(() => {
+      eersteZaak.groepId = "groupA";
+      eersteZaak.behandelaarGebruikersnaam = "user2";
+      tweedeZaak.groepId = "groupA";
+      tweedeZaak.behandelaarGebruikersnaam = "user2";
+    });
+
+    it("shows the new groep and behandelaar on the row of a zaak as soon as ZAC reports it", async () => {
+      await startBatch();
+
+      emit("UPDATED", "ZAKEN_VERDELEN", "zaak-1");
+
+      expect(eersteZaak).toMatchObject({
+        groepId: "groupB",
+        behandelaarGebruikersnaam: "user3",
+      });
+      expect(tweedeZaak.behandelaarGebruikersnaam).toBe("user2");
+    });
+
+    it("leaves the row of a skipped zaak as it is", async () => {
+      await startBatch();
+
+      emit("SKIPPED", "ZAKEN_VERDELEN", "zaak-1");
+
+      expect(eersteZaak.behandelaarGebruikersnaam).toBe("user2");
+    });
+
+    it("does not update a row from a ZAAK_ROLLEN event of a rol notification", async () => {
+      await startBatch();
+
+      emit("UPDATED", "ZAAK_ROLLEN", "zaak-1");
+
+      expect(eersteZaak.behandelaarGebruikersnaam).toBe("user2");
+    });
+
+    it("does not end the batch when every zaak is reported but the final event has not arrived", async () => {
+      await startBatch();
+
+      emit("UPDATED", "ZAKEN_VERDELEN", "zaak-1");
+      emit("UPDATED", "ZAKEN_VERDELEN", "zaak-2");
+      await sleep();
+
+      expect(component["zakenLoading"]()).toBe(true);
+    });
+
+    it("ends the batch without extra wait on the final event", async () => {
+      await startBatch();
+      emit("UPDATED", "ZAKEN_VERDELEN", "zaak-1");
+      emit("UPDATED", "ZAKEN_VERDELEN", "zaak-2");
+
+      await finishWithFailedCount("ZAKEN_VERDELEN", "0");
+
+      expect(component["zakenLoading"]()).toBe(false);
+      expect(openSnackbar).not.toHaveBeenCalled();
+    });
+
+    it("shows no error message when the final event arrives before the last per-zaak event", async () => {
+      await startBatch();
+      emit("UPDATED", "ZAKEN_VERDELEN", "zaak-1");
+
+      await finishWithFailedCount("ZAKEN_VERDELEN", "0");
+
+      expect(component["zakenLoading"]()).toBe(false);
+      expect(openSnackbar).not.toHaveBeenCalled();
+    });
+
+    it("shows the singular message when one zaak could not be distributed", async () => {
+      await startBatch();
+      emit("UPDATED", "ZAKEN_VERDELEN", "zaak-1");
+
+      await finishWithFailedCount("ZAKEN_VERDELEN", "1");
+
+      expect(openSnackbar).toHaveBeenCalledWith(
+        "msg.zaken.verdelen.mislukt.enkelvoud",
+        { aantal: 1 },
+        8,
+      );
+    });
+
+    it("shows the plural message with the count when more zaken could not be distributed", async () => {
+      await startBatch();
+
+      await finishWithFailedCount("ZAKEN_VERDELEN", "2");
+
+      expect(openSnackbar).toHaveBeenCalledWith(
+        "msg.zaken.verdelen.mislukt.meervoud",
+        { aantal: 2 },
+        8,
+      );
+    });
+
+    it("shows the vrijgeven messages when zaken could not be released", async () => {
+      await startBatch(true);
+
+      await finishWithFailedCount("ZAKEN_VRIJGEVEN", "1");
+
+      expect(openSnackbar).toHaveBeenCalledWith(
+        "msg.zaken.vrijgeven.mislukt.enkelvoud",
+        { aantal: 1 },
+        8,
+      );
+    });
+
+    it("shows only the timeout message when the final event never arrives", async () => {
+      jest.useFakeTimers({ doNotFake: ["queueMicrotask", "nextTick"] });
+      try {
+        await startBatch();
+
+        jest.advanceTimersByTime(5 * 60 * 1000);
+
+        expect(openSnackbar).toHaveBeenCalledTimes(1);
+        expect(openSnackbar).toHaveBeenCalledWith("msg.error.timeout");
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
+  describe("when the search index shows a change to zaken", () => {
+    async function answerSearches() {
+      await sleep();
+      fixture.detectChanges();
+      await sleep();
+      const requests = httpTestingController.match("/rest/zoeken/list");
+      requests.forEach((request) =>
+        request.flush({ totaal: 0, resultaten: [], filters: {} }),
+      );
+      await sleep();
+      fixture.detectChanges();
+      return requests;
+    }
+
+    it("reads the list again", async () => {
+      await setup();
+      await answerSearches();
+
+      const received = receiveScreenEvent("ZOEKINDEX", "ZAAK");
+      const requests = await answerSearches();
+      await received;
+
+      expect(requests.map((request) => request.request.body)).toEqual([
+        expect.objectContaining({ type: "ZAAK" }),
+      ]);
     });
   });
 

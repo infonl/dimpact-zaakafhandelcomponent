@@ -6,6 +6,7 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { EnvironmentInjector, createEnvironmentInjector } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
 import { Subject, of } from "rxjs";
 import type { WebSocketSubjectConfig } from "rxjs/webSocket";
@@ -13,14 +14,16 @@ import { flushMicrotasks, fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
+import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { UtilService } from "../service/util.service";
-import { ScreenEvent } from "./model/screen-event";
-import { SubscriptionMessage } from "./model/subscription-message";
 import {
   FIRST_SPREAD_MS,
   MAX_SPREAD_MS,
   MIN_DELAY_MS,
 } from "./reconnect-delay";
+import { ScreenEventSync } from "./screen-event-sync";
+import { TAB_ID } from "./tab-id";
 import { WEBSOCKET_FACTORY } from "./websocket-factory";
 import { WebsocketService } from "./websocket.service";
 
@@ -30,22 +33,12 @@ const LONGEST_RECONNECT_DELAY_MS = MIN_DELAY_MS + MAX_SPREAD_MS;
 const POLICY_VIOLATION_CLOSE_CODE = 1008;
 const LOGGED_IN_USER_QUERY_KEY = ["/rest/identity/loggedInUser"];
 
-const subscriptionToZaak1: SubscriptionMessage = {
-  subscriptionType: "CREATE",
-  event: {
-    opcode: "UPDATED",
-    objectType: "ZAAK",
-    objectId: { resource: "zaak-1", detail: null },
-  },
-};
-
 describe(WebsocketService.name, () => {
   let service: WebsocketService;
   let sockets: Subject<unknown>[];
   let socketConfigs: WebSocketSubjectConfig<unknown>[];
   let isServerReachable: boolean;
   let readLoggedInUser: jest.Mock;
-  let invalidateQueries: jest.SpyInstance;
   let foutAfhandelen: jest.Mock;
 
   const closeWithCode = (socketIndex: number, code: number) => {
@@ -69,7 +62,6 @@ describe(WebsocketService.name, () => {
     socketConfigs = [];
     isServerReachable = true;
     readLoggedInUser = jest.fn().mockResolvedValue({});
-    invalidateQueries = jest.spyOn(testQueryClient, "invalidateQueries");
     foutAfhandelen = jest.fn().mockReturnValue(of());
     const webSocketFactory = jest.fn(
       (config: WebSocketSubjectConfig<unknown>) => {
@@ -90,16 +82,12 @@ describe(WebsocketService.name, () => {
     TestBed.configureTestingModule({
       providers: [
         {
-          provide: TranslateService,
-          useValue: { get: jest.fn().mockReturnValue(of("")) },
-        },
-        { provide: UtilService, useValue: { openSnackbar: jest.fn() } },
-        {
           provide: IdentityService,
           useValue: {
             readLoggedInUser: jest.fn().mockReturnValue({
               queryKey: LOGGED_IN_USER_QUERY_KEY,
               queryFn: readLoggedInUser,
+              staleTime: Infinity,
             }),
           },
         },
@@ -108,10 +96,16 @@ describe(WebsocketService.name, () => {
           useValue: fromPartial<FoutAfhandelingService>({ foutAfhandelen }),
         },
         { provide: WEBSOCKET_FACTORY, useValue: webSocketFactory },
+        { provide: TAB_ID, useValue: "fake-tab-id" },
+        { provide: TranslateService, useValue: fromPartial({}) },
+        { provide: UtilService, useValue: fromPartial({}) },
+        { provide: InformatieObjectenService, useValue: fromPartial({}) },
+        provideRouter([]),
       ],
     });
 
     service = TestBed.inject(WebsocketService);
+    TestBed.inject(ScreenEventSync);
   });
 
   afterEach(() => {
@@ -123,60 +117,52 @@ describe(WebsocketService.name, () => {
     expect(sockets.length).toBe(1);
   });
 
-  it("replays an active subscription on the new connection after the connection closes cleanly", async () => {
-    service.addListener("UPDATED", "ZAAK", "zaak-1", jest.fn());
-
-    // A clean close (e.g. an idle-timeout proxy) completes the connection instead of erroring it.
-    sockets[0].complete();
-    jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
-    await flushMicrotasks();
-
-    expect(sockets.length).toBe(2);
-    expect(sockets[1].next).toHaveBeenCalledWith(subscriptionToZaak1);
+  it("names this tab when it connects, so that the server can tell this tab from the user's other tabs", () => {
+    expect(socketConfigs[0].url).toMatch(/\/websocket\?clientId=fake-tab-id$/);
   });
 
-  it("replays an active subscription on the new connection after the connection errors", async () => {
-    service.addListener("UPDATED", "ZAAK", "zaak-1", jest.fn());
+  it("sends nothing to the server, because the server sends every event this user may read", async () => {
+    await flushMicrotasks();
+
+    expect(sockets[0].next).not.toHaveBeenCalled();
+  });
+
+  it("passes on the events of the connection that was opened again", async () => {
+    const messages = jest.fn();
+    service.messages$.subscribe(messages);
 
     sockets[0].error(new Error("connection reset"));
     jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
     await flushMicrotasks();
-
-    expect(sockets.length).toBe(2);
-    expect(sockets[1].next).toHaveBeenCalledWith(subscriptionToZaak1);
-  });
-
-  it("does not refetch any data when the first connection opens", async () => {
-    await flushMicrotasks();
-
-    expect(invalidateQueries).not.toHaveBeenCalled();
-  });
-
-  it("refetches all data once a connection has opened again, to catch up on events missed while disconnected", async () => {
-    await flushMicrotasks();
-
-    sockets[0].complete();
-    jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
-    await flushMicrotasks();
-
-    expect(invalidateQueries).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not replay a subscription that was removed before the reconnect", async () => {
-    const listener = service.addListener(
-      "UPDATED",
-      "ZAAK",
-      "zaak-1",
-      jest.fn(),
+    Subject.prototype.next.call(
+      sockets[1],
+      fromPartial<GeneratedType<"ScreenEvent">>({ objectType: "ZAAK" }),
     );
-    service.removeListener(listener);
+
+    expect(messages).toHaveBeenCalledWith(
+      expect.objectContaining({ objectType: "ZAAK" }),
+    );
+  });
+
+  it("does not announce a reconnect when the first connection opens", async () => {
+    const reconnected = jest.fn();
+    service.reconnected$.subscribe(reconnected);
+
+    await flushMicrotasks();
+
+    expect(reconnected).not.toHaveBeenCalled();
+  });
+
+  it("announces once that a connection has opened again, because the events sent while disconnected are lost", async () => {
+    const reconnected = jest.fn();
+    service.reconnected$.subscribe(reconnected);
+    await flushMicrotasks();
 
     sockets[0].complete();
     jest.advanceTimersByTime(LONGEST_FIRST_RECONNECT_DELAY_MS);
     await flushMicrotasks();
 
-    expect(sockets.length).toBe(2);
-    expect(sockets[1].next).not.toHaveBeenCalled();
+    expect(reconnected).toHaveBeenCalledTimes(1);
   });
 
   it("does not reconnect after the service is destroyed", () => {
@@ -186,7 +172,7 @@ describe(WebsocketService.name, () => {
     );
     const scopedSocketIndex = sockets.length;
     const scopedService = childInjector.get(WebsocketService);
-    scopedService.addListener("UPDATED", "ZAAK", "zaak-1", jest.fn());
+    expect(scopedService).toBeDefined();
 
     childInjector.destroy();
     sockets[scopedSocketIndex].complete();
@@ -307,18 +293,19 @@ describe(WebsocketService.name, () => {
       expect(readLoggedInUser).toHaveBeenCalledTimes(2);
     });
 
-    it("checks the login on the server when the logged-in user is cached, and leaves that cached user as it is", async () => {
-      const cachedUser = { username: "fakeCachedUsername" };
-      testQueryClient.setQueryData(LOGGED_IN_USER_QUERY_KEY, cachedUser);
+    it("checks the login on the server when the logged-in user is cached, and keeps the user it reads", async () => {
+      testQueryClient.setQueryData(LOGGED_IN_USER_QUERY_KEY, {
+        username: "fakeCachedUsername",
+      });
       readLoggedInUser.mockResolvedValue({ username: "fakeOtherUsername" });
 
       closeWithCode(0, POLICY_VIOLATION_CLOSE_CODE);
       await settleLoginCheck();
 
       expect(readLoggedInUser).toHaveBeenCalled();
-      expect(testQueryClient.getQueryData(LOGGED_IN_USER_QUERY_KEY)).toBe(
-        cachedUser,
-      );
+      expect(testQueryClient.getQueryData(LOGGED_IN_USER_QUERY_KEY)).toEqual({
+        username: "fakeOtherUsername",
+      });
     });
 
     it("does not retry a failed login check, so that a blocked login redirect is reported at once", async () => {
@@ -335,47 +322,17 @@ describe(WebsocketService.name, () => {
     });
   });
 
-  describe("a change announced by the server", () => {
-    const receiveChangeOfZaak = (actorUsername: string) =>
-      Subject.prototype.next.call(
-        sockets[0],
-        fromPartial<ScreenEvent>({
-          opcode: "UPDATED",
-          objectType: "ZAAK",
-          objectId: { resource: "fakeZaakUuid" },
-          actorUsername,
-        }),
-      );
+  it("passes every message on to its readers", () => {
+    const messages = jest.fn();
+    service.messages$.subscribe(messages);
 
-    let callback: jest.Mock;
-    let openSnackbar: jest.Mock;
+    Subject.prototype.next.call(
+      sockets[0],
+      fromPartial<GeneratedType<"ScreenEvent">>({ objectType: "ZAAK" }),
+    );
 
-    beforeEach(() => {
-      testQueryClient.setQueryData(LOGGED_IN_USER_QUERY_KEY, {
-        username: "fakeUsername",
-      });
-      openSnackbar = jest.mocked(TestBed.inject(UtilService).openSnackbar);
-      callback = jest.fn();
-      service.addListenerWithSnackbar(
-        "UPDATED",
-        "ZAAK",
-        "fakeZaakUuid",
-        callback,
-      );
-    });
-
-    it("refreshes the screen without announcing a change that the logged-in user made", () => {
-      receiveChangeOfZaak("fakeUsername");
-
-      expect(callback).toHaveBeenCalled();
-      expect(openSnackbar).not.toHaveBeenCalled();
-    });
-
-    it("refreshes the screen and announces a change that another user made", () => {
-      receiveChangeOfZaak("fakeOtherUsername");
-
-      expect(callback).toHaveBeenCalled();
-      expect(openSnackbar).toHaveBeenCalled();
-    });
+    expect(messages).toHaveBeenCalledWith(
+      expect.objectContaining({ objectType: "ZAAK" }),
+    );
   });
 });

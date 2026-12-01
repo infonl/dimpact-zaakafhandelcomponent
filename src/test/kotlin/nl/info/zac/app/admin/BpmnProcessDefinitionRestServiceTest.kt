@@ -21,6 +21,7 @@ import nl.info.zac.app.admin.model.RestBpmnProcessDefinition
 import nl.info.zac.app.admin.model.RestBpmnProcessDefinitionDetails
 import nl.info.zac.app.admin.model.RestBpmnProcessDefinitionForm
 import nl.info.zac.app.admin.model.RestProcessDefinitionContent
+import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.bpmn.BpmnProcessDefinitionTaskFormService
 import nl.info.zac.flowable.bpmn.BpmnService
 import nl.info.zac.flowable.bpmn.model.createBpmnProcessDefinitionMetadata
@@ -34,11 +35,13 @@ class BpmnProcessDefinitionRestServiceTest : BehaviorSpec({
     val policyService = mockk<PolicyService>()
     val bpmnProcessDefinitionTaskFormService = mockk<BpmnProcessDefinitionTaskFormService>()
     val bpmnProcessDefinitionDownloadService = mockk<BpmnProcessDefinitionDownloadService>()
+    val eventingService = mockk<EventingService>(relaxed = true)
     val restService = BpmnProcessDefinitionRestService(
         bpmnService,
         policyService,
         bpmnProcessDefinitionTaskFormService,
-        bpmnProcessDefinitionDownloadService
+        bpmnProcessDefinitionDownloadService,
+        eventingService
     )
 
     afterEach {

@@ -26,6 +26,7 @@ import nl.info.client.zgw.shared.model.Results
 import nl.info.client.zgw.shared.model.audit.AuditTrailRegel
 import nl.info.client.zgw.util.JsonbConfiguration
 import nl.info.client.zgw.util.ZgwClientHeadersFactory
+import nl.info.client.zgw.util.ZgwWriteRecordingFilter
 import org.eclipse.microprofile.rest.client.annotation.ClientHeaderParam
 import org.eclipse.microprofile.rest.client.annotation.ClientHeaderParams
 import org.eclipse.microprofile.rest.client.annotation.RegisterClientHeaders
@@ -43,6 +44,7 @@ import java.util.UUID
 @RegisterProvider(ZgwValidationErrorResponseExceptionMapper::class)
 @RegisterProvider(BrcResponseExceptionMapper::class)
 @RegisterProvider(JsonbConfiguration::class)
+@RegisterProvider(ZgwWriteRecordingFilter::class)
 @Path("besluiten/api/v1")
 @Produces(MediaType.APPLICATION_JSON)
 @Suppress("TooManyFunctions")

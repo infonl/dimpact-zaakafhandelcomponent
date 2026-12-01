@@ -6,7 +6,6 @@ import { CommonModule } from "@angular/common";
 import {
   ChangeDetectorRef,
   Component,
-  OnDestroy,
   OnInit,
   computed,
   effect,
@@ -36,8 +35,6 @@ import { TranslatePipe } from "@ngx-translate/core";
 import { QueryClient, injectQuery } from "@tanstack/angular-query-experimental";
 import { from } from "rxjs";
 import { ZaakDocumentenComponent } from "src/app/zaken/zaak-documenten/zaak-documenten.component";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { mapStringToDocumentenStrings } from "../../documenten/document-utils";
 import type {
   FormioChangeEvent,
@@ -120,14 +117,10 @@ import { FormioSetupService } from "./formio/formio-setup-service";
     ZacComposedForm,
   ],
 })
-export class TaakViewComponent
-  extends ActionsViewComponent
-  implements OnInit, OnDestroy
-{
+export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly takenService = inject(TakenService);
   private readonly zakenService = inject(ZakenService);
-  private readonly websocketService = inject(WebsocketService);
   private readonly taakFormulierenService = inject(TaakFormulierenService);
   private readonly identityService = inject(IdentityService);
   private readonly formioSetupService = inject(FormioSetupService);
@@ -183,7 +176,6 @@ export class TaakViewComponent
   protected readonly fataledatumIcon = signal<TextIcon | null>(null);
   protected readonly initialized = signal(false);
 
-  private taakListener?: WebsocketListener;
   readonly TaakStatusAfgerond =
     "AFGEROND" satisfies GeneratedType<"TaakStatus">;
 
@@ -216,10 +208,11 @@ export class TaakViewComponent
   private readonly queryClient = inject(QueryClient);
 
   private readonly taakIdToReread = signal<string | null>(null);
+  private routedTaak?: GeneratedType<"RestTask">;
   private readonly rereadTaakQuery = injectQuery(() => ({
     ...this.takenService.readTaak(this.taakIdToReread()!),
     enabled: !!this.taakIdToReread(),
-    structuralSharing: false,
+    staleTime: Infinity,
   }));
 
   private readonly historieTaakId = signal<string | null>(null);
@@ -237,7 +230,7 @@ export class TaakViewComponent
 
     effect(() => {
       const task = this.rereadTaakQuery.data();
-      if (!task) return;
+      if (!task || task === this.routedTaak) return;
       untracked(() => this.init(task, false));
     });
 
@@ -251,12 +244,7 @@ export class TaakViewComponent
       this.createZaakFromTaak(data.taak);
       this.init(data.taak);
 
-      this.taakListener = this.websocketService.addListenerWithSnackbar(
-        "ANY",
-        "TAAK",
-        data.taak.id,
-        () => this.rereadTaak(data.taak.id),
-      );
+      this.followTaak(data.taak);
 
       this.historieSrc.sortingDataAccessor = (item, property) => {
         switch (property) {
@@ -282,11 +270,6 @@ export class TaakViewComponent
         ),
       );
     });
-  }
-
-  ngOnDestroy() {
-    super.ngOnDestroy();
-    this.websocketService.removeListener(this.taakListener);
   }
 
   private initTaakGegevens(taak: GeneratedType<"RestTask">) {
@@ -434,22 +417,21 @@ export class TaakViewComponent
     this.menu.set(menu);
   }
 
-  private rereadTaak(taakId: string) {
-    if (this.taakIdToReread() === taakId) {
-      void this.rereadTaakQuery.refetch();
-      return;
-    }
-    this.taakIdToReread.set(taakId);
+  /** `SCREEN_EVENT_MAP` reads the taak again on a change elsewhere; the routed taak starts the cache. */
+  private followTaak(taak: GeneratedType<"RestTask">) {
+    if (!taak.id) return;
+    this.routedTaak = taak;
+    this.queryClient.setQueryData(
+      this.takenService.readTaak(taak.id).queryKey,
+      taak,
+    );
+    this.taakIdToReread.set(taak.id);
   }
 
   private loadHistorie() {
     const taakId = this.taak()?.id;
     if (!taakId) return;
 
-    if (this.historieTaakId() === taakId) {
-      void this.historieQuery.refetch();
-      return;
-    }
     this.historieTaakId.set(taakId);
   }
 
@@ -577,18 +559,6 @@ export class TaakViewComponent
 
   documentCreated() {
     void this.actionsSidenav().close();
-
-    const taak = this.taak();
-    if (!taak) return;
-    const listener = this.websocketService.addListener(
-      "UPDATED",
-      "ZAAK_INFORMATIEOBJECTEN",
-      taak.zaakUuid,
-      () => {
-        this.websocketService.removeListener(listener);
-        this.loadHistorie();
-      },
-    );
   }
 
   documentMoveToCase(
@@ -597,10 +567,6 @@ export class TaakViewComponent
     this.activeSideAction.set("actie.document.verplaatsen");
     this.documentToMove.set($event);
     void this.actionsSidenav().open();
-  }
-
-  updateZaakDocumentList() {
-    this.zaakDocumentenComponent()?.updateDocumentList();
   }
 
   /**

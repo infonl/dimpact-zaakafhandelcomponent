@@ -4,9 +4,12 @@
  */
 package nl.info.zac.websocket.event
 
+import com.fasterxml.jackson.databind.ObjectMapper
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import nl.info.zac.event.Opcode
 
 class ScreenEventTest : BehaviorSpec({
@@ -65,6 +68,24 @@ class ScreenEventTest : BehaviorSpec({
 
             then("the string holds the class name, opcode, type and id") {
                 screenEvent.toString() shouldBe "ScreenEvent UPDATED ZAAK fakeResource;fakeDetail"
+            }
+        }
+    }
+
+    context("Converting a screen event to JSON for the clients") {
+        given("a screen event with an actor and an origin tab") {
+            val screenEvent = createScreenEvent().apply {
+                actorUsername = "fakeUsername"
+                originTabId = "fakeTabId"
+            }
+
+            `when`("it is written as JSON") {
+                val json = ObjectMapper().writeValueAsString(screenEvent)
+
+                then("the JSON holds the actor but not the origin tab, which only the server uses") {
+                    json shouldContain "\"actorUsername\":\"fakeUsername\""
+                    json shouldNotContain "fakeTabId"
+                }
             }
         }
     }

@@ -64,7 +64,11 @@ export class ZakenVerdelenDialogComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly identityService = inject(IdentityService);
 
-  protected readonly data = inject<ZaakZoekObject[]>(MAT_DIALOG_DATA);
+  private readonly dialogData = inject<{
+    zaken: ZaakZoekObject[];
+    screenEventResourceId: string;
+  }>(MAT_DIALOG_DATA);
+  protected readonly data = this.dialogData.zaken;
 
   protected readonly zaakspecifiekGeautoriseerdeZaken = this.data.filter(
     ({ isZaakspecifiekGeautoriseerd }) => isZaakspecifiekGeautoriseerd,
@@ -161,7 +165,7 @@ export class ZakenVerdelenDialogComponent {
     this.dialogRef.disableClose = true;
     this.mutation.mutate({
       uuids: this.data.map(({ id }) => id),
-      screenEventResourceId: crypto.randomUUID(),
+      screenEventResourceId: this.dialogData.screenEventResourceId,
       groepId: this.form.value.groep!.id,
       behandelaarGebruikersnaam: this.form.value.medewerker?.username,
       reden: this.form.value.reden,

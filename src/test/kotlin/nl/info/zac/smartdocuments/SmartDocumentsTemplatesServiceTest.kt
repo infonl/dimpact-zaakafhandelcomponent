@@ -14,6 +14,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import jakarta.persistence.EntityManager
+import jakarta.persistence.PersistenceException
 import jakarta.persistence.Query
 import jakarta.persistence.TypedQuery
 import jakarta.persistence.criteria.CriteriaBuilder
@@ -389,6 +390,34 @@ class SmartDocumentsTemplatesServiceTest : BehaviorSpec({
             then("the persisted mapping is copied without ever making a live SmartDocuments call") {
                 verify(exactly = 0) { smartDocumentsService.listTemplates() }
                 verify(exactly = 1) { entityManager.merge(any<SmartDocumentsTemplateGroup>()) }
+            }
+        }
+    }
+
+    given("A template mapping whose deletion fails in the database") {
+        val zaaktypeUuid = UUID.randomUUID()
+        val zaaktypeConfiguration = mockk<ZaaktypeConfiguration>()
+        val criteriaBuilder = mockk<CriteriaBuilder>(relaxed = true)
+        val deleteQuery = mockk<CriteriaDelete<SmartDocumentsTemplateGroup>>(relaxed = true)
+        val deleteRoot = mockk<Root<SmartDocumentsTemplateGroup>>(relaxed = true)
+        val deleteExecutableQuery = mockk<Query>()
+        val persistenceException = PersistenceException("fakeMessage")
+        every { entityManager.criteriaBuilder } returns criteriaBuilder
+        every { criteriaBuilder.createCriteriaDelete(SmartDocumentsTemplateGroup::class.java) } returns deleteQuery
+        every { deleteQuery.from(SmartDocumentsTemplateGroup::class.java) } returns deleteRoot
+        every { deleteQuery.where(any<Predicate>()) } returns deleteQuery
+        every { entityManager.createQuery(deleteQuery) } returns deleteExecutableQuery
+        every { deleteExecutableQuery.executeUpdate() } throws persistenceException
+        every { zaaktypeConfigurationService.findConfiguration(zaaktypeUuid) } returns zaaktypeConfiguration
+        every { zaaktypeConfiguration.id } returns 1L
+
+        `when`("the template mapping is deleted") {
+            val exception = shouldThrow<PersistenceException> {
+                smartDocumentsTemplatesService.deleteTemplateMapping(zaaktypeUuid)
+            }
+
+            then("the database failure is thrown again") {
+                exception shouldBe persistenceException
             }
         }
     }

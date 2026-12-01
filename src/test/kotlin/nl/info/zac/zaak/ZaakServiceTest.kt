@@ -7,6 +7,7 @@ package nl.info.zac.zaak
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.maps.shouldNotContainKey
 import io.kotest.matchers.shouldBe
 import io.mockk.Runs
 import io.mockk.checkUnnecessaryStub
@@ -37,6 +38,7 @@ import nl.info.client.zgw.zrc.model.RolNietNatuurlijkPersoon
 import nl.info.client.zgw.zrc.model.generated.BetrokkeneTypeEnum
 import nl.info.client.zgw.zrc.model.generated.MedewerkerIdentificatie
 import nl.info.client.zgw.zrc.model.generated.OrganisatorischeEenheidIdentificatie
+import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.model.createBehandelaarRolType
 import nl.info.client.zgw.ztc.model.createBrondatumArchiefprocedure
@@ -55,10 +57,15 @@ import nl.info.zac.exception.ErrorCode
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.flowable.ZaakVariabelenService
 import nl.info.zac.identification.IdentificatieType
+import nl.info.zac.identity.IdentityLookupContext
+import nl.info.zac.identity.IdentityLookupSource
 import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.exception.UserNotInGroupException
 import nl.info.zac.identity.model.createGroup
 import nl.info.zac.identity.model.createUser
+import nl.info.zac.log.EmployeeKeycloakUserIds
+import nl.info.zac.log.LogCapture
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.search.IndexingService
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.time.ZacTime
@@ -75,6 +82,8 @@ import java.util.concurrent.locks.ReentrantLock
 
 @Suppress("LargeClass")
 class ZaakServiceTest : BehaviorSpec({
+    val zaakAssignmentContext = IdentityLookupContext(source = IdentityLookupSource.ZAAK_ASSIGNMENT)
+    val werklijstAssignmentContext = IdentityLookupContext(source = IdentityLookupSource.WERKLIJST_ASSIGNMENT)
     val eventingService = mockk<EventingService>()
     val identityService = mockk<IdentityService>()
     val indexingService = mockk<IndexingService>()
@@ -109,8 +118,8 @@ class ZaakServiceTest : BehaviorSpec({
             val user = createUser(username = "fakeUsername")
             val group = createGroup(id = "fakeGroupId")
             every { identityService.validateIfUserIsInGroup("fakeUsername", "fakeGroupId") } just runs
-            every { identityService.readUser("fakeUsername", "assigning a zaak") } returns user
-            every { identityService.readGroup("fakeGroupId", "assigning a zaak") } returns group
+            every { identityService.readUser("fakeUsername", zaakAssignmentContext) } returns user
+            every { identityService.readGroup("fakeGroupId", zaakAssignmentContext) } returns group
 
             `when`("the zaak assignment is read") {
                 val zaakAssignment = zaakService.readZaakAssignment(groupId = "fakeGroupId", userName = "fakeUsername")
@@ -152,7 +161,7 @@ class ZaakServiceTest : BehaviorSpec({
 
         given("a group and an empty user name") {
             val group = createGroup(id = "fakeGroupId")
-            every { identityService.readGroup("fakeGroupId", "assigning a zaak") } returns group
+            every { identityService.readGroup("fakeGroupId", zaakAssignmentContext) } returns group
 
             `when`("the zaak assignment is read") {
                 val zaakAssignment = zaakService.readZaakAssignment(groupId = "fakeGroupId", userName = "")
@@ -180,10 +189,10 @@ class ZaakServiceTest : BehaviorSpec({
             every { zaakspecifiekeAutorisatieService.lockForZaak(zaak.uuid) } returns ReentrantLock()
             every { zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak) } returns zaakToewijzing
             every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(zaakToewijzing, user.username) } just runs
-            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak) } just runs
+            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, any()) } just runs
             every { identityService.validateIfUserIsInGroup(user.username, group.name) } just runs
-            every { identityService.readUser(user.username, "assigning a zaak") } returns user
-            every { identityService.readGroup(group.name, "assigning a zaak") } returns group
+            every { identityService.readUser(user.username, zaakAssignmentContext) } returns user
+            every { identityService.readGroup(group.name, zaakAssignmentContext) } returns group
             every { zgwApiService.readBehandelaarRoltype(zaak.zaaktype) } returns behandelaarRolType
             every { zrcClientService.createRol(capture(createdRollen), reason) } returns createRolMedewerker()
             every { zrcClientService.updateRol(zaak, capture(updatedRollen), reason) } just runs
@@ -276,10 +285,10 @@ class ZaakServiceTest : BehaviorSpec({
             every {
                 zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(zaakToewijzing, newBehandelaar.username)
             } just runs
-            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak) } just runs
+            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, any()) } just runs
             every { identityService.validateIfUserIsInGroup(newBehandelaar.username, newGroup.name) } just runs
-            every { identityService.readUser(newBehandelaar.username, "assigning a zaak") } returns newBehandelaar
-            every { identityService.readGroup(newGroup.name, "assigning a zaak") } returns newGroup
+            every { identityService.readUser(newBehandelaar.username, zaakAssignmentContext) } returns newBehandelaar
+            every { identityService.readGroup(newGroup.name, zaakAssignmentContext) } returns newGroup
             every { zgwApiService.readBehandelaarRoltype(zaak.zaaktype) } returns behandelaarRolType
             every { zrcClientService.deleteRol(currentBehandelaarRol, reason) } just runs
             every { zrcClientService.createRol(any(), reason) } returns createRolMedewerker()
@@ -348,8 +357,8 @@ class ZaakServiceTest : BehaviorSpec({
             every { zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak) } returns zaakToewijzing
             every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(zaakToewijzing, user.username) } just runs
             every { identityService.validateIfUserIsInGroup(user.username, group.name) } just runs
-            every { identityService.readUser(user.username, "assigning a zaak") } returns user
-            every { identityService.readGroup(group.name, "assigning a zaak") } returns group
+            every { identityService.readUser(user.username, zaakAssignmentContext) } returns user
+            every { identityService.readGroup(group.name, zaakAssignmentContext) } returns group
             every { zaakProcessService.updateAssignment(zaak.uuid, any(), any()) } just runs
 
             `when`("the zaak is assigned to that same behandelaar and groep") {
@@ -384,8 +393,8 @@ class ZaakServiceTest : BehaviorSpec({
             every { zaakspecifiekeAutorisatieService.lockForZaak(zaak.uuid) } returns ReentrantLock()
             every { zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak) } returns zaakToewijzing
             every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(zaakToewijzing, null) } just runs
-            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak) } just runs
-            every { identityService.readGroup(newGroup.name, "assigning a zaak") } returns newGroup
+            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, any()) } just runs
+            every { identityService.readGroup(newGroup.name, zaakAssignmentContext) } returns newGroup
             every { zgwApiService.readBehandelaarRoltype(zaak.zaaktype) } returns behandelaarRolType
             every { zrcClientService.deleteRol(currentBehandelaarRol, reason) } just runs
             every { zrcClientService.updateRol(zaak, capture(updatedRollen), reason) } just runs
@@ -437,7 +446,7 @@ class ZaakServiceTest : BehaviorSpec({
             every { zaakspecifiekeAutorisatieService.lockForZaak(zaak.uuid) } returns ReentrantLock()
             every { zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak) } returns zaakToewijzing
             every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(zaakToewijzing, null) } just runs
-            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak) } just runs
+            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, any()) } just runs
             every { zrcClientService.deleteRol(behandelaarRol, reason) } just runs
             every { zaakProcessService.updateAssignment(zaak.uuid, null, null) } just runs
             every { indexingService.indexeerDirect(zaak.uuid.toString(), ZoekObjectType.ZAAK, false) } just runs
@@ -478,10 +487,10 @@ class ZaakServiceTest : BehaviorSpec({
             every { zaakspecifiekeAutorisatieService.lockForZaak(zaak.uuid) } returns ReentrantLock()
             every { zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak) } returns zaakToewijzing
             every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(zaakToewijzing, user.username) } just runs
-            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak) } just runs
+            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, any()) } just runs
             every { identityService.validateIfUserIsInGroup(user.username, group.name) } just runs
-            every { identityService.readUser(user.username, "assigning a zaak") } returns user
-            every { identityService.readGroup(group.name, "assigning a zaak") } returns group
+            every { identityService.readUser(user.username, zaakAssignmentContext) } returns user
+            every { identityService.readGroup(group.name, zaakAssignmentContext) } returns group
             every { zgwApiService.readBehandelaarRoltype(zaak.zaaktype) } returns behandelaarRolType
             every { zrcClientService.deleteRol(any<Rol<*>>(), reason) } just runs
             every { zrcClientService.createRol(any(), reason) } returns createRolMedewerker()
@@ -537,10 +546,10 @@ class ZaakServiceTest : BehaviorSpec({
                     zaakspecifiekGeautoriseerdeMedewerkers = any()
                 )
             } returns true
-            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak) } just runs
+            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, any()) } just runs
             every { identityService.validateIfUserIsInGroup(newBehandelaar.username, group.name) } just runs
-            every { identityService.readUser(newBehandelaar.username, "assigning a zaak") } returns newBehandelaar
-            every { identityService.readGroup(group.name, "assigning a zaak") } returns group
+            every { identityService.readUser(newBehandelaar.username, zaakAssignmentContext) } returns newBehandelaar
+            every { identityService.readGroup(group.name, zaakAssignmentContext) } returns group
             every { zgwApiService.readBehandelaarRoltype(zaak.zaaktype) } returns behandelaarRolType
             every { zrcClientService.deleteRol(previousBehandelaarRol, reason) } just runs
             every { zrcClientService.createRol(any(), reason) } returns createRolMedewerker()
@@ -569,9 +578,9 @@ class ZaakServiceTest : BehaviorSpec({
                     }
                 }
 
-                and("the taken and documenten of the zaak are reindexed, because who may see them changed") {
+                and("the taken and documenten of the zaak are reindexed with the marking that was already read") {
                     verify(exactly = 1) {
-                        zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak)
+                        zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, true)
                     }
                 }
             }
@@ -615,10 +624,10 @@ class ZaakServiceTest : BehaviorSpec({
                     zaakspecifiekGeautoriseerdeMedewerkers = any()
                 )
             } returns true
-            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak) } just runs
+            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, any()) } just runs
             every { identityService.validateIfUserIsInGroup(returningBehandelaar.username, group.name) } just runs
-            every { identityService.readUser(returningBehandelaar.username, "assigning a zaak") } returns returningBehandelaar
-            every { identityService.readGroup(group.name, "assigning a zaak") } returns group
+            every { identityService.readUser(returningBehandelaar.username, zaakAssignmentContext) } returns returningBehandelaar
+            every { identityService.readGroup(group.name, zaakAssignmentContext) } returns group
             every { zgwApiService.readBehandelaarRoltype(zaak.zaaktype) } returns behandelaarRolType
             every { zrcClientService.deleteRol(currentBehandelaarRol, reason) } just runs
             every { zrcClientService.deleteRol(returningBehandelaarGeautoriseerdeRol, reason) } just runs
@@ -675,10 +684,10 @@ class ZaakServiceTest : BehaviorSpec({
             every {
                 zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(zaakToewijzing, newBehandelaar.username)
             } just runs
-            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak) } just runs
+            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, any()) } just runs
             every { identityService.validateIfUserIsInGroup(newBehandelaar.username, group.name) } just runs
-            every { identityService.readUser(newBehandelaar.username, "assigning a zaak") } returns newBehandelaar
-            every { identityService.readGroup(group.name, "assigning a zaak") } returns group
+            every { identityService.readUser(newBehandelaar.username, zaakAssignmentContext) } returns newBehandelaar
+            every { identityService.readGroup(group.name, zaakAssignmentContext) } returns group
             every { zgwApiService.readBehandelaarRoltype(zaak.zaaktype) } returns behandelaarRolType
             every { zrcClientService.createRol(any(), reason) } returns createRolMedewerker()
             every { zrcClientService.updateRol(zaak, any(), reason) } just runs
@@ -753,11 +762,11 @@ class ZaakServiceTest : BehaviorSpec({
             every { zaakspecifiekeAutorisatieService.lockForZaak(zaak.uuid) } returns ReentrantLock()
             every { zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak) } returns zaakToewijzing
             every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(zaakToewijzing, any()) } just runs
-            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak) } just runs
+            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, any()) } just runs
             every { identityService.validateIfUserIsInGroup(any(), group.name) } just runs
-            every { identityService.readUser(firstUser.username, "assigning a zaak") } returns firstUser
-            every { identityService.readUser(secondUser.username, "assigning a zaak") } returns secondUser
-            every { identityService.readGroup(group.name, "assigning a zaak") } returns group
+            every { identityService.readUser(firstUser.username, zaakAssignmentContext) } returns firstUser
+            every { identityService.readUser(secondUser.username, zaakAssignmentContext) } returns secondUser
+            every { identityService.readGroup(group.name, zaakAssignmentContext) } returns group
             every { zgwApiService.readBehandelaarRoltype(zaak.zaaktype) } returns behandelaarRolType
             every { zrcClientService.createRol(any(), reason) } returns createRolMedewerker()
             every { zrcClientService.updateRol(zaak, any(), reason) } just runs
@@ -801,13 +810,15 @@ class ZaakServiceTest : BehaviorSpec({
             val user = createUser(username = "fakeUsername")
             val group = createGroup(id = "fakeGroupId")
             val behandelaarRolType = createBehandelaarRolType(zaakTypeUri = zaaktype.url)
-            val screenEventSlot = slot<ScreenEvent>()
+            val screenEvents = mutableListOf<ScreenEvent>()
             zaken.forEach { zaak ->
                 every { zrcClientService.readZaak(zaak.uuid) } returns zaak
                 every { zaakspecifiekeAutorisatieService.lockForZaak(zaak.uuid) } returns ReentrantLock()
-                every { zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak) } returns createZaakToewijzing()
                 every {
-                    zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak)
+                    zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak, isZaakspecifiekGeautoriseerd = false)
+                } returns createZaakToewijzing()
+                every {
+                    zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, false)
                 } just runs
                 every { zrcClientService.updateRol(zaak, any(), explanation) } just runs
                 every { zaakProcessService.updateAssignment(zaak.uuid, any(), any()) } just runs
@@ -826,27 +837,65 @@ class ZaakServiceTest : BehaviorSpec({
                     zaaktypeDescription = zaaktype.omschrijving
                 )
             } returns listOf(createPabcGroupRepresentation(name = group.name, description = group.description))
-            every { eventingService.send(capture(screenEventSlot)) } just runs
+            every { eventingService.send(capture(screenEvents)) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { identityService.readUser(user.username, werklijstAssignmentContext) } returns user
+            every { ztcClientService.findEigenschap(zaaktype.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
 
             `when`("the zaken are assigned to the group and the user") {
-                zaakService.assignZaken(
-                    zaakUUIDs = zaken.map { it.uuid },
-                    explanation = explanation,
-                    group = group,
-                    user = user,
-                    screenEventResourceId = screenEventResourceId
-                )
+                val records = LogCapture(ZaakService::class).use { logCapture ->
+                    zaakService.assignZaken(
+                        zaakUUIDs = zaken.map { it.uuid },
+                        explanation = explanation,
+                        groupId = group.name,
+                        userName = user.username,
+                        screenEventResourceId = screenEventResourceId
+                    )
+                    logCapture.records
+                }
 
                 then("every zaak gets a groep rol and a behandelaar rol") {
                     zaken.forEach { verify(exactly = 1) { zrcClientService.updateRol(it, any(), explanation) } }
                     verify(exactly = 2) { zrcClientService.createRol(any(), explanation) }
                 }
 
-                and("a 'zaken verdelen' screen event reports the batch as updated") {
-                    with(screenEventSlot.captured) {
+                and("a 'zaken verdelen' screen event reports every zaak as updated") {
+                    zaken.forEach {
+                        verify(exactly = 1) { eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(it.uuid)) }
+                    }
+                }
+
+                and("a final 'zaken verdelen' screen event reports the batch as updated without failed zaken") {
+                    with(screenEvents.last()) {
                         opcode shouldBe Opcode.UPDATED
                         objectType shouldBe ScreenEventType.ZAKEN_VERDELEN
                         objectId.resource shouldBe screenEventResourceId
+                        objectId.detail shouldBe "0"
+                    }
+                }
+
+                and("the PABC is asked once for the zaaktype of both zaken") {
+                    verify(exactly = 1) {
+                        pabcClientService.getGroupsByApplicationRoleAndZaaktype(any(), any())
+                    }
+                }
+
+                and("the marking of the zaken is not read, because their zaaktype does not define the eigenschap") {
+                    zaken.forEach {
+                        verify(exactly = 1) {
+                            zaakspecifiekeAutorisatieService.readZaakToewijzing(it, isZaakspecifiekGeautoriseerd = false)
+                            zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(it, false)
+                        }
+                    }
+                }
+
+                and("the batch is logged once with the number of zaken, no failed zaken and its outcome") {
+                    with(records.single { it.mdc["event"] == "ZakenBatchCompleted" }) {
+                        mdc["batchOperation"] shouldBe "ASSIGN"
+                        mdc["zaakCount"] shouldBe "2"
+                        mdc["failedCount"] shouldBe "0"
+                        mdc["outcome"] shouldBe "SUCCESS"
+                        mdc["screenEventResourceId"] shouldBe screenEventResourceId
                     }
                 }
             }
@@ -893,7 +942,7 @@ class ZaakServiceTest : BehaviorSpec({
                 indexingService.indexeerDirect(ordinaryZaak.uuid.toString(), ZoekObjectType.ZAAK, false)
             } just runs
             every {
-                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(ordinaryZaak)
+                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(ordinaryZaak, any())
             } just runs
             every { identityService.isUserInGroup(user.username, group.name) } returns true
             every { ztcClientService.readZaaktype(zaaktypeUUID) } returns zaaktype
@@ -901,25 +950,33 @@ class ZaakServiceTest : BehaviorSpec({
                 pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
             } returns listOf(createPabcGroupRepresentation(name = group.name, description = group.description))
             every { eventingService.send(any<ScreenEvent>()) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { identityService.readUser(user.username, werklijstAssignmentContext) } returns user
+            every { ztcClientService.findEigenschap(zaaktype.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns createEigenschap()
 
             `when`("the zaken are assigned to the group and the user") {
                 zaakService.assignZaken(
                     zaakUUIDs = listOf(markedZaak.uuid, ordinaryZaak.uuid),
                     explanation = explanation,
-                    group = group,
-                    user = user,
+                    groupId = group.name,
+                    userName = user.username,
                     screenEventResourceId = screenEventResourceId
                 )
 
                 then("the marked zaak is reported as skipped and none of its rollen is changed") {
-                    verify(exactly = 1) { eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(markedZaak)) }
+                    verify(exactly = 1) {
+                        eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(markedZaak.uuid))
+                    }
                     verify(exactly = 0) {
                         zrcClientService.updateRol(markedZaak, any(), explanation)
                         zrcClientService.deleteRol(any<Rol<*>>(), explanation)
                     }
                 }
-                and("the ordinary zaak is still assigned") {
-                    verify(exactly = 1) { zrcClientService.updateRol(ordinaryZaak, any(), explanation) }
+                and("the ordinary zaak is still assigned and reported as updated") {
+                    verify(exactly = 1) {
+                        zrcClientService.updateRol(ordinaryZaak, any(), explanation)
+                        eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(ordinaryZaak.uuid))
+                    }
                 }
                 and("a 'zaken verdelen' screen event reports the batch as updated") {
                     verify(exactly = 1) {
@@ -944,10 +1001,12 @@ class ZaakServiceTest : BehaviorSpec({
             }
             every { zaakspecifiekeAutorisatieService.lockForZaak(zaakWithTwoGroepRollen.uuid) } returns ReentrantLock()
             every {
-                zaakspecifiekeAutorisatieService.readZaakToewijzing(zaakWithTwoGroepRollen)
+                zaakspecifiekeAutorisatieService.readZaakToewijzing(zaakWithTwoGroepRollen, isZaakspecifiekGeautoriseerd = false)
             } throws MultipleBehandelaarRolesException("fakeMessage")
             every { zaakspecifiekeAutorisatieService.lockForZaak(ordinaryZaak.uuid) } returns ReentrantLock()
-            every { zaakspecifiekeAutorisatieService.readZaakToewijzing(ordinaryZaak) } returns createZaakToewijzing()
+            every {
+                zaakspecifiekeAutorisatieService.readZaakToewijzing(ordinaryZaak, isZaakspecifiekGeautoriseerd = false)
+            } returns createZaakToewijzing()
             every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(any(), user.username) } just runs
             every { zrcClientService.createRol(any(), explanation) } returns createRolMedewerker()
             every { zrcClientService.updateRol(ordinaryZaak, any(), explanation) } just runs
@@ -959,7 +1018,7 @@ class ZaakServiceTest : BehaviorSpec({
                 indexingService.indexeerDirect(ordinaryZaak.uuid.toString(), ZoekObjectType.ZAAK, false)
             } just runs
             every {
-                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(ordinaryZaak)
+                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(ordinaryZaak, any())
             } just runs
             every { identityService.isUserInGroup(user.username, group.name) } returns true
             every { ztcClientService.readZaaktype(zaaktypeUUID) } returns zaaktype
@@ -967,19 +1026,22 @@ class ZaakServiceTest : BehaviorSpec({
                 pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
             } returns listOf(createPabcGroupRepresentation(name = group.name, description = group.description))
             every { eventingService.send(any<ScreenEvent>()) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { identityService.readUser(user.username, werklijstAssignmentContext) } returns user
+            every { ztcClientService.findEigenschap(zaaktype.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
 
             `when`("the zaken are assigned to the group and the user") {
                 zaakService.assignZaken(
                     zaakUUIDs = listOf(zaakWithTwoGroepRollen.uuid, ordinaryZaak.uuid),
                     explanation = explanation,
-                    group = group,
-                    user = user,
+                    groupId = group.name,
+                    userName = user.username,
                     screenEventResourceId = screenEventResourceId
                 )
 
                 then("the zaak with two groep rollen is reported as skipped and none of its rollen is changed") {
                     verify(exactly = 1) {
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(zaakWithTwoGroepRollen))
+                        eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(zaakWithTwoGroepRollen.uuid))
                     }
                     verify(exactly = 0) {
                         zrcClientService.updateRol(zaakWithTwoGroepRollen, any(), explanation)
@@ -1009,10 +1071,12 @@ class ZaakServiceTest : BehaviorSpec({
                 every { zrcClientService.readZaak(it.uuid) } returns it
             }
             every { zaakspecifiekeAutorisatieService.lockForZaak(openZaak.uuid) } returns ReentrantLock()
-            every { zaakspecifiekeAutorisatieService.readZaakToewijzing(openZaak) } returns createZaakToewijzing()
+            every {
+                zaakspecifiekeAutorisatieService.readZaakToewijzing(openZaak, isZaakspecifiekGeautoriseerd = false)
+            } returns createZaakToewijzing()
             every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(any(), user.username) } just runs
             every {
-                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(openZaak)
+                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(openZaak, any())
             } just runs
             every { zgwApiService.readBehandelaarRoltype(openZaak.zaaktype) } returns behandelaarRolType
             every { zrcClientService.createRol(any(), explanation) } returns createRolMedewerker()
@@ -1027,20 +1091,24 @@ class ZaakServiceTest : BehaviorSpec({
                 pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
             } returns listOf(createPabcGroupRepresentation(name = group.name, description = group.description))
             every { eventingService.send(any<ScreenEvent>()) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { identityService.readUser(user.username, werklijstAssignmentContext) } returns user
+            every { ztcClientService.findEigenschap(zaaktype.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
 
             `when`("the zaken are assigned to the group and the user") {
                 zaakService.assignZaken(
                     zaakUUIDs = listOf(openZaak.uuid, closedZaak.uuid),
                     explanation = explanation,
-                    group = group,
-                    user = user,
+                    groupId = group.name,
+                    userName = user.username,
                     screenEventResourceId = screenEventResourceId
                 )
 
                 then("only the open zaak is assigned and the closed one is reported as skipped") {
                     verify(exactly = 1) {
                         zrcClientService.updateRol(openZaak, any(), explanation)
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(closedZaak))
+                        eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(closedZaak.uuid))
+                        eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(openZaak.uuid))
                         eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(screenEventResourceId))
                     }
                 }
@@ -1058,17 +1126,20 @@ class ZaakServiceTest : BehaviorSpec({
                 pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
             } returns listOf(createPabcGroupRepresentation(name = "fakeOtherGroupId", description = "fakeOtherGroup"))
             every { eventingService.send(any<ScreenEvent>()) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
 
             `when`("the zaak is assigned to that group") {
                 zaakService.assignZaken(
                     zaakUUIDs = listOf(zaak.uuid),
                     explanation = explanation,
-                    group = group,
+                    groupId = group.name,
                     screenEventResourceId = screenEventResourceId
                 )
 
                 then("the zaak is reported as skipped and is never assigned") {
-                    verify(exactly = 1) { eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(zaak)) }
+                    verify(exactly = 1) {
+                        eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(zaak.uuid))
+                    }
                     verify(exactly = 0) {
                         zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak)
                         zrcClientService.updateRol(zaak, any(), any())
@@ -1077,31 +1148,253 @@ class ZaakServiceTest : BehaviorSpec({
             }
         }
 
-        given("a list of zaken and a ZRC client that fails while reading the second zaak") {
-            val zaken = listOf(createZaak(), createZaak())
+        given("three open zaken, a group and a user, and Open Zaak that fails while assigning the second zaak") {
+            val zaaktypeUUID = UUID.randomUUID()
+            val zaaktype = createZaakType(uri = URI.create("https://ztc/zaaktypen/$zaaktypeUUID"))
+            val zaken = List(3) { createZaak(zaaktypeUri = zaaktype.url) }
+            val failingZaak = zaken[1]
+            val user = createUser(username = "fakeUsername")
             val group = createGroup(id = "fakeGroupId")
-            every { zrcClientService.readZaak(zaken[0].uuid) } returns zaken[0]
-            every { zrcClientService.readZaak(zaken[1].uuid) } throws RuntimeException("fakeRuntimeException")
+            val screenEvents = mutableListOf<ScreenEvent>()
+            zaken.forEach { zaak ->
+                every { zrcClientService.readZaak(zaak.uuid) } returns zaak
+                every { zaakspecifiekeAutorisatieService.lockForZaak(zaak.uuid) } returns ReentrantLock()
+                every {
+                    zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak, isZaakspecifiekGeautoriseerd = false)
+                } returns createZaakToewijzing()
+            }
+            (zaken - failingZaak).forEach { zaak ->
+                every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, false) } just runs
+                every { zrcClientService.updateRol(zaak, any(), explanation) } just runs
+                every { zaakProcessService.updateAssignment(zaak.uuid, any(), any()) } just runs
+                every {
+                    indexingService.indexeerDirect(zaak.uuid.toString(), ZoekObjectType.ZAAK, false)
+                } just runs
+            }
+            every { zrcClientService.createRol(match { it.zaak == failingZaak.url }, explanation) } throws
+                RuntimeException("fakeOpenZaakError")
+            every { zrcClientService.createRol(match { it.zaak != failingZaak.url }, explanation) } returns
+                createRolMedewerker()
+            every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(any(), user.username) } just runs
+            every { zgwApiService.readBehandelaarRoltype(zaaktype.url) } returns createBehandelaarRolType(
+                zaakTypeUri = zaaktype.url
+            )
+            every { identityService.isUserInGroup(user.username, group.name) } returns true
+            every { ztcClientService.readZaaktype(zaaktypeUUID) } returns zaaktype
+            every {
+                pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
+            } returns listOf(createPabcGroupRepresentation(name = group.name, description = group.description))
+            every { eventingService.send(capture(screenEvents)) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { identityService.readUser(user.username, werklijstAssignmentContext) } returns user
+            every { ztcClientService.findEigenschap(zaaktype.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
+
+            `when`("the zaken are assigned to the group and the user") {
+                zaakService.assignZaken(
+                    zaakUUIDs = zaken.map { it.uuid },
+                    explanation = explanation,
+                    groupId = group.name,
+                    userName = user.username,
+                    screenEventResourceId = screenEventResourceId
+                )
+
+                then("the first and the third zaak are still assigned and reported as updated") {
+                    (zaken - failingZaak).forEach {
+                        verify(exactly = 1) {
+                            zrcClientService.updateRol(it, any(), explanation)
+                            eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(it.uuid))
+                        }
+                    }
+                }
+
+                and("the failing zaak gets no screen event of its own") {
+                    screenEvents.none { it.objectId.resource == failingZaak.uuid.toString() } shouldBe true
+                }
+
+                and("the final 'zaken verdelen' screen event reports one failed zaak") {
+                    with(screenEvents.last()) {
+                        opcode shouldBe Opcode.UPDATED
+                        objectType shouldBe ScreenEventType.ZAKEN_VERDELEN
+                        objectId.resource shouldBe screenEventResourceId
+                        objectId.detail shouldBe "1"
+                    }
+                }
+            }
+        }
+
+        given("two open zaken, a group, and a ZRC client that fails while reading the first zaak") {
+            val zaaktypeUUID = UUID.randomUUID()
+            val zaaktype = createZaakType(uri = URI.create("https://ztc/zaaktypen/$zaaktypeUUID"))
+            val unreadableZaakUUID = UUID.randomUUID()
+            val zaak = createZaak(zaaktypeUri = zaaktype.url)
+            val group = createGroup(id = "fakeGroupId")
+            val screenEvents = mutableListOf<ScreenEvent>()
+            every { zrcClientService.readZaak(unreadableZaakUUID) } throws RuntimeException("fakeRuntimeException")
+            every { zrcClientService.readZaak(zaak.uuid) } returns zaak
+            every { zaakspecifiekeAutorisatieService.lockForZaak(zaak.uuid) } returns ReentrantLock()
+            every {
+                zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak, isZaakspecifiekGeautoriseerd = false)
+            } returns createZaakToewijzing()
+            every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(any(), null) } just runs
+            every { zgwApiService.readBehandelaarRoltype(zaaktype.url) } returns createBehandelaarRolType(
+                zaakTypeUri = zaaktype.url
+            )
+            every { zrcClientService.updateRol(zaak, any(), explanation) } just runs
+            every { zaakProcessService.updateAssignment(zaak.uuid, any(), any()) } just runs
+            every { indexingService.indexeerDirect(zaak.uuid.toString(), ZoekObjectType.ZAAK, false) } just runs
+            every { ztcClientService.readZaaktype(zaaktypeUUID) } returns zaaktype
+            every {
+                pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
+            } returns listOf(createPabcGroupRepresentation(name = group.name, description = group.description))
+            every { eventingService.send(capture(screenEvents)) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { ztcClientService.findEigenschap(zaaktype.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
 
             `when`("the zaken are assigned to the group") {
-                val runtimeException = shouldThrow<RuntimeException> {
-                    zaakService.assignZaken(
-                        zaakUUIDs = zaken.map { it.uuid },
-                        explanation = explanation,
-                        group = group,
-                        screenEventResourceId = screenEventResourceId
-                    )
+                zaakService.assignZaken(
+                    zaakUUIDs = listOf(unreadableZaakUUID, zaak.uuid),
+                    explanation = explanation,
+                    groupId = group.name,
+                    screenEventResourceId = screenEventResourceId
+                )
+
+                then("the readable zaak is still assigned and reported as updated") {
+                    verify(exactly = 1) {
+                        zrcClientService.updateRol(zaak, any(), explanation)
+                        eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(zaak.uuid))
+                    }
                 }
 
-                then("the failure is passed on to the caller") {
-                    runtimeException.message shouldBe "fakeRuntimeException"
+                and("the final 'zaken verdelen' screen event reports one failed zaak") {
+                    with(screenEvents.last()) {
+                        objectId.resource shouldBe screenEventResourceId
+                        objectId.detail shouldBe "1"
+                    }
+                }
+            }
+        }
+
+        given("two open zaken of one zaaktype, a group, and a PABC that fails only for the first zaak") {
+            val zaaktypeUUID = UUID.randomUUID()
+            val zaaktype = createZaakType(uri = URI.create("https://ztc/zaaktypen/$zaaktypeUUID"))
+            val firstZaak = createZaak(zaaktypeUri = zaaktype.url)
+            val secondZaak = createZaak(zaaktypeUri = zaaktype.url)
+            val group = createGroup(id = "fakeGroupId")
+            val screenEvents = mutableListOf<ScreenEvent>()
+            every { zrcClientService.readZaak(firstZaak.uuid) } returns firstZaak
+            every { zrcClientService.readZaak(secondZaak.uuid) } returns secondZaak
+            every { zaakspecifiekeAutorisatieService.lockForZaak(secondZaak.uuid) } returns ReentrantLock()
+            every {
+                zaakspecifiekeAutorisatieService.readZaakToewijzing(secondZaak, isZaakspecifiekGeautoriseerd = false)
+            } returns createZaakToewijzing()
+            every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(any(), null) } just runs
+            every { zgwApiService.readBehandelaarRoltype(zaaktype.url) } returns createBehandelaarRolType(
+                zaakTypeUri = zaaktype.url
+            )
+            every { zrcClientService.updateRol(secondZaak, any(), explanation) } just runs
+            every { zaakProcessService.updateAssignment(secondZaak.uuid, any(), any()) } just runs
+            every {
+                indexingService.indexeerDirect(secondZaak.uuid.toString(), ZoekObjectType.ZAAK, false)
+            } just runs
+            every { ztcClientService.readZaaktype(zaaktypeUUID) } returns zaaktype
+            every {
+                pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
+            } throws RuntimeException("fakePabcError") andThen
+                listOf(createPabcGroupRepresentation(name = group.name, description = group.description))
+            every { eventingService.send(capture(screenEvents)) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { ztcClientService.findEigenschap(zaaktype.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
+
+            `when`("the zaken are assigned to the group") {
+                zaakService.assignZaken(
+                    zaakUUIDs = listOf(firstZaak.uuid, secondZaak.uuid),
+                    explanation = explanation,
+                    groupId = group.name,
+                    screenEventResourceId = screenEventResourceId
+                )
+
+                then(
+                    """the failed PABC answer is not kept for the batch: the PABC is asked again for the second zaak,
+                    which is assigned and reported as updated"""
+                ) {
+                    verify(exactly = 2) {
+                        pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
+                    }
+                    verify(exactly = 1) {
+                        zrcClientService.updateRol(secondZaak, any(), explanation)
+                        eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(secondZaak.uuid))
+                    }
                 }
 
-                and("neither zaak is assigned and no screen event is sent for the batch") {
-                    verify(exactly = 0) {
-                        zaakspecifiekeAutorisatieService.readZaakToewijzing(zaken[0])
-                        zrcClientService.updateRol(any(), any(), explanation)
-                        eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(screenEventResourceId))
+                and("the first zaak gets no screen event of its own and counts as failed in the final event") {
+                    screenEvents.none { it.objectId.resource == firstZaak.uuid.toString() } shouldBe true
+                    with(screenEvents.last()) {
+                        objectId.resource shouldBe screenEventResourceId
+                        objectId.detail shouldBe "1"
+                    }
+                }
+            }
+        }
+
+        given("three zaken and a group that cannot be read") {
+            val zaakUUIDs = List(3) { UUID.randomUUID() }
+            val screenEventSlot = slot<ScreenEvent>()
+            every {
+                identityService.readGroup("fakeGroupId", werklijstAssignmentContext)
+            } throws RuntimeException("fakeIdentityError")
+            every { eventingService.send(capture(screenEventSlot)) } just runs
+
+            `when`("the zaken are assigned to that group") {
+                zaakService.assignZaken(
+                    zaakUUIDs = zaakUUIDs,
+                    explanation = explanation,
+                    groupId = "fakeGroupId",
+                    screenEventResourceId = screenEventResourceId
+                )
+
+                then(
+                    """the failure is logged and not passed on to the caller, because the batch runs in the background,
+                    and no zaak is read"""
+                ) {
+                    verify(exactly = 0) { zrcClientService.readZaak(any<UUID>()) }
+                }
+
+                and("the final 'zaken verdelen' screen event counts every zaak as failed") {
+                    with(screenEventSlot.captured) {
+                        opcode shouldBe Opcode.UPDATED
+                        objectType shouldBe ScreenEventType.ZAKEN_VERDELEN
+                        objectId.resource shouldBe screenEventResourceId
+                        objectId.detail shouldBe "3"
+                    }
+                }
+            }
+        }
+
+        given("three zaken, a group and a user whose group membership cannot be checked") {
+            val zaakUUIDs = List(3) { UUID.randomUUID() }
+            val group = createGroup(id = "fakeGroupId")
+            val user = createUser(username = "fakeUsername")
+            val screenEventSlot = slot<ScreenEvent>()
+            every { identityService.isUserInGroup(user.username, group.name) } throws
+                RuntimeException("fakeIdentityError")
+            every { eventingService.send(capture(screenEventSlot)) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { identityService.readUser(user.username, werklijstAssignmentContext) } returns user
+
+            `when`("the zaken are assigned to that group and user") {
+                zaakService.assignZaken(
+                    zaakUUIDs = zaakUUIDs,
+                    explanation = explanation,
+                    groupId = group.name,
+                    userName = user.username,
+                    screenEventResourceId = screenEventResourceId
+                )
+
+                then("the failure is not passed on, and the final 'zaken verdelen' screen event counts every zaak as failed") {
+                    with(screenEventSlot.captured) {
+                        opcode shouldBe Opcode.UPDATED
+                        objectId.resource shouldBe screenEventResourceId
+                        objectId.detail shouldBe "3"
                     }
                 }
             }
@@ -1116,13 +1409,15 @@ class ZaakServiceTest : BehaviorSpec({
             zaken.forEach { zaak ->
                 every { zrcClientService.readZaak(zaak.uuid) } returns zaak
                 every { zaakspecifiekeAutorisatieService.lockForZaak(zaak.uuid) } returns ReentrantLock()
-                every { zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak) } returns createZaakToewijzing(
+                every {
+                    zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak, isZaakspecifiekGeautoriseerd = false)
+                } returns createZaakToewijzing(
                     behandelaarRollen = listOf(
                         createRolMedewerker(zaakURI = zaak.url, rolType = behandelaarRolType)
                     )
                 )
                 every {
-                    zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak)
+                    zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, any())
                 } just runs
                 every { zrcClientService.updateRol(zaak, any(), explanation) } just runs
                 every { zaakProcessService.updateAssignment(zaak.uuid, any(), any()) } just runs
@@ -1138,12 +1433,14 @@ class ZaakServiceTest : BehaviorSpec({
                 pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
             } returns listOf(createPabcGroupRepresentation(name = group.name, description = group.description))
             every { eventingService.send(any<ScreenEvent>()) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { ztcClientService.findEigenschap(zaaktype.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
 
             `when`("the zaken are assigned to the group only") {
                 zaakService.assignZaken(
                     zaakUUIDs = zaken.map { it.uuid },
                     explanation = explanation,
-                    group = group,
+                    groupId = group.name,
                     screenEventResourceId = screenEventResourceId
                 )
 
@@ -1160,31 +1457,60 @@ class ZaakServiceTest : BehaviorSpec({
             val group = createGroup(id = "fakeGroupId")
             val user = createUser(username = "fakeUsername")
             val screenEventSlot = slot<ScreenEvent>()
-            zaken.forEach { every { zrcClientService.readZaak(it.uuid) } returns it }
             every { identityService.isUserInGroup(user.username, group.name) } returns false
             every { eventingService.send(capture(screenEventSlot)) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { identityService.readUser(user.username, werklijstAssignmentContext) } returns user
 
             `when`("the zaken are assigned to that group and user") {
-                zaakService.assignZaken(
-                    zaakUUIDs = zaken.map { it.uuid },
-                    explanation = explanation,
-                    group = group,
-                    user = user,
-                    screenEventResourceId = screenEventResourceId
-                )
+                ZacLogger.registerEmployee(user.username, "fakeAssigneeKeycloakUserId")
+                val records = LogCapture(ZaakService::class).use { logCapture ->
+                    zaakService.assignZaken(
+                        zaakUUIDs = zaken.map { it.uuid },
+                        explanation = explanation,
+                        groupId = group.name,
+                        userName = user.username,
+                        screenEventResourceId = screenEventResourceId
+                    )
+                    logCapture.records
+                }
+                EmployeeKeycloakUserIds.reset()
 
-                then("every zaak is reported as skipped") {
-                    verify(exactly = 1) {
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(zaken[0]))
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(zaken[1]))
+                then(
+                    "the assignee who is not in the group is logged by Keycloak user ID, " +
+                        "without the username or the display name"
+                ) {
+                    with(records.single { it.mdc["event"] == "EmployeeNotInGroup" }) {
+                        mdc["assignee"] shouldBe "fakeAssigneeKeycloakUserId"
+                        mdc shouldNotContainKey "employee"
+                        mdc["groupId"] shouldBe group.name
+                        mdc["zaakCount"] shouldBe "2"
+                        containsAnywhere(user.username) shouldBe false
+                        user.displayName?.let { containsAnywhere(it) shouldBe false }
                     }
                 }
 
-                and("the batch itself is reported as skipped") {
+                then("every zaak is reported as skipped without reading it") {
+                    zaken.forEach {
+                        verify(exactly = 1) {
+                            eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(it.uuid))
+                        }
+                    }
+                    verify(exactly = 0) { zrcClientService.readZaak(any<UUID>()) }
+                }
+
+                and("no 'zaak rollen' screen event is sent, because only rol notifications send those") {
+                    verify(exactly = 0) {
+                        eventingService.send(match<ScreenEvent> { it.objectType == ScreenEventType.ZAAK_ROLLEN })
+                    }
+                }
+
+                and("the final 'zaken verdelen' screen event reports the batch as updated without failed zaken") {
                     with(screenEventSlot.captured) {
-                        opcode shouldBe Opcode.SKIPPED
+                        opcode shouldBe Opcode.UPDATED
                         objectType shouldBe ScreenEventType.ZAKEN_VERDELEN
                         objectId.resource shouldBe screenEventResourceId
+                        objectId.detail shouldBe "0"
                     }
                 }
             }
@@ -1204,7 +1530,7 @@ class ZaakServiceTest : BehaviorSpec({
             listOf(markedZaak, ordinaryZaak).forEach { zaak ->
                 every { zrcClientService.readZaak(zaak.uuid) } returns zaak
                 every {
-                    zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak)
+                    zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, any())
                 } just runs
                 every { zrcClientService.updateRol(zaak, any(), explanation) } just runs
                 every { zaakProcessService.updateAssignment(zaak.uuid, any(), any()) } just runs
@@ -1245,13 +1571,16 @@ class ZaakServiceTest : BehaviorSpec({
                 pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
             } returns listOf(createPabcGroupRepresentation(name = group.name, description = group.description))
             every { eventingService.send(any<ScreenEvent>()) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { identityService.readUser(user.username, werklijstAssignmentContext) } returns user
+            every { ztcClientService.findEigenschap(zaaktype.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns createEigenschap()
 
             `when`("the zaken are assigned to the group and the user") {
                 zaakService.assignZaken(
                     zaakUUIDs = listOf(markedZaak.uuid, ordinaryZaak.uuid),
                     explanation = explanation,
-                    group = group,
-                    user = user,
+                    groupId = group.name,
+                    userName = user.username,
                     screenEventResourceId = screenEventResourceId
                 )
 
@@ -1265,11 +1594,18 @@ class ZaakServiceTest : BehaviorSpec({
                             zaakspecifiekGeautoriseerdeMedewerkers = any()
                         )
                     }
-                    verify(exactly = 0) { eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(markedZaak)) }
+                    verify(exactly = 1) { eventingService.send(ScreenEventType.ZAKEN_VERDELEN.updated(markedZaak.uuid)) }
+                    verify(exactly = 0) { eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(markedZaak.uuid)) }
                 }
 
                 and("the ordinary zaak in the same batch is assigned as well") {
                     verify(exactly = 1) { zrcClientService.updateRol(ordinaryZaak, any(), explanation) }
+                }
+
+                and("the marking of each zaak is read, because their zaaktype defines the eigenschap") {
+                    listOf(markedZaak, ordinaryZaak).forEach {
+                        verify(exactly = 1) { zaakspecifiekeAutorisatieService.readZaakToewijzing(it) }
+                    }
                 }
             }
         }
@@ -1314,17 +1650,21 @@ class ZaakServiceTest : BehaviorSpec({
                 pabcClientService.getGroupsByApplicationRoleAndZaaktype("behandelaar", zaaktype.omschrijving)
             } returns listOf(createPabcGroupRepresentation(name = group.name, description = group.description))
             every { eventingService.send(any<ScreenEvent>()) } just runs
+            every { identityService.readGroup(group.name, werklijstAssignmentContext) } returns group
+            every { ztcClientService.findEigenschap(zaaktype.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns createEigenschap()
 
             `when`("the zaken are assigned to the group only") {
                 zaakService.assignZaken(
                     zaakUUIDs = listOf(markedZaak.uuid, ordinaryZaak.uuid),
                     explanation = explanation,
-                    group = group,
+                    groupId = group.name,
                     screenEventResourceId = screenEventResourceId
                 )
 
                 then("the marked zaak keeps its behandelaar and is reported as skipped") {
-                    verify(exactly = 1) { eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(markedZaak)) }
+                    verify(exactly = 1) {
+                        eventingService.send(ScreenEventType.ZAKEN_VERDELEN.skipped(markedZaak.uuid))
+                    }
                     verify(exactly = 0) {
                         zrcClientService.updateRol(markedZaak, any(), explanation)
                         zrcClientService.deleteRol(markedZaakBehandelaarRol, any())
@@ -1347,15 +1687,17 @@ class ZaakServiceTest : BehaviorSpec({
                     rolType = createBehandelaarRolType(zaakTypeUri = it.zaaktype)
                 )
             }
-            val screenEventSlot = slot<ScreenEvent>()
+            val screenEvents = mutableListOf<ScreenEvent>()
             zaken.forEach { zaak ->
                 every { zrcClientService.readZaak(zaak.uuid) } returns zaak
                 every { zaakspecifiekeAutorisatieService.lockForZaak(zaak.uuid) } returns ReentrantLock()
-                every { zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak) } returns createZaakToewijzing(
+                every {
+                    zaakspecifiekeAutorisatieService.readZaakToewijzing(zaak, isZaakspecifiekGeautoriseerd = false)
+                } returns createZaakToewijzing(
                     behandelaarRollen = listOf(behandelaarRolPerZaak.getValue(zaak))
                 )
                 every {
-                    zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak)
+                    zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, false)
                 } just runs
                 every { zrcClientService.deleteRol(behandelaarRolPerZaak.getValue(zaak), explanation) } just runs
                 every { zaakProcessService.updateAssignment(zaak.uuid, null, null) } just runs
@@ -1364,14 +1706,18 @@ class ZaakServiceTest : BehaviorSpec({
                 } just runs
             }
             every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(any(), null) } just runs
-            every { eventingService.send(capture(screenEventSlot)) } just runs
+            every { eventingService.send(capture(screenEvents)) } just runs
+            every { ztcClientService.findEigenschap(any(), ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
 
             `when`("the zaken are released") {
-                zaakService.releaseZaken(
-                    zaakUUIDs = zaken.map { it.uuid },
-                    explanation = explanation,
-                    screenEventResourceId = screenEventResourceId
-                )
+                val records = LogCapture(ZaakService::class).use { logCapture ->
+                    zaakService.releaseZaken(
+                        zaakUUIDs = zaken.map { it.uuid },
+                        explanation = explanation,
+                        screenEventResourceId = screenEventResourceId
+                    )
+                    logCapture.records
+                }
 
                 then("every zaak loses its behandelaar rol while its groep is left untouched") {
                     zaken.forEach {
@@ -1383,11 +1729,36 @@ class ZaakServiceTest : BehaviorSpec({
                     }
                 }
 
-                and("a 'zaken vrijgeven' screen event reports the batch as updated") {
-                    with(screenEventSlot.captured) {
+                and("a 'zaken vrijgeven' screen event reports every zaak as updated") {
+                    zaken.forEach {
+                        verify(exactly = 1) { eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.updated(it.uuid)) }
+                    }
+                }
+
+                and("a final 'zaken vrijgeven' screen event reports the batch as updated without failed zaken") {
+                    with(screenEvents.last()) {
                         opcode shouldBe Opcode.UPDATED
                         objectType shouldBe ScreenEventType.ZAKEN_VRIJGEVEN
                         objectId.resource shouldBe screenEventResourceId
+                        objectId.detail shouldBe "0"
+                    }
+                }
+
+                and("the marking of the zaken is not read, because their zaaktype does not define the eigenschap") {
+                    zaken.forEach {
+                        verify(exactly = 1) {
+                            zaakspecifiekeAutorisatieService.readZaakToewijzing(it, isZaakspecifiekGeautoriseerd = false)
+                        }
+                    }
+                }
+
+                and("the batch is logged once with the number of zaken, no failed zaken and its outcome") {
+                    with(records.single { it.mdc["event"] == "ZakenBatchCompleted" }) {
+                        mdc["batchOperation"] shouldBe "RELEASE"
+                        mdc["zaakCount"] shouldBe "2"
+                        mdc["failedCount"] shouldBe "0"
+                        mdc["outcome"] shouldBe "SUCCESS"
+                        mdc["screenEventResourceId"] shouldBe screenEventResourceId
                     }
                 }
             }
@@ -1404,12 +1775,14 @@ class ZaakServiceTest : BehaviorSpec({
                 every { zrcClientService.readZaak(it.uuid) } returns it
             }
             every { zaakspecifiekeAutorisatieService.lockForZaak(openZaak.uuid) } returns ReentrantLock()
-            every { zaakspecifiekeAutorisatieService.readZaakToewijzing(openZaak) } returns createZaakToewijzing(
+            every {
+                zaakspecifiekeAutorisatieService.readZaakToewijzing(openZaak, isZaakspecifiekGeautoriseerd = false)
+            } returns createZaakToewijzing(
                 behandelaarRollen = listOf(behandelaarRol)
             )
             every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(any(), null) } just runs
             every {
-                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(openZaak)
+                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(openZaak, any())
             } just runs
             every { zrcClientService.deleteRol(behandelaarRol, explanation) } just runs
             every { zaakProcessService.updateAssignment(openZaak.uuid, any(), any()) } just runs
@@ -1417,6 +1790,7 @@ class ZaakServiceTest : BehaviorSpec({
                 indexingService.indexeerDirect(openZaak.uuid.toString(), ZoekObjectType.ZAAK, false)
             } just runs
             every { eventingService.send(any<ScreenEvent>()) } just runs
+            every { ztcClientService.findEigenschap(any(), ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
 
             `when`("the zaken are released") {
                 zaakService.releaseZaken(
@@ -1428,7 +1802,8 @@ class ZaakServiceTest : BehaviorSpec({
                 then("only the open zaak is released and the closed one is reported as skipped") {
                     verify(exactly = 1) {
                         zrcClientService.deleteRol(behandelaarRol, explanation)
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(closedZaak))
+                        eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(closedZaak.uuid))
+                        eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.updated(openZaak.uuid))
                         eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.updated(screenEventResourceId))
                     }
                 }
@@ -1467,7 +1842,7 @@ class ZaakServiceTest : BehaviorSpec({
                 zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(ordinaryZaakToewijzing, null)
             } just runs
             every {
-                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(ordinaryZaak)
+                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(ordinaryZaak, any())
             } just runs
             every { zrcClientService.deleteRol(ordinaryBehandelaarRol, explanation) } just runs
             every { zaakProcessService.updateAssignment(ordinaryZaak.uuid, any(), any()) } just runs
@@ -1475,6 +1850,7 @@ class ZaakServiceTest : BehaviorSpec({
                 indexingService.indexeerDirect(ordinaryZaak.uuid.toString(), ZoekObjectType.ZAAK, false)
             } just runs
             every { eventingService.send(any<ScreenEvent>()) } just runs
+            every { ztcClientService.findEigenschap(any(), ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns createEigenschap()
 
             `when`("the zaken are released") {
                 zaakService.releaseZaken(
@@ -1484,7 +1860,9 @@ class ZaakServiceTest : BehaviorSpec({
                 )
 
                 then("the marked zaak keeps its behandelaar and is reported as skipped") {
-                    verify(exactly = 1) { eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(markedZaak)) }
+                    verify(exactly = 1) {
+                        eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(markedZaak.uuid))
+                    }
                     verify(exactly = 0) { zrcClientService.deleteRol(markedZaakBehandelaarRol, any()) }
                 }
 
@@ -1507,15 +1885,17 @@ class ZaakServiceTest : BehaviorSpec({
             }
             every { zaakspecifiekeAutorisatieService.lockForZaak(zaakWithTwoGroepRollen.uuid) } returns ReentrantLock()
             every {
-                zaakspecifiekeAutorisatieService.readZaakToewijzing(zaakWithTwoGroepRollen)
+                zaakspecifiekeAutorisatieService.readZaakToewijzing(zaakWithTwoGroepRollen, isZaakspecifiekGeautoriseerd = false)
             } throws MultipleBehandelaarRolesException("fakeMessage")
             every { zaakspecifiekeAutorisatieService.lockForZaak(ordinaryZaak.uuid) } returns ReentrantLock()
-            every { zaakspecifiekeAutorisatieService.readZaakToewijzing(ordinaryZaak) } returns ordinaryZaakToewijzing
+            every {
+                zaakspecifiekeAutorisatieService.readZaakToewijzing(ordinaryZaak, isZaakspecifiekGeautoriseerd = false)
+            } returns ordinaryZaakToewijzing
             every {
                 zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(ordinaryZaakToewijzing, null)
             } just runs
             every {
-                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(ordinaryZaak)
+                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(ordinaryZaak, any())
             } just runs
             every { zrcClientService.deleteRol(ordinaryBehandelaarRol, explanation) } just runs
             every { zaakProcessService.updateAssignment(ordinaryZaak.uuid, any(), any()) } just runs
@@ -1523,6 +1903,7 @@ class ZaakServiceTest : BehaviorSpec({
                 indexingService.indexeerDirect(ordinaryZaak.uuid.toString(), ZoekObjectType.ZAAK, false)
             } just runs
             every { eventingService.send(any<ScreenEvent>()) } just runs
+            every { ztcClientService.findEigenschap(any(), ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
 
             `when`("the zaken are released") {
                 zaakService.releaseZaken(
@@ -1533,7 +1914,7 @@ class ZaakServiceTest : BehaviorSpec({
 
                 then("the zaak with two groep rollen is reported as skipped") {
                     verify(exactly = 1) {
-                        eventingService.send(ScreenEventType.ZAAK_ROLLEN.skipped(zaakWithTwoGroepRollen))
+                        eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.skipped(zaakWithTwoGroepRollen.uuid))
                     }
                 }
                 and("the ordinary zaak in the same batch is still released") {
@@ -1542,6 +1923,60 @@ class ZaakServiceTest : BehaviorSpec({
                 and("a 'zaken vrijgeven' screen event reports the batch as updated") {
                     verify(exactly = 1) {
                         eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.updated(screenEventResourceId))
+                    }
+                }
+            }
+        }
+
+        given("two open zaken with a behandelaar and Open Zaak that fails while releasing the first zaak") {
+            val failingZaak = createZaak()
+            val zaak = createZaak()
+            val behandelaarRolPerZaak = listOf(failingZaak, zaak).associateWith {
+                createRolMedewerker(zaakURI = it.url, rolType = createBehandelaarRolType(zaakTypeUri = it.zaaktype))
+            }
+            val screenEvents = mutableListOf<ScreenEvent>()
+            listOf(failingZaak, zaak).forEach {
+                every { zrcClientService.readZaak(it.uuid) } returns it
+                every { zaakspecifiekeAutorisatieService.lockForZaak(it.uuid) } returns ReentrantLock()
+                every {
+                    zaakspecifiekeAutorisatieService.readZaakToewijzing(it, isZaakspecifiekGeautoriseerd = false)
+                } returns createZaakToewijzing(behandelaarRollen = listOf(behandelaarRolPerZaak.getValue(it)))
+            }
+            every { zaakspecifiekeAutorisatieService.assertBehandelaarMayChange(any(), null) } just runs
+            every {
+                zrcClientService.deleteRol(behandelaarRolPerZaak.getValue(failingZaak), explanation)
+            } throws RuntimeException("fakeOpenZaakError")
+            every { zrcClientService.deleteRol(behandelaarRolPerZaak.getValue(zaak), explanation) } just runs
+            every { zaakProcessService.updateAssignment(zaak.uuid, null, null) } just runs
+            every { indexingService.indexeerDirect(zaak.uuid.toString(), ZoekObjectType.ZAAK, false) } just runs
+            every { zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak, false) } just runs
+            every { eventingService.send(capture(screenEvents)) } just runs
+            every { ztcClientService.findEigenschap(any(), ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
+
+            `when`("the zaken are released") {
+                zaakService.releaseZaken(
+                    zaakUUIDs = listOf(failingZaak.uuid, zaak.uuid),
+                    explanation = explanation,
+                    screenEventResourceId = screenEventResourceId
+                )
+
+                then("the second zaak is still released and reported as updated") {
+                    verify(exactly = 1) {
+                        zrcClientService.deleteRol(behandelaarRolPerZaak.getValue(zaak), explanation)
+                        eventingService.send(ScreenEventType.ZAKEN_VRIJGEVEN.updated(zaak.uuid))
+                    }
+                }
+
+                and("the failing zaak gets no screen event of its own") {
+                    screenEvents.none { it.objectId.resource == failingZaak.uuid.toString() } shouldBe true
+                }
+
+                and("the final 'zaken vrijgeven' screen event reports one failed zaak") {
+                    with(screenEvents.last()) {
+                        opcode shouldBe Opcode.UPDATED
+                        objectType shouldBe ScreenEventType.ZAKEN_VRIJGEVEN
+                        objectId.resource shouldBe screenEventResourceId
+                        objectId.detail shouldBe "1"
                     }
                 }
             }

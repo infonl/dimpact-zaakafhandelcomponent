@@ -14,12 +14,11 @@ import {
 } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PatchBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import {
-  LOAD_PER_VISIT,
-  StaleTimes,
-  ZacQueryClient,
-} from "../shared/http/zac-query-client";
+  mergeMutationOptions,
+  runLast,
+} from "../shared/http/merge-mutation-options";
+import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { toI18nKey } from "../shared/utils/i18n-key";
 
@@ -63,7 +62,6 @@ export class ZakenService {
   readZaak(uuid: string) {
     return {
       ...this.readZaakQuery(uuid),
-      staleTime: StaleTimes.Instant,
       meta: { reportFailedRefetch: true },
     };
   }
@@ -78,13 +76,6 @@ export class ZakenService {
     this.queryClient.setQueryData(this.readZaakQuery(zaak.uuid).queryKey, zaak);
   }
 
-  invalidateZaak(uuid: string) {
-    this.queryClient.invalidateQueries({
-      queryKey: this.readZaakQuery(uuid).queryKey,
-    });
-  }
-
-  /** Refetches the historie even when the zaak itself comes back unchanged. */
   private zaakMutation<TError, TVariables, TOnMutateResult>(
     base: CreateMutationOptions<
       GeneratedType<"RestZaak">,
@@ -101,19 +92,14 @@ export class ZakenService {
           queryKey: this.readZaakQuery(zaak.uuid).queryKey,
         });
         this.cacheZaak(zaak);
-        this.invalidateZaak(zaak.uuid);
-        this.invalidateHistorie(zaak.uuid);
       },
     });
   }
 
   readZaakByID(identificatie: string) {
-    return {
-      ...this.zacQueryClient.GET("/rest/zaken/zaak/id/{identificatie}", {
-        path: { identificatie },
-      }),
-      ...LOAD_PER_VISIT,
-    };
+    return this.zacQueryClient.GET("/rest/zaken/zaak/id/{identificatie}", {
+      path: { identificatie },
+    });
   }
 
   createZaak() {
@@ -148,6 +134,15 @@ export class ZakenService {
           variables: ZaakDetailsUpdateVariables,
           context: MutationFunctionContext,
         ) => patch.mutationFn!(toBody(variables), context),
+        onSuccess: runLast(
+          (
+            zaak: GeneratedType<"RestZaak">,
+            variables: ZaakDetailsUpdateVariables,
+            onMutateResult: void,
+            context: MutationFunctionContext,
+          ) =>
+            patch.onSuccess?.(zaak, toBody(variables), onMutateResult, context),
+        ),
         onError: (error, variables, onMutateResult, context) =>
           patch.onError?.(error, toBody(variables), onMutateResult, context),
       }),
@@ -161,12 +156,6 @@ export class ZakenService {
       }),
       meta: { reportFailedRefetch: true },
     };
-  }
-
-  invalidateOpschorting(uuid: string) {
-    this.queryClient.invalidateQueries({
-      queryKey: this.readOpschortingZaak(uuid).queryKey,
-    });
   }
 
   suspendZaak(uuid: string) {
@@ -307,20 +296,12 @@ export class ZakenService {
     });
   }
 
-  invalidateHistorie(uuid: string) {
-    this.queryClient.invalidateQueries(
-      { queryKey: this.listHistorieVoorZaakQuery(uuid).queryKey },
-      { cancelRefetch: false },
-    );
-  }
-
   listGeautoriseerdeMedewerkersQuery(uuid: string) {
     return {
       ...this.zacQueryClient.GET(
         "/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers",
         { path: { uuid } },
       ),
-      staleTime: StaleTimes.Instant,
     };
   }
 
@@ -333,7 +314,6 @@ export class ZakenService {
         "/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers/kandidaten",
         { path: { uuid }, query: { groepId } },
       ),
-      staleTime: StaleTimes.Instant,
     };
   }
 
@@ -349,46 +329,35 @@ export class ZakenService {
             "msg.zaakspecifiek-geautoriseerde-medewerker.toegevoegd",
             { medewerker: medewerker.naam },
           );
-          this.invalidateGeautoriseerdeMedewerkers(uuid);
         },
       },
     );
   }
 
   deleteZaakspecifiekGeautoriseerdeMedewerker(uuid: string) {
-    return mergeMutationOptions(
-      this.zacQueryClient.DELETE(
-        "/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers/{medewerkerId}",
-        ({
-          medewerkerId,
-          reden,
-        }: {
-          medewerkerId: string;
-          reden: string;
-          isLoggedInUser?: boolean;
-        }) => ({
-          parameters: { path: { uuid, medewerkerId } },
-          body: { reden },
-        }),
-      ),
-      {
-        onSuccess: (_data, { isLoggedInUser }) => {
-          if (!isLoggedInUser) this.invalidateGeautoriseerdeMedewerkers(uuid);
-        },
-      },
+    const remove = this.zacQueryClient.DELETE(
+      "/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers/{medewerkerId}",
+      ({
+        medewerkerId,
+        reden,
+      }: {
+        medewerkerId: string;
+        reden: string;
+        isLoggedInUser?: boolean;
+      }) => ({
+        parameters: { path: { uuid, medewerkerId } },
+        body: { reden },
+      }),
     );
-  }
 
-  private invalidateGeautoriseerdeMedewerkers(uuid: string) {
-    this.queryClient.invalidateQueries({
-      queryKey: [
-        "/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers/kandidaten",
-      ],
-    });
-    this.queryClient.invalidateQueries({
-      queryKey: this.listGeautoriseerdeMedewerkersQuery(uuid).queryKey,
-    });
-    this.invalidateHistorie(uuid);
+    return {
+      ...remove,
+      // An employee who removes themselves may no longer read the zaak.
+      onSuccess: (
+        ...result: Parameters<NonNullable<typeof remove.onSuccess>>
+      ) =>
+        result[1].isLoggedInUser ? undefined : remove.onSuccess?.(...result),
+    };
   }
 
   listBetrokkenenVoorZaakQuery(uuid: string) {
@@ -407,11 +376,6 @@ export class ZakenService {
       select: (afzenders) => afzenders.map(withI18nKeySuffix),
       meta: { reportFailedRefetch: true },
     });
-  }
-
-  invalidateAfzenders() {
-    const [path] = this.listAfzendersVoorZaak("").queryKey;
-    return this.queryClient.invalidateQueries({ queryKey: [path] });
   }
 
   afbreken(uuid: string) {
@@ -458,8 +422,7 @@ export class ZakenService {
     return mergeMutationOptions(
       this.zacQueryClient.PUT("/rest/zaken/besluit"),
       {
-        onSuccess: (_besluit, { besluitUuid }) => {
-          this.invalidateBesluitHistorie(besluitUuid);
+        onSuccess: () => {
           this.utilService.openSnackbar("msg.besluit.gewijzigd");
         },
       },
@@ -470,8 +433,7 @@ export class ZakenService {
     return mergeMutationOptions(
       this.zacQueryClient.PUT("/rest/zaken/besluit/intrekken"),
       {
-        onSuccess: (_besluit, { besluitUuid }) => {
-          this.invalidateBesluitHistorie(besluitUuid);
+        onSuccess: () => {
           this.utilService.openSnackbar("msg.besluit.ingetrokken");
         },
       },
@@ -507,21 +469,10 @@ export class ZakenService {
     return mergeMutationOptions(
       this.zacQueryClient.PATCH("/rest/zaken/zaak/ontkoppel"),
       {
-        onSuccess: (_data, { zaakUuid }) => {
-          this.invalidateZaak(zaakUuid);
-          this.utilService.openSnackbar("msg.zaak.ontkoppelen.uitgevoerd");
-        },
+        onSuccess: () =>
+          this.utilService.openSnackbar("msg.zaak.ontkoppelen.uitgevoerd"),
       },
     );
-  }
-
-  listBesluitenForZaak(zaakUuid: string) {
-    return {
-      ...this.zacQueryClient.GET("/rest/zaken/besluit/zaakUuid/{zaakUuid}", {
-        path: { zaakUuid },
-      }),
-      ...LOAD_PER_VISIT,
-    };
   }
 
   listBesluitHistorie(uuid: string) {
@@ -531,13 +482,6 @@ export class ZakenService {
       }),
       meta: { reportFailedRefetch: true },
     };
-  }
-
-  invalidateBesluitHistorie(uuid: string) {
-    return this.queryClient.invalidateQueries(
-      { queryKey: this.listBesluitHistorie(uuid).queryKey },
-      { cancelRefetch: false },
-    );
   }
 
   listProcesVariabelen() {

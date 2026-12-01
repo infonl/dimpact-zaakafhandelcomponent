@@ -16,10 +16,8 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { Observable, of } from "rxjs";
 import { testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { ScreenEventId } from "../../core/websocket/model/screen-event-id";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
 import { WebsocketService } from "../../core/websocket/websocket.service";
+import { GeneratedType } from "../utils/generated-types";
 import { BatchProcessService } from "./batch-process.service";
 
 describe(BatchProcessService.name, () => {
@@ -27,6 +25,18 @@ describe(BatchProcessService.name, () => {
   let websocketService: WebsocketService;
   let utilService: UtilService;
   let translateService: TranslateService;
+
+  const receive = (
+    objectType: GeneratedType<"ScreenEventType">,
+    resource: string,
+    detail: string | null = null,
+  ) =>
+    websocketService.messages$.next({
+      opcode: "UPDATED",
+      objectType,
+      objectId: { resource, detail },
+      timestamp: 0,
+    });
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -49,15 +59,6 @@ describe(BatchProcessService.name, () => {
     service = TestBed.inject(BatchProcessService);
 
     websocketService = TestBed.inject(WebsocketService);
-    jest.spyOn(websocketService, "removeListener").mockReturnValue();
-    jest
-      .spyOn(websocketService, "addListener")
-      .mockReturnValue(
-        new WebsocketListener(
-          new ScreenEvent("ANY", "ANY", new ScreenEventId("1")),
-          jest.fn(),
-        ),
-      );
 
     utilService = TestBed.inject(UtilService);
     jest.spyOn(utilService, "closeProgressDialog").mockReturnValue();
@@ -70,30 +71,124 @@ describe(BatchProcessService.name, () => {
   });
 
   describe(BatchProcessService.prototype.subscribe.name, () => {
-    test("should set websocket subscriptions", () => {
+    test("counts an event for each id of the batch once", () => {
+      const onNotification = jest.fn();
       service.subscribe({
         ids: ["1", "2"],
         progressSubscription: {
           opcode: "ANY",
-          objectType: "ANY",
-          onNotification: jest.fn(),
+          objectType: "ZAKEN_VERDELEN",
+          onNotification,
         },
         finally: jest.fn(),
       });
 
-      expect(websocketService.addListener).toHaveBeenCalledTimes(2);
-      expect(websocketService.addListener).toHaveBeenCalledWith(
-        "ANY",
-        "ANY",
+      receive("ZAKEN_VERDELEN", "1");
+      receive("ZAKEN_VERDELEN", "1");
+      receive("ZAAK", "2");
+
+      expect(onNotification).toHaveBeenCalledTimes(1);
+      expect(onNotification).toHaveBeenCalledWith(
         "1",
-        expect.any(Function),
+        expect.objectContaining({ objectType: "ZAKEN_VERDELEN" }),
       );
-      expect(websocketService.addListener).toHaveBeenCalledWith(
-        "ANY",
-        "ANY",
-        "2",
-        expect.any(Function),
+    });
+  });
+
+  describe("final subscription", () => {
+    const finalEvent: GeneratedType<"ScreenEvent"> = {
+      opcode: "UPDATED",
+      objectType: "ZAKEN_VERDELEN",
+      objectId: { resource: "resource-id", detail: "2" },
+      timestamp: 0,
+    };
+
+    const subscribeWithFinalSubscription = (
+      onFinalNotification?: (event: GeneratedType<"ScreenEvent">) => void,
+    ) => {
+      const finallyCallback = jest.fn();
+      const callOrder: string[] = [];
+      finallyCallback.mockImplementation(() => callOrder.push("finally"));
+      service.subscribe({
+        ids: ["1"],
+        progressSubscription: { opcode: "ANY", objectType: "ZAKEN_VERDELEN" },
+        finalSubscription: {
+          opcode: "UPDATED",
+          objectType: "ZAKEN_VERDELEN",
+          screenEventResourceId: "resource-id",
+          onNotification: onFinalNotification
+            ? (event) => {
+                callOrder.push("onNotification");
+                onFinalNotification(event);
+              }
+            : undefined,
+        },
+        finally: finallyCallback,
+      });
+      const triggerFinalEvent = () =>
+        receive("ZAKEN_VERDELEN", "resource-id", "2");
+      return { finallyCallback, callOrder, triggerFinalEvent };
+    };
+
+    test("passes the final event to its callback before calling finally", () => {
+      const onFinalNotification = jest.fn();
+      const { callOrder, triggerFinalEvent } =
+        subscribeWithFinalSubscription(onFinalNotification);
+
+      triggerFinalEvent();
+
+      expect(onFinalNotification).toHaveBeenCalledWith(
+        expect.objectContaining({
+          objectType: finalEvent.objectType,
+          objectId: finalEvent.objectId,
+        }),
       );
+      expect(callOrder).toEqual(["onNotification", "finally"]);
+    });
+
+    test("ends the batch on the final event of any type when the final subscription is for ANY type", () => {
+      const finallyCallback = jest.fn();
+      service.subscribe({
+        ids: ["taak-1"],
+        progressSubscription: { opcode: "ANY", objectType: "TAAK" },
+        finalSubscription: {
+          opcode: "UPDATED",
+          objectType: "ANY",
+          screenEventResourceId: "resource-id",
+        },
+        finally: finallyCallback,
+      });
+
+      receive("TAKEN_VERDELEN", "resource-id");
+
+      expect(finallyCallback).toHaveBeenCalledTimes(1);
+    });
+
+    test("calls only finally on the final event when no callback is given", () => {
+      const { finallyCallback, triggerFinalEvent } =
+        subscribeWithFinalSubscription();
+
+      triggerFinalEvent();
+
+      expect(finallyCallback).toHaveBeenCalledTimes(1);
+    });
+
+    test("still calls finally and reports the error when the callback throws, so the batch never waits for the timeout", () => {
+      const callbackError = new Error("callback failed");
+      const consoleError = jest.spyOn(console, "error").mockImplementation();
+      const { finallyCallback, triggerFinalEvent } =
+        subscribeWithFinalSubscription(() => {
+          throw callbackError;
+        });
+
+      triggerFinalEvent();
+
+      expect(consoleError).toHaveBeenCalledWith(
+        "Batch final event callback failed",
+        callbackError,
+      );
+      expect(finallyCallback).toHaveBeenCalledTimes(1);
+      consoleError.mockRestore();
     });
   });
 
@@ -104,20 +199,22 @@ describe(BatchProcessService.name, () => {
       expect(utilService.closeProgressDialog).toHaveBeenCalledTimes(1);
     });
 
-    test("remove all subscriptions", () => {
+    test("stops following the events of the batch", () => {
+      const onNotification = jest.fn();
       service.subscribe({
         ids: ["1", "2"],
         progressSubscription: {
           opcode: "ANY",
-          objectType: "ANY",
-          onNotification: jest.fn(),
+          objectType: "ZAKEN_VERDELEN",
+          onNotification,
         },
         finally: jest.fn(),
       });
 
       service.stop();
+      receive("ZAKEN_VERDELEN", "1");
 
-      expect(websocketService.removeListener).toHaveBeenCalledTimes(2);
+      expect(onNotification).not.toHaveBeenCalled();
     });
   });
 

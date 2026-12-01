@@ -11,12 +11,14 @@ import io.kotest.matchers.string.shouldContain
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import jakarta.enterprise.inject.Instance
+import jakarta.servlet.ServletRequestEvent
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpSession
-import java.util.logging.Handler
+import nl.info.zac.log.LogCapture
 import java.util.logging.Level
-import java.util.logging.LogRecord
-import java.util.logging.Logger
+import kotlin.reflect.KClass
 
 class LoggedInUserProviderTest : BehaviorSpec({
     val httpSession = mockk<HttpSession>()
@@ -204,7 +206,7 @@ class LoggedInUserProviderTest : BehaviorSpec({
                 LoggedInUserProvider.loggedFallbackOrigins.clear()
                 lateinit var firstResult: LoggedInUser
                 lateinit var secondResult: LoggedInUser
-                val logRecords = captureLogRecords {
+                val logRecords = captureLogRecordsOf(LoggedInUserProvider::class) {
                     firstResult = loggedInUserProvider.getLoggedInUser()
                     secondResult = loggedInUserProvider.getLoggedInUser()
                 }
@@ -217,7 +219,7 @@ class LoggedInUserProviderTest : BehaviorSpec({
                 and("the fallback is reported once, naming where it happened") {
                     val warnings = logRecords.filter { it.level == Level.WARNING }
                     warnings.size shouldBe 1
-                    warnings.first().message shouldContain "LoggedInUserProviderTest"
+                    warnings.first().mdc.getValue("origin") shouldContain "LoggedInUserProviderTest"
                 }
 
                 and("the warning tells developers how to name the user explicitly") {
@@ -226,23 +228,80 @@ class LoggedInUserProviderTest : BehaviorSpec({
             }
         }
     }
+
+    context("The logged-in user in scope, if any") {
+        val servletRequestProducingListener = ServletRequestProducingListener()
+        val servletRequest = mockk<HttpServletRequest>()
+        val servletRequestEvent = mockk<ServletRequestEvent>()
+
+        given("a request without a session") {
+            every { servletRequestEvent.servletRequest } returns servletRequest
+            every { servletRequest.getSession(false) } returns null
+
+            `when`("loggedInUserInScopeOrNull is called") {
+                servletRequestProducingListener.requestInitialized(servletRequestEvent)
+                val result = try {
+                    loggedInUserInScopeOrNull()
+                } finally {
+                    servletRequestProducingListener.requestDestroyed(servletRequestEvent)
+                }
+
+                then("it returns null without creating a session") {
+                    result shouldBe null
+                    verify(exactly = 0) { servletRequest.getSession(true) }
+                }
+            }
+        }
+
+        given("a request whose session holds a logged-in user") {
+            val loggedInUser = createLoggedInUser(username = "fakeUsername")
+            every { servletRequestEvent.servletRequest } returns servletRequest
+            every { servletRequest.getSession(false) } returns httpSession
+            every { httpSession.getAttribute(LoggedInUserProvider.LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns loggedInUser
+
+            `when`("loggedInUserInScopeOrNull is called") {
+                servletRequestProducingListener.requestInitialized(servletRequestEvent)
+                val result = try {
+                    loggedInUserInScopeOrNull()
+                } finally {
+                    servletRequestProducingListener.requestDestroyed(servletRequestEvent)
+                }
+
+                then("it returns the user of the session") {
+                    result shouldBe loggedInUser
+                }
+            }
+        }
+
+        given("system work") {
+            `when`("loggedInUserInScopeOrNull is called") {
+                val result = runAsSystemUser { loggedInUserInScopeOrNull() }
+
+                then("it returns null instead of the functionele gebruiker") {
+                    result shouldBe null
+                }
+            }
+        }
+
+        given("no request and no user carried into the async context") {
+            `when`("loggedInUserInScopeOrNull is called") {
+                LoggedInUserProvider.loggedFallbackOrigins.clear()
+                var result: LoggedInUser? = createLoggedInUser()
+                val logRecords = captureLogRecordsOf(LoggedInUserProvider::class) {
+                    result = loggedInUserInScopeOrNull()
+                }
+
+                then("it returns null and logs no fallback") {
+                    result shouldBe null
+                    logRecords shouldBe emptyList()
+                }
+            }
+        }
+    }
 })
 
-private fun captureLogRecords(block: () -> Unit): List<LogRecord> {
-    val logger = Logger.getLogger(LoggedInUserProvider::class.java.name)
-    val records = mutableListOf<LogRecord>()
-    val handler = object : Handler() {
-        override fun publish(record: LogRecord) {
-            records.add(record)
-        }
-        override fun flush() = Unit
-        override fun close() = Unit
-    }
-    logger.addHandler(handler)
-    try {
+private fun captureLogRecordsOf(clazz: KClass<*>, block: () -> Unit) =
+    LogCapture(clazz).use { logCapture ->
         block()
-    } finally {
-        logger.removeHandler(handler)
+        logCapture.records.toList()
     }
-    return records
-}

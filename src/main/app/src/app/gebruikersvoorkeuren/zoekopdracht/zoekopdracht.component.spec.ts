@@ -301,7 +301,7 @@ describe(ZoekopdrachtComponent.name, () => {
       );
     });
 
-    it("does not apply the active saved search of a cached list when reading the list again fails", async () => {
+    it("applies the active saved search of the cached list without reading the list again, because the maps keep it current", async () => {
       testQueryClient.setQueryData(
         [
           "/rest/gebruikersvoorkeuren/zoekopdracht/{lijstID}",
@@ -310,14 +310,13 @@ describe(ZoekopdrachtComponent.name, () => {
         [makeZoekopdracht({ id: 3, actief: true })],
       );
       await setup();
-
-      httpTestingController
-        .expectOne(ZOEKOPDRACHTEN_URL)
-        .flush(null, { status: 400, statusText: "Bad Request" });
       await sleep();
       fixture.detectChanges();
 
-      expect(zoekopdrachtEmitted).not.toHaveBeenCalled();
+      httpTestingController.expectNone(ZOEKOPDRACHTEN_URL);
+      expect(zoekopdrachtEmitted).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 3 }),
+      );
     });
 
     it("deletes a saved search without activating it", async () => {
@@ -492,24 +491,6 @@ describe(ZoekopdrachtComponent.name, () => {
           zoekopdrachten,
         },
       });
-    });
-
-    it("reloads the saved searches after one was saved", async () => {
-      await setup();
-      await loadZoekopdrachten();
-
-      dialogOpen.mockReturnValue(
-        fromPartial<MatDialogRef<ZoekopdrachtSaveDialogComponent>>({
-          afterClosed: () => of(true),
-        }),
-      );
-
-      await user.click(saveButton());
-      await loadZoekopdrachten([makeZoekopdracht({ naam: "Nieuw" })]);
-
-      await user.click(selectButton());
-
-      expect(screen.getByRole("menuitem", { name: /Nieuw/ })).toBeVisible();
     });
 
     it("does not reload the saved searches when the dialog was cancelled", async () => {

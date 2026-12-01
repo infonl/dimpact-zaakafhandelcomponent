@@ -9,11 +9,14 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import jakarta.ws.rs.core.Response
 import nl.info.zac.app.admin.model.createRestMailTemplate
+import nl.info.zac.event.EventingService
 import nl.info.zac.mailtemplates.MailTemplateService
 import nl.info.zac.mailtemplates.exception.MailTemplateNotFoundException
 import nl.info.zac.mailtemplates.model.Mail
@@ -21,13 +24,16 @@ import nl.info.zac.mailtemplates.model.MailTemplate
 import nl.info.zac.mailtemplates.model.MailTemplateVariables.Companion.ZAAK_VOORTGANG_VARIABELEN
 import nl.info.zac.mailtemplates.model.createMailTemplate
 import nl.info.zac.policy.PolicyService
+import nl.info.zac.websocket.event.ScreenEventType
 
 class MailtemplateBeheerRestServiceTest : BehaviorSpec({
     val mailTemplateService = mockk<MailTemplateService>()
     val policyService = mockk<PolicyService>()
+    val eventingService = mockk<EventingService>(relaxed = true)
     val mailtemplateBeheerRestService = MailtemplateBeheerRestService(
         mailTemplateService,
-        policyService
+        policyService,
+        eventingService
     )
 
     afterEach {
@@ -172,6 +178,25 @@ class MailtemplateBeheerRestServiceTest : BehaviorSpec({
                     every { mailTemplateService.readMailTemplate(999L) } throws MailTemplateNotFoundException(999L)
                     shouldThrow<MailTemplateNotFoundException> {
                         mailtemplateBeheerRestService.readMailtemplate(999L)
+                    }
+                }
+            }
+        }
+    }
+
+    context("Deleting a mail template") {
+        given("a beheerder") {
+            every { policyService.readOverigeRechten().canBeheren } returns true
+            every { mailTemplateService.delete(1L) } just runs
+
+            `when`("a mail template is deleted") {
+                mailtemplateBeheerRestService.deleteMailtemplate(1L)
+
+                then("every connection is told that the mail templates changed, so no form uses the old one") {
+                    verify {
+                        eventingService.sendAfterCommit(
+                            match { it.objectType == ScreenEventType.MAIL_TEMPLATES && it.objectId.resource == "mail-templates" }
+                        )
                     }
                 }
             }

@@ -167,9 +167,10 @@ class WebDavServletTest : BehaviorSpec({
         }
 
         `when`("the edit endpoint is called on the enkelvoudig informatie object") {
-            val response = itestHttpClient.performGetRequest(
+            val response = itestHttpClient.performPostRequest(
                 url = "$ZAC_API_URI/informatieobjecten/informatieobject/$enkelvoudigInformatieObjectUUID/edit" +
                     "?zaak=$zaakUUID",
+                requestBody = "".toRequestBody(),
                 testUser = BEHANDELAAR_1
             )
             then(
