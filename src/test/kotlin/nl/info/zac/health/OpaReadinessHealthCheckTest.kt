@@ -9,8 +9,9 @@ import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
-import jakarta.ws.rs.ProcessingException
+import io.mockk.verify
 import nl.info.zac.util.PoliciesDeployer
+import nl.info.zac.util.PoliciesDeployer.PoliciesStatus
 import org.eclipse.microprofile.health.HealthCheckResponse
 
 class OpaReadinessHealthCheckTest : BehaviorSpec({
@@ -22,7 +23,7 @@ class OpaReadinessHealthCheckTest : BehaviorSpec({
     }
 
     given("OPA that has the policies of ZAC") {
-        every { policiesDeployer.arePoliciesDeployed() } returns true
+        every { policiesDeployer.policiesStatus() } returns PoliciesStatus.Deployed
 
         `when`("the health check is called") {
             val healthCheckResponse = opaReadinessHealthCheck.call()
@@ -31,11 +32,28 @@ class OpaReadinessHealthCheckTest : BehaviorSpec({
                 healthCheckResponse.status shouldBe HealthCheckResponse.Status.UP
                 healthCheckResponse.name shouldBe "nl.info.zac.health.OpaReadinessHealthCheck"
             }
+
+            then("OPA is not called, so that a probe never waits for an OPA that hangs") {
+                verify(exactly = 0) { policiesDeployer.arePoliciesDeployed() }
+            }
+        }
+    }
+
+    given("policies that have not been deployed yet") {
+        every { policiesDeployer.policiesStatus() } returns PoliciesStatus.NotChecked
+
+        `when`("the health check is called") {
+            val healthCheckResponse = opaReadinessHealthCheck.call()
+
+            then("ZAC is not ready") {
+                healthCheckResponse.status shouldBe HealthCheckResponse.Status.DOWN
+                healthCheckResponse.data.get()["error"] shouldBe "The policies have not been deployed to OPA yet"
+            }
         }
     }
 
     given("OPA that lost the policies, because its container restarted") {
-        every { policiesDeployer.arePoliciesDeployed() } returns false
+        every { policiesDeployer.policiesStatus() } returns PoliciesStatus.Missing
 
         `when`("the health check is called") {
             val healthCheckResponse = opaReadinessHealthCheck.call()
@@ -47,8 +65,8 @@ class OpaReadinessHealthCheckTest : BehaviorSpec({
         }
     }
 
-    given("OPA that cannot be reached") {
-        every { policiesDeployer.arePoliciesDeployed() } throws ProcessingException("fakeConnectionRefused")
+    given("OPA that could not be reached by the last check") {
+        every { policiesDeployer.policiesStatus() } returns PoliciesStatus.Unreachable("fakeConnectionRefused")
 
         `when`("the health check is called") {
             val healthCheckResponse = opaReadinessHealthCheck.call()

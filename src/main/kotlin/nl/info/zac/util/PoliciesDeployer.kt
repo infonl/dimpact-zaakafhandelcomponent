@@ -50,6 +50,16 @@ class PoliciesDeployer @Inject constructor(
         val MIN_REDEPLOY_INTERVAL: Duration = Duration.ofSeconds(10)
     }
 
+    sealed interface PoliciesStatus {
+        data object NotChecked : PoliciesStatus
+        data object Deployed : PoliciesStatus
+        data object Missing : PoliciesStatus
+        data class Unreachable(val error: String?) : PoliciesStatus
+    }
+
+    @Volatile
+    private var policiesStatus: PoliciesStatus = PoliciesStatus.NotChecked
+
     private lateinit var executor: ScheduledExecutorService
     private val isRedeployRequested = AtomicBoolean(false)
     private val lastRedeployNanos = AtomicLong(Long.MIN_VALUE)
@@ -77,6 +87,11 @@ class PoliciesDeployer @Inject constructor(
             executor.shutdownNow()
         }
     }
+
+    /**
+     * @return the outcome of the last deployment or periodic check, so that a caller never waits for an OPA that hangs
+     */
+    fun policiesStatus(): PoliciesStatus = policiesStatus
 
     /**
      * @return whether OPA has the policies of ZAC; throws when OPA cannot be reached
@@ -110,9 +125,9 @@ class PoliciesDeployer @Inject constructor(
                     isRedeployRequested.set(false)
                 }
             }
-        } catch (exception: RejectedExecutionException) {
+        } catch (rejectedExecutionException: RejectedExecutionException) {
             isRedeployRequested.set(false)
-            LOG.fine(PolicyRedeploymentFailed, exception)
+            LOG.fine(PolicyRedeploymentFailed, rejectedExecutionException)
         }
     }
 
@@ -122,12 +137,16 @@ class PoliciesDeployer @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     internal fun redeployWhenMissing() {
         try {
-            if (!arePoliciesDeployed()) {
+            if (arePoliciesDeployed()) {
+                policiesStatus = PoliciesStatus.Deployed
+            } else {
+                policiesStatus = PoliciesStatus.Missing
                 LOG.warning(PolicyModulesMissing(moduleId = LAST_MODULE_ID))
                 deployPolicies()
             }
-        } catch (exception: RuntimeException) {
-            LOG.warning(PolicyRedeploymentFailed, exception)
+        } catch (runtimeException: RuntimeException) {
+            policiesStatus = PoliciesStatus.Unreachable(runtimeException.message)
+            LOG.warning(PolicyRedeploymentFailed, runtimeException)
         }
     }
 
@@ -135,19 +154,22 @@ class PoliciesDeployer @Inject constructor(
     private fun redeploy() {
         try {
             deployPolicies()
-        } catch (exception: RuntimeException) {
-            LOG.warning(PolicyRedeploymentFailed, exception)
+        } catch (runtimeException: RuntimeException) {
+            policiesStatus = PoliciesStatus.Unreachable(runtimeException.message)
+            LOG.warning(PolicyRedeploymentFailed, runtimeException)
         }
     }
 
-    private fun deployPolicies() =
+    private fun deployPolicies() {
         javaClass.classLoader.readNonBlankResourceLines("$POLICIES_FOLDER_NAME/$POLICIES_FILE_NAME")
             .forEach(::deployPolicy)
+        policiesStatus = PoliciesStatus.Deployed
+    }
 
     private fun deployPolicy(policyFileName: String) {
         val policy = javaClass.classLoader.readResourceBytes("$POLICIES_FOLDER_NAME/$policyFileName").decodeToString()
         val moduleId = policyFileName.substringBefore(POLICIES_FILE_EXTENSION)
         LOG.info(PolicyModuleDeploymentStarted(moduleId = moduleId))
-        opaAdminClient.policyUpdate(moduleId, policy)
+        opaAdminClient.policyUpdate(moduleId, policy).use { }
     }
 }

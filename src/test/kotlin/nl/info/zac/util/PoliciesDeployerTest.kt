@@ -32,9 +32,11 @@ class PoliciesDeployerTest : BehaviorSpec({
         given("the policies that the policies file lists") {
             val moduleIds = mutableListOf<String>()
             val policies = mutableListOf<String>()
-            every { opaAdminClient.policyUpdate(capture(moduleIds), capture(policies)) } returns Response.ok().build()
+            val policyUpdateResponse = mockk<Response>(relaxed = true)
+            every { opaAdminClient.policyUpdate(capture(moduleIds), capture(policies)) } returns policyUpdateResponse
 
             `when`("the application starts") {
+                val policiesStatusBeforeStartup = policiesDeployer.policiesStatus()
                 policiesDeployer.onStartup(Any())
 
                 then("each policy is deployed with its file name without extension as module id") {
@@ -54,6 +56,15 @@ class PoliciesDeployerTest : BehaviorSpec({
                 and("the content of the policy file is deployed") {
                     policies.first() shouldContain "package net.atos.zac.rol"
                 }
+
+                and("each response of OPA is closed, so that the deployment does not use up the connections to OPA") {
+                    verify(exactly = 9) { policyUpdateResponse.close() }
+                }
+
+                and("the policies count as deployed only once they are") {
+                    policiesStatusBeforeStartup shouldBe PoliciesDeployer.PoliciesStatus.NotChecked
+                    policiesDeployer.policiesStatus() shouldBe PoliciesDeployer.PoliciesStatus.Deployed
+                }
             }
         }
     }
@@ -72,6 +83,10 @@ class PoliciesDeployerTest : BehaviorSpec({
                 then("every policy is deployed again") {
                     moduleIds.size shouldBe 9
                     moduleIds.last() shouldBe "screen-event-ontvangers"
+                }
+
+                then("the policies count as deployed") {
+                    policiesDeployer.policiesStatus() shouldBe PoliciesDeployer.PoliciesStatus.Deployed
                 }
             }
         }
@@ -106,6 +121,11 @@ class PoliciesDeployerTest : BehaviorSpec({
                 then("the failure is logged instead of thrown, so that the later checks still run") {
                     logRecords.single().message shouldBe
                         "Deploying the policies to OPA again failed; the next check tries again"
+                }
+
+                then("OPA counts as unreachable with the error") {
+                    policiesDeployer.policiesStatus() shouldBe
+                        PoliciesDeployer.PoliciesStatus.Unreachable("fakeConnectionRefused")
                 }
             }
         }
