@@ -82,8 +82,8 @@ the Angular Material theming API instead.
 
 ## Kotlin
 
-`./gradlew detekt` runs `detektMain`, `detektTest` and `detektItest`. Each one analyses a source set
-with its compile classpath. Rules that need that type information, such as
+`./gradlew detekt` runs `detektMain`, `detektTest`, `detektItest`, `detektLogFilter`, `detektDetektRules` and
+`detektDetektRulesTest`. Each one analyses a source set with its compile classpath. Rules that need that type information, such as
 `UnsafeCallOnNullableType` and `InjectDispatcher`, report nothing without it. `./gradlew build`
 runs the same tasks, so CI checks the same rules. `detektApply` runs without type information and
 only applies the fixes that detekt can make by itself.
