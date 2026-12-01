@@ -9,6 +9,8 @@ import io.kotest.matchers.maps.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import jakarta.persistence.OptimisticLockException
+import jakarta.transaction.RollbackException
 import jakarta.ws.rs.ProcessingException
 import jakarta.ws.rs.WebApplicationException
 import jakarta.ws.rs.core.MediaType
@@ -779,6 +781,82 @@ class RestExceptionMapperTest : BehaviorSpec({
                 }
 
                 and("it should log the exception") {
+                    shouldHaveLoggedLast(Level.SEVERE, exception)
+                }
+            }
+        }
+
+        given("An optimistic lock exception of a conflicting change made at the same time") {
+            val optimisticLockException = OptimisticLockException("fakeOptimisticLockMessage")
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(optimisticLockException)
+
+                then("it returns the concurrent update error code and a conflict status, and logs at FINE") {
+                    checkResponse(
+                        response = response,
+                        errorMessage = "msg.error.concurrent.update",
+                        expectedStatus = HttpStatus.SC_CONFLICT
+                    )
+                    shouldHaveLoggedLast(
+                        Level.FINE,
+                        null,
+                        "httpStatus" to "409",
+                        "errorCode" to "msg.error.concurrent.update",
+                        "errorType" to OptimisticLockException::class.java.name
+                    )
+                }
+            }
+        }
+
+        given("An optimistic lock exception wrapped by the rollback of the transaction at commit") {
+            val rollbackException = RollbackException("fakeRollbackMessage").apply {
+                initCause(
+                    OptimisticLockException(
+                        "fakeOptimisticLockMessage",
+                        RuntimeException("delete from fakeTable where fakeColumn='fakeSecretValue'")
+                    )
+                )
+            }
+
+            `when`("the exception is mapped to a response") {
+                val recordCountBefore = logCapture.records.size
+                val response = restExceptionMapper.toResponse(rollbackException)
+
+                then("it returns the concurrent update error code and a conflict status") {
+                    checkResponse(
+                        response = response,
+                        errorMessage = "msg.error.concurrent.update",
+                        expectedStatus = HttpStatus.SC_CONFLICT
+                    )
+                }
+
+                and("it logs one FINE record with the error type, without the exception or any of its messages") {
+                    logCapture.records.size shouldBe recordCountBefore + 1
+                    shouldHaveLoggedLast(
+                        Level.FINE,
+                        null,
+                        "httpStatus" to "409",
+                        "errorCode" to "msg.error.concurrent.update",
+                        "errorType" to RollbackException::class.java.name
+                    )
+                    with(logCapture.records.last()) {
+                        containsAnywhere("fakeRollbackMessage") shouldBe false
+                        containsAnywhere("fakeOptimisticLockMessage") shouldBe false
+                        containsAnywhere("fakeSecretValue") shouldBe false
+                    }
+                }
+            }
+        }
+
+        given("An unrelated exception with a wrapped cause") {
+            val exception = RuntimeException("fakeOuterMessage", IllegalStateException("fakeInnerMessage"))
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(exception)
+
+                then("it still returns the generic server error code") {
+                    checkResponse(response, "msg.error.server.generic", "fakeOuterMessage")
                     shouldHaveLoggedLast(Level.SEVERE, exception)
                 }
             }
