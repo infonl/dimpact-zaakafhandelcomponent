@@ -18,10 +18,10 @@ import nl.info.zac.exception.ErrorCode
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.exception.PolicyException
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.search.IndexingService
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.model.RelatieType
 import nl.info.zac.zaak.model.ZaakNotLinkableReason
 import nl.info.zac.zaak.model.canLinkNewZaakAs

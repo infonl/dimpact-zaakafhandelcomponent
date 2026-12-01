@@ -26,7 +26,7 @@ import {
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 
-import { ScreenEventStreamService } from "../../core/websocket/screen-event-stream.service";
+import { ScreenEventStreamService } from "../../core/screen-events/screen-event-stream.service";
 import { IdentityService } from "../../identity/identity.service";
 import { TabelGegevens } from "../../shared/dynamic-table/model/tabel-gegevens";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";

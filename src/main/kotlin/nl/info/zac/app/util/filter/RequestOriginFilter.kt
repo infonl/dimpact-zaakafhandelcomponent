@@ -10,8 +10,8 @@ import jakarta.ws.rs.container.ContainerRequestFilter
 import jakarta.ws.rs.ext.Provider
 import nl.info.zac.event.RequestOrigin
 import nl.info.zac.event.RequestOrigin.Companion.CLIENT_ID_HEADER
+import nl.info.zac.screenevent.parseTabId
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.parseTabId
 
 @Provider
 @NoArgConstructor

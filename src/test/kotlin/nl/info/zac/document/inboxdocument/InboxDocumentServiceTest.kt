@@ -25,9 +25,9 @@ import nl.info.zac.document.inboxdocument.repository.model.InboxDocumentListPara
 import nl.info.zac.document.inboxdocument.repository.model.createInboxDocument
 import nl.info.zac.document.inboxdocument.repository.model.createInboxDocumentListParameters
 import nl.info.zac.event.EventingService
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.time.DateRange
 import nl.info.zac.time.ZacTime
-import nl.info.zac.websocket.event.ScreenEventType
 import java.net.URI
 import java.util.UUID
 

@@ -40,8 +40,8 @@ import nl.info.zac.policy.output.createWerklijstRechten
 import nl.info.zac.policy.output.createWerklijstRechtenAllDeny
 import nl.info.zac.policy.output.createZaakRechten
 import nl.info.zac.policy.output.createZaakRechtenAllDeny
+import nl.info.zac.screenevent.event.ScreenEvent
 import nl.info.zac.time.ZacTime
-import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.zaak.ZaakService
 import java.net.URI
 import java.util.UUID

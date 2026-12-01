@@ -63,6 +63,7 @@ import nl.info.zac.flowable.util.isOpen
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.search.IndexingService
 import nl.info.zac.shared.helper.SuspensionZaakHelper
 import nl.info.zac.signalering.SignaleringService
@@ -75,7 +76,6 @@ import nl.info.zac.time.toDate
 import nl.info.zac.time.toLocalDate
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.readZaakAutorisatieGegevens
 import org.flowable.task.api.Task

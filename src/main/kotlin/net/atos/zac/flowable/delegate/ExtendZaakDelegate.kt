@@ -11,7 +11,7 @@ import nl.info.zac.flowable.util.afterFlowableCommit
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.policy.log.PolicyDenied
-import nl.info.zac.websocket.event.ScreenEventType
+import nl.info.zac.screenevent.event.ScreenEventType
 import org.flowable.common.engine.api.delegate.Expression
 import org.flowable.engine.delegate.DelegateExecution
 

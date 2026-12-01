@@ -5,8 +5,8 @@
 package nl.info.zac.search
 
 import nl.info.zac.policy.ScreenEventReaderKind
+import nl.info.zac.screenevent.audience.ScreenEventAudience
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
-import nl.info.zac.websocket.audience.ScreenEventAudience
 
 /**
  * Who may read an indexed object, as a value that two objects of the same zaaktype share, so that a commit of many

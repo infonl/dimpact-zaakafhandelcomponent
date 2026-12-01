@@ -6,8 +6,8 @@ package nl.info.zac.util
 
 import jakarta.ws.rs.ApplicationPath
 import jakarta.ws.rs.core.Application
-import nl.info.zac.websocket.event.FixedScreenEventResourceId
-import nl.info.zac.websocket.event.ScreenEvent
+import nl.info.zac.screenevent.event.FixedScreenEventResourceId
+import nl.info.zac.screenevent.event.ScreenEvent
 import org.eclipse.microprofile.openapi.annotations.Components
 import org.eclipse.microprofile.openapi.annotations.OpenAPIDefinition
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType

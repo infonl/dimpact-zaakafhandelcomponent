@@ -22,9 +22,9 @@ import nl.info.zac.app.admin.model.RestMailtemplateKoppeling
 import nl.info.zac.event.EventingService
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
+import nl.info.zac.screenevent.event.FixedScreenEventResourceId
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.FixedScreenEventResourceId
-import nl.info.zac.websocket.event.ScreenEventType
 
 @Singleton
 @Path("beheer/mailtemplatekoppeling")

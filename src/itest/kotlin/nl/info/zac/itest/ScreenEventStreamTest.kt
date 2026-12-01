@@ -233,7 +233,7 @@ class ScreenEventStreamTest : BehaviorSpec({
         enkelvoudigInformatieobjectUuid = documentHelper.uploadDocumentToZaak(
             zaakUuid = zaakUuid,
             fileName = TEST_PDF_FILE_NAME,
-            documentTitle = "webSocketServerEndPointTestDocument-${System.currentTimeMillis()}",
+            documentTitle = "screenEventStreamTestDocument-${System.currentTimeMillis()}",
             authorName = FAKE_AUTHOR_NAME,
             vertrouwelijkheidsaanduiding = VERTROUWELIJKHEIDAANDUIDING_OPENBAAR,
             testUser = BEHANDELAAR_1

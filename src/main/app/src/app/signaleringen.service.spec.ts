@@ -11,7 +11,7 @@ import {
   withXhr,
 } from "@angular/common/http";
 import { provideTranslateService } from "@ngx-translate/core";
-import { ScreenEventStreamService } from "./core/websocket/screen-event-stream.service";
+import { ScreenEventStreamService } from "./core/screen-events/screen-event-stream.service";
 import { FoutAfhandelingService } from "./fout-afhandeling/fout-afhandeling.service";
 import { SignaleringenService } from "./signaleringen.service";
 

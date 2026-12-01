@@ -157,7 +157,7 @@ record.
 - `nl/info/client/{brp,kvk,klant,keycloak,zgw}` — external API client warnings and failures.
 - `nl/info/zac/notification`, `nl/info/zac/signalering`, `nl/info/zac/mail` — notification receipt,
   signalering cleanup/due-date emails, mail send outcomes.
-- `nl/info/zac/websocket` — screen event stream lifecycle.
+- `nl/info/zac/screenevent` — screen event stream lifecycle.
 
 ## Frontend
 
@@ -166,7 +166,7 @@ almost always inside error/catch branches. Arguments are passed eagerly.
 
 Usage is concentrated in a handful of places:
 
-- `app/core/websocket/screen-event-stream.service.ts` — stream close, reconnect and unreadable events.
+- `app/core/screen-events/screen-event-stream.service.ts` — stream close, reconnect and unreadable events.
 - `app/formulieren/formio-wrapper/*` and `app/formulieren/formio-custom-functions/*` — Form.io
   integration warnings and errors (eval context, CSS loading, custom function failures).
 - Various `catch` blocks across `zaken/*`, `bag/bag-locatie/*`, and `fout-afhandeling.service.ts` — one-off
@@ -371,8 +371,8 @@ treated as personal data on its own.
   because these are configured per BPMN process — they may resolve to a citizen address or a fixed
   organizational mailbox depending on how the process is set up.
   **Resolved for PZ-12683:** it logs the recipient as a `@Redacted` field and not the sender.
-- `nl/info/zac/websocket/WebSocketServerEndPoint.kt` (replaced by
-  [`ScreenEventStreamRestService.kt`](../../src/main/kotlin/nl/info/zac/websocket/ScreenEventStreamRestService.kt)
+- `WebSocketServerEndPoint.kt` (replaced by
+  [`ScreenEventStreamRestService.kt`](../../src/main/kotlin/nl/info/zac/screenevent/ScreenEventStreamRestService.kt)
   for PZ-13666, which logs the employee once per stream and receives no messages) —
   stores the authenticated user's ID (the same Keycloak `preferred_username` as the `UserPrincipalFilter`
   finding above) as a websocket session property, then logs it on every `open`/`processMessage`/`error`/
@@ -413,7 +413,7 @@ no personal-data values were found after tracing the interpolated types.
 - `app/fout-afhandeling/fout-afhandeling.service.ts` (`console.error`, generic app-wide error handler)
   and the `console.error`/`console.warn` calls in `app/klanten/inject-contact-email.ts`,
   `app/zaken/zaak-details-wijzigen/zaak-details-wijzigen.component.ts`,
-  `app/zaken/zaak-view/zaak-view.component.ts`, and `app/core/websocket/screen-event-stream.service.ts` — all log
+  `app/zaken/zaak-view/zaak-view.component.ts`, and `app/core/screen-events/screen-event-stream.service.ts` — all log
   a raw caught `error`, typically an `HttpErrorResponse`. These can echo back the failed request URL
   and/or a server error body, which may contain the personal data that was part of the original
   request (e.g. a contact-email lookup, a zaak update payload, or betrokkene data refreshed after a

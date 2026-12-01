@@ -19,7 +19,7 @@ import jakarta.servlet.ServletResponse
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import jakarta.servlet.http.HttpSession
-import nl.info.zac.websocket.ScreenEventConnectionRegistry
+import nl.info.zac.screenevent.ScreenEventConnectionRegistry
 
 class IndexRewriteFilterTest : BehaviorSpec({
     val screenEventConnectionRegistry = mockk<ScreenEventConnectionRegistry>()

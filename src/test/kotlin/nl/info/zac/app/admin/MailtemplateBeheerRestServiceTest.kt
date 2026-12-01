@@ -24,7 +24,7 @@ import nl.info.zac.mailtemplates.model.MailTemplate
 import nl.info.zac.mailtemplates.model.MailTemplateVariables.Companion.ZAAK_VOORTGANG_VARIABELEN
 import nl.info.zac.mailtemplates.model.createMailTemplate
 import nl.info.zac.policy.PolicyService
-import nl.info.zac.websocket.event.ScreenEventType
+import nl.info.zac.screenevent.event.ScreenEventType
 
 class MailtemplateBeheerRestServiceTest : BehaviorSpec({
     val mailTemplateService = mockk<MailTemplateService>()

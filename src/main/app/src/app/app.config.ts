@@ -49,10 +49,10 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import { persistQueryClient } from "@tanstack/query-persist-client-core";
 import { APP_ROUTES } from "./app.routes";
 import { ZacTitleStrategy } from "./core/breadcrumbs/zac-title-strategy";
+import { clientIdInterceptor } from "./core/screen-events/client-id.interceptor";
+import { ScreenEventSync } from "./core/screen-events/screen-event-sync";
 import { provideStartupPrefetch } from "./core/startup-prefetch";
 import { createCacheBustingTranslateLoader } from "./core/translate-loader.service";
-import { clientIdInterceptor } from "./core/websocket/client-id.interceptor";
-import { ScreenEventSync } from "./core/websocket/screen-event-sync";
 import { provideZacDateAdapter } from "./date-time";
 import { RouteReuseStrategyService } from "./informatie-objecten/route-reuse-strategy.service";
 import { QUERY_CLIENT } from "./shared/http/query-client";

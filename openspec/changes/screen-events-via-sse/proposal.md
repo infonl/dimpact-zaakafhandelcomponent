@@ -28,7 +28,7 @@ plain HTTP, through the same filters and session as every REST call ([PZ-13666](
 
 ## Impact
 
-- Backend: `nl.info.zac.websocket` (`ScreenEventStreamRestService`, `SseScreenEventConnection`,
+- Backend: `nl.info.zac.screenevent` (`ScreenEventStreamRestService`, `SseScreenEventConnection`,
   `ScreenEventConnectionRegistry`, `ScreenEventHeartbeatScheduler`), `RequestAuthorizationFilter`, the servlet filters
   (async), `web.xml`.
 - Frontend: `ScreenEventStreamService` replaces `WebsocketService`.
