@@ -25,6 +25,7 @@ class InMemoryZaakFactsMemory : ZaakFactsMemory {
         val ZAAK_FACTS_TIME_TO_LIVE: Duration = Duration.ofSeconds(10)
         val ZAAK_FACTS_MEMORY: Duration = Duration.ofHours(1)
         const val MAX_REMEMBERED_ZAKEN = 10_000
+        const val MAX_FACTS_BEFORE_CHANGES = 20
         private const val REMEMBERED_ZAKEN_KEPT_WHEN_FULL = MAX_REMEMBERED_ZAKEN * 9 / 10
     }
 
@@ -79,15 +80,15 @@ class InMemoryZaakFactsMemory : ZaakFactsMemory {
 
     override fun forgetCurrentFacts(zaakUuid: UUID, now: Instant) {
         forgetOldestWhenFull(now)
-        rememberedZaken.compute(zaakUuid) { _, previous ->
+        rememberedZaken.compute(zaakUuid) { _, remembered ->
             val change = changes.incrementAndGet()
+            val previous = remembered?.takeIf { it.isKnownAt(now) }
             RememberedZaak(
                 facts = previous?.facts,
                 readAt = previous?.readAt ?: now,
                 readAfterChange = previous?.readAfterChange ?: 0L,
                 lastChange = change,
-                factsBeforeChanges = previous?.factsBeforeChanges.orEmpty() +
-                    listOfNotNull(previous?.facts?.let { FactsBeforeChange(change, it) })
+                factsBeforeChanges = previous?.factsBeforeChanges.orEmpty().withFactsBefore(change, previous?.facts)
             )
         }
     }
@@ -105,6 +106,17 @@ class InMemoryZaakFactsMemory : ZaakFactsMemory {
     }
 
     internal fun size() = rememberedZaken.size
+
+    /**
+     * Facts with the same readers as the last ones before a change only move that entry to the newer change, so
+     * that the event of the newer change still reaches those readers.
+     */
+    private fun List<FactsBeforeChange>.withFactsBefore(change: Long, facts: ZaakFacts?): List<FactsBeforeChange> =
+        when {
+            facts == null -> this
+            lastOrNull()?.facts?.hasSameReadersAs(facts) == true -> dropLast(1) + FactsBeforeChange(change, facts)
+            else -> (this + FactsBeforeChange(change, facts)).takeLast(MAX_FACTS_BEFORE_CHANGES)
+        }
 
     /**
      * A read that started before a change of a zaak that is forgotten is not taken as current.

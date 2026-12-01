@@ -127,4 +127,87 @@ class InMemoryZaakFactsMemoryTest : BehaviorSpec({
             }
         }
     }
+
+    given("a zaak whose readers change again and again without a change of who reads it, while no event is routed") {
+        val memory = InMemoryZaakFactsMemory()
+        val zaakUuid = UUID.randomUUID()
+        memory.remember(zaakUuid = zaakUuid, facts = facts, now = now, readAfterChange = 0L)
+
+        `when`("the readership is invalidated many times") {
+            repeat(100) { memory.forgetCurrentFacts(zaakUuid, now) }
+
+            then("the readers before the changes are kept once, so the memory does not grow with every change") {
+                memory.lastKnownFacts(zaakUuid, now) shouldBe listOf(facts, facts)
+            }
+        }
+    }
+
+    given("a zaak whose readers change many times to other readers, while no event is routed") {
+        val memory = InMemoryZaakFactsMemory()
+        val zaakUuid = UUID.randomUUID()
+
+        `when`("the readership is invalidated after every read") {
+            repeat(100) { index ->
+                memory.remember(
+                    zaakUuid = zaakUuid,
+                    facts = ZaakFacts("fakeZaaktype$index", ZaakAutorisatieGegevens(false) { emptyList() }),
+                    now = now,
+                    readAfterChange = memory.lastChange()
+                )
+                memory.forgetCurrentFacts(zaakUuid, now)
+            }
+
+            then("only the readers before the latest changes are kept, so the memory stays bounded") {
+                memory.lastKnownFacts(zaakUuid, now).map { it.zaaktypeOmschrijving } shouldBe
+                    (100 - InMemoryZaakFactsMemory.MAX_FACTS_BEFORE_CHANGES until 100).map { "fakeZaaktype$it" } +
+                    "fakeZaaktype99"
+            }
+        }
+    }
+
+    given("two changes of the readers of a zaak with the same readers before them, of which the first is routed") {
+        val memory = InMemoryZaakFactsMemory()
+        val zaakUuid = UUID.randomUUID()
+        val factsAfterChanges = ZaakFacts("fakeZaaktypeAfter", ZaakAutorisatieGegevens(false) { emptyList() })
+        memory.remember(zaakUuid = zaakUuid, facts = facts, now = now, readAfterChange = 0L)
+        memory.forgetCurrentFacts(zaakUuid, now)
+        val firstChange = memory.lastChange()
+        memory.forgetCurrentFacts(zaakUuid, now)
+        memory.remember(
+            zaakUuid = zaakUuid,
+            facts = factsAfterChanges,
+            now = now,
+            readAfterChange = memory.lastChange()
+        )
+
+        `when`("the event of the first change reached its readers") {
+            memory.readershipChangesRouted(zaakUuid, lastRoutedChange = firstChange)
+
+            then("the readers before the second change are still known for the event of the second change") {
+                memory.lastKnownFacts(zaakUuid, now) shouldBe listOf(facts, factsAfterChanges)
+            }
+        }
+    }
+
+    given("facts that were read more than an hour before a change of the readers of the zaak") {
+        val memory = InMemoryZaakFactsMemory()
+        val zaakUuid = UUID.randomUUID()
+        memory.remember(
+            zaakUuid = zaakUuid,
+            facts = facts,
+            now = now.minus(InMemoryZaakFactsMemory.ZAAK_FACTS_MEMORY),
+            readAfterChange = 0L
+        )
+
+        val factsAfterChange = ZaakFacts("fakeZaaktypeAfter", ZaakAutorisatieGegevens(false) { emptyList() })
+
+        `when`("the readership is invalidated and the facts are read again") {
+            memory.forgetCurrentFacts(zaakUuid, now)
+            memory.remember(zaakUuid = zaakUuid, facts = factsAfterChange, now = now, readAfterChange = memory.lastChange())
+
+            then("the expired facts are dropped and not kept as the readers before the change") {
+                memory.lastKnownFacts(zaakUuid, now) shouldBe listOf(factsAfterChange)
+            }
+        }
+    }
 })
