@@ -8,6 +8,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.info.zac.itest.config.ItestConfiguration.HTTP_READ_TIMEOUT_SECONDS
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_EXTERNAL_PORT
 import nl.info.zac.itest.config.TestUser
+import okhttp3.Dispatcher
 import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -19,6 +20,8 @@ import okhttp3.sse.EventSources
 import java.net.URI
 import java.util.concurrent.TimeUnit
 
+private const val MAX_OPEN_SCREEN_EVENT_STREAMS = 64
+
 @Suppress("TooManyFunctions")
 class ItestHttpClient {
     private val logger = KotlinLogging.logger {}
@@ -27,9 +30,11 @@ class ItestHttpClient {
         .followRedirects(false)
         .build()
 
-    // a stream is quiet for up to the 30 seconds between two heartbeats
+    // A stream is quiet for up to the 30 seconds between two heartbeats, and holds its call until the spec ends,
+    // so more streams stay open at once than the default dispatcher allows per host.
     private val streamHttpClient: OkHttpClient = okHttpClient.newBuilder()
         .readTimeout(0, TimeUnit.SECONDS)
+        .dispatcher(Dispatcher().apply { maxRequestsPerHost = MAX_OPEN_SCREEN_EVENT_STREAMS })
         .build()
 
     /**
