@@ -76,10 +76,6 @@ export class UtilService {
     }, [] as Element[]);
   }
 
-  setLoading(loading: boolean): void {
-    this.loading.set(loading);
-  }
-
   setProgress(progress: Progress | null): void {
     this.progress.set(progress);
   }

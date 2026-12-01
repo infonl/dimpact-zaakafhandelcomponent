@@ -9,6 +9,15 @@ const angular = require("angular-eslint");
 const testingLibrary = require("eslint-plugin-testing-library");
 const tseslint = require("typescript-eslint");
 const cacheInvalidation = require("./eslint-rules/cache-invalidation-only-in-maps");
+const mutationCallbacks = require("./eslint-rules/mutation-callbacks-own-component-state");
+
+const zacPlugin = {
+  meta: cacheInvalidation.plugin.meta,
+  rules: {
+    ...cacheInvalidation.plugin.rules,
+    "mutation-callbacks-own-component-state": mutationCallbacks.rule,
+  },
+};
 
 // Stylelint only sees .less files, so this catches ::ng-deep in inline component styles.
 const noNgDeep = {
@@ -235,9 +244,10 @@ module.exports = defineConfig(
     ],
     languageOptions: typeScriptLanguageOptions,
     linterOptions: { reportUnusedDisableDirectives: "error" },
-    plugins: { zac: cacheInvalidation.plugin },
+    plugins: { zac: zacPlugin },
     rules: {
       [cacheInvalidation.RULE_NAME]: "error",
+      [mutationCallbacks.RULE_NAME]: "error",
       /**
        * Any TypeScript source code (NOT TEMPLATE) related rules you wish to use/reconfigure over and above the
        * recommended set provided by the @angular-eslint project would go here.
@@ -315,6 +325,16 @@ module.exports = defineConfig(
         { terms: ["pz-", "drt-"], location: "anywhere" },
       ],
     },
+  },
+  {
+    // dialog-write.ts hands the outcome of the caller's mutation to the dialog that runs it; a spec awaits the
+    // outcome of a write to assert on it.
+    files: [
+      "src/app/shared/dialog/dialog-write.ts",
+      "src/**/*.spec.ts",
+      "src/test-helpers.ts",
+    ],
+    rules: { [mutationCallbacks.RULE_NAME]: "off" },
   },
   {
     files: CACHE_INVALIDATION_ALLOWED,

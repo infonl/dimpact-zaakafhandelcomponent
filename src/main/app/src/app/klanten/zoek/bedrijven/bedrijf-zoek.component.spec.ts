@@ -73,7 +73,7 @@ describe(BedrijfZoekComponent.name, () => {
         },
         {
           provide: UtilService,
-          useValue: fromPartial<UtilService>({ setLoading: jest.fn() }),
+          useValue: fromPartial<UtilService>({}),
         },
         {
           provide: FormCommunicatieService,

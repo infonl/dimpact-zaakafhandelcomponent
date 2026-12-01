@@ -47,6 +47,9 @@ dialog, runs the effects of the service and applies the rule of `INVALIDATION_MA
   from `shared/dialog/dialog-write.ts`. The dialog runs it with `injectDialogWrite`, which derives its loading state and
   `disableClose` from `mutation.isPending()` and closes the dialog once the write is done.
 
+ESLint `zac/mutation-callbacks-own-component-state` enforces the callbacks, the `mutate` calls and the loading state
+above outside specs.
+
 ## Invalidate the cache only through the two maps
 What a write changes goes in its rule in `INVALIDATION_MAP` (ADR 0020); what a change by someone else changes goes in
 the rule of its event in `SCREEN_EVENT_MAP` (ADR 0023). Do not call `invalidateQueries`, `refetch()` or the like in a

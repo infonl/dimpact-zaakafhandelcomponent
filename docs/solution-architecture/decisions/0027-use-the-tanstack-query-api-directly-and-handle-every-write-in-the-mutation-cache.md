@@ -69,7 +69,10 @@ because it is the only option that removes the helpers.
 
 `run-query.ts`, `run-mutation.ts`, `inject-mutation.ts` and `merge-mutation-options.ts` are deleted. ESLint
 `no-restricted-imports` rejects an import of them, and `no-restricted-properties` rejects the deprecated TanStack
-calls `fetchQuery`, `prefetchQuery` and `ensureQueryData`, and `getMutationCache`.
+calls `fetchQuery`, `prefetchQuery` and `ensureQueryData`, and `getMutationCache`. ESLint
+`zac/mutation-callbacks-own-component-state` rejects a snackbar, navigation, download, `window.open`, error report or
+loading state in a callback of `injectMutation`, callbacks given to `mutate` or `mutateAsync`, a `then`, `catch` or
+`finally` on `mutateAsync`, and a callback in the options of a write in a service.
 
 ## Pros and Cons of the Options
 

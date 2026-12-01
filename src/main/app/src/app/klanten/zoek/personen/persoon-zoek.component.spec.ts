@@ -65,9 +65,7 @@ describe(PersoonZoekComponent.name, () => {
         provideTranslateService(),
         {
           provide: UtilService,
-          useValue: {
-            setLoading: jest.fn(),
-          },
+          useValue: {},
         },
         {
           provide: FormCommunicatieService,

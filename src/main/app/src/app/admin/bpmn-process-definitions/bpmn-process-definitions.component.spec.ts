@@ -62,7 +62,7 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
     | "deleteProcessDefinitionForms"
     | "downloadProcessDefinitionZip"
   >;
-  let utilService: Pick<UtilService, "setLoading" | "openSnackbar">;
+  let utilService: Pick<UtilService, "openSnackbar">;
   let foutAfhandelingService: Pick<FoutAfhandelingService, "foutAfhandelen">;
   let deleteProcessDefinitionMutation: ReturnType<
     typeof createMutationOptions<object, { key: string; name: string }>
@@ -166,7 +166,6 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
         .mockReturnValue(createMutationOptions({})),
     };
     utilService = {
-      setLoading: jest.fn(),
       openSnackbar: jest.fn(),
     };
     foutAfhandelingService = { foutAfhandelen: jest.fn() };
