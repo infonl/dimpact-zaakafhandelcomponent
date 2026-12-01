@@ -22,10 +22,8 @@ import org.jetbrains.kotlin.psi.KtSuperTypeCallEntry
 import org.jetbrains.kotlin.psi.psiUtil.getStrictParentOfType
 
 /**
- * Reports a log event whose description is not fixed text, such as `LogEvent("Zaak $zaakUuid assigned")`. The
- * description is the message of every log record of the event, so a value in it bypasses the typed fields, and with
- * them the masking of `@Redacted` fields. Fixed text may be split into concatenated literals. An abstract or sealed
- * event may pass on the description of its subclasses; their descriptions are checked where they pass them.
+ * The description is the message of every log record of the event, so a value in it bypasses the typed fields, and
+ * with them the masking of `@Redacted` fields.
  */
 class LogEventDescriptionNotFixedText(config: Config) :
     Rule(config, "The description of a log event is fixed text; values belong in the fields of the event."),
@@ -72,9 +70,10 @@ class LogEventDescriptionNotFixedText(config: Config) :
         }
 
     private fun KtNameReferenceExpression.isDescriptionPassedOnByAbstractEvent(call: KtSuperTypeCallEntry): Boolean {
-        val event = call.getStrictParentOfType<KtClassOrObject>() ?: return false
-        val isAbstract = event.hasModifier(KtTokens.ABSTRACT_KEYWORD) || event.hasModifier(KtTokens.SEALED_KEYWORD)
+        val classOrObject = call.getStrictParentOfType<KtClassOrObject>() ?: return false
+        val isAbstract =
+            classOrObject.hasModifier(KtTokens.ABSTRACT_KEYWORD) || classOrObject.hasModifier(KtTokens.SEALED_KEYWORD)
         return isAbstract &&
-            event.primaryConstructorParameters.any { it.name == getReferencedName() && !it.hasValOrVar() }
+            classOrObject.primaryConstructorParameters.any { it.name == getReferencedName() && !it.hasValOrVar() }
     }
 }

@@ -18,12 +18,7 @@ import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
 /**
- * Reports a field of a log event that names a shared concept with another name than the standard field name in
- * `LogFieldNames`, so that operators can filter on one field name per concept. A field is reported when it:
- * - spells a standard field name differently, such as `zaakidentificatie` for `zaakIdentificatie`;
- * - names a ZAC concept with a key, such as `zaakID` or `zaakNr`, while `LogFieldNames` has no such name.
- *
- * The standard field names are read from `LogFieldNames`, so a new standard name needs no change to this rule.
+ * Operators filter log records on one field name per concept, so every other spelling of it splits their queries.
  */
 class NonStandardLogFieldName(config: Config) :
     Rule(config, "A field of a log event that names a shared concept uses the standard field name of LogFieldNames."),

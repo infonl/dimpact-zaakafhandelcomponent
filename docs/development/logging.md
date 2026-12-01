@@ -83,7 +83,7 @@ Rules:
   name to `LogFieldNames` when it is a new shared concept. A unit test fails on a synonym such as `uuid`, `user`,
   `username` or `userId`, and on a field named `event`.
 * Pass fixed text as the description of an event; the detekt rule `LogEventDescriptionNotFixedText` fails on a string
-  template, a variable or a function call ([ADR-0025](../solution-architecture/decisions/0025-check-the-conventions-of-log-events-with-zac-detekt-rules.md)).
+  template, a constant, a variable or a function call ([ADR-0025](../solution-architecture/decisions/0025-check-the-conventions-of-log-events-with-zac-detekt-rules.md)).
 * Give a field a simple type: a string, number, boolean, UUID, URI, date, enum, `Employee` or a collection of these.
   An object would be written with its `toString()`, which bypasses the `@Redacted` fields inside it, so a unit test
   fails on a field of another type. Log the values you need as separate fields instead.

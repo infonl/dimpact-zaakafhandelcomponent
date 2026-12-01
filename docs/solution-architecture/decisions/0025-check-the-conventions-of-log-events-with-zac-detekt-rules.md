@@ -35,9 +35,9 @@ description was a string template.
 
 * The rules live in the source set `detektRules` and run as a Detekt plugin in `./gradlew detekt`; their tests live in
   `detektRulesTest` and run with `./gradlew test`.
-* `LogEventDescriptionNotFixedText` reports a description of a log event that is not fixed text: a string template, a
-  variable or a function call. Concatenated literals are fixed text. An abstract or sealed event may pass on the
-  description of its subclasses, whose descriptions the rule checks where they pass them.
+* `LogEventDescriptionNotFixedText` reports a description of a log event that is not a literal: a string template, a
+  constant, a variable or a function call. Concatenated literals are fixed text. An abstract or sealed event may pass
+  on the description of its subclasses, whose descriptions the rule checks where they pass them.
 * `NonStandardLogFieldName` reports a field of a log event that spells a standard field name of `LogFieldNames`
   differently, or that names a ZAC concept with a key, such as `zaakNr`, that `LogFieldNames` does not have. It reads
   the standard names from `LogFieldNames` itself.
@@ -46,7 +46,9 @@ description was a string template.
 ### Consequences
 
 * Good, because the build fails on a value in a description and on a new spelling of a shared field name.
-* Good, because a new standard field name only needs a constant in `LogFieldNames`.
+* Good, because a new standard field name for a concept the rule knows only needs a constant in `LogFieldNames`.
+* Bad, because a new concept, such as `besluit`, also has to be added to the list of concepts in
+  `NonStandardLogFieldName` before the rule checks its fields.
 * Bad, because the Detekt plugin of IntelliJ runs without type information and does not run these rules; a developer
   sees them in `./gradlew detekt`.
 * Bad, because the rules use the Analysis API of the Detekt 2.0 alpha, which may change in a later Detekt version.
