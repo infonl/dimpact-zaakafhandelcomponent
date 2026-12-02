@@ -16,6 +16,7 @@ import {
   signal,
 } from "@angular/core";
 import { AbstractControl, FormGroup, Validators } from "@angular/forms";
+import { SubscriptSizing } from "@angular/material/form-field";
 import { TranslateService } from "@ngx-translate/core";
 import { injectIsMutating } from "@tanstack/angular-query-experimental";
 import { lastValueFrom, Observable, Subject, takeUntil } from "rxjs";
@@ -23,7 +24,6 @@ import { toI18nKey } from "../utils/i18n-key";
 import { CustomValidators } from "../validators/customValidators";
 import { trackControl } from "./control-state";
 import { FormHelper } from "./helpers";
-import {SubscriptSizing} from "@angular/material/form-field";
 
 /**
  * This base class is meant to be extended by form field components.
