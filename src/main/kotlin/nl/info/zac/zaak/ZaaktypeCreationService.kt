@@ -11,10 +11,13 @@ import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.configuration.ConfigurationService
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION
+import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import java.util.UUID
 
 /**
  * Decides which zaaktypes ZAC offers for zaak creation, both on the create-zaak screen and when a zaak is created.
@@ -29,13 +32,29 @@ class ZaaktypeCreationService @Inject constructor(
     private val ztcClientService: ZtcClientService
 ) {
     /**
-     * For a zaaktype that a caller names by its UUID, which can be any version in any catalogus. The ZTC decides on
-     * publicatiestatus and geldigheid, as in the list of zaaktypes of the create-zaak screen.
+     * The ZTC decides on publicatiestatus and geldigheid, as in the list of zaaktypes of the create-zaak screen.
+     */
+    fun findZaaktypeInDefaultCatalogus(zaaktypeUuid: UUID): ZaakType? =
+        ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI(), ZacTime.today())
+            .find { it.url.extractUuid() == zaaktypeUuid }
+
+    /**
+     * For a zaaktype that a caller names by its UUID, which can be any version in any catalogus.
      */
     fun isOfferedForZaakCreation(zaaktype: ZaakType) =
-        ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI(), ZacTime.today())
-            .any { it.url.extractUuid() == zaaktype.url.extractUuid() } &&
-            isSetUpForZaakCreation(zaaktype)
+        findZaaktypeInDefaultCatalogus(zaaktype.url.extractUuid()) != null && isSetUpForZaakCreation(zaaktype)
+
+    /**
+     * @throws InputValidationFailedException when [isOfferedForZaakCreation] does not offer the zaaktype
+     */
+    fun assertOfferedForZaakCreation(zaaktype: ZaakType) {
+        if (!isOfferedForZaakCreation(zaaktype)) {
+            throw InputValidationFailedException(
+                errorCode = ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION,
+                message = "Zaaktype '${zaaktype.url.extractUuid()}' is not offered for zaak creation"
+            )
+        }
+    }
 
     /**
      * The engine check of the zaaktype can call Open Zaak several times, so it only runs when the ZAC configuration

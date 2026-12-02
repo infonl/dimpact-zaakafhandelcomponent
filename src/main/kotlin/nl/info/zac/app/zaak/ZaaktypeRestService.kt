@@ -14,7 +14,6 @@ import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
-import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.admin.ZaaktypeConfigurationService
@@ -55,7 +54,7 @@ class ZaaktypeRestService @Inject constructor(
         val startrollen = lazy { policyService.readStartrollen() }
         return ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI(), ZacTime.today())
             .asSequence()
-            .filter { it.isOfferedForZaakCreation(loggedInUser.value, startrollen) }
+            .filter { it.isOfferedToUserForZaakCreation(loggedInUser.value, startrollen) }
             .map { it.toRestZaaktypeKeuze() }
             .toList()
     }
@@ -71,13 +70,12 @@ class ZaaktypeRestService @Inject constructor(
     fun readZaaktype(
         @PathParam("zaaktypeUuid") zaaktypeUuid: UUID
     ): RestZaaktypeAanmaakInstellingen {
-        val zaaktype = ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI(), ZacTime.today())
-            .find { it.url.extractUuid() == zaaktypeUuid }
+        val zaaktype = zaaktypeCreationService.findZaaktypeInDefaultCatalogus(zaaktypeUuid)
             ?: throw NotFoundException("Zaaktype '$zaaktypeUuid' is not offered for zaak creation")
         val loggedInUser = loggedInUserInstance.get()
         val startrollen = lazy { policyService.readStartrollen() }
         assertPolicy(loggedInUser.mayStartZaakOfZaaktype(zaaktype.omschrijving, startrollen.value))
-        if (!zaaktype.isOfferedForZaakCreation(loggedInUser, startrollen)) {
+        if (!zaaktype.isOfferedToUserForZaakCreation(loggedInUser, startrollen)) {
             throw NotFoundException("Zaaktype '$zaaktypeUuid' is not offered for zaak creation")
         }
         return zaaktype.toRestZaaktypeAanmaakInstellingen(
@@ -94,7 +92,7 @@ class ZaaktypeRestService @Inject constructor(
      * Decides which zaaktypes a user can create a zaak of, both for the list of zaaktypes and for reading the settings
      * of one of them.
      */
-    private fun ZaakType.isOfferedForZaakCreation(loggedInUser: LoggedInUser, startrollen: Lazy<Set<String>>) =
+    private fun ZaakType.isOfferedToUserForZaakCreation(loggedInUser: LoggedInUser, startrollen: Lazy<Set<String>>) =
         loggedInUser.mayStartZaakOfZaaktype(omschrijving, startrollen.value) &&
             zaaktypeCreationService.isSetUpForZaakCreation(this)
 }

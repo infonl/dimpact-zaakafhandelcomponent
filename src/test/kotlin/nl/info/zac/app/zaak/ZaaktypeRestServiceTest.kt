@@ -7,7 +7,6 @@ package nl.info.zac.app.zaak
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
@@ -73,6 +72,10 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         val defaultCatalogusUri = URI("https://example.com/catalogussen/${UUID.randomUUID()}")
         every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogusUri
         every { ztcClientService.listZaaktypen(defaultCatalogusUri, fakeToday) } returns zaaktypes.toList()
+    }
+
+    fun stubZaaktypeInDefaultCatalogus(zaaktype: ZaakType) {
+        every { zaaktypeCreationService.findZaaktypeInDefaultCatalogus(zaaktype.url.extractUuid()) } returns zaaktype
     }
 
     fun stubZaaktypeSetUpForZaakCreation(zaaktype: ZaakType, isSetUp: Boolean = true) {
@@ -277,13 +280,12 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             switched off
             """
         ) {
-            stubToday()
             val zaaktype = createZaakType(
                 omschrijving = "fakeOfferedZaaktype",
                 vertrouwelijkheidaanduiding = VertrouwelijkheidaanduidingEnum.OPENBAAR
             )
             val zaaktypeUuid = zaaktype.url.extractUuid()
-            stubZaaktypenOfDefaultCatalogus(zaaktype)
+            stubZaaktypeInDefaultCatalogus(zaaktype)
             stubZaaktypeSetUpForZaakCreation(zaaktype)
             every { loggedInUserInstance.get() } returns createLoggedInUser(
                 applicationRolesPerZaaktype = mapOf(zaaktype.omschrijving to setOf("fakeStartrol"))
@@ -314,24 +316,23 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("A zaaktype that the user may not start") {
-            stubToday()
             val zaaktype = createZaakType(omschrijving = "fakeForbiddenZaaktype")
-            stubZaaktypenOfDefaultCatalogus(zaaktype)
+            stubZaaktypeInDefaultCatalogus(zaaktype)
             every { loggedInUserInstance.get() } returns createLoggedInUser(
                 applicationRolesPerZaaktype = mapOf(zaaktype.omschrijving to setOf("fakeReadRole"))
             )
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
 
             `when`("the settings of the zaaktype are read") {
-                val policyException = shouldThrow<PolicyException> {
+                shouldThrow<PolicyException> {
                     zaaktypeRestService.readZaaktype(zaaktype.url.extractUuid())
                 }
 
                 then(
-                    "the request is refused before it is checked whether the zaaktype is offered, and without " +
-                        "reading the configuration of the zaaktype"
+                    "the request is refused by the start right, before it is checked whether the zaaktype is " +
+                        "offered, and without reading the configuration of the zaaktype"
                 ) {
-                    policyException shouldNotBe null
+                    verify(exactly = 1) { policyService.readStartrollen() }
                     verify(exactly = 0) {
                         zaaktypeCreationService.isSetUpForZaakCreation(zaaktype)
                         zaaktypeConfigurationService.readConfiguration(zaaktype.url.extractUuid())
@@ -341,9 +342,8 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("A zaaktype that the user may start, but that is not set up for zaak creation") {
-            stubToday()
             val zaaktype = createZaakType(omschrijving = "fakeUnreadyZaaktype")
-            stubZaaktypenOfDefaultCatalogus(zaaktype)
+            stubZaaktypeInDefaultCatalogus(zaaktype)
             stubZaaktypeSetUpForZaakCreation(zaaktype, isSetUp = false)
             every { loggedInUserInstance.get() } returns createLoggedInUser(
                 applicationRolesPerZaaktype = mapOf(zaaktype.omschrijving to setOf("fakeStartrol"))
@@ -363,9 +363,8 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given("A zaaktype UUID that is not in the default catalogus") {
-            stubToday()
             val unknownZaaktypeUuid = UUID.randomUUID()
-            stubZaaktypenOfDefaultCatalogus(createZaakType())
+            every { zaaktypeCreationService.findZaaktypeInDefaultCatalogus(unknownZaaktypeUuid) } returns null
 
             `when`("the settings of the zaaktype are read") {
                 val notFoundException = shouldThrow<NotFoundException> {

@@ -4,6 +4,7 @@
  */
 package nl.info.zac.zaak
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
@@ -19,10 +20,13 @@ import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.admin.model.createZaaktypeCmmnConfiguration
 import nl.info.zac.configuration.ConfigurationService
+import nl.info.zac.exception.ErrorCode
+import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.time.ZacTime
 import java.net.URI
 import java.time.LocalDate
+import java.util.UUID
 
 class ZaaktypeCreationServiceTest : BehaviorSpec({
     val configurationService = mockk<ConfigurationService>()
@@ -54,6 +58,76 @@ class ZaaktypeCreationServiceTest : BehaviorSpec({
     fun stubZaaktypenOfferedByZtc(vararg zaaktypen: ZaakType) {
         every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogusUri
         every { ztcClientService.listZaaktypen(defaultCatalogusUri, fakeToday) } returns zaaktypen.toList()
+    }
+
+    context("finding a zaaktype in the default catalogus") {
+        given("a zaaktype that the ZTC lists as valid today in the default catalogus") {
+            stubToday()
+            val zaaktype = createZaakType()
+            stubZaaktypenOfferedByZtc(createZaakType(), zaaktype)
+
+            `when`("it is found by its UUID") {
+                val foundZaaktype = zaaktypeCreationService.findZaaktypeInDefaultCatalogus(zaaktype.url.extractUuid())
+
+                then("the zaaktype is returned") {
+                    foundZaaktype shouldBe zaaktype
+                }
+            }
+        }
+
+        given("a UUID of a zaaktype that the ZTC does not list as valid today in the default catalogus") {
+            stubToday()
+            val unknownZaaktypeUuid = UUID.randomUUID()
+            stubZaaktypenOfferedByZtc(createZaakType())
+
+            `when`("it is found by its UUID") {
+                val foundZaaktype = zaaktypeCreationService.findZaaktypeInDefaultCatalogus(unknownZaaktypeUuid)
+
+                then("no zaaktype is returned") {
+                    foundZaaktype shouldBe null
+                }
+            }
+        }
+    }
+
+    context("asserting that a zaaktype is offered for zaak creation") {
+        given("a zaaktype that is offered for zaak creation") {
+            stubToday()
+            val zaaktype = createZaakType()
+            val zaaktypeConfiguration = createZaaktypeCmmnConfiguration(groupId = "fakeGroupId")
+            stubZaaktypenOfferedByZtc(zaaktype)
+            every {
+                zaaktypeConfigurationService.findConfiguration(zaaktype.url.extractUuid())
+            } returns zaaktypeConfiguration
+            every { zaakProcessService.isZaaktypeReady(zaaktypeConfiguration, zaaktype.url) } returns true
+
+            `when`("it is asserted") {
+                zaaktypeCreationService.assertOfferedForZaakCreation(zaaktype)
+
+                then("no exception is thrown and the process engine was asked") {
+                    verify(exactly = 1) { zaakProcessService.isZaaktypeReady(zaaktypeConfiguration, zaaktype.url) }
+                }
+            }
+        }
+
+        given("a zaaktype that is not offered for zaak creation") {
+            stubToday()
+            val zaaktype = createZaakType()
+            stubZaaktypenOfferedByZtc(createZaakType())
+
+            `when`("it is asserted") {
+                val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                    zaaktypeCreationService.assertOfferedForZaakCreation(zaaktype)
+                }
+
+                then("it is refused with the error code that tells the zaaktype is not offered") {
+                    inputValidationFailedException.errorCode shouldBe
+                        ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION
+                    inputValidationFailedException.message shouldBe
+                        "Zaaktype '${zaaktype.url.extractUuid()}' is not offered for zaak creation"
+                }
+            }
+        }
     }
 
     context("checking whether a zaaktype named by its UUID is offered for zaak creation") {

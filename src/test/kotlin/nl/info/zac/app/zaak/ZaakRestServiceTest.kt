@@ -518,7 +518,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                     zaakService.assignZaak(zaak = zaak, zaakAssignment = zaakAssignment, reason = "Aanmaken zaak")
                 } just runs
                 every { zaakService.readZaakTypeByUUID(zaakTypeUUID) } returns zaakType
-                every { zaaktypeCreationService.isOfferedForZaakCreation(zaakType) } returns true
+                every { zaaktypeCreationService.assertOfferedForZaakCreation(zaakType) } just runs
                 every {
                     zaakService.addInitiatorToZaak(
                         identificationType = restZaakCreateData.initiatorIdentificatie!!.type,
@@ -568,7 +568,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                     ) {
                         verifyOrder {
                             policyService.readOverigeRechten(zaakType.omschrijving)
-                            zaaktypeCreationService.isOfferedForZaakCreation(zaakType)
+                            zaaktypeCreationService.assertOfferedForZaakCreation(zaakType)
                             zaaktypeConfigurationService.findConfiguration(zaakTypeUUID)
                             zgwApiService.createZaak(any())
                         }
@@ -681,7 +681,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                     zaakService.assignZaak(zaak = zaak, zaakAssignment = zaakAssignment, reason = "Aanmaken zaak")
                 } just runs
                 every { zaakService.readZaakTypeByUUID(zaakTypeUUID) } returns zaakType
-                every { zaaktypeCreationService.isOfferedForZaakCreation(zaakType) } returns true
+                every { zaaktypeCreationService.assertOfferedForZaakCreation(zaakType) } just runs
                 every {
                     zaakService.addInitiatorToZaak(
                         identificationType = restZaakCreateData.initiatorIdentificatie!!.type,
@@ -746,7 +746,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                     restZaakCreateData = createRestZaakCreateData(communicatiekanaal = null)
                 )
                 every { zaakService.readZaakTypeByUUID(any()) } returns zaakType
-                every { zaaktypeCreationService.isOfferedForZaakCreation(zaakType) } returns true
+                every { zaaktypeCreationService.assertOfferedForZaakCreation(zaakType) } just runs
                 every {
                     zaaktypeConfigurationService.findConfiguration(any<UUID>())
                 } returns createZaaktypeBpmnConfiguration()
@@ -771,7 +771,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                     restZaakCreateData = createRestZaakCreateData(communicatiekanaal = "      ")
                 )
                 every { zaakService.readZaakTypeByUUID(any<UUID>()) } returns zaakType
-                every { zaaktypeCreationService.isOfferedForZaakCreation(zaakType) } returns true
+                every { zaaktypeCreationService.assertOfferedForZaakCreation(zaakType) } just runs
                 every {
                     zaaktypeConfigurationService.findConfiguration(any<UUID>())
                 } returns createZaaktypeBpmnConfiguration()
@@ -796,7 +796,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                     restZaakCreateData = createRestZaakCreateData(einddatumGepland = ZacTime.today())
                 )
                 every { zaakService.readZaakTypeByUUID(any<UUID>()) } returns zaakType
-                every { zaaktypeCreationService.isOfferedForZaakCreation(zaakType) } returns true
+                every { zaaktypeCreationService.assertOfferedForZaakCreation(zaakType) } just runs
                 every {
                     zaaktypeConfigurationService.findConfiguration(any<UUID>())
                 } returns createZaaktypeBpmnConfiguration()
@@ -829,7 +829,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                 val restZaakAanmaakGegevens = RestZaakAanmaakGegevens(zaak = restZaakCreateData)
 
                 every { zaakService.readZaakTypeByUUID(zaakTypeUUID) } returns zaakType
-                every { zaaktypeCreationService.isOfferedForZaakCreation(zaakType) } returns true
+                every { zaaktypeCreationService.assertOfferedForZaakCreation(zaakType) } just runs
                 every {
                     zaaktypeConfigurationService.findConfiguration(zaakTypeUUID)
                 } returns createZaaktypeCmmnConfiguration()
@@ -857,40 +857,37 @@ class ZaakRestServiceTest : BehaviorSpec({
         }
 
         context("Creating a zaak of a zaaktype that is not offered for zaak creation") {
-            listOf(
-                "that is not set up for zaak creation",
-                "without a configuration",
-                "of another catalogus than the default catalogus"
-            ).forEach { zaaktypeDescription ->
-                given("a zaaktype $zaaktypeDescription, which is therefore not offered for zaak creation") {
-                    val zaakTypeUuid = UUID.randomUUID()
-                    val zaakType = createZaakType(uri = URI("https://example.com/zaaktypes/$zaakTypeUuid"))
-                    val restZaakAanmaakGegevens = createRESTZaakAanmaakGegevens(
-                        restZaakCreateData = createRestZaakCreateData(restZaakType = RestZaaktype(uuid = zaakTypeUuid))
+            given("a zaaktype that the zaaktype creation service does not offer for zaak creation") {
+                val zaakTypeUuid = UUID.randomUUID()
+                val zaakType = createZaakType(uri = URI("https://example.com/zaaktypes/$zaakTypeUuid"))
+                val restZaakAanmaakGegevens = createRESTZaakAanmaakGegevens(
+                    restZaakCreateData = createRestZaakCreateData(restZaakType = RestZaaktype(uuid = zaakTypeUuid))
+                )
+                every { zaakService.readZaakTypeByUUID(zaakTypeUuid) } returns zaakType
+                every {
+                    policyService.readOverigeRechten(zaakType.omschrijving)
+                } returns createOverigeRechtenAllDeny(startenZaak = true)
+                every { zaaktypeCreationService.assertOfferedForZaakCreation(zaakType) } throws
+                    InputValidationFailedException(
+                        errorCode = ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION,
+                        message = "fakeNotOfferedMessage"
                     )
-                    every { zaakService.readZaakTypeByUUID(zaakTypeUuid) } returns zaakType
-                    every {
-                        policyService.readOverigeRechten(zaakType.omschrijving)
-                    } returns createOverigeRechtenAllDeny(startenZaak = true)
-                    every { zaaktypeCreationService.isOfferedForZaakCreation(zaakType) } returns false
 
-                    `when`("a user who may start zaken of the zaaktype creates a zaak of it") {
-                        val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
-                            zaakRestService.createZaak(restZaakAanmaakGegevens)
-                        }
+                `when`("a user who may start zaken of the zaaktype creates a zaak of it") {
+                    val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                        zaakRestService.createZaak(restZaakAanmaakGegevens)
+                    }
 
-                        then("the zaak is refused with the error code that tells the zaaktype is not offered") {
-                            inputValidationFailedException.errorCode shouldBe
-                                ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION
-                            inputValidationFailedException.message shouldBe
-                                "Zaaktype '$zaakTypeUuid' is not offered for zaak creation"
-                        }
+                    then("the zaak is refused with the error of the zaaktype creation service") {
+                        inputValidationFailedException.errorCode shouldBe
+                            ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION
+                        inputValidationFailedException.message shouldBe "fakeNotOfferedMessage"
+                    }
 
-                        and("the betrokkenen are not checked and nothing is created in Open Zaak") {
-                            verify(exactly = 0) {
-                                zaaktypeConfigurationService.findConfiguration(zaakTypeUuid)
-                                zgwApiService.createZaak(any())
-                            }
+                    and("the betrokkenen are not checked and nothing is created in Open Zaak") {
+                        verify(exactly = 0) {
+                            zaaktypeConfigurationService.findConfiguration(zaakTypeUuid)
+                            zgwApiService.createZaak(any())
                         }
                     }
                 }
@@ -908,14 +905,17 @@ class ZaakRestServiceTest : BehaviorSpec({
                 every { policyService.readOverigeRechten(zaakType.omschrijving) } returns createOverigeRechtenAllDeny()
 
                 `when`("the user creates a zaak of it") {
-                    val policyException = shouldThrow<PolicyException> {
+                    shouldThrow<PolicyException> {
                         zaakRestService.createZaak(restZaakAanmaakGegevens)
                     }
 
-                    then("the zaak is refused before the offer of the zaaktype and the betrokkenen are checked") {
-                        policyException shouldNotBe null
+                    then(
+                        "the zaak is refused by the start right, before the offer of the zaaktype and the " +
+                            "betrokkenen are checked"
+                    ) {
+                        verify(exactly = 1) { policyService.readOverigeRechten(zaakType.omschrijving) }
                         verify(exactly = 0) {
-                            zaaktypeCreationService.isOfferedForZaakCreation(zaakType)
+                            zaaktypeCreationService.assertOfferedForZaakCreation(zaakType)
                             zaaktypeConfigurationService.findConfiguration(zaakTypeUuid)
                             zgwApiService.createZaak(any())
                         }
@@ -938,7 +938,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                     val zaakAanmaakGegevens = createRESTZaakAanmaakGegevens(restZaakCreateData = restZaakCreateData)
 
                     every { zaakService.readZaakTypeByUUID(restZaakCreateData.zaaktype.uuid) } returns zaakType
-                    every { zaaktypeCreationService.isOfferedForZaakCreation(zaakType) } returns true
+                    every { zaaktypeCreationService.assertOfferedForZaakCreation(zaakType) } just runs
                     every {
                         policyService.readOverigeRechten(zaakType.omschrijving)
                     } returns createOverigeRechtenAllDeny(startenZaak = true)
@@ -969,7 +969,7 @@ class ZaakRestServiceTest : BehaviorSpec({
 
         fun stubChecksOfNewZaak(newZaaktypeUuid: UUID, newZaakType: ZaakType) {
             every { zaakService.readZaakTypeByUUID(newZaaktypeUuid) } returns newZaakType
-            every { zaaktypeCreationService.isOfferedForZaakCreation(newZaakType) } returns true
+            every { zaaktypeCreationService.assertOfferedForZaakCreation(newZaakType) } just runs
             every {
                 zaaktypeConfigurationService.findConfiguration(newZaaktypeUuid)
             } returns createZaaktypeCmmnConfiguration()

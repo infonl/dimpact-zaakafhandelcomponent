@@ -82,8 +82,6 @@ import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.document.detacheddocument.DetachedDocumentService
 import nl.info.zac.event.EventingService
-import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION
-import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.flowable.ProcessStartData
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.flowable.ZaakVariabelenService
@@ -231,7 +229,7 @@ class ZaakRestService @Inject constructor(
         assertPolicy(
             policyService.readOverigeRechten(zaakType.omschrijving).canStartenZaak
         )
-        assertIsOfferedForZaakCreation(zaakType, zaaktypeUUID)
+        zaaktypeCreationService.assertOfferedForZaakCreation(zaakType)
         assertCanAddBetrokkene(restZaakAanmaakGegevens.zaak, zaaktypeUUID)
         restZaak.communicatiekanaal?.isNotBlank() == true || throw CommunicationChannelNotFound()
         restZaak.einddatumGepland?.let {
@@ -844,15 +842,6 @@ class ZaakRestService @Inject constructor(
                 zaak = zaak,
                 zaakRechten = zaakRechten,
                 explanation = AANMAKEN_ZAAK_REDEN
-            )
-        }
-    }
-
-    private fun assertIsOfferedForZaakCreation(zaaktype: ZaakType, zaaktypeUuid: UUID) {
-        if (!zaaktypeCreationService.isOfferedForZaakCreation(zaaktype)) {
-            throw InputValidationFailedException(
-                errorCode = ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION,
-                message = "Zaaktype '$zaaktypeUuid' is not offered for zaak creation"
             )
         }
     }
