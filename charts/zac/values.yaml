@@ -333,6 +333,9 @@ ingress:
    #   nginx.ingress.kubernetes.io/proxy-send-timeout: "1800"
    # A deployment that configures its ingress at the umbrella chart rather than per sub chart, as
    # PodiumD does, has to apply the same annotations there instead; this sub chart never sees them.
+   # The ingress, or the TLS terminator in front of it, has to serve HTTP/2 to the browser: every open
+   # ZAC tab holds a screen event stream, and over HTTP/1.1 six tabs use up the connections of the
+   # browser to ZAC, after which the REST calls of that user wait. See ADR 0028.
   annotations: {}
    # kubernetes.io/ingress.class: nginx
    # kubernetes.io/tls-acme: "true"

@@ -56,8 +56,10 @@ instead of storing events per user.
   silence check.
 * Bad, because ZAC notices a client that went away only when a send to it fails; the heartbeat makes that happen
   within 30 seconds.
-* Neutral, because a browser opens at most six HTTP/1.1 connections per host, and every tab holds one stream. HTTP/2
-  between the browser and the ingress removes that limit; the websocket had no such limit.
+* Bad, because a browser opens at most six HTTP/1.1 connections per host, and every tab holds one stream: with six
+  tabs open over HTTP/1.1, a seventh tab gets no stream and every REST call of the user waits. The websocket had no
+  such limit. ZAC therefore requires HTTP/2 between the browser and the ingress, which multiplexes all streams and
+  REST calls over one connection. The local kind stack serves HTTP/1.1, so it shows the limit with six tabs.
 * Neutral, because the switch happens without a flag: a rollback is a revert, as with ADR 0023.
 
 ### Confirmation
