@@ -228,6 +228,12 @@ If your computer does not resolve `keycloak.localhost`, for example on Linux wit
 Set `KEYCLOAK_HOSTNAME` to use another URL. The pods in the cluster only reach that URL when its host name contains a
 dot.
 
+## At most five ZAC tabs
+
+The stack serves ZAC over HTTP/1.1, and a browser opens at most six HTTP/1.1 connections per host. Every ZAC tab
+holds one screen event stream, so with six tabs open the REST calls of all tabs wait. Production requires HTTP/2,
+which has no such limit; see [ADR 0028](../solution-architecture/decisions/0028-send-screen-events-as-server-sent-events.md).
+
 ## Memory and arm64
 
 The stack without ZAC and without optional services takes about 4 GiB of memory, and ZAC adds up to 4 GiB.
