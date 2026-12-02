@@ -128,15 +128,17 @@ This group uses `CmmnService.findCaseDefinition` of task 3.1, so pull request 4 
       with `./gradlew test --tests "nl.info.zac.zaak.ZaaktypeCreationServiceTest" --tests
       "nl.info.zac.app.zaak.ZaaktypeRestServiceTest"` and
       `./gradlew test --tests "nl.info.zac.architecture.*"` for the layer rules.
-- [x] 4.4 In `ZaakRestService.createZaak`, order the checks as: read the zaaktype, the `canStartenZaak` policy check,
-      `isOfferedForZaakCreation`, `assertCanAddBetrokkene`, and only then `zgwApiService.createZaak`. Throw
+- [x] 4.4 Add `assertOfferedForZaakCreation(zaaktype)` to `ZaaktypeCreationService`, which throws
       `InputValidationFailedException` with the new code when `isOfferedForZaakCreation` is false; its message names
-      only the zaaktype UUID (design D5, D9). In `ZaakRestServiceTest`, test that a zaaktype that is not offered, also
-      one without a configuration, throws the new code before `assertCanAddBetrokkene` and before anything is created
-      in Open Zaak, that a zaaktype of another catalogus throws the new code too, that a user without a start right
-      still gets a `PolicyException` and the offer is not checked, and that an offered zaaktype creates the zaak as
-      before. Verify with
-      `./gradlew test --tests "nl.info.zac.app.zaak.ZaakRestServiceTest"`.
+      only the zaaktype UUID (design D5, D9). Let `isOfferedForZaakCreation` and `ZaaktypeRestService.readZaaktype`
+      share the lookup `findZaaktypeInDefaultCatalogus(uuid)`. In `ZaakRestService.createZaak`, order the checks as:
+      read the zaaktype, the `canStartenZaak` policy check, `assertOfferedForZaakCreation`, `assertCanAddBetrokkene`,
+      and only then `zgwApiService.createZaak`. In `ZaaktypeCreationServiceTest`, test that a zaaktype that is not
+      offered throws the new code. In `ZaakRestServiceTest`, test that a refusal of the service comes before
+      `assertCanAddBetrokkene` and before anything is created in Open Zaak, that a user without a start right still
+      gets a `PolicyException` and the offer is not checked, and that an offered zaaktype creates the zaak as before.
+      Verify with `./gradlew test --tests "nl.info.zac.zaak.ZaaktypeCreationServiceTest" --tests
+      "nl.info.zac.app.zaak.ZaakRestServiceTest"`.
 - [x] 4.5 Add `msg.error.zaaktype.not.offered.for.zaak.creation` to `nl.json` and `en.json` (design D7). Verify with
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
 - [x] 4.6 In the itest `ZaakRestServiceTest`, add a scenario that creates a zaak of a zaaktype that `GET zaaktypen`

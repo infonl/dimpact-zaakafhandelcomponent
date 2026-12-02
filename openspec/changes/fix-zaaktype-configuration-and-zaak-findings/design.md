@@ -170,21 +170,24 @@ not offer:
   `ZaaktypeRestService` keeps the user part (`mayStartZaakOfZaaktype`) and calls `isSetUpForZaakCreation`, so the
   list and `GET zaaktypen/{uuid}` keep their rule. `isOfferedForZaakCreation(zaaktype)` adds that the zaaktype is in
   that same, cached list, before `isSetUpForZaakCreation`; it needs that condition because `createZaak` reads the
-  zaaktype of the request by its UUID, which can be any version in any catalogus.
+  zaaktype of the request by its UUID, which can be any version in any catalogus. The lookup in that list is one
+  function of the service, `findZaaktypeInDefaultCatalogus(uuid)`, which both `isOfferedForZaakCreation` and
+  `GET zaaktypen/{uuid}` use.
 - `ProcessBinding.isZaaktypeReady` gets the definition key of the binding, and both engines check that their process
   can start. `CmmnProcessBinding` also requires the bound case definition to be deployed, with `findCaseDefinition`
   of D3. `BpmnProcessBinding` requires an active version of the bound process definition, with
   `findProcessDefinitionByProcessDefinitionKey`, instead of always answering true. So the screen also stops offering
   a zaaktype whose process cannot start.
-- `createZaak` calls `isOfferedForZaakCreation` right after the existing `canStartenZaak` policy check and before
-  `zgwApiService.createZaak`. When it is false, `createZaak` throws `InputValidationFailedException` with a new
+- `createZaak` calls `ZaaktypeCreationService.assertOfferedForZaakCreation` right after the existing
+  `canStartenZaak` policy check and before `zgwApiService.createZaak`, so the REST service holds no rule of its own.
+  When `isOfferedForZaakCreation` is false, the service throws `InputValidationFailedException` with a new
   `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION("msg.error.zaaktype.not.offered.for.zaak.creation")`, which the
   mapper answers 400 at `Level.FINE`. After the policy check, so a user without a start right keeps getting a 403.
 - `createZaak` now calls `assertCanAddBetrokkene` before the policy check, and it throws
   `ZaaktypeConfigurationNotFoundException`, a 500, when the zaaktype has no configuration. So the order becomes: read
-  the zaaktype, the `canStartenZaak` policy check, `isOfferedForZaakCreation`, and then `assertCanAddBetrokkene`, which
-  then always finds a configuration. A user without a start right now gets the 403 also when the betrokkenen of the
-  request are not allowed, where they got that 400 first.
+  the zaaktype, the `canStartenZaak` policy check, `assertOfferedForZaakCreation`, and then `assertCanAddBetrokkene`,
+  which then always finds a configuration. A user without a start right now gets the 403 also when the betrokkenen
+  of the request are not allowed, where they got that 400 first.
 
 This covers every cause of A4 with one answer: no configuration or no binding (today a 500 after the zaak exists),
 no statustype "Intake", a case definition that is not deployed (today a zaak without a case), and a BPMN process
