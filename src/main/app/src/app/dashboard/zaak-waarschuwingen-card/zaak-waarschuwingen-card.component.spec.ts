@@ -99,7 +99,7 @@ describe(ZaakWaarschuwingenCardComponent.name, () => {
 
   afterEach(async () => {
     await answerWaarschuwingen([]);
-    notifyManager.setScheduler((callback) => setTimeout(callback, 0));
+    notifyManager.setScheduler(queueMicrotask);
   });
 
   it("reads the zaak waarschuwingen again on the next visit, so that a cached list is refreshed", async () => {

@@ -173,7 +173,7 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
 
   afterEach(() => {
     Element.prototype.scrollIntoView = originalScrollIntoView;
-    notifyManager.setScheduler((fn) => setTimeout(fn, 0));
+    notifyManager.setScheduler(queueMicrotask);
   });
 
   it("sets the title and shows a row per process definition", async () => {

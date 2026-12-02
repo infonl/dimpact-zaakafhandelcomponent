@@ -156,9 +156,10 @@ This group uses `CmmnService.findCaseDefinition` of task 3.1, so pull request 4 
 
 ## 5. U3: one save per click (pull request 5, PZ-13663)
 
-- [x] 5.1 In `parameters-edit.component.ts`, add the `isSaving` signal, the early return and its update in `opslaan()`,
-      and set it back in the `onSettled` option of `injectMutation` (ADR 0027). Include `!isSaving()` in `canSave`
-      (design D6). Verify with `npm run lint` in `src/main/app`. Add no `console.*` call (design D9).
+- [x] 5.1 In `createZacQueryClient` of `shared/http/query-client.ts`, set the scheduler of `notifyManager` to
+      `queueMicrotask` (design D6), so `canSave` of `parameters-edit.component.ts` sees the save as pending before the
+      next click. Specs that set another scheduler restore `queueMicrotask`. Verify with `npm run lint` in
+      `src/main/app`. Add no `console.*` call (design D9).
 - [x] 5.2 In `parameters-edit.component.spec.ts`, test that `user.dblClick` on Opslaan sends one PUT, that Opslaan is
       disabled until the response arrives, and that it is enabled again after a failed save, after which a click
       sends a second PUT. Verify with `npx ng test --test-path-patterns=parameters-edit` in `src/main/app`.

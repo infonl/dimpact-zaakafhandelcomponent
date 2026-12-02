@@ -13,7 +13,7 @@ import { MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, Data } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY, of } from "rxjs";
 import {
@@ -143,7 +143,9 @@ describe(ZakenWerkvoorraadComponent.name, () => {
         groepId: "groupA",
         behandelaarGebruikersnaam: "user2",
       });
-      expect(component["showAssignToMe"](zaakZoekObject)).toBe(false);
+      await waitFor(() =>
+        expect(component["showAssignToMe"](zaakZoekObject)).toBe(false),
+      );
     });
 
     it("returns false when the user is not in the zaak's group", async () => {

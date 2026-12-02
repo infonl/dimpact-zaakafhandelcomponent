@@ -852,7 +852,7 @@ describe(CaseDetailsEditComponent.name, () => {
     // Make mutation state transitions synchronous so isPending() flips
     // immediately after mutate().
     beforeEach(() => notifyManager.setScheduler((fn) => fn()));
-    afterEach(() => notifyManager.setScheduler((fn) => setTimeout(fn, 0)));
+    afterEach(() => notifyManager.setScheduler(queueMicrotask));
 
     it("sends the zaak update and closes sideNav on success", async () => {
       renderComponent();

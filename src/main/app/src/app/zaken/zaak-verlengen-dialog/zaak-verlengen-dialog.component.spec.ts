@@ -31,7 +31,7 @@ import { ZaakVerlengenDialogComponent } from "./zaak-verlengen-dialog.component"
 
 describe("ZaakVerlengenDialogComponent", () => {
   beforeEach(() => notifyManager.setScheduler((fn) => fn()));
-  afterEach(() => notifyManager.setScheduler((fn) => setTimeout(fn, 0)));
+  afterEach(() => notifyManager.setScheduler(queueMicrotask));
 
   let component: ZaakVerlengenDialogComponent;
   let fixture: ComponentFixture<ZaakVerlengenDialogComponent>;

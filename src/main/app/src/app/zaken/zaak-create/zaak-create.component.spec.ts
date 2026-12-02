@@ -902,7 +902,7 @@ describe(ZaakCreateComponent.name, () => {
 
   describe("formSubmit()", () => {
     beforeEach(() => notifyManager.setScheduler((fn) => fn()));
-    afterEach(() => notifyManager.setScheduler((fn) => setTimeout(fn, 0)));
+    afterEach(() => notifyManager.setScheduler(queueMicrotask));
 
     it("includes selected BAG objects in the submit payload", async () => {
       const bagObject = fromPartial<GeneratedType<"RestBagObject">>({
@@ -1234,7 +1234,7 @@ describe(ZaakCreateComponent.name, () => {
       temporaryPersonId: "fake-temporary-person-id",
     });
 
-    const klantQueryOptions = <T,>(klant: T) =>
+    const klantQueryOptions = <T>(klant: T) =>
       ({
         ...createQueryOptions(klant),
         queryKey: ["fake-klant"],

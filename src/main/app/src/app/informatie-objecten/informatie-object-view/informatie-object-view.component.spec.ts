@@ -171,9 +171,7 @@ describe(InformatieObjectViewComponent.name, () => {
     httpTestingController = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() =>
-    notifyManager.setScheduler((callback) => setTimeout(callback, 0)),
-  );
+  afterEach(() => notifyManager.setScheduler(queueMicrotask));
 
   it("resizes the content along with the menu, so that the document card does not end up behind a menu that renders after the page", async () => {
     await openView();

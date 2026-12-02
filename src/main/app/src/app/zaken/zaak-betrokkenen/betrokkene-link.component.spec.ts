@@ -89,7 +89,7 @@ describe(BetrokkeneLinkComponent.name, () => {
   });
 
   afterEach(() => {
-    notifyManager.setScheduler((fn) => setTimeout(fn, 0));
+    notifyManager.setScheduler(queueMicrotask);
   });
 
   it("links to the persoon of a BSN betrokkene", async () => {

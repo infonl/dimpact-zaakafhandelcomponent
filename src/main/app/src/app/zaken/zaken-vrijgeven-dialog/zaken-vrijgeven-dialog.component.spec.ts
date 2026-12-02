@@ -58,7 +58,7 @@ const setup = (data: ZaakZoekObject[]) => {
 
 describe(ZakenVrijgevenDialogComponent.name, () => {
   beforeEach(() => notifyManager.setScheduler((fn) => fn()));
-  afterEach(() => notifyManager.setScheduler((fn) => setTimeout(fn, 0)));
+  afterEach(() => notifyManager.setScheduler(queueMicrotask));
 
   it("shows singular title when one zaak is selected", async () => {
     const { fixture } = setup([makeZaakZoekObject()]);

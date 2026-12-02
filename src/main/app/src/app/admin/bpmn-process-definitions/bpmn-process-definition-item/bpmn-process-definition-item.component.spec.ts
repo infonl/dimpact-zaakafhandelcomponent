@@ -243,7 +243,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
 
         expect(downloadButton()).toBeEnabled();
       } finally {
-        notifyManager.setScheduler((fn) => setTimeout(fn, 0));
+        notifyManager.setScheduler(queueMicrotask);
       }
     });
   });

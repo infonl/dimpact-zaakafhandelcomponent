@@ -24,6 +24,7 @@ import {
   provideTanStackQuery,
 } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
+import { userEvent } from "@testing-library/user-event";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
@@ -264,10 +265,9 @@ describe(InformatieObjectEditComponent.name, () => {
     >[0];
 
     const submitAndUpload = async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       return httpTestingController.expectOne(updateUrl);
@@ -384,10 +384,9 @@ describe(InformatieObjectEditComponent.name, () => {
     });
 
     const submitAndUpload = async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       return httpTestingController.expectOne(

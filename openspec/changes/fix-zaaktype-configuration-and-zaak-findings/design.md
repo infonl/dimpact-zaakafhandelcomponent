@@ -205,16 +205,21 @@ Alternatives:
 - Delete the zaak in Open Zaak when starting fails. By then notifications for the zaak, its rollen and its status
   have been sent and indexed, and the delete can fail too. Checking first avoids the half-created state.
 
-### D6. U3: a synchronous guard in `opslaan()`
+### D6. U3: `isPending` before the next click, for every write
 
-The component gets a signal `isSaving`. `opslaan()` returns at once when `canSave()` is false, then sets `isSaving`
-to true before it calls `mutate`. The `onSettled` option of `injectMutation` sets it back to false; ADR 0027 keeps
-the reactions of the component out of `mutate`. `canSave` includes
-`!isSaving()`. Because a signal write is synchronous, a second click that arrives before the change detection sees
-`canSave()` as false, even while the button is still enabled.
+`canSave` already checks `!isPending()` of the mutation, but TanStack Query sends the new state of a mutation through
+`notifyManager`, which by default waits a `setTimeout`. A second click that arrives before then sees `canSave()` as
+true. `createZacQueryClient` sets the scheduler of `notifyManager` to `queueMicrotask`. `mutate` starts the write
+synchronously, so `isPending()` is true before the browser handles the next click. This fixes every button, form and
+check that reads `isPending` of a mutation, not only Opslaan, and `parameters-edit` needs no guard of its own.
 
-Alternative: `mutateAsync` with a flag around the promise, or a `debounceTime` on the button. A debounce delays every
-save and still lets a slow second click through.
+Alternatives:
+- A signal `isSaving` in the component, set before `mutate` and reset in `onSettled`. It fixes one screen and every
+  other screen needs the same code.
+- A wrapper around `injectMutation` that ignores `mutate` while a write is in flight. ADR 0027 removed such wrappers,
+  and some screens run one mutation for several rows at once.
+- `mutateAsync` with a flag around the promise, or a `debounceTime` on the button. A debounce delays every save and
+  still lets a slow second click through.
 
 ### D7. Error codes and texts
 

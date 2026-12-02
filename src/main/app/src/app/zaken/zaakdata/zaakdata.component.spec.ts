@@ -50,7 +50,7 @@ describe(ZaakdataComponent.name, () => {
   let zakenService: ZakenService;
 
   beforeEach(() => notifyManager.setScheduler((fn) => fn()));
-  afterEach(() => notifyManager.setScheduler((fn) => setTimeout(fn, 0)));
+  afterEach(() => notifyManager.setScheduler(queueMicrotask));
 
   const setup = (
     zaak: GeneratedType<"RestZaak"> = makeZaak(),

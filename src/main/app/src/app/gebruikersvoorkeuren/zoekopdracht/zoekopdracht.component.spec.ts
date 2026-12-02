@@ -18,7 +18,7 @@ import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { defaultScheduler, notifyManager } from "@tanstack/query-core";
+import { notifyManager } from "@tanstack/query-core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
@@ -67,7 +67,7 @@ describe(ZoekopdrachtComponent.name, () => {
   });
 
   afterEach(() => {
-    notifyManager.setScheduler(defaultScheduler);
+    notifyManager.setScheduler(queueMicrotask);
   });
 
   async function setup(zoekFilters: ZoekFilters = makeZoekFilters()) {
