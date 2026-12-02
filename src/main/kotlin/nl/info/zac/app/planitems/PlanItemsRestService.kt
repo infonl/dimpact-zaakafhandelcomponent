@@ -106,39 +106,37 @@ class PlanItemsRestService @Inject constructor(
 
     @GET
     @Path("zaak/{uuid}/humanTaskPlanItems")
-    fun listHumanTaskPlanItems(@PathParam("uuid") zaakUUID: UUID): List<RestPlanItem> =
-        cmmnService.listHumanTaskPlanItems(zaakUUID).let { humanTaskPlanItems ->
-            zrcClientService.readZaak(zaakUUID).let { zaak ->
-                planItemConverter.convertPlanItems(humanTaskPlanItems, zaak).filter { it.isActief }
-            }
-        }
+    fun listHumanTaskPlanItems(@PathParam("uuid") zaakUUID: UUID): List<RestPlanItem> {
+        val zaak = readZaakWithReadPolicy(zaakUUID)
+        return planItemConverter.convertPlanItems(cmmnService.listHumanTaskPlanItems(zaakUUID), zaak)
+            .filter { it.isActief }
+    }
 
     @GET
     @Path("zaak/{uuid}/userEventListenerPlanItems")
-    fun listUserEventListenerPlanItems(@PathParam("uuid") zaakUUID: UUID): List<RestPlanItem> =
-        cmmnService.listUserEventListenerPlanItems(zaakUUID).let { userEventListenerPlanItems ->
-            zrcClientService.readZaak(zaakUUID).let { zaak ->
-                planItemConverter.convertPlanItems(userEventListenerPlanItems, zaak)
-            }
-        }
+    fun listUserEventListenerPlanItems(@PathParam("uuid") zaakUUID: UUID): List<RestPlanItem> {
+        val zaak = readZaakWithReadPolicy(zaakUUID)
+        return planItemConverter.convertPlanItems(cmmnService.listUserEventListenerPlanItems(zaakUUID), zaak)
+    }
 
     @GET
     @Path("humanTaskPlanItem/{id}")
-    fun readHumanTaskPlanItem(@PathParam("id") planItemId: String): RestPlanItem =
-        convertPlanItem(planItemId)
+    fun readHumanTaskPlanItem(@PathParam("id") planItemId: String): RestPlanItem {
+        val planItemInstance = cmmnService.readOpenPlanItem(planItemId)
+        val zaakUUID = zaakVariabelenService.readZaakUUID(planItemInstance)
+        readZaakWithReadPolicy(zaakUUID)
+        return planItemConverter.convertPlanItem(
+            planItemInstance,
+            zaakUUID,
+            zaaktypeConfigurationService.findConfiguration(
+                zaakVariabelenService.readZaaktypeUUID(planItemInstance)
+            )?.cmmnExtension
+        )
+    }
 
-    @Suppress("NestedBlockDepth")
-    private fun convertPlanItem(planItemId: String): RestPlanItem =
-        cmmnService.readOpenPlanItem(planItemId).let { planItemInstance ->
-            zaakVariabelenService.readZaakUUID(planItemInstance).let { zaakUUID ->
-                zaakVariabelenService.readZaaktypeUUID(planItemInstance).let { zaaktypeUUID ->
-                    planItemConverter.convertPlanItem(
-                        planItemInstance,
-                        zaakUUID,
-                        zaaktypeConfigurationService.findConfiguration(zaaktypeUUID)?.cmmnExtension
-                    )
-                }
-            }
+    private fun readZaakWithReadPolicy(zaakUUID: UUID): Zaak =
+        zrcClientService.readZaak(zaakUUID).also {
+            assertPolicy(policyService.readZaakRechten(it, loggedInUserInstance.get()).canLezen)
         }
 
     @POST
