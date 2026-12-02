@@ -153,7 +153,7 @@ describe(PersoonsgegevensComponent.name, () => {
           queryFn: async () => personWithContactInfo,
         }),
       );
-      await testQueryClient.prefetchQuery({
+      await testQueryClient.query({
         queryKey: personQueryKey,
         queryFn: async () => personWithContactInfo,
       });

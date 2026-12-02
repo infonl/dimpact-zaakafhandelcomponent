@@ -19,13 +19,14 @@ import {
   MatRowDef,
   MatTable,
 } from "@angular/material/table";
-import { Router } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../../../core/service/util.service";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { IdentityService } from "../../../../identity/identity.service";
+import { dialogWrite } from "../../../../shared/dialog/dialog-write";
 import { TypedMatCellDefDirective } from "../../../../shared/directives/typed-mat-cell-def.directive";
-import { runMutation } from "../../../../shared/http/run-mutation";
 import { EmptyPipe } from "../../../../shared/pipes/empty.pipe";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { ZaakDialogService } from "../../../zaak-dialog.service";
@@ -58,10 +59,7 @@ import { ZakenService } from "../../../zaken.service";
 export class ZaakDetailsMedewerkersTabComponent {
   private readonly zakenService = inject(ZakenService);
   private readonly zaakDialogService = inject(ZaakDialogService);
-  private readonly utilService = inject(UtilService);
-  private readonly queryClient = inject(QueryClient);
   private readonly identityService = inject(IdentityService);
-  private readonly router = inject(Router);
 
   readonly zaakUuid = input.required<string>();
   readonly canDetach = input.required<boolean>();
@@ -72,6 +70,12 @@ export class ZaakDetailsMedewerkersTabComponent {
 
   private readonly loggedInUserQuery = injectQuery(() =>
     this.identityService.readLoggedInUser(),
+  );
+
+  private readonly detachMedewerkerMutation = injectMutation(() =>
+    this.zakenService.deleteZaakspecifiekGeautoriseerdeMedewerker(
+      this.zaakUuid(),
+    ),
   );
 
   protected readonly medewerkers = computed(
@@ -88,26 +92,15 @@ export class ZaakDetailsMedewerkersTabComponent {
     medewerker: GeneratedType<"RestGeautoriseerdeMedewerker">,
   ) {
     const naam = medewerker.naam ?? medewerker.id;
-    const isLoggedInUser =
-      medewerker.id === this.loggedInUserQuery.data()?.username;
-    this.zaakDialogService
-      .openDetachZaakspecifiekGeautoriseerdeMedewerker(naam, (reden) =>
-        runMutation(
-          this.queryClient,
-          this.zakenService.deleteZaakspecifiekGeautoriseerdeMedewerker(
-            this.zaakUuid(),
-          ),
-          { medewerkerId: medewerker.id, reden, isLoggedInUser },
-        ),
-      )
-      .afterClosed()
-      .subscribe((result) => {
-        if (!result) return;
-        this.utilService.openSnackbar(
-          "msg.zaakspecifiek-geautoriseerde-medewerker.ontkoppeld",
-          { medewerker: naam },
-        );
-        if (isLoggedInUser) void this.router.navigateByUrl("/");
-      });
+    this.zaakDialogService.openDetachZaakspecifiekGeautoriseerdeMedewerker(
+      naam,
+      dialogWrite(this.detachMedewerkerMutation, (reden: string) => ({
+        medewerkerId: medewerker.id,
+        medewerkerNaam: naam,
+        reden,
+        isLoggedInUser:
+          medewerker.id === this.loggedInUserQuery.data()?.username,
+      })),
+    );
   }
 }

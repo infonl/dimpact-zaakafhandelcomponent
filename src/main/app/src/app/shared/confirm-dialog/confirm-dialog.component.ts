@@ -17,8 +17,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { firstValueFrom, Observable } from "rxjs";
-import { injectMutation } from "../http/inject-mutation";
+import { DialogWrite, injectDialogWrite } from "../dialog/dialog-write";
 
 @Component({
   templateUrl: "confirm-dialog.component.html",
@@ -41,22 +40,11 @@ export class ConfirmDialogComponent {
     inject<MatDialogRef<ConfirmDialogComponent>>(MatDialogRef);
   protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
 
-  private readonly confirmMutation = injectMutation(() => ({
-    mutationFn: (observable: Observable<unknown>) =>
-      firstValueFrom(observable, { defaultValue: undefined }),
-    onSuccess: () => this.dialogRef.close(true),
-    onError: () => this.dialogRef.close(false),
-  }));
-
-  protected readonly loading = this.confirmMutation.isPending;
+  private readonly write = injectDialogWrite(this.data.write);
+  protected readonly loading = this.write.isPending;
 
   protected confirm(): void {
-    if (this.data.observable) {
-      this.dialogRef.disableClose = true;
-      this.confirmMutation.mutate(this.data.observable);
-    } else {
-      this.dialogRef.close(true);
-    }
+    this.write.run(undefined);
   }
 
   protected cancel(): void {
@@ -69,7 +57,8 @@ export class ConfirmDialogData {
 
   constructor(
     private translation: { key: string; args?: object } | string,
-    public observable?: Observable<unknown>,
+    /** The write to run on confirm; without it, the dialog only asks for confirmation. */
+    public write?: DialogWrite<undefined>,
     public uitleg?: string,
     public opties: ConfirmDialogOpties = {},
   ) {

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, computed, effect, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   AbstractControl,
@@ -27,7 +27,10 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import {
   isPickedDate,
   isSameOrAfter,
@@ -44,7 +47,6 @@ import { ZacDate } from "../../shared/form/date/date";
 import { FormHelper } from "../../shared/form/helpers";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { StaticTextComponent } from "../../shared/static-text/static-text.component";
@@ -144,23 +146,27 @@ export class ZaakAfhandelenDialogComponent {
     ),
   );
 
-  protected readonly afsluitenMutation = injectMutation(
-    () => this.zakenService.afsluitenMutation(this.data.zaak.uuid),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onError: () => this.dialogRef.close(false),
-    },
-  );
+  private readonly closeDialogWithResult = {
+    onSuccess: () => this.dialogRef.close(true),
+    onError: () => this.dialogRef.close(false),
+  };
 
-  protected readonly planItemAfhandelenMutation = injectMutation(
-    () => this.planItemsService.doUserEventListenerPlanItem(),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onError: () => this.dialogRef.close(false),
-    },
-  );
+  protected readonly afsluitenMutation = injectMutation(() => ({
+    ...this.zakenService.afsluitenMutation(this.data.zaak.uuid),
+    ...this.closeDialogWithResult,
+  }));
+
+  protected readonly planItemAfhandelenMutation = injectMutation(() => ({
+    ...this.planItemsService.doUserEventListenerPlanItem(),
+    ...this.closeDialogWithResult,
+  }));
 
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose =
+        this.afsluitenMutation.isPending() ||
+        this.planItemAfhandelenMutation.isPending();
+    });
     const zaakafhandelparameters =
       this.data.zaak.zaaktype.zaakafhandelparameters;
     this.sendMailDefault =
@@ -239,7 +245,6 @@ export class ZaakAfhandelenDialogComponent {
   }
 
   protected afhandelen() {
-    this.dialogRef.disableClose = true;
     if (!this.data.planItem) {
       this.afsluiten();
       return;

@@ -6,7 +6,6 @@
 import { inject, Injectable } from "@angular/core";
 import { UtilService } from "../core/service/util.service";
 import { PathParameters, PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 
 export type ZaakafhandelParametersListQuery = NonNullable<
@@ -69,7 +68,7 @@ export class ZaakafhandelParametersService {
   }
 
   updateZaakafhandelparameters(zaaktypeUUID: string) {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PUT("/rest/zaakafhandelparameters/{zaaktypeUUID}", {
         path: { zaaktypeUUID },
       }),

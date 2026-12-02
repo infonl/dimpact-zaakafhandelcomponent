@@ -9,10 +9,11 @@ import { MatCardModule } from "@angular/material/card";
 import { MatCheckboxModule } from "@angular/material/checkbox";
 import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../core/service/util.service";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { SignaleringenSettingsService } from "../signaleringen-settings.service";
@@ -38,7 +39,6 @@ const SETTING_PER_COLUMN = {
 })
 export class SignaleringenSettingsComponent {
   private readonly service = inject(SignaleringenSettingsService);
-  private readonly utilService = inject(UtilService);
 
   protected readonly columns = [
     "subjecttype",
@@ -53,9 +53,7 @@ export class SignaleringenSettingsComponent {
 
   protected readonly instellingenQuery = injectQuery(() => this.service.list());
 
-  private readonly putMutation = injectMutation(() => this.service.put(), {
-    onSettled: () => this.utilService.setLoading(false),
-  });
+  private readonly putMutation = injectMutation(() => this.service.put());
 
   constructor() {
     effect(() => {
@@ -68,7 +66,6 @@ export class SignaleringenSettingsComponent {
     column: keyof typeof SETTING_PER_COLUMN,
     checked: boolean,
   ) {
-    this.utilService.setLoading(true);
     row[this.settingPerColumn[column]] = checked;
     this.putMutation.mutate(row);
   }

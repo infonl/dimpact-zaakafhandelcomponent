@@ -842,11 +842,10 @@ describe(ZaakLinkComponent.name, () => {
       ).toBeInTheDocument();
     });
 
-    it("names the new zaak, reports the link and closes the panel once the new zaak is created", async () => {
-      const { sideNav, zaakLinked, utilService } = await setup(
-        openZaakThatMayBeLinked(),
-        [startableZaaktype],
-      );
+    it("reports the link and closes the panel once the new zaak is created", async () => {
+      const { sideNav, zaakLinked } = await setup(openZaakThatMayBeLinked(), [
+        startableZaaktype,
+      ]);
       await openNewZaakTab();
       expect(
         await screen.findByRole("heading", { name: "actie.zaak.aanmaken" }),
@@ -856,10 +855,6 @@ describe(ZaakLinkComponent.name, () => {
         .query(By.directive(ZaakCreateComponent))
         .componentInstance.zaakCreated.emit("ZAAK-2026-003");
 
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.zaak.aangemaakt-en-gekoppeld",
-        { case: "ZAAK-2026-003" },
-      );
       expect(zaakLinked).toHaveBeenCalled();
       expect(sideNav.close).toHaveBeenCalled();
     });

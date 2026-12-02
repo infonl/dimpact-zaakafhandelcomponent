@@ -21,7 +21,11 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "src/app/shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
@@ -33,7 +37,6 @@ import { ZacFormActions } from "../../shared/form/form-actions/form-actions.comp
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
 import { PutBody } from "../../shared/http/http-client";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { toDocumentFormData } from "../../shared/utils/file-upload";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
@@ -79,19 +82,16 @@ export class InformatieObjectEditComponent {
   protected readonly document =
     output<GeneratedType<"RestEnkelvoudigInformatieobject">>();
 
-  protected readonly updateDocumentMutation = injectMutation(
-    () =>
-      this.informatieObjectenService.updateEnkelvoudigInformatieobject(
-        this.infoObject()?.uuid ?? "",
-        this.zaakUuid(),
-      ),
-    {
-      onSuccess: (document) => {
-        this.document.emit(document);
-        this.resetAndClose();
-      },
+  protected readonly updateDocumentMutation = injectMutation(() => ({
+    ...this.informatieObjectenService.updateEnkelvoudigInformatieobject(
+      this.infoObject()?.uuid ?? "",
+      this.zaakUuid(),
+    ),
+    onSuccess: (document) => {
+      this.document.emit(document);
+      this.resetAndClose();
     },
-  );
+  }));
 
   protected readonly informatieobjectStatussen =
     this.utilService.getEnumAsSelectListExceptFor(
@@ -207,9 +207,10 @@ export class InformatieObjectEditComponent {
   ) {
     let auteur = infoObject.auteur;
     if (!auteur) {
-      const { naam } = await this.queryClient.ensureQueryData(
-        this.identityService.readLoggedInUser(),
-      );
+      const { naam } = await this.queryClient.query({
+        ...this.identityService.readLoggedInUser(),
+        staleTime: "static",
+      });
       auteur = naam;
     }
 
@@ -241,11 +242,12 @@ export class InformatieObjectEditComponent {
       this.form.controls.ontvangstdatum.disable();
     }
 
-    const informatieObjectTypes = await this.queryClient.ensureQueryData(
-      this.informatieObjectenService.listInformatieobjecttypesForZaak(
+    const informatieObjectTypes = await this.queryClient.query({
+      ...this.informatieObjectenService.listInformatieobjecttypesForZaak(
         this.zaakUuid(),
       ),
-    );
+      staleTime: "static",
+    });
     this.form.controls.informatieobjectType.patchValue(
       informatieObjectTypes.find(
         (informatieObjectType) =>

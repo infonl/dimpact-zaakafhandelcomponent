@@ -26,6 +26,30 @@ private readonly someQuery = injectQuery(() =>
 If no shared method exists yet for the endpoint you need, add one to the relevant service using
 `queryOptions()` from `@tanstack/angular-query-experimental`, so future callers can reuse it too.
 
+## Use the TanStack Query API directly
+Read with `injectQuery`, write with `injectMutation`, both from `@tanstack/angular-query-experimental` (ADR 0027).
+A one-time read, in a resolver or a Form.io callback, uses `queryClient.query`. The `MutationCache` opens the error
+dialog, runs the effects of the service and applies the rule of `INVALIDATION_MAP` for every write.
+- Snackbars, navigation and other platform calls (`window.open`, opening a notification) that follow a write belong in
+  the service: add them with `ZacQueryClient.withEffects(options, { onSuccess, onSettled })`. Pass the data they need
+  in the variables.
+- The callbacks of a component only manage the state of that component, such as closing its dialog:
+  `injectMutation(() => ({ ...this.service.save(), onSuccess: () => this.dialogRef.close(true) }))`. Call
+  `mutate(variables)` without callbacks.
+- Do not set a loading state for a write: the global indicator follows `injectIsMutating`. Derive state such as
+  `disableClose` from `mutation.isPending()`.
+- Spread the original when you set `meta`: `meta: { ...options.meta, reportErrors: false }`.
+- Data that differs per call, such as the row the user clicked, goes in the variables. Give the `ZacQueryClient` write a
+  `toRequest` function, for example `PATCH(url, ({ uuid, reden }) => ({ parameters: { path: { uuid } }, body: { reden } }))`.
+  Options that read a signal which you set just before `mutate` are stale: `injectMutation` applies new options in an
+  effect.
+- A dialog that runs a write gets the mutation as data: `dialogWrite(this.mutation, (reden: string) => ({ uuid, reden }))`
+  from `shared/dialog/dialog-write.ts`. The dialog runs it with `injectDialogWrite`, which derives its loading state and
+  `disableClose` from `mutation.isPending()` and closes the dialog once the write is done.
+
+ESLint `zac/mutation-callbacks-own-component-state` enforces the callbacks, the `mutate` calls and the loading state
+above outside specs.
+
 ## Invalidate the cache only through the two maps
 What a write changes goes in its rule in `INVALIDATION_MAP` (ADR 0020); what a change by someone else changes goes in
 the rule of its event in `SCREEN_EVENT_MAP` (ADR 0023). Do not call `invalidateQueries`, `refetch()` or the like in a

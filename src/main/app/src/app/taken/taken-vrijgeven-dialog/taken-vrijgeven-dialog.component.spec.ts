@@ -13,7 +13,7 @@ import {
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
-import { TestBed } from "@angular/core/testing";
+import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
@@ -37,6 +37,7 @@ const makeTaak = (fields: Partial<TaakZoekObject> = {}) =>
 describe(TakenVrijgevenDialogComponent.name, () => {
   let httpTestingController: HttpTestingController;
   let dialogRef: MatDialogRef<TakenVrijgevenDialogComponent>;
+  let fixture: ComponentFixture<TakenVrijgevenDialogComponent>;
 
   const user = userEvent.setup();
 
@@ -46,7 +47,7 @@ describe(TakenVrijgevenDialogComponent.name, () => {
       disableClose: false,
     });
 
-    await render(TakenVrijgevenDialogComponent, {
+    ({ fixture } = await render(TakenVrijgevenDialogComponent, {
       imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
@@ -64,7 +65,7 @@ describe(TakenVrijgevenDialogComponent.name, () => {
         },
         { provide: MatDialogRef, useValue: dialogRef },
       ],
-    });
+    }));
 
     httpTestingController = TestBed.inject(HttpTestingController);
   }
@@ -172,6 +173,7 @@ describe(TakenVrijgevenDialogComponent.name, () => {
     await fillInRedenAndSubmit();
     httpTestingController.expectOne("/rest/taken/lijst/vrijgeven").flush(null);
     await sleep();
+    await fixture.whenStable();
 
     expect(dialogRef.close).toHaveBeenCalledWith(true);
     expect(dialogRef.disableClose).toBe(false);

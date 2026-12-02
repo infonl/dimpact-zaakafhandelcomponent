@@ -77,6 +77,7 @@ describe("HumanTaskDoComponent", () => {
   async function initialise() {
     fixture.detectChanges();
     await fixture.whenStable();
+    await sleep();
     fixture.detectChanges();
   }
 

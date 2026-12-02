@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, OnDestroy, inject, signal } from "@angular/core";
+import { Component, OnDestroy, effect, inject, signal } from "@angular/core";
 import {
   AbstractControl,
   FormBuilder,
@@ -28,7 +28,10 @@ import { MatRadioModule } from "@angular/material/radio";
 import { MatSelectModule } from "@angular/material/select";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { Subject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
 import { UtilService } from "../../core/service/util.service";
@@ -36,7 +39,6 @@ import { injectContactEmail } from "../../klanten/inject-contact-email";
 import { MailtemplateService } from "../../mailtemplate/mailtemplate.service";
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { trackControl } from "../../shared/form/control-state";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { CustomValidators } from "../../shared/validators/customValidators";
@@ -142,15 +144,16 @@ export class IntakeAfrondenDialogComponent implements OnDestroy {
   );
   private ngDestroy = new Subject<void>();
 
-  protected readonly afrondenMutation = injectMutation(
-    () => this.planItemsService.doUserEventListenerPlanItem(),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onError: () => this.dialogRef.close(false),
-    },
-  );
+  protected readonly afrondenMutation = injectMutation(() => ({
+    ...this.planItemsService.doUserEventListenerPlanItem(),
+    onSuccess: () => this.dialogRef.close(true),
+    onError: () => this.dialogRef.close(false),
+  }));
 
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.afrondenMutation.isPending();
+    });
     this.formGroup
       .get("ontvankelijk")
       ?.valueChanges.pipe(takeUntil(this.ngDestroy))
@@ -190,7 +193,6 @@ export class IntakeAfrondenDialogComponent implements OnDestroy {
   }
 
   protected afronden(): void {
-    this.dialogRef.disableClose = true;
     const values = this.formGroup.value;
     const mailtemplate = values.ontvankelijk
       ? this.zaakOntvankelijkMailQuery.data()

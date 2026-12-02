@@ -301,6 +301,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
         }),
       );
       await sleep();
+      await sleep();
       fixture.detectChanges();
 
       expect(screen.getByText("testuser-1")).toBeInTheDocument();

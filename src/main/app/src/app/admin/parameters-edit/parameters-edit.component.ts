@@ -22,9 +22,12 @@ import {
 import { MatStepperModule } from "@angular/material/stepper";
 import { ActivatedRoute } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { trackControl } from "../../shared/form/control-state";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { AdminComponent } from "../admin/admin.component";
@@ -144,10 +147,23 @@ export class ParametersEditComponent
   }));
   private readonly formValid = this.readForm((form) => form.valid);
 
-  protected readonly updateZaakafhandelparametersMutation = injectMutation(() =>
-    this.zaakafhandelParametersService.updateZaakafhandelparameters(
-      this.configuration().zaaktype.uuid,
-    ),
+  protected readonly updateZaakafhandelparametersMutation = injectMutation(
+    () => ({
+      ...this.zaakafhandelParametersService.updateZaakafhandelparameters(
+        this.configuration().zaaktype.uuid,
+      ),
+      onSuccess: (savedConfiguration) => {
+        const smartDocumentsForm = this.smartDocumentsForm();
+        if (smartDocumentsForm?.enabledForZaaktypeValue) {
+          smartDocumentsForm.saveSmartDocumentsMapping();
+        }
+        this.showConfiguration(savedConfiguration);
+      },
+      onError: (error) => {
+        if (error.error?.message !== PROCESS_DEFINITION_CANNOT_CHANGE) return;
+        void this.showConfigurationIfProcessDefinitionLocked();
+      },
+    }),
   );
 
   private readonly isReadingStoredConfiguration = signal(false);
@@ -201,24 +217,11 @@ export class ParametersEditComponent
   }
 
   protected opslaan(form: ZaaktypeConfigurationForm) {
-    const smartDocumentsForm = this.smartDocumentsForm();
     this.updateZaakafhandelparametersMutation.mutate(
       toRestConfiguration(form, this.configuration(), {
         isSmartDocumentsEnabledForZaaktype:
-          smartDocumentsForm?.enabledForZaaktypeValue,
+          this.smartDocumentsForm()?.enabledForZaaktypeValue,
       }),
-      {
-        onSuccess: (savedConfiguration) => {
-          if (smartDocumentsForm?.enabledForZaaktypeValue) {
-            smartDocumentsForm.saveSmartDocumentsMapping();
-          }
-          this.showConfiguration(savedConfiguration);
-        },
-        onError: (error) => {
-          if (error.error?.message !== PROCESS_DEFINITION_CANNOT_CHANGE) return;
-          void this.showConfigurationIfProcessDefinitionLocked();
-        },
-      },
     );
   }
 

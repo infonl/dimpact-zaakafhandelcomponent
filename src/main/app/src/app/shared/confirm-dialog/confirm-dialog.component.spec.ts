@@ -9,13 +9,14 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { Subject } from "rxjs";
+import { injectPendingTestMutation } from "../../../test-helpers";
+import { dialogWrite } from "../dialog/dialog-write";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "./confirm-dialog.component";
 
-function setup(data: ConfirmDialogData) {
+function setup(data: ConfirmDialogData | (() => ConfirmDialogData)) {
   const mockDialogRef: Pick<
     MatDialogRef<ConfirmDialogComponent>,
     "close" | "disableClose"
@@ -26,7 +27,10 @@ function setup(data: ConfirmDialogData) {
     providers: [
       provideTranslateService(),
       { provide: MatDialogRef, useValue: mockDialogRef },
-      { provide: MAT_DIALOG_DATA, useValue: data },
+      {
+        provide: MAT_DIALOG_DATA,
+        useFactory: () => (typeof data === "function" ? data() : data),
+      },
     ],
   });
 
@@ -93,7 +97,7 @@ describe(ConfirmDialogComponent.name, () => {
     });
   });
 
-  describe("without observable", () => {
+  describe("without a write", () => {
     let mockDialogRef: Pick<
       MatDialogRef<ConfirmDialogComponent>,
       "close" | "disableClose"
@@ -122,19 +126,25 @@ describe(ConfirmDialogComponent.name, () => {
     });
   });
 
-  describe("with observable", () => {
+  describe("with a write to run on confirm", () => {
     let fixture: ComponentFixture<ConfirmDialogComponent>;
     let mockDialogRef: Pick<
       MatDialogRef<ConfirmDialogComponent>,
       "close" | "disableClose"
     >;
-    let subject: Subject<void>;
+    let finishWrite: () => void;
+    let failWrite: (error: Error) => void;
 
     beforeEach(() => {
-      subject = new Subject<void>();
-      ({ fixture, mockDialogRef } = setup(
-        new ConfirmDialogData("msg.key", subject.asObservable()),
-      ));
+      ({ fixture, mockDialogRef } = setup(() => {
+        const pending = injectPendingTestMutation();
+        finishWrite = pending.finish;
+        failWrite = pending.fail;
+        return new ConfirmDialogData(
+          "msg.key",
+          dialogWrite(pending.mutation, () => undefined),
+        );
+      }));
     });
 
     const clickConfirm = async () => {
@@ -142,8 +152,12 @@ describe(ConfirmDialogComponent.name, () => {
       await user.click(screen.getByRole("button", { name: "actie.ja" }));
     };
 
-    it("disables dialog close and shows spinner while the observable is pending", async () => {
+    it("disables dialog close and shows spinner while the write is pending", async () => {
       await clickConfirm();
+      await waitFor(() => {
+        fixture.detectChanges();
+        expect(mockDialogRef.disableClose).toBe(true);
+      });
       fixture.detectChanges();
 
       expect(mockDialogRef.disableClose).toBe(true);
@@ -156,17 +170,17 @@ describe(ConfirmDialogComponent.name, () => {
       ).toBeInTheDocument();
     });
 
-    it("closes with true when the observable succeeds", async () => {
+    it("closes with true when the write succeeds", async () => {
       await clickConfirm();
-      subject.next();
+      finishWrite();
       await waitFor(() =>
         expect(mockDialogRef.close).toHaveBeenCalledWith(true),
       );
     });
 
-    it("closes with false when the observable errors", async () => {
+    it("closes with false when the write fails", async () => {
       await clickConfirm();
-      subject.error(new Error("fail"));
+      failWrite(new Error("fail"));
       await waitFor(() =>
         expect(mockDialogRef.close).toHaveBeenCalledWith(false),
       );
@@ -174,6 +188,10 @@ describe(ConfirmDialogComponent.name, () => {
 
     it("disables confirm and cancel buttons while loading", async () => {
       await clickConfirm();
+      await waitFor(() => {
+        fixture.detectChanges();
+        expect(mockDialogRef.disableClose).toBe(true);
+      });
       fixture.detectChanges();
 
       expect(screen.getByRole("button", { name: /actie\.ja/ })).toBeDisabled();

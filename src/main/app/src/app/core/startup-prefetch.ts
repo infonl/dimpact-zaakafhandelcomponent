@@ -15,6 +15,8 @@ export function provideStartupPrefetch() {
     const startupQueries = [configuratieService.readAllowedFileTypesQuery()];
 
     // not awaited: the application must not wait for data it only needs later
-    startupQueries.forEach((query) => void queryClient.prefetchQuery(query));
+    startupQueries.forEach(
+      (query) => void queryClient.query(query).catch(() => undefined),
+    );
   });
 }

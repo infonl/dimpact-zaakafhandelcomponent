@@ -13,7 +13,7 @@ import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { queryOptions } from "@tanstack/angular-query-experimental";
 import { notifyManager } from "@tanstack/query-core";
-import { Observable, of, ReplaySubject } from "rxjs";
+import { of, ReplaySubject } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
@@ -24,6 +24,7 @@ import { KlantenService } from "../../klanten/klanten.service";
 import { KlantGegevens } from "../../klanten/model/klanten/klant-gegevens";
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { PolicyService } from "../../policy/policy.service";
+import { DialogWrite } from "../../shared/dialog/dialog-write";
 import { RedenDialogFormComponent } from "../../shared/dialog/reden-dialog-form/reden-dialog-form.component";
 import { ZaakIndicatiesComponent } from "../../shared/indicaties/zaak-indicaties/zaak-indicaties.component";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
@@ -303,9 +304,9 @@ describe(ZaakViewComponent.name, () => {
     const confirmWithReden = () => {
       const dialog = TestBed.inject(MatDialog);
       const { data } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!;
-      (data as { callback: (reden: string) => Observable<unknown> })
-        .callback("fakeReden")
-        .subscribe({ error: () => undefined });
+      (data as { write: DialogWrite<string> }).write
+        .mutateAsync("fakeReden")
+        .catch(() => undefined);
     };
 
     const flushServerError = async (url: string) => {
@@ -380,7 +381,7 @@ describe(ZaakViewComponent.name, () => {
 
       expect(openWijzigInitiator).toHaveBeenCalledWith(
         "fakeInitiatorNaam",
-        expect.any(Function),
+        expect.objectContaining({ mutateAsync: expect.any(Function) }),
       );
       expect(updateInitiator).not.toHaveBeenCalled();
     });
@@ -414,7 +415,7 @@ describe(ZaakViewComponent.name, () => {
       });
     });
 
-    it("reports the ontkoppelen when the dialog confirms, leaving the zaak to the mutation", () => {
+    it("forgets the active panel when the ontkoppelen dialog closes, leaving the zaak to the mutation", () => {
       mockActivatedRoute.data.next({ zaak });
       fixture.detectChanges();
       const zaakDialogService = TestBed.inject(ZaakDialogService);
@@ -424,13 +425,9 @@ describe(ZaakViewComponent.name, () => {
         }),
       );
       const readZaak = jest.spyOn(zakenService, "readZaak");
-      const openSnackbar = jest.spyOn(utilService, "openSnackbar");
 
       fixture.componentInstance["deleteInitiator"]();
 
-      expect(openSnackbar).toHaveBeenCalledWith(
-        "msg.initiator.ontkoppelen.uitgevoerd",
-      );
       expect(readZaak).not.toHaveBeenCalled();
       expect(sideActions.activeAction()).toBeNull();
     });

@@ -398,7 +398,7 @@ describe(ZaakViewComponent.name, () => {
 
       expect(openVerwijderBagObject).toHaveBeenCalledWith(
         "fakeBagObjectOmschrijving",
-        expect.any(Function),
+        expect.objectContaining({ mutateAsync: expect.any(Function) }),
       );
     });
   });

@@ -24,12 +24,15 @@ import {
 } from "@angular/material/sidenav";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../shared/confirm-dialog/confirm-dialog.component";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { AdminComponent } from "../admin/admin.component";
@@ -71,16 +74,14 @@ export class ReferentieTabellenComponent
   private readonly service = inject(ReferentieTabelService);
   private readonly dialog = inject(MatDialog);
   private readonly queryClient = inject(QueryClient);
-  private readonly deleteReferentieTabelMutation = injectMutation(
-    () => this.service.deleteReferentieTabel(),
-    {
-      onSuccess: (_data, tabel) => {
-        if (this.expandedId() === tabel.id) {
-          this.expandedId.set(null);
-        }
-      },
+  private readonly deleteReferentieTabelMutation = injectMutation(() => ({
+    ...this.service.deleteReferentieTabel(),
+    onSuccess: (_response, tabel) => {
+      if (this.expandedId() === tabel.id) {
+        this.expandedId.set(null);
+      }
     },
-  );
+  }));
 
   protected readonly tabellenQuery = injectQuery(() =>
     this.service.listReferentieTabellen(),
@@ -160,7 +161,7 @@ export class ReferentieTabellenComponent
     }
     // Load the full table first: the update PUT replaces the entire value list.
     void this.queryClient
-      .fetchQuery(this.service.readReferentieTabel(tabel.id))
+      .query(this.service.readReferentieTabel(tabel.id))
       .then((loaded) => {
         this.dialog.open(ReferentieTabelEditDialogComponent, {
           data: loaded,

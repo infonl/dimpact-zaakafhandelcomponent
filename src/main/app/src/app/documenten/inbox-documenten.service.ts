@@ -6,7 +6,6 @@
 import { inject, Injectable } from "@angular/core";
 import { UtilService } from "../core/service/util.service";
 import { PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
@@ -22,7 +21,7 @@ export class InboxDocumentenService {
   }
 
   delete() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.DELETE(
         "/rest/inboxdocumenten/{id}",
         (inboxDocument: GeneratedType<"RestInboxDocument">) => ({

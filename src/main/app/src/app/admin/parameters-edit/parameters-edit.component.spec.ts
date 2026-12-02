@@ -4,6 +4,8 @@
  */
 
 import { HttpErrorResponse } from "@angular/common/http";
+import { TestBed } from "@angular/core/testing";
+import { MatDialog } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
@@ -165,6 +167,13 @@ const PROCESS_DEFINITION_CANNOT_CHANGE =
 
 /** Lets pending requests and their effects settle before asserting that nothing changed. */
 const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+const closeTheErrorDialog = async () => {
+  expect(
+    await screen.findByRole("dialog", { name: "dialoog.error.titel.algemeen" }),
+  ).toBeInTheDocument();
+  TestBed.inject(MatDialog).closeAll();
+};
 
 describe(ParametersEditComponent.name, () => {
   const user = userEvent.setup();
@@ -464,6 +473,7 @@ describe(ParametersEditComponent.name, () => {
         await chooseProcessDefinition(otherEngineNaam);
         await waitFor(() => expect(opslaan()).toBeEnabled());
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         expect(
           await screen.findByText("zaps.step.procesmodel.locked"),
@@ -496,6 +506,7 @@ describe(ParametersEditComponent.name, () => {
         await waitFor(() => expectSteps(otherEngineSteps));
         await goToStep("gegevens.algemeen");
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         await waitFor(() => expectSteps(steps));
         expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
@@ -514,6 +525,7 @@ describe(ParametersEditComponent.name, () => {
         await chooseProcessDefinition(otherEngineNaam);
         await waitFor(() => expect(opslaan()).toBeEnabled());
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         await waitFor(() =>
           expect(readZaakafhandelparameters.queryFn).toHaveBeenCalled(),
@@ -542,6 +554,7 @@ describe(ParametersEditComponent.name, () => {
         await chooseProcessDefinition(otherEngineNaam);
         await waitFor(() => expect(opslaan()).toBeEnabled());
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         await waitFor(() =>
           expect(updateZaakafhandelparameters.mutationFn).toHaveBeenCalled(),
@@ -571,6 +584,7 @@ describe(ParametersEditComponent.name, () => {
         await chooseProcessDefinition(otherEngineNaam);
         await waitFor(() => expect(opslaan()).toBeEnabled());
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         await waitFor(() =>
           expect(readZaakafhandelparameters.queryFn).toHaveBeenCalled(),
@@ -601,6 +615,7 @@ describe(ParametersEditComponent.name, () => {
         await chooseProcessDefinition(otherEngineNaam);
         await waitFor(() => expect(opslaan()).toBeEnabled());
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         await waitFor(() =>
           expect(readZaakafhandelparameters.queryFn).toHaveBeenCalled(),

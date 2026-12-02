@@ -6,7 +6,6 @@
 import { inject, Injectable } from "@angular/core";
 import { UtilService } from "../core/service/util.service";
 import { PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
@@ -28,7 +27,16 @@ export class ReferentieTabelService {
   }
 
   createReferentieTabelMutation() {
-    return this.zacQueryClient.POST("/rest/referentietabellen");
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST("/rest/referentietabellen"),
+      {
+        onSuccess: (_created, referenceTable) => {
+          this.utilService.openSnackbar("msg.referentietabel.toegevoegd", {
+            tabel: referenceTable.code,
+          });
+        },
+      },
+    );
   }
 
   readReferentieTabelByCode(code: string) {
@@ -53,7 +61,7 @@ export class ReferentieTabelService {
   ) {
     const id = referenceTable.id ?? -1;
 
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PUT("/rest/referentietabellen/{id}", {
         path: { id },
       }),
@@ -117,25 +125,29 @@ export class ReferentieTabelService {
 
   deleteReferentieTabelValue(
     referenceTable: GeneratedType<"RestReferenceTable">,
-    value: GeneratedType<"RestReferenceTableValue">,
   ) {
     return {
-      mutationOptions: this.updateReferentieTabel(referenceTable, () => ({
+      mutationOptions: this.updateReferentieTabel(referenceTable, (body) => ({
         key: "msg.referentietabel.waarde-verwijderd",
-        args: { value: value.name },
+        args: {
+          value: (referenceTable.values ?? []).find(
+            (current) =>
+              !body.values?.some((remaining) => remaining.id === current.id),
+          )?.name,
+        },
       })),
-      body: {
+      body: (value: GeneratedType<"RestReferenceTableValue">) => ({
         code: referenceTable.code,
         name: referenceTable.name,
         values: (referenceTable.values ?? []).filter(
           (current) => current.id !== value.id,
         ),
-      },
+      }),
     };
   }
 
   deleteReferentieTabel() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.DELETE(
         "/rest/referentietabellen/{id}",
         (referenceTable: GeneratedType<"RestReferenceTable">) => ({

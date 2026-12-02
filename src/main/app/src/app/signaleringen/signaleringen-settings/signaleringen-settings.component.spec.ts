@@ -20,7 +20,6 @@ import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { UtilService } from "../../core/service/util.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { SignaleringenService } from "../../signaleringen.service";
 import { SignaleringenSettingsComponent } from "./signaleringen-settings.component";
@@ -37,10 +36,6 @@ describe(SignaleringenSettingsComponent.name, () => {
   let fixture: ComponentFixture<SignaleringenSettingsComponent>;
   let httpTestingController: HttpTestingController;
 
-  const utilService = fromPartial<UtilService>({
-    setLoading: jest.fn(),
-  });
-
   const user = userEvent.setup();
 
   async function renderComponent() {
@@ -51,7 +46,6 @@ describe(SignaleringenSettingsComponent.name, () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
         provideQueryClient(testQueryClient),
-        { provide: UtilService, useValue: utilService },
       ],
     });
 
@@ -182,27 +176,6 @@ describe(SignaleringenSettingsComponent.name, () => {
     request.flush({ ...zaakOpNaam, isDashboardEnabled: true });
     await sleep();
     await respondWith([{ ...zaakOpNaam, isDashboardEnabled: true }]);
-  });
-
-  it("shows the application as loading until the saved settings have been read again", async () => {
-    await renderComponent();
-    await respondWith([zaakOpNaam]);
-
-    await user.click(checkbox("actie.signalering.mail"));
-    await sleep();
-
-    expect(utilService.setLoading).toHaveBeenCalledWith(true);
-
-    httpTestingController
-      .expectOne("/rest/signaleringen/instellingen")
-      .flush({ ...zaakOpNaam, isMailEnabled: true });
-    await sleep();
-
-    expect(utilService.setLoading).not.toHaveBeenCalledWith(false);
-
-    await respondWith([{ ...zaakOpNaam, isMailEnabled: true }]);
-
-    expect(utilService.setLoading).toHaveBeenCalledWith(false);
   });
 
   it("re-reads the settings once a setting is saved", async () => {

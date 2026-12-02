@@ -25,7 +25,10 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../core/service/util.service";
 import {
   addDays,
@@ -44,7 +47,6 @@ import { ZacFormActions } from "../../shared/form/form-actions/form-actions.comp
 import { FormHelper } from "../../shared/form/helpers";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
@@ -126,12 +128,10 @@ export class BesluitEditComponent implements OnInit {
   private lastResponseDateMinDate: PickedDate | null = null;
   private documentsInitialised = false;
 
-  protected readonly updateBesluitMutation = injectMutation(
-    () => this.zakenService.updateBesluit(),
-    {
-      onSuccess: () => this.besluitGewijzigd.emit(true),
-    },
-  );
+  protected readonly updateBesluitMutation = injectMutation(() => ({
+    ...this.zakenService.updateBesluit(),
+    onSuccess: () => this.besluitGewijzigd.emit(true),
+  }));
 
   constructor() {
     this.form.controls.vervaldatum.addValidators(

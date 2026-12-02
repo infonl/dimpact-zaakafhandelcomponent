@@ -22,7 +22,7 @@ import { defaultScheduler, notifyManager } from "@tanstack/query-core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, reconnectWebsocket } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZoekopdrachtSaveDialogComponent } from "../zoekopdracht-save-dialog/zoekopdracht-save-dialog.component";
@@ -298,6 +298,40 @@ describe(ZoekopdrachtComponent.name, () => {
 
       expect(zoekopdrachtEmitted).toHaveBeenCalledWith(
         expect.objectContaining({ id: 3 }),
+      );
+    });
+
+    it("does not apply the active saved search again when a re-read returns the same one, so the user's sort and filters stay", async () => {
+      await setup();
+      await loadZoekopdrachten([makeZoekopdracht({ id: 3, actief: true })]);
+      zoekopdrachtEmitted.mockClear();
+
+      reconnectWebsocket();
+      await sleep();
+      fixture.detectChanges();
+      await loadZoekopdrachten([makeZoekopdracht({ id: 3, actief: true })]);
+
+      expect(zoekopdrachtEmitted).not.toHaveBeenCalled();
+    });
+
+    it("applies a saved search that another tab made active once a re-read returns it", async () => {
+      await setup();
+      await loadZoekopdrachten([
+        makeZoekopdracht({ id: 3, actief: true }),
+        makeZoekopdracht({ id: 4 }),
+      ]);
+      zoekopdrachtEmitted.mockClear();
+
+      reconnectWebsocket();
+      await sleep();
+      fixture.detectChanges();
+      await loadZoekopdrachten([
+        makeZoekopdracht({ id: 3 }),
+        makeZoekopdracht({ id: 4, actief: true }),
+      ]);
+
+      expect(zoekopdrachtEmitted).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 4 }),
       );
     });
 

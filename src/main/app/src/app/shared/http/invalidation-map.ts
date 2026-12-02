@@ -359,9 +359,11 @@ export const INVALIDATION_MAP: InvalidationMap = {
     refresh: processDefinitions,
   },
   "POST /rest/bpmn-process-definitions/{key}/forms": {
+    afterFailureToo: true,
     refresh: () => [read("/rest/bpmn-process-definitions")],
   },
   "DELETE /rest/bpmn-process-definitions/{key}/forms/{name}": {
+    afterFailureToo: true,
     refresh: () => [read("/rest/bpmn-process-definitions")],
   },
 

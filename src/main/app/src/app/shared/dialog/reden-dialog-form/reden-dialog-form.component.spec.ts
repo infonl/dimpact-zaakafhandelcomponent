@@ -9,27 +9,31 @@ import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen, waitFor } from "@testing-library/angular";
-import { NEVER, of, throwError } from "rxjs";
+import { injectPendingTestMutation } from "../../../../test-helpers";
 import { ZacInput } from "../../form/input/input";
 import { ZacTextarea } from "../../form/textarea/textarea";
+import { dialogWrite } from "../dialog-write";
 import {
   RedenDialogData,
   RedenDialogFormComponent,
 } from "./reden-dialog-form.component";
 
-const setup = (data: Partial<RedenDialogData> = {}) => {
+const setup = (
+  data: Partial<RedenDialogData> | (() => Partial<RedenDialogData>) = {},
+) => {
   const dialogRefMock = { close: jest.fn(), disableClose: false };
-
-  const dialogData: RedenDialogData = {
-    titleKey: "actie.zaak.heropenen.reden",
-    ...data,
-  };
 
   TestBed.configureTestingModule({
     imports: [RedenDialogFormComponent, NoopAnimationsModule],
     providers: [
       provideTranslateService(),
-      { provide: MAT_DIALOG_DATA, useValue: dialogData },
+      {
+        provide: MAT_DIALOG_DATA,
+        useFactory: (): RedenDialogData => ({
+          titleKey: "actie.zaak.heropenen.reden",
+          ...(typeof data === "function" ? data() : data),
+        }),
+      },
       { provide: MatDialogRef, useValue: dialogRefMock },
     ],
   });
@@ -43,7 +47,7 @@ const setup = (data: Partial<RedenDialogData> = {}) => {
 
 const submitButton = () => screen.getByRole("button", { name: "actie.ja" });
 
-// Enters a valid, dirty reden so the submit guard lets the callback run.
+// Enters a valid, dirty reden so the submit guard lets the write run.
 const enterReden = (
   component: RedenDialogFormComponent,
   reden = "een geldige reden",
@@ -76,54 +80,65 @@ describe(RedenDialogFormComponent.name, () => {
     expect(submitButton()).not.toBeDisabled();
   });
 
-  it("does not run the callback when submitted while pristine", () => {
-    const callback = jest.fn().mockReturnValue(of(true));
-    const { component } = setup({ callback });
+  const setupWithPendingWrite = () => {
+    let pending!: ReturnType<typeof injectPendingTestMutation<string>>;
+    const result = setup(() => {
+      pending = injectPendingTestMutation<string>();
+      return {
+        write: dialogWrite(pending.mutation, (reden: string) => reden),
+      };
+    });
+    return { ...result, ...pending };
+  };
+
+  it("does not run the write when submitted while pristine", () => {
+    const { component, mutationFn } = setupWithPendingWrite();
 
     component["form"].controls.reden.setValue("reden"); // valid but not dirty
     component["submit"]();
 
-    expect(callback).not.toHaveBeenCalled();
+    expect(mutationFn).not.toHaveBeenCalled();
   });
 
-  it("invokes the callback with the entered reden and closes with its result", async () => {
-    const callback = jest.fn().mockReturnValue(of("service-result"));
-    const { component, dialogRefMock } = setup({ callback });
+  it("runs the mutation with the entered reden and closes with true when it succeeds", async () => {
+    const { component, dialogRefMock, mutationFn, finish } =
+      setupWithPendingWrite();
 
     enterReden(component, "mijn reden");
     component["submit"]();
-
-    expect(callback).toHaveBeenCalledWith("mijn reden");
     await waitFor(() =>
-      expect(dialogRefMock.close).toHaveBeenCalledWith("service-result"),
+      expect(mutationFn).toHaveBeenCalledWith("mijn reden", expect.anything()),
     );
-  });
-
-  it("closes with true when the callback returns a nullish result", async () => {
-    const callback = jest.fn().mockReturnValue(of(null));
-    const { component, dialogRefMock } = setup({ callback });
-
-    enterReden(component);
-    component["submit"]();
+    finish();
 
     await waitFor(() => expect(dialogRefMock.close).toHaveBeenCalledWith(true));
   });
 
-  it("closes with false when the callback errors", async () => {
-    const callback = jest
-      .fn()
-      .mockReturnValue(throwError(() => new Error("x")));
-    const { component, dialogRefMock } = setup({ callback });
+  it("closes with false when the mutation fails", async () => {
+    const { component, dialogRefMock, fail } = setupWithPendingWrite();
 
     enterReden(component);
     component["submit"]();
+    fail(new Error("x"));
 
     await waitFor(() =>
       expect(dialogRefMock.close).toHaveBeenCalledWith(false),
     );
   });
 
-  it("closes with true when confirming without a callback", () => {
+  it("cannot be closed while the mutation is pending", async () => {
+    const { fixture, component, dialogRefMock } = setupWithPendingWrite();
+
+    enterReden(component);
+    component["submit"]();
+
+    await waitFor(() => {
+      fixture.detectChanges();
+      expect(dialogRefMock.disableClose).toBe(true);
+    });
+  });
+
+  it("closes with true when confirming without a write", () => {
     const { component, dialogRefMock } = setup();
 
     enterReden(component);
@@ -138,8 +153,8 @@ describe(RedenDialogFormComponent.name, () => {
     expect(dialogRefMock.close).toHaveBeenCalledWith(false);
   });
 
-  it("close() does nothing while the callback is still running", async () => {
-    const { component, dialogRefMock } = setup({ callback: () => NEVER });
+  it("close() does nothing while the mutation is pending", async () => {
+    const { component, dialogRefMock } = setupWithPendingWrite();
     enterReden(component);
     component["submit"]();
     await waitFor(() => expect(component["loading"]()).toBe(true));

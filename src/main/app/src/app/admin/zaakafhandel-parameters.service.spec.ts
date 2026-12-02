@@ -7,9 +7,12 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { sleep, testQueryClient } from "../../../setupJest";
-import { fromPartial, runMutationOnSuccess } from "../../test-helpers";
+import {
+  fromPartial,
+  injectTestMutation,
+  runMutationOnSuccess,
+} from "../../test-helpers";
 import { UtilService } from "../core/service/util.service";
-import { runMutation } from "../shared/http/run-mutation";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { MailtemplateKoppelingService } from "./mailtemplate-koppeling.service";
 import { ZaakafhandelParametersService } from "./zaakafhandel-parameters.service";
@@ -72,11 +75,9 @@ describe(ZaakafhandelParametersService.name, () => {
         },
       });
 
-      runMutation(
-        testQueryClient,
+      injectTestMutation(
         service.updateZaakafhandelparameters("fakeZaaktypeUuid"),
-        configuration,
-      ).subscribe();
+      ).mutate(configuration);
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -160,7 +161,7 @@ describe(ZaakafhandelParametersService.name, () => {
         GeneratedType<"RestZaaktypeConfigurationOverzichtResultaat">
       >({ totaal: 26, resultaten: [] });
 
-      const result = testQueryClient.fetchQuery(
+      const result = testQueryClient.query(
         service.listZaakafhandelParameters({
           page: 1,
           rows: 25,
@@ -187,7 +188,7 @@ describe(ZaakafhandelParametersService.name, () => {
         }),
       ];
 
-      const result = testQueryClient.fetchQuery(
+      const result = testQueryClient.query(
         service.listZaakbeeindigRedenenForZaaktype("fakeZaaktypeUuid"),
       );
       await sleep();

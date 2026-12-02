@@ -6,9 +6,11 @@
 import { Component, inject, OnInit, signal } from "@angular/core";
 import { PageEvent } from "@angular/material/paginator";
 import { ActivatedRoute } from "@angular/router";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { GebruikersvoorkeurenService } from "../../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
-import { runMutation } from "../../http/run-mutation";
 
 import { GeneratedType } from "../../utils/generated-types";
 import { TabelGegevens } from "../model/tabel-gegevens";
@@ -27,6 +29,10 @@ export abstract class WerklijstComponent implements OnInit {
 
   protected readonly queryClient = inject(QueryClient);
 
+  private readonly updateAantalPerPaginaMutation = injectMutation(() =>
+    this.gebruikersvoorkeurenService.updateAantalPerPagina(),
+  );
+
   ngOnInit(): void {
     this.route.data.subscribe((data) => {
       const tabelGegevens: TabelGegevens = data.tabelGegevens;
@@ -39,14 +45,10 @@ export abstract class WerklijstComponent implements OnInit {
   protected paginatorChanged($event: PageEvent) {
     if (this.aantalPerPagina() !== $event.pageSize) {
       this.aantalPerPagina.set($event.pageSize);
-      runMutation(
-        this.queryClient,
-        this.gebruikersvoorkeurenService.updateAantalPerPagina(
-          this.getWerklijst(),
-          this.aantalPerPagina(),
-        ),
-        undefined as never,
-      ).subscribe();
+      this.updateAantalPerPaginaMutation.mutate({
+        werklijst: this.getWerklijst(),
+        aantal: this.aantalPerPagina(),
+      });
     }
   }
 

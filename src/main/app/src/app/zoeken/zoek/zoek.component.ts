@@ -36,7 +36,6 @@ import { TranslatePipe } from "@ngx-translate/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
 import { Subject, takeUntil } from "rxjs";
 import { BagZoekComponent } from "../../bag/bag-zoek/bag-zoek.component";
-import { UtilService } from "../../core/service/util.service";
 import { BedrijfZoekComponent } from "../../klanten/zoek/bedrijven/bedrijf-zoek.component";
 import { PersoonZoekComponent } from "../../klanten/zoek/personen/persoon-zoek.component";
 import { PolicyService } from "../../policy/policy.service";
@@ -106,7 +105,6 @@ const GEEN_RESULTAAT: ZoekResultaat<
 })
 export class ZoekComponent implements AfterViewInit, OnDestroy {
   private readonly zoekenService = inject(ZoekenService);
-  protected readonly utilService = inject(UtilService);
   private readonly policyService = inject(PolicyService);
 
   protected readonly brpRechtenQuery = injectQuery(() =>

@@ -32,7 +32,11 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { ActivatedRoute } from "@angular/router";
 import type { FormioForm } from "@formio/angular";
 import { TranslatePipe } from "@ngx-translate/core";
-import { QueryClient, injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  QueryClient,
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { from } from "rxjs";
 import { ZaakDocumentenComponent } from "src/app/zaken/zaak-documenten/zaak-documenten.component";
 import { mapStringToDocumentenStrings } from "../../documenten/document-utils";
@@ -61,7 +65,6 @@ import {
   FormConfig as NewFormConfig,
 } from "../../shared/form/composed-form/form-field.types";
 import { PatchBody, PutBody } from "../../shared/http/http-client";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
@@ -191,13 +194,23 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     this.identityService.readLoggedInUser(),
   );
 
-  private readonly updateTaakdataMutation = injectMutation(() =>
-    this.takenService.updateTaakdata(),
-  );
+  private readonly updateTaakdataMutation = injectMutation(() => ({
+    ...this.takenService.updateTaakdata(),
+    onSuccess: (task) => this.initSaved(task),
+    onError: () => this.lastSubmitFailed.set(true),
+  }));
 
-  private readonly completeTaakMutation = injectMutation(() =>
-    this.takenService.complete(),
-  );
+  private readonly completeTaakMutation = injectMutation(() => ({
+    ...this.takenService.complete(),
+    onSuccess: (task) => {
+      this.initSaved(task);
+      if (!task.formulierDefinitieId) return;
+      void this.taakFormulierenService
+        .getAngularTaskForm(task.formulierDefinitieId)
+        .onTaskCompleted(task, this.form, this.formFields());
+    },
+    onError: () => this.lastSubmitFailed.set(true),
+  }));
 
   protected readonly isPending = computed(
     () =>
@@ -397,7 +410,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
         ...(taak.taakdocumenten ?? []),
         ...mapStringToDocumentenStrings(taak.taakdata?.bijlagen),
       ];
-      const attachments = await this.queryClient.fetchQuery({
+      const attachments = await this.queryClient.query({
         ...this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
           zaakUUID: zaak.uuid,
           informatieobjectUUIDs: allAttachments,
@@ -518,20 +531,11 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     };
 
     if (partial) {
-      this.updateTaakdataMutation.mutate(taskBody, {
-        onSuccess: (task) => this.initSaved(task),
-      });
+      this.updateTaakdataMutation.mutate(taskBody);
       return;
     }
 
-    this.completeTaakMutation.mutate(taskBody, {
-      onSuccess: (task) => {
-        this.initSaved(task);
-        void this.taakFormulierenService
-          .getAngularTaskForm(task.formulierDefinitieId)
-          .onTaskCompleted(task, this.form, this.formFields());
-      },
-    });
+    this.completeTaakMutation.mutate(taskBody);
   }
 
   onFormioFormSubmit(submission: {
@@ -546,19 +550,14 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     }
     if (!taak) return;
 
-    // Re-initialise from the response so the view reflects whatever the flow decided, without waiting
-    // for the websocket event to arrive.
-    const onSuccess = (task: GeneratedType<"RestTask">) => this.initSaved(task);
-    const onError = () => this.lastSubmitFailed.set(true);
-
     this.lastSubmitFailed.set(false);
 
     if (submission.state === "submitted") {
-      this.completeTaakMutation.mutate(taak, { onSuccess, onError });
+      this.completeTaakMutation.mutate(taak);
       return;
     }
 
-    this.updateTaakdataMutation.mutate(taak, { onSuccess, onError });
+    this.updateTaakdataMutation.mutate(taak);
   }
 
   private initSaved(taak: GeneratedType<"RestTask">) {

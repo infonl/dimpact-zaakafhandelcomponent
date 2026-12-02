@@ -51,6 +51,21 @@ describe(ReferentieTabelService.name, () => {
     ],
   });
 
+  describe("createReferentieTabelMutation", () => {
+    it("names the created table in the confirmation", async () => {
+      await runMutationOnSuccess(
+        service.createReferentieTabelMutation(),
+        fromPartial({ code: "fakeTableCode", name: "fakeTableName" }),
+        fromPartial({ id: 42 }),
+      );
+
+      expect(utilService.openSnackbar).toHaveBeenCalledWith(
+        "msg.referentietabel.toegevoegd",
+        { tabel: "fakeTableCode" },
+      );
+    });
+  });
+
   describe("renameReferentieTabel", () => {
     it("puts the typed name and keeps the values", () => {
       const { body } = service.renameReferentieTabel(referenceTable);
@@ -133,12 +148,9 @@ describe(ReferentieTabelService.name, () => {
 
   describe("deleteReferentieTabelValue", () => {
     it("puts the table back without the deleted value", () => {
-      const { body } = service.deleteReferentieTabelValue(
-        referenceTable,
-        referenceTable.values![0],
-      );
+      const { body } = service.deleteReferentieTabelValue(referenceTable);
 
-      expect(body).toEqual({
+      expect(body(referenceTable.values![0])).toEqual({
         code: "fakeTableCode",
         name: "fakeTableName",
         values: [{ id: 2, name: "fakeValueName2" }],
@@ -146,12 +158,13 @@ describe(ReferentieTabelService.name, () => {
     });
 
     it("names the deleted value in the confirmation", async () => {
-      const { mutationOptions, body } = service.deleteReferentieTabelValue(
-        referenceTable,
-        referenceTable.values![0],
-      );
+      const { mutationOptions, body } =
+        service.deleteReferentieTabelValue(referenceTable);
 
-      await runMutationOnSuccess(mutationOptions, body);
+      await runMutationOnSuccess(
+        mutationOptions,
+        body(referenceTable.values![0]),
+      );
 
       expect(utilService.openSnackbar).toHaveBeenCalledWith(
         "msg.referentietabel.waarde-verwijderd",
@@ -162,9 +175,7 @@ describe(ReferentieTabelService.name, () => {
 
   describe("listCommunicatiekanalen", () => {
     it("reads the communicatiekanalen without the e-formulier by default", async () => {
-      const read = testQueryClient.fetchQuery(
-        service.listCommunicatiekanalen(),
-      );
+      const read = testQueryClient.query(service.listCommunicatiekanalen());
       httpTestingController
         .expectOne("/rest/referentietabellen/communicatiekanaal/false")
         .flush(["fakeChannel"]);
@@ -173,9 +184,7 @@ describe(ReferentieTabelService.name, () => {
     });
 
     it("reads the communicatiekanalen with the e-formulier when asked", async () => {
-      const read = testQueryClient.fetchQuery(
-        service.listCommunicatiekanalen(true),
-      );
+      const read = testQueryClient.query(service.listCommunicatiekanalen(true));
       httpTestingController
         .expectOne("/rest/referentietabellen/communicatiekanaal/true")
         .flush(["fakeChannel", "E-formulier"]);

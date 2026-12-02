@@ -2,13 +2,23 @@
  * SPDX-FileCopyrightText: 2021 Atos, 2025 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
+import { Location } from "@angular/common";
 import { HttpErrorResponse } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
+import { MatDialog } from "@angular/material/dialog";
+import { Router } from "@angular/router";
 import { type CreateMutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { DeleteBody, PostBody, PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
+import {
+  findOrigin,
+  navigateToBreadcrumb,
+} from "../shared/navigation/navigation-origin";
+import {
+  NotificationDialogComponent,
+  NotificationDialogData,
+} from "../shared/notification-dialog/notification-dialog.component";
 
 @Injectable({
   providedIn: "root",
@@ -17,6 +27,9 @@ export class InformatieObjectenService {
   private basepath = "/rest/informatieobjecten";
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly dialog = inject(MatDialog);
 
   readEnkelvoudigInformatieobject(uuid: string) {
     return {
@@ -65,7 +78,7 @@ export class InformatieObjectenService {
     documentReferenceId: string,
     taakObject: boolean,
   ) {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.POST_WITH_PROGRESS(
         "/rest/informatieobjecten/informatieobject/{zaakUuid}/{documentReferenceId}",
         {
@@ -83,8 +96,21 @@ export class InformatieObjectenService {
   }
 
   createDocumentAttendedMutation() {
-    return this.zacQueryClient.POST(
-      "/rest/document-creation/create-document-attended",
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST(
+        "/rest/document-creation/create-document-attended",
+      ),
+      {
+        onSuccess: ({ redirectURL, message }) => {
+          if (redirectURL) {
+            window.open(redirectURL);
+            return;
+          }
+          this.dialog.open(NotificationDialogComponent, {
+            data: new NotificationDialogData(message!),
+          });
+        },
+      },
     );
   }
 
@@ -101,7 +127,7 @@ export class InformatieObjectenService {
   }
 
   updateEnkelvoudigInformatieobject(uuid: string, zaakUuid: string) {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PUT_WITH_PROGRESS(
         "/rest/informatieobjecten/informatieobject/{uuid}",
         {
@@ -163,7 +189,7 @@ export class InformatieObjectenService {
   }
 
   verzenden() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.POST(
         "/rest/informatieobjecten/informatieobjecten/verzenden",
       ),
@@ -233,14 +259,32 @@ export class InformatieObjectenService {
    * the `Blob` it is at runtime.
    */
   getZIPDownload() {
-    return this.zacQueryClient.POST("/rest/informatieobjecten/download/zip", {
-      responseType: "blob",
-    } as Record<string, unknown>) as unknown as CreateMutationOptions<
-      Blob,
-      HttpErrorResponse,
-      PostBody<"/rest/informatieobjecten/download/zip">,
-      void
-    >;
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST(
+        "/rest/informatieobjecten/download/zip",
+        ({
+          uuids,
+        }: {
+          uuids: PostBody<"/rest/informatieobjecten/download/zip">;
+          bestandsnaam: string;
+        }) => ({
+          parameters: { responseType: "blob" } as never,
+          body: uuids,
+        }),
+      ) as unknown as CreateMutationOptions<
+        Blob,
+        HttpErrorResponse,
+        {
+          uuids: PostBody<"/rest/informatieobjecten/download/zip">;
+          bestandsnaam: string;
+        },
+        void
+      >,
+      {
+        onSuccess: (zip, { bestandsnaam }) =>
+          this.utilService.downloadBlobResponse(zip, bestandsnaam),
+      },
+    );
   }
 
   getPreviewUrl(uuid: string, versie?: number | null): string {
@@ -250,34 +294,74 @@ export class InformatieObjectenService {
     return `${this.basepath}/informatieobject/${uuid}/preview`;
   }
 
-  editEnkelvoudigInformatieObjectInhoud(uuid: string, zaakUuid: string) {
-    return this.zacQueryClient.POST(
-      "/rest/informatieobjecten/informatieobject/{uuid}/edit",
-      {
-        path: { uuid },
-        query: { zaak: zaakUuid },
-      },
+  editEnkelvoudigInformatieObjectInhoud() {
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST(
+        "/rest/informatieobjecten/informatieobject/{uuid}/edit",
+        ({ uuid, zaakUuid }: { uuid: string; zaakUuid: string }) => ({
+          parameters: { path: { uuid }, query: { zaak: zaakUuid } },
+        }),
+      ),
+      { onSuccess: (url) => window.open(url) },
     );
   }
 
   linkDocumentToCaseMutation() {
-    return this.zacQueryClient.POST(
-      "/rest/informatieobjecten/informatieobject/verplaats",
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST(
+        "/rest/informatieobjecten/informatieobject/verplaats",
+        ({
+          actie: _actie,
+          documentTitel: _documentTitel,
+          ...body
+        }: PostBody<"/rest/informatieobjecten/informatieobject/verplaats"> & {
+          actie: "koppelen" | "verplaatsen";
+          documentTitel?: string | null;
+        }) => ({ body }),
+      ),
+      {
+        onSuccess: (_response, { actie, documentTitel, nieuweZaakID }) =>
+          this.utilService.openSnackbar(`msg.document.${actie}.uitgevoerd`, {
+            document: documentTitel,
+            case: nieuweZaakID,
+          }),
+      },
     );
   }
 
   deleteEnkelvoudigInformatieObject() {
-    return this.zacQueryClient.DELETE(
-      "/rest/informatieobjecten/informatieobject/{uuid}",
-      ({
-        uuid,
-        ...body
-      }: {
-        uuid: string;
-      } & DeleteBody<"/rest/informatieobjecten/informatieobject/{uuid}">) => ({
-        parameters: { path: { uuid } },
-        body,
-      }),
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.DELETE(
+        "/rest/informatieobjecten/informatieobject/{uuid}",
+        ({
+          uuid,
+          documentTitel: _documentTitel,
+          zaakIdentificatie: _zaakIdentificatie,
+          ...body
+        }: {
+          uuid: string;
+          documentTitel?: string | null;
+          zaakIdentificatie?: string | null;
+        } & DeleteBody<"/rest/informatieobjecten/informatieobject/{uuid}">) => ({
+          parameters: { path: { uuid } },
+          body,
+        }),
+      ),
+      {
+        onSuccess: (_response, { documentTitel, zaakIdentificatie }) => {
+          this.utilService.openSnackbar("msg.document.verwijderen.uitgevoerd", {
+            document: documentTitel,
+          });
+          const origin = findOrigin(this.location);
+          void (origin?.key
+            ? navigateToBreadcrumb(origin, this.router)
+            : this.router.navigateByUrl(
+                zaakIdentificatie
+                  ? `/zaken/${zaakIdentificatie}`
+                  : "/documenten/ontkoppelde",
+              ));
+        },
+      },
     );
   }
 

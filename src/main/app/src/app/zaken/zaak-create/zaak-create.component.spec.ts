@@ -35,8 +35,10 @@ import {
 import { sleep } from "../../../../setupJest";
 import { ReferentieTabelService } from "../../admin/referentie-tabel.service";
 import { UtilService } from "../../core/service/util.service";
+import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
 import { KlantenService } from "../../klanten/klanten.service";
+import { createZacQueryClient } from "../../shared/http/query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 import { ZaakCreateKoppeling } from "./zaak-create-koppeling";
@@ -108,7 +110,9 @@ describe(ZaakCreateComponent.name, () => {
         ReferentieTabelService,
         UtilService,
         IdentityService,
-        provideQueryClient(new QueryClient()),
+        provideQueryClient(
+          createZacQueryClient(() => TestBed.inject(FoutAfhandelingService)),
+        ),
         provideZonelessChangeDetection(),
       ],
       imports: [
@@ -194,10 +198,10 @@ describe(ZaakCreateComponent.name, () => {
         identificatie: "test-zaak-uuid-123",
       }),
     );
-    jest.spyOn(zakenService, "createZaak").mockReturnValue({
-      mutationKey: [],
-      mutationFn: createZaakMutationFn,
-    });
+    const createZaak = zakenService.createZaak();
+    jest
+      .spyOn(zakenService, "createZaak")
+      .mockReturnValue({ ...createZaak, mutationFn: createZaakMutationFn });
 
     referentieTabelService = TestBed.inject(ReferentieTabelService);
     queryClient.setQueryData(
@@ -410,6 +414,7 @@ describe(ZaakCreateComponent.name, () => {
               "test-cmmn-user-id",
             ),
           );
+          await sleep();
 
           expect(
             fixture.componentInstance["form"].controls.behandelaar.value,
@@ -1316,7 +1321,7 @@ describe(ZaakCreateComponent.name, () => {
     ) => {
       jest
         .spyOn(zakenService, "createZaak")
-        .mockReturnValue({ mutationKey: [], mutationFn });
+        .mockReturnValue(fromPartial({ mutationFn }));
       return mutationFn;
     };
 

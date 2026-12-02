@@ -522,8 +522,7 @@ describe(ZaakViewComponent.name, () => {
       expect(sideActions.activeAction()).toBe("actie.besluit.vastleggen");
     });
 
-    it("should show snackbar when dialog returns other value", async () => {
-      const spy = jest.spyOn(utilService, "openSnackbar");
+    it("forgets the active panel when the dialog returns another value", async () => {
       jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of("otherValue"));
 
       const listItem = await loader.getHarnessOrNull(
@@ -532,9 +531,6 @@ describe(ZaakViewComponent.name, () => {
 
       await listItem?.click();
 
-      expect(spy).toHaveBeenCalledWith(
-        "msg.planitem.uitgevoerd.intake-afronden",
-      );
       expect(sideActions.activeAction()).toBe(null);
     });
   });
@@ -642,21 +638,6 @@ describe(ZaakViewComponent.name, () => {
         ZaakBrondatumZettenDialogComponent,
         { data: { zaak: brondatumZettenZaak } },
       );
-    });
-
-    it("should show a snackbar when the dialog closes with a result", async () => {
-      mockActivatedRoute.data.next({ zaak: brondatumZettenZaak });
-      const snackbarSpy = jest.spyOn(utilService, "openSnackbar");
-      jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of(true));
-
-      const button = await loader.getHarness(
-        MatNavListItemHarness.with({
-          title: "actie.zaak.brondatum-zetten",
-        }),
-      );
-      await button.click();
-
-      expect(snackbarSpy).toHaveBeenCalledWith("msg.zaak.brondatum.gezet");
     });
 
     it("should not show a snackbar when the dialog closes without a result", async () => {

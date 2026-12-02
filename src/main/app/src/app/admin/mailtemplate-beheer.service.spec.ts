@@ -9,19 +9,25 @@ import {
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
+import { provideRouter, Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   type MutationFunctionContext,
   provideQueryClient,
 } from "@tanstack/angular-query-experimental";
-import { testQueryClient } from "../../../setupJest";
-import { fromPartial, runMutationOnSuccess } from "../../test-helpers";
+import { sleep, testQueryClient } from "../../../setupJest";
+import {
+  fromPartial,
+  injectTestMutation,
+  runMutationOnSuccess,
+} from "../../test-helpers";
 import { UtilService } from "../core/service/util.service";
 import { MailtemplateBeheerService } from "./mailtemplate-beheer.service";
 
 describe(MailtemplateBeheerService.name, () => {
   let service: MailtemplateBeheerService;
   let utilService: UtilService;
+  let router: Router;
   let httpTestingController: HttpTestingController;
 
   beforeEach(() => {
@@ -31,6 +37,7 @@ describe(MailtemplateBeheerService.name, () => {
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideQueryClient(testQueryClient),
+        provideRouter([]),
       ],
     });
 
@@ -38,20 +45,33 @@ describe(MailtemplateBeheerService.name, () => {
     utilService = TestBed.inject(UtilService);
     httpTestingController = TestBed.inject(HttpTestingController);
     jest.spyOn(utilService, "openSnackbar").mockImplementation(() => {});
+    router = TestBed.inject(Router);
+    jest.spyOn(router, "navigate").mockResolvedValue(true);
   });
 
   describe("saveMailtemplate", () => {
-    it("posts a template that has no id yet", () => {
-      expect(service.saveMailtemplate(null).mutationKey).toEqual([
+    it("posts a template that has no id yet", async () => {
+      injectTestMutation(service.saveMailtemplate(null)).mutate(
+        fromPartial({}),
+      );
+      await sleep();
+
+      const request = httpTestingController.expectOne(
         "/rest/beheer/mailtemplates",
-      ]);
+      );
+      expect(request.request.method).toBe("POST");
+      request.flush(null);
     });
 
-    it("puts a template that already has an id", () => {
-      expect(service.saveMailtemplate(1).mutationKey).toEqual([
-        "/rest/beheer/mailtemplates/{id}",
-        { path: { id: 1 } },
-      ]);
+    it("puts a template that already has an id", async () => {
+      injectTestMutation(service.saveMailtemplate(1)).mutate(fromPartial({}));
+      await sleep();
+
+      const request = httpTestingController.expectOne(
+        "/rest/beheer/mailtemplates/1",
+      );
+      expect(request.request.method).toBe("PUT");
+      request.flush(null);
     });
 
     it("confirms the save to the user", async () => {
@@ -60,6 +80,12 @@ describe(MailtemplateBeheerService.name, () => {
       expect(utilService.openSnackbar).toHaveBeenCalledWith(
         "msg.mailtemplate.opgeslagen",
       );
+    });
+
+    it("returns to the overview once the template is saved", async () => {
+      await runMutationOnSuccess(service.saveMailtemplate(1));
+
+      expect(router.navigate).toHaveBeenCalledWith(["/admin/mailtemplates"]);
     });
 
     it("invalidates the template it updated", async () => {

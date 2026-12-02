@@ -24,8 +24,9 @@ export class PersoonResolverService {
       );
     }
 
-    return this.queryClient.ensureQueryData(
-      this.klantenService.readPersoon(temporaryPersonId),
-    );
+    return this.queryClient.query({
+      ...this.klantenService.readPersoon(temporaryPersonId),
+      staleTime: "static",
+    });
   }
 }

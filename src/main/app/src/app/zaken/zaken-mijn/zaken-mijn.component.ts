@@ -21,7 +21,6 @@ import { MatTable, MatTableModule } from "@angular/material/table";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
 import { DateConditionals } from "src/app/shared/utils/date-conditionals";
-import { UtilService } from "../../core/service/util.service";
 import { DateInput } from "../../date-time";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
@@ -92,7 +91,6 @@ export class ZakenMijnComponent
   readonly gebruikersvoorkeurenService = inject(GebruikersvoorkeurenService);
   readonly route = inject(ActivatedRoute);
   private readonly zoekenService = inject(ZoekenService);
-  readonly utilService = inject(UtilService);
 
   readonly indicatiesLayout = IndicatiesLayout;
   dataSource: ZakenMijnDatasource;

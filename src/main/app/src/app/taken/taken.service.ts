@@ -7,7 +7,6 @@ import { Location } from "@angular/common";
 import { inject, Injectable } from "@angular/core";
 import { Router } from "@angular/router";
 import { UtilService } from "../core/service/util.service";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import {
   findOrigin,
@@ -53,14 +52,14 @@ export class TakenService {
   }
 
   toekennenAanIngelogdeMedewerker() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PATCH("/rest/taken/toekennen/mij"),
       { onSuccess: (taak) => this.reportToegekend(taak) },
     );
   }
 
   toekennenAanIngelogdeMedewerkerVanuitLijst() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PATCH("/rest/taken/lijst/toekennen/mij"),
       { onSuccess: (taak) => this.reportToegekend(taak) },
     );
@@ -73,13 +72,12 @@ export class TakenService {
   }
 
   updateTaakdata() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PUT("/rest/taken/taakdata"),
       {
         onSuccess: () => {
           this.utilService.openSnackbar("msg.taak.opgeslagen");
         },
-        // After the last `onSuccess` step, so that the page it returns to reads again.
         onSettled: (_taak, error) => {
           if (!error) void this.leaveTaak();
         },
@@ -88,13 +86,12 @@ export class TakenService {
   }
 
   complete() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PATCH("/rest/taken/complete"),
       {
         onSuccess: () => {
           this.utilService.openSnackbar("msg.taak.afgerond");
         },
-        // After the last `onSuccess` step, so that the page it returns to reads again.
         onSettled: (_taak, error) => {
           if (!error) void this.leaveTaak();
         },

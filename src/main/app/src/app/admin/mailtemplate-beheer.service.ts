@@ -5,10 +5,10 @@
 
 import { HttpErrorResponse } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
+import { Router } from "@angular/router";
 import { type CreateMutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PostBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
@@ -18,6 +18,7 @@ import { GeneratedType } from "../shared/utils/generated-types";
 export class MailtemplateBeheerService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);
+  private readonly router = inject(Router);
 
   readMailtemplateQuery(id: number) {
     return this.zacQueryClient.GET("/rest/beheer/mailtemplates/{id}", {
@@ -34,7 +35,7 @@ export class MailtemplateBeheerService {
   }
 
   deleteMailtemplate() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.DELETE(
         "/rest/beheer/mailtemplates/{id}",
         (id: number) => ({ parameters: { path: { id } } }),
@@ -66,9 +67,10 @@ export class MailtemplateBeheerService {
       void
     >;
 
-    return mergeMutationOptions(save, {
+    return this.zacQueryClient.withEffects(save, {
       onSuccess: () => {
         this.utilService.openSnackbar("msg.mailtemplate.opgeslagen");
+        void this.router.navigate(["/admin/mailtemplates"]);
       },
     });
   }

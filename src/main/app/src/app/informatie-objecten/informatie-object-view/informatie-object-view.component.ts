@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Location } from "@angular/common";
 import {
   AfterViewInit,
   Component,
@@ -32,26 +31,25 @@ import { MatTabsModule } from "@angular/material/tabs";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
-import { from, Observable, of } from "rxjs";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
+import { from } from "rxjs";
 import { map } from "rxjs/operators";
 import { AsyncButtonMenuItem } from "src/app/shared/side-nav/menu-item/subscription-button-menu-item";
-import { UtilService } from "../../core/service/util.service";
 import { ActionsViewComponent } from "../../shared/abstract-view/actions-view-component";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../shared/confirm-dialog/confirm-dialog.component";
+import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DocumentIconComponent } from "../../shared/document-icon/document-icon.component";
 import { DocumentViewerComponent } from "../../shared/document-viewer/document-viewer.component";
-import { runMutation } from "../../shared/http/run-mutation";
 import { IndicatiesLayout } from "../../shared/indicaties/indicaties.component";
 import { InformatieObjectIndicatiesComponent } from "../../shared/indicaties/informatie-object-indicaties/informatie-object-indicaties.component";
-import {
-  findOrigin,
-  navigateToBreadcrumb,
-} from "../../shared/navigation/navigation-origin";
 import { BestandsomvangPipe } from "../../shared/pipes/bestandsomvang.pipe";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
@@ -117,9 +115,7 @@ export class InformatieObjectViewComponent
     InformatieObjectenService,
   );
   private readonly route = inject(ActivatedRoute);
-  private readonly utilService = inject(UtilService);
   private readonly router = inject(Router);
-  private readonly location = inject(Location);
   private readonly translate = inject(TranslateService);
   private readonly dialog = inject(MatDialog);
   private readonly zakenService = inject(ZakenService);
@@ -177,6 +173,40 @@ export class InformatieObjectViewComponent
       laatsteVersie: laatsteVersie.versie,
     });
   });
+  private readonly documentUuid = computed(() => this.infoObject()?.uuid);
+  private readonly zaakUuid = computed(() => this.zaak()?.uuid);
+  private readonly editInhoudMutation = injectMutation(() =>
+    this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(),
+  );
+  private readonly lockMutation = injectMutation(() => ({
+    ...this.informatieObjectenService.lockInformatieObject(
+      this.documentUuid()!,
+      this.zaakUuid()!,
+    ),
+    onSuccess: () => (this.volgtLaatsteVersie = true),
+  }));
+  private readonly unlockMutation = injectMutation(() => ({
+    ...this.informatieObjectenService.unlockInformatieObject(
+      this.documentUuid()!,
+      this.zaakUuid(),
+    ),
+    onSuccess: () => (this.volgtLaatsteVersie = true),
+  }));
+  private readonly convertToPdfMutation = injectMutation(() =>
+    this.informatieObjectenService.convertInformatieObjectToPDF(
+      this.documentUuid()!,
+      this.zaakUuid()!,
+    ),
+  );
+  private readonly ondertekenMutation = injectMutation(() =>
+    this.informatieObjectenService.ondertekenInformatieObject(
+      this.documentUuid()!,
+      this.zaakUuid()!,
+    ),
+  );
+  private readonly deleteMutation = injectMutation(() =>
+    this.informatieObjectenService.deleteEnkelvoudigInformatieObject(),
+  );
   historie = new MatTableDataSource<GeneratedType<"HistoryLine">>();
   protected readonly historieRegels = computed(
     () => this.historieQuery.data() ?? [],
@@ -217,6 +247,15 @@ export class InformatieObjectViewComponent
 
     effect(() => {
       this.historie.data = this.historieRegels();
+    });
+
+    effect(() => {
+      const isLocking = this.lockMutation.isPending();
+      const isUnlocking = this.unlockMutation.isPending();
+      for (const menuItem of this.menu()) {
+        if (menuItem.title === "actie.lock") menuItem.disabled = isLocking;
+        if (menuItem.title === "actie.unlock") menuItem.disabled = isUnlocking;
+      }
     });
   }
 
@@ -308,15 +347,9 @@ export class InformatieObjectViewComponent
         new ButtonMenuItem(
           "actie.bewerken",
           () => {
-            runMutation(
-              this.queryClient,
-              this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(
-                infoObject.uuid!,
-                zaak!.uuid!,
-              ),
-              undefined as never,
-            ).subscribe((url) => {
-              window.open(url);
+            this.editInhoudMutation.mutate({
+              uuid: this.documentUuid()!,
+              zaakUuid: this.zaakUuid()!,
             });
           },
           "edit",
@@ -328,56 +361,26 @@ export class InformatieObjectViewComponent
       !laatsteVersieInfoObject?.gelockedDoor &&
       laatsteVersieInfoObject?.rechten?.canVergrendelen
     ) {
-      const button = new ButtonMenuItem(
-        "actie.lock",
-        () => {
-          button.disabled = true;
-          runMutation(
-            this.queryClient,
-            this.informatieObjectenService.lockInformatieObject(
-              infoObject.uuid!,
-              zaak!.uuid!,
-            ),
-            undefined as never,
-          ).subscribe({
-            next: () => (this.volgtLaatsteVersie = true),
-            // we only need to do this on error, because on success we get a new button
-            error: () => {
-              button.disabled = false;
-            },
-          });
-        },
-        "lock",
+      menu.push(
+        new ButtonMenuItem(
+          "actie.lock",
+          () => this.lockMutation.mutate(undefined as never),
+          "lock",
+        ),
       );
-      menu.push(button);
     }
 
     if (
       laatsteVersieInfoObject?.gelockedDoor &&
       laatsteVersieInfoObject?.rechten?.canOntgrendelen
     ) {
-      const button = new ButtonMenuItem(
-        "actie.unlock",
-        () => {
-          button.disabled = true;
-          runMutation(
-            this.queryClient,
-            this.informatieObjectenService.unlockInformatieObject(
-              infoObject.uuid!,
-              zaak?.uuid,
-            ),
-            undefined as never,
-          ).subscribe({
-            next: () => (this.volgtLaatsteVersie = true),
-            // we only need to do this on error, because on success we get a new button
-            error: () => {
-              button.disabled = false;
-            },
-          });
-        },
-        "lock_open",
+      menu.push(
+        new ButtonMenuItem(
+          "actie.unlock",
+          () => this.unlockMutation.mutate(undefined as never),
+          "lock_open",
+        ),
       );
-      menu.push(button);
     }
 
     if (
@@ -415,13 +418,8 @@ export class InformatieObjectViewComponent
         new AsyncButtonMenuItem(
           "actie.converteren",
           () =>
-            runMutation(
-              this.queryClient,
-              this.informatieObjectenService.convertInformatieObjectToPDF(
-                infoObject.uuid!,
-                zaak!.uuid!,
-              ),
-              undefined as never,
+            from(
+              this.convertToPdfMutation.mutateAsync(undefined as never),
             ).pipe(map(() => undefined)),
           "picture_as_pdf",
         ),
@@ -467,27 +465,16 @@ export class InformatieObjectViewComponent
       .openVerwijderDocument({
         hasZaak: Boolean(this.zaak()),
         documentTitel: this.infoObject()?.titel,
-        delete: (reden) => this.deleteEnkelvoudigInformatieObject$(reden),
+        write: dialogWrite(this.deleteMutation, (reden?: string) => ({
+          uuid: this.infoObject().uuid!,
+          zaakUuid: this.zaak()?.uuid,
+          reden,
+          documentTitel: this.infoObject().titel,
+          zaakIdentificatie: this.zaak()?.identificatie,
+        })),
       })
       .afterClosed()
-      .subscribe((result) => {
-        this.activeSideAction.set(null);
-
-        if (result) {
-          const zaak = this.zaak();
-          this.utilService.openSnackbar("msg.document.verwijderen.uitgevoerd", {
-            document: this.infoObject().titel,
-          });
-          const origin = findOrigin(this.location);
-          void (origin?.key
-            ? navigateToBreadcrumb(origin, this.router)
-            : this.router.navigateByUrl(
-                zaak
-                  ? `/zaken/${zaak.identificatie}`
-                  : "/documenten/ontkoppelde",
-              ));
-        }
-      });
+      .subscribe(() => this.activeSideAction.set(null));
   }
 
   private openDocumentOndertekenenDialog() {
@@ -496,27 +483,10 @@ export class InformatieObjectViewComponent
         key: "msg.document.ondertekenen.bevestigen",
         args: { document: this.infoObject().titel },
       },
-      runMutation(
-        this.queryClient,
-        this.informatieObjectenService.ondertekenInformatieObject(
-          this.infoObject().uuid!,
-          this.zaak()!.uuid!,
-        ),
-        undefined as never,
-      ),
+      dialogWrite(this.ondertekenMutation, () => undefined as never),
     );
 
     this.dialog.open(ConfirmDialogComponent, { data: dialogData });
-  }
-
-  private deleteEnkelvoudigInformatieObject$(reden?: string): Observable<void> {
-    const uuid = this.infoObject()?.uuid;
-    if (!uuid) return of();
-    return runMutation(
-      this.queryClient,
-      this.informatieObjectenService.deleteEnkelvoudigInformatieObject(),
-      { uuid, zaakUuid: this.zaak()?.uuid, reden },
-    );
   }
 
   /**
