@@ -20,12 +20,14 @@ import nl.info.test.org.flowable.task.api.createTestTask
 import nl.info.zac.admin.model.createZaaktypeCmmnConfiguration
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.flowable.ZaakVariabelenService
+import nl.info.zac.flowable.cmmn.exception.CaseDefinitionNotFoundException
 import nl.info.zac.flowable.task.exception.TaskNotFoundException
 import org.flowable.cmmn.api.CmmnHistoryService
 import org.flowable.cmmn.api.CmmnRepositoryService
 import org.flowable.cmmn.api.CmmnRuntimeService
 import org.flowable.cmmn.api.CmmnTaskService
 import org.flowable.cmmn.api.history.HistoricCaseInstance
+import org.flowable.cmmn.api.repository.CaseDefinition
 import org.flowable.cmmn.api.runtime.CaseInstance
 import org.flowable.cmmn.api.runtime.CaseInstanceBuilder
 import java.net.URI
@@ -226,6 +228,58 @@ class CmmnServiceTest : BehaviorSpec({
             then("the caller is told which plan item instance has no open task") {
                 taskNotFoundException.message shouldBe
                     "No open task found for plan item instance id 'fakePlanItemInstanceId'"
+            }
+        }
+    }
+    given("a deployed case definition") {
+        val caseDefinition = mockk<CaseDefinition>()
+        every {
+            cmmnRepositoryService.createCaseDefinitionQuery()
+                .caseDefinitionKey("fakeCaseDefinitionKey")
+                .latestVersion()
+                .singleResult()
+        } returns caseDefinition
+
+        `when`("the case definition is looked up by its key") {
+            val foundCaseDefinition = cmmnService.findCaseDefinition("fakeCaseDefinitionKey")
+
+            then("the latest version of the case definition is returned") {
+                foundCaseDefinition shouldBe caseDefinition
+            }
+        }
+
+        `when`("the case definition is read by its key") {
+            val readCaseDefinition = cmmnService.readCaseDefinition("fakeCaseDefinitionKey")
+
+            then("the latest version of the case definition is returned") {
+                readCaseDefinition shouldBe caseDefinition
+            }
+        }
+    }
+    given("no deployed case definition with a given key") {
+        every {
+            cmmnRepositoryService.createCaseDefinitionQuery()
+                .caseDefinitionKey("fakeCaseDefinitionKey")
+                .latestVersion()
+                .singleResult()
+        } returns null
+
+        `when`("the case definition is looked up by its key") {
+            val foundCaseDefinition = cmmnService.findCaseDefinition("fakeCaseDefinitionKey")
+
+            then("nothing is found") {
+                foundCaseDefinition shouldBe null
+            }
+        }
+
+        `when`("the case definition is read by its key") {
+            val caseDefinitionNotFoundException = shouldThrow<CaseDefinitionNotFoundException> {
+                cmmnService.readCaseDefinition("fakeCaseDefinitionKey")
+            }
+
+            then("the caller is told which key has no case definition") {
+                caseDefinitionNotFoundException.message shouldBe
+                    "No case definition found for case definition key: 'fakeCaseDefinitionKey'"
             }
         }
     }

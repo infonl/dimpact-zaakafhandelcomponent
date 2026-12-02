@@ -167,14 +167,16 @@ class CmmnService @Inject constructor(
     fun listCaseDefinitions(): List<CaseDefinition> =
         cmmnRepositoryService.createCaseDefinitionQuery().latestVersion().list()
 
-    fun readCaseDefinition(caseDefinitionKey: String): CaseDefinition {
-        return cmmnRepositoryService.createCaseDefinitionQuery()
+    fun findCaseDefinition(caseDefinitionKey: String): CaseDefinition? =
+        cmmnRepositoryService.createCaseDefinitionQuery()
             .caseDefinitionKey(caseDefinitionKey)
             .latestVersion()
-            .singleResult() ?: throw CaseDefinitionNotFoundException(
-            "No case definition found for case definition key: '%$caseDefinitionKey'"
+            .singleResult()
+
+    fun readCaseDefinition(caseDefinitionKey: String) =
+        findCaseDefinition(caseDefinitionKey) ?: throw CaseDefinitionNotFoundException(
+            "No case definition found for case definition key: '$caseDefinitionKey'"
         )
-    }
 
     fun listUserEventListeners(caseDefinitionKey: String): List<UserEventListener> =
         cmmnRepositoryService.getCmmnModel(caseDefinitionKey)
