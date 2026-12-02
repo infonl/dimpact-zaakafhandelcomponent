@@ -37,10 +37,10 @@ import nl.info.zac.exception.ErrorCode.ERROR_CODE_REFERENCE_TABLE_SYSTEM_VALUES_
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
+import nl.info.zac.screenevent.event.FixedScreenEventResourceId
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.FixedScreenEventResourceId
-import nl.info.zac.websocket.event.ScreenEventType
 
 @Singleton
 @Path("referentietabellen")

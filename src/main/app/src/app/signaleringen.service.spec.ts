@@ -11,7 +11,7 @@ import {
   withXhr,
 } from "@angular/common/http";
 import { provideTranslateService } from "@ngx-translate/core";
-import { WebsocketService } from "./core/websocket/websocket.service";
+import { ScreenEventStreamService } from "./core/screen-events/screen-event-stream.service";
 import { FoutAfhandelingService } from "./fout-afhandeling/fout-afhandeling.service";
 import { SignaleringenService } from "./signaleringen.service";
 
@@ -23,7 +23,7 @@ describe("SignaleringenService", () => {
       providers: [
         provideTranslateService(),
         { provide: FoutAfhandelingService, useValue: {} },
-        { provide: WebsocketService, useValue: {} },
+        { provide: ScreenEventStreamService, useValue: {} },
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
       ],
     });

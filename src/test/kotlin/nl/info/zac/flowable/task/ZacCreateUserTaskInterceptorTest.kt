@@ -20,9 +20,9 @@ import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.FlowableHelper
 import nl.info.zac.flowable.ZaakVariabelenService.Companion.VAR_ZAAK_UUID
 import nl.info.zac.flowable.task.ZacCreateUserTaskInterceptor.Companion.VAR_PROCESS_OWNER
+import nl.info.zac.screenevent.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.search.IndexingService
-import nl.info.zac.websocket.event.ScreenEvent
-import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.exception.ZaakspecifiekGeautoriseerdeMedewerkerRoltypeNotFoundException
 import org.flowable.common.engine.impl.cfg.TransactionContext

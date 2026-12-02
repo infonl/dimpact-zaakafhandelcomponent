@@ -64,7 +64,7 @@ are skipped and the message about them; this change does not alter them.
   - `ZaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents` (`:370`) takes the marking that
     `assignZaak` already has. Its only caller is `ZaakService.kt:213`; its tests are in `ZaakServiceTest` and
     `ZaakspecifiekeAutorisatieServiceTest.kt:2029-2044`.
-  - `ScreenEventType` (`src/main/kotlin/nl/info/zac/websocket/event/ScreenEventType.kt:79-81, 284, 340-348`): a
+  - `ScreenEventType` (`src/main/kotlin/nl/info/zac/screenevent/event/ScreenEventType.kt:79-81, 284, 340-348`): a
     `skipped(uuid)` factory and an `updated(eventResourceId, detail)` factory for the final event.
   - REST: `PUT /rest/zaken/lijst/verdelen` and `PUT /rest/zaken/lijst/vrijgeven` keep path and payload; the
     vrijgeven call now gets a `screenEventResourceId` filled in. No caller in `scripts/test-data/`.

@@ -72,12 +72,12 @@ import nl.info.zac.log.ZacLogger
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.InMemoryRecordedWriteStore
 import nl.info.zac.notification.NotificationEchoCorrelation
+import nl.info.zac.screenevent.audience.ZaakReadershipChanged
+import nl.info.zac.screenevent.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.search.IndexingService
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.time.ZacTime
-import nl.info.zac.websocket.audience.ZaakReadershipChanged
-import nl.info.zac.websocket.event.ScreenEvent
-import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.exception.BetrokkeneIsAlreadyAddedToZaakException
 import nl.info.zac.zaak.exception.ZaakspecifiekGeautoriseerdeMedewerkerRoltypeNotFoundException
 import nl.info.zac.zaak.exception.ZaakspecifiekGeautoriseerdeZaakCannotBeReleasedException

@@ -29,10 +29,10 @@ import nl.info.zac.mailtemplates.model.MailTemplate
 import nl.info.zac.mailtemplates.model.MailTemplateVariables
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
+import nl.info.zac.screenevent.event.FixedScreenEventResourceId
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.FixedScreenEventResourceId
-import nl.info.zac.websocket.event.ScreenEventType
 
 @NoArgConstructor
 @AllOpen

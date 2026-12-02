@@ -94,7 +94,7 @@ import nl.info.zac.itest.config.RECORDMANAGER_1
 import nl.info.zac.itest.config.TestGroup
 import nl.info.zac.itest.config.TestUser
 import nl.info.zac.itest.config.ZAAKSPECIFIEK_AUTORISATIE_BEHANDELAAR_1
-import nl.info.zac.itest.util.WebSocketTestListener
+import nl.info.zac.itest.util.ScreenEventStreamTestListener
 import nl.info.zac.itest.util.nowInZac
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringOrder
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringOrderAndExtraneousFields
@@ -1073,7 +1073,7 @@ class ZaakRestServiceTest : BehaviorSpec({
         given(
             """
             Two zaken have been created, and a coordinator authorized for the zaaktypes of these zaken is logged in
-            and has a websocket that receives the 'zaken verdelen' screen events which the asynchronous
+            and has a screen event stream that receives the 'zaken verdelen' screen events which the asynchronous
             'assign zaken from list' job sends to the coordinator who started it
         """
         ) {
@@ -1082,14 +1082,14 @@ class ZaakRestServiceTest : BehaviorSpec({
                 testUser = COORDINATOR_1
             ).second
             val uniqueResourceId = UUID.randomUUID()
-            val zakenVerdelenWebsocketListener = WebSocketTestListener()
-            val websocket = itestHttpClient.connectNewWebSocket(
-                url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
-                webSocketListener = zakenVerdelenWebsocketListener,
+            val zakenVerdelenScreenEventStreamListener = ScreenEventStreamTestListener()
+            val screenEventStream = itestHttpClient.connectNewScreenEventStream(
+                url = ItestConfiguration.ZAC_SCREEN_EVENTS_URI,
+                listener = zakenVerdelenScreenEventStreamListener,
                 testUser = COORDINATOR_1
             )
-            eventually(10.seconds) { zakenVerdelenWebsocketListener.isOpen shouldBe true }
-            logger.info { "WebSocket created: '$websocket'" }
+            eventually(10.seconds) { zakenVerdelenScreenEventStreamListener.isOpen shouldBe true }
+            logger.info { "screen event stream created: '$screenEventStream'" }
 
             `when`(
                 """the 'assign zaken from list' endpoint is called to start an asynchronous process 
@@ -1117,7 +1117,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                     lijstVerdelenResponse.code shouldBe HTTP_NO_CONTENT
                     // the backend process is asynchronous, so we need to wait a bit until the zaken are assigned
                     eventually(10.seconds) {
-                        with(zakenVerdelenWebsocketListener) {
+                        with(zakenVerdelenScreenEventStreamListener) {
                             listOf(zaak1UUID, zaak2UUID).forEach { zaakUuid ->
                                 screenEventsFor(SCREEN_EVENT_TYPE_ZAKEN_VERDELEN, zaakUuid).single().apply {
                                     getString("opcode") shouldBe "UPDATED"
@@ -1157,7 +1157,7 @@ class ZaakRestServiceTest : BehaviorSpec({
 
         given(
             """A zaak of a zaaktype for which the group behandelaars-test-1 has no behandelaar rol in the PABC,
-            and a logged-in coordinator with a websocket"""
+            and a logged-in coordinator with a screen event stream"""
         ) {
             val (_, zaakUuid) = zaakHelper.createZaak(
                 zaaktypeUuid = ZAAKTYPE_CMMN_TEST_1_UUID,
@@ -1165,13 +1165,13 @@ class ZaakRestServiceTest : BehaviorSpec({
                 testUser = BEHANDELAAR_2
             )
             val uniqueResourceId = UUID.randomUUID()
-            val zakenVerdelenWebsocketListener = WebSocketTestListener()
-            itestHttpClient.connectNewWebSocket(
-                url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
-                webSocketListener = zakenVerdelenWebsocketListener,
+            val zakenVerdelenScreenEventStreamListener = ScreenEventStreamTestListener()
+            itestHttpClient.connectNewScreenEventStream(
+                url = ItestConfiguration.ZAC_SCREEN_EVENTS_URI,
+                listener = zakenVerdelenScreenEventStreamListener,
                 testUser = COORDINATOR_1
             )
-            eventually(10.seconds) { zakenVerdelenWebsocketListener.isOpen shouldBe true }
+            eventually(10.seconds) { zakenVerdelenScreenEventStreamListener.isOpen shouldBe true }
 
             `when`(
                 """the 'assign zaken from list' endpoint is called to start an asynchronous process 
@@ -1197,7 +1197,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                     lijstVerdelenResponse.code shouldBe HTTP_NO_CONTENT
                     // the backend process is asynchronous, so we need to wait a bit until the zaken are assigned
                     eventually(10.seconds) {
-                        with(zakenVerdelenWebsocketListener) {
+                        with(zakenVerdelenScreenEventStreamListener) {
                             screenEventsFor(SCREEN_EVENT_TYPE_ZAKEN_VERDELEN, zaakUuid).single().getString("opcode") shouldBe "SKIPPED"
                             screenEventsFor(SCREEN_EVENT_TYPE_ZAKEN_VERDELEN, uniqueResourceId).single().apply {
                                 getString("opcode") shouldBe "UPDATED"
@@ -1220,20 +1220,20 @@ class ZaakRestServiceTest : BehaviorSpec({
     }
 
     context("Assigning zaken from the list when one of the zaken does not exist in Open Zaak") {
-        given("a zaak, a zaak UUID that does not exist in Open Zaak, and a coordinator with a websocket") {
+        given("a zaak, a zaak UUID that does not exist in Open Zaak, and a coordinator with a screen event stream") {
             val (_, zaakUuid) = zaakHelper.createZaak(
                 zaaktypeUuid = ZAAKTYPE_CMMN_TEST_3_UUID,
                 testUser = COORDINATOR_1
             )
             val unknownZaakUuid = UUID.randomUUID()
             val uniqueResourceId = UUID.randomUUID()
-            val zakenVerdelenWebsocketListener = WebSocketTestListener()
-            itestHttpClient.connectNewWebSocket(
-                url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
-                webSocketListener = zakenVerdelenWebsocketListener,
+            val zakenVerdelenScreenEventStreamListener = ScreenEventStreamTestListener()
+            itestHttpClient.connectNewScreenEventStream(
+                url = ItestConfiguration.ZAC_SCREEN_EVENTS_URI,
+                listener = zakenVerdelenScreenEventStreamListener,
                 testUser = COORDINATOR_1
             )
-            eventually(10.seconds) { zakenVerdelenWebsocketListener.isOpen shouldBe true }
+            eventually(10.seconds) { zakenVerdelenScreenEventStreamListener.isOpen shouldBe true }
 
             `when`("the 'assign zaken from list' endpoint is called for both zaak UUIDs") {
                 val lijstVerdelenResponse = itestHttpClient.performPutRequest(
@@ -1256,7 +1256,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                 ) {
                     lijstVerdelenResponse.code shouldBe HTTP_NO_CONTENT
                     eventually(10.seconds) {
-                        with(zakenVerdelenWebsocketListener) {
+                        with(zakenVerdelenScreenEventStreamListener) {
                             screenEventsFor(SCREEN_EVENT_TYPE_ZAKEN_VERDELEN, zaakUuid).single().getString("opcode") shouldBe "UPDATED"
                             screenEventsFor(SCREEN_EVENT_TYPE_ZAKEN_VERDELEN, unknownZaakUuid) shouldBe emptyList()
                             screenEventsFor(SCREEN_EVENT_TYPE_ZAKEN_VERDELEN, uniqueResourceId).single()
@@ -1331,17 +1331,17 @@ class ZaakRestServiceTest : BehaviorSpec({
     context("Releasing zaken from the list") {
         given(
             """Two zaken that have been assigned, and a coordinator authorized for the zaaktypes of these zaken
-            who is logged in and has a websocket that receives the 'zaken vrijgeven' screen events which the
+            who is logged in and has a screen event stream that receives the 'zaken vrijgeven' screen events which the
             asynchronous 'release zaken from list' job sends to the coordinator who started it"""
         ) {
             val uniqueResourceId = UUID.randomUUID()
-            val websocketListener = WebSocketTestListener()
-            itestHttpClient.connectNewWebSocket(
-                url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
-                webSocketListener = websocketListener,
+            val screenEventStreamTestListener = ScreenEventStreamTestListener()
+            itestHttpClient.connectNewScreenEventStream(
+                url = ItestConfiguration.ZAC_SCREEN_EVENTS_URI,
+                listener = screenEventStreamTestListener,
                 testUser = COORDINATOR_1
             )
-            eventually(10.seconds) { websocketListener.isOpen shouldBe true }
+            eventually(10.seconds) { screenEventStreamTestListener.isOpen shouldBe true }
 
             `when`("the 'lijst vrijgeven' endpoint is called for the zaken") {
                 val response = itestHttpClient.performPutRequest(
@@ -1361,7 +1361,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                     response.code shouldBe HTTP_NO_CONTENT
                     // the backend process is asynchronous, so we need to wait a bit until the zaken are assigned
                     eventually(20.seconds) {
-                        with(websocketListener) {
+                        with(screenEventStreamTestListener) {
                             listOf(zaak1UUID, zaak2UUID).forEach { zaakUuid ->
                                 screenEventsFor(SCREEN_EVENT_TYPE_ZAKEN_VRIJGEVEN, zaakUuid).single().getString("opcode") shouldBe "UPDATED"
                             }
@@ -2162,11 +2162,11 @@ class ZaakRestServiceTest : BehaviorSpec({
             interval = 1.seconds
         }
 
-        fun coordinatorWebsocketListener() =
-            WebSocketTestListener().also {
-                itestHttpClient.connectNewWebSocket(
-                    url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
-                    webSocketListener = it,
+        fun coordinatorScreenEventStreamListener() =
+            ScreenEventStreamTestListener().also {
+                itestHttpClient.connectNewScreenEventStream(
+                    url = ItestConfiguration.ZAC_SCREEN_EVENTS_URI,
+                    listener = it,
                     testUser = COORDINATOR_1
                 )
             }
@@ -2224,14 +2224,14 @@ class ZaakRestServiceTest : BehaviorSpec({
             }
         }
 
-        given("a zaakspecifiek geautoriseerde zaak with a behandelaar, and a websocket listening for 'zaken verdelen'") {
+        given("a zaakspecifiek geautoriseerde zaak with a behandelaar, and a screen event stream listening for 'zaken verdelen'") {
             val zaakUuid = createZaakspecifiekGeautoriseerdeZaak()
-            val websocketListener = coordinatorWebsocketListener()
+            val screenEventStreamTestListener = coordinatorScreenEventStreamListener()
 
             `when`("the 'assign zaken from list' endpoint is called with a group but without a behandelaar") {
                 then(
                     "the zaak is reported as skipped and keeps both its behandelaar and its group, where the call is " +
-                        "repeated until ZAC has registered the websocket, because a skipped zaak does not change"
+                        "repeated until ZAC has registered the screen event stream, because a skipped zaak does not change"
                 ) {
                     eventually(skippedEventPolling) {
                         itestHttpClient.performPutRequest(
@@ -2245,7 +2245,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                             """.trimIndent(),
                             testUser = COORDINATOR_1
                         ).code shouldBe HTTP_NO_CONTENT
-                        websocketListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAKEN_VERDELEN, zaakUuid).forAtLeastOne {
+                        screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAKEN_VERDELEN, zaakUuid).forAtLeastOne {
                             it.getString("opcode") shouldBe "SKIPPED"
                         }
                     }
@@ -2262,12 +2262,12 @@ class ZaakRestServiceTest : BehaviorSpec({
 
         given(
             """
-            another zaakspecifiek geautoriseerde zaak with a behandelaar, and a websocket listening for
+            another zaakspecifiek geautoriseerde zaak with a behandelaar, and a screen event stream listening for
             'zaken vrijgeven'
             """
         ) {
             val zaakUuid = createZaakspecifiekGeautoriseerdeZaak()
-            val websocketListener = coordinatorWebsocketListener()
+            val screenEventStreamTestListener = coordinatorScreenEventStreamListener()
 
             `when`("the 'release zaken from list' endpoint is called for the zaak") {
                 then("the zaak is reported as skipped and keeps its behandelaar") {
@@ -2283,7 +2283,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                             """.trimIndent(),
                             testUser = COORDINATOR_1
                         ).code shouldBe HTTP_NO_CONTENT
-                        websocketListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAKEN_VRIJGEVEN, zaakUuid).forAtLeastOne {
+                        screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAKEN_VRIJGEVEN, zaakUuid).forAtLeastOne {
                             it.getString("opcode") shouldBe "SKIPPED"
                         }
                     }

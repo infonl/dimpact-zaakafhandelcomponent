@@ -30,7 +30,7 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_DESCRIPT
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.config.RAADPLEGER_1
-import nl.info.zac.itest.util.WebSocketTestListener
+import nl.info.zac.itest.util.ScreenEventStreamTestListener
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringOrderAndExtraneousFields
 import nl.info.zac.itest.util.todayInZac
 import org.json.JSONArray
@@ -171,18 +171,18 @@ class TaskRestServiceTest : BehaviorSpec({
 
     given(
         """
-            A task has been started, and a coordinator authorised for this zaaktype is logged in and has a websocket
+            A task has been started, and a coordinator authorised for this zaaktype is logged in and has a screen event stream
             that receives the 'taken verdelen' screen event which the asynchronous 'assign taken from list' job sends
         """.trimMargin()
     ) {
         val uniqueResourceId = UUID.randomUUID()
-        val websocketListener = WebSocketTestListener()
-        itestHttpClient.connectNewWebSocket(
-            url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
-            webSocketListener = websocketListener,
+        val screenEventStreamTestListener = ScreenEventStreamTestListener()
+        itestHttpClient.connectNewScreenEventStream(
+            url = ItestConfiguration.ZAC_SCREEN_EVENTS_URI,
+            listener = screenEventStreamTestListener,
             testUser = COORDINATOR_1
         )
-        eventually(10.seconds) { websocketListener.isOpen shouldBe true }
+        eventually(10.seconds) { screenEventStreamTestListener.isOpen shouldBe true }
         `when`("the assign tasks endpoint is called for this task") {
             val assignTasksResponse = itestHttpClient.performPutRequest(
                 url = "$ZAC_API_URI/taken/lijst/verdelen",
@@ -202,7 +202,7 @@ class TaskRestServiceTest : BehaviorSpec({
                 assignTasksResponse.code shouldBe HTTP_NO_CONTENT
                 // the backend process is asynchronous, so we need to wait a bit until the tasks are assigned
                 eventually(10.seconds) {
-                    val screenEvents = websocketListener.screenEventsFor(SCREEN_EVENT_TYPE_TAKEN_VERDELEN, uniqueResourceId)
+                    val screenEvents = screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_TAKEN_VERDELEN, uniqueResourceId)
                     screenEvents shouldHaveSize 1
                     with(screenEvents.first()) {
                         getString("opcode") shouldBe "UPDATED"
@@ -236,18 +236,18 @@ class TaskRestServiceTest : BehaviorSpec({
 
     given(
         """
-            |A task has been started, and a coordinator authorised for this zaaktype is logged in and has a websocket
+            |A task has been started, and a coordinator authorised for this zaaktype is logged in and has a screen event stream
             |that receives the 'taken vrijgeven' screen event which the asynchronous 'release taken from list' job sends
         """.trimMargin()
     ) {
         val uniqueResourceId = UUID.randomUUID()
-        val websocketListener = WebSocketTestListener()
-        itestHttpClient.connectNewWebSocket(
-            url = ItestConfiguration.ZAC_WEBSOCKET_BASE_URI,
-            webSocketListener = websocketListener,
+        val screenEventStreamTestListener = ScreenEventStreamTestListener()
+        itestHttpClient.connectNewScreenEventStream(
+            url = ItestConfiguration.ZAC_SCREEN_EVENTS_URI,
+            listener = screenEventStreamTestListener,
             testUser = COORDINATOR_1
         )
-        eventually(10.seconds) { websocketListener.isOpen shouldBe true }
+        eventually(10.seconds) { screenEventStreamTestListener.isOpen shouldBe true }
         `when`("the release tasks endpoint is called for this task") {
             val releaseTasksResponse = itestHttpClient.performPutRequest(
                 url = "$ZAC_API_URI/taken/lijst/vrijgeven",
@@ -266,7 +266,7 @@ class TaskRestServiceTest : BehaviorSpec({
                 releaseTasksResponse.code shouldBe HTTP_NO_CONTENT
                 // the backend process is asynchronous, so we need to wait a bit until the tasks are released
                 eventually(10.seconds) {
-                    val screenEvents = websocketListener.screenEventsFor(SCREEN_EVENT_TYPE_TAKEN_VRIJGEVEN, uniqueResourceId)
+                    val screenEvents = screenEventStreamTestListener.screenEventsFor(SCREEN_EVENT_TYPE_TAKEN_VRIJGEVEN, uniqueResourceId)
                     screenEvents shouldHaveSize 1
                     with(screenEvents.first()) {
                         getString("opcode") shouldBe "UPDATED"

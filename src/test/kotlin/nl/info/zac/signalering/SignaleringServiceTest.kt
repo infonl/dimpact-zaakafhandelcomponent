@@ -63,6 +63,8 @@ import nl.info.zac.mailtemplates.model.MailGegevens
 import nl.info.zac.mailtemplates.model.createMailTemplate
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.output.createTaakRechten
+import nl.info.zac.screenevent.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.search.SearchService
 import nl.info.zac.search.model.SorteerRichting
 import nl.info.zac.search.model.SorteerVeld
@@ -80,8 +82,6 @@ import nl.info.zac.signalering.model.createSignaleringInstellingen
 import nl.info.zac.signalering.model.createSignaleringType
 import nl.info.zac.signalering.model.createSignaleringZoekParameters
 import nl.info.zac.time.ZacTime
-import nl.info.zac.websocket.event.ScreenEvent
-import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import org.flowable.task.api.TaskInfo
 import java.time.LocalDate

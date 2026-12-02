@@ -20,7 +20,7 @@ import nl.info.zac.authentication.runAsLoggedInUser
 import nl.info.zac.event.EventingService
 import nl.info.zac.event.RequestOrigin
 import nl.info.zac.log.LogCapture
-import nl.info.zac.websocket.event.ScreenEventType
+import nl.info.zac.screenevent.event.ScreenEventType
 import java.net.URI
 import java.time.Clock
 import java.time.Instant

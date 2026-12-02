@@ -44,10 +44,10 @@ import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.exception.UserNotInGroupException
 import nl.info.zac.identity.model.createGroup
 import nl.info.zac.identity.model.createUser
+import nl.info.zac.screenevent.audience.ZaakReadershipChanged
 import nl.info.zac.search.IndexingService
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.task.TaskHistoryService
-import nl.info.zac.websocket.audience.ZaakReadershipChanged
 import nl.info.zac.zaak.exception.GroupNotBehandelaarForZaaktypeException
 import nl.info.zac.zaak.exception.MedewerkerAlreadyZaakspecifiekGeautoriseerdException
 import nl.info.zac.zaak.exception.MedewerkerCannotBeDetachedException

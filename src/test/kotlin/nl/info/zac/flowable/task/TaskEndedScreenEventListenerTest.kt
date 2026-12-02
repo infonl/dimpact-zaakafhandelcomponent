@@ -15,9 +15,9 @@ import io.mockk.unmockkAll
 import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.FlowableHelper
 import nl.info.zac.flowable.ZaakVariabelenService.Companion.VAR_ZAAK_UUID
-import nl.info.zac.websocket.event.ScreenEvent
-import nl.info.zac.websocket.event.ScreenEventId
-import nl.info.zac.websocket.event.ScreenEventType
+import nl.info.zac.screenevent.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEventId
+import nl.info.zac.screenevent.event.ScreenEventType
 import org.flowable.common.engine.api.FlowableObjectNotFoundException
 import org.flowable.common.engine.api.delegate.event.FlowableEngineEventType
 import org.flowable.common.engine.api.delegate.event.FlowableEntityEvent

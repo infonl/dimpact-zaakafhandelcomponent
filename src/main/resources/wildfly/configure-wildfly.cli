@@ -37,8 +37,7 @@ data-source add \
 # overhead; this value corresponds to 1GB using the Base 2 format.
 /subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=max-post-size,value=1073741824)
 
-# Set read and write socket timeouts to infinite (=0) to avoid websocket timeouts
-# Also see: https://stackoverflow.com/questions/77127050/websocket-server-is-being-timeout-after-90-seconds
+# Set read and write socket timeouts to infinite (=0), so that Undertow does not close an idle screen event stream
 /subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=read-timeout,value=0)
 /subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=write-timeout,value=0)
 
@@ -94,6 +93,10 @@ data-source add \
 # Suppress 'SRCFG01008: The value jakarta.ejb.EJBException has been converted by a Boolean Converter to "false"' WARN log messages
 # These warnings are a known quirk from SmallRye Config when running in WildFly with MicroProfile REST Client and do not indicate a problem in our code.
 /subsystem=logging/logger=io.smallrye.config:add(level=ERROR)
+
+# Suppress only 'UT005088: Failed to execute ServletOutputStream.closeAsync() on IO thread' ERROR log messages.
+# Undertow logs it when a screen event stream ends after its browser tab closed: the last flush meets a closed socket.
+/subsystem=logging/logger=io.undertow.request.io:add(filter-spec="not(match(\"UT005088\"))")
 
 # To set the log level to DEBUG (default is INFO) uncomment the following lines.
 # Note that this will result in _a lot_ of logging including SessionRegistry sessionRegistry security sensitive data

@@ -26,7 +26,7 @@ import {
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 
-import { WebsocketService } from "../../core/websocket/websocket.service";
+import { ScreenEventStreamService } from "../../core/screen-events/screen-event-stream.service";
 import { IdentityService } from "../../identity/identity.service";
 import { TabelGegevens } from "../../shared/dynamic-table/model/tabel-gegevens";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
@@ -660,7 +660,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       resource: string,
       detail: string | null = null,
     ) {
-      TestBed.inject(WebsocketService).messages$.next({
+      TestBed.inject(ScreenEventStreamService).messages$.next({
         opcode,
         objectType,
         objectId: { resource, detail },

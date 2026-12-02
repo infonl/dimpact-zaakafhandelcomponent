@@ -16,15 +16,15 @@ import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.LoggedInUserProvider
 import nl.info.zac.event.log.SignaleringEventHandlingFailed
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.screenevent.ScreenEventDeliveryStatistics
+import nl.info.zac.screenevent.delivery.ScreenEventDeliveryScheduler
+import nl.info.zac.screenevent.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.signalering.event.SignaleringEvent
 import nl.info.zac.signalering.event.signaleringEvent
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.util.event.JobEvent
-import nl.info.zac.websocket.ScreenEventDeliveryStatistics
-import nl.info.zac.websocket.delivery.ScreenEventDeliveryScheduler
-import nl.info.zac.websocket.event.ScreenEvent
-import nl.info.zac.websocket.event.ScreenEventType
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
 
@@ -48,7 +48,7 @@ class EventingService @Inject constructor(
     }
 
     /**
-     * Send [ScreenEvent]s to Observer(s), which pass them on to the websocket connections whose user may read them.
+     * Send [ScreenEvent]s to Observer(s), which pass them on to the screen event streams whose user may read them.
      *
      * The event is stamped with the user that caused it, and with the browser tab when a REST request of that
      * user created it, before it is fired, while the user session is still in scope: the observer runs on another

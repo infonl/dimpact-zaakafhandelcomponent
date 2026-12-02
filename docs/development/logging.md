@@ -144,7 +144,7 @@ record.
 | `SEVERE` | Unrecoverable failures: async-processing guards, mail send failures, unexpected reindexing failures, external API calls that failed outright (e.g. KVK search) |
 | `WARNING` | Recoverable/expected-but-unwanted conditions: unknown enum values from external systems, failed lookups, validation problems, external client failures that have a fallback |
 | `INFO` | Notable lifecycle events: zaak status transitions, case/process start, database migration status, reindexing start/finish, notifications sent/received |
-| `FINE` | Verbose diagnostic detail: websocket connection lifecycle, per-item progress, cache eviction, individual delegate execution steps |
+| `FINE` | Verbose diagnostic detail: screen event stream lifecycle, per-item progress, cache eviction, individual delegate execution steps |
 
 ### Where logging is concentrated
 
@@ -157,7 +157,7 @@ record.
 - `nl/info/client/{brp,kvk,klant,keycloak,zgw}` — external API client warnings and failures.
 - `nl/info/zac/notification`, `nl/info/zac/signalering`, `nl/info/zac/mail` — notification receipt,
   signalering cleanup/due-date emails, mail send outcomes.
-- `nl/info/zac/websocket` — websocket connection lifecycle.
+- `nl/info/zac/screenevent` — screen event stream lifecycle.
 
 ## Frontend
 
@@ -166,16 +166,14 @@ almost always inside error/catch branches. Arguments are passed eagerly.
 
 Usage is concentrated in a handful of places:
 
-- `app/core/websocket/websocket.service.ts` — connection open/close/error, listener add/remove/suspend.
-  This is the single most-logged frontend file, and the only one with `console.log` calls that read as
-  debug leftovers rather than error handling.
+- `app/core/screen-events/screen-event-stream.service.ts` — stream close, reconnect and unreadable events.
 - `app/formulieren/formio-wrapper/*` and `app/formulieren/formio-custom-functions/*` — Form.io
   integration warnings and errors (eval context, CSS loading, custom function failures).
 - Various `catch` blocks across `zaken/*`, `bag/bag-locatie/*`, and `fout-afhandeling.service.ts` — one-off
   `console.error`/`console.warn` calls with no shared error-reporting mechanism.
 
 `console.log`/`console.debug` calls (as opposed to `console.warn`/`console.error`) are rare and mostly
-indicate leftover debug output (e.g. `location-util.ts`, `websocket.service.ts`,
+indicate leftover debug output (e.g. `location-util.ts`,
 `taak-view.component.ts`) rather than intentional operational logging.
 
 ## Personal data (GDPR/AVG)
@@ -373,7 +371,9 @@ treated as personal data on its own.
   because these are configured per BPMN process — they may resolve to a citizen address or a fixed
   organizational mailbox depending on how the process is set up.
   **Resolved for PZ-12683:** it logs the recipient as a `@Redacted` field and not the sender.
-- [`nl/info/zac/websocket/WebSocketServerEndPoint.kt`](../../src/main/kotlin/nl/info/zac/websocket/WebSocketServerEndPoint.kt) —
+- `WebSocketServerEndPoint.kt` (replaced by
+  [`ScreenEventStreamRestService.kt`](../../src/main/kotlin/nl/info/zac/screenevent/ScreenEventStreamRestService.kt)
+  for PZ-13666, which logs the employee once per stream and receives no messages) —
   stores the authenticated user's ID (the same Keycloak `preferred_username` as the `UserPrincipalFilter`
   finding above) as a websocket session property, then logs it on every `open`/`processMessage`/`error`/
   `close`/`denyAccess` event. Unlike `UserPrincipalFilter`, this is not once per session: `processMessage`
@@ -413,11 +413,11 @@ no personal-data values were found after tracing the interpolated types.
 - `app/fout-afhandeling/fout-afhandeling.service.ts` (`console.error`, generic app-wide error handler)
   and the `console.error`/`console.warn` calls in `app/klanten/inject-contact-email.ts`,
   `app/zaken/zaak-details-wijzigen/zaak-details-wijzigen.component.ts`,
-  `app/zaken/zaak-view/zaak-view.component.ts`, and `app/core/websocket/websocket.service.ts` — all log
+  `app/zaken/zaak-view/zaak-view.component.ts`, and `app/core/screen-events/screen-event-stream.service.ts` — all log
   a raw caught `error`, typically an `HttpErrorResponse`. These can echo back the failed request URL
   and/or a server error body, which may contain the personal data that was part of the original
   request (e.g. a contact-email lookup, a zaak update payload, or betrokkene data refreshed after a
-  websocket event).
+  screen event).
 - `app/formulieren/formio-wrapper/formio-wrapper.component.ts` (`console.error`, "Failed to build form
   eval context") — the eval context is built from `taakdata`/`zaak`/`taak`, which can carry
   citizen-submitted form data.
@@ -487,7 +487,7 @@ log-level configuration.
 - `UserPrincipalFilter` logs at `INFO`, so disabling `FINE` doesn't help here: log a stable pseudonymous
   identifier (e.g. the Keycloak user ID) instead of the raw username/email, since the latter can double
   as a real name or email address and this line fires per session. The same remediation applies to
-  `WebSocketServerEndPoint`, which logs the same identifier far more often (per subscription message).
+  `ScreenEventStreamRestService`, which logs the same identifier once per screen event stream.
 - `PolicyService`'s `assertPolicy(policy, logger, message)` fires at `INFO` on every policy denial, so —
   same as `UserPrincipalFilter` — disabling `FINE` doesn't help. The 6 call sites that interpolate the
   denied user's ID (e.g. `SendEmailDelegate.kt:56`) should log a stable pseudonymous identifier instead.

@@ -33,9 +33,9 @@ import nl.info.zac.gebruikersvoorkeuren.model.Werklijst
 import nl.info.zac.gebruikersvoorkeuren.model.Zoekopdracht
 import nl.info.zac.gebruikersvoorkeuren.model.ZoekopdrachtListParameters
 import nl.info.zac.policy.PolicyService
+import nl.info.zac.screenevent.event.ScreenEventType
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import nl.info.zac.websocket.event.ScreenEventType
 
 @Singleton
 @Path("gebruikersvoorkeuren")

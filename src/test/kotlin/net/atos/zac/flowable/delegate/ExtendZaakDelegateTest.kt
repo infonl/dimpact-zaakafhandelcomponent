@@ -27,9 +27,9 @@ import nl.info.zac.flowable.ZaakVariabelenService
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.exception.PolicyException
 import nl.info.zac.policy.output.createZaakRechtenAllDeny
+import nl.info.zac.screenevent.event.ScreenEvent
 import nl.info.zac.shared.helper.SuspensionZaakHelper
 import nl.info.zac.time.ZacTime
-import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.zaak.ZaakService
 import org.flowable.common.engine.impl.el.JuelExpression
 import org.flowable.engine.delegate.DelegateExecution

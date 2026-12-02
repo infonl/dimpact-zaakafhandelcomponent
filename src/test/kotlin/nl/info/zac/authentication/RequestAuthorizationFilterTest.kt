@@ -135,34 +135,38 @@ class RequestAuthorizationFilterTest : BehaviorSpec({
             }
         }
 
-        given("An unauthenticated GET request on '/websocket'") {
+        given("A request on '/rest/screen-events' without a logged-in user") {
             val filter = RequestAuthorizationFilter(policyService)
+            setSessionUser(null)
             every { httpServletRequest.contextPath } returns "fakeContextPath"
-            every { httpServletRequest.requestURI } returns "/websocket"
+            every { httpServletRequest.requestURI } returns "/rest/screen-events"
+            every { httpServletResponse.sendError(any()) } just runs
 
             `when`("the method is GET") {
                 every { httpServletRequest.method } returns "GET"
-                every { filterChain.doFilter(any(), any()) } just runs
 
                 filter.doFilter(httpServletRequest, httpServletResponse, filterChain)
 
-                then("the request is allowed") {
-                    verify(exactly = 1) {
-                        filterChain.doFilter(httpServletRequest, httpServletResponse)
-                    }
+                then("a 403 is returned instead of a login redirect, which an EventSource cannot follow") {
+                    verify(exactly = 1) { httpServletResponse.sendError(HttpServletResponse.SC_FORBIDDEN) }
+                    verify(exactly = 0) { filterChain.doFilter(any(), any()) }
                 }
             }
+        }
 
-            `when`("the method is POST") {
-                every { httpServletRequest.method } returns "POST"
-                every { httpServletResponse.sendError(any()) } just runs
+        given("A POST request on '/rest/screen-events' by a user with a read application role") {
+            val filter = RequestAuthorizationFilter(policyService)
+            every { httpServletRequest.contextPath } returns "fakeContextPath"
+            every { httpServletRequest.requestURI } returns "/rest/screen-events"
+            every { httpServletRequest.method } returns "POST"
+            every { httpServletResponse.sendError(any()) } just runs
 
+            `when`("the filter processes the request") {
                 filter.doFilter(httpServletRequest, httpServletResponse, filterChain)
 
                 then("a 403 is returned") {
-                    verify {
-                        httpServletResponse.sendError(HttpServletResponse.SC_FORBIDDEN)
-                    }
+                    verify(exactly = 1) { httpServletResponse.sendError(HttpServletResponse.SC_FORBIDDEN) }
+                    verify(exactly = 0) { filterChain.doFilter(any(), any()) }
                 }
             }
         }
@@ -335,7 +339,7 @@ class RequestAuthorizationFilterTest : BehaviorSpec({
     }
 
     context("Application-role based access") {
-        listOf("/app/home", "/rest/zaken/zaak/fakeUuid").forEach { path ->
+        listOf("/app/home", "/rest/zaken/zaak/fakeUuid", "/rest/screen-events").forEach { path ->
             given("An authenticated user with a read application role requests '$path'") {
                 val filter = RequestAuthorizationFilter(policyService)
                 val user = createLoggedInUser(

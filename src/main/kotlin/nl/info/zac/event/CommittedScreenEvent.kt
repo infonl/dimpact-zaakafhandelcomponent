@@ -4,7 +4,7 @@
  */
 package nl.info.zac.event
 
-import nl.info.zac.websocket.event.ScreenEvent
+import nl.info.zac.screenevent.event.ScreenEvent
 
 /**
  * A screen event that may only be sent once the transaction that changed its data has committed.

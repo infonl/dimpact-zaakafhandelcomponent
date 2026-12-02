@@ -17,7 +17,7 @@ import { notifyManager } from "@tanstack/query-core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY } from "rxjs";
-import { fromPartial, reconnectWebsocket } from "src/test-helpers";
+import { fromPartial, reconnectScreenEventStream } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -532,7 +532,7 @@ describe(BedrijfsgegevensComponent.name, () => {
       it("shows the KvK error instead of the earlier fetched adressen when refetching the vestigingsprofiel fails", async () => {
         await flushProfiel(vestigingsprofielUrl, makeBedrijfsprofiel());
 
-        reconnectWebsocket();
+        reconnectScreenEventStream();
         await sleep();
         httpController
           .expectOne(vestigingsprofielUrl)

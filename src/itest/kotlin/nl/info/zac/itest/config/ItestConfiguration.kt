@@ -306,9 +306,9 @@ object ItestConfiguration {
     val ZAC_API_URI = "$ZAC_BASE_URI/rest"
 
     /**
-     * The ZAC websocket base URI from outside the kind cluster.
+     * The screen event stream of ZAC from outside the kind cluster.
      */
-    val ZAC_WEBSOCKET_BASE_URI = "ws://localhost:$ZAC_PORT/websocket"
+    val ZAC_SCREEN_EVENTS_URI = "$ZAC_API_URI/screen-events"
 
     /**
      * GreenMail API base URI for testing sent mail

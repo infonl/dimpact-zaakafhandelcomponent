@@ -5,8 +5,8 @@
 
 import { Injectable, computed, effect, inject, signal } from "@angular/core";
 import { Subscription } from "rxjs";
+import { ScreenEventStreamService } from "src/app/core/screen-events/screen-event-stream.service";
 import { UtilService } from "src/app/core/service/util.service";
-import { WebsocketService } from "src/app/core/websocket/websocket.service";
 import { GeneratedType } from "../utils/generated-types";
 
 type SubscriptionType = {
@@ -37,7 +37,7 @@ type Options = {
   providedIn: "root",
 })
 export class BatchProcessService {
-  private readonly websocketService = inject(WebsocketService);
+  private readonly screenEventStreamService = inject(ScreenEventStreamService);
   private readonly utilService = inject(UtilService);
 
   private state = signal(new Map<string, boolean>());
@@ -66,29 +66,31 @@ export class BatchProcessService {
     this.options = options;
     this.state.set(new Map(options.ids.map((id) => [id, false])));
     const pending = new Set(options.ids);
-    this.messages = this.websocketService.messages$.subscribe((message) => {
-      const id = message.objectId.resource;
-      if (matches(options.progressSubscription, message) && pending.has(id)) {
-        pending.delete(id);
-        this.clearAndSetTimeout(this.progressTimeout);
-        this.state.update((state) => new Map(state).set(id, true));
-        options.progressSubscription.onNotification?.(id, message);
-      }
-      const finalSubscription = options.finalSubscription;
-      if (
-        finalSubscription &&
-        matches(finalSubscription, message) &&
-        id === finalSubscription.screenEventResourceId
-      ) {
-        try {
-          finalSubscription.onNotification?.(message);
-        } catch (error) {
-          console.error("Batch final event callback failed", error);
-        } finally {
-          void Promise.resolve(options.finally()).finally(() => this.stop());
+    this.messages = this.screenEventStreamService.messages$.subscribe(
+      (message) => {
+        const id = message.objectId.resource;
+        if (matches(options.progressSubscription, message) && pending.has(id)) {
+          pending.delete(id);
+          this.clearAndSetTimeout(this.progressTimeout);
+          this.state.update((state) => new Map(state).set(id, true));
+          options.progressSubscription.onNotification?.(id, message);
         }
-      }
-    });
+        const finalSubscription = options.finalSubscription;
+        if (
+          finalSubscription &&
+          matches(finalSubscription, message) &&
+          id === finalSubscription.screenEventResourceId
+        ) {
+          try {
+            finalSubscription.onNotification?.(message);
+          } catch (error) {
+            console.error("Batch final event callback failed", error);
+          } finally {
+            void Promise.resolve(options.finally()).finally(() => this.stop());
+          }
+        }
+      },
+    );
   }
 
   showProgress(message: string, progressTimeout?: ProgressTimeout) {

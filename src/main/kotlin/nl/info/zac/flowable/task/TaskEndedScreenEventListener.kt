@@ -9,7 +9,7 @@ import nl.info.zac.flowable.ZaakVariabelenService.Companion.VAR_ZAAK_UUID
 import nl.info.zac.flowable.log.EndedTaskZaakNotFound
 import nl.info.zac.flowable.util.afterFlowableCommit
 import nl.info.zac.log.ZacLogger
-import nl.info.zac.websocket.event.ScreenEventType
+import nl.info.zac.screenevent.event.ScreenEventType
 import org.flowable.common.engine.api.FlowableException
 import org.flowable.common.engine.api.delegate.event.FlowableEngineEventType
 import org.flowable.common.engine.api.delegate.event.FlowableEntityEvent
