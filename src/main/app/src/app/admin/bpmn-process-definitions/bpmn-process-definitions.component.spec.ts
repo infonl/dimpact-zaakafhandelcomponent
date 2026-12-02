@@ -11,7 +11,6 @@ import {
   provideAngularQuery,
   QueryClient,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { fireEvent, render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
@@ -135,7 +134,6 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
 
   beforeEach(() => {
     Element.prototype.scrollIntoView = jest.fn();
-    notifyManager.setScheduler((fn) => fn());
 
     dialogOpen = jest
       .spyOn(MatDialog.prototype, "open")
@@ -173,7 +171,6 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
 
   afterEach(() => {
     Element.prototype.scrollIntoView = originalScrollIntoView;
-    notifyManager.setScheduler(queueMicrotask);
   });
 
   it("sets the title and shows a row per process definition", async () => {

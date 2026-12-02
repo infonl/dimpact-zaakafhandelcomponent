@@ -14,7 +14,6 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
@@ -100,8 +99,6 @@ describe(DashboardComponent.name, () => {
   const user = userEvent.setup();
 
   beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-
     FakeResizeObserver.instances = [];
     originalResizeObserver = globalThis.ResizeObserver;
     (globalThis as { ResizeObserver: unknown }).ResizeObserver =
@@ -132,7 +129,6 @@ describe(DashboardComponent.name, () => {
   });
 
   afterEach(() => {
-    notifyManager.setScheduler((fn) => Promise.resolve().then(fn));
     globalThis.ResizeObserver = originalResizeObserver;
     globalThis.requestAnimationFrame = originalRequestAnimationFrame;
     jest.restoreAllMocks();

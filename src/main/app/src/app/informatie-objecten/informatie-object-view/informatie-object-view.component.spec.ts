@@ -16,7 +16,6 @@ import { MatDrawer } from "@angular/material/sidenav";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, Router } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
-import { notifyManager } from "@tanstack/query-core";
 import { screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of, ReplaySubject } from "rxjs";
@@ -151,7 +150,6 @@ describe(InformatieObjectViewComponent.name, () => {
   }
 
   beforeEach(async () => {
-    notifyManager.setScheduler((callback) => callback());
     await TestBed.configureTestingModule({
       imports: [InformatieObjectViewComponent, NoopAnimationsModule],
       providers: [
@@ -170,8 +168,6 @@ describe(InformatieObjectViewComponent.name, () => {
 
     httpTestingController = TestBed.inject(HttpTestingController);
   });
-
-  afterEach(() => notifyManager.setScheduler(queueMicrotask));
 
   it("resizes the content along with the menu, so that the document card does not end up behind a menu that renders after the page", async () => {
     await openView();

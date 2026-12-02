@@ -17,10 +17,7 @@ import { MatTableHarness } from "@angular/material/table/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  notifyManager,
-  provideTanStackQuery,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { IdentityService } from "../../identity/identity.service";
@@ -57,7 +54,6 @@ describe(ZaakWaarschuwingenCardComponent.name, () => {
   let loader: HarnessLoader;
 
   beforeEach(async () => {
-    notifyManager.setScheduler((callback) => callback());
     await TestBed.configureTestingModule({
       imports: [ZaakWaarschuwingenCardComponent, NoopAnimationsModule],
       providers: [
@@ -99,7 +95,6 @@ describe(ZaakWaarschuwingenCardComponent.name, () => {
 
   afterEach(async () => {
     await answerWaarschuwingen([]);
-    notifyManager.setScheduler(queueMicrotask);
   });
 
   it("reads the zaak waarschuwingen again on the next visit, so that a cached list is refreshed", async () => {
