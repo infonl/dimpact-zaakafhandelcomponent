@@ -214,9 +214,10 @@ describe(ReferentieTabelService.name, () => {
     });
 
     const seedAllSystemReferentieTabelQueries = () => {
-      for (const queryKey of Object.entries(
+      // eslint-disable-next-line no-restricted-properties -- only the values matter: seed every query key of every code
+      for (const queryKey of Object.values(
         systemReferentieTabelQueryKeys(),
-      ).flatMap(([, queryKeys]) => queryKeys)) {
+      ).flat()) {
         testQueryClient.setQueryData(queryKey, ["fakeValueName"]);
       }
     };

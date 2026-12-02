@@ -8,5 +8,3 @@ export const GOEDKEURINGEN = [
   "NIET_AKKOORD",
   "GEDEELTELIJK_AKKOORD",
 ] as const;
-
-export type Goedkeuring = (typeof GOEDKEURINGEN)[number];

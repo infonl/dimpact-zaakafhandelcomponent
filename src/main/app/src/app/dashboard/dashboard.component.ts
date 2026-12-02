@@ -320,8 +320,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const rowMax = new Map<number, number>();
     rendered.forEach(({ row, element }) => {
-      const h = element.getBoundingClientRect().height;
-      rowMax.set(row, Math.max(rowMax.get(row) ?? 0, h));
+      const rowHeight = element.getBoundingClientRect().height;
+      rowMax.set(row, Math.max(rowMax.get(row) ?? 0, rowHeight));
     });
 
     // Restore previous min-heights before re-enabling transitions and committing
@@ -336,8 +336,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     );
 
     rendered.forEach(({ row, element }) => {
-      const h = rowMax.get(row);
-      if (h !== undefined) element.style.minHeight = `${h}px`;
+      const rowHeight = rowMax.get(row);
+      if (rowHeight !== undefined) element.style.minHeight = `${rowHeight}px`;
     });
   }
 

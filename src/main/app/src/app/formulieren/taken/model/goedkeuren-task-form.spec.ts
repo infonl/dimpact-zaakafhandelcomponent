@@ -510,7 +510,7 @@ describe(GoedkeurenTaskForm.name, () => {
         const fields = await formulier.handleForm(mockTaak);
 
         const field = fields.find((f) => f.key === "goedkeuren");
-        expect("options" in field! ? field.options : []).toEqual([
+        expect(field && "options" in field ? field.options : []).toEqual([
           "goedkeuren.AKKOORD",
           "goedkeuren.NIET_AKKOORD",
           "goedkeuren.GEDEELTELIJK_AKKOORD",
