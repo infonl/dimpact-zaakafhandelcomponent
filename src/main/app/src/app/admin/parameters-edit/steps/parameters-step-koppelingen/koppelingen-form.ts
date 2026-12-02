@@ -48,7 +48,13 @@ export function createKoppelingenForm(
 
   const doelbindingen = form.controls.brpDoelbindingen;
   const requireDoelbindingen = (brpKoppelen: boolean) => {
-    for (const control of Object.values(doelbindingen.controls)) {
+    const { zoekWaarde, raadpleegWaarde, verwerkingregisterWaarde } =
+      doelbindingen.controls;
+    for (const control of [
+      zoekWaarde,
+      raadpleegWaarde,
+      verwerkingregisterWaarde,
+    ]) {
       control.setValidators(
         brpKoppelen && isBrpDoelbindingSetupEnabled
           ? [Validators.required]

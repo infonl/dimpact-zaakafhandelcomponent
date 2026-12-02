@@ -53,7 +53,10 @@ import { SessionStorageUtil } from "../shared/storage/session-storage.util";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { SignaleringenService } from "../signaleringen.service";
 import { InformatieobjectenCardComponent } from "./informatieobjecten-card/informatieobjecten-card.component";
-import { DashboardCard } from "./model/dashboard-card";
+import {
+  DashboardCard,
+  SignaleringDashboardCard,
+} from "./model/dashboard-card";
 import { DashboardCardId } from "./model/dashboard-card-id";
 import { DashboardCardType } from "./model/dashboard-card-type";
 import { TaakZoekenCardComponent } from "./taak-zoeken-card/taak-zoeken-card.component";
@@ -144,7 +147,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       DashboardCardId.MIJN_TAKEN,
       DashboardCardType.TAAK_ZOEKEN,
     ),
-    new DashboardCard(
+    new SignaleringDashboardCard(
       DashboardCardId.MIJN_TAKEN_NIEUW,
       DashboardCardType.TAKEN,
       "TAAK_OP_NAAM",
@@ -153,17 +156,17 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       DashboardCardId.MIJN_ZAKEN,
       DashboardCardType.ZAAK_ZOEKEN,
     ),
-    new DashboardCard(
+    new SignaleringDashboardCard(
       DashboardCardId.MIJN_ZAKEN_NIEUW,
       DashboardCardType.ZAKEN,
       "ZAAK_OP_NAAM",
     ),
-    new DashboardCard(
+    new SignaleringDashboardCard(
       DashboardCardId.MIJN_DOCUMENTEN_NIEUW,
       DashboardCardType.ZAKEN,
       "ZAAK_DOCUMENT_TOEGEVOEGD",
     ),
-    new DashboardCard(
+    new SignaleringDashboardCard(
       DashboardCardId.MIJN_ZAKEN_WAARSCHUWING,
       DashboardCardType.ZAAK_WAARSCHUWINGEN,
       "ZAAK_VERLOPEND",
@@ -171,6 +174,10 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   ];
 
   dashboardCardType = DashboardCardType;
+  protected readonly isSignaleringCard = (
+    card: DashboardCard,
+  ): card is SignaleringDashboardCard =>
+    card instanceof SignaleringDashboardCard;
   editMode = new FormControl(false);
   private readonly readEditMode = trackControl(signal(this.editMode));
   protected readonly isEditMode = this.readEditMode(
@@ -254,9 +261,10 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private observeCards() {
     if (!this.resizeObserver) return;
-    this.resizeObserver.disconnect();
+    const { resizeObserver } = this;
+    resizeObserver.disconnect();
     this.cardElements().forEach((ref) =>
-      this.resizeObserver!.observe(ref.nativeElement),
+      resizeObserver.observe(ref.nativeElement),
     );
     this.scheduleRowSync();
   }
@@ -312,8 +320,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const rowMax = new Map<number, number>();
     rendered.forEach(({ row, element }) => {
-      const h = element.getBoundingClientRect().height;
-      rowMax.set(row, Math.max(rowMax.get(row) ?? 0, h));
+      const rowHeight = element.getBoundingClientRect().height;
+      rowMax.set(row, Math.max(rowMax.get(row) ?? 0, rowHeight));
     });
 
     // Restore previous min-heights before re-enabling transitions and committing
@@ -328,8 +336,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     );
 
     rendered.forEach(({ row, element }) => {
-      const h = rowMax.get(row);
-      if (h != null) element.style.minHeight = `${h}px`;
+      const rowHeight = rowMax.get(row);
+      if (rowHeight !== undefined) element.style.minHeight = `${rowHeight}px`;
     });
   }
 
@@ -357,7 +365,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     dashboardInstellingen.forEach((instelling) => {
       const card = this.cards.find((c) => c.id === instelling.cardId);
       if (!card) return;
-      if (card.signaleringType == null) {
+      if (card.signaleringType === undefined) {
         this.putCard(card, instelling.column ?? undefined);
         return;
       }

@@ -6,6 +6,7 @@
 import { Component, inject } from "@angular/core";
 import { MatDialogModule, MatDialogRef } from "@angular/material/dialog";
 import { KlantZoekComponent } from "../../../../klanten/zoek/klanten/klant-zoek.component";
+import { GeneratedType } from "../../../../shared/utils/generated-types";
 
 @Component({
   templateUrl: "klant-zoek-dialog.component.html",
@@ -14,5 +15,11 @@ import { KlantZoekComponent } from "../../../../klanten/zoek/klanten/klant-zoek.
   imports: [MatDialogModule, KlantZoekComponent],
 })
 export class KlantZoekDialog {
-  readonly dialogRef = inject<MatDialogRef<KlantZoekDialog>>(MatDialogRef);
+  readonly dialogRef =
+    inject<
+      MatDialogRef<
+        KlantZoekDialog,
+        GeneratedType<"RestBedrijf" | "RestPersoon">
+      >
+    >(MatDialogRef);
 }

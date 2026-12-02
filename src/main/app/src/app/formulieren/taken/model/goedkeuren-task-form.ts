@@ -12,7 +12,7 @@ import { InformatieObjectenService } from "../../../informatie-objecten/informat
 import { FormField } from "../../../shared/form/composed-form/form-field.types";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { toI18nKey } from "../../../shared/utils/i18n-key";
-import { Goedkeuring } from "../goedkeuring.enum";
+import { GOEDKEURINGEN } from "../goedkeuring";
 import { AbstractTaskForm } from "./abstract-task-form";
 
 @Injectable({
@@ -127,7 +127,7 @@ export class GoedkeurenTaskForm extends AbstractTaskForm {
       : await this.readDocumentsAwaitingSignature(taak, relevantDocumentUUIDs);
 
     const initiallyCheckedDocuments = documentsToSign.filter((document) =>
-      checkedDocuments.includes(document.uuid!),
+      checkedDocuments.some((uuid) => uuid === document.uuid),
     );
 
     const documentsToSignControl = this.formBuilder.control(
@@ -158,9 +158,7 @@ export class GoedkeurenTaskForm extends AbstractTaskForm {
       {
         type: "radio",
         key: "goedkeuren",
-        options: Object.values(Goedkeuring).map(
-          (value) => `goedkeuren.${value}`,
-        ),
+        options: GOEDKEURINGEN.map((value) => `goedkeuren.${value}`),
         optionDisplayValue: (option) => toI18nKey(String(option)),
         control: goedkeurenControl,
       },

@@ -18,7 +18,7 @@ export class LocationPipe implements PipeTransform {
     if (!value) return null;
 
     return LocationUtil.format(
-      typeof value == "string" ? LocationUtil.wktToPoint(value) : value,
+      typeof value === "string" ? LocationUtil.wktToPoint(value) : value,
     );
   }
 }

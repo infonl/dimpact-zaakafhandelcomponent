@@ -28,12 +28,13 @@ export abstract class DashboardCardComponent<
     T extends
       GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject"> = GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">,
     C extends readonly string[] = readonly string[],
+    D extends DashboardCard = DashboardCard,
   >
   implements OnInit, AfterViewInit
 {
   protected readonly identityService = inject(IdentityService);
 
-  readonly data = input.required<DashboardCard>();
+  readonly data = input.required<D>();
 
   readonly paginator = viewChild(MatPaginator);
   readonly sort = viewChild(MatSort);

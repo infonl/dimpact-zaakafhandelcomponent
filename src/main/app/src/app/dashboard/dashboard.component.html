@@ -101,17 +101,23 @@
               <mat-card-content class="dashboard-card-content">
                 @switch (card.type) {
                   @case (dashboardCardType.INFORMATIEOBJECTEN) {
-                    <zac-informatieobjecten-card [data]="card">
-                    </zac-informatieobjecten-card>
+                    @if (isSignaleringCard(card)) {
+                      <zac-informatieobjecten-card [data]="card">
+                      </zac-informatieobjecten-card>
+                    }
                   }
                   @case (dashboardCardType.TAKEN) {
-                    <zac-taken-card [data]="card"> </zac-taken-card>
+                    @if (isSignaleringCard(card)) {
+                      <zac-taken-card [data]="card"> </zac-taken-card>
+                    }
                   }
                   @case (dashboardCardType.TAAK_ZOEKEN) {
                     <zac-taak-zoeken-card [data]="card"> </zac-taak-zoeken-card>
                   }
                   @case (dashboardCardType.ZAKEN) {
-                    <zac-zaken-card [data]="card"> </zac-zaken-card>
+                    @if (isSignaleringCard(card)) {
+                      <zac-zaken-card [data]="card"> </zac-zaken-card>
+                    }
                   }
                   @case (dashboardCardType.ZAAK_WAARSCHUWINGEN) {
                     <zac-zaak-waarschuwingen-card [data]="card">

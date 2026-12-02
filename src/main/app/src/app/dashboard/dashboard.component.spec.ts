@@ -48,7 +48,7 @@ const instellingen: GeneratedType<"RestDashboardCardInstelling">[] = [
 @Component({
   selector:
     "zac-informatieobjecten-card, zac-taken-card, zac-taak-zoeken-card, zac-zaken-card, zac-zaak-waarschuwingen-card, zac-zaak-zoeken-card",
-  template: "",
+  template: "<p>content of {{ data().id }}</p>",
   standalone: true,
 })
 class DashboardCardContentStubComponent {
@@ -138,7 +138,13 @@ describe(DashboardComponent.name, () => {
     jest.restoreAllMocks();
   });
 
-  async function setup() {
+  async function setup({
+    cardInstellingen = instellingen,
+    signaleringTypen = ["ZAAK_OP_NAAM", "ZAAK_DOCUMENT_TOEGEVOEGD"],
+  }: {
+    cardInstellingen?: GeneratedType<"RestDashboardCardInstelling">[];
+    signaleringTypen?: GeneratedType<"Type">[];
+  } = {}) {
     TestBed.overrideComponent(DashboardComponent, {
       remove: {
         imports: [
@@ -167,10 +173,12 @@ describe(DashboardComponent.name, () => {
     fixture = rendered.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
 
-    httpTestingController.expectOne(DASHBOARD_CARDS_URL).flush(instellingen);
+    httpTestingController
+      .expectOne(DASHBOARD_CARDS_URL)
+      .flush(cardInstellingen);
     httpTestingController
       .expectOne(SIGNALERING_TYPEN_URL)
-      .flush(["ZAAK_OP_NAAM", "ZAAK_DOCUMENT_TOEGEVOEGD"]);
+      .flush(signaleringTypen);
     await settle();
 
     giveNaturalHeight(DashboardCardId.MIJN_TAKEN, 200);
@@ -246,6 +254,30 @@ describe(DashboardComponent.name, () => {
     flushAnimationFrames();
     return request;
   }
+
+  it("shows the content of every card that lists the signaleringen of a type", async () => {
+    await setup({
+      cardInstellingen: [
+        ...instellingen,
+        { cardId: "MIJN_TAKEN_NIEUW", column: 0, row: 2 },
+      ],
+      signaleringTypen: [
+        "TAAK_OP_NAAM",
+        "ZAAK_OP_NAAM",
+        "ZAAK_DOCUMENT_TOEGEVOEGD",
+      ],
+    });
+
+    for (const cardId of [
+      DashboardCardId.MIJN_TAKEN_NIEUW,
+      DashboardCardId.MIJN_ZAKEN_NIEUW,
+      DashboardCardId.MIJN_DOCUMENTEN_NIEUW,
+    ]) {
+      expect(
+        within(cardOf(cardId)).getByText(`content of ${cardId}`),
+      ).toBeInTheDocument();
+    }
+  });
 
   it("gives every card in a row the height of the tallest card in that row", async () => {
     await setup();

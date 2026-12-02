@@ -145,8 +145,17 @@ export class BedrijfZoekComponent implements OnInit, OnDestroy {
     type: this.formBuilder.control<GeneratedType<"BedrijfType"> | null>(null),
   });
   private readonly readForm = trackControl(signal(this.formGroup));
-  private readonly formHasValues = this.readForm((form) =>
-    Object.values(form.value).some(Boolean),
+  private readonly formHasValues = this.readForm(({ controls }) =>
+    [
+      controls.kvkNummer,
+      controls.naam,
+      controls.vestigingsnummer,
+      controls.rsin,
+      controls.postcode,
+      controls.huisnummer,
+      controls.plaats,
+      controls.type,
+    ].some((control) => control.enabled && Boolean(control.value)),
   );
   private readonly formValid = this.readForm((form) => form.valid);
   readonly isValid = computed(

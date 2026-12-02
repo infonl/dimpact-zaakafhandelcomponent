@@ -20,7 +20,10 @@ import { TypedMatCellDefDirective } from "../../../shared/directives/typed-mat-c
 import { EmptyPipe } from "../../../shared/pipes/empty.pipe";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { ReferentieTabelService } from "../../referentie-tabel.service";
-import { ReferentieTabelValueDialogComponent } from "./referentie-tabel-value-dialog/referentie-tabel-value-dialog.component";
+import {
+  ReferentieTabelValueDialogComponent,
+  ReferentieTabelValueDialogData,
+} from "./referentie-tabel-value-dialog/referentie-tabel-value-dialog.component";
 
 @Component({
   standalone: true,
@@ -53,7 +56,11 @@ export class ReferentieTabelItemComponent {
   );
 
   protected addValue() {
-    this.dialog.open(ReferentieTabelValueDialogComponent, {
+    this.dialog.open<
+      ReferentieTabelValueDialogComponent,
+      ReferentieTabelValueDialogData,
+      boolean
+    >(ReferentieTabelValueDialogComponent, {
       data: { tabel: this.tabel() },
       width: "500px",
       autoFocus: "input:not([disabled])",
@@ -61,7 +68,11 @@ export class ReferentieTabelItemComponent {
   }
 
   protected editValue(value: GeneratedType<"RestReferenceTableValue">) {
-    this.dialog.open(ReferentieTabelValueDialogComponent, {
+    this.dialog.open<
+      ReferentieTabelValueDialogComponent,
+      ReferentieTabelValueDialogData,
+      boolean
+    >(ReferentieTabelValueDialogComponent, {
       data: { tabel: this.tabel(), value },
       width: "500px",
       autoFocus: "input:not([disabled])",

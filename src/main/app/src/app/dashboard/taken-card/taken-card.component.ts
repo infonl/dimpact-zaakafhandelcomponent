@@ -33,6 +33,7 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { SignaleringenService } from "../../signaleringen.service";
 import { DashboardCardComponent } from "../dashboard-card/dashboard-card.component";
+import { SignaleringDashboardCard } from "../model/dashboard-card";
 
 @Component({
   selector: "zac-taken-card",
@@ -69,7 +70,9 @@ import { DashboardCardComponent } from "../dashboard-card/dashboard-card.compone
   ],
 })
 export class TakenCardComponent extends DashboardCardComponent<
-  GeneratedType<"RestSignaleringTaskSummary">
+  GeneratedType<"RestSignaleringTaskSummary">,
+  readonly string[],
+  SignaleringDashboardCard
 > {
   private readonly signaleringenService = inject(SignaleringenService);
 
@@ -87,9 +90,8 @@ export class TakenCardComponent extends DashboardCardComponent<
 
   takenQuery = injectQuery(() => ({
     ...this.signaleringenService.listTakenSignalering(
-      this.parameters().signaleringType!,
+      this.parameters().signaleringType,
     ),
-    enabled: this.parameters().signaleringType != null,
     staleTime: this.staleWhenReadEarlier(StaleTimes.Long),
   }));
 
@@ -99,9 +101,5 @@ export class TakenCardComponent extends DashboardCardComponent<
     effect(() => {
       this.dataSource.data = this.takenQuery.data() ?? [];
     });
-  }
-
-  protected onLoad(): void {
-    if (!this.data().signaleringType) this.dataSource.data = [];
   }
 }

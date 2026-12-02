@@ -80,8 +80,10 @@ export class ParametersStepBeeindigingComponent {
     zaakbeeindigReden: GeneratedType<"RestZaakbeeindigReden">,
   ): ZaakbeeindigRedenForm {
     const redenen = this.form().controls.redenen;
-    const key = zaakbeeindigReden.id ?? "";
-    const existing = redenen.controls[key];
+    const existing = redenen.controls.find(
+      ({ controls }) =>
+        controls.zaakbeeindigReden.value.id === zaakbeeindigReden.id,
+    );
     if (existing) return existing;
 
     const redenForm = createZaakbeeindigRedenForm({
@@ -89,7 +91,7 @@ export class ParametersStepBeeindigingComponent {
       resultaattype: null,
       selected: false,
     });
-    redenen.addControl(key, redenForm, { emitEvent: false });
+    redenen.push(redenForm, { emitEvent: false });
     return redenForm;
   }
 }

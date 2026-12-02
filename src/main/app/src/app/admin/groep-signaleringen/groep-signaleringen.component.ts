@@ -82,10 +82,13 @@ export class GroepSignaleringenComponent
     this.identityService.listGroups(),
   );
 
-  protected readonly instellingenQuery = injectQuery(() => ({
-    ...this.signaleringenSettingsBeheerService.list(this.groepId()!),
-    enabled: this.groepId() != null,
-  }));
+  protected readonly instellingenQuery = injectQuery(() => {
+    const groepId = this.groepId();
+    return {
+      ...this.signaleringenSettingsBeheerService.list(groepId ?? ""),
+      enabled: groepId !== undefined,
+    };
+  });
 
   private readonly putInstellingenMutation = injectMutation(() =>
     this.signaleringenSettingsBeheerService.put(this.groepId() ?? ""),

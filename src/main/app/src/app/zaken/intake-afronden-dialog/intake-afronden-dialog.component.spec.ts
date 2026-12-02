@@ -10,7 +10,7 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { deepFreeze, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { KlantenService } from "../../klanten/klanten.service";
@@ -45,13 +45,6 @@ const afzendersKey = (uuid: string) => [
   "/rest/zaken/zaak/{uuid}/afzender",
   { path: { uuid } },
 ];
-
-function deepFreeze<T>(value: T): T {
-  Object.values(value as object).forEach((child) => {
-    if (typeof child === "object" && child !== null) deepFreeze(child);
-  });
-  return Object.freeze(value);
-}
 
 const mailtemplateOntvankelijk = fromPartial<GeneratedType<"RestMailtemplate">>(
   {

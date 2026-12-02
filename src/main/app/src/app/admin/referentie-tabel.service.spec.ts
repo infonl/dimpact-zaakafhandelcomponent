@@ -214,6 +214,7 @@ describe(ReferentieTabelService.name, () => {
     });
 
     const seedAllSystemReferentieTabelQueries = () => {
+      // eslint-disable-next-line no-restricted-properties -- only the values matter: seed every query key of every code
       for (const queryKey of Object.values(
         systemReferentieTabelQueryKeys(),
       ).flat()) {
