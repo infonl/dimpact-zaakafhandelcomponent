@@ -54,7 +54,13 @@ class ScreenEventStreamRestServiceTest : BehaviorSpec({
                 connection.captured.tabId shouldBe tabId
                 sink.sent.map { it.name } shouldBe listOf("heartbeat")
                 sink.sent.single().reconnectDelay shouldBeInRange 1_000L..6_000L
-                verify(exactly = 1) { response.setHeader("X-Accel-Buffering", "no") }
+            }
+
+            then("no proxy buffers or caches the stream") {
+                verify(exactly = 1) {
+                    response.setHeader("X-Accel-Buffering", "no")
+                    response.setHeader("Cache-Control", "no-cache")
+                }
             }
         }
     }

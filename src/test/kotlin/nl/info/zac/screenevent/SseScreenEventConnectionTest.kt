@@ -6,14 +6,25 @@ package nl.info.zac.screenevent
 
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
+import io.mockk.every
 import io.mockk.mockk
 import jakarta.servlet.http.HttpSession
+import nl.info.zac.authentication.LoggedInUserProvider.Companion.LOGGED_IN_USER_SESSION_ATTRIBUTE
+import nl.info.zac.authentication.createLoggedInUser
 import nl.info.zac.log.Employee
+import nl.info.zac.log.LogCapture
 import nl.info.zac.screenevent.SseScreenEventConnection.CloseReason
+import java.io.IOException
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
+import java.util.logging.Level
 
 private class Stream(sendResult: () -> CompletableFuture<*>) {
+    val httpSession = mockk<HttpSession> {
+        every { getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns createLoggedInUser()
+    }
     val sink = FakeSseEventSink(sendResult)
     val closedConnections = mutableListOf<SseScreenEventConnection>()
     val sent get() = sink.sent.map { "${it.name ?: "message"}:${it.data}" }
@@ -21,7 +32,7 @@ private class Stream(sendResult: () -> CompletableFuture<*>) {
     val connection = SseScreenEventConnection(
         sink = sink,
         sse = FakeSse(),
-        httpSession = mockk<HttpSession>(),
+        httpSession = httpSession,
         tabId = "fakeTabId",
         employee = Employee("fakeUsername"),
         onClosed = { closedConnections.add(it) }
@@ -68,16 +79,28 @@ class SseScreenEventConnectionTest : BehaviorSpec({
         }
     }
 
-    given("an open stream whose send fails") {
-        val stream = Stream { CompletableFuture.failedFuture<Void>(RuntimeException("fakeBrokenPipe")) }
+    given("an open stream whose client disconnected, so that a send fails with a broken pipe") {
+        val stream = Stream {
+            CompletableFuture.failedFuture<Void>(CompletionException(IOException("fakeBrokenPipe")))
+        }
 
         `when`("a screen event is sent") {
-            stream.connection.send("{}")
+            val records = LogCapture(SseScreenEventConnection::class).use { logCapture ->
+                stream.connection.send("{}")
+                logCapture.records
+            }
 
             then("the stream is closed once and no longer sends") {
                 stream.isSinkClosed shouldBe true
                 stream.closedConnections shouldContainExactly listOf(stream.connection)
                 stream.connection.isOpen shouldBe false
+            }
+
+            then("only a debug record without a stack trace is logged, because a closed tab is no error") {
+                records.forEach { record ->
+                    record.level.intValue() shouldBeLessThanOrEqual Level.FINE.intValue()
+                    record.thrown shouldBe null
+                }
             }
         }
 
@@ -87,6 +110,42 @@ class SseScreenEventConnectionTest : BehaviorSpec({
 
             then("nothing is sent") {
                 stream.sent shouldBe emptyList()
+                stream.closedConnections shouldContainExactly listOf(stream.connection)
+            }
+        }
+    }
+
+    given("an open stream whose send fails for another reason than a disconnected client") {
+        val failure = IllegalArgumentException("fakeUnexpectedFailure")
+        val stream = Stream { CompletableFuture.failedFuture<Void>(CompletionException(failure)) }
+
+        `when`("a screen event is sent") {
+            val records = LogCapture(SseScreenEventConnection::class).use { logCapture ->
+                stream.connection.send("{}")
+                logCapture.records
+            }
+
+            then("the stream is closed and the failure is logged as information with its stack trace") {
+                stream.isSinkClosed shouldBe true
+                records.single { it.level == Level.INFO }.thrown!!.cause shouldBe failure
+            }
+        }
+    }
+
+    given("an open stream whose HTTP session has ended") {
+        val stream = Stream { CompletableFuture.completedFuture(null) }
+        every { stream.httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } throws
+            IllegalStateException("fakeSessionInvalidated")
+
+        `when`("a heartbeat is due") {
+            stream.connection.sendHeartbeat()
+
+            then(
+                "the stream is closed without a heartbeat, so that the reconnect of the client gets a 403 and " +
+                    "checks the login"
+            ) {
+                stream.sent shouldBe emptyList()
+                stream.isSinkClosed shouldBe true
                 stream.closedConnections shouldContainExactly listOf(stream.connection)
             }
         }

@@ -48,16 +48,16 @@ class IndexRewriteFilterTest : BehaviorSpec({
             }
         }
 
-    given("a request for the sign-out path") {
+    given("a request for the sign-out path, where the logout ends the HTTP session as the OIDC logout does") {
         val httpServletRequest = mockk<HttpServletRequest>()
         val httpServletResponse = mockk<HttpServletResponse>()
         val filterChain = mockk<FilterChain>()
         val httpSession = mockk<HttpSession>()
+        var isSessionEnded = false
         every { httpServletRequest.servletPath } returns "/sign-out"
-        every { httpServletRequest.logout() } just Runs
-        every { httpServletRequest.getSession(false) } returns httpSession
+        every { httpServletRequest.logout() } answers { isSessionEnded = true }
+        every { httpServletRequest.getSession(false) } answers { if (isSessionEnded) null else httpSession }
         every { httpSession.id } returns "fakeHttpSessionId"
-        every { httpSession.invalidate() } just Runs
         every { screenEventConnectionRegistry.closeForSignOut("fakeHttpSessionId") } returns 2
         every { httpServletResponse.sendRedirect("/") } just Runs
 
@@ -73,12 +73,36 @@ class IndexRewriteFilterTest : BehaviorSpec({
             }
 
             then(
-                "the screen event streams of the HTTP session are closed before it ends, " +
-                    "so that no screen event reaches a tab after its user signed out"
+                "the screen event streams of the HTTP session are closed before the logout ends it, " +
+                    "so that no tab keeps a stream after its user signed out"
             ) {
                 verifyOrder {
-                    httpServletRequest.logout()
                     screenEventConnectionRegistry.closeForSignOut("fakeHttpSessionId")
+                    httpServletRequest.logout()
+                }
+            }
+        }
+    }
+
+    given("a request for the sign-out path, where the HTTP session outlives the logout") {
+        val httpServletRequest = mockk<HttpServletRequest>()
+        val httpServletResponse = mockk<HttpServletResponse>()
+        val httpSession = mockk<HttpSession>()
+        every { httpServletRequest.servletPath } returns "/sign-out"
+        every { httpServletRequest.logout() } just Runs
+        every { httpServletRequest.getSession(false) } returns httpSession
+        every { httpSession.id } returns "fakeHttpSessionId"
+        every { httpSession.invalidate() } just Runs
+        every { screenEventConnectionRegistry.closeForSignOut("fakeHttpSessionId") } returns 1
+        every { httpServletResponse.sendRedirect("/") } just Runs
+
+        `when`("the filter is applied") {
+            indexRewriteFilter.doFilter(httpServletRequest, httpServletResponse, mockk<FilterChain>())
+
+            then("the HTTP session is invalidated after the logout") {
+                verifyOrder {
+                    screenEventConnectionRegistry.closeForSignOut("fakeHttpSessionId")
+                    httpServletRequest.logout()
                     httpSession.invalidate()
                 }
             }

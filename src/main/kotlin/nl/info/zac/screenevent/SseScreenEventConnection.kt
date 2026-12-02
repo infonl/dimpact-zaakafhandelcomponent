@@ -44,6 +44,7 @@ class SseScreenEventConnection(
         internal const val SEND_FAILED_REASON = "screen event not delivered"
         internal const val HEARTBEAT_NOT_DELIVERED_REASON = "previous heartbeat not delivered"
         internal const val HEARTBEAT_FAILED_REASON = "heartbeat not delivered"
+        internal const val CLIENT_GONE_REASON = "client disconnected"
     }
 
     enum class CloseReason(val description: String) {
@@ -68,6 +69,10 @@ class SseScreenEventConnection(
      * to wait before it reconnects after the stream drops.
      */
     fun sendHeartbeat(reconnectDelayMillis: Long? = null) {
+        if (loggedInUser() == null) {
+            close(CloseReason.SIGNED_OUT)
+            return
+        }
         if (!heartbeatPending.compareAndSet(false, true)) {
             closeAfterFailedSend(HEARTBEAT_NOT_DELIVERED_REASON, null)
             return
@@ -97,6 +102,10 @@ class SseScreenEventConnection(
 
     private fun closeAfterFailedSend(reason: String, throwable: Throwable?) {
         if (closed.get()) return
+        if (throwable.isClientGone()) {
+            closeSink(CLIENT_GONE_REASON)
+            return
+        }
         LOG.info(ScreenEventStreamSendFailed(reason = reason, employee = employee, tabId = tabId), throwable)
         closeSink(reason)
     }
@@ -111,4 +120,8 @@ class SseScreenEventConnection(
         LOG.fine(ScreenEventStreamClosed(reason = reason, employee = employee, tabId = tabId))
         onClosed(this)
     }
+
+    private fun Throwable?.isClientGone() =
+        generateSequence(this) { throwable -> throwable.cause?.takeUnless { it === throwable } }
+            .any { it is IOException }
 }

@@ -94,6 +94,10 @@ data-source add \
 # These warnings are a known quirk from SmallRye Config when running in WildFly with MicroProfile REST Client and do not indicate a problem in our code.
 /subsystem=logging/logger=io.smallrye.config:add(level=ERROR)
 
+# Suppress only 'UT005088: Failed to execute ServletOutputStream.closeAsync() on IO thread' ERROR log messages.
+# Undertow logs it when a screen event stream ends after its browser tab closed: the last flush meets a closed socket.
+/subsystem=logging/logger=io.undertow.request.io:add(filter-spec="not(match(\"UT005088\"))")
+
 # To set the log level to DEBUG (default is INFO) uncomment the following lines.
 # Note that this will result in _a lot_ of logging including SessionRegistry sessionRegistry security sensitive data
 # so use with care and only enable this for debugging purposes.
