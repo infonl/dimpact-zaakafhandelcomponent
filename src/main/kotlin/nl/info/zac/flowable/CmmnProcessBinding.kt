@@ -40,10 +40,11 @@ class CmmnProcessBinding @Inject constructor(
 
     /**
      * The zaaktype check calls Open Zaak several times, so callers only ask for it after the ZAC configuration of
-     * the zaaktype has proven to be valid.
+     * the zaaktype has proven to be valid, and it runs after the lookup of the case definition.
      */
-    override fun isZaaktypeReady(zaaktypeUri: URI) =
-        healthCheckService.controleerZaaktype(
+    override fun isZaaktypeReady(zaaktypeUri: URI, definitionKey: String) =
+        cmmnService.findCaseDefinition(definitionKey) != null &&
+            healthCheckService.controleerZaaktype(
             zaaktype = ztcClientService.readZaaktype(zaaktypeUri),
             zaaktypeConfiguration = zaaktypeConfigurationService.findConfiguration(zaaktypeUri.extractUuid())
         ).isValide

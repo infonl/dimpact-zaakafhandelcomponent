@@ -24,12 +24,12 @@ import nl.info.zac.app.zaak.model.toRestZaaktypeAanmaakInstellingen
 import nl.info.zac.app.zaak.model.toRestZaaktypeKeuze
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.configuration.ConfigurationService
-import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.zaak.ZaaktypeCreationService
 import java.util.UUID
 
 @Path("zaaktypen")
@@ -42,8 +42,8 @@ class ZaaktypeRestService @Inject constructor(
     private val configurationService: ConfigurationService,
     private val loggedInUserInstance: Instance<LoggedInUser>,
     private val policyService: PolicyService,
-    private val zaakProcessService: ZaakProcessService,
     private val zaaktypeConfigurationService: ZaaktypeConfigurationService,
+    private val zaaktypeCreationService: ZaaktypeCreationService,
     private val ztcClientService: ZtcClientService
 ) {
     /**
@@ -92,18 +92,9 @@ class ZaaktypeRestService @Inject constructor(
 
     /**
      * Decides which zaaktypes a user can create a zaak of, both for the list of zaaktypes and for reading the settings
-     * of one of them. The checks run from cheap to expensive.
+     * of one of them.
      */
     private fun ZaakType.isOfferedForZaakCreation(loggedInUser: LoggedInUser, startrollen: Lazy<Set<String>>) =
         loggedInUser.mayStartZaakOfZaaktype(omschrijving, startrollen.value) &&
-            isValidForZaakCreation()
-
-    /**
-     * The engine check of the zaaktype can call Open Zaak several times, so it only runs when the ZAC configuration
-     * of the zaaktype is valid.
-     */
-    private fun ZaakType.isValidForZaakCreation() =
-        zaaktypeConfigurationService.findConfiguration(url.extractUuid())?.let {
-            it.isValidForZaakCreation() && zaakProcessService.isZaaktypeReady(it, url)
-        } ?: false
+            zaaktypeCreationService.isSetUpForZaakCreation(this)
 }

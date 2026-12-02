@@ -82,6 +82,8 @@ import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.document.detacheddocument.DetachedDocumentService
 import nl.info.zac.event.EventingService
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION
+import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.flowable.ProcessStartData
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.flowable.ZaakVariabelenService
@@ -109,6 +111,7 @@ import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakKoppelenService
 import nl.info.zac.zaak.ZaakService
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
+import nl.info.zac.zaak.ZaaktypeCreationService
 import nl.info.zac.zaak.exception.ZaakWithABesluitCannotBeTerminatedException
 import nl.info.zac.zaak.readZaakAutorisatieGegevens
 import java.time.LocalDate
@@ -150,7 +153,8 @@ class ZaakRestService @Inject constructor(
     private val identificationService: IdentificationService,
     private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService,
     private val zaakKoppelenService: ZaakKoppelenService,
-    private val notificationEchoCorrelation: NotificationEchoCorrelation
+    private val notificationEchoCorrelation: NotificationEchoCorrelation,
+    private val zaaktypeCreationService: ZaaktypeCreationService
 ) {
     companion object {
         private const val ROL_VERWIJDER_REDEN = "Verwijderd door de medewerker tijdens het behandelen van de zaak"
@@ -224,10 +228,11 @@ class ZaakRestService @Inject constructor(
         val restZaak = restZaakAanmaakGegevens.zaak
         val zaaktypeUUID = restZaak.zaaktype.uuid
         val zaakType = zaakService.readZaakTypeByUUID(zaaktypeUUID)
-        assertCanAddBetrokkene(restZaakAanmaakGegevens.zaak, zaaktypeUUID)
         assertPolicy(
             policyService.readOverigeRechten(zaakType.omschrijving).canStartenZaak
         )
+        assertIsOfferedForZaakCreation(zaakType, zaaktypeUUID)
+        assertCanAddBetrokkene(restZaakAanmaakGegevens.zaak, zaaktypeUUID)
         restZaak.communicatiekanaal?.isNotBlank() == true || throw CommunicationChannelNotFound()
         restZaak.einddatumGepland?.let {
             zaakType.isServicenormAvailable() || throw DueDateNotAllowed()
@@ -839,6 +844,15 @@ class ZaakRestService @Inject constructor(
                 zaak = zaak,
                 zaakRechten = zaakRechten,
                 explanation = AANMAKEN_ZAAK_REDEN
+            )
+        }
+    }
+
+    private fun assertIsOfferedForZaakCreation(zaaktype: ZaakType, zaaktypeUuid: UUID) {
+        if (!zaaktypeCreationService.isOfferedForZaakCreation(zaaktype)) {
+            throw InputValidationFailedException(
+                errorCode = ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION,
+                message = "Zaaktype '$zaaktypeUuid' is not offered for zaak creation"
             )
         }
     }

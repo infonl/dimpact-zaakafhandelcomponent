@@ -162,13 +162,15 @@ Alternatives:
 not offer:
 
 - The zaaktype part of `ZaaktypeRestService.isOfferedForZaakCreation` moves to a new `@ApplicationScoped` service in
-  `nl.info.zac.zaak`, `ZaaktypeCreationService.isOfferedForZaakCreation(zaaktype: ZaakType): Boolean`: in the default
-  catalogus (its `catalogus` is `configurationService.readDefaultCatalogusURI()`), not a concept, currently valid, a
-  configuration that `isValidForZaakCreation`, and `ZaakProcessService.isZaaktypeReady`, from cheap to expensive as
-  now. `ZaaktypeRestService` keeps the user part (`mayStartZaakOfZaaktype`) and calls the service for the rest, so
-  the list and `GET zaaktypen/{uuid}` keep their rule. They already read only the zaaktypes of the default catalogus;
-  the rule needs that condition because `createZaak` reads the zaaktype of the request by its UUID, from any
-  catalogus.
+  `nl.info.zac.zaak`, `ZaaktypeCreationService`. Since `filter-zaaktypes-in-catalogi-api` (#8190) the ZTC, not ZAC,
+  decides on publicatiestatus and geldigheid: the list and `GET zaaktypen/{uuid}` read
+  `ztcClientService.listZaaktypen(defaultCatalogus, ZacTime.today())`, which holds only the definitieve zaaktypes of
+  the default catalogus that are valid today. `isSetUpForZaakCreation(zaaktype)` holds the rest of the rule, from
+  cheap to expensive as now: a configuration that `isValidForZaakCreation`, and `ZaakProcessService.isZaaktypeReady`.
+  `ZaaktypeRestService` keeps the user part (`mayStartZaakOfZaaktype`) and calls `isSetUpForZaakCreation`, so the
+  list and `GET zaaktypen/{uuid}` keep their rule. `isOfferedForZaakCreation(zaaktype)` adds that the zaaktype is in
+  that same, cached list, before `isSetUpForZaakCreation`; it needs that condition because `createZaak` reads the
+  zaaktype of the request by its UUID, which can be any version in any catalogus.
 - `ProcessBinding.isZaaktypeReady` gets the definition key of the binding, and both engines check that their process
   can start. `CmmnProcessBinding` also requires the bound case definition to be deployed, with `findCaseDefinition`
   of D3. `BpmnProcessBinding` requires an active version of the bound process definition, with

@@ -959,6 +959,7 @@
   "msg.error.formio.init": "Fout bij initialiseren van formulieronderdeel '{{context}}': {{error}}",
   "msg.error.kvk.unknown": "KvK-nummer is onbekend.",
   "msg.error.zaaktype.configuration.not.found": "Zaaktypeconfiguratie niet gevonden.",
+  "msg.error.zaaktype.not.offered.for.zaak.creation": "Van dit zaaktype kan geen zaak worden aangemaakt, omdat het zaaktype niet geldig of niet volledig ingericht is. Neem contact op met de functioneel beheerder.",
   "msg.error.bad.brp.protocollering.configuration": "Ongeldige BRP Protocollering-configuratie.",
   "msg.error.extension.period.invalid": "Ongeldige verlengingsperiode.",
   "msg.error.zaak.has.besluit.cannot.be.terminated": "De zaak kan niet afgebroken worden als er een besluit aan hangt.",
