@@ -61,26 +61,26 @@ checks the rules again after a rebase on `main`.
 
 ## 3. A1 and A2: process definition key checks (pull request 3, PZ-13661)
 
-- [ ] 3.1 Add `CmmnService.findCaseDefinition(caseDefinitionKey): CaseDefinition?`, and rewrite `readCaseDefinition`
+- [x] 3.1 Add `CmmnService.findCaseDefinition(caseDefinitionKey): CaseDefinition?`, and rewrite `readCaseDefinition`
       on top of it without the stray `%` in its message (design D3). Test both in `CmmnServiceTest`. Verify with
       `./gradlew test --tests "nl.info.zac.flowable.cmmn.CmmnServiceTest"`.
-- [ ] 3.2 Add `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND("msg.error.cmmn.case.definition.not.found")` to `ErrorCode`. In
+- [x] 3.2 Add `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND("msg.error.cmmn.case.definition.not.found")` to `ErrorCode`. In
       `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability`, before the early return for an
       unchanged binding, throw `InputValidationFailedException` with that code when the engine is CMMN and
       `findCaseDefinition` returns null; leave the BPMN check after the early return (design D3). Its message names only
       the zaaktype UUID and the key. Add no log line, and keep the `ZacLogger` that #8083 gave the class (design
       D9). Verify with `./gradlew compileKotlin`.
-- [ ] 3.3 In `ZaaktypeConfigurationBeheerServiceTest`, test that an unknown CMMN key is refused with the new code,
+- [x] 3.3 In `ZaaktypeConfigurationBeheerServiceTest`, test that an unknown CMMN key is refused with the new code,
       also when the configuration is already bound to it, that a known one is accepted, and that a BPMN key the
       configuration is already bound to is still accepted without a lookup. Verify with
       `./gradlew test --tests "nl.info.zac.admin.ZaaktypeConfigurationBeheerServiceTest"`.
-- [ ] 3.4 In the unit test `ZaaktypeConfigurationRestServiceTest`, test at the level of the endpoint that
+- [x] 3.4 In the unit test `ZaaktypeConfigurationRestServiceTest`, test at the level of the endpoint that
       `createOrUpdateZaaktypeConfiguration` with an unchanged CMMN binding whose case definition is gone throws
       `InputValidationFailedException` with `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND`, and calls neither
       `toZaaktypeConfiguration` of the converter nor `storeConfiguration`, so no 500 of the converter can follow
       (design D3). The itest cannot cover this case, because the API refuses to create such a binding. Verify with
       `./gradlew test --tests "nl.info.zac.app.admin.ZaaktypeConfigurationRestServiceTest"`.
-- [ ] 3.5 At the start of `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability`, throw
+- [x] 3.5 At the start of `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability`, throw
       `InputValidationFailedException` with `ERROR_CODE_VALIDATION_GENERIC` when the key holds a character of
       `\p{Cntrl}`, before any lookup. Add no Bean Validation annotation to `RestProcessDefinition` (design D4). In
       `ZaaktypeConfigurationBeheerServiceTest`, test a NUL and a line feed in a BPMN and a CMMN key, and that neither
@@ -91,16 +91,16 @@ checks the rules again after a rebase on `main`.
       "net.atos.zac.app.util.exception.RestExceptionMapperTest"`, and check that the
       `build/generated/openapi/META-INF/openapi/openapi.json` of `./gradlew generateOpenApiSpec` is identical before
       and after the change.
-- [ ] 3.6 In the itest `ZaaktypeConfigurationRestServiceTest`, add scenarios that store the configuration of a test
+- [x] 3.6 In the itest `ZaaktypeConfigurationRestServiceTest`, add scenarios that store the configuration of a test
       zaaktype with an unknown CMMN key (400 with `msg.error.cmmn.case.definition.not.found`), and with a BPMN key
       holding a NUL character (400 with `msg.error.validation.generic` and no SQL text), and that the
       stored configuration is unchanged after each. Verify with
       `KIND_PORT_OFFSET=2000 ./gradlew itest --tests "nl.info.zac.itest.ZaaktypeConfigurationRestServiceTest"`.
-- [ ] 3.7 Add `msg.error.cmmn.case.definition.not.found` to `nl.json` and `en.json` (design D7). Verify with
+- [x] 3.7 Add `msg.error.cmmn.case.definition.not.found` to `nl.json` and `en.json` (design D7). Verify with
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
-- [ ] 3.8 Run `scripts/test-data/configure-zaakafhandelparameters.py` against the local kind stack, and check that it
+- [x] 3.8 Run `scripts/test-data/configure-zaakafhandelparameters.py` against the local kind stack, and check that it
       still configures the zaaktypes without errors.
-- [ ] 3.9 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
+- [x] 3.9 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
       (design D9). Verify with
       `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 

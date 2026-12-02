@@ -42,6 +42,7 @@ import nl.info.zac.app.admin.model.createRestZaaktypeConfigurationOverzicht
 import nl.info.zac.app.admin.model.createRestZaaktypeOverzicht
 import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.event.EventingService
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_PRODUCTAANVRAAGTYPE_ALREADY_IN_USE
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_USER_NOT_IN_GROUP
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_VALIDATION_GENERIC
@@ -305,6 +306,43 @@ class ZaaktypeConfigurationRestServiceTest : BehaviorSpec({
             then("the change is rejected and nothing is stored") {
                 inputValidationFailedException.message shouldBe "fakeMessage"
                 verify(exactly = 0) { zaaktypeConfigurationBeheerService.storeConfiguration(any()) }
+            }
+        }
+    }
+
+    given("a configuration saved with the CMMN case definition it is bound to, which is no longer deployed") {
+        val restZaaktypeConfiguration = createRestZaaktypeConfiguration(
+            restProcessDefinition = createRestProcessDefinition(
+                processEngine = ProcessEngine.CMMN,
+                key = "fakeUndeployedCaseDefinition"
+            )
+        )
+        every { policyService.readOverigeRechten().canBeheren } returns true
+        every {
+            zaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability(
+                zaaktypeUuid = restZaaktypeConfiguration.zaaktype.uuid,
+                processEngine = ProcessEngine.CMMN,
+                definitionKey = "fakeUndeployedCaseDefinition"
+            )
+        } throws InputValidationFailedException(errorCode = ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND)
+
+        `when`("it is stored") {
+            val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                zaaktypeConfigurationRestService.createOrUpdateZaaktypeConfiguration(
+                    restZaaktypeConfiguration.zaaktype.uuid,
+                    restZaaktypeConfiguration
+                )
+            }
+
+            then("it is rejected with the error code that tells the CMMN case definition cannot be found") {
+                inputValidationFailedException.errorCode shouldBe ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND
+            }
+
+            and("the configuration is neither converted nor stored, so that the converter cannot fail with a 500") {
+                verify(exactly = 0) {
+                    restZaaktypeConfigurationConverter.toZaaktypeConfiguration(restZaaktypeConfiguration)
+                    zaaktypeConfigurationBeheerService.storeConfiguration(any())
+                }
             }
         }
     }

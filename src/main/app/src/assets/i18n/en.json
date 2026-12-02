@@ -940,6 +940,7 @@
   "msg.error.besluit.response.date.invalid": "Response date for decision should not be before the end of the response term.",
   "msg.error.bpmn.task.form.not.found": "BPMN task form could not be found.",
   "msg.error.bpmn.process.definition.not.found": "BPMN process definition could not be found.",
+  "msg.error.cmmn.case.definition.not.found": "CMMN model could not be found.",
   "msg.error.bpmn.process.definition.download.failed": "An error occurred while downloading this BPMN process definition.",
   "msg.error.bpmn.processdefinition.id-missing": "Upload failed. Process definition has no \"id\"",
   "msg.error.bpmn.processdefinition.multiple-processes": "Upload failed. Process definition contains more than one process",

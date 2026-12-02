@@ -41,6 +41,7 @@ import nl.info.zac.besluit.BesluitResponseDateInvalidException
 import nl.info.zac.exception.ErrorCode
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BAG_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_CASE_HAS_LOCKED_INFORMATION_OBJECTS
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.exception.ServerErrorException
 import nl.info.zac.exception.ZacSetupException
@@ -565,6 +566,37 @@ class RestExceptionMapperTest : BehaviorSpec({
                         null,
                         "errorType" to exception.javaClass.name,
                         "errorCode" to ERROR_CODE_CASE_HAS_LOCKED_INFORMATION_OBJECTS.value
+                    )
+                }
+            }
+        }
+
+        given("An input validation exception for a CMMN case definition that is not deployed") {
+            val exception = InputValidationFailedException(
+                errorCode = ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND,
+                message = "fakeCaseDefinitionNotFoundMessage"
+            )
+
+            `when`("the exception is mapped to a response") {
+                val recordCountBefore = logCapture.records.size
+                val response = restExceptionMapper.toResponse(exception)
+
+                then("it returns a bad request status with the CMMN case definition not found error code") {
+                    checkResponse(
+                        response = response,
+                        errorMessage = ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND.value,
+                        expectedStatus = HttpStatus.SC_BAD_REQUEST
+                    )
+                }
+
+                and("it logs one FINE record with the error code and type, without the exception") {
+                    logCapture.records.size shouldBe recordCountBefore + 1
+                    shouldHaveLoggedLast(
+                        Level.FINE,
+                        null,
+                        "httpStatus" to "400",
+                        "errorCode" to ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND.value,
+                        "errorType" to exception.javaClass.name
                     )
                 }
             }
