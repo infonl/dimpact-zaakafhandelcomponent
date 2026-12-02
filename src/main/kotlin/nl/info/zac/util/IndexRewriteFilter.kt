@@ -46,11 +46,11 @@ class IndexRewriteFilter @Inject constructor(
     }
 
     private fun logout(request: HttpServletRequest, response: HttpServletResponse) {
+        // read before logout(), because the OIDC logout already ends the HTTP session
+        val httpSession = request.getSession(false)
+        httpSession?.id?.let(screenEventConnectionRegistry::closeForSignOut)
         request.logout()
-        request.getSession(false)?.let { httpSession ->
-            screenEventConnectionRegistry.closeForSignOut(httpSession.id)
-            httpSession.invalidate()
-        }
+        request.getSession(false)?.invalidate()
         response.sendRedirect("/")
     }
 

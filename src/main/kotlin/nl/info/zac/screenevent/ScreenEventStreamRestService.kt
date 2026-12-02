@@ -58,6 +58,7 @@ class ScreenEventStreamRestService @Inject constructor(
     ) {
         // nginx would otherwise buffer the stream
         response.setHeader("X-Accel-Buffering", "no")
+        response.setHeader("Cache-Control", "no-cache")
         val tabId = parseTabId(tabIdParameter) ?: UUID.randomUUID().toString()
         val httpSession = request.getSession(false)
         val loggedInUser = httpSession?.let(::getLoggedInUser)

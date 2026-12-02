@@ -19,6 +19,7 @@ import { EVENT_SOURCE_FACTORY } from "./event-source-factory";
 import {
   LIVENESS_TIMEOUT_MS,
   LOGIN_CHECK_DELAY_MS,
+  MAX_LOGIN_CHECK_DELAY_MS,
   ScreenEventStreamService,
 } from "./screen-event-stream.service";
 import { ScreenEventSync } from "./screen-event-sync";
@@ -254,7 +255,7 @@ describe(ScreenEventStreamService.name, () => {
       );
 
       await refuseAndWait();
-      await jest.advanceTimersByTimeAsync(LONGEST_LOGIN_CHECK_DELAY_MS);
+      await jest.advanceTimersByTimeAsync(LONGEST_LOGIN_CHECK_DELAY_MS * 2);
 
       expect(foutAfhandelen).not.toHaveBeenCalled();
       expect(readLoggedInUser).toHaveBeenCalledTimes(2);
@@ -275,8 +276,30 @@ describe(ScreenEventStreamService.name, () => {
       });
     });
 
-    it("checks the login on the server again when the next stream is refused too", async () => {
+    it("checks the login on the server again when the next stream is refused too, after twice the wait", async () => {
       await refuseAndWait();
+      streams[1].refuse();
+      await jest.advanceTimersByTimeAsync(LONGEST_LOGIN_CHECK_DELAY_MS * 2 - 1);
+
+      expect(readLoggedInUser).toHaveBeenCalledTimes(1);
+
+      await jest.advanceTimersByTimeAsync(1);
+
+      expect(readLoggedInUser).toHaveBeenCalledTimes(2);
+    });
+
+    it("waits at most the longest wait between login checks while the server keeps refusing the stream", async () => {
+      for (let refusal = 0; refusal < 10; refusal++) {
+        latestStream().refuse();
+        await jest.advanceTimersByTimeAsync(MAX_LOGIN_CHECK_DELAY_MS * 1.5);
+      }
+
+      expect(readLoggedInUser).toHaveBeenCalledTimes(10);
+    });
+
+    it("waits the first wait again after a stream opened", async () => {
+      await refuseAndWait();
+      latestStream().open();
       await refuseAndWait(1);
 
       expect(readLoggedInUser).toHaveBeenCalledTimes(2);

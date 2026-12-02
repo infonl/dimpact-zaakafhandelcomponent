@@ -30,6 +30,12 @@ export const LIVENESS_TIMEOUT_MS = 75_000;
 export const LOGIN_CHECK_DELAY_MS = 5_000;
 
 /**
+ * The longest average wait between login checks. The wait doubles with every check until a stream opens, so that a
+ * stream that the server keeps refusing while the login is fine does not cost two requests every few seconds.
+ */
+export const MAX_LOGIN_CHECK_DELAY_MS = 300_000;
+
+/**
  * Receives the screen events of this tab as server-sent events. The `EventSource` reconnects by itself after a
  * dropped stream. It gives up only when the server refuses the stream, usually because the session ended; then this
  * service checks the login and opens a new one.
@@ -52,6 +58,7 @@ export class ScreenEventStreamService {
 
   private eventSource: EventSource | null = null;
   private hasOpened = false;
+  private loginChecksSinceOpen = 0;
   private readonly liveness$ = new Subject<boolean>();
 
   private readonly destroyRef = inject(DestroyRef);
@@ -85,6 +92,7 @@ export class ScreenEventStreamService {
       this.liveness$.next(true);
       if (this.hasOpened) this.reconnected$.next();
       this.hasOpened = true;
+      this.loginChecksSinceOpen = 0;
     });
     eventSource.addEventListener("message", (event) => {
       this.liveness$.next(true);
@@ -102,7 +110,12 @@ export class ScreenEventStreamService {
   }
 
   private reconnectIfLoggedInLater() {
-    timer(LOGIN_CHECK_DELAY_MS * (0.5 + Math.random()))
+    const delay = Math.min(
+      LOGIN_CHECK_DELAY_MS * 2 ** this.loginChecksSinceOpen,
+      MAX_LOGIN_CHECK_DELAY_MS,
+    );
+    this.loginChecksSinceOpen++;
+    timer(delay * (0.5 + Math.random()))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.reconnectIfLoggedIn());
   }
