@@ -51,7 +51,6 @@ export class ZacSelect<
    */
   protected readonly suffix = input<string>();
 
-  public readonly subscriptSizing = input<SubscriptSizing>("fixed");
 
   /**
    * Shows an option that returns `true` as disabled, so that it can be seen but not selected.

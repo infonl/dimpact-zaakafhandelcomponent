@@ -46,8 +46,6 @@ export class ZacAutoComplete<
 > extends MultiInputFormField<Form, Key, Option, OptionDisplayValue> {
   protected filteredOptions = signal<Array<Option>>([]);
 
-  public readonly subscriptSizing = input<SubscriptSizing>("fixed");
-
   constructor() {
     super();
 

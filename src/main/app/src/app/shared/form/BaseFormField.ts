@@ -23,6 +23,7 @@ import { toI18nKey } from "../utils/i18n-key";
 import { CustomValidators } from "../validators/customValidators";
 import { trackControl } from "./control-state";
 import { FormHelper } from "./helpers";
+import {SubscriptSizing} from "@angular/material/form-field";
 
 /**
  * This base class is meant to be extended by form field components.
@@ -166,6 +167,9 @@ export class MultiInputFormField<
   public readonly options = input.required<
     ReadonlyArray<Option> | Observable<ReadonlyArray<Option>>
   >();
+
+  public readonly subscriptSizing = input<SubscriptSizing>("fixed");
+
   public readonly optionDisplayValue = input<OptionDisplayValue>();
   protected readonly compare = input<Compare>();
 
