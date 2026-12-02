@@ -6,12 +6,19 @@
   "components": [
     {
       "label": "Zaak Result",
-      "type": "textfield",
+      "optionsLabelPosition": "right",
       "key": "ZK_Result",
-      "input": true,
+      "widget": "html5",
       "validate": {
-        "required": true
-      }
+        "required": true,
+        "onlyAvailableItems": true
+      },
+      "attributes": {
+        "ZAC_TYPE": "ZAC_resultaat"
+      },
+      "type": "select",
+      "input": true,
+      "dataSrc": "custom"
     },
     {
       "label": "Brondatum",
