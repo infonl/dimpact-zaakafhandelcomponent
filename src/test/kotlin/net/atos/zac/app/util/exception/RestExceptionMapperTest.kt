@@ -31,7 +31,9 @@ import nl.info.client.zgw.zrc.exception.ZrcRuntimeException
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.exception.CatalogusNotFoundException
 import nl.info.client.zgw.ztc.exception.ZtcRuntimeException
+import nl.info.zac.admin.exception.RequestedZaaktypeConfigurationNotFoundException
 import nl.info.zac.admin.exception.SystemReferenceTableNotConfiguredException
+import nl.info.zac.admin.exception.ZaaktypeConfigurationNotFoundException
 import nl.info.zac.admin.model.ReferenceTable.SystemReferenceTable.AFZENDER
 import nl.info.zac.app.exception.RestExceptionMapper
 import nl.info.zac.app.klant.exception.RechtspersoonNotFoundException
@@ -60,6 +62,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.lang.reflect.InvocationTargetException
 import java.net.UnknownHostException
+import java.util.UUID
 import java.util.logging.Level
 
 @Suppress("LargeClass")
@@ -910,6 +913,48 @@ class RestExceptionMapperTest : BehaviorSpec({
                 }
 
                 and("it should log the error type without the exception") {
+                    shouldHaveLoggedLast(Level.WARNING, null, "errorType" to exception.javaClass.name)
+                }
+            }
+        }
+
+        given("A zaaktype configuration that a request names by the UUID of its zaaktype and that does not exist") {
+            val zaaktypeUuid = UUID.fromString("7b3c58ac-2b8c-4a9e-9a54-3a7d4e0c1f11")
+            val exception = RequestedZaaktypeConfigurationNotFoundException(zaaktypeUuid)
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(exception)
+
+                then("it returns not found with the error code of a missing zaaktype configuration") {
+                    checkResponse(
+                        response = response,
+                        errorMessage = "msg.error.zaaktype.configuration.not.found",
+                        expectedStatus = HttpStatus.SC_NOT_FOUND
+                    )
+                }
+
+                and("it logs the error type without the exception at FINE, as a failure caused by the request") {
+                    shouldHaveLoggedLast(Level.FINE, null, "errorType" to exception.javaClass.name)
+                }
+            }
+        }
+
+        given("A missing zaaktype configuration of the zaaktype of a zaak") {
+            val exception = ZaaktypeConfigurationNotFoundException("fakeMessage")
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(exception)
+
+                then("it returns a conflict with the error code that the zaaktype of the zaak is not set up") {
+                    checkResponse(
+                        response = response,
+                        errorMessage = "msg.error.zaaktype.of.zaak.not.set.up",
+                        exceptionMessage = "fakeMessage",
+                        expectedStatus = HttpStatus.SC_CONFLICT
+                    )
+                }
+
+                and("it logs the error type without the exception at WARNING, as a gap in the setup of a zaaktype") {
                     shouldHaveLoggedLast(Level.WARNING, null, "errorType" to exception.javaClass.name)
                 }
             }

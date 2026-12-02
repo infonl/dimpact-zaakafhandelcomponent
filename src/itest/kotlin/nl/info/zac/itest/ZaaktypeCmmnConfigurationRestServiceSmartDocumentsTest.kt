@@ -35,8 +35,10 @@ import nl.info.zac.itest.config.SMART_DOCUMENTS_ROOT_TEMPLATE_2_NAME
 import nl.info.zac.itest.config.SMART_DOCUMENTS_TEMPLATE_MAPPINGS
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringOrder
 import java.net.HttpURLConnection.HTTP_INTERNAL_ERROR
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
+import java.util.UUID
 
 @Isolate
 class ZaaktypeCmmnConfigurationRestServiceSmartDocumentsTest : BehaviorSpec({
@@ -158,6 +160,31 @@ class ZaaktypeCmmnConfigurationRestServiceSmartDocumentsTest : BehaviorSpec({
                     fetchResponse.code shouldBe HTTP_OK
                     fetchResponseBody shouldEqualJsonIgnoringOrder SMART_DOCUMENTS_TEMPLATE_MAPPINGS
                 }
+            }
+        }
+
+        `when`("the create mapping endpoint is called for a zaaktype UUID that has no zaaktype configuration") {
+            val unknownZaaktypeUuid = UUID.randomUUID()
+            val storeResponse = itestHttpClient.performJSONPostRequest(
+                url = "$ZAC_API_URI/zaakafhandelparameters/$unknownZaaktypeUuid/smartdocuments-templates-mapping",
+                requestBodyAsString = SMART_DOCUMENTS_TEMPLATE_MAPPINGS,
+                testUser = BEHEERDER_1
+            )
+            val storeResponseBody = storeResponse.bodyAsString
+            logger.info { "Response: $storeResponseBody" }
+            val fetchResponse = itestHttpClient.performGetRequest(
+                url = "$ZAC_API_URI/zaakafhandelparameters/$ZAAKTYPE_CMMN_TEST_3_UUID/smartdocuments-templates-mapping",
+                testUser = BEHEERDER_1
+            )
+
+            then(
+                """the request is not found with the error code of a missing zaaktype configuration, and the mapping of
+                a configured zaaktype is unchanged"""
+            ) {
+                storeResponse.code shouldBe HTTP_NOT_FOUND
+                storeResponseBody shouldBe """{"message":"msg.error.zaaktype.configuration.not.found"}"""
+                fetchResponse.code shouldBe HTTP_OK
+                fetchResponse.bodyAsString shouldEqualJsonIgnoringOrder SMART_DOCUMENTS_TEMPLATE_MAPPINGS
             }
         }
 
