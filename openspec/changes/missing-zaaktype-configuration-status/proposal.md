@@ -12,7 +12,7 @@ one rule and applies it to the three places that the ticket names.
 | Place | Request | Where the configuration is looked up | Today |
 |---|---|---|---|
 | 1 | `POST zaakafhandelparameters/{uuid}/smartdocuments-templates-mapping` | `SmartDocumentsTemplatesService.storeTemplatesMapping`, for the zaaktype UUID in the path | 500 |
-| 2 | `PUT zaken/zaak/{uuid}` | `ZaakRestService.assertCanAddBetrokkene`, for the zaaktype of the zaak | 500 |
+| 2 | `PATCH zaken/zaak/{uuid}` | `ZaakRestService.assertCanAddBetrokkene`, for the zaaktype of the zaak | 500 |
 | 3 | Closing the intake as niet-ontvankelijk (`POST planitems/doUserEventListenerPlanItem`) | `ZaaktypeConfigurationService.readConfiguration`, for the zaaktype of the zaak | 500, after the case variable `ontvankelijk` was set |
 
 ## What Changes
