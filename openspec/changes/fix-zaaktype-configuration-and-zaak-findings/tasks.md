@@ -34,26 +34,29 @@ checks the rules again after a rebase on `main`.
 
 ## 2. A3: 409 on a concurrent change (pull request 2, PZ-13660)
 
-- [ ] 2.1 On the local kind stack, send about 40 `PUT /rest/zaakafhandelparameters/{uuid}` requests at the same time
+- [x] 2.1 On the local kind stack, send about 40 `PUT /rest/zaakafhandelparameters/{uuid}` requests at the same time
       for one zaaktype, and record in the pull request the exception chain that the server log shows for the
       requests that got a 500 (design D2).
-- [ ] 2.2 Add `ERROR_CODE_CONCURRENT_UPDATE("msg.error.concurrent.update")` to `ErrorCode`, and add a branch to
+- [x] 2.2 Add `ERROR_CODE_CONCURRENT_UPDATE("msg.error.concurrent.update")` to `ErrorCode`, and add a branch to
       `RestExceptionMapper.toResponse`, before the fallback, that finds an `OptimisticLockException` (and
       `StaleStateException` if 2.1 shows it) in the exception or its causes and answers 409 at `Level.FINE`
       (design D2, D7). Verify with `./gradlew compileKotlin`.
-- [ ] 2.3 In `RestExceptionMapperTest`, test a direct `OptimisticLockException` and one wrapped as task 2.1 shows,
+- [x] 2.3 In `RestExceptionMapperTest`, test a direct `OptimisticLockException` and one wrapped as task 2.1 shows,
       each giving 409 with `{"message":"msg.error.concurrent.update"}`, and test that an unrelated exception
       with a wrapped cause still gives 500. With `LogCapture` on `RestExceptionMapper`, check that a 409 writes one
       `FINE` record `ExceptionMappedToResponse` with `httpStatus` 409, `errorCode` `msg.error.concurrent.update` and
       `errorType`, without `thrown`, and that no part of the message of the wrapped exception appears in the record
       (`containsAnywhere`) (design D9). Verify with
       `./gradlew test --tests "net.atos.zac.app.util.exception.RestExceptionMapperTest"`.
-- [ ] 2.4 Add `msg.error.concurrent.update` to `src/main/app/src/assets/i18n/nl.json` and `en.json` (design D7).
+- [x] 2.4 Add `msg.error.concurrent.update` to `src/main/app/src/assets/i18n/nl.json` and `en.json` (design D7).
       Verify with `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
-- [ ] 2.5 Repeat the parallel PUTs of task 2.1, and check that every response is 200 or 409, that the 409 responses
+- [x] 2.5 Repeat the parallel PUTs of task 2.1, and check that every response is 200 or 409, that the 409 responses
       carry `msg.error.concurrent.update`, and that the stored configuration matches one of the 200 requests. Check in
       the JSON log at `FINE` that each 409 has one `ExceptionMappedToResponse` record without a stack trace or SQL.
-- [ ] 2.6 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
+      Only the optimistic-lock conflicts answer 409: 13 of 40 concurrent first saves still answer 500 on the unique
+      constraint `zaaktype_configuration_uuid_zaaktype_key`, which
+      [PZ-13685](https://dimpact.atlassian.net/browse/PZ-13685) follows up.
+- [x] 2.6 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
       (design D9). Verify with `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
 ## 3. A1 and A2: process definition key checks (pull request 3, PZ-13661)
