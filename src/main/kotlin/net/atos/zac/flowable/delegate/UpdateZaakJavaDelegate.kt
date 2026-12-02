@@ -29,6 +29,9 @@ class UpdateZaakJavaDelegate : AbstractDelegate() {
     // Set by Flowable. Can be either FixedValue or JuelExpression
     var resultaattypeOmschrijving: Expression? = null
 
+    // Set by Flowable. Can be either FixedValue or JuelExpression
+    var brondatum: Expression? = null
+
     companion object {
         private val LOG = ZacLogger.getLogger(UpdateZaakJavaDelegate::class)
 
@@ -57,7 +60,12 @@ class UpdateZaakJavaDelegate : AbstractDelegate() {
                     zaak.zaaktype,
                     resultaattypeDescription
                 )
-                flowableHelper.zgwApiService.closeZaak(zaak, resultaattype.url.extractUuid(), TOELICHTING)
+                flowableHelper.zgwApiService.closeZaak(
+                    zaak = zaak,
+                    resultaatTypeUUID = resultaattype.url.extractUuid(),
+                    description = TOELICHTING,
+                    brondatum = brondatum?.resolveValueAsOptionalLocalDate(execution)
+                )
             } catch (zgwValidationErrorException: ZgwValidationErrorException) {
                 // rethrow as a FlowableException
                 // just to ensure that it is logged in [CommandContext] at log level INFO instead of ERROR
