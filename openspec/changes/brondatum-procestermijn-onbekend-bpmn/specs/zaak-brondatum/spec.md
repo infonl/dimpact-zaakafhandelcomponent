@@ -22,7 +22,8 @@ zaaktype that runs on a BPMN process. Every requirement of this capability holds
 
 When a zaak is closed with a resultaattype with afleidingswijze 'Eigenschap' and no brondatum is given, ZAC SHALL close
 the zaak with today as einddatum and SHALL NOT write the brondatum eigenschap, so that the vernietigingsdatum of the
-zaak stays empty.
+zaak stays empty. This holds for a CMMN zaak and a BPMN zaak alike: the brondatum in the 'Zaak afhandelen' dialog of a
+CMMN zaak is optional too.
 
 #### Scenario: BPMN process closes a zaak without a brondatum
 
@@ -54,7 +55,8 @@ dialog can for a CMMN zaak.
 #### Scenario: Brondatum before the einddatum is refused
 
 - **WHEN** a zaak is closed, by a BPMN process or by a user, with a brondatum before today
-- **THEN** ZAC refuses to close the zaak with the error that the brondatum may not be before the einddatum
+- **THEN** ZAC rejects the brondatum with the validation message that the brondatum may not be before the
+  einddatum; the 'Zaak afhandelen' dialog shows this message at the brondatum field
 - **AND** the zaak stays open and no brondatum eigenschap is written
 
 #### Scenario: Brondatum for another afleidingswijze is ignored
