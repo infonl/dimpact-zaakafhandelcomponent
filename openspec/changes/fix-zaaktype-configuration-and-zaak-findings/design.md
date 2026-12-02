@@ -208,7 +208,8 @@ Alternatives:
 ### D6. U3: a synchronous guard in `opslaan()`
 
 The component gets a signal `isSaving`. `opslaan()` returns at once when `canSave()` is false, then sets `isSaving`
-to true before it calls `mutate`. The `onSettled` callback of `mutate` sets it back to false. `canSave` includes
+to true before it calls `mutate`. The `onSettled` option of `injectMutation` sets it back to false; ADR 0027 keeps
+the reactions of the component out of `mutate`. `canSave` includes
 `!isSaving()`. Because a signal write is synchronous, a second click that arrives before the change detection sees
 `canSave()` as false, even while the button is still enabled.
 
