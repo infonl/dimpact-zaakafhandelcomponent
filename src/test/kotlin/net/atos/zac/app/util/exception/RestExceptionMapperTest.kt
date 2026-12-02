@@ -10,6 +10,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import jakarta.persistence.OptimisticLockException
+import jakarta.persistence.PersistenceException
 import jakarta.transaction.RollbackException
 import jakarta.ws.rs.ProcessingException
 import jakarta.ws.rs.WebApplicationException
@@ -60,6 +61,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.lang.reflect.InvocationTargetException
 import java.net.UnknownHostException
+import java.sql.SQLException
 import java.util.logging.Level
 
 @Suppress("LargeClass")
@@ -877,6 +879,88 @@ class RestExceptionMapperTest : BehaviorSpec({
                         containsAnywhere("fakeOptimisticLockMessage") shouldBe false
                         containsAnywhere("fakeSecretValue") shouldBe false
                     }
+                }
+            }
+        }
+
+        fun createCommitFailureOfUniqueViolation(constraintName: String, sqlState: String = "23505") =
+            RollbackException("ARJUNA016053: Could not commit transaction.").apply {
+                initCause(
+                    PersistenceException(
+                        "could not execute statement [insert into fakeTable values ('fakeSecretValue')]",
+                        SQLException(
+                            "ERROR: duplicate key value violates unique constraint \"$constraintName\"\n" +
+                                "  Detail: Key (zaaktype_uuid)=(fakeDuplicateKey) already exists.",
+                            sqlState
+                        )
+                    )
+                )
+            }
+
+        given(
+            """the commit of a first save of a zaaktype configuration that fails because a concurrent first save stored
+            the configuration of the same zaaktype version"""
+        ) {
+            val rollbackException = createCommitFailureOfUniqueViolation("zaaktype_configuration_uuid_zaaktype_key")
+
+            `when`("the exception is mapped to a response") {
+                val recordCountBefore = logCapture.records.size
+                val response = restExceptionMapper.toResponse(rollbackException)
+
+                then("it returns the concurrent update error code and a conflict status") {
+                    checkResponse(
+                        response = response,
+                        errorMessage = "msg.error.concurrent.update",
+                        expectedStatus = HttpStatus.SC_CONFLICT
+                    )
+                }
+
+                and("it logs one FINE record with the error type, without the exception, the SQL or the duplicate key") {
+                    logCapture.records.size shouldBe recordCountBefore + 1
+                    shouldHaveLoggedLast(
+                        Level.FINE,
+                        null,
+                        "httpStatus" to "409",
+                        "errorCode" to "msg.error.concurrent.update",
+                        "errorType" to RollbackException::class.java.name
+                    )
+                    with(logCapture.records.last()) {
+                        containsAnywhere("fakeSecretValue") shouldBe false
+                        containsAnywhere("fakeDuplicateKey") shouldBe false
+                        containsAnywhere("duplicate key") shouldBe false
+                    }
+                }
+            }
+        }
+
+        given("the commit of a save that fails on a unique constraint other than that of the zaaktype configuration") {
+            val rollbackException = createCommitFailureOfUniqueViolation("fake_other_table_fake_column_key")
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(rollbackException)
+
+                then("it still returns the generic server error, so that an input error is not reported as a conflict") {
+                    response.status shouldBe HttpStatus.SC_INTERNAL_SERVER_ERROR
+                    shouldHaveLoggedLast(Level.SEVERE, rollbackException)
+                }
+            }
+        }
+
+        given(
+            """the commit of a save that fails with another SQL state on a statement that names the constraint of the
+            zaaktype configuration"""
+        ) {
+            val rollbackException = createCommitFailureOfUniqueViolation(
+                constraintName = "zaaktype_configuration_uuid_zaaktype_key",
+                sqlState = "23503"
+            )
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(rollbackException)
+
+                then("it still returns the generic server error, because only a unique violation is a concurrent save") {
+                    response.status shouldBe HttpStatus.SC_INTERNAL_SERVER_ERROR
+                    shouldHaveLoggedLast(Level.SEVERE, rollbackException)
                 }
             }
         }
