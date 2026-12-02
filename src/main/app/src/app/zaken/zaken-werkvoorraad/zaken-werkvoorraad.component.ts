@@ -48,7 +48,6 @@ import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werkli
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
 import { TextIcon } from "../../shared/edit/text-icon";
 import { ExportButtonComponent } from "../../shared/export-button/export-button.component";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { IndicatiesLayout } from "../../shared/indicaties/indicaties.component";
 import { ZaakIndicatiesComponent } from "../../shared/indicaties/zaak-indicaties/zaak-indicaties.component";
 import { DagenPipe } from "../../shared/pipes/dagen.pipe";
@@ -67,11 +66,16 @@ import { ZakenService } from "../zaken.service";
 
 import { ActivatedRoute } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectMutationState,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { BatchProcessService } from "src/app/shared/batch-progress/batch-process.service";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
+import { PutBody } from "../../shared/http/http-client";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { ZakenVerdelenDialogComponent } from "../zaken-verdelen-dialog/zaken-verdelen-dialog.component";
@@ -132,28 +136,35 @@ export class ZakenWerkvoorraadComponent
   private readonly batchProcessService = inject(BatchProcessService);
 
   protected readonly indicatiesLayout = IndicatiesLayout;
-  protected readonly pendingZaakIds = signal<ReadonlySet<string>>(new Set());
-  private readonly assignToMeMutation = injectMutation(
-    () => this.zakenService.toekennenAanIngelogdeMedewerkerVanuitLijst(),
-    {
-      onSuccess: ({ behandelaar }, { zaakUUID }) => {
-        // the row's columns are not nullable, so there is nothing to show
-        // until the response names the behandelaar it assigned
-        if (!behandelaar) return;
-        const zaakZoekObject = this.dataSource.data.find(
-          ({ id }) => id === zaakUUID,
-        );
-        if (!zaakZoekObject) return;
-        zaakZoekObject.behandelaarNaam = behandelaar.naam;
-        zaakZoekObject.behandelaarGebruikersnaam = behandelaar.username;
-      },
-      onSettled: (_zaak, _error, { zaakUUID }) =>
-        this.pendingZaakIds.update((ids) => {
-          const remaining = new Set(ids);
-          remaining.delete(zaakUUID);
-          return remaining;
-        }),
+  private readonly assignToMeMutation = injectMutation(() => ({
+    ...this.zakenService.toekennenAanIngelogdeMedewerkerVanuitLijst(),
+    onSuccess: ({ behandelaar }, { zaakUUID }) => {
+      if (!behandelaar) return;
+
+      const assignedZaak = this.dataSource.data.find(
+        ({ id }) => id === zaakUUID,
+      );
+      if (!assignedZaak) return;
+
+      assignedZaak.behandelaarNaam = behandelaar.naam;
+      assignedZaak.behandelaarGebruikersnaam = behandelaar.username;
     },
+  }));
+
+  private readonly pendingAssignments = injectMutationState(() => ({
+    filters: {
+      mutationKey:
+        this.zakenService.toekennenAanIngelogdeMedewerkerVanuitLijst()
+          .mutationKey,
+      status: "pending",
+    },
+    select: (mutation) =>
+      (mutation.state.variables as PutBody<"/rest/zaken/lijst/toekennen/mij">)
+        .zaakUUID,
+  }));
+
+  protected readonly pendingZaakIds = computed(
+    () => new Set(this.pendingAssignments()),
   );
   protected readonly selection = new SelectionModel<ZaakZoekObject>(true, []);
   private readonly selectedZaken = toSignal(
@@ -296,10 +307,8 @@ export class ZakenWerkvoorraadComponent
 
   protected assignToMe(zaakZoekObject: ZaakZoekObject, $event: Event) {
     $event.stopPropagation();
-    const zaakUUID = zaakZoekObject.id;
-    this.pendingZaakIds.update((ids) => new Set(ids).add(zaakUUID));
     this.assignToMeMutation.mutate({
-      zaakUUID,
+      zaakUUID: zaakZoekObject.id,
       groepId: zaakZoekObject.groepId,
     });
   }

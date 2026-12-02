@@ -101,16 +101,6 @@ describe(ZaakActionDialogsService.name, () => {
       });
     });
 
-    it("reports success when confirmed", () => {
-      service.openAfsluiten(zaak);
-
-      closedWith(true);
-
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.zaak.afgesloten",
-      );
-    });
-
     it("only forgets the active panel when the dialog is cancelled", () => {
       sideActions.activeAction.set("actie.zaak.afsluiten");
       service.openAfsluiten(zaak);
@@ -164,8 +154,8 @@ describe(ZaakActionDialogsService.name, () => {
         .mockReturnValue(dialogRefClosingWith());
 
       service.openAfbreken(zaak);
-      const [, callback] = afbrekenSpy.mock.calls[0];
-      callback(fromPartial({ id: "fakeRedenId" })).subscribe();
+      const [, write] = afbrekenSpy.mock.calls[0];
+      void write.mutateAsync(fromPartial({ id: "fakeRedenId" }));
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -198,7 +188,7 @@ describe(ZaakActionDialogsService.name, () => {
 
       expect(hervattenSpy).toHaveBeenCalledWith(
         expect.objectContaining({ verwachteDuur: 14 }),
-        expect.any(Function),
+        expect.objectContaining({ mutateAsync: expect.any(Function) }),
       );
     });
 
@@ -208,8 +198,8 @@ describe(ZaakActionDialogsService.name, () => {
         .mockReturnValue(dialogRefClosingWith());
 
       service.openHervatten(zaak);
-      const [, callback] = hervattenSpy.mock.calls[0];
-      callback("fakeReden").subscribe();
+      const [, write] = hervattenSpy.mock.calls[0];
+      void write.mutateAsync("fakeReden");
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -259,21 +249,6 @@ describe(ZaakActionDialogsService.name, () => {
       });
     });
 
-    it("caches the returned zaak without refreshing the taken", () => {
-      const returnedZaak = fromPartial<GeneratedType<"RestZaak">>({
-        uuid: zaak.uuid,
-      });
-
-      service.openVerlengen(zaak);
-      closedWith(returnedZaak);
-
-      expect(zakenService.cacheZaak).toHaveBeenCalledWith(returnedZaak);
-      expect(invalidateSpy).not.toHaveBeenCalled();
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.zaak.verlengd",
-      );
-    });
-
     it("only forgets the active panel when the dialog is cancelled", () => {
       sideActions.activeAction.set("actie.zaak.verlengen");
 
@@ -293,8 +268,8 @@ describe(ZaakActionDialogsService.name, () => {
         .mockReturnValue(dialogRefClosingWith());
 
       service.openHeropenen(zaak);
-      const [callback] = heropenenSpy.mock.calls[0];
-      callback("fakeReden").subscribe();
+      const [write] = heropenenSpy.mock.calls[0];
+      void write.mutateAsync("fakeReden");
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -313,15 +288,6 @@ describe(ZaakActionDialogsService.name, () => {
       expect(openDialog).toHaveBeenCalledWith(
         ZaakBrondatumZettenDialogComponent,
         { data: { zaak } },
-      );
-    });
-
-    it("reports success when confirmed", () => {
-      service.openBrondatumZetten(zaak);
-      closedWith(true);
-
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.zaak.brondatum.gezet",
       );
     });
   });
@@ -374,16 +340,6 @@ describe(ZaakActionDialogsService.name, () => {
       expect(sideActions.activeAction()).toBe("actie.besluit.vastleggen");
       expect(sidenav.open).toHaveBeenCalled();
       expect(utilService.openSnackbar).not.toHaveBeenCalled();
-    });
-
-    it("reports the executed plan item otherwise", () => {
-      service.openPlanItemStarten(zaak, intakePlanItem);
-
-      closedWith(true);
-
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.planitem.uitgevoerd.intake-afronden",
-      );
     });
   });
 

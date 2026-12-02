@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2025 INFO.nl, 2025 Dimpact
+ * SPDX-FileCopyrightText: 2025, 2026 INFO.nl, 2025 Dimpact
  * SPDX-License-Identifier: EUPL-1.2+
  */
 package nl.info.zac.app.zaak
@@ -7,15 +7,16 @@ package nl.info.zac.app.zaak
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.BehaviorSpec
-import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.runs
 import io.mockk.slot
+import io.mockk.unmockkObject
 import io.mockk.verify
 import jakarta.enterprise.inject.Instance
 import nl.info.client.zgw.model.createZaak
@@ -80,6 +81,10 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
         configurationService = configurationService,
         zaakKoppelenService = zaakKoppelenService
     )
+
+    afterSpec {
+        unmockkObject(ZacTime)
+    }
 
     afterEach {
         checkUnnecessaryStub()
@@ -1165,57 +1170,52 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
         context("listZaaktypesToLink") {
             val fakeCatalogusUri = URI("https://example.com/catalogus/fakeUuid")
 
-            given("a mix of valid, concept, expired and non-permitted zaaktypen") {
-                val validZaakType = createZaakType(
-                    omschrijving = "fakeValidZaakType",
-                    concept = false,
-                    beginGeldigheid = ZacTime.today(),
-                    eindeGeldigheid = null
-                )
+            given(
+                """a valid, a concept, an expired and a non-permitted zaaktype in the list of zaaktypes valid today
+                that the ZTC returns"""
+            ) {
+                val fakeToday = LocalDate.of(2026, 3, 10)
+                mockkObject(ZacTime)
+                every { ZacTime.today(any()) } returns fakeToday
+                val validZaakType = createZaakType(omschrijving = "fakeValidZaakType", beginGeldigheid = fakeToday)
                 val conceptZaakType = createZaakType(
                     omschrijving = "fakeConceptZaakType",
                     concept = true,
-                    beginGeldigheid = ZacTime.today(),
-                    eindeGeldigheid = null
+                    beginGeldigheid = fakeToday
                 )
                 val expiredZaakType = createZaakType(
                     omschrijving = "fakeExpiredZaakType",
-                    concept = false,
-                    beginGeldigheid = ZacTime.today().minusYears(2),
-                    eindeGeldigheid = ZacTime.today().minusDays(1)
+                    beginGeldigheid = fakeToday.minusYears(2),
+                    eindeGeldigheid = fakeToday.minusDays(1)
                 )
                 val noPermissionZaakType = createZaakType(
                     omschrijving = "fakeNoPermissionZaakType",
-                    concept = false,
-                    beginGeldigheid = ZacTime.today(),
-                    eindeGeldigheid = null
+                    beginGeldigheid = fakeToday
                 )
-                val fakeRestZaaktype = createRestZaaktype()
+                val zaakTypesWithPermission = listOf(validZaakType, conceptZaakType, expiredZaakType)
+                val restZaaktypes = zaakTypesWithPermission.associateWith { createRestZaaktype() }
 
                 every { configurationService.readDefaultCatalogusURI() } returns fakeCatalogusUri
                 every {
-                    ztcClientService.listZaaktypen(fakeCatalogusUri)
-                } returns listOf(validZaakType, conceptZaakType, expiredZaakType, noPermissionZaakType)
-                every {
-                    policyService.readOverigeRechten(validZaakType.omschrijving)
-                } returns createOverigeRechten(zoeken = true)
-                every {
-                    policyService.readOverigeRechten(conceptZaakType.omschrijving)
-                } returns createOverigeRechten(zoeken = true)
-                every {
-                    policyService.readOverigeRechten(expiredZaakType.omschrijving)
-                } returns createOverigeRechten(zoeken = true)
+                    ztcClientService.listZaaktypen(fakeCatalogusUri, fakeToday)
+                } returns zaakTypesWithPermission + noPermissionZaakType
+                zaakTypesWithPermission.forEach {
+                    every { policyService.readOverigeRechten(it.omschrijving) } returns createOverigeRechten(zoeken = true)
+                    every { restZaaktypeConverter.convert(it) } returns restZaaktypes.getValue(it)
+                }
                 every {
                     policyService.readOverigeRechten(noPermissionZaakType.omschrijving)
                 } returns createOverigeRechten(zoeken = false)
-                every { restZaaktypeConverter.convert(validZaakType) } returns fakeRestZaaktype
 
                 `when`("listZaaktypesToLink is called") {
                     val result = zaakKoppelenRestService.listZaaktypesToLink()
 
-                    then("only the valid zaaktype with permission should be returned") {
-                        result shouldHaveSize 1
-                        result.first() shouldBe fakeRestZaaktype
+                    then(
+                        """only the zaaktypes with permission are returned, without a filter on publicatiestatus or
+                        geldigheid, because the ZTC decides on those"""
+                    ) {
+                        result shouldBe zaakTypesWithPermission.map(restZaaktypes::getValue)
+                        verify(exactly = 1) { ztcClientService.listZaaktypen(fakeCatalogusUri, fakeToday) }
                     }
                 }
             }

@@ -18,7 +18,7 @@ export class TabelGegevensResolver {
   private readonly queryClient = inject(QueryClient);
 
   resolve(route: ActivatedRouteSnapshot) {
-    return this.queryClient.fetchQuery(
+    return this.queryClient.query(
       this.gebruikersvoorkeurenService.readTabelGegevens(route.data.werklijst),
     );
   }

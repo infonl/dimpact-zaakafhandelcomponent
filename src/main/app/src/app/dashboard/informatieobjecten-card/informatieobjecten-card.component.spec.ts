@@ -12,7 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { DashboardCard } from "../model/dashboard-card";
+import { SignaleringDashboardCard } from "../model/dashboard-card";
 import { DashboardCardId } from "../model/dashboard-card-id";
 import { DashboardCardType } from "../model/dashboard-card-type";
 import { InformatieobjectenCardComponent } from "./informatieobjecten-card.component";
@@ -33,7 +33,7 @@ describe(InformatieobjectenCardComponent.name, () => {
   const user = userEvent.setup();
 
   async function setup(
-    card = new DashboardCard(
+    card = new SignaleringDashboardCard(
       DashboardCardId.MIJN_DOCUMENTEN_NIEUW,
       DashboardCardType.ZAKEN,
       "ZAAK_DOCUMENT_TOEGEVOEGD",
@@ -89,20 +89,6 @@ describe(InformatieobjectenCardComponent.name, () => {
     await respondWithInformatieobjecten([]);
 
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
-    expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeInTheDocument();
-  });
-
-  it("reads no informatieobjecten for a card without a signaleringType", async () => {
-    await setup(
-      new DashboardCard(
-        DashboardCardId.MIJN_DOCUMENTEN_NIEUW,
-        DashboardCardType.ZAKEN,
-      ),
-    );
-
-    httpTestingController.expectNone((request) =>
-      request.url.startsWith("/rest/signaleringen/informatieobjecten/"),
-    );
     expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeInTheDocument();
   });
 

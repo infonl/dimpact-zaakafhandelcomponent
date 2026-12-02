@@ -29,12 +29,15 @@ import nl.info.zac.signalering.event.SignaleringEvent
 import nl.info.zac.signalering.event.SignaleringEventId
 import nl.info.zac.signalering.model.SignaleringType
 import nl.info.zac.util.event.JobEvent
+import nl.info.zac.websocket.ScreenEventDeliveryStatistics
+import nl.info.zac.websocket.delivery.ScreenEventDeliveryScheduler
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
 import java.net.URI
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
 import java.util.logging.Handler
 import java.util.logging.Level
 import java.util.logging.LogRecord
@@ -50,6 +53,8 @@ class EventingServiceTest : BehaviorSpec({
     val requestOriginInstance = mockk<Instance<RequestOrigin>>()
     val committedScreenEvent = mockk<Event<CommittedScreenEvent>>()
     val screenEventDeliveryExecutor = mockk<Executor>()
+    val screenEventDeliveryStatistics = ScreenEventDeliveryStatistics()
+    val screenEventDeliveryScheduler = mockk<ScreenEventDeliveryScheduler>()
     val eventingService = EventingService(
         screenUpdateEvent = screenUpdateEvent,
         signaleringEvent = signaleringEvent,
@@ -57,7 +62,9 @@ class EventingServiceTest : BehaviorSpec({
         loggedInUserInstance = loggedInUserInstance,
         requestOriginInstance = requestOriginInstance,
         committedScreenEvent = committedScreenEvent,
-        screenEventDeliveryExecutor = screenEventDeliveryExecutor
+        screenEventDeliveryExecutor = screenEventDeliveryExecutor,
+        screenEventDeliveryStatistics = screenEventDeliveryStatistics,
+        screenEventDeliveryScheduler = screenEventDeliveryScheduler
     )
 
     context("Sending a screen event") {
@@ -68,7 +75,9 @@ class EventingServiceTest : BehaviorSpec({
 
             every { loggedInUserInstance.get() } returns loggedInUser
             every { requestOriginInstance.get() } returns RequestOrigin()
-            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
+            every {
+                screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>())
+            } returns CompletableFuture<ScreenEvent>()
 
             `when`("the screen event is sent") {
                 eventingService.send(screenEvent)
@@ -85,7 +94,9 @@ class EventingServiceTest : BehaviorSpec({
 
             every { loggedInUserInstance.get() } returns createLoggedInUser()
             every { requestOriginInstance.get() } returns RequestOrigin()
-            every { screenUpdateEvent.fireAsync(screenEvent, capture(notificationOptions)) } returns mockk()
+            every {
+                screenUpdateEvent.fireAsync(screenEvent, capture(notificationOptions))
+            } returns CompletableFuture<ScreenEvent>()
 
             `when`("it is sent") {
                 eventingService.send(screenEvent)
@@ -105,7 +116,9 @@ class EventingServiceTest : BehaviorSpec({
 
             every { loggedInUserInstance.get() } returns FUNCTIONEEL_GEBRUIKER
             every { requestOriginInstance.get() } throws ContextNotActiveException()
-            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
+            every {
+                screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>())
+            } returns CompletableFuture<ScreenEvent>()
 
             `when`("the screen event is sent") {
                 eventingService.send(screenEvent)
@@ -125,7 +138,9 @@ class EventingServiceTest : BehaviorSpec({
             val sentScreenEvent = slot<ScreenEvent>()
 
             every { requestOriginInstance.get() } throws ContextNotActiveException()
-            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
+            every {
+                screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>())
+            } returns CompletableFuture<ScreenEvent>()
 
             `when`("the screen event is sent") {
                 eventingService.send(screenEvent)
@@ -142,7 +157,9 @@ class EventingServiceTest : BehaviorSpec({
 
             every { loggedInUserInstance.get() } returns createLoggedInUser(username = "fakeUsername")
             every { requestOriginInstance.get() } returns RequestOrigin().apply { tabId = "fakeTabId" }
-            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
+            every {
+                screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>())
+            } returns CompletableFuture<ScreenEvent>()
 
             `when`("the screen event is sent") {
                 eventingService.send(screenEvent)
@@ -159,7 +176,9 @@ class EventingServiceTest : BehaviorSpec({
             val sentScreenEvent = slot<ScreenEvent>()
 
             every { loggedInUserInstance.get() } returns loggedInUser
-            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
+            every {
+                screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>())
+            } returns CompletableFuture<ScreenEvent>()
 
             `when`("the screen event is sent while the work runs as that user") {
                 LoggedInUserProvider.asyncContextUser.set(loggedInUser)
@@ -181,7 +200,9 @@ class EventingServiceTest : BehaviorSpec({
             val sentScreenEvent = slot<ScreenEvent>()
 
             every { loggedInUserInstance.get() } returns FUNCTIONEEL_GEBRUIKER
-            every { screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>()) } returns mockk()
+            every {
+                screenUpdateEvent.fireAsync(capture(sentScreenEvent), any<NotificationOptions>())
+            } returns CompletableFuture<ScreenEvent>()
 
             `when`("the screen event is sent while the work runs as the system user") {
                 LoggedInUserProvider.systemUser.set(true)
@@ -219,7 +240,9 @@ class EventingServiceTest : BehaviorSpec({
 
         given("a screen event whose transaction has committed") {
             val screenEvent = ScreenEventType.MAIL_TEMPLATES.updated("mail-templates")
-            every { screenUpdateEvent.fireAsync(screenEvent, any<NotificationOptions>()) } returns mockk()
+            every {
+                screenUpdateEvent.fireAsync(screenEvent, any<NotificationOptions>())
+            } returns CompletableFuture<ScreenEvent>()
 
             `when`("the commit is observed") {
                 eventingService.onCommitted(CommittedScreenEvent(screenEvent))
@@ -231,6 +254,54 @@ class EventingServiceTest : BehaviorSpec({
                             match<NotificationOptions> { it.executor == screenEventDeliveryExecutor }
                         )
                     }
+                }
+            }
+        }
+    }
+
+    context("Sending a screen event while the delivery executor is full") {
+        given("a screen event that the delivery executor rejects") {
+            val screenEvent = ScreenEventType.ZAAK.updated(UUID.randomUUID())
+            every { loggedInUserInstance.get() } returns createLoggedInUser()
+            every { requestOriginInstance.get() } returns RequestOrigin()
+            every {
+                screenUpdateEvent.fireAsync(screenEvent, any<NotificationOptions>())
+            } throws RejectedExecutionException("fakeExceptionMessage")
+            every { screenEventDeliveryScheduler.rejected(screenEvent) } just runs
+
+            `when`("it is sent") {
+                val pendingBefore = screenEventDeliveryStatistics.pendingDeliveries()
+                eventingService.send(screenEvent)
+
+                then(
+                    "the request that sent it does not fail, and the clients that may have missed it are made to " +
+                        "read everything again"
+                ) {
+                    verify(exactly = 1) { screenEventDeliveryScheduler.rejected(screenEvent) }
+                }
+
+                then("it is not counted as waiting for its delivery") {
+                    screenEventDeliveryStatistics.pendingDeliveries() shouldBe pendingBefore
+                }
+            }
+        }
+
+        given("a screen event whose delivery is queued and then finishes") {
+            val screenEvent = ScreenEventType.ZAAK.updated(UUID.randomUUID())
+            val delivery = CompletableFuture<ScreenEvent>()
+            every { loggedInUserInstance.get() } returns createLoggedInUser()
+            every { requestOriginInstance.get() } returns RequestOrigin()
+            every { screenUpdateEvent.fireAsync(screenEvent, any<NotificationOptions>()) } returns delivery
+
+            `when`("it is sent") {
+                val pendingBefore = screenEventDeliveryStatistics.pendingDeliveries()
+                eventingService.send(screenEvent)
+                val pendingWhileQueued = screenEventDeliveryStatistics.pendingDeliveries()
+                delivery.complete(screenEvent)
+
+                then("it counts as pending until its delivery finishes") {
+                    pendingWhileQueued shouldBe pendingBefore + 1
+                    screenEventDeliveryStatistics.pendingDeliveries() shouldBe pendingBefore
                 }
             }
         }

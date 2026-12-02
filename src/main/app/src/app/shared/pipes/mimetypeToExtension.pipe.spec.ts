@@ -7,15 +7,14 @@ import { FileFormat } from "src/app/informatie-objecten/model/file-format";
 import { MimetypeToExtensionPipe } from "./mimetypeToExtension.pipe";
 
 describe("Mimetype to extension pipe", () => {
-  it("should create the correct key values for all expected strings", () => {
-    const pipe = new MimetypeToExtensionPipe();
+  it.each(Object.entries(FileFormat))(
+    "should map the %s file format to an extension",
+    (_fileFormat, mimetype) => {
+      const pipe = new MimetypeToExtensionPipe();
 
-    for (const key of Object.values(FileFormat)) {
-      expect(pipe.transform(key)).toBe(
-        pipe.fileFormatExtesions[key as FileFormat],
-      );
-    }
-  });
+      expect(pipe.transform(mimetype)).toMatch(/^\./);
+    },
+  );
 
   it("should safely parse the provided value if the mimtype does not exist in list", () => {
     const pipe = new MimetypeToExtensionPipe();

@@ -786,7 +786,7 @@ describe(ZaakDocumentenComponent.name, () => {
 
         expect(openOntkoppelDocument).toHaveBeenCalledWith(
           "msg.document.ontkoppelen.bevestigen",
-          expect.any(Function),
+          expect.objectContaining({ mutateAsync: expect.any(Function) }),
         );
       });
 
@@ -807,7 +807,7 @@ describe(ZaakDocumentenComponent.name, () => {
         expect(openOntkoppelDocument).toHaveBeenCalledTimes(2);
         expect(openOntkoppelDocument).toHaveBeenLastCalledWith(
           "msg.document.ontkoppelen.meerdere.zaken.bevestigen",
-          expect.any(Function),
+          expect.objectContaining({ mutateAsync: expect.any(Function) }),
         );
       });
     });

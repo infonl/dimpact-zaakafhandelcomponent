@@ -59,11 +59,13 @@ import nl.info.zac.document.inboxdocument.InboxDocumentService
 import nl.info.zac.enkelvoudiginformatieobject.EnkelvoudigInformatieObjectLockService
 import nl.info.zac.enkelvoudiginformatieobject.EnkelvoudigInformatieObjectUpdateService
 import nl.info.zac.event.EventingService
+import nl.info.zac.event.Opcode
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_DOCUMENT_UPLOAD_INVALID
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.history.converter.ZaakHistoryLineConverter
 import nl.info.zac.history.model.HistoryLine
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.notification.NotificationEchoCorrelation
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
@@ -71,6 +73,8 @@ import nl.info.zac.util.AllOpen
 import nl.info.zac.util.MediaTypes
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.webdav.WebdavHelper
+import nl.info.zac.websocket.event.ScreenEvent
+import nl.info.zac.websocket.event.ScreenEventId
 import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.model.RelatieType
@@ -107,6 +111,7 @@ class EnkelvoudigInformatieObjectRestService @Inject constructor(
     private val enkelvoudigInformatieObjectConvertService: EnkelvoudigInformatieObjectConvertService,
     private val documentContentReader: DocumentContentReader,
     private val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService,
+    private val notificationEchoCorrelation: NotificationEchoCorrelation,
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(EnkelvoudigInformatieObjectRestService::class)
@@ -248,13 +253,26 @@ class EnkelvoudigInformatieObjectRestService @Inject constructor(
         assertPolicy(policyService.readZaakRechten(zaak, loggedInUserInstance.get()).canToevoegenDocument)
         val enkelvoudigInformatieObjectCreateLockRequest =
             restInformatieobjectConverter.convertEnkelvoudigInformatieObject(restEnkelvoudigInformatieobject)
-        return restEnkelvoudigInformatieobject.useUploadedContent { content ->
-            enkelvoudigInformatieObjectUpdateService.createZaakInformatieobjectForZaak(
-                zaak = zaak,
-                enkelvoudigInformatieObjectCreateLockRequest = enkelvoudigInformatieObjectCreateLockRequest,
-                taskId = if (isTaakObject) documentReferenceId else null,
-                content = content
-            )
+        return notificationEchoCorrelation.sendScreenEventsDirectly(
+            screenEvents = setOf(ScreenEventType.ZAAK_INFORMATIEOBJECTEN.updated(zaak.uuid)),
+            completed = { zaakInformatieobject ->
+                setOf(
+                    ScreenEvent(
+                        Opcode.UPDATED,
+                        ScreenEventType.ZAAK_INFORMATIEOBJECTEN,
+                        ScreenEventId(zaak.uuid.toString(), zaakInformatieobject.url.extractUuid().toString())
+                    )
+                )
+            }
+        ) {
+            restEnkelvoudigInformatieobject.useUploadedContent { content ->
+                enkelvoudigInformatieObjectUpdateService.createZaakInformatieobjectForZaak(
+                    zaak = zaak,
+                    enkelvoudigInformatieObjectCreateLockRequest = enkelvoudigInformatieObjectCreateLockRequest,
+                    taskId = if (isTaakObject) documentReferenceId else null,
+                    content = content
+                )
+            }
         }.let(restInformatieobjectConverter::convertToRestEnkelvoudigInformatieobject)
     }
 
@@ -444,13 +462,17 @@ class EnkelvoudigInformatieObjectRestService @Inject constructor(
         )
         val enkelvoudigInformatieObjectWithLockRequest =
             restInformatieobjectConverter.convert(enkelvoudigInformatieObjectVersieGegevens)
-        return enkelvoudigInformatieObjectVersieGegevens.useOptionalUploadedContent { content ->
-            enkelvoudigInformatieObjectUpdateService.updateEnkelvoudigInformatieObjectWithLockData(
-                enkelvoudigInformatieObjectUUID = uuid,
-                enkelvoudigInformatieObjectWithLockRequest = enkelvoudigInformatieObjectWithLockRequest,
-                toelichting = enkelvoudigInformatieObjectVersieGegevens.toelichting,
-                content = content
-            )
+        return notificationEchoCorrelation.sendScreenEventsDirectly(
+            setOf(ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT.updated(uuid))
+        ) {
+            enkelvoudigInformatieObjectVersieGegevens.useOptionalUploadedContent { content ->
+                enkelvoudigInformatieObjectUpdateService.updateEnkelvoudigInformatieObjectWithLockData(
+                    enkelvoudigInformatieObjectUUID = uuid,
+                    enkelvoudigInformatieObjectWithLockRequest = enkelvoudigInformatieObjectWithLockRequest,
+                    toelichting = enkelvoudigInformatieObjectVersieGegevens.toelichting,
+                    content = content
+                )
+            }
         }.let(restInformatieobjectConverter::convertToRestEnkelvoudigInformatieobject)
     }
 

@@ -8,12 +8,14 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.kotest.assertions.json.shouldBeJsonArray
 import io.kotest.assertions.json.shouldContainJsonKey
 import io.kotest.assertions.json.shouldContainJsonKeyValue
+import io.kotest.assertions.json.shouldEqualJson
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.client.ZacClient
 import nl.info.zac.itest.client.createZaakAndRetrieve
 import nl.info.zac.itest.config.BEHANDELAAR_1
+import nl.info.zac.itest.config.BEHANDELAAR_2
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration.DATE_TIME_2000_01_01
 import nl.info.zac.itest.config.ItestConfiguration.FORMULIER_DEFINITIE_AANVULLENDE_INFORMATIE
@@ -26,6 +28,7 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_3_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
 import java.time.LocalDate
@@ -95,6 +98,22 @@ class PlanItemsRestServiceTest : BehaviorSpec({
                     shouldContainJsonKeyValue("type", HUMAN_TASK_TYPE)
                     shouldContainJsonKeyValue("zaakUuid", zaakUuid.toString())
                     shouldContainJsonKeyValue("id", humanTaskItemAanvullendeInformatieId)
+                }
+            }
+        }
+
+        `when`("the three plan item read endpoints are called by a behandelaar of another domein") {
+            val responses = listOf(
+                "$ZAC_API_URI/planitems/zaak/$zaakUuid/humanTaskPlanItems",
+                "$ZAC_API_URI/planitems/zaak/$zaakUuid/userEventListenerPlanItems",
+                "$ZAC_API_URI/planitems/humanTaskPlanItem/$humanTaskItemAanvullendeInformatieId"
+            ).map { itestHttpClient.performGetRequest(url = it, testUser = BEHANDELAAR_2) }
+
+            then("each endpoint answers that the user may not read the zaak") {
+                responses.forEach { response ->
+                    logger.info { "Response: ${response.bodyAsString}" }
+                    response.code shouldBe HTTP_FORBIDDEN
+                    response.bodyAsString shouldEqualJson """{ "message": "msg.error.server.forbidden" }"""
                 }
             }
         }

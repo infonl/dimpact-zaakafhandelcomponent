@@ -39,14 +39,14 @@ describe(PersoonResolverService.name, () => {
     TestBed.inject(KlantenService);
     queryClient = TestBed.inject(QueryClient);
     jest
-      .spyOn(queryClient, "ensureQueryData")
+      .spyOn(queryClient, "query")
       .mockResolvedValue(
         fromPartial<GeneratedType<"RestPersoon">>({ indicaties: [] }),
       );
   });
 
   describe(PersoonResolverService.prototype.resolve.name, () => {
-    it("should call ensureQueryData with the correct temporaryPersonId", async () => {
+    it("reads the persoon with the temporaryPersonId of the route", async () => {
       await persoonResolverService.resolve(
         fromPartial({
           get paramMap() {
@@ -55,7 +55,7 @@ describe(PersoonResolverService.name, () => {
         }),
       );
 
-      expect(queryClient.ensureQueryData).toHaveBeenCalledWith(
+      expect(queryClient.query).toHaveBeenCalledWith(
         expect.objectContaining({
           queryKey: expect.arrayContaining([
             "/rest/klanten/person/{temporaryPersonId}",

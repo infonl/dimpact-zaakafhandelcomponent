@@ -16,6 +16,8 @@ import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.verify
 import nl.info.client.zgw.shared.ZgwApiService.Companion.ROLTYPE_OMSCHRIJVING_BEHANDELAAR
 import nl.info.client.zgw.shared.model.Results
@@ -38,6 +40,7 @@ import nl.info.client.zgw.ztc.model.createZaakTypeInformatieObjectType
 import nl.info.client.zgw.ztc.model.generated.OmschrijvingGeneriekEnum
 import nl.info.zac.time.ZacTime
 import java.net.URI
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
@@ -59,6 +62,10 @@ class ZtcClientServiceTest : BehaviorSpec({
 
     afterEach {
         checkUnnecessaryStub()
+    }
+
+    afterSpec {
+        unmockkObject(ZacTime)
     }
 
     given("An existing catalogus for the given parameters") {
@@ -260,9 +267,15 @@ class ZtcClientServiceTest : BehaviorSpec({
             )
             val eigenschap = createEigenschap(zaaktype = zaakType.url)
             val rolType = createRolType(zaakTypeUri = zaakType.url)
+            val fakeToday = LocalDate.of(2026, 3, 10)
+            mockkObject(ZacTime)
+            every { ZacTime.today(any()) } returns fakeToday
             every {
-                refreshedZtcClient.zaaktypeList(any())
+                refreshedZtcClient.zaaktypeList(match<ZaaktypeListParameters> { it.getDatumGeldigheid() == null })
             } returns Results(listOf(zaakType, zaakTypeWithoutRelatedTypes), 2)
+            every {
+                refreshedZtcClient.zaaktypeList(match<ZaaktypeListParameters> { it.getDatumGeldigheid() == fakeToday })
+            } returns Results(listOf(zaakType), 1)
             every {
                 refreshedZtcClient.statustypeList(any())
             } returns Results(listOf(statusType, statusTypeOfOtherCatalogus), 2)
@@ -283,6 +296,7 @@ class ZtcClientServiceTest : BehaviorSpec({
                 then("the zaaktypes and their related types are read from the caches") {
                     with(refreshedZtcClientService) {
                         listZaaktypen(catalogusUri) shouldBe listOf(zaakType, zaakTypeWithoutRelatedTypes)
+                        listZaaktypen(catalogusUri, fakeToday) shouldBe listOf(zaakType)
                         readZaaktype(zaakType.url) shouldBe zaakType
                         readStatustypen(zaakType.url) shouldBe listOf(statusType)
                         readStatustype(statusType.url) shouldBe statusType
@@ -298,7 +312,10 @@ class ZtcClientServiceTest : BehaviorSpec({
                         readRoltype(rolType.url.extractUuid()) shouldBe rolType
                     }
                     verify(exactly = 1) {
-                        refreshedZtcClient.zaaktypeList(any())
+                        refreshedZtcClient.zaaktypeList(match<ZaaktypeListParameters> { it.getDatumGeldigheid() == null })
+                        refreshedZtcClient.zaaktypeList(
+                            match<ZaaktypeListParameters> { it.getDatumGeldigheid() == fakeToday }
+                        )
                         refreshedZtcClient.statustypeList(any())
                         refreshedZtcClient.resultaattypeList(any())
                         refreshedZtcClient.besluittypeList(any())
@@ -415,7 +432,7 @@ class ZtcClientServiceTest : BehaviorSpec({
                         get("ZTC UUID -> BesluitType") shouldBe 0
                         get("ZTC URI -> List<BesluitType>") shouldBe 0
                         get("ZTC UUID -> ZaakType") shouldBe 1
-                        get("ZTC URI -> List<ZaakType>") shouldBe 1
+                        get("ZTC URI -> List<ZaakType>") shouldBe 2
                     }
                 }
             }

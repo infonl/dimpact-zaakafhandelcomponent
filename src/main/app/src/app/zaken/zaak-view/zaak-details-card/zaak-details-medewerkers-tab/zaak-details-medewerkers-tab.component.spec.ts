@@ -7,16 +7,19 @@ import { provideHttpClient, withXhr } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
-import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { notifyManager } from "@tanstack/query-core";
 import { within } from "@testing-library/angular";
-import { Observable, of } from "rxjs";
-import { createMutationOptions, fromPartial } from "src/test-helpers";
+import { of } from "rxjs";
+import {
+  clearQueryClient,
+  createMutationOptions,
+  fromPartial,
+} from "src/test-helpers";
 import { testQueryClient } from "../../../../../../setupJest";
-import { UtilService } from "../../../../core/service/util.service";
 import { IdentityService } from "../../../../identity/identity.service";
+import { DialogWrite } from "../../../../shared/dialog/dialog-write";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { ZaakDialogService } from "../../../zaak-dialog.service";
 import { ZakenService } from "../../../zaken.service";
@@ -25,7 +28,6 @@ import { ZaakDetailsMedewerkersTabComponent } from "./zaak-details-medewerkers-t
 describe(ZaakDetailsMedewerkersTabComponent.name, () => {
   let fixture: ComponentFixture<ZaakDetailsMedewerkersTabComponent>;
   let zakenService: ZakenService;
-  let utilService: UtilService;
   let dialogRef: MatDialogRef<unknown>;
   let openDetachSpy: jest.Mock;
   let deleteMedewerkerMutation: ReturnType<
@@ -98,8 +100,6 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
     }).compileComponents();
 
     zakenService = TestBed.inject(ZakenService);
-    utilService = TestBed.inject(UtilService);
-    jest.spyOn(utilService, "openSnackbar").mockImplementation();
     deleteMedewerkerMutation = createMutationOptions<
       void,
       { medewerkerId: string; reden: string }
@@ -111,7 +111,7 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
 
   afterEach(() => {
     notifyManager.setScheduler(queueMicrotask);
-    testQueryClient.clear();
+    clearQueryClient();
   });
 
   it("shows each medewerker with access to the zaak together with their rol, in the order the backend sorted them", () => {
@@ -187,11 +187,11 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
     renderTab([addedMedewerker], true);
 
     screen().getByRole("button", { name: detachLabel }).click();
-    const [naam, callback] = openDetachSpy.mock.calls[0] as [
+    const [naam, write] = openDetachSpy.mock.calls[0] as [
       string,
-      (reden: string) => Observable<unknown>,
+      DialogWrite<string>,
     ];
-    callback("fake-reden").subscribe();
+    void write.mutateAsync("fake-reden");
     await new Promise(requestAnimationFrame);
 
     expect(naam).toBe("Emma Jansen");
@@ -201,6 +201,7 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
     expect(deleteMedewerkerMutation.mutationFn).toHaveBeenCalledWith(
       {
         medewerkerId: "fake-medewerker-id",
+        medewerkerNaam: "Emma Jansen",
         reden: "fake-reden",
         isLoggedInUser: false,
       },
@@ -208,47 +209,20 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
     );
   });
 
-  it("confirms the detachment once the dialog closes successfully and stays on the zaak", () => {
-    jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of(true));
-    const navigateByUrl = jest.spyOn(TestBed.inject(Router), "navigateByUrl");
-    renderTab([addedMedewerker], true);
-
-    screen().getByRole("button", { name: detachLabel }).click();
-
-    expect(utilService.openSnackbar).toHaveBeenCalledWith(
-      "msg.zaakspecifiek-geautoriseerde-medewerker.ontkoppeld",
-      { medewerker: "Emma Jansen" },
-    );
-    expect(navigateByUrl).not.toHaveBeenCalled();
-  });
-
-  it("goes to the dashboard after the user detaches themselves, since they may no longer see the zaak", async () => {
-    jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of(true));
-    const navigateByUrl = jest
-      .spyOn(TestBed.inject(Router), "navigateByUrl")
-      .mockResolvedValue(true);
+  it("tells the detachment that the user detaches themselves, since they may no longer see the zaak", async () => {
     renderTab([addedMedewerker], true, "fake-medewerker-id");
 
     screen().getByRole("button", { name: detachLabel }).click();
-    const [, callback] = openDetachSpy.mock.calls[0] as [
+    const [, write] = openDetachSpy.mock.calls[0] as [
       string,
-      (reden: string) => Observable<unknown>,
+      DialogWrite<string>,
     ];
-    callback("fake-reden").subscribe();
+    void write.mutateAsync("fake-reden");
     await new Promise(requestAnimationFrame);
 
     expect(deleteMedewerkerMutation.mutationFn).toHaveBeenCalledWith(
       expect.objectContaining({ isLoggedInUser: true }),
       expect.anything(),
     );
-    expect(navigateByUrl).toHaveBeenCalledWith("/");
-  });
-
-  it("shows no confirmation when the dialog is cancelled", () => {
-    renderTab([addedMedewerker], true);
-
-    screen().getByRole("button", { name: detachLabel }).click();
-
-    expect(utilService.openSnackbar).not.toHaveBeenCalled();
   });
 });

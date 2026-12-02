@@ -6,11 +6,10 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { TranslateService } from "@ngx-translate/core";
-import { firstValueFrom } from "rxjs";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../setupJest";
+import { injectTestMutation } from "../../test-helpers";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
-import { runMutation } from "../shared/http/run-mutation";
 import { GeneratedType } from "../shared/utils/generated-types";
 import {
   SmartDocumentsService,
@@ -306,13 +305,9 @@ describe(SmartDocumentsService.name, () => {
       },
     ]);
 
-    const request = firstValueFrom(
-      runMutation(
-        testQueryClient,
-        smartDocumentsService.storeTemplatesMapping("test-zaaktype-uuid"),
-        templateGroups,
-      ),
-    );
+    const request = injectTestMutation(
+      smartDocumentsService.storeTemplatesMapping("test-zaaktype-uuid"),
+    ).mutateAsync(templateGroups);
     await sleep();
 
     const postedRequest = httpTestingController.expectOne(
@@ -349,7 +344,7 @@ describe(SmartDocumentsService.name, () => {
     async () => {
       const templateGroups = [{ id: "group-1", name: "Group 1" }];
 
-      const request = testQueryClient.fetchQuery(
+      const request = testQueryClient.query(
         smartDocumentsService.getAllSmartDocumentsTemplateGroups(),
       );
       await sleep();

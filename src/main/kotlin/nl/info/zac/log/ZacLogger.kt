@@ -64,6 +64,12 @@ class ZacLogger private constructor(private val logger: Logger) {
 
     fun fine(logEvent: LogEvent, throwable: Throwable? = null) = log(Level.FINE, logEvent, throwable)
 
+    /**
+     * Free text for debugging on a developer's own machine only; detekt fails on every call, so that it never reaches
+     * a ZAC environment (ADR-0026).
+     */
+    fun debug(message: String) = logger.log(Level.FINE, message)
+
     fun isLoggable(level: Level): Boolean = logger.isLoggable(level)
 
     /**

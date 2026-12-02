@@ -311,6 +311,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
       requestA.flush(null, { status: 500, statusText: "Server Error" });
       requestB.flush(fromPartial<GeneratedType<"RestTask">>({}));
       await sleep();
+      await sleep();
 
       expect(buttonA).toBeEnabled();
       expect(buttonB).toBeEnabled();

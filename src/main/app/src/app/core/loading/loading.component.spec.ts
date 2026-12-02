@@ -11,7 +11,10 @@ import { MatProgressBarHarness } from "@angular/material/progress-bar/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  provideQueryClient,
+} from "@tanstack/angular-query-experimental";
 import { notifyManager } from "@tanstack/query-core";
 import { screen } from "@testing-library/angular";
 import { testQueryClient } from "../../../../setupJest";
@@ -34,9 +37,8 @@ describe(LoadingComponent.name, () => {
         {
           provide: UtilService,
           useValue: {
-            loading: signal(false),
             progress: signal<Progress | null>(null),
-          } satisfies Pick<UtilService, "loading" | "progress">,
+          } satisfies Pick<UtilService, "progress">,
         },
         provideQueryClient(testQueryClient),
       ],
@@ -53,17 +55,6 @@ describe(LoadingComponent.name, () => {
     const bar = await loader.getHarness(MatProgressBarHarness);
     expect(await bar.getMode()).toBe("determinate");
     expect(await bar.getValue()).toBe(100);
-  });
-
-  describe("when loading via UtilService", () => {
-    beforeEach(() => {
-      utilService.loading.set(true);
-      fixture.detectChanges();
-    });
-
-    it("should show a query progress bar", async () => {
-      expect(await progressBarMode()).toBe("query");
-    });
   });
 
   describe("while the router navigates", () => {
@@ -107,13 +98,6 @@ describe(LoadingComponent.name, () => {
         "msg.document.uploaden.voortgang",
       );
     });
-
-    it("should take precedence over the indeterminate bar of the mutation that carries it", async () => {
-      utilService.loading.set(true);
-      fixture.detectChanges();
-
-      expect(await progressBarMode()).toBe("determinate");
-    });
   });
 
   describe("when TanStack Query is active", () => {
@@ -130,27 +114,42 @@ describe(LoadingComponent.name, () => {
     );
 
     it("should show an indeterminate progress bar while mutating", async () => {
-      const mutation = testQueryClient
-        .getMutationCache()
-        .build<void, Error, void, unknown>(testQueryClient, {
+      const mutation = TestBed.runInInjectionContext(() =>
+        injectMutation(() => ({
           mutationFn: () => new Promise<void>(() => {}),
-        });
-      ngZone.run(() => void mutation.execute(undefined));
+        })),
+      );
+      ngZone.run(() => mutation.mutate());
       fixture.detectChanges();
 
       expect(await progressBarMode()).toBe("indeterminate");
     });
 
+    it("should show the progress instead of the indeterminate bar of the mutation that carries it", async () => {
+      const mutation = TestBed.runInInjectionContext(() =>
+        injectMutation(() => ({
+          mutationFn: () => new Promise<void>(() => {}),
+        })),
+      );
+      ngZone.run(() => mutation.mutate());
+      utilService.progress.set({
+        percentage: 40,
+        description: "msg.document.uploaden.voortgang",
+      });
+      fixture.detectChanges();
+
+      expect(await progressBarMode()).toBe("determinate");
+    });
+
     it("should show a query progress bar while fetching", async () => {
-      const query = testQueryClient
-        .getQueryCache()
-        .build<void, Error, void>(testQueryClient, {
-          queryKey: ["test-fetching"],
-          queryFn: () => new Promise<void>(() => {}),
-        });
+      const fetching = {
+        queryKey: ["test-fetching"],
+        queryFn: () => new Promise<void>(() => {}),
+      };
+      testQueryClient.getQueryCache().build(testQueryClient, fetching);
       // Swallow CancelledError thrown when testQueryClient.clear() cancels
       // the in-flight query in setupJest's global afterEach.
-      ngZone.run(() => void query.fetch().catch(() => {}));
+      ngZone.run(() => void testQueryClient.query(fetching).catch(() => {}));
       fixture.detectChanges();
 
       expect(await progressBarMode()).toBe("query");

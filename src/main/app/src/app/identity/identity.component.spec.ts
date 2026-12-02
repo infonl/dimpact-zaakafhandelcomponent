@@ -104,8 +104,8 @@ describe(IdentityComponent.name, () => {
     setup(
       makeLoggedInUser({
         applicationRoles: {
-          "zaaktype-A": {} as Record<string, never>,
-          "zaaktype-B": {} as Record<string, never>,
+          "zaaktype-A": [],
+          "zaaktype-B": [],
         },
       }),
     );

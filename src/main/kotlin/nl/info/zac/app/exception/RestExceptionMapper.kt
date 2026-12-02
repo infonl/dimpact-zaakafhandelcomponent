@@ -6,6 +6,7 @@ package nl.info.zac.app.exception
 
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.ObjectMapper
+import jakarta.persistence.OptimisticLockException
 import jakarta.ws.rs.ProcessingException
 import jakarta.ws.rs.WebApplicationException
 import jakarta.ws.rs.core.MediaType
@@ -38,6 +39,7 @@ import nl.info.zac.exception.ErrorCode.ERROR_CODE_BETROKKENE_WAS_ALREADY_ADDED_T
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BRC_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BRP_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BRP_TEMPORARY_PERSON_ID_EXPIRED
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_CONCURRENT_UPDATE
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_DRC_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_FORBIDDEN
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_KLANTINTERACTIES_CLIENT
@@ -173,6 +175,12 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
             is NotSupportedException -> generateResponse(
                 responseStatus = Response.Status.BAD_REQUEST,
                 errorCode = exception.errorCode ?: ERROR_CODE_SERVER_GENERIC,
+                exception = exception,
+                logLevel = Level.FINE
+            )
+            is Exception if exception.isOrIsCausedBy<OptimisticLockException>() -> generateResponse(
+                responseStatus = Response.Status.CONFLICT,
+                errorCode = ERROR_CODE_CONCURRENT_UPDATE,
                 exception = exception,
                 logLevel = Level.FINE
             )
@@ -356,4 +364,11 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
             LOG.severe(ExceptionResponseConversionFailed, jsonProcessingException)
             JSON_CONVERSION_ERROR_MESSAGE
         }
+}
+
+private inline fun <reified T : Throwable> Throwable.isOrIsCausedBy(): Boolean {
+    val visited = mutableSetOf<Throwable>()
+    return generateSequence(this) { it.cause }
+        .takeWhile(visited::add)
+        .any { it is T }
 }

@@ -21,7 +21,10 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "src/app/shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
@@ -34,7 +37,6 @@ import { ZacFormActions } from "../../shared/form/form-actions/form-actions.comp
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
 import { PostBody } from "../../shared/http/http-client";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { toDocumentFormData } from "../../shared/utils/file-upload";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { InformatieObjectenService } from "../informatie-objecten.service";
@@ -83,28 +85,25 @@ export class InformatieObjectAddComponent {
     this.configuratieService.readDefaultTaal(),
   );
 
-  protected createDocumentMutation = injectMutation(
-    () =>
-      this.informatieObjectenService.createEnkelvoudigInformatieobject(
-        this.zaakUuid(),
-        this.taakId() ?? this.zaakUuid(),
-        !!this.taakId(),
-      ),
-    {
-      onSuccess: (data) => {
-        this.document.emit(data);
-        if (this.form.controls.addOtherInfoObject.value) {
-          const oldValues = this.form.getRawValue();
-          oldValues.titel = null;
-          oldValues.bestand = null;
-          this.form.reset(oldValues);
-          this.createDocumentMutation.reset();
-          return;
-        }
-        this.resetAndClose();
-      },
+  protected createDocumentMutation = injectMutation(() => ({
+    ...this.informatieObjectenService.createEnkelvoudigInformatieobject(
+      this.zaakUuid(),
+      this.taakId() ?? this.zaakUuid(),
+      !!this.taakId(),
+    ),
+    onSuccess: (document) => {
+      this.document.emit(document);
+      if (this.form.controls.addOtherInfoObject.value) {
+        const oldValues = this.form.getRawValue();
+        oldValues.titel = null;
+        oldValues.bestand = null;
+        this.form.reset(oldValues);
+        this.createDocumentMutation.reset();
+        return;
+      }
+      this.resetAndClose();
     },
-  );
+  }));
 
   protected readonly informatieobjectStatussen =
     this.utilService.getEnumAsSelectListExceptFor(

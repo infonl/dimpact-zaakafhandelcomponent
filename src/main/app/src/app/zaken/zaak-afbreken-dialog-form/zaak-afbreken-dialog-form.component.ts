@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, signal } from "@angular/core";
+import { Component, inject } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import {
   MAT_DIALOG_DATA,
@@ -11,6 +11,10 @@ import {
   MatDialogRef,
 } from "@angular/material/dialog";
 import { Observable } from "rxjs";
+import {
+  DialogWrite,
+  injectDialogWrite,
+} from "../../shared/dialog/dialog-write";
 import { GenericDialogComponent } from "../../shared/dialog/generic-dialog/generic-dialog.component";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacSelect } from "../../shared/form/select/select";
@@ -18,9 +22,7 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 
 export type ZaakAfbrekenDialogData = {
   options: Observable<GeneratedType<"RestZaakbeeindigReden">[]>;
-  callback: (
-    reden: GeneratedType<"RestZaakbeeindigReden">,
-  ) => Observable<unknown>;
+  write: DialogWrite<GeneratedType<"RestZaakbeeindigReden">>;
 };
 
 @Component({
@@ -40,7 +42,8 @@ export class ZaakAfbrekenDialogFormComponent {
   protected readonly data = inject<ZaakAfbrekenDialogData>(MAT_DIALOG_DATA);
   private readonly formBuilder = inject(FormBuilder);
 
-  protected readonly loading = signal(false);
+  private readonly write = injectDialogWrite(this.data.write);
+  protected readonly loading = this.write.isPending;
 
   protected readonly form = this.formBuilder.group({
     reden:
@@ -55,12 +58,7 @@ export class ZaakAfbrekenDialogFormComponent {
     if (!this.form.valid || !this.form.dirty || this.loading() || !reden)
       return;
 
-    this.dialogRef.disableClose = true;
-    this.loading.set(true);
-    this.data.callback(reden).subscribe({
-      next: (result) => this.dialogRef.close(result ?? true),
-      error: () => this.dialogRef.close(false),
-    });
+    this.write.run(reden);
   }
 
   protected close() {

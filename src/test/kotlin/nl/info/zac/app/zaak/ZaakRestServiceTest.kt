@@ -105,6 +105,7 @@ import nl.info.zac.authentication.createLoggedInUser
 import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.document.detacheddocument.DetachedDocumentService
 import nl.info.zac.event.EventingService
+import nl.info.zac.event.RequestOrigin
 import nl.info.zac.exception.ErrorCode
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.flowable.ProcessStartData
@@ -118,6 +119,9 @@ import nl.info.zac.identification.IdentificationService
 import nl.info.zac.identity.exception.UserNotInGroupException
 import nl.info.zac.identity.model.createGroup
 import nl.info.zac.identity.model.createUser
+import nl.info.zac.notification.Action
+import nl.info.zac.notification.InMemoryRecordedWriteStore
+import nl.info.zac.notification.NotificationEchoCorrelation
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.exception.PolicyException
 import nl.info.zac.policy.output.createOverigeRechten
@@ -134,6 +138,7 @@ import nl.info.zac.shared.helper.SuspensionZaakHelper
 import nl.info.zac.signalering.SignaleringService
 import nl.info.zac.time.ZacTime
 import nl.info.zac.websocket.event.ScreenEvent
+import nl.info.zac.websocket.event.ScreenEventType
 import nl.info.zac.zaak.ZaakKoppelenService
 import nl.info.zac.zaak.ZaakService
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
@@ -181,6 +186,11 @@ class ZaakRestServiceTest : BehaviorSpec({
     val identificationService = mockk<IdentificationService>()
     val zaakspecifiekeAutorisatieService = mockk<ZaakspecifiekeAutorisatieService>()
     val zaakKoppelenService = mockk<ZaakKoppelenService>()
+    val notificationEchoCorrelation = NotificationEchoCorrelation(
+        eventingService = eventingService,
+        requestOrigin = RequestOrigin(),
+        recordedWriteStore = InMemoryRecordedWriteStore(recordLifetimeSeconds = 600)
+    )
     val zaakRestService = ZaakRestService(
         bpmnService = bpmnService,
         configurationService = configurationService,
@@ -209,7 +219,8 @@ class ZaakRestServiceTest : BehaviorSpec({
         ztcClientService = ztcClientService,
         identificationService = identificationService,
         zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService,
-        zaakKoppelenService = zaakKoppelenService
+        zaakKoppelenService = zaakKoppelenService,
+        notificationEchoCorrelation = notificationEchoCorrelation
     )
 
     afterEach {
@@ -2574,8 +2585,16 @@ class ZaakRestServiceTest : BehaviorSpec({
                 zaakService.readZaakAssignment(groupId = restGroup.id, userName = "fakeNewBehandelaarId")
             } returns zaakAssignment
             every { zaakService.assignZaak(zaak, zaakAssignment, changeDescription) } just runs
-            every { zrcClientService.patchZaak(zaak.uuid, any(), changeDescription) } returns patchedZaak
+            every { zrcClientService.patchZaak(zaak.uuid, any(), changeDescription) } answers {
+                notificationEchoCorrelation.recordWrite(
+                    URI("https://example.com/zaken/api/v1/zaken/${zaak.uuid}"),
+                    Action.UPDATE,
+                    "fakeNewBehandelaarId"
+                )
+                patchedZaak
+            }
             every { zaakspecifiekeAutorisatieService.markZaakspecifiekGeautoriseerd(zaak, changeDescription) } just runs
+            every { eventingService.sendAfterCommit(any()) } just runs
             every {
                 restZaakConverter.toRestZaak(
                     zaak = patchedZaak,
@@ -2597,6 +2616,13 @@ class ZaakRestServiceTest : BehaviorSpec({
                         zrcClientService.patchZaak(zaak.uuid, any(), changeDescription)
                         zaakspecifiekeAutorisatieService.markZaakspecifiekGeautoriseerd(zaak, changeDescription)
                         zaakService.assignZaak(zaak, zaakAssignment, changeDescription)
+                    }
+                }
+
+                and("the screens of the zaak are told about the changed zaak and rollen at once, not by the notifications") {
+                    verify(exactly = 1) {
+                        eventingService.sendAfterCommit(ScreenEventType.ZAAK.updated(zaak.uuid))
+                        eventingService.sendAfterCommit(ScreenEventType.ZAAK_ROLLEN.updated(zaak.uuid))
                     }
                 }
             }

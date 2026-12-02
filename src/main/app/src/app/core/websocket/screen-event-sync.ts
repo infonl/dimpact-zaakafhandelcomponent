@@ -10,7 +10,7 @@ import { TranslateService } from "@ngx-translate/core";
 import { Query, QueryClient } from "@tanstack/angular-query-experimental";
 import { forkJoin } from "rxjs";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
-import { read, ReadTarget } from "../../shared/http/invalidation";
+import { read, ReadTarget, search } from "../../shared/http/invalidation";
 import { SCREEN_EVENT_MAP } from "../../shared/http/screen-event-map";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
@@ -36,6 +36,7 @@ export class ScreenEventSync {
   );
   private readonly router = inject(Router);
   private readonly lastNotice = new Map<string, number>();
+  private readonly announcedDocuments = new Set<string>();
 
   constructor() {
     const websocketService = inject(WebsocketService);
@@ -69,6 +70,10 @@ export class ScreenEventSync {
     const markStale = rule.markStale?.(context) ?? [];
     const refresh = rule.refresh?.(context) ?? [];
     const before = this.dataOnScreen(refresh);
+    const zaakinformatieobjectUuid = addedDocument(event);
+    const isDocumentListOnScreen =
+      !!zaakinformatieobjectUuid &&
+      this.dataOnScreen(documentListOf(context.id)).size > 0;
     markStale.forEach(
       (queryKey) =>
         void this.queryClient.invalidateQueries({
@@ -85,8 +90,13 @@ export class ScreenEventSync {
         ),
       ),
     );
-    const announced = isAddedDocument(event) || (rule.notice && !event.byYou);
-    if (announced && this.hasChanged(before)) {
+    if (zaakinformatieobjectUuid) {
+      // an earlier event about the document may already have put it in the list on screen
+      if (isDocumentListOnScreen)
+        this.announceAddedDocument(zaakinformatieobjectUuid);
+      return;
+    }
+    if (rule.notice && !event.byYou && this.hasChanged(before)) {
       this.announce(event);
     }
   }
@@ -111,9 +121,7 @@ export class ScreenEventSync {
   }
 
   private announce(event: GeneratedType<"ScreenEvent">) {
-    const notice = isAddedDocument(event)
-      ? `document:${event.objectId.detail}`
-      : event.objectId.resource;
+    const notice = event.objectId.resource;
     const now = Date.now();
     const last = this.lastNotice.get(notice);
     if (last !== undefined && now - last < NOTICE_WINDOW_MS) return;
@@ -121,11 +129,6 @@ export class ScreenEventSync {
       if (now - at >= NOTICE_WINDOW_MS) this.lastNotice.delete(key);
     });
     this.lastNotice.set(notice, now);
-    const zaakinformatieobjectUuid = event.objectId.detail;
-    if (isAddedDocument(event) && zaakinformatieobjectUuid) {
-      this.announceAddedDocument(zaakinformatieobjectUuid);
-      return;
-    }
     this.announceChange(event);
   }
 
@@ -149,8 +152,10 @@ export class ScreenEventSync {
   }
 
   private announceAddedDocument(zaakinformatieobjectUuid: string) {
+    if (this.announcedDocuments.has(zaakinformatieobjectUuid)) return;
+    this.announcedDocuments.add(zaakinformatieobjectUuid);
     void this.queryClient
-      .fetchQuery(
+      .query(
         this.informatieObjectenService.readEnkelvoudigInformatieobjectByZaakInformatieobjectUUID(
           zaakinformatieobjectUuid,
         ),
@@ -172,9 +177,18 @@ export class ScreenEventSync {
           ),
       )
       // a removed document also arrives as an update with the removed link as detail
-      .catch(() => undefined);
+      .catch(() => this.announcedDocuments.delete(zaakinformatieobjectUuid));
   }
 }
 
-const isAddedDocument = (event: GeneratedType<"ScreenEvent">) =>
-  event.objectType === "ZAAK_INFORMATIEOBJECTEN" && !!event.objectId.detail;
+const documentListOf = (zaakUuid: string) => [
+  search("/rest/informatieobjecten/informatieobjectenList", {
+    zaakUUID: zaakUuid,
+  }),
+];
+
+/** The link of the document to the zaak, which the server sends as the detail when a document is added. */
+const addedDocument = (event: GeneratedType<"ScreenEvent">) =>
+  event.objectType === "ZAAK_INFORMATIEOBJECTEN"
+    ? event.objectId.detail
+    : undefined;

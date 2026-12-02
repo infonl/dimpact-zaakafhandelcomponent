@@ -59,7 +59,7 @@
           [matTooltip]="
             'bpmn.process-definition.card.details.button.download' | translate
           "
-          (click)="downloadMutation.mutate()"
+          (click)="download()"
         >
           @if (downloadMutation.isPending()) {
             <mat-spinner diameter="24" />

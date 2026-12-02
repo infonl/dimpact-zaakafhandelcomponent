@@ -16,7 +16,6 @@ import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.ztc.ZtcClientService
-import nl.info.client.zgw.ztc.model.extensions.isNuGeldig
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.app.zaak.model.RestZaaktypeAanmaakInstellingen
@@ -28,6 +27,7 @@ import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
+import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import java.util.UUID
@@ -53,7 +53,7 @@ class ZaaktypeRestService @Inject constructor(
     fun listZaaktypen(): List<RestZaaktypeKeuze> {
         val loggedInUser = lazy { loggedInUserInstance.get() }
         val startrollen = lazy { policyService.readStartrollen() }
-        return ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI())
+        return ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI(), ZacTime.today())
             .asSequence()
             .filter { it.isOfferedForZaakCreation(loggedInUser.value, startrollen) }
             .map { it.toRestZaaktypeKeuze() }
@@ -71,7 +71,7 @@ class ZaaktypeRestService @Inject constructor(
     fun readZaaktype(
         @PathParam("zaaktypeUuid") zaaktypeUuid: UUID
     ): RestZaaktypeAanmaakInstellingen {
-        val zaaktype = ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI())
+        val zaaktype = ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI(), ZacTime.today())
             .find { it.url.extractUuid() == zaaktypeUuid }
             ?: throw NotFoundException("Zaaktype '$zaaktypeUuid' is not offered for zaak creation")
         val loggedInUser = loggedInUserInstance.get()
@@ -95,9 +95,7 @@ class ZaaktypeRestService @Inject constructor(
      * of one of them. The checks run from cheap to expensive.
      */
     private fun ZaakType.isOfferedForZaakCreation(loggedInUser: LoggedInUser, startrollen: Lazy<Set<String>>) =
-        !concept &&
-            isNuGeldig() &&
-            loggedInUser.mayStartZaakOfZaaktype(omschrijving, startrollen.value) &&
+        loggedInUser.mayStartZaakOfZaaktype(omschrijving, startrollen.value) &&
             isValidForZaakCreation()
 
     /**

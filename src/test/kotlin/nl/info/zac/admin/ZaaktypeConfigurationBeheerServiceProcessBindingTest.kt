@@ -23,10 +23,14 @@ import nl.info.zac.admin.model.ZaaktypeConfiguration
 import nl.info.zac.admin.model.createZaaktypeBpmnConfiguration
 import nl.info.zac.admin.model.createZaaktypeCmmnConfiguration
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BPMN_PROCESS_DEFINITION_NOT_FOUND
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_PROCESS_DEFINITION_CANNOT_CHANGE
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_VALIDATION_GENERIC
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.flowable.bpmn.BpmnService
+import nl.info.zac.flowable.cmmn.CmmnService
 import nl.info.zac.smartdocuments.SmartDocumentsTemplatesService
+import org.flowable.cmmn.api.repository.CaseDefinition
 import org.flowable.engine.repository.ProcessDefinition
 import java.net.URI
 import java.util.UUID
@@ -39,6 +43,7 @@ class ZaaktypeConfigurationBeheerServiceProcessBindingTest : BehaviorSpec({
     val smartDocumentsTemplatesService = mockk<SmartDocumentsTemplatesService>()
     val zaaktypeConfigurationVersioning = mockk<ZaaktypeConfigurationVersioning>()
     val bpmnService = mockk<BpmnService>()
+    val cmmnService = mockk<CmmnService>()
     val zaaktypeConfigurationBeheerService = ZaaktypeConfigurationBeheerService(
         zaaktypeConfigurationRepository = zaaktypeConfigurationRepository,
         zaaktypeConfigurationService = zaaktypeConfigurationService,
@@ -46,7 +51,8 @@ class ZaaktypeConfigurationBeheerServiceProcessBindingTest : BehaviorSpec({
         zrcClientService = zrcClientService,
         smartDocumentsTemplatesService = smartDocumentsTemplatesService,
         zaaktypeConfigurationVersioning = zaaktypeConfigurationVersioning,
-        bpmnService = bpmnService
+        bpmnService = bpmnService,
+        cmmnService = cmmnService
     )
 
     afterEach {
@@ -132,6 +138,10 @@ class ZaaktypeConfigurationBeheerServiceProcessBindingTest : BehaviorSpec({
             every { bpmnService.findProcessDefinitionByProcessDefinitionKey(definitionKey) } returns mockk<ProcessDefinition>()
         }
 
+        fun stubDeployedCmmnCaseDefinition(definitionKey: String) {
+            every { cmmnService.findCaseDefinition(definitionKey) } returns mockk<CaseDefinition>()
+        }
+
         fun stubBoundConfiguration(zaaktypeConfiguration: ZaaktypeConfiguration, zakenCount: Int) {
             every {
                 zaaktypeConfigurationRepository.findByZaaktypeUuid(zaaktypeConfiguration.zaaktypeUuid)
@@ -164,6 +174,10 @@ class ZaaktypeConfigurationBeheerServiceProcessBindingTest : BehaviorSpec({
                         )
                     }
                 }
+
+                and("it does not look up the BPMN process definition, because the binding does not change") {
+                    verify(exactly = 0) { bpmnService.findProcessDefinitionByProcessDefinitionKey("fakeProcessA") }
+                }
             }
 
             `when`("it is bound to another BPMN process definition") {
@@ -183,6 +197,8 @@ class ZaaktypeConfigurationBeheerServiceProcessBindingTest : BehaviorSpec({
             }
 
             `when`("it is bound to a CMMN case definition with the same key as its BPMN process definition") {
+                stubDeployedCmmnCaseDefinition("fakeProcessA")
+
                 val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
                     zaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability(
                         zaaktypeUuid = zaaktypeUuid,
@@ -243,6 +259,8 @@ class ZaaktypeConfigurationBeheerServiceProcessBindingTest : BehaviorSpec({
             stubBoundConfiguration(zaaktypeConfiguration, zakenCount = 0)
 
             `when`("it is bound to another CMMN case definition") {
+                stubDeployedCmmnCaseDefinition("fakeOtherCaseDefinition")
+
                 val isProcessDefinitionChangeable = shouldNotThrowAny {
                 zaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability(
                     zaaktypeUuid = zaaktypeUuid,
@@ -281,6 +299,8 @@ class ZaaktypeConfigurationBeheerServiceProcessBindingTest : BehaviorSpec({
             stubZakenOfZaaktypeVersion(zaaktypeUuid, zakenCount = 1)
 
             `when`("it is bound to another CMMN case definition") {
+                stubDeployedCmmnCaseDefinition("fakeOtherCaseDefinition")
+
                 val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
                     zaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability(
                         zaaktypeUuid = zaaktypeUuid,
@@ -317,6 +337,8 @@ class ZaaktypeConfigurationBeheerServiceProcessBindingTest : BehaviorSpec({
             stubBoundConfiguration(zaaktypeConfiguration, zakenCount = 0)
 
             `when`("the binding is checked") {
+                stubDeployedCmmnCaseDefinition("fakeCaseDefinition")
+
                 val isProcessDefinitionChangeable = shouldNotThrowAny {
                 zaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability(
                     zaaktypeUuid = zaaktypeUuid,
@@ -337,6 +359,8 @@ class ZaaktypeConfigurationBeheerServiceProcessBindingTest : BehaviorSpec({
             stubBoundConfiguration(zaaktypeConfiguration, zakenCount = 1)
 
             `when`("the binding is checked") {
+                stubDeployedCmmnCaseDefinition("fakeCaseDefinition")
+
                 val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
                     zaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability(
                         zaaktypeUuid = zaaktypeUuid,
@@ -385,6 +409,79 @@ class ZaaktypeConfigurationBeheerServiceProcessBindingTest : BehaviorSpec({
 
                 then("the binding is rejected") {
                     inputValidationFailedException.errorCode shouldBe ERROR_CODE_BPMN_PROCESS_DEFINITION_NOT_FOUND
+                }
+            }
+        }
+
+        given("a CMMN configuration bound to a case definition that is no longer deployed") {
+            val zaaktypeConfiguration = createZaaktypeCmmnConfiguration()
+            val zaaktypeUuid = zaaktypeConfiguration.zaaktypeUuid
+            val caseDefinitionKey = zaaktypeConfiguration.processBinding!!.definitionKey
+            every { cmmnService.findCaseDefinition(caseDefinitionKey) } returns null
+
+            `when`("it is bound to the same case definition again") {
+                val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                    zaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability(
+                        zaaktypeUuid = zaaktypeUuid,
+                        processEngine = ProcessEngine.CMMN,
+                        definitionKey = caseDefinitionKey
+                    )
+                }
+
+                then("the binding is rejected, because the configuration cannot be converted without its case definition") {
+                    inputValidationFailedException.errorCode shouldBe ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND
+                    inputValidationFailedException.message shouldBe "The configuration of zaaktype '$zaaktypeUuid' " +
+                        "cannot be bound to CMMN case definition '$caseDefinitionKey', because it is not deployed"
+                }
+            }
+        }
+
+        given("a zaaktype version without a configuration and a CMMN case definition key that is not deployed") {
+            val zaaktypeUuid = UUID.randomUUID()
+            every { cmmnService.findCaseDefinition("fakeUnknownCaseDefinition") } returns null
+
+            `when`("it is bound to that case definition") {
+                val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                    zaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability(
+                        zaaktypeUuid = zaaktypeUuid,
+                        processEngine = ProcessEngine.CMMN,
+                        definitionKey = "fakeUnknownCaseDefinition"
+                    )
+                }
+
+                then("the binding is rejected with the error code that tells the CMMN case definition cannot be found") {
+                    inputValidationFailedException.errorCode shouldBe ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND
+                }
+            }
+        }
+
+        listOf(ProcessEngine.BPMN, ProcessEngine.CMMN).forEach { processEngine ->
+            mapOf("a NUL" to "fake\u0000Key", "a line feed" to "fake\nKey").forEach { (controlCharacter, definitionKey) ->
+                given("a $processEngine definition key that holds $controlCharacter") {
+                    val zaaktypeUuid = UUID.randomUUID()
+
+                    `when`("a configuration is bound to it") {
+                        val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                            zaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability(
+                                zaaktypeUuid = zaaktypeUuid,
+                                processEngine = processEngine,
+                                definitionKey = definitionKey
+                            )
+                        }
+
+                        then("the binding is rejected with the generic validation error code") {
+                            inputValidationFailedException.errorCode shouldBe ERROR_CODE_VALIDATION_GENERIC
+                            inputValidationFailedException.message shouldBe "The process definition key of the " +
+                                "configuration of zaaktype '$zaaktypeUuid' holds a control character"
+                        }
+
+                        and("the key is not looked up in either engine, so that no query sees it") {
+                            verify(exactly = 0) {
+                                bpmnService.findProcessDefinitionByProcessDefinitionKey(definitionKey)
+                                cmmnService.findCaseDefinition(definitionKey)
+                            }
+                        }
+                    }
                 }
             }
         }

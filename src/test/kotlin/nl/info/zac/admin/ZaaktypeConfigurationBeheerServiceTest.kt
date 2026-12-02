@@ -24,6 +24,7 @@ import nl.info.zac.admin.model.createZaaktypeConfigurationsUnderTest
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_PRODUCTAANVRAAGTYPE_ALREADY_IN_USE
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.flowable.bpmn.BpmnService
+import nl.info.zac.flowable.cmmn.CmmnService
 import nl.info.zac.smartdocuments.SmartDocumentsTemplatesService
 import nl.info.zac.time.ZacTime
 import java.net.URI
@@ -37,6 +38,7 @@ class ZaaktypeConfigurationBeheerServiceTest : BehaviorSpec({
     val smartDocumentsTemplatesService = mockk<SmartDocumentsTemplatesService>()
     val zaaktypeConfigurationVersioning = mockk<ZaaktypeConfigurationVersioning>()
     val bpmnService = mockk<BpmnService>()
+    val cmmnService = mockk<CmmnService>()
     val zaaktypeConfigurationBeheerService = ZaaktypeConfigurationBeheerService(
         zaaktypeConfigurationRepository = zaaktypeConfigurationRepository,
         zaaktypeConfigurationService = zaaktypeConfigurationService,
@@ -44,7 +46,8 @@ class ZaaktypeConfigurationBeheerServiceTest : BehaviorSpec({
         zrcClientService = zrcClientService,
         smartDocumentsTemplatesService = smartDocumentsTemplatesService,
         zaaktypeConfigurationVersioning = zaaktypeConfigurationVersioning,
-        bpmnService = bpmnService
+        bpmnService = bpmnService,
+        cmmnService = cmmnService
     )
 
     afterEach {

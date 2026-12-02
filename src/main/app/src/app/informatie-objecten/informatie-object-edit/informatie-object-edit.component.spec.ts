@@ -167,12 +167,12 @@ describe(InformatieObjectEditComponent.name, () => {
 
   describe("when no `infoObject` is present", () => {
     it("should not call `identityService.readLoggedInUser`", () => {
-      const ensureQueryData = jest.spyOn(testQueryClient, "ensureQueryData");
+      const query = jest.spyOn(testQueryClient, "query");
 
       componentRef.setInput("infoObject", undefined);
       fixture.detectChanges();
 
-      expect(ensureQueryData).not.toHaveBeenCalledWith(
+      expect(query).not.toHaveBeenCalledWith(
         expect.objectContaining({
           queryKey: identityService.readLoggedInUser().queryKey,
         }),
@@ -200,8 +200,8 @@ describe(InformatieObjectEditComponent.name, () => {
       fixture.detectChanges();
     });
 
-    it("should call `ensureQueryData` when no author is set on the infoObject", async () => {
-      const ensureQueryData = jest.spyOn(testQueryClient, "ensureQueryData");
+    it("reads the logged-in user when no author is set on the infoObject", async () => {
+      const query = jest.spyOn(testQueryClient, "query");
 
       componentRef.setInput("infoObject", {
         ...enkelvoudigInformatieObjectVersieGegevens,
@@ -210,7 +210,7 @@ describe(InformatieObjectEditComponent.name, () => {
       fixture.detectChanges();
       await fixture.whenStable();
 
-      expect(ensureQueryData).toHaveBeenCalledWith(
+      expect(query).toHaveBeenCalledWith(
         expect.objectContaining({
           queryKey: identityService.readLoggedInUser().queryKey,
         }),

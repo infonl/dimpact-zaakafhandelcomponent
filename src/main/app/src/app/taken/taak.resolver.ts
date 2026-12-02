@@ -20,6 +20,6 @@ export class TaakResolver {
     if (!taakID) {
       throw new Error(`${TaakResolver.name}: No 'id' found in route`);
     }
-    return this.queryClient.fetchQuery(this.takenService.readTaak(taakID));
+    return this.queryClient.query(this.takenService.readTaak(taakID));
   }
 }

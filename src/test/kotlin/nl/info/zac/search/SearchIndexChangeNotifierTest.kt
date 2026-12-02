@@ -8,6 +8,7 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.mockk.andThenJust
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -22,6 +23,7 @@ import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.websocket.audience.ScreenEventAudience
 import nl.info.zac.websocket.event.ScreenEvent
 import nl.info.zac.websocket.event.ScreenEventType
+import java.time.Duration
 import java.util.logging.Level
 
 class SearchIndexChangeNotifierTest : BehaviorSpec({
@@ -126,11 +128,12 @@ class SearchIndexChangeNotifierTest : BehaviorSpec({
         }
     }
 
-    given("a commit that fails") {
+    given("a commit that fails once") {
         val reindexSupportService = mockk<ReindexSupportService>()
         val eventingService = mockk<EventingService>()
         val notifier = SearchIndexChangeNotifier(reindexSupportService, eventingService).apply { start() }
-        every { reindexSupportService.softCommit() } throws IndexingException("fakeMessage")
+        val events = mutableListOf<ScreenEvent>()
+        every { reindexSupportService.softCommit() } throws IndexingException("fakeMessage") andThenJust runs
         notifier.indexed(listOf(zaakZoekObject("fakeZaaktype")))
 
         `when`("the pending changes are flushed") {
@@ -138,7 +141,6 @@ class SearchIndexChangeNotifierTest : BehaviorSpec({
                 notifier.flush()
                 logCapture.records
             }
-            notifier.stop()
 
             then("no event is sent, so that no list reads the search index before Solr shows the change") {
                 verify(exactly = 0) { eventingService.send(any<ScreenEvent>()) }
@@ -147,9 +149,86 @@ class SearchIndexChangeNotifierTest : BehaviorSpec({
             then("a warning with the exception of the failed commit is logged") {
                 with(records.single()) {
                     level shouldBe Level.WARNING
-                    message shouldBe "Soft commit of the search index failed, so no search index event is sent"
+                    message shouldBe "Soft commit of the search index failed, so the search index event waits for a later commit"
                     thrown.shouldBeInstanceOf<IndexingException>()
                 }
+            }
+        }
+
+        `when`("the changes are flushed again once Solr is reachable") {
+            every { eventingService.send(capture(events)) } just runs
+            notifier.flush()
+            notifier.stop()
+
+            then("the kept changes are committed and their ZOEKINDEX event is sent to the readers of the zaak") {
+                events.single().objectId.resource shouldBe "ZAAK"
+                val audience = events.single().audience
+                audience.shouldBeInstanceOf<ScreenEventAudience.AnyOf>()
+                audience.audiences.map { (it as ScreenEventAudience.ZaakReaders).zaaktypeOmschrijving } shouldBe
+                    listOf("fakeZaaktype")
+            }
+        }
+    }
+
+    given("a complete reindex of documenten") {
+        val reindexSupportService = mockk<ReindexSupportService>()
+        val eventingService = mockk<EventingService>()
+        val notifier = SearchIndexChangeNotifier(reindexSupportService, eventingService).apply { start() }
+        val events = mutableListOf<ScreenEvent>()
+        every { reindexSupportService.softCommit() } just runs
+        every { eventingService.send(capture(events)) } just runs
+        notifier.reindexed(ZoekObjectType.DOCUMENT)
+
+        `when`("the pending changes are flushed") {
+            notifier.flush()
+            notifier.stop()
+
+            then("one ZOEKINDEX event for documenten goes to everyone, because any list of documenten can have changed") {
+                events.single().objectId.resource shouldBe "DOCUMENT"
+                events.single().audience shouldBe ScreenEventAudience.Everyone
+            }
+        }
+    }
+
+    given("a notifier that never flushed") {
+        val notifier = SearchIndexChangeNotifier(mockk(), mockk())
+
+        `when`("the delay of the next flush is determined") {
+            val delay = notifier.nextFlushDelay()
+
+            then("the first change is flushed after the short debounce") {
+                delay shouldBe SearchIndexChangeNotifier.DEBOUNCE
+            }
+        }
+    }
+
+    given("a notifier that flushed one second ago") {
+        val reindexSupportService = mockk<ReindexSupportService>()
+        var now = 0L
+        val notifier = SearchIndexChangeNotifier(reindexSupportService, mockk(relaxed = true)).apply {
+            nanoTime = { now }
+            start()
+        }
+        every { reindexSupportService.softCommit() } just runs
+        notifier.removed(ZoekObjectType.ZAAK)
+        notifier.flush()
+        notifier.stop()
+        now = Duration.ofSeconds(1).toNanos()
+
+        `when`("the delay of the next flush is determined") {
+            val delay = notifier.nextFlushDelay()
+
+            then("the next flush backs off until the back-off time since the last flush has passed") {
+                delay shouldBe SearchIndexChangeNotifier.BACKOFF - Duration.ofSeconds(1)
+            }
+        }
+
+        `when`("the delay is determined once the back-off time has passed") {
+            now = SearchIndexChangeNotifier.BACKOFF.toNanos()
+            val delay = notifier.nextFlushDelay()
+
+            then("the next change is flushed after the short debounce again") {
+                delay shouldBe SearchIndexChangeNotifier.DEBOUNCE
             }
         }
     }

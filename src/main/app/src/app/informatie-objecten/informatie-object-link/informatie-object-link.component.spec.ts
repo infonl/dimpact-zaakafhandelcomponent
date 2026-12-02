@@ -165,6 +165,8 @@ describe(InformatieObjectLinkComponent.name, () => {
       .expectOne("/rest/zoeken/zaken")
       .flush({ totaal, resultaten: koppelbareZaken, filters: {} });
     await sleep();
+    fixture.detectChanges();
+    await sleep();
     // the table creates the row views in one pass and binds their cells in the next
     fixture.detectChanges();
     fixture.detectChanges();

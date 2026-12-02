@@ -30,7 +30,11 @@ import {
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { Router } from "@angular/router";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "src/app/shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { ReferentieTabelService } from "../../admin/referentie-tabel.service";
@@ -45,7 +49,6 @@ import { ZacDate } from "../../shared/form/date/date";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { BackButtonDirective } from "../../shared/navigation/back-button.directive";
 import {
   BSN_LENGTH,
@@ -162,18 +165,10 @@ export class ZaakCreateComponent {
   protected confidentialityNotices =
     VertrouwelijkaanduidingToTranslationKeyPipe.selectList;
 
-  protected createZaakMutation = injectMutation(
-    () => this.zakenService.createZaak(),
-    {
-      onSuccess: ({ identificatie }) => {
-        if (this.koppeling()) {
-          this.zaakCreated.emit(identificatie);
-          return;
-        }
-        void this.router.navigate(["/zaken/", identificatie]);
-      },
-    },
-  );
+  protected createZaakMutation = injectMutation(() => ({
+    ...this.zakenService.createZaak(),
+    onSuccess: ({ identificatie }) => this.zaakCreated.emit(identificatie),
+  }));
 
   protected readonly form = this.formBuilder.group({
     zaaktype:
@@ -349,7 +344,7 @@ export class ZaakCreateComponent {
   private async prefillBehandelaar(groupId: string) {
     let users: GeneratedType<"RestUser">[];
     try {
-      users = await this.queryClient.fetchQuery(
+      users = await this.queryClient.query(
         this.identityService.listUsersInGroup(groupId),
       );
     } catch {
@@ -423,17 +418,19 @@ export class ZaakCreateComponent {
     try {
       const betrokkene =
         initiator.type === "BSN" && initiator.temporaryPersonId
-          ? await this.queryClient.ensureQueryData(
-              this.klantenService.readPersoon(
+          ? await this.queryClient.query({
+              ...this.klantenService.readPersoon(
                 initiator.temporaryPersonId,
                 this.koppeling()?.zaak.zaaktype.uuid,
               ),
-            )
-          : await this.queryClient.ensureQueryData(
-              this.klantenService.readBedrijf(
+              staleTime: "static",
+            })
+          : await this.queryClient.query({
+              ...this.klantenService.readBedrijf(
                 new BetrokkeneIdentificatie(initiator),
               ),
-            );
+              staleTime: "static",
+            });
       return betrokkene.naam ?? identification;
     } catch {
       return identification;
@@ -510,9 +507,10 @@ export class ZaakCreateComponent {
     const { initiatorID } = productRequest;
     switch (initiatorID.length) {
       case BSN_LENGTH: {
-        const result = await this.queryClient.ensureQueryData(
-          this.klantenService.readPersoon(initiatorID),
-        );
+        const result = await this.queryClient.query({
+          ...this.klantenService.readPersoon(initiatorID),
+          staleTime: "static",
+        });
         this.form.controls.initiatorIdentificatie.setValue({
           ...result,
           type: result.identificatieType!,
@@ -520,14 +518,15 @@ export class ZaakCreateComponent {
         break;
       }
       case VESTIGINGSNUMMER_LENGTH: {
-        const result = await this.queryClient.ensureQueryData(
-          this.klantenService.readBedrijf(
+        const result = await this.queryClient.query({
+          ...this.klantenService.readBedrijf(
             new BetrokkeneIdentificatie({
               vestigingsnummer: initiatorID,
               identificatieType: "VN",
             }),
           ),
-        );
+          staleTime: "static",
+        });
         this.form.controls.initiatorIdentificatie.setValue({
           ...result,
           type: result.identificatieType!,

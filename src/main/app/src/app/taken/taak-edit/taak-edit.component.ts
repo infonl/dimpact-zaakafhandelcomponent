@@ -21,12 +21,16 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
+import { distinctUntilChanged } from "rxjs";
 import { IdentityService } from "../../identity/identity.service";
+import { fillPristineControls } from "../../shared/form/fill-pristine-controls";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacSelect } from "../../shared/form/select/select";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { TakenService } from "../taken.service";
 
@@ -91,14 +95,12 @@ export class TaakEditComponent {
       ? `${group.naam ?? ""} (${this.translateService.instant("inactief").toLowerCase()})`
       : (group.naam ?? "");
 
-  protected readonly mutation = injectMutation(
-    () => this.takenService.toekennen(),
-    {
-      onSuccess: () => {
-        void this.sideNav().close();
-      },
+  protected readonly mutation = injectMutation(() => ({
+    ...this.takenService.toekennen(),
+    onSuccess: () => {
+      void this.sideNav().close();
     },
-  );
+  }));
 
   protected readonly form = this.formBuilder.group({
     groep: this.formBuilder.control<GeneratedType<"RestGroup"> | null>(null, [
@@ -118,12 +120,13 @@ export class TaakEditComponent {
       if (!this.groupsQuery.isSuccess() || this.prefilledTask === task) return;
       this.prefilledTask = task;
 
-      untracked(() =>
-        this.form.patchValue({
+      untracked(() => {
+        if (this.form.controls.groep.dirty) return;
+        fillPristineControls(this.form, {
           groep: task.groep,
           behandelaar: task.behandelaar,
-        }),
-      );
+        });
+      });
     });
 
     effect(() => {
@@ -146,7 +149,10 @@ export class TaakEditComponent {
     });
 
     this.form.controls.groep.valueChanges
-      .pipe(takeUntilDestroyed())
+      .pipe(
+        distinctUntilChanged((previous, next) => previous?.id === next?.id),
+        takeUntilDestroyed(),
+      )
       .subscribe((group) => {
         this.form.controls.behandelaar.setValue(null);
         this.selectedGroupId.set(group?.id);

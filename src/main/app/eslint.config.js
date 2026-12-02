@@ -9,6 +9,15 @@ const angular = require("angular-eslint");
 const testingLibrary = require("eslint-plugin-testing-library");
 const tseslint = require("typescript-eslint");
 const cacheInvalidation = require("./eslint-rules/cache-invalidation-only-in-maps");
+const mutationCallbacks = require("./eslint-rules/mutation-callbacks-own-component-state");
+
+const zacPlugin = {
+  meta: cacheInvalidation.plugin.meta,
+  rules: {
+    ...cacheInvalidation.plugin.rules,
+    "mutation-callbacks-own-component-state": mutationCallbacks.rule,
+  },
+};
 
 // Stylelint only sees .less files, so this catches ::ng-deep in inline component styles.
 const noNgDeep = {
@@ -83,6 +92,22 @@ const restrictedImportPaths = [
   },
 ];
 const restrictedSyntax = [noNgDeep, typedMatCellDefImport];
+const removedTanStackHelperPatterns = [
+  {
+    group: [
+      "**/shared/http/run-query",
+      "**/shared/http/run-mutation",
+      "**/shared/http/inject-mutation",
+      "**/shared/http/merge-mutation-options",
+      "./run-query",
+      "./run-mutation",
+      "./inject-mutation",
+      "./merge-mutation-options",
+    ],
+    message:
+      "Use injectQuery, injectMutation and queryClient.query from @tanstack/angular-query-experimental (ADR 0027).",
+  },
+];
 
 const NO_DIRECT_HTTP_CLIENT_MESSAGE =
   "Call the ZAC API through ZacQueryClient, so every request is cached, retried and its failure is reported.";
@@ -113,13 +138,44 @@ const DIRECT_HTTP_CLIENT_ALLOWED = [
 
 // Cache invalidation happens only in INVALIDATION_MAP (ADR 0020) and SCREEN_EVENT_MAP (ADR 0023). These files apply
 // the maps; nothing else touches the cache that way.
-// The test helpers let a spec drop a read it cached in an earlier step, through forgetCachedRead().
+// Specs are covered too: a spec drops a cached read, empties its query client or sets its defaults only through the
+// test helpers forgetCachedRead(), clearQueryClient() and useQueryClientDefaults().
 const CACHE_INVALIDATION_ALLOWED = [
   "src/app/shared/http/invalidation.ts",
   "src/app/shared/http/zac-query-client.ts",
   "src/app/core/websocket/screen-event-sync.ts",
   "src/test-helpers.ts",
+  "setupJest.ts",
 ];
+
+const restrictedProperties = [
+  {
+    property: "ngOnChanges",
+    message:
+      "React to an input with computed() or effect() instead of ngOnChanges.",
+  },
+  ...["fetchQuery", "prefetchQuery"].map((property) => ({
+    property,
+    message:
+      "Deprecated by TanStack: read once with queryClient.query(options), or show the data with injectQuery.",
+  })),
+  {
+    property: "ensureQueryData",
+    message:
+      'Deprecated by TanStack: use queryClient.query({ ...options, staleTime: "static" }).',
+  },
+  {
+    property: "getMutationCache",
+    message:
+      "Run a write with injectMutation and mutate or mutateAsync, so the mutation cache reports and invalidates it (ADR 0027).",
+  },
+];
+const noObjectValues = {
+  object: "Object",
+  property: "values",
+  message:
+    "Read the typed controls or values instead, e.g. form.controls.name.getRawValue(), or keep the items in an array or a Map: Object.values() loses the keys and their types.",
+};
 
 const typeScriptLanguageOptions = {
   parserOptions: {
@@ -142,9 +198,10 @@ module.exports = defineConfig(
     ],
     languageOptions: typeScriptLanguageOptions,
     linterOptions: { reportUnusedDisableDirectives: "error" },
-    plugins: { zac: cacheInvalidation.plugin },
+    plugins: { zac: zacPlugin },
     rules: {
       [cacheInvalidation.RULE_NAME]: "error",
+      [mutationCallbacks.RULE_NAME]: "error",
       /**
        * Any TypeScript source code (NOT TEMPLATE) related rules you wish to use/reconfigure over and above the
        * recommended set provided by the @angular-eslint project would go here.
@@ -188,17 +245,17 @@ module.exports = defineConfig(
           patterns: [
             ...dateTimeRestrictedImportPatterns,
             ...httpClientRestrictedImportPatterns,
+            ...removedTanStackHelperPatterns,
           ],
         },
       ],
       "no-restricted-properties": [
         "error",
-        {
-          property: "ngOnChanges",
-          message:
-            "React to an input with computed() or effect() instead of ngOnChanges.",
-        },
+        ...restrictedProperties,
+        noObjectValues,
       ],
+      // Strict equality only, so a check for null cannot silently miss undefined, or the other way around.
+      eqeqeq: "error",
       // Rejects a member named ngOnChanges, also in specs: the spec block replaces no-restricted-syntax with
       // warnings, while no block touches this rule. Together with the OnChanges import ban above.
       "@typescript-eslint/naming-convention": [
@@ -224,6 +281,16 @@ module.exports = defineConfig(
     },
   },
   {
+    // dialog-write.ts hands the outcome of the caller's mutation to the dialog that runs it; a spec awaits the
+    // outcome of a write to assert on it.
+    files: [
+      "src/app/shared/dialog/dialog-write.ts",
+      "src/**/*.spec.ts",
+      "src/test-helpers.ts",
+    ],
+    rules: { [mutationCallbacks.RULE_NAME]: "off" },
+  },
+  {
     files: CACHE_INVALIDATION_ALLOWED,
     rules: { [cacheInvalidation.RULE_NAME]: "off" },
   },
@@ -234,7 +301,10 @@ module.exports = defineConfig(
         "error",
         {
           paths: [...restrictedImportPaths, ...dateTimeRestrictedImportPaths],
-          patterns: dateTimeRestrictedImportPatterns,
+          patterns: [
+            ...dateTimeRestrictedImportPatterns,
+            ...removedTanStackHelperPatterns,
+          ],
         },
       ],
     },
@@ -246,7 +316,10 @@ module.exports = defineConfig(
         "error",
         {
           paths: [...restrictedImportPaths, ...httpClientRestrictedImportPaths],
-          patterns: httpClientRestrictedImportPatterns,
+          patterns: [
+            ...httpClientRestrictedImportPatterns,
+            ...removedTanStackHelperPatterns,
+          ],
         },
       ],
       "no-restricted-syntax": [

@@ -12,17 +12,14 @@ import {
 import "@angular/compiler";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
-import {
-  provideQueryClient,
-  QueryClient,
-} from "@tanstack/angular-query-experimental";
+import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import "@testing-library/jest-dom";
 import {
   provideZacDateAdapter,
   serializeDatesWithLocalOffset,
 } from "./src/app/date-time";
 import { FoutAfhandelingService } from "./src/app/fout-afhandeling/fout-afhandeling.service";
-import { createZacQueryCache } from "./src/app/shared/http/query-client";
+import { createZacQueryClient } from "./src/app/shared/http/query-client";
 
 const cryptoPolyfill = {
   randomUUID: () => {
@@ -172,10 +169,10 @@ console.info = jest.fn();
 // console.debug = jest.fn(); // We do want to see debug logs
 
 export const MUTATION_TIMEOUT = 50;
-export const testQueryClient = new QueryClient({
-  queryCache: createZacQueryCache(() => TestBed.inject(FoutAfhandelingService)),
-  defaultOptions: { queries: { retry: false } },
-});
+export const testQueryClient = createZacQueryClient(
+  () => TestBed.inject(FoutAfhandelingService),
+  { defaultOptions: { queries: { retry: false } } },
+);
 export const mockMutationFn = (timeout = MUTATION_TIMEOUT) =>
   new Promise((resolve) => sleep(timeout).then(resolve));
 

@@ -26,7 +26,7 @@ export class ZaakafhandelParametersResolver {
       );
     }
 
-    return this.queryClient.fetchQuery(
+    return this.queryClient.query(
       this.zaakafhandelParametersService.readZaakafhandelparameters(uuid),
     );
   }

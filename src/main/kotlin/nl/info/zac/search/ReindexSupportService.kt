@@ -101,6 +101,17 @@ class ReindexSupportService @Inject constructor(
     }
 
     /**
+     * Whether Solr answers at all, so that a failure of one object can be told apart from an outage of Solr.
+     */
+    fun isSolrReachable(): Boolean =
+        try {
+            runTranslatingToIndexingException { solrClient.ping() }
+            true
+        } catch (_: IndexingException) {
+            false
+        }
+
+    /**
      * Makes the changes searchable without flushing them to disk, so a soft commit is much cheaper than [commit].
      * The automatic hard commit of Solr still makes them durable.
      */

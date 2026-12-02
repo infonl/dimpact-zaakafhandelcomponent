@@ -41,13 +41,10 @@ const zaakOpNaam = fromPartial<GeneratedType<"RestSignaleringInstellingen">>({
 describe(GroepSignaleringenComponent.name, () => {
   let fixture: ComponentFixture<GroepSignaleringenComponent>;
   let httpTestingController: HttpTestingController;
-  let utilService: Pick<UtilService, "setLoading">;
 
   const user = userEvent.setup();
 
   async function setup() {
-    utilService = { setLoading: jest.fn() };
-
     ({ fixture } = await render(GroepSignaleringenComponent, {
       imports: [NoopAnimationsModule],
       providers: [
@@ -56,7 +53,7 @@ describe(GroepSignaleringenComponent.name, () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideQueryClient(testQueryClient),
-        { provide: UtilService, useValue: utilService },
+        { provide: UtilService, useValue: {} satisfies Partial<UtilService> },
         {
           provide: ConfiguratieService,
           useValue: {} satisfies Partial<ConfiguratieService>,
@@ -144,7 +141,6 @@ describe(GroepSignaleringenComponent.name, () => {
     );
     await sleep();
 
-    expect(utilService.setLoading).toHaveBeenCalledWith(true);
     const request = httpTestingController.expectOne(
       "/rest/signaleringen/group/fakeGroupId/instellingen",
     );
@@ -153,26 +149,6 @@ describe(GroepSignaleringenComponent.name, () => {
       ...zaakOpNaam,
       isDashboardEnabled: true,
     });
-  });
-
-  it("stops the loading indicator once the saved settings have been read again", async () => {
-    await setup();
-    await chooseGroupWithInstellingen();
-
-    await user.click(
-      screen.getByRole("checkbox", { name: "actie.signalering.mail" }),
-    );
-    await sleep();
-    httpTestingController
-      .expectOne("/rest/signaleringen/group/fakeGroupId/instellingen")
-      .flush({ ...zaakOpNaam, isMailEnabled: true });
-    await sleep();
-
-    expect(utilService.setLoading).not.toHaveBeenCalledWith(false);
-
-    await respondWithInstellingen([{ ...zaakOpNaam, isMailEnabled: true }]);
-
-    expect(utilService.setLoading).toHaveBeenCalledWith(false);
   });
 
   it("re-reads the settings of the group once the save has completed", async () => {
@@ -194,23 +170,6 @@ describe(GroepSignaleringenComponent.name, () => {
     expect(reread.request.method).toBe("GET");
     reread.flush([{ ...zaakOpNaam, isMailEnabled: true }]);
     await sleep();
-  });
-
-  it("stops the loading indicator even when the save fails", async () => {
-    await setup();
-    await chooseGroupWithInstellingen();
-
-    await user.click(
-      screen.getByRole("checkbox", { name: "actie.signalering.mail" }),
-    );
-    await sleep();
-    httpTestingController
-      .expectOne("/rest/signaleringen/group/fakeGroupId/instellingen")
-      .flush(null, { status: 400, statusText: "Bad Request" });
-    await sleep();
-    await respondWithInstellingen([zaakOpNaam]);
-
-    expect(utilService.setLoading).toHaveBeenCalledWith(false);
   });
 
   it("shows the stored setting again when the save fails", async () => {

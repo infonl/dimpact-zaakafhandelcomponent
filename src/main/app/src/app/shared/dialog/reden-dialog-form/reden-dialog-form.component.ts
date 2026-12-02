@@ -10,11 +10,10 @@ import {
   MatDialogActions,
   MatDialogRef,
 } from "@angular/material/dialog";
-import { firstValueFrom, Observable } from "rxjs";
 import { ZacFormActions } from "../../form/form-actions/form-actions.component";
 import { ZacInput } from "../../form/input/input";
 import { ZacTextarea } from "../../form/textarea/textarea";
-import { injectMutation } from "../../http/inject-mutation";
+import { DialogWrite, injectDialogWrite } from "../dialog-write";
 import { GenericDialogComponent } from "../generic-dialog/generic-dialog.component";
 
 export type RedenDialogData = {
@@ -27,7 +26,8 @@ export type RedenDialogData = {
   uitleg?: string;
   confirmButtonActionKey?: string | null;
   cancelButtonActionKey?: string | null;
-  callback?: (reden: string) => Observable<unknown>;
+  /** The write to run with the reden on submit. */
+  write?: DialogWrite<string>;
 };
 
 @Component({
@@ -48,14 +48,9 @@ export class RedenDialogFormComponent {
   protected readonly data = inject<RedenDialogData>(MAT_DIALOG_DATA);
   private readonly formBuilder = inject(FormBuilder);
 
-  private readonly redenMutation = injectMutation(() => ({
-    mutationFn: (callback: Observable<unknown>) =>
-      firstValueFrom(callback, { defaultValue: undefined }),
-    onSuccess: (result: unknown) => this.dialogRef.close(result ?? true),
-    onError: () => this.dialogRef.close(false),
-  }));
+  private readonly write = injectDialogWrite(this.data.write);
+  protected readonly loading = this.write.isPending;
 
-  protected readonly loading = this.redenMutation.isPending;
   protected readonly label = this.data.label ?? "reden";
   protected readonly submitLabel =
     this.data.confirmButtonActionKey ?? "actie.ja";
@@ -74,14 +69,7 @@ export class RedenDialogFormComponent {
   protected submit() {
     if (!this.form.valid || !this.form.dirty || this.loading()) return;
 
-    const reden = this.form.controls.reden.value ?? "";
-    if (!this.data.callback) {
-      this.dialogRef.close(true);
-      return;
-    }
-
-    this.dialogRef.disableClose = true;
-    this.redenMutation.mutate(this.data.callback(reden));
+    this.write.run(this.form.controls.reden.value ?? "");
   }
 
   protected close() {

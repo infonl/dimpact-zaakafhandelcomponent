@@ -14,7 +14,6 @@ import { testQueryClient } from "../../../../../setupJest";
 import { createQueryOptions, fromPartial } from "../../../../test-helpers";
 import { InformatieObjectenService } from "../../../informatie-objecten/informatie-objecten.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import { Goedkeuring } from "../goedkeuring.enum";
 import { GoedkeurenTaskForm } from "./goedkeuren-task-form";
 
 describe(GoedkeurenTaskForm.name, () => {
@@ -507,13 +506,15 @@ describe(GoedkeurenTaskForm.name, () => {
     });
 
     describe("goedkeuren field", () => {
-      it("should have options derived from Goedkeuring enum with goedkeuren. prefix", async () => {
+      it("should have the stored goedkeuren options", async () => {
         const fields = await formulier.handleForm(mockTaak);
 
         const field = fields.find((f) => f.key === "goedkeuren");
-        expect("options" in field! ? field.options : []).toEqual(
-          Object.values(Goedkeuring).map((v) => `goedkeuren.${v}`),
-        );
+        expect(field && "options" in field ? field.options : []).toEqual([
+          "goedkeuren.AKKOORD",
+          "goedkeuren.NIET_AKKOORD",
+          "goedkeuren.GEDEELTELIJK_AKKOORD",
+        ]);
       });
 
       it("should require goedkeuren", async () => {
@@ -529,13 +530,13 @@ describe(GoedkeurenTaskForm.name, () => {
       it("should pre-fill goedkeuren from taakdata", async () => {
         const taakWithGoedkeuren = fromPartial<GeneratedType<"RestTask">>({
           ...mockTaak,
-          taakdata: { goedkeuren: `goedkeuren.${Goedkeuring.akkoord}` },
+          taakdata: { goedkeuren: "goedkeuren.AKKOORD" },
         });
 
         const fields = await formulier.handleForm(taakWithGoedkeuren);
 
         expect(fields.find((f) => f.key === "goedkeuren")?.control?.value).toBe(
-          `goedkeuren.${Goedkeuring.akkoord}`,
+          "goedkeuren.AKKOORD",
         );
       });
 

@@ -29,7 +29,10 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer, MatSidenavModule } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { map } from "rxjs";
 import { ReferentieTabelService } from "src/app/admin/referentie-tabel.service";
 import { ZacCheckbox } from "src/app/shared/form/checkbox/checkbox";
@@ -49,7 +52,6 @@ import {
 } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
 import { FormHelper } from "../../shared/form/helpers";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { ZaakDialogService } from "../zaak-dialog.service";
 import { ZakenService } from "../zaken.service";
 
@@ -59,6 +61,32 @@ const behandelaarVerplicht: ValidatorFn = ({ value }) =>
     : FormHelper.CustomErrorMessage(
         "zaak.zaakspecifiek-geautoriseerd.behandelaar-verplicht",
       );
+
+/** The fields of the form, by their label, with the value of the zaak that each one edits. */
+const EDITED_FIELDS: {
+  label: string;
+  value: (zaak: GeneratedType<"RestZaak">) => unknown;
+}[] = [
+  { label: "groep", value: (zaak) => zaak.groep?.id },
+  { label: "behandelaar", value: (zaak) => zaak.behandelaar?.username },
+  { label: "communicatiekanaal", value: (zaak) => zaak.communicatiekanaal },
+  { label: "startdatum", value: (zaak) => zaak.startdatum },
+  { label: "einddatum-gepland", value: (zaak) => zaak.einddatumGepland },
+  {
+    label: "uiterlijke-einddatum-afdoening",
+    value: (zaak) => zaak.uiterlijkeEinddatumAfdoening,
+  },
+  {
+    label: "vertrouwelijkheidaanduiding",
+    value: (zaak) => zaak.vertrouwelijkheidaanduiding,
+  },
+  { label: "omschrijving", value: (zaak) => zaak.omschrijving },
+  { label: "toelichting", value: (zaak) => zaak.toelichting },
+  {
+    label: "is-zaakspecifiek-geautoriseerd",
+    value: (zaak) => zaak.isZaakspecifiekGeautoriseerd,
+  },
+];
 
 @Component({
   selector: "zac-case-details-edit",
@@ -157,6 +185,22 @@ export class CaseDetailsEditComponent implements OnInit {
   protected confidentialityDesignations =
     VertrouwelijkaanduidingToTranslationKeyPipe.selectList;
 
+  /** The zaak as the form was filled with it, which the form keeps while the zaak changes elsewhere. */
+  private readonly openedZaak = signal<GeneratedType<"RestZaak"> | undefined>(
+    undefined,
+  );
+
+  protected readonly fieldsChangedElsewhere = computed(() => {
+    const openedZaak = this.openedZaak();
+    if (!openedZaak) return "";
+    const zaak = this.zaak();
+    return EDITED_FIELDS.filter(
+      ({ value }) => (value(openedZaak) ?? null) !== (value(zaak) ?? null),
+    )
+      .map(({ label }) => this.translateService.instant(label))
+      .join(", ");
+  });
+
   protected readonly form = this.formBuilder.group({
     groep: this.formBuilder.control<GeneratedType<"RestGroup"> | null>(null, [
       Validators.required,
@@ -206,22 +250,18 @@ export class CaseDetailsEditComponent implements OnInit {
     ),
   );
 
-  protected readonly updateZaakMutation = injectMutation(
-    () => this.zakenService.updateZaak(this.zaak().uuid),
-    {
-      onSuccess: () => {
-        void this.sideNav().close();
-      },
-      onError: (error) => {
-        console.error(
-          this.translateService.instant(
-            "console.error.case-details-change.editing",
-          ),
-          error,
-        );
-      },
+  protected readonly updateZaakMutation = injectMutation(() => ({
+    ...this.zakenService.updateZaak(this.zaak().uuid),
+    onSuccess: () => void this.sideNav().close(),
+    onError: (error) => {
+      console.error(
+        this.translateService.instant(
+          "console.error.case-details-change.editing",
+        ),
+        error,
+      );
     },
-  );
+  }));
 
   /**
    * Locks the submit button for the whole save and keeps it locked after
@@ -292,6 +332,7 @@ export class CaseDetailsEditComponent implements OnInit {
 
   ngOnInit() {
     const zaak = this.zaak();
+    this.openedZaak.set(zaak);
     const dateChangesAllowed = Boolean(
       zaak.rechten.canWijzigen && zaak.rechten.canWijzigenDoorlooptijd,
     );

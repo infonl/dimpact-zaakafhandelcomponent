@@ -87,7 +87,18 @@ export class FoutAfhandelingService {
     error: JakartaBeanValidationError,
     options: FoutAfhandelingOptions = {},
   ) {
-    const flattenedErrorList = Object.values(error.error).flat();
+    const {
+      classViolations,
+      parameterViolations,
+      propertyViolations,
+      returnValueViolations,
+    } = error.error;
+    const flattenedErrorList = [
+      ...classViolations,
+      ...parameterViolations,
+      ...propertyViolations,
+      ...returnValueViolations,
+    ];
     console.warn("Received a `JakartaBeanValidationError`", error);
 
     const details = flattenedErrorList

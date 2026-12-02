@@ -8,9 +8,16 @@ import nl.info.zac.log.LogEvent
 import nl.info.zac.websocket.ZaakFactSource
 import nl.info.zac.websocket.event.ScreenEventType
 
+@Suppress("LongParameterList")
 class ScreenEventDeliverySummarized(
     val eventsPerType: Map<ScreenEventType, Long>,
     val messagesPerType: Map<ScreenEventType, Long>,
     val zaakFactsPerSource: Map<ZaakFactSource, Long>,
-    val durationMs: Long
+    val durationMs: Long,
+    val pendingDeliveries: Long,
+    val maxPendingDeliveries: Long,
+    val rejectedEvents: Long,
+    val coalescedEvents: Long,
+    val retriedDeliveries: Long,
+    val resyncs: Long
 ) : LogEvent("Routed screen event delivery since start")

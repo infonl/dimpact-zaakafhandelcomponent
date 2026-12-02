@@ -21,7 +21,11 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../core/service/util.service";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { injectContactEmail } from "../../klanten/inject-contact-email";
@@ -31,8 +35,6 @@ import { ZacFormActions } from "../../shared/form/form-actions/form-actions.comp
 import { ZacHtmlEditor } from "../../shared/form/html-editor/html-editor";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
-import { injectMutation } from "../../shared/http/inject-mutation";
-import { runQuery } from "../../shared/http/run-query";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { injectAfzenders } from "../../zaken/inject-afzenders";
@@ -73,15 +75,11 @@ export class MailCreateComponent implements OnInit {
 
   protected readonly mailVerstuurd = output<boolean>();
 
-  protected readonly sendMailMutation = injectMutation(
-    () => this.mailService.sendMail(this.zaak().uuid),
-    {
-      onSuccess: () => this.mailVerstuurd.emit(true),
-      onError: () => {
-        this.mailVerstuurd.emit(false);
-      },
-    },
-  );
+  protected readonly sendMailMutation = injectMutation(() => ({
+    ...this.mailService.sendMail(this.zaak().uuid),
+    onSuccess: () => this.mailVerstuurd.emit(true),
+    onError: () => this.mailVerstuurd.emit(false),
+  }));
 
   protected confidentialityNotices =
     VertrouwelijkaanduidingToTranslationKeyPipe.selectList;
@@ -119,35 +117,33 @@ export class MailCreateComponent implements OnInit {
   );
   protected readonly contactEmailAddress = injectContactEmail(this.zaak);
   protected readonly variabelen = signal<string[]>([]);
-  protected readonly documents = signal<
-    GeneratedType<"RestEnkelvoudigInformatieobject">[]
-  >([]);
+  private readonly documentsQuery = injectQuery(() =>
+    this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
+      zaakUUID: this.zaak().uuid,
+    }),
+  );
+  protected readonly documents = computed(
+    () => this.documentsQuery.data() ?? [],
+  );
 
   private readonly queryClient = inject(QueryClient);
 
   ngOnInit() {
-    runQuery(
-      this.queryClient,
-      this.mailtemplateService.findMailtemplate(
-        "ZAAK_ALGEMEEN",
-        this.zaak().uuid,
-      ),
-    ).subscribe((mailTemplate) => {
-      this.form.patchValue({
-        onderwerp: mailTemplate.onderwerp,
-        body: mailTemplate.body,
-      });
-      this.variabelen.set(mailTemplate.variabelen ?? []);
-    });
-
-    runQuery(
-      this.queryClient,
-      this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
-        zaakUUID: this.zaak().uuid,
-      }),
-    ).subscribe((documents) => {
-      this.documents.set(documents);
-    });
+    this.queryClient
+      .query(
+        this.mailtemplateService.findMailtemplate(
+          "ZAAK_ALGEMEEN",
+          this.zaak().uuid,
+        ),
+      )
+      .then((mailTemplate) => {
+        this.form.patchValue({
+          onderwerp: mailTemplate.onderwerp,
+          body: mailTemplate.body,
+        });
+        this.variabelen.set(mailTemplate.variabelen ?? []);
+      })
+      .catch(() => undefined);
   }
 
   onFormSubmit() {

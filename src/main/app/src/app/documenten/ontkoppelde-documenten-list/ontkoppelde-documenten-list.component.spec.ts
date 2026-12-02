@@ -18,7 +18,10 @@ import { MatPaginatorIntl } from "@angular/material/paginator";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  provideQueryClient,
+} from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
@@ -798,15 +801,13 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
       await showTwoDocuments();
       await user.click(selectAllCheckbox());
 
-      void testQueryClient
-        .getMutationCache()
-        .build(
-          testQueryClient,
+      TestBed.runInInjectionContext(() =>
+        injectMutation(() =>
           TestBed.inject(
             OntkoppeldeDocumentenService,
           ).linkOntkoppeldeDocumenten(),
-        )
-        .execute({ ids: [42, 43], nieuweZaakID: "fakeZaakId" });
+        ),
+      ).mutate({ ids: [42, 43], nieuweZaakID: "fakeZaakId", documenten: [] });
       await sleep();
       fixture.detectChanges();
 

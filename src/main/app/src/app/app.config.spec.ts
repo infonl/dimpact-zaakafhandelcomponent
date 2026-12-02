@@ -10,6 +10,7 @@ import { MatPaginatorIntl } from "@angular/material/paginator";
 import { provideTranslateService } from "@ngx-translate/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { waitFor } from "@testing-library/angular";
+import { clearQueryClient } from "src/test-helpers";
 import { appConfig } from "./app.config";
 
 describe("appConfig", () => {
@@ -42,7 +43,7 @@ describe("appConfig", () => {
     });
 
     afterEach(() => {
-      queryClient.clear();
+      clearQueryClient(queryClient);
       window.sessionStorage.clear();
     });
 

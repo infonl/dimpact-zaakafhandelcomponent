@@ -199,18 +199,23 @@ describe(ZaakBetrokkenenService.name, () => {
 
       expect(openWijzigInitiator).toHaveBeenCalledWith(
         "fakeInitiatorNaam",
-        expect.any(Function),
+        expect.objectContaining({ mutateAsync: expect.any(Function) }),
       );
       httpTestingController.expectNone("/rest/zaken/initiator");
     });
 
-    it("reports the change once the reason dialog has replaced the initiator", () => {
+    it("reports the change once the server has replaced the initiator", async () => {
       jest
         .spyOn(zaakDialogService, "openWijzigInitiator")
         .mockImplementation(dialogRefClosingWithReden);
 
       service.initiatorGeselecteerd(zaakMetInitiator, initiator);
-      closedWith(gekoppeldeZaak);
+      void jest
+        .mocked(zaakDialogService.openWijzigInitiator)
+        .mock.calls.at(-1)![1]
+        .mutateAsync("fakeReden");
+      (await pendingRequest("/rest/zaken/initiator")).flush(gekoppeldeZaak);
+      await settle();
 
       expect(utilService.openSnackbar).toHaveBeenCalledWith(
         "msg.initiator.gewijzigd",
@@ -238,8 +243,9 @@ describe(ZaakBetrokkenenService.name, () => {
       service.initiatorGeselecteerd(zaakMetInitiator, initiator);
       jest
         .mocked(zaakDialogService.openWijzigInitiator)
-        .mock.calls.at(-1)![1]("fakeReden")
-        .subscribe({ error: () => undefined });
+        .mock.calls.at(-1)![1]
+        .mutateAsync("fakeReden")
+        .catch(() => undefined);
 
       const request = await pendingRequest("/rest/zaken/initiator");
 
@@ -279,8 +285,9 @@ describe(ZaakBetrokkenenService.name, () => {
       service.deleteInitiator(zaakMetInitiator);
       jest
         .mocked(zaakDialogService.openOntkoppelInitiator)
-        .mock.calls.at(-1)![0]("fakeReden")
-        .subscribe({ error: () => undefined });
+        .mock.calls.at(-1)![0]
+        .mutateAsync("fakeReden")
+        .catch(() => undefined);
 
       const request = await pendingRequest(
         "/rest/zaken/fakeZaakUuid/initiator",
@@ -290,16 +297,20 @@ describe(ZaakBetrokkenenService.name, () => {
       expect(request.request.body).toEqual({ reden: "fakeReden" });
     });
 
-    it("reports the ontkoppelen when the dialog confirms, leaving the zaak to the mutation", () => {
-      const readZaak = jest.spyOn(zakenService, "readZaak");
-
+    it("reports the ontkoppelen once the server has removed the initiator", async () => {
       service.deleteInitiator(zaakMetInitiator);
-      closedWith(zaakZonderInitiator);
+      void jest
+        .mocked(zaakDialogService.openOntkoppelInitiator)
+        .mock.calls.at(-1)![0]
+        .mutateAsync("fakeReden");
+      (await pendingRequest("/rest/zaken/fakeZaakUuid/initiator")).flush(
+        zaakZonderInitiator,
+      );
+      await settle();
 
       expect(utilService.openSnackbar).toHaveBeenCalledWith(
         "msg.initiator.ontkoppelen.uitgevoerd",
       );
-      expect(readZaak).not.toHaveBeenCalled();
     });
   });
 

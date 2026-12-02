@@ -53,7 +53,10 @@ import {
 import { MatTooltip } from "@angular/material/tooltip";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectIsMutating } from "@tanstack/angular-query-experimental";
+import {
+  injectIsMutating,
+  injectMutation,
+} from "@tanstack/angular-query-experimental";
 import { merge } from "rxjs";
 import { map, startWith } from "rxjs/operators";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
@@ -68,7 +71,6 @@ import {
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werklijst-component";
 import { PutBody } from "../../shared/http/http-client";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { injectLastSuccessfulSearch } from "../../shared/http/last-successful-search";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
@@ -245,24 +247,18 @@ export class OntkoppeldeDocumentenListComponent
   >([]);
   private readonly idsToKeepSelected = signal<ReadonlySet<number>>(new Set());
   private readonly isLoadPending = signal(false);
-  private readonly documentsBeingDeleted = signal<
-    GeneratedType<"RestDetachedDocument">[]
-  >([]);
   private readonly deleteMutation = injectMutation(() =>
     this.ontkoppeldeDocumentenService.delete(),
   );
-  // Reports from the options of the mutation, because those also run after the employee left the page.
-  private readonly deleteOntkoppeldeDocumentenMutation = injectMutation(
-    () => this.ontkoppeldeDocumentenService.deleteOntkoppeldeDocumenten(),
-    {
-      onSuccess: (result) =>
-        this.ontkoppeldeDocumentenService.reportBulkResult(
-          result,
-          "verwijderen",
-          this.documentsBeingDeleted(),
-        ),
-    },
-  );
+  private readonly deleteOntkoppeldeDocumentenMutation = injectMutation(() => ({
+    ...this.ontkoppeldeDocumentenService.deleteOntkoppeldeDocumenten(),
+    onSuccess: (result) =>
+      this.reloadKeepingSelected(
+        result.mislukt?.map(({ id }) => id!) ?? [],
+        result.verwerkt ?? [],
+      ),
+    onError: (_error, { ids }) => this.reloadKeepingSelected(ids, []),
+  }));
   private readonly runningBulkActions = injectIsMutating({
     predicate: ({ options }) =>
       String(options.mutationKey?.[0]).startsWith(
@@ -441,9 +437,8 @@ export class OntkoppeldeDocumentenListComponent
   }
 
   protected documentenVerwijderen() {
-    const selectedDocuments = [...this.selection.selected];
-    const ids = selectedDocuments.map(({ id }) => id!);
-    this.documentsBeingDeleted.set(selectedDocuments);
+    const documenten = [...this.selection.selected];
+    const ids = documenten.map(({ id }) => id!);
     const enkelvoud = ids.length === 1 ? ".enkelvoud" : "";
     this.dialog
       .open(ConfirmDialogComponent, {
@@ -469,17 +464,7 @@ export class OntkoppeldeDocumentenListComponent
       .subscribe((confirmed) => {
         if (!confirmed) return;
 
-        this.deleteOntkoppeldeDocumentenMutation.mutate(
-          { ids },
-          {
-            onSuccess: (result) =>
-              this.reloadKeepingSelected(
-                result.mislukt?.map(({ id }) => id!) ?? [],
-                result.verwerkt ?? [],
-              ),
-            onError: () => this.reloadKeepingSelected(ids, []),
-          },
-        );
+        this.deleteOntkoppeldeDocumentenMutation.mutate({ ids, documenten });
       });
   }
 

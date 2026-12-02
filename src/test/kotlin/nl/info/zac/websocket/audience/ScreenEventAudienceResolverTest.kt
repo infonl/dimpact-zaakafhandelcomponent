@@ -12,21 +12,29 @@ import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import jakarta.websocket.Session
+import jakarta.ws.rs.ForbiddenException
 import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.ProcessingException
+import jakarta.ws.rs.WebApplicationException
+import jakarta.ws.rs.core.Response
 import nl.info.client.zgw.brc.BrcClientService
 import nl.info.client.zgw.brc.model.createBesluit
 import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.drc.model.createEnkelvoudigInformatieObject
 import nl.info.client.zgw.model.createZaak
 import nl.info.client.zgw.model.createZaakInformatieobjectForReads
+import nl.info.client.zgw.shared.exception.ZgwErrorException
+import nl.info.client.zgw.shared.model.ZgwError
 import nl.info.client.zgw.zrc.ZrcClientService
+import nl.info.client.zgw.zrc.exception.ZrcRuntimeException
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.model.createZaakType
 import nl.info.zac.flowable.ZaakVariabelenService.Companion.VAR_ZAAK_UUID
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.log.LogCapture
 import nl.info.zac.policy.ScreenEventReaderKind
+import nl.info.zac.websocket.ScreenEventConnectionRegistry
 import nl.info.zac.websocket.ScreenEventDeliveryStatistics
 import nl.info.zac.websocket.ZaakFactSource
 import nl.info.zac.websocket.event.SIGNALERING_INSTELLINGEN_OF_GROUP
@@ -35,6 +43,7 @@ import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import org.flowable.task.api.TaskInfo
 import java.net.URI
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.UUID
@@ -48,6 +57,7 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
     val flowableTaskService = mockk<FlowableTaskService>()
     val zaakspecifiekeAutorisatieService = mockk<ZaakspecifiekeAutorisatieService>()
     val screenEventDeliveryStatistics = mockk<ScreenEventDeliveryStatistics>(relaxed = true)
+    val screenEventConnectionRegistry = mockk<ScreenEventConnectionRegistry>()
     val resolver = ScreenEventAudienceResolver(
         zrcClientService = zrcClientService,
         ztcClientService = ztcClientService,
@@ -55,7 +65,9 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
         drcClientService = drcClientService,
         flowableTaskService = flowableTaskService,
         zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService,
-        screenEventDeliveryStatistics = screenEventDeliveryStatistics
+        screenEventDeliveryStatistics = screenEventDeliveryStatistics,
+        zaakFactsMemory = InMemoryZaakFactsMemory(),
+        screenEventConnectionRegistry = screenEventConnectionRegistry
     )
     val zaaktype = createZaakType(omschrijving = "fakeZaaktype")
     val now = Instant.parse("2026-11-29T12:00:00Z")
@@ -346,22 +358,172 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
         every { zrcClientService.readZaak(zaakUuid) } throws processingException
 
         `when`("its audience is determined") {
-            lateinit var audience: ScreenEventAudience
-            val records = LogCapture(ScreenEventAudienceResolver::class).use { logCapture ->
-                audience = resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid))
-                logCapture.records
+            val screenEventAudienceUnavailableException = shouldThrow<ScreenEventAudienceUnavailableException> {
+                resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid))
             }
 
-            then("nobody receives it") {
+            then("it is reported as unavailable for now, so that the delivery is tried again, and not sent to nobody") {
+                screenEventAudienceUnavailableException.cause shouldBe processingException
+            }
+        }
+    }
+
+    given("a zaak event while Open Zaak answers with a server error") {
+        val zaakUuid = UUID.randomUUID()
+        every { zrcClientService.readZaak(zaakUuid) } throws ZrcRuntimeException("fakeExceptionMessage")
+
+        `when`("its audience is determined") {
+            val screenEventAudienceUnavailableException = shouldThrow<ScreenEventAudienceUnavailableException> {
+                resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid))
+            }
+
+            then("it is reported as unavailable for now") {
+                screenEventAudienceUnavailableException.cause.shouldBeInstanceOf<ZrcRuntimeException>()
+            }
+        }
+    }
+
+    given("a zaak event while Open Zaak answers that it gets too many requests") {
+        val zaakUuid = UUID.randomUUID()
+        val zgwErrorException = ZgwErrorException(
+            ZgwError(type = null, code = "throttled", title = null, status = 429, detail = null, instance = null)
+        )
+        every { zrcClientService.readZaak(zaakUuid) } throws zgwErrorException
+
+        `when`("its audience is determined") {
+            val screenEventAudienceUnavailableException = shouldThrow<ScreenEventAudienceUnavailableException> {
+                resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid))
+            }
+
+            then("it is reported as unavailable for now, so that the delivery is tried again and not dropped") {
+                screenEventAudienceUnavailableException.cause shouldBe zgwErrorException
+            }
+        }
+    }
+
+    given("a zaak event while Open Zaak answers that it is unavailable") {
+        val zaakUuid = UUID.randomUUID()
+        val webApplicationException = WebApplicationException(Response.Status.SERVICE_UNAVAILABLE)
+        every { zrcClientService.readZaak(zaakUuid) } throws webApplicationException
+
+        `when`("its audience is determined") {
+            val screenEventAudienceUnavailableException = shouldThrow<ScreenEventAudienceUnavailableException> {
+                resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid))
+            }
+
+            then("it is reported as unavailable for now") {
+                screenEventAudienceUnavailableException.cause shouldBe webApplicationException
+            }
+        }
+    }
+
+    given("a zaak event that Open Zaak rejects as a bad request") {
+        val zaakUuid = UUID.randomUUID()
+        every { zrcClientService.readZaak(zaakUuid) } throws ZgwErrorException(
+            ZgwError(type = null, code = "invalid", title = null, status = 400, detail = null, instance = null)
+        )
+
+        `when`("its audience is determined") {
+            val audience = LogCapture(ScreenEventAudienceResolver::class).use {
+                resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid))
+            }
+
+            then("nobody receives it, because trying again does not help") {
                 audience shouldBe ScreenEventAudience.Nobody
             }
+        }
+    }
 
-            then("the unexpected failure is logged as a warning with the exception") {
-                with(records.single()) {
-                    level shouldBe Level.WARNING
-                    mdc["errorType"] shouldBe ProcessingException::class.java.name
-                    thrown shouldBe processingException
-                }
+    given("a zaak event whose zaak the system user may not read") {
+        val zaakUuid = UUID.randomUUID()
+        every { zrcClientService.readZaak(zaakUuid) } throws ForbiddenException("fakeExceptionMessage")
+
+        `when`("its audience is determined") {
+            val audience = LogCapture(ScreenEventAudienceResolver::class).use {
+                resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid))
+            }
+
+            then("nobody receives it, because trying again does not help") {
+                audience shouldBe ScreenEventAudience.Nobody
+            }
+        }
+    }
+
+    given("a zaak whose readers a write changed right after an event of the zaak") {
+        val zaak = givenZaak()
+        resolver.audienceOf(ScreenEventType.ZAAK_TAKEN.updated(zaak))
+
+        `when`("the next event of the zaak is routed, before the notification of the change arrives") {
+            resolver.onZaakReadershipChanged(ZaakReadershipChanged(zaak.uuid))
+            resolver.audienceOf(ScreenEventType.ZAAK_NOTITIES.updated(zaak.uuid))
+
+            then("the zaak is read again, so that a removed medewerker no longer and an added one already gets it") {
+                verify(exactly = 2) { zrcClientService.readZaak(zaak.uuid) }
+            }
+        }
+    }
+
+    given("a zaak whose readers a write changed, and the rol event of that change") {
+        val zaak = givenZaak()
+        val zaaktypeAfterChange = createZaakType(omschrijving = "fakeZaaktypeAfterChange")
+        resolver.audienceOf(ScreenEventType.ZAAK_TAKEN.updated(zaak))
+        resolver.onZaakReadershipChanged(ZaakReadershipChanged(zaak.uuid))
+        every { ztcClientService.readZaaktype(zaaktype.url) } returns zaaktypeAfterChange
+        resolver.audienceOf(ScreenEventType.ZAAK_NOTITIES.updated(zaak.uuid))
+
+        `when`("the audience of the rol event is determined") {
+            val resolvedAudience = resolver.resolve(ScreenEventType.ZAAK_ROLLEN.updated(zaak))
+            val audience = resolvedAudience.audience
+
+            then("the readers after and the readers before the change receive it, so a user who lost access learns it") {
+                audience.shouldBeInstanceOf<ScreenEventAudience.AnyOf>()
+                audience.audiences.map { (it as ScreenEventAudience.ZaakReaders).zaaktypeOmschrijving } shouldBe
+                    listOf("fakeZaaktypeAfterChange", "fakeZaaktype")
+            }
+
+            then("a retry of its delivery, before it reached anyone, still goes to the readers before the change") {
+                resolver.audienceOf(ScreenEventType.ZAAK_ROLLEN.updated(zaak))
+                    .shouldBeInstanceOf<ScreenEventAudience.AnyOf>()
+                    .audiences.map { (it as ScreenEventAudience.ZaakReaders).zaaktypeOmschrijving } shouldBe
+                    listOf("fakeZaaktypeAfterChange", "fakeZaaktype")
+            }
+
+            then("once it reached its readers, a later rol event goes to the readers after the change only") {
+                resolvedAudience.routed()
+                resolver.audienceOf(ScreenEventType.ZAAK_ROLLEN.updated(zaak))
+                    .shouldBeInstanceOf<ScreenEventAudience.ZaakReaders>()
+                    .zaaktypeOmschrijving shouldBe "fakeZaaktypeAfterChange"
+            }
+        }
+    }
+
+    given("a zaak that was last seen half an hour before it is deleted") {
+        val zaak = givenZaak()
+        resolver.audienceOf(ScreenEventType.ZAAK_TAKEN.updated(zaak))
+        resolver.clock = Clock.fixed(now.plus(Duration.ofMinutes(30)), ZoneOffset.UTC)
+
+        `when`("the audience of its deletion is determined") {
+            val audience = resolver.audienceOf(ScreenEventType.ZAAK.deleted(zaak.uuid))
+
+            then("the users who could read it last receive it, without reading the zaak that is gone") {
+                audience.shouldBeInstanceOf<ScreenEventAudience.ZaakReaders>()
+                    .zaaktypeOmschrijving shouldBe "fakeZaaktype"
+                verify(exactly = 1) { zrcClientService.readZaak(zaak.uuid) }
+            }
+        }
+    }
+
+    given("a zaak that was not seen in the last hour before it is deleted") {
+        val zaakUuid = UUID.randomUUID()
+        every { zrcClientService.readZaak(zaakUuid) } throws NotFoundException("fakeExceptionMessage")
+
+        `when`("the audience of its deletion is determined") {
+            val audience = LogCapture(ScreenEventAudienceResolver::class).use {
+                resolver.audienceOf(ScreenEventType.ZAAK.deleted(zaakUuid))
+            }
+
+            then("nobody receives it, because nobody can be known to have read it") {
+                audience shouldBe ScreenEventAudience.Nobody
             }
         }
     }
@@ -371,12 +533,79 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
         every { zrcClientService.readZaak(zaakUuid) } throws IllegalStateException("fakeExceptionMessage")
 
         `when`("its audience is determined") {
-            val exception = shouldThrow<IllegalStateException> {
+            val illegalStateException = shouldThrow<IllegalStateException> {
                 resolver.audienceOf(ScreenEventType.ZAAK.updated(zaakUuid))
             }
 
             then("the failure is thrown, so that the observer logs it as a fault") {
-                exception.message shouldBe "fakeExceptionMessage"
+                illegalStateException.message shouldBe "fakeExceptionMessage"
+            }
+        }
+    }
+
+    given("a zaak that ZAC did not see since it started, and a user who is connected") {
+        val zaak = givenZaak()
+        val zaaktypeAfterChange = createZaakType(omschrijving = "fakeZaaktypeAfterChange")
+        every { screenEventConnectionRegistry.listSessions() } returns setOf(mockk<Session>())
+
+        `when`("a write takes readers away and the audience of its rol event is determined") {
+            resolver.onZaakReadershipChanged(ZaakReadershipChanged(zaak.uuid, isAboutToChange = true))
+            every { ztcClientService.readZaaktype(zaaktype.url) } returns zaaktypeAfterChange
+            resolver.onZaakReadershipChanged(ZaakReadershipChanged(zaak.uuid))
+            val audience = resolver.audienceOf(ScreenEventType.ZAAK_ROLLEN.updated(zaak))
+
+            then("the readers before the change receive it too, so that a medewerker who lost access learns it") {
+                audience.shouldBeInstanceOf<ScreenEventAudience.AnyOf>()
+                    .audiences.map { (it as ScreenEventAudience.ZaakReaders).zaaktypeOmschrijving } shouldBe
+                    listOf("fakeZaaktypeAfterChange", "fakeZaaktype")
+            }
+        }
+    }
+
+    given("a zaak that ZAC did not see since it started, and nobody who is connected") {
+        val zaakUuid = UUID.randomUUID()
+        every { screenEventConnectionRegistry.listSessions() } returns emptySet()
+
+        `when`("a write is about to take readers away") {
+            resolver.onZaakReadershipChanged(ZaakReadershipChanged(zaakUuid, isAboutToChange = true))
+
+            then("the zaak is not read, because nobody can hold it on screen") {
+                verify(exactly = 0) { zrcClientService.readZaak(zaakUuid) }
+            }
+        }
+    }
+
+    given("a zaak whose facts were read just before, and a user who is connected") {
+        val zaak = givenZaak()
+        every { screenEventConnectionRegistry.listSessions() } returns setOf(mockk<Session>())
+        resolver.audienceOf(ScreenEventType.ZAAK_TAKEN.updated(zaak))
+
+        `when`("a write is about to take readers away") {
+            resolver.onZaakReadershipChanged(ZaakReadershipChanged(zaak.uuid, isAboutToChange = true))
+
+            then("the zaak is not read again, because the readers before the change are known already") {
+                verify(exactly = 1) { zrcClientService.readZaak(zaak.uuid) }
+            }
+        }
+    }
+
+    given("a zaak that cannot be read before a write takes readers away, and a user who is connected") {
+        val zaakUuid = UUID.randomUUID()
+        every { screenEventConnectionRegistry.listSessions() } returns setOf(mockk<Session>())
+        every { zrcClientService.readZaak(zaakUuid) } throws ProcessingException("fakeExceptionMessage")
+
+        `when`("the write is about to take readers away") {
+            val records = LogCapture(ScreenEventAudienceResolver::class).use { logCapture ->
+                resolver.onZaakReadershipChanged(ZaakReadershipChanged(zaakUuid, isAboutToChange = true))
+                logCapture.records
+            }
+
+            then("the write goes on and the failure is logged as a warning") {
+                with(records.single()) {
+                    level shouldBe Level.WARNING
+                    message shouldBe "The readers of a zaak before a change of its readers could not be read"
+                    mdc["errorType"] shouldBe ProcessingException::class.java.name
+                }
             }
         }
     }

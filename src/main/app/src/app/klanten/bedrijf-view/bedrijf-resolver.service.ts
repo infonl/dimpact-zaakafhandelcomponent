@@ -47,9 +47,10 @@ export class BedrijfResolverService {
           identificatieType === "RSIN" && id.length !== KVK_LENGTH ? id : null,
       });
 
-      return this.queryClient.ensureQueryData(
-        this.klantenService.readBedrijf(betrokkeneIdentificatie),
-      );
+      return this.queryClient.query({
+        ...this.klantenService.readBedrijf(betrokkeneIdentificatie),
+        staleTime: "static",
+      });
     } catch {
       this.handleBetrokkeneError();
     }

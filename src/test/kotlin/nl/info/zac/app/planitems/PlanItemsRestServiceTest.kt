@@ -35,8 +35,10 @@ import nl.info.zac.admin.model.createHumanTaskParameters
 import nl.info.zac.admin.model.createZaaktypeCmmnConfiguration
 import nl.info.zac.app.mail.model.createRestMailGegevens
 import nl.info.zac.app.planitems.converter.RestPlanItemConverter
+import nl.info.zac.app.planitems.model.PlanItemType
 import nl.info.zac.app.planitems.model.UserEventListenerActie
 import nl.info.zac.app.planitems.model.createRestHumanTaskData
+import nl.info.zac.app.planitems.model.createRestPlanItem
 import nl.info.zac.app.planitems.model.createRestUserEventListenerData
 import nl.info.zac.app.shared.RestVertrouwelijkheidaanduiding
 import nl.info.zac.app.zaak.model.createRestUser
@@ -115,6 +117,160 @@ class PlanItemsRestServiceTest : BehaviorSpec({
 
     afterEach {
         checkUnnecessaryStub()
+    }
+
+    context("listHumanTaskPlanItems") {
+        given("a zaak with an active and an inactive human task plan item and a user who may read the zaak") {
+            val zaak = createZaak(zaaktypeUri = URI("https://example.com/$zaakTypeUUID"))
+            val loggedInUser = createLoggedInUser()
+            val humanTaskPlanItems = listOf(mockk<PlanItemInstance>(), mockk<PlanItemInstance>())
+            val activeRestPlanItem = createRestPlanItem(id = "fakeActivePlanItemId", zaakUuid = zaak.uuid)
+            val inactiveRestPlanItem = createRestPlanItem(
+                id = "fakeInactivePlanItemId",
+                zaakUuid = zaak.uuid,
+                isActief = false
+            )
+            every { zrcClientService.readZaak(zaak.uuid) } returns zaak
+            every { loggedInUserInstance.get() } returns loggedInUser
+            every { policyService.readZaakRechten(zaak, loggedInUser) } returns createZaakRechtenAllDeny(lezen = true)
+            every { cmmnService.listHumanTaskPlanItems(zaak.uuid) } returns humanTaskPlanItems
+            every {
+                planItemConverter.convertPlanItems(humanTaskPlanItems, zaak)
+            } returns listOf(activeRestPlanItem, inactiveRestPlanItem)
+
+            `when`("the human task plan items are listed") {
+                val restPlanItems = planItemsRESTService.listHumanTaskPlanItems(zaak.uuid)
+
+                then("only the active plan items are returned") {
+                    restPlanItems shouldBe listOf(activeRestPlanItem)
+                }
+            }
+        }
+
+        given("a zaak and a user who may not read the zaak") {
+            val zaak = createZaak(zaaktypeUri = URI("https://example.com/$zaakTypeUUID"))
+            val loggedInUser = createLoggedInUser()
+            every { zrcClientService.readZaak(zaak.uuid) } returns zaak
+            every { loggedInUserInstance.get() } returns loggedInUser
+            every { policyService.readZaakRechten(zaak, loggedInUser) } returns createZaakRechtenAllDeny()
+
+            `when`("the human task plan items are listed") {
+                val exception = shouldThrow<PolicyException> {
+                    planItemsRESTService.listHumanTaskPlanItems(zaak.uuid)
+                }
+
+                then("it throws an exception with no message and lists no plan items") {
+                    exception.message shouldBe null
+                    verify(exactly = 0) {
+                        cmmnService.listHumanTaskPlanItems(zaak.uuid)
+                        planItemConverter.convertPlanItems(any(), zaak)
+                    }
+                }
+            }
+        }
+    }
+
+    context("listUserEventListenerPlanItems") {
+        given("a zaak with a user event listener plan item and a user who may read the zaak") {
+            val zaak = createZaak(zaaktypeUri = URI("https://example.com/$zaakTypeUUID"))
+            val loggedInUser = createLoggedInUser()
+            val userEventListenerPlanItems = listOf(mockk<PlanItemInstance>())
+            val restPlanItem = createRestPlanItem(
+                type = PlanItemType.USER_EVENT_LISTENER,
+                zaakUuid = zaak.uuid,
+                isActief = false
+            )
+            every { zrcClientService.readZaak(zaak.uuid) } returns zaak
+            every { loggedInUserInstance.get() } returns loggedInUser
+            every { policyService.readZaakRechten(zaak, loggedInUser) } returns createZaakRechtenAllDeny(lezen = true)
+            every { cmmnService.listUserEventListenerPlanItems(zaak.uuid) } returns userEventListenerPlanItems
+            every { planItemConverter.convertPlanItems(userEventListenerPlanItems, zaak) } returns listOf(restPlanItem)
+
+            `when`("the user event listener plan items are listed") {
+                val restPlanItems = planItemsRESTService.listUserEventListenerPlanItems(zaak.uuid)
+
+                then("the plan items are returned") {
+                    restPlanItems shouldBe listOf(restPlanItem)
+                }
+            }
+        }
+
+        given("a zaak and a user who may not read the zaak") {
+            val zaak = createZaak(zaaktypeUri = URI("https://example.com/$zaakTypeUUID"))
+            val loggedInUser = createLoggedInUser()
+            every { zrcClientService.readZaak(zaak.uuid) } returns zaak
+            every { loggedInUserInstance.get() } returns loggedInUser
+            every { policyService.readZaakRechten(zaak, loggedInUser) } returns createZaakRechtenAllDeny()
+
+            `when`("the user event listener plan items are listed") {
+                val exception = shouldThrow<PolicyException> {
+                    planItemsRESTService.listUserEventListenerPlanItems(zaak.uuid)
+                }
+
+                then("it throws an exception with no message and lists no plan items") {
+                    exception.message shouldBe null
+                    verify(exactly = 0) {
+                        cmmnService.listUserEventListenerPlanItems(zaak.uuid)
+                        planItemConverter.convertPlanItems(any(), zaak)
+                    }
+                }
+            }
+        }
+    }
+
+    context("readHumanTaskPlanItem") {
+        given("an open human task plan item of a zaak and a user who may read the zaak") {
+            val zaak = createZaak(zaaktypeUri = URI("https://example.com/$zaakTypeUUID"))
+            val loggedInUser = createLoggedInUser()
+            val restPlanItem = createRestPlanItem(id = planItemInstanceId, zaakUuid = zaak.uuid)
+            every { cmmnService.readOpenPlanItem(planItemInstanceId) } returns planItemInstance
+            every { zaakVariabelenService.readZaakUUID(planItemInstance) } returns zaak.uuid
+            every { zrcClientService.readZaak(zaak.uuid) } returns zaak
+            every { loggedInUserInstance.get() } returns loggedInUser
+            every { policyService.readZaakRechten(zaak, loggedInUser) } returns createZaakRechtenAllDeny(lezen = true)
+            every { zaakVariabelenService.readZaaktypeUUID(planItemInstance) } returns zaakTypeUUID
+            every { zaaktypeConfigurationService.findConfiguration(zaakTypeUUID) } returns zaaktypeCmmnConfiguration
+            every {
+                planItemConverter.convertPlanItem(
+                    planItemInstance,
+                    zaak.uuid,
+                    zaaktypeCmmnConfiguration.cmmnExtension
+                )
+            } returns restPlanItem
+
+            `when`("the plan item is read") {
+                val readRestPlanItem = planItemsRESTService.readHumanTaskPlanItem(planItemInstanceId)
+
+                then("the plan item is returned") {
+                    readRestPlanItem shouldBe restPlanItem
+                }
+            }
+        }
+
+        given("an open human task plan item of a zaak and a user who may not read the zaak") {
+            val zaak = createZaak(zaaktypeUri = URI("https://example.com/$zaakTypeUUID"))
+            val loggedInUser = createLoggedInUser()
+            val forbiddenPlanItemInstanceId = "fakeForbiddenPlanItemInstanceId"
+            val forbiddenPlanItemInstance = mockk<PlanItemInstance>()
+            every { cmmnService.readOpenPlanItem(forbiddenPlanItemInstanceId) } returns forbiddenPlanItemInstance
+            every { zaakVariabelenService.readZaakUUID(forbiddenPlanItemInstance) } returns zaak.uuid
+            every { zrcClientService.readZaak(zaak.uuid) } returns zaak
+            every { loggedInUserInstance.get() } returns loggedInUser
+            every { policyService.readZaakRechten(zaak, loggedInUser) } returns createZaakRechtenAllDeny()
+
+            `when`("the plan item is read") {
+                val exception = shouldThrow<PolicyException> {
+                    planItemsRESTService.readHumanTaskPlanItem(forbiddenPlanItemInstanceId)
+                }
+
+                then("it throws an exception with no message and converts no plan item") {
+                    exception.message shouldBe null
+                    verify(exactly = 0) {
+                        planItemConverter.convertPlanItem(forbiddenPlanItemInstance, any(), any())
+                    }
+                }
+            }
+        }
     }
 
     context("doHumanTaskplanItem") {

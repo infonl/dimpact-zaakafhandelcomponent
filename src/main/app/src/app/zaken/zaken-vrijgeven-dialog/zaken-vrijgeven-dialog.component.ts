@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject } from "@angular/core";
+import { Component, effect, inject } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import {
@@ -15,9 +15,9 @@ import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZakenService } from "../zaken.service";
 
@@ -47,20 +47,15 @@ export class ZakenVrijgevenDialogComponent {
   }>(MAT_DIALOG_DATA);
   protected readonly data = this.dialogData.zaken;
 
-  protected readonly mutation = injectMutation(
-    () => this.zakenService.vrijgevenVanuitLijst(),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onMutate: () => {
-        this.dialogRef.disableClose = true;
-      },
-      onSettled: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.zakenService.vrijgevenVanuitLijst(),
+    onSuccess: () => this.dialogRef.close(true),
+  }));
 
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.mutation.isPending();
+    });
     if (this.data.length) return;
     this.form.disable();
   }

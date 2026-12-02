@@ -26,7 +26,7 @@ export class MailtemplateResolver {
       );
     }
 
-    return this.queryClient.fetchQuery(
+    return this.queryClient.query(
       this.mailtemplateBeheerService.readMailtemplateQuery(Number(id)),
     );
   }

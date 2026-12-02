@@ -32,7 +32,7 @@ export class IdentityComponent {
       this.loggedInUserQuery.data()?.applicationRoles || {},
     ).map(([zaakType, roles]) => ({
       zaakType,
-      roles: Array.from(Object.values(roles)),
+      roles,
     }));
   });
 }

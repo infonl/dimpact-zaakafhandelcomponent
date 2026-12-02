@@ -18,6 +18,15 @@
 
 <mat-drawer-container>
   <form [formGroup]="form" (ngSubmit)="onSubmit()" class="">
+    @if (fieldsChangedElsewhere()) {
+      <p role="status">
+        <mat-icon inline>warning</mat-icon>
+        {{
+          "msg.zaak.gewijzigd.elders"
+            | translate: { velden: fieldsChangedElsewhere() }
+        }}
+      </p>
+    }
     <fieldset>
       <section class="row">
         <zac-select

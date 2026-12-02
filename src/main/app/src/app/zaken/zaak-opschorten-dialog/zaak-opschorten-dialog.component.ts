@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, signal } from "@angular/core";
+import { Component, effect, inject, signal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
@@ -19,6 +19,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import {
   addDays,
   daysBetween,
@@ -30,7 +31,6 @@ import { trackControl } from "../../shared/form/control-state";
 import { ZacDate } from "../../shared/form/date/date";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
@@ -85,6 +85,10 @@ export class ZaakOpschortenDialogComponent {
   protected readonly formValid = this.readForm((form) => form.valid);
 
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.suspendZaakMutation.isPending();
+    });
+
     const { einddatumGepland, uiterlijkeEinddatumAfdoening } = this.data.zaak;
 
     if (einddatumGepland) {
@@ -167,21 +171,12 @@ export class ZaakOpschortenDialogComponent {
     this.form.updateValueAndValidity({ emitEvent: false });
   }
 
-  protected readonly suspendZaakMutation = injectMutation(
-    () => this.zakenService.suspendZaak(this.data.zaak.uuid),
-    {
-      onSuccess: (result) => {
-        this.dialogRef.close(result);
-      },
-      onError: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
-  );
+  protected readonly suspendZaakMutation = injectMutation(() => ({
+    ...this.zakenService.suspendZaak(this.data.zaak.uuid),
+    onSuccess: (result) => this.dialogRef.close(result),
+  }));
 
   protected opschorten() {
-    this.dialogRef.disableClose = true;
-
     const value = this.form.getRawValue();
 
     this.suspendZaakMutation.mutate({

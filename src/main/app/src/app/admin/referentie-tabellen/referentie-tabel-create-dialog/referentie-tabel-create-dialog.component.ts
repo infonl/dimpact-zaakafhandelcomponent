@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject } from "@angular/core";
+import { Component, effect, inject } from "@angular/core";
 import {
   FormControl,
   FormGroup,
@@ -16,10 +16,9 @@ import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { UtilService } from "../../../core/service/util.service";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { ZacFormActions } from "../../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../../shared/form/input/input";
-import { injectMutation } from "../../../shared/http/inject-mutation";
 import { ReferentieTabelService } from "../../referentie-tabel.service";
 
 @Component({
@@ -45,7 +44,6 @@ export class ReferentieTabelCreateDialogComponent {
       MatDialogRef,
     );
   private readonly service = inject(ReferentieTabelService);
-  private readonly utilService = inject(UtilService);
 
   protected readonly form = new FormGroup({
     code: new FormControl("", {
@@ -58,34 +56,23 @@ export class ReferentieTabelCreateDialogComponent {
     }),
   });
 
-  protected readonly mutation = injectMutation(
-    () => this.service.createReferentieTabelMutation(),
-    {
-      onMutate: () => {
-        this.dialogRef.disableClose = true;
-      },
-      onSettled: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.service.createReferentieTabelMutation(),
+    onSuccess: (created) => this.dialogRef.close(created.id ?? undefined),
+  }));
+
+  constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.mutation.isPending();
+    });
+  }
 
   protected submit() {
     if (this.form.invalid) {
       return;
     }
     const { code, name } = this.form.getRawValue();
-    this.mutation.mutate(
-      { code, name, systemTable: false, values: [] },
-      {
-        onSuccess: (created) => {
-          this.utilService.openSnackbar("msg.referentietabel.toegevoegd", {
-            tabel: code,
-          });
-          this.dialogRef.close(created.id ?? undefined);
-        },
-      },
-    );
+    this.mutation.mutate({ code, name, systemTable: false, values: [] });
   }
 
   protected close() {

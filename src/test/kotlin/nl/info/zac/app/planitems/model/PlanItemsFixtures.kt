@@ -42,3 +42,17 @@ fun createRestUserEventListenerData(
     resultaattypeUuid = resultaattypeUuid,
     brondatum = brondatum
 )
+
+fun createRestPlanItem(
+    id: String = "fakePlanItemId",
+    naam: String = "fakePlanItemNaam",
+    type: PlanItemType = PlanItemType.HUMAN_TASK,
+    zaakUuid: UUID = UUID.randomUUID(),
+    isActief: Boolean = true
+) = RestPlanItem(
+    id = id,
+    naam = naam,
+    type = type,
+    zaakUuid = zaakUuid,
+    isActief = isActief
+)

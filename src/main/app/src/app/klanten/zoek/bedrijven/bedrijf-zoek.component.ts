@@ -25,14 +25,13 @@ import { MatSortModule } from "@angular/material/sort";
 import { MatTableModule } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query-experimental";
 import { Subject, takeUntil } from "rxjs";
-import { UtilService } from "../../../core/service/util.service";
 import { TypedMatCellDefDirective } from "../../../shared/directives/typed-mat-cell-def.directive";
 import { trackControl } from "../../../shared/form/control-state";
 import { ZacInput } from "../../../shared/form/input/input";
 import { ZacSelect } from "../../../shared/form/select/select";
-import { runQuery } from "../../../shared/http/run-query";
+import { PutBody } from "../../../shared/http/http-client";
 import { EmptyPipe } from "../../../shared/pipes/empty.pipe";
 import {
   BSN_LENGTH,
@@ -69,7 +68,6 @@ import { FormCommunicatieService } from "../form-communicatie-service";
 })
 export class BedrijfZoekComponent implements OnInit, OnDestroy {
   private readonly klantenService = inject(KlantenService);
-  private readonly utilService = inject(UtilService);
   private readonly formCommunicationService = inject(FormCommunicatieService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly router = inject(Router);
@@ -81,8 +79,22 @@ export class BedrijfZoekComponent implements OnInit, OnDestroy {
 
   protected blockSearch = input<boolean>(false);
 
-  readonly bedrijven = signal<GeneratedType<"RestBedrijf">[]>([]);
-  readonly foutmelding = signal<string | undefined>(undefined);
+  private readonly searchCriteria = signal<
+    PutBody<"/rest/klanten/bedrijven"> | undefined
+  >(undefined);
+  private readonly bedrijvenQuery = injectQuery(() => ({
+    ...this.klantenService.listBedrijven(this.searchCriteria()!),
+    enabled: this.searchCriteria() !== undefined,
+  }));
+  private readonly searchResult = computed(() =>
+    this.searchCriteria() === undefined
+      ? undefined
+      : this.bedrijvenQuery.data(),
+  );
+  readonly bedrijven = computed(() => this.searchResult()?.resultaten ?? []);
+  readonly foutmelding = computed(
+    () => this.searchResult()?.foutmelding ?? undefined,
+  );
   bedrijfColumns = [
     "naam",
     "kvk",
@@ -91,7 +103,7 @@ export class BedrijfZoekComponent implements OnInit, OnDestroy {
     "adres",
     "acties",
   ] as const;
-  readonly loading = signal(false);
+  readonly loading = computed(() => this.bedrijvenQuery.isFetching());
   types = [
     "HOOFDVESTIGING",
     "NEVENVESTIGING",
@@ -133,15 +145,22 @@ export class BedrijfZoekComponent implements OnInit, OnDestroy {
     type: this.formBuilder.control<GeneratedType<"BedrijfType"> | null>(null),
   });
   private readonly readForm = trackControl(signal(this.formGroup));
-  private readonly formHasValues = this.readForm((form) =>
-    Object.values(form.value).some(Boolean),
+  private readonly formHasValues = this.readForm(({ controls }) =>
+    [
+      controls.kvkNummer,
+      controls.naam,
+      controls.vestigingsnummer,
+      controls.rsin,
+      controls.postcode,
+      controls.huisnummer,
+      controls.plaats,
+      controls.type,
+    ].some((control) => control.enabled && Boolean(control.value)),
   );
   private readonly formValid = this.readForm((form) => form.valid);
   readonly isValid = computed(
     () => !!this.formHasValues() && !!this.formValid() && !this.blockSearch(),
   );
-
-  private readonly queryClient = inject(QueryClient);
 
   constructor() {
     this.formGroup.controls.type.valueChanges
@@ -193,21 +212,10 @@ export class BedrijfZoekComponent implements OnInit, OnDestroy {
   }
 
   zoekBedrijven() {
-    this.loading.set(true);
-    this.utilService.setLoading(true);
-    this.bedrijven.set([]);
     const data = this.formGroup.value;
-    runQuery(
-      this.queryClient,
-      this.klantenService.listBedrijven({
-        ...data,
-        kvkNummer: data.kvkNummer ? String(data.kvkNummer) : null,
-      }),
-    ).subscribe((bedrijven) => {
-      this.bedrijven.set(bedrijven.resultaten ?? []);
-      this.foutmelding.set(bedrijven.foutmelding ?? undefined);
-      this.loading.set(false);
-      this.utilService.setLoading(false);
+    this.searchCriteria.set({
+      ...data,
+      kvkNummer: data.kvkNummer ? String(data.kvkNummer) : null,
     });
   }
 
@@ -229,7 +237,7 @@ export class BedrijfZoekComponent implements OnInit, OnDestroy {
 
   wissen() {
     this.formGroup.reset();
-    this.bedrijven.set([]);
+    this.searchCriteria.set(undefined);
   }
 
   ngOnDestroy() {
