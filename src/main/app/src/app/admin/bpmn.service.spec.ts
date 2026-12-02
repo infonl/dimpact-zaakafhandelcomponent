@@ -162,6 +162,19 @@ describe(BpmnService.name, () => {
         expect(writableStream.write).toHaveBeenCalledWith(zipBlob);
       });
 
+      it("reports a failed save of the zip with its own error message", async () => {
+        writableStream.write.mockRejectedValue(new Error("fakeWriteError"));
+
+        download();
+        await sleep();
+        httpTestingController.expectOne(DOWNLOAD_URL).flush(zipBlob);
+        await sleep();
+
+        expect(utilService.openSnackbarError).toHaveBeenCalledWith(
+          "msg.error.bpmn.process.definition.download.failed",
+        );
+      });
+
       it("requests nothing and reports nothing when the user closes the dialog", async () => {
         window.showSaveFilePicker = jest
           .fn()
@@ -387,6 +400,45 @@ describe(BpmnService.name, () => {
         service.uploadProcessDefinitionForms("fakeProcessDefinitionKey"),
         [{ filename: "fakeFormName.json", content: "{}" }],
       );
+
+      expectListingInvalidated();
+    });
+
+    it("invalidates every listing variant after uploading forms of which one fails, because the others are saved", async () => {
+      injectTestMutation(
+        service.uploadProcessDefinitionForms("fakeProcessDefinitionKey"),
+      ).mutate([
+        { filename: "fakeFormName.json", content: "{}" },
+        { filename: "fakeOtherFormName.json", content: "{}" },
+      ]);
+      await sleep();
+      const [saved, failed] = httpTestingController.match(
+        "/rest/bpmn-process-definitions/fakeProcessDefinitionKey/forms",
+      );
+      saved.flush(null);
+      failed.flush(null, { status: 400, statusText: "Bad Request" });
+      await sleep();
+
+      expectListingInvalidated();
+    });
+
+    it("invalidates every listing variant after deleting forms of which one fails, because the others are deleted", async () => {
+      injectTestMutation(service.deleteProcessDefinitionForms()).mutate({
+        processDefinitionKey: "fakeProcessDefinitionKey",
+        names: ["fakeFormName", "fakeOtherFormName"],
+      });
+      await sleep();
+      httpTestingController
+        .expectOne(
+          "/rest/bpmn-process-definitions/fakeProcessDefinitionKey/forms/fakeFormName",
+        )
+        .flush(null);
+      httpTestingController
+        .expectOne(
+          "/rest/bpmn-process-definitions/fakeProcessDefinitionKey/forms/fakeOtherFormName",
+        )
+        .flush(null, { status: 400, statusText: "Bad Request" });
+      await sleep();
 
       expectListingInvalidated();
     });

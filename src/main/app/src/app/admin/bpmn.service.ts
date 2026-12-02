@@ -115,12 +115,6 @@ export class BpmnService {
           const response = await this.queryClient.query(
             this.downloadProcessDefinition(key),
           );
-          return { fileHandle, response };
-        },
-        meta: { invalidate: undefined, reportErrors: false },
-      }),
-      {
-        onSuccess: async ({ fileHandle, response }, { key }) => {
           if (!response.body) return;
           if (fileHandle) {
             await writeFile(fileHandle, response.body);
@@ -133,6 +127,9 @@ export class BpmnService {
             ) ?? `${key}.zip`,
           );
         },
+        meta: { invalidate: undefined, reportErrors: false },
+      }),
+      {
         onSettled: (_response, error) => {
           if (!error) return;
           if ((error as Error).name === "AbortError") return;
