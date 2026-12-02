@@ -24,7 +24,6 @@ import {
   provideQueryClient,
   QueryClient,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
@@ -901,9 +900,6 @@ describe(ZaakCreateComponent.name, () => {
   });
 
   describe("formSubmit()", () => {
-    beforeEach(() => notifyManager.setScheduler((fn) => fn()));
-    afterEach(() => notifyManager.setScheduler(queueMicrotask));
-
     it("includes selected BAG objects in the submit payload", async () => {
       const bagObject = fromPartial<GeneratedType<"RestBagObject">>({
         omschrijving: "Teststraat 1",
@@ -918,6 +914,7 @@ describe(ZaakCreateComponent.name, () => {
         bagObject,
       ]);
       fixture.componentInstance["formSubmit"]();
+      await sleep();
 
       const variables = (
         fixture.componentInstance["createZaakMutation"] as unknown as {
