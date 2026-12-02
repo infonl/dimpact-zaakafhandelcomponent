@@ -53,7 +53,7 @@ The change adds no log statement and no logging API other than `ZacLogger` (desi
 - [x] 4.1 Run `./gradlew test` and `./gradlew test --tests "nl.info.zac.architecture.*"`, and check that the diff adds
       no logging API other than `ZacLogger` and no new log statement. Verify with the two green runs and `./gradlew
       detekt`.
-- [ ] 4.2 Run the itest shards in CI, or all itests locally, and check that no itest expected the 500 of a missing
+- [x] 4.2 Run the itest shards in CI, or all itests locally, and check that no itest expected the 500 of a missing
       configuration. Verify with the green CI run of the pull request.
 - [x] 4.3 Run `scripts/test-data/create-zaak.py` and `scripts/test-data/configure-zaakafhandelparameters.py` against
       the local kind stack, and check that they still succeed.
