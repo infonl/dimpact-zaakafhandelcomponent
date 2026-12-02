@@ -11,7 +11,7 @@ This document lists the Docker images and versions that the corresponding versio
 - **solr**: 9.11.0-slim
 - **openpolicyagent/opa**: 1.23.0-static
 - **brp-api/personen-mock**: 2.7.0-202611131533
-- **gotenberg**: 9.11.0
+- **gotenberg**: 9.11.1
 - **greenmail/standalone**: 2.1.15
 - **nginx/nginx-unprivileged**: 1.31.10
 
