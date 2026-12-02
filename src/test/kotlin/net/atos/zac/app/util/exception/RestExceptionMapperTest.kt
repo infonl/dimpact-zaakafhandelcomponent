@@ -883,14 +883,18 @@ class RestExceptionMapperTest : BehaviorSpec({
             }
         }
 
-        fun createCommitFailureOfUniqueViolation(constraintName: String, sqlState: String = "23505") =
+        fun createCommitFailureOfUniqueViolation(
+            constraintName: String,
+            sqlState: String = "23505",
+            duplicateKeyValue: String = "fakeDuplicateKey"
+        ) =
             RollbackException("ARJUNA016053: Could not commit transaction.").apply {
                 initCause(
                     PersistenceException(
                         "could not execute statement [insert into fakeTable values ('fakeSecretValue')]",
                         SQLException(
                             "ERROR: duplicate key value violates unique constraint \"$constraintName\"\n" +
-                                "  Detail: Key (zaaktype_uuid)=(fakeDuplicateKey) already exists.",
+                                "  Detail: Key (fake_column)=($duplicateKeyValue) already exists.",
                             sqlState
                         )
                     )
@@ -940,6 +944,25 @@ class RestExceptionMapperTest : BehaviorSpec({
                 val response = restExceptionMapper.toResponse(rollbackException)
 
                 then("it still returns the generic server error, so that an input error is not reported as a conflict") {
+                    response.status shouldBe HttpStatus.SC_INTERNAL_SERVER_ERROR
+                    shouldHaveLoggedLast(Level.SEVERE, rollbackException)
+                }
+            }
+        }
+
+        given(
+            """the commit of a save that fails on another unique constraint with a duplicate key value that holds the
+            quoted name of the constraint of the zaaktype configuration"""
+        ) {
+            val rollbackException = createCommitFailureOfUniqueViolation(
+                constraintName = "fake_other_table_fake_column_key",
+                duplicateKeyValue = "\"zaaktype_configuration_uuid_zaaktype_key\""
+            )
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(rollbackException)
+
+                then("it still returns the generic server error, because only the violated constraint decides on a conflict") {
                     response.status shouldBe HttpStatus.SC_INTERNAL_SERVER_ERROR
                     shouldHaveLoggedLast(Level.SEVERE, rollbackException)
                 }

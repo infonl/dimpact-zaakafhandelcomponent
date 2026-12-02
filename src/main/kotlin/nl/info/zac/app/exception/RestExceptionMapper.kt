@@ -379,9 +379,11 @@ private fun Throwable.withCauses(): Sequence<Throwable> {
 private inline fun <reified T : Throwable> Throwable.isOrIsCausedBy() = withCauses().any { it is T }
 
 /**
- * PostgreSQL names the violated constraint in double quotes in its message, also when it translates the rest of it.
+ * PostgreSQL names the violated constraint in double quotes on the first line of its message, also when it translates
+ * the rest of it. The lines after it can hold the duplicate key value, which is user data.
  */
 private fun Throwable.isOrIsCausedByUniqueViolationOf(constraintName: String) =
     withCauses().filterIsInstance<SQLException>().any {
-        it.sqlState == SQL_STATE_UNIQUE_VIOLATION && it.message.orEmpty().contains("\"$constraintName\"", ignoreCase = true)
+        it.sqlState == SQL_STATE_UNIQUE_VIOLATION &&
+            it.message.orEmpty().lineSequence().first().contains("\"$constraintName\"", ignoreCase = true)
     }

@@ -8,8 +8,8 @@ no log statement and no logging API other than `ZacLogger` (design D4).
       of `ZaaktypeConfiguration`, with a KDoc that says that PostgreSQL generated the name in V85 and that a migration
       that renames the constraint must change the constant (design D1). Verify with `./gradlew compileKotlin`.
 - [x] 1.2 Add a branch to `RestExceptionMapper.toResponse`, next to the `OptimisticLockException` branch, that finds
-      a `java.sql.SQLException` with SQLState `23505` whose message names that constraint in double quotes, compared
-      without case, in the exception or its causes, and answers 409 with `ERROR_CODE_CONCURRENT_UPDATE` at
+      a `java.sql.SQLException` with SQLState `23505` whose first message line names that constraint in double quotes,
+      compared without case, in the exception or its causes, and answers 409 with `ERROR_CODE_CONCURRENT_UPDATE` at
       `Level.FINE` (design D1, D2). In `RestExceptionMapperTest`, test the chain of the ticket: a `RollbackException`
       that wraps a `PersistenceException` with such an `SQLException`: 409 with
       `{"message":"msg.error.concurrent.update"}`, one `FINE` record without `thrown`, and no part of the SQL text or

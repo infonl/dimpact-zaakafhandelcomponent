@@ -39,9 +39,9 @@ See `proposal.md` for the failure and its exception chain. The current state tha
 `RestExceptionMapper.toResponse` gets a branch next to the `OptimisticLockException` branch. It walks the exception
 and its causes, as `isOrIsCausedBy` does, and matches a `java.sql.SQLException` with SQLState `23505`
 (`unique_violation`) whose message names the constraint on the zaaktype UUID of a zaaktype configuration in double
-quotes, compared without case. It answers the same response as A3: 409, `ERROR_CODE_CONCURRENT_UPDATE`, `Level.FINE`, no
-exception message in the body. The frontend already shows the text of that code, which tells the beheerder that
-nothing was stored and to reload the page.
+quotes on its first line, compared without case. It answers the same response as A3: 409,
+`ERROR_CODE_CONCURRENT_UPDATE`, `Level.FINE`, no exception message in the body. The frontend already shows the text
+of that code, which tells the beheerder that nothing was stored and to reload the page.
 
 The constraint name is a constant in the companion object of `ZaaktypeConfiguration`, with a KDoc that says that
 PostgreSQL generated it in V85 and that a migration that renames it must change the constant.
@@ -64,11 +64,12 @@ Alternatives:
 
 ### D2. Read the constraint name from the message of the database
 
-PostgreSQL reports a unique violation with SQLState `23505` and puts the name of the constraint in double quotes in
-its message, also when the server translates the rest of the message. The JDBC driver passes both on in the
-`SQLException` (`PSQLException`) at the end of the chain. The match needs only the JDK type, so it does not depend on
-the JDBC driver or on Hibernate. The first check on the local stack records the message in the chain, as A3 did for
-its exception chain, and confirms that it names the constant.
+PostgreSQL reports a unique violation with SQLState `23505` and puts the name of the constraint in double quotes on
+the first line of its message, also when the server translates the rest of the message. The lines after it, such as
+`Detail`, can hold the duplicate key value, which is user data, so the match reads only the first line. The JDBC
+driver passes both on in the `SQLException` (`PSQLException`) at the end of the chain. The match needs only the JDK
+type, so it does not depend on the JDBC driver or on Hibernate. The first check on the local stack records the message
+in the chain, as A3 did for its exception chain, and confirms that it names the constant.
 
 ### D3. Tests
 
