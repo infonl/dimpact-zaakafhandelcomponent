@@ -69,7 +69,7 @@ glassfish-javax-json = "1.1.6"
 eclipse-yasson = "3.0.6"
 
 kotest = "6.2.7"
-mockk = "1.14.12"
+mockk = "1.14.13"
 archunit = "1.5.1"
 
 json-json = "20250517"

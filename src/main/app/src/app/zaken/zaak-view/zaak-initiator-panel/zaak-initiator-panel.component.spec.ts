@@ -13,7 +13,6 @@ import {
   provideQueryClient,
   queryOptions,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { within } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
@@ -59,14 +58,6 @@ describe(ZaakInitiatorPanelComponent.name, () => {
     fixture.componentRef.setInput("hasBrpSearchRight", hasBrpSearchRight);
     fixture.detectChanges();
   };
-
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler(queueMicrotask);
-  });
 
   beforeEach(async () => {
     jest.spyOn(KlantenService.prototype, "readPersoon").mockReturnValue(

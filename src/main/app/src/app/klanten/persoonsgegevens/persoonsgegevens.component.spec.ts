@@ -15,7 +15,6 @@ import {
   provideQueryClient,
   queryOptions,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { within } from "@testing-library/angular";
 import { randomUUID } from "crypto";
 import { of, throwError } from "rxjs";
@@ -123,11 +122,9 @@ describe(PersoonsgegevensComponent.name, () => {
         },
       }),
     );
-    notifyManager.setScheduler((fn) => fn());
     fixture.detectChanges();
     await sleep();
     fixture.detectChanges();
-    notifyManager.setScheduler(queueMicrotask);
 
     expect(
       within(fixture.nativeElement as HTMLElement).getByText("warning"),
@@ -146,7 +143,6 @@ describe(PersoonsgegevensComponent.name, () => {
     const personQueryKey = ["test-person-with-contact"];
 
     beforeEach(async () => {
-      notifyManager.setScheduler((fn) => fn());
       klantenServiceMock.readPersoon = jest.fn().mockReturnValue(
         queryOptions({
           queryKey: personQueryKey,
@@ -157,10 +153,6 @@ describe(PersoonsgegevensComponent.name, () => {
         queryKey: personQueryKey,
         queryFn: async () => personWithContactInfo,
       });
-    });
-
-    afterEach(() => {
-      notifyManager.setScheduler(queueMicrotask);
     });
 
     async function createExpandedFixture(
@@ -239,14 +231,6 @@ describe(PersoonsgegevensComponent.name, () => {
     let policyService: PolicyService;
     let fixture: ComponentFixture<PersoonsgegevensComponent>;
 
-    beforeEach(() => {
-      notifyManager.setScheduler((fn) => fn());
-    });
-
-    afterEach(() => {
-      notifyManager.setScheduler(queueMicrotask);
-    });
-
     const zaakWithWijzigenRechten = fromPartial<GeneratedType<"RestZaak">>({
       zaaktype: {
         uuid: "test-zaaktype-uuid",
@@ -286,7 +270,7 @@ describe(PersoonsgegevensComponent.name, () => {
       ).toBe(true);
     });
 
-    it("should return true for allowedToChangeInitiatorBedrijf when toevoegenInitiatorBedrijf and kvkKoppelen are true and brpZoeken is false", () => {
+    it("should return true for allowedToChangeInitiatorBedrijf when toevoegenInitiatorBedrijf and kvkKoppelen are true and brpZoeken is false", async () => {
       testQueryClient.setQueryData(
         policyService.readBrpRechten().queryKey,
         fromPartial<GeneratedType<"RestBrpRechten">>({
@@ -310,6 +294,7 @@ describe(PersoonsgegevensComponent.name, () => {
           }),
         },
       });
+      await sleep();
       fixture.detectChanges();
 
       expect(
@@ -332,13 +317,14 @@ describe(PersoonsgegevensComponent.name, () => {
       ).toBe(false);
     });
 
-    it("should return false for both when brpZoeken is false and kvkKoppelen is false", () => {
+    it("should return false for both when brpZoeken is false and kvkKoppelen is false", async () => {
       testQueryClient.setQueryData(
         policyService.readBrpRechten().queryKey,
         fromPartial<GeneratedType<"RestBrpRechten">>({
           canZoeken: false,
         }),
       );
+      await sleep();
       fixture.detectChanges();
 
       expect(
@@ -358,13 +344,14 @@ describe(PersoonsgegevensComponent.name, () => {
         ).toBeInTheDocument();
       });
 
-      it("should hide the button when both allowedToChangeInitiatorBedrijf and allowedToChangeAndSearchInitiatorPersoon return false", () => {
+      it("should hide the button when both allowedToChangeInitiatorBedrijf and allowedToChangeAndSearchInitiatorPersoon return false", async () => {
         testQueryClient.setQueryData(
           policyService.readBrpRechten().queryKey,
           fromPartial<GeneratedType<"RestBrpRechten">>({
             canZoeken: false,
           }),
         );
+        await sleep();
         fixture.detectChanges();
 
         expect(

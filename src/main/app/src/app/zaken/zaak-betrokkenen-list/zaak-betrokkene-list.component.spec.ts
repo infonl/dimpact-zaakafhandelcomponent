@@ -20,7 +20,6 @@ import { MatTableHarness } from "@angular/material/table/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { screen } from "@testing-library/angular";
 import { of } from "rxjs";
 import { clearQueryClient, fromPartial } from "src/test-helpers";
@@ -74,12 +73,7 @@ describe(ZaakBetrokkeneListComponent.name, () => {
 
   const fakeZaak = makeZaak();
 
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
   afterEach(() => {
-    notifyManager.setScheduler(queueMicrotask);
     clearQueryClient();
     jest.clearAllMocks();
   });

@@ -27,9 +27,11 @@ code on `main` still has each problem.
 - **A2**: a process definition key with a control character is refused with a 400 and `msg.error.validation.generic`
   before any query runs. The check is in code, not a Bean Validation pattern, so the OpenAPI spec does not change.
 - **A4**: `ZaakRestService.createZaak` refuses a zaaktype that the create-zaak screen does not offer, with the same
-  rule as the screen, before it creates anything in Open Zaak: a 400 with a new error code. That covers a missing
-  configuration or binding (today a 500 after the zaak exists), a CMMN zaaktype without the statustype "Intake", a
-  CMMN case definition that is not deployed, and a BPMN process definition without an active version. The rule
+  rule as the screen, before it creates anything in Open Zaak. A zaaktype that is not valid today in the default
+  catalogus is a 400 with a new error code. A zaaktype that is not set up is a 409 with another new error code, after
+  ADR 0028. That covers a missing configuration or binding (today a 500 after the zaak exists), a CMMN zaaktype
+  without the statustype "Intake", a CMMN case definition that is not deployed, and a BPMN process definition without
+  an active version. The rule
   itself also checks that the engine can start the process, so the screen stops offering a BPMN or CMMN zaaktype
   whose process cannot start.
 - **U3**: the zaaktype configuration edit screen sends one PUT per save, also after a double click.
@@ -41,8 +43,6 @@ Out of scope, each a candidate for a follow-up ticket:
 - Hiding `exception.message` in all 500 responses. A2 removes only this cause of SQL text in a response.
 - The same checks before a zaak is created from a productaanvraag.
 - Control characters in other text fields of the configuration.
-- The existing conflict between the 500 rule of `configuration-error-classification` and the 409 that
-  `ZacSetupException` gives for a BPMN process definition or task form that cannot be found.
 
 ## Capabilities
 
@@ -53,8 +53,8 @@ Out of scope, each a candidate for a follow-up ticket:
 - `zaaktype-process-binding`: a binding is refused with a 400 when its definition key holds a control character or
   names a CMMN case definition that is not deployed. A zaaktype is offered for zaak creation only when its process
   can start, and a zaak is created only of a zaaktype that is offered. The scenario for a zaaktype without a
-  configuration of "A zaak starts in the engine its zaaktype is bound to" expects that 400 instead of the
-  zaaktype-configuration-not-found error.
+  configuration of "A zaak starts in the engine its zaaktype is bound to" expects the 409 of a zaaktype that is not
+  set up instead of the zaaktype-configuration-not-found error.
 - `configuration-error-classification`: a conflicting change made at the same time is answered with a 409.
 - `zaaktype-configuration`: one click on Opslaan stores the configuration once.
 
@@ -65,14 +65,15 @@ Out of scope, each a candidate for a follow-up ticket:
   `CmmnProcessBinding`, `BpmnProcessBinding`, and a new `ZaaktypeCreationService`.
 - Frontend: `parameters-edit.component.ts`, and new keys in `src/main/app/src/assets/i18n/nl.json` and `en.json`.
 - REST: same paths and payloads. The plan item `GET` endpoints can answer 403. `PUT zaakafhandelparameters/{uuid}`
-  can answer 400 and 409 where it answered 500. `POST zaken/zaak` answers 400 for a zaaktype that is not offered
-  for zaak creation, before anything is created, where it failed after the zaak existed. `GET zaaktypen` and
+  can answer 400 and 409 where it answered 500. `POST zaken/zaak` answers 400 for a zaaktype that is not valid
+  today in the default catalogus, and 409 for one that is not set up, before anything is created, where it failed
+  after the zaak existed. `GET zaaktypen` and
   `GET zaaktypen/{uuid}` no longer offer a zaaktype whose process cannot start. The OpenAPI spec does not change.
   The scripts in `scripts/test-data/` already send valid keys and use zaaktypes that are set up completely; they are
   run once to confirm.
 - Unit tests and integration tests per finding; see `tasks.md`.
-- No database migration and no new ADR: the change adds no 409 for a setup gap, so it does not change how ZAC
-  classifies exceptions. The changes follow ADR 0003 (validate in the backend where it adds value against attacks) and
+- No database migration and no new ADR: the 409 for a zaaktype that is not set up follows ADR 0028, which already
+  classifies a setup gap. The changes follow ADR 0003 (validate in the backend where it adds value against attacks) and
   ADR 0021. They also follow the logging rules that PR #8084 enforces with ArchUnit and Detekt: logging only through
   `ZacLogger` with typed `LogEvent`s, and no exception message with personal data. `RestExceptionMapper` already logs
   each new failure once, so the change adds no log statements. No class it touches uses another logging API than

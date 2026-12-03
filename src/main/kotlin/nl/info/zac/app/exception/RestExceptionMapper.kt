@@ -29,6 +29,8 @@ import nl.info.client.zgw.zrc.exception.ZaakGeometrieNotSupportedException
 import nl.info.client.zgw.zrc.exception.ZrcRuntimeException
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.exception.ZtcRuntimeException
+import nl.info.zac.admin.exception.RequestedZaaktypeConfigurationNotFoundException
+import nl.info.zac.admin.model.ZaaktypeConfiguration.Companion.ZAAKTYPE_UUID_UNIQUE_CONSTRAINT_NAME
 import nl.info.zac.app.exception.log.ExceptionMappedToResponse
 import nl.info.zac.app.exception.log.ExceptionResponseConversionFailed
 import nl.info.zac.app.exception.log.ZgwValidationFailed
@@ -45,6 +47,7 @@ import nl.info.zac.exception.ErrorCode.ERROR_CODE_FORBIDDEN
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_KLANTINTERACTIES_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_OBJECTS_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_SERVER_GENERIC
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZAAKTYPE_CONFIGURATION_NOT_FOUND
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZAAK_GEOMETRIE_NOT_SUPPORTED
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZRC_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZTC_CLIENT
@@ -61,8 +64,11 @@ import nl.info.zac.zaak.exception.ZaakWithABesluitCannotBeTerminatedException
 import java.lang.reflect.InvocationTargetException
 import java.net.ConnectException
 import java.net.UnknownHostException
+import java.sql.SQLException
 import java.util.concurrent.ExecutionException
 import java.util.logging.Level
+
+private const val SQL_STATE_UNIQUE_VIOLATION = "23505"
 
 /**
  * Maps exceptions to JAX-RS responses for use in REST responses.
@@ -165,6 +171,12 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
                 exception = exception,
                 logLevel = Level.FINE
             )
+            is RequestedZaaktypeConfigurationNotFoundException -> generateResponse(
+                responseStatus = Response.Status.NOT_FOUND,
+                errorCode = ERROR_CODE_ZAAKTYPE_CONFIGURATION_NOT_FOUND,
+                exception = exception,
+                logLevel = Level.FINE
+            )
             is ZacSetupException -> generateResponse(
                 responseStatus = Response.Status.CONFLICT,
                 errorCode = exception.errorCode,
@@ -178,7 +190,8 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
                 exception = exception,
                 logLevel = Level.FINE
             )
-            is Exception if exception.isOrIsCausedBy<OptimisticLockException>() -> generateResponse(
+            is Exception if exception.isOrIsCausedBy<OptimisticLockException>() ||
+                exception.isOrIsCausedByUniqueViolationOf(ZAAKTYPE_UUID_UNIQUE_CONSTRAINT_NAME) -> generateResponse(
                 responseStatus = Response.Status.CONFLICT,
                 errorCode = ERROR_CODE_CONCURRENT_UPDATE,
                 exception = exception,
@@ -366,9 +379,19 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
         }
 }
 
-private inline fun <reified T : Throwable> Throwable.isOrIsCausedBy(): Boolean {
+private fun Throwable.withCauses(): Sequence<Throwable> {
     val visited = mutableSetOf<Throwable>()
-    return generateSequence(this) { it.cause }
-        .takeWhile(visited::add)
-        .any { it is T }
+    return generateSequence(this) { it.cause }.takeWhile(visited::add)
 }
+
+private inline fun <reified T : Throwable> Throwable.isOrIsCausedBy() = withCauses().any { it is T }
+
+/**
+ * PostgreSQL names the violated constraint in double quotes on the first line of its message, also when it translates
+ * the rest of it. The lines after it can hold the duplicate key value, which is user data.
+ */
+private fun Throwable.isOrIsCausedByUniqueViolationOf(constraintName: String) =
+    withCauses().filterIsInstance<SQLException>().any {
+        it.sqlState == SQL_STATE_UNIQUE_VIOLATION &&
+            it.message.orEmpty().lineSequence().first().contains("\"$constraintName\"", ignoreCase = true)
+    }

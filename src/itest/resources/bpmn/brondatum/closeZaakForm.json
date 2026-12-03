@@ -1,0 +1,39 @@
+{
+  "display": "form",
+  "name": "closeZaakForm",
+  "title": "Close zaak form",
+  "type": "form",
+  "components": [
+    {
+      "label": "Zaak Result",
+      "optionsLabelPosition": "right",
+      "key": "ZK_Result",
+      "widget": "html5",
+      "validate": {
+        "required": true,
+        "onlyAvailableItems": true
+      },
+      "attributes": {
+        "ZAC_TYPE": "ZAC_resultaat"
+      },
+      "type": "select",
+      "input": true,
+      "dataSrc": "custom"
+    },
+    {
+      "label": "Brondatum",
+      "type": "datetime",
+      "key": "ZK_Brondatum",
+      "input": true,
+      "enableTime": false,
+      "format": "dd-MM-yyyy"
+    },
+    {
+      "type": "button",
+      "label": "Close",
+      "key": "submit",
+      "disableOnInvalid": true,
+      "input": true
+    }
+  ]
+}

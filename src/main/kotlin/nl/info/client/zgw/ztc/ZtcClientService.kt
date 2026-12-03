@@ -53,6 +53,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty
 import org.eclipse.microprofile.rest.client.inject.RestClient
 import org.openjdk.jol.info.GraphLayout
 import java.net.URI
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -95,7 +96,8 @@ class ZtcClientService @Inject constructor(
     private val ztcTimeCache: Cache<String, ZonedDateTime> = createCache("Time", 1)
 
     private val uuidToZaakTypeCache: Cache<UUID, ZaakType> = createCache("UUID -> ZaakType")
-    private val uriToZaakTypeListCache: Cache<URI, List<ZaakType>> = createCache("URI -> List<ZaakType>")
+    private val uriToZaakTypeListCache: Cache<ZaaktypeListCacheKey, List<ZaakType>> =
+        createCache("URI -> List<ZaakType>")
     private val uuidToStatusTypeCache: Cache<UUID, StatusType> = createCache("UUID -> StatusType")
     private val uriToStatusTypeListCache: Cache<URI, List<StatusType>> = createCache("URI -> List<StatusType>")
     private val uriToZaakTypeInformatieObjectTypeListCache: Cache<URI, List<ZaakTypeInformatieObjectType>> =
@@ -176,19 +178,31 @@ class ZtcClientService @Inject constructor(
     }
 
     /**
-     * List instances of [ZaakType] in [Catalogus], retrieving all pages.
+     * List the definitieve [ZaakType]s in [Catalogus], retrieving all pages.
      *
      * @param catalogusURI URI of [Catalogus].
+     * @param datumGeldigheid only the versions that the ZTC considers valid on this date; `null` for all versions.
      * @return List of [ZaakType] instances
      */
-    fun listZaaktypen(catalogusURI: URI): List<ZaakType> = uriToZaakTypeListCache.get(catalogusURI) {
-        LOG.fine (ZtcRead(operation = ZtcReadOperation.LIST_ZAAKTYPEN, parameters = listOf("$catalogusURI")))
-        fetchZaaktypen(catalogusURI).onEach { zaaktype -> uuidToZaakTypeCache.put(zaaktype.url.extractUuid(), zaaktype) }
-    }
+    fun listZaaktypen(catalogusURI: URI, datumGeldigheid: LocalDate? = null): List<ZaakType> =
+        uriToZaakTypeListCache.get(ZaaktypeListCacheKey(catalogusURI, datumGeldigheid)) {
+            LOG.fine (
+                ZtcRead(operation = ZtcReadOperation.LIST_ZAAKTYPEN, parameters = listOf("$catalogusURI", "$datumGeldigheid"))
+            )
+            fetchZaaktypen(catalogusURI, datumGeldigheid)
+                .onEach { zaaktype -> uuidToZaakTypeCache.put(zaaktype.url.extractUuid(), zaaktype) }
+        }
 
-    private fun fetchZaaktypen(catalogusURI: URI) =
+    private fun fetchZaaktypen(catalogusURI: URI, datumGeldigheid: LocalDate? = null) =
         listAllPages { page ->
-            ztcClient.zaaktypeList(ZaaktypeListParameters(catalogusURI, page = page, pageSize = ZAAKTYPE_PAGE_SIZE))
+            ztcClient.zaaktypeList(
+                ZaaktypeListParameters(
+                    catalogus = catalogusURI,
+                    page = page,
+                    pageSize = ZAAKTYPE_PAGE_SIZE,
+                    datumGeldigheid = datumGeldigheid
+                ).apply { setStatus(ObjectStatusFilter.DEFINITIEF) }
+            )
         }
 
     /**
@@ -497,12 +511,15 @@ class ZtcClientService @Inject constructor(
         val cacheWrites = mutableListOf<() -> Unit>()
         val zaaktypeURIs = refreshCache("zaaktypen") {
             fetchZaaktypen(catalogusURI).also { zaaktypen ->
-                cacheWrites += { uriToZaakTypeListCache.putUnlessInvalidated(catalogusURI, zaaktypen) }
+                cacheWrites += {
+                    uriToZaakTypeListCache.putUnlessInvalidated(ZaaktypeListCacheKey(catalogusURI, null), zaaktypen)
+                }
                 cacheWrites += {
                     zaaktypen.forEach { uuidToZaakTypeCache.putUnlessInvalidated(it.url.extractUuid(), it) }
                 }
             }
         }?.map { it.url }?.toSet() ?: return null
+        refreshCache("zaaktypen geldig vandaag") { refreshZaaktypenValidToday(catalogusURI, cacheWrites) }
         refreshCache("statustypen") { refreshStatustypen(zaaktypeURIs, cacheWrites) }
         refreshCache("resultaattypen") { refreshResultaattypen(zaaktypeURIs, cacheWrites) }
         refreshCache("besluittypen") { refreshBesluittypen(zaaktypeURIs, cacheWrites) }
@@ -537,6 +554,15 @@ class ZtcClientService @Inject constructor(
             LOG.warning(ZtcCacheRefreshFailed(typeName = typeName), runtimeException)
             null
         }
+
+    private fun refreshZaaktypenValidToday(catalogusURI: URI, cacheWrites: MutableList<() -> Unit>): List<ZaakType> {
+        val today = ZacTime.today()
+        return fetchZaaktypen(catalogusURI, today).also { zaaktypen ->
+            cacheWrites += {
+                uriToZaakTypeListCache.putUnlessInvalidated(ZaaktypeListCacheKey(catalogusURI, today), zaaktypen)
+            }
+        }
+    }
 
     private fun refreshStatustypen(zaaktypeURIs: Set<URI>, cacheWrites: MutableList<() -> Unit>) =
         listAllPages { page -> ztcClient.statustypeList(StatustypeListParameters(page = page)) }
@@ -689,7 +715,7 @@ class ZtcClientService @Inject constructor(
     /**
      * Removes the zaaktype and the types that are cached for it, so that a change to one zaaktype does not empty
      * the caches of all other zaaktypen. The cached zaaktype lists are all removed, because a new zaaktype is not
-     * in any list yet, and there is only one list per catalogus.
+     * in any list yet, and a change to one zaaktype can change every list of its catalogus.
      */
     fun invalidateZaaktype(zaaktypeURI: URI) {
         val zaaktypeUUID = zaaktypeURI.extractUuid()

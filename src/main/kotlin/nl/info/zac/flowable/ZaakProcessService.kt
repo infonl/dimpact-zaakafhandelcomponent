@@ -56,7 +56,9 @@ class ZaakProcessService @Inject constructor(
      * Whether the zaaktype in Open Zaak is set up the way the engine of its configuration needs to create its zaken.
      */
     fun isZaaktypeReady(zaaktypeConfiguration: ZaaktypeConfiguration, zaaktypeUri: URI) =
-        zaaktypeConfiguration.processBinding?.let { bindingFor(it.processEngine).isZaaktypeReady(zaaktypeUri) } ?: false
+        zaaktypeConfiguration.processBinding?.let {
+            bindingFor(it.processEngine).isZaaktypeReady(zaaktypeUri, it.definitionKey)
+        } ?: false
 
     /**
      * Terminates the process of the zaak. A configuration without a process binding cannot start a zaak, so its

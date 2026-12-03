@@ -40,7 +40,11 @@ describe(ZaakBrondatumZettenDialogComponent.name, () => {
   let httpTestingController: HttpTestingController;
   let dialogRef: MatDialogRef<ZaakBrondatumZettenDialogComponent>;
 
-  const user = userEvent.setup();
+  let user: ReturnType<typeof userEvent.setup>;
+
+  beforeEach(() => {
+    user = userEvent.setup();
+  });
 
   async function setup({
     zaakToHandle = zaak,

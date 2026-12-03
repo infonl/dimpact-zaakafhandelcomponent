@@ -61,26 +61,26 @@ checks the rules again after a rebase on `main`.
 
 ## 3. A1 and A2: process definition key checks (pull request 3, PZ-13661)
 
-- [ ] 3.1 Add `CmmnService.findCaseDefinition(caseDefinitionKey): CaseDefinition?`, and rewrite `readCaseDefinition`
+- [x] 3.1 Add `CmmnService.findCaseDefinition(caseDefinitionKey): CaseDefinition?`, and rewrite `readCaseDefinition`
       on top of it without the stray `%` in its message (design D3). Test both in `CmmnServiceTest`. Verify with
       `./gradlew test --tests "nl.info.zac.flowable.cmmn.CmmnServiceTest"`.
-- [ ] 3.2 Add `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND("msg.error.cmmn.case.definition.not.found")` to `ErrorCode`. In
+- [x] 3.2 Add `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND("msg.error.cmmn.case.definition.not.found")` to `ErrorCode`. In
       `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability`, before the early return for an
       unchanged binding, throw `InputValidationFailedException` with that code when the engine is CMMN and
       `findCaseDefinition` returns null; leave the BPMN check after the early return (design D3). Its message names only
       the zaaktype UUID and the key. Add no log line, and keep the `ZacLogger` that #8083 gave the class (design
       D9). Verify with `./gradlew compileKotlin`.
-- [ ] 3.3 In `ZaaktypeConfigurationBeheerServiceTest`, test that an unknown CMMN key is refused with the new code,
+- [x] 3.3 In `ZaaktypeConfigurationBeheerServiceTest`, test that an unknown CMMN key is refused with the new code,
       also when the configuration is already bound to it, that a known one is accepted, and that a BPMN key the
       configuration is already bound to is still accepted without a lookup. Verify with
       `./gradlew test --tests "nl.info.zac.admin.ZaaktypeConfigurationBeheerServiceTest"`.
-- [ ] 3.4 In the unit test `ZaaktypeConfigurationRestServiceTest`, test at the level of the endpoint that
+- [x] 3.4 In the unit test `ZaaktypeConfigurationRestServiceTest`, test at the level of the endpoint that
       `createOrUpdateZaaktypeConfiguration` with an unchanged CMMN binding whose case definition is gone throws
       `InputValidationFailedException` with `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND`, and calls neither
       `toZaaktypeConfiguration` of the converter nor `storeConfiguration`, so no 500 of the converter can follow
       (design D3). The itest cannot cover this case, because the API refuses to create such a binding. Verify with
       `./gradlew test --tests "nl.info.zac.app.admin.ZaaktypeConfigurationRestServiceTest"`.
-- [ ] 3.5 At the start of `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability`, throw
+- [x] 3.5 At the start of `ZaaktypeConfigurationBeheerService.checkProcessBindingAndReadChangeability`, throw
       `InputValidationFailedException` with `ERROR_CODE_VALIDATION_GENERIC` when the key holds a character of
       `\p{Cntrl}`, before any lookup. Add no Bean Validation annotation to `RestProcessDefinition` (design D4). In
       `ZaaktypeConfigurationBeheerServiceTest`, test a NUL and a line feed in a BPMN and a CMMN key, and that neither
@@ -91,16 +91,16 @@ checks the rules again after a rebase on `main`.
       "net.atos.zac.app.util.exception.RestExceptionMapperTest"`, and check that the
       `build/generated/openapi/META-INF/openapi/openapi.json` of `./gradlew generateOpenApiSpec` is identical before
       and after the change.
-- [ ] 3.6 In the itest `ZaaktypeConfigurationRestServiceTest`, add scenarios that store the configuration of a test
+- [x] 3.6 In the itest `ZaaktypeConfigurationRestServiceTest`, add scenarios that store the configuration of a test
       zaaktype with an unknown CMMN key (400 with `msg.error.cmmn.case.definition.not.found`), and with a BPMN key
       holding a NUL character (400 with `msg.error.validation.generic` and no SQL text), and that the
       stored configuration is unchanged after each. Verify with
       `KIND_PORT_OFFSET=2000 ./gradlew itest --tests "nl.info.zac.itest.ZaaktypeConfigurationRestServiceTest"`.
-- [ ] 3.7 Add `msg.error.cmmn.case.definition.not.found` to `nl.json` and `en.json` (design D7). Verify with
+- [x] 3.7 Add `msg.error.cmmn.case.definition.not.found` to `nl.json` and `en.json` (design D7). Verify with
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
-- [ ] 3.8 Run `scripts/test-data/configure-zaakafhandelparameters.py` against the local kind stack, and check that it
+- [x] 3.8 Run `scripts/test-data/configure-zaakafhandelparameters.py` against the local kind stack, and check that it
       still configures the zaaktypes without errors.
-- [ ] 3.9 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
+- [x] 3.9 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
       (design D9). Verify with
       `./gradlew test --tests "nl.info.zac.architecture.*"` and `./gradlew detekt`.
 
@@ -108,61 +108,75 @@ checks the rules again after a rebase on `main`.
 
 This group uses `CmmnService.findCaseDefinition` of task 3.1, so pull request 4 follows pull request 3.
 
-- [ ] 4.1 Add `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION("msg.error.zaaktype.not.offered.for.zaak.creation")`
+- [x] 4.1 Add `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION("msg.error.zaaktype.not.offered.for.zaak.creation")`
       to `ErrorCode` (design D5, D7). Verify with `./gradlew compileKotlin`.
-- [ ] 4.2 Give `ProcessBinding.isZaaktypeReady` the definition key of the binding, passed by
+- [x] 4.2 Give `ProcessBinding.isZaaktypeReady` the definition key of the binding, passed by
       `ZaakProcessService.isZaaktypeReady`. In `CmmnProcessBinding`, also require that `findCaseDefinition` finds the
       key; in `BpmnProcessBinding`, require that `findProcessDefinitionByProcessDefinitionKey` finds an active version
       instead of always answering true (design D5). In `EngineProcessBindingsTest`, test both engines with and
       without their definition, and CMMN with a failing inrichtingscheck. Verify with
       `./gradlew test --tests "nl.info.zac.flowable.EngineProcessBindingsTest" --tests
       "nl.info.zac.flowable.ZaakProcessServiceTest"`.
-- [ ] 4.3 Add `ZaaktypeCreationService` in `nl.info.zac.zaak` with `isOfferedForZaakCreation(zaaktype)`, the zaaktype
-      part of the rule of `ZaaktypeRestService` plus the default catalogus: in the default catalogus, not a concept,
-      currently valid, a configuration that `isValidForZaakCreation`, and `isZaaktypeReady`, from cheap to expensive
-      (design D5). Let `ZaaktypeRestService`
-      keep the user part and call the service. Test the service in a new `ZaaktypeCreationServiceTest`, one case per
-      condition, and check that the existing `ZaaktypeRestServiceTest` passes unchanged. Verify with
-      `./gradlew test --tests "nl.info.zac.zaak.ZaaktypeCreationServiceTest" --tests
+- [x] 4.3 Add `ZaaktypeCreationService` in `nl.info.zac.zaak` with `isSetUpForZaakCreation(zaaktype)`, the zaaktype
+      part of the rule of `ZaaktypeRestService`: a configuration that `isValidForZaakCreation`, and `isZaaktypeReady`,
+      from cheap to expensive, and `isOfferedForZaakCreation(zaaktype)`, which first requires the zaaktype to be in
+      `ztcClientService.listZaaktypen(defaultCatalogus, ZacTime.today())`, the list in which the ZTC decides on
+      publicatiestatus and geldigheid since #8190 (design D5). Let `ZaaktypeRestService` keep the user part and call
+      `isSetUpForZaakCreation`. Test the service in a new `ZaaktypeCreationServiceTest`, one case per condition. Check
+      that the existing `ZaaktypeRestServiceTest` passes against the extracted service, and then let
+      it mock the service and keep only the scenarios of the user part ("Unit test one class in isolation"). Verify
+      with `./gradlew test --tests "nl.info.zac.zaak.ZaaktypeCreationServiceTest" --tests
       "nl.info.zac.app.zaak.ZaaktypeRestServiceTest"` and
       `./gradlew test --tests "nl.info.zac.architecture.*"` for the layer rules.
-- [ ] 4.4 In `ZaakRestService.createZaak`, order the checks as: read the zaaktype, the `canStartenZaak` policy check,
-      `isOfferedForZaakCreation`, `assertCanAddBetrokkene`, and only then `zgwApiService.createZaak`. Throw
+- [x] 4.4 Add `assertOfferedForZaakCreation(zaaktype)` to `ZaaktypeCreationService`, which throws
       `InputValidationFailedException` with the new code when `isOfferedForZaakCreation` is false; its message names
-      only the zaaktype UUID (design D5, D9). In `ZaakRestServiceTest`, test that a zaaktype that is not offered, also
-      one without a configuration, throws the new code before `assertCanAddBetrokkene` and before anything is created
-      in Open Zaak, that a zaaktype of another catalogus throws the new code too, that a user without a start right
-      still gets a `PolicyException` and the offer is not checked, and that an offered zaaktype creates the zaak as
-      before. Verify with
-      `./gradlew test --tests "nl.info.zac.app.zaak.ZaakRestServiceTest"`.
-- [ ] 4.5 Add `msg.error.zaaktype.not.offered.for.zaak.creation` to `nl.json` and `en.json` (design D7). Verify with
+      only the zaaktype UUID (design D5, D9). Let `isOfferedForZaakCreation` and `ZaaktypeRestService.readZaaktype`
+      share the lookup `findZaaktypeInDefaultCatalogus(uuid)`. In `ZaakRestService.createZaak`, order the checks as:
+      read the zaaktype, the `canStartenZaak` policy check, `assertOfferedForZaakCreation`, `assertCanAddBetrokkene`,
+      and only then `zgwApiService.createZaak`. In `ZaaktypeCreationServiceTest`, test that a zaaktype that is not
+      offered throws the new code. In `ZaakRestServiceTest`, test that a refusal of the service comes before
+      `assertCanAddBetrokkene` and before anything is created in Open Zaak, that a user without a start right still
+      gets a `PolicyException` and the offer is not checked, and that an offered zaaktype creates the zaak as before.
+      Verify with `./gradlew test --tests "nl.info.zac.zaak.ZaaktypeCreationServiceTest" --tests
+      "nl.info.zac.app.zaak.ZaakRestServiceTest"`.
+- [x] 4.5 Add `msg.error.zaaktype.not.offered.for.zaak.creation` to `nl.json` and `en.json` (design D7). Verify with
       `npx ng test --test-path-patterns=backend-constant-translations` in `src/main/app`.
-- [ ] 4.6 In the itest `ZaakRestServiceTest`, add a scenario that creates a zaak of a zaaktype that `GET zaaktypen`
+- [x] 4.6 In the itest `ZaakRestServiceTest`, add a scenario that creates a zaak of a zaaktype that `GET zaaktypen`
       does not list, such as a zaaktype of the itest catalogue without a ZAC configuration, and asserts 400 with
       `msg.error.zaaktype.not.offered.for.zaak.creation` and no new zaak in Open Zaak. If the catalogue has no such
       zaaktype, do this check by hand on the local kind stack and describe it in the pull request. Check that the
       existing list scenarios, which hold all nine zaaktypes that the itests create zaken of, still pass. Verify with
       `KIND_PORT_OFFSET=2000 ./gradlew itest --tests "nl.info.zac.itest.ZaakRestServiceTest"`.
 - [ ] 4.7 Run the itest shards in CI, or all itests locally, and check that no itest that creates a zaak now gets a
-      400 (design D5). Verify with `./gradlew itest` or the green CI run of the pull request.
-- [ ] 4.8 On the local kind stack, suspend the BPMN process definition of a configured BPMN zaaktype, and check that
+      400 or a 409 (design D5). Verify with `./gradlew itest` or the green CI run of the pull request.
+- [x] 4.8 On the local kind stack, suspend the BPMN process definition of a configured BPMN zaaktype, and check that
       the zaaktype disappears from the create-zaak screen and that `POST /rest/zaken/zaak` for it answers 400 with the
       new code; activate it again afterwards.
-- [ ] 4.9 Run `scripts/test-data/create-zaak.py` against the local kind stack, and check that it still creates
+- [x] 4.9 Run `scripts/test-data/create-zaak.py` against the local kind stack, and check that it still creates
       zaken.
-- [ ] 4.10 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
+- [x] 4.10 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
       and no new log statement (design D9). Verify with `./gradlew test --tests "nl.info.zac.architecture.*"` and
       `./gradlew detekt`.
+- [x] 4.11 Follow ADR 0028: in `assertOfferedForZaakCreation`, keep the 400 with
+      `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION` for a zaaktype that `findZaaktypeInDefaultCatalogus` does
+      not find, and throw a new `ZaaktypeNotSetUpForZaakCreationException`, a `ZacSetupException` with
+      `ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION("msg.error.zaaktype.not.set.up.for.zaak.creation")`, for a
+      zaaktype that is not set up for zaak creation, which the mapper answers 409 (design D5, D7). Add its texts to
+      `nl.json` and `en.json`, and test each refusal in `ZaaktypeCreationServiceTest`. Verify with
+      `./gradlew test --tests "nl.info.zac.zaak.ZaaktypeCreationServiceTest" --tests
+      "nl.info.zac.app.zaak.ZaakRestServiceTest"` and `npx ng test --test-path-patterns=backend-constant-translations`
+      in `src/main/app`. Repeat the check of task 4.8, which now answers 409 with the new code.
 
 ## 5. U3: one save per click (pull request 5, PZ-13663)
 
-- [ ] 5.1 In `parameters-edit.component.ts`, add the `isSaving` signal, the early return and its update in `opslaan()`,
-      and set it back in `onSettled`. Include `!isSaving()` in `canSave` (design D6). Verify with `npm run lint` in
+- [x] 5.1 In `createZacQueryClient` of `shared/http/query-client.ts`, set the scheduler of `notifyManager` to
+      `queueMicrotask` (design D6), so `canSave` of `parameters-edit.component.ts` sees the save as pending before the
+      next click. Specs that set another scheduler restore `queueMicrotask`. Verify with `npm run lint` in
       `src/main/app`. Add no `console.*` call (design D9).
-- [ ] 5.2 In `parameters-edit.component.spec.ts`, test that `user.dblClick` on Opslaan sends one PUT, that Opslaan is
+- [x] 5.2 In `parameters-edit.component.spec.ts`, test that `user.dblClick` on Opslaan sends one PUT, that Opslaan is
       disabled until the response arrives, and that it is enabled again after a failed save, after which a click
       sends a second PUT. Verify with `npx ng test --test-path-patterns=parameters-edit` in `src/main/app`.
-- [ ] 5.3 On the local kind stack, double-click Opslaan on the edit screen of a zaaktype configuration, and check in
+- [x] 5.3 On the local kind stack, double-click Opslaan on the edit screen of a zaaktype configuration, and check in
       the network tab of the browser that one PUT is sent.
 
 ## Workflow follow-up

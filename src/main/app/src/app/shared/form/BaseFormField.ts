@@ -16,6 +16,7 @@ import {
   signal,
 } from "@angular/core";
 import { AbstractControl, FormGroup, Validators } from "@angular/forms";
+import { SubscriptSizing } from "@angular/material/form-field";
 import { TranslateService } from "@ngx-translate/core";
 import { injectIsMutating } from "@tanstack/angular-query-experimental";
 import { lastValueFrom, Observable, Subject, takeUntil } from "rxjs";
@@ -166,6 +167,9 @@ export class MultiInputFormField<
   public readonly options = input.required<
     ReadonlyArray<Option> | Observable<ReadonlyArray<Option>>
   >();
+
+  public readonly subscriptSizing = input<SubscriptSizing>("fixed");
+
   public readonly optionDisplayValue = input<OptionDisplayValue>();
   protected readonly compare = input<Compare>();
 

@@ -253,15 +253,17 @@ class PlanItemsRestService @Inject constructor(
         zaak: Zaak,
         userEventListenerData: RestUserEventListenerData
     ) {
+        val zaaktypeConfiguration = if (userEventListenerData.isZaakOntvankelijk) {
+            null
+        } else {
+            zaaktypeConfigurationService.readConfiguration(zaak.zaaktype.extractUuid())
+        }
         userEventListenerData.planItemInstanceId?.let {
             val planItemInstance = cmmnService.readOpenPlanItem(it)
             zaakVariabelenService.setOntvankelijk(planItemInstance, userEventListenerData.isZaakOntvankelijk)
         }
 
-        if (userEventListenerData.isZaakOntvankelijk) return
-
-        val zaaktypeConfiguration = zaaktypeConfigurationService.readConfiguration(zaak.zaaktype.extractUuid())
-        zaaktypeConfiguration.nietOntvankelijkResultaattypeOmschrijving?.let { omschrijving ->
+        zaaktypeConfiguration?.nietOntvankelijkResultaattypeOmschrijving?.let { omschrijving ->
             zgwApiService.closeZaak(
                 zaak = zaak,
                 resultaatTypeUUID = resultaattypeReferenceService.readNietOntvankelijkResultaattype(

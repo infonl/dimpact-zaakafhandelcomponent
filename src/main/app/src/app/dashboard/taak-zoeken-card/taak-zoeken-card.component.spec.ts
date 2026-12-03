@@ -14,7 +14,6 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
@@ -44,14 +43,6 @@ describe(TaakZoekenCardComponent.name, () => {
 
   const user = userEvent.setup();
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
-
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler((fn) => Promise.resolve().then(fn));
-  });
 
   async function setup() {
     const rendered = await render(TaakZoekenCardComponent, {

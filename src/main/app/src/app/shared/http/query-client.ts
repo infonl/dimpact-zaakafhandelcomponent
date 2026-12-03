@@ -7,6 +7,7 @@ import { HttpErrorResponse } from "@angular/common/http";
 import { inject, InjectionToken } from "@angular/core";
 import {
   MutationCache,
+  notifyManager,
   QueryCache,
   QueryClient,
 } from "@tanstack/angular-query-experimental";
@@ -166,6 +167,10 @@ export function createZacQueryClient(
     "queryCache" | "mutationCache"
   > = {},
 ) {
+  // TanStack's default setTimeout scheduler sets isPending of a mutation one macrotask after mutate(), so a
+  // second click arrives while the button is still enabled. A microtask lands before the next click.
+  notifyManager.setScheduler(queueMicrotask);
+
   return new QueryClient({
     ...config,
     queryCache: createZacQueryCache(foutAfhandelingService),

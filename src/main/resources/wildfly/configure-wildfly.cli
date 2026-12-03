@@ -76,7 +76,7 @@ data-source add \
 # Configure JSON log output format for structured logging.
 # This enables log aggregation tools to parse and index log messages including any added log context.
 # ZacJsonFormatter is the JSON formatter of WildFly, but it writes the fields of the log events in the record of a unit
-# of work, such as 'MailSendCompleted.recipient', as nested objects; see ADR-0028. It is in the 'nl.info.zac.logfilter'
+# of work, at the top of the JSON line; see ADR-0029. It is in the 'nl.info.zac.logfilter'
 # module, which the build adds to the server.
 # Note: `exceptionOutputType` is intentionally not set.
 # Setting `exception-output-type` on the WildFly JSON formatter to any value results in WildFly silently dropping all

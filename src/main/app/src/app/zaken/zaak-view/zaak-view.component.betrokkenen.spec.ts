@@ -12,12 +12,11 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { queryOptions } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { of, ReplaySubject } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
-import { testQueryClient } from "../../../../setupJest";
+import { sleep, testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { KlantenService } from "../../klanten/klanten.service";
@@ -62,14 +61,6 @@ describe(ZaakViewComponent.name, () => {
   const mockActivatedRoute = {
     data: new ReplaySubject<{ zaak: GeneratedType<"RestZaak"> }>(1),
   };
-
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler(queueMicrotask);
-  });
 
   const zaak = fromPartial<GeneratedType<"RestZaak">>({
     uuid: "1234",
@@ -208,7 +199,7 @@ describe(ZaakViewComponent.name, () => {
       },
     } satisfies GeneratedType<"RestZaak">;
 
-    beforeEach(() => {
+    beforeEach(async () => {
       policyService = TestBed.inject(PolicyService);
 
       testQueryClient.setQueryData(
@@ -219,6 +210,7 @@ describe(ZaakViewComponent.name, () => {
       );
 
       mockActivatedRoute.data.next({ zaak: zaakWithPersoonRechten });
+      await sleep();
       fixture.detectChanges();
     });
 
@@ -226,7 +218,7 @@ describe(ZaakViewComponent.name, () => {
       expect(fixture.componentInstance["allowPersoon"]()).toBe(true);
     });
 
-    it("should return false when toevoegenInitiatorPersoon is false", () => {
+    it("should return false when toevoegenInitiatorPersoon is false", async () => {
       mockActivatedRoute.data.next({
         zaak: {
           ...zaakWithPersoonRechten,
@@ -236,12 +228,13 @@ describe(ZaakViewComponent.name, () => {
           },
         },
       });
+      await sleep();
       fixture.detectChanges();
 
       expect(fixture.componentInstance["allowPersoon"]()).toBe(false);
     });
 
-    it("should return false when brpKoppelen is false", () => {
+    it("should return false when brpKoppelen is false", async () => {
       mockActivatedRoute.data.next({
         zaak: {
           ...zaakWithPersoonRechten,
@@ -257,18 +250,20 @@ describe(ZaakViewComponent.name, () => {
           },
         },
       });
+      await sleep();
       fixture.detectChanges();
 
       expect(fixture.componentInstance["allowPersoon"]()).toBe(false);
     });
 
-    it("should return false when brpZoeken is false", () => {
+    it("should return false when brpZoeken is false", async () => {
       testQueryClient.setQueryData(
         policyService.readBrpRechten().queryKey,
         fromPartial<GeneratedType<"RestBrpRechten">>({
           canZoeken: false,
         }),
       );
+      await sleep();
       fixture.detectChanges();
 
       expect(fixture.componentInstance["allowPersoon"]()).toBe(false);
@@ -317,12 +312,13 @@ describe(ZaakViewComponent.name, () => {
       await new Promise(requestAnimationFrame);
     };
 
-    beforeEach(() => {
+    beforeEach(async () => {
       httpTestingController = TestBed.inject(HttpTestingController);
       foutAfhandelen = jest
         .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
         .mockReturnValue(of());
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
       httpTestingController.match(() => true);
     });
@@ -364,8 +360,9 @@ describe(ZaakViewComponent.name, () => {
       initiatorIdentificatie: undefined,
     });
 
-    it("asks for a reason before replacing an initiator the zaak already has", () => {
+    it("asks for a reason before replacing an initiator the zaak already has", async () => {
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
       const zaakDialogService = TestBed.inject(ZaakDialogService);
       const openWijzigInitiator = jest
@@ -415,8 +412,9 @@ describe(ZaakViewComponent.name, () => {
       });
     });
 
-    it("forgets the active panel when the ontkoppelen dialog closes, leaving the zaak to the mutation", () => {
+    it("forgets the active panel when the ontkoppelen dialog closes, leaving the zaak to the mutation", async () => {
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
       const zaakDialogService = TestBed.inject(ZaakDialogService);
       jest.spyOn(zaakDialogService, "openOntkoppelInitiator").mockReturnValue(
@@ -434,8 +432,9 @@ describe(ZaakViewComponent.name, () => {
   });
 
   describe("koppelen van een betrokkene en een BAG-object", () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
     });
 

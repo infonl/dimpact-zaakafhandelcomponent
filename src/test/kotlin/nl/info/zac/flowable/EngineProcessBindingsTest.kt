@@ -27,6 +27,9 @@ import nl.info.zac.flowable.cmmn.CmmnService
 import nl.info.zac.flowable.exception.CaseOrProcessNotFoundException
 import nl.info.zac.healthcheck.HealthCheckService
 import nl.info.zac.healthcheck.createZaaktypeInrichtingscheck
+import org.flowable.cmmn.api.repository.CaseDefinition
+import org.flowable.engine.repository.ProcessDefinition
+import java.net.URI
 
 class EngineProcessBindingsTest : BehaviorSpec({
     val cmmnService = mockk<CmmnService>()
@@ -145,7 +148,7 @@ class EngineProcessBindingsTest : BehaviorSpec({
     }
 
     context("checking whether a zaaktype is ready for zaak creation") {
-        given("a zaaktype whose CMMN zaaktype check fails") {
+        fun stubCmmnZaaktypeCheck(isValide: Boolean): URI {
             val zaaktype = createZaakType()
             val zaaktypeConfiguration = createZaaktypeCmmnConfiguration()
             every { ztcClientService.readZaaktype(zaaktype.url) } returns zaaktype
@@ -154,15 +157,74 @@ class EngineProcessBindingsTest : BehaviorSpec({
             } returns zaaktypeConfiguration
             every {
                 healthCheckService.controleerZaaktype(zaaktype, zaaktypeConfiguration)
-            } returns createZaaktypeInrichtingscheck().apply { isZaakafhandelParametersValide = false }
+            } returns createZaaktypeInrichtingscheck().apply { isZaakafhandelParametersValide = isValide }
+            return zaaktype.url
+        }
 
-            `when`("each engine checks the zaaktype") {
-                val isReadyForCmmn = cmmnProcessBinding.isZaaktypeReady(zaaktype.url)
-                val isReadyForBpmn = bpmnProcessBinding.isZaaktypeReady(zaaktype.url)
+        given("a deployed CMMN case definition and a zaaktype that passes the CMMN zaaktype check") {
+            val zaaktypeUri = stubCmmnZaaktypeCheck(isValide = true)
+            every { cmmnService.findCaseDefinition("fakeCaseDefinition") } returns mockk<CaseDefinition>()
 
-                then("CMMN reports the zaaktype as not ready, and BPMN, which has no zaaktype check, as ready") {
-                    isReadyForCmmn shouldBe false
-                    isReadyForBpmn shouldBe true
+            `when`("CMMN checks the zaaktype") {
+                val isZaaktypeReady = cmmnProcessBinding.isZaaktypeReady(zaaktypeUri, "fakeCaseDefinition")
+
+                then("the zaaktype is ready") {
+                    isZaaktypeReady shouldBe true
+                }
+            }
+        }
+
+        given("a deployed CMMN case definition and a zaaktype whose CMMN zaaktype check fails") {
+            val zaaktypeUri = stubCmmnZaaktypeCheck(isValide = false)
+            every { cmmnService.findCaseDefinition("fakeCaseDefinition") } returns mockk<CaseDefinition>()
+
+            `when`("CMMN checks the zaaktype") {
+                val isZaaktypeReady = cmmnProcessBinding.isZaaktypeReady(zaaktypeUri, "fakeCaseDefinition")
+
+                then("the zaaktype is not ready") {
+                    isZaaktypeReady shouldBe false
+                }
+            }
+        }
+
+        given("a CMMN case definition key that is not deployed") {
+            val zaaktypeUri = createZaakType().url
+            every { cmmnService.findCaseDefinition("fakeUndeployedCaseDefinition") } returns null
+
+            `when`("CMMN checks the zaaktype") {
+                val isZaaktypeReady = cmmnProcessBinding.isZaaktypeReady(zaaktypeUri, "fakeUndeployedCaseDefinition")
+
+                then("the zaaktype is not ready, without the zaaktype check that calls Open Zaak") {
+                    isZaaktypeReady shouldBe false
+                    verify(exactly = 0) { ztcClientService.readZaaktype(zaaktypeUri) }
+                }
+            }
+        }
+
+        given("a BPMN process definition with an active version") {
+            val zaaktypeUri = createZaakType().url
+            every {
+                bpmnService.findProcessDefinitionByProcessDefinitionKey("fakeProcessDefinitionKey")
+            } returns mockk<ProcessDefinition>()
+
+            `when`("BPMN checks the zaaktype") {
+                val isZaaktypeReady = bpmnProcessBinding.isZaaktypeReady(zaaktypeUri, "fakeProcessDefinitionKey")
+
+                then("the zaaktype is ready") {
+                    isZaaktypeReady shouldBe true
+                }
+            }
+        }
+
+        given("a BPMN process definition key without an active version") {
+            val zaaktypeUri = createZaakType().url
+            every { bpmnService.findProcessDefinitionByProcessDefinitionKey("fakeSuspendedProcess") } returns null
+
+            `when`("BPMN checks the zaaktype") {
+                val isZaaktypeReady = bpmnProcessBinding.isZaaktypeReady(zaaktypeUri, "fakeSuspendedProcess")
+
+                then("the zaaktype is not ready, because its process cannot start") {
+                    isZaaktypeReady shouldBe false
                 }
             }
         }

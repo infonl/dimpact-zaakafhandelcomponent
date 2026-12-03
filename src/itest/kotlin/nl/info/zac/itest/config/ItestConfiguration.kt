@@ -119,7 +119,7 @@ object ItestConfiguration {
     const val ROLTYPE_NAME_ZAAKSPECIFIEK_GEAUTORISEERDE_MEDEWERKER = "Zaakspecifiek geautoriseerde medewerker"
     const val ROLTYPE_UUID_BELANGHEBBENDE = "4c4cd850-8332-4bb9-adc4-dd046f0614ad"
     const val ROLTYPE_UUID_MEDEAANVRAGER = "b14cf056-0480-4060-a376-1dd522a50431"
-    const val ROLTYPE_COUNT = 52
+    const val ROLTYPE_COUNT = 54
     const val SCREEN_EVENT_TYPE_TAKEN_VERDELEN = "TAKEN_VERDELEN"
     const val SCREEN_EVENT_TYPE_TAKEN_VRIJGEVEN = "TAKEN_VRIJGEVEN"
     const val SCREEN_EVENT_TYPE_ZAKEN_VERDELEN = "ZAKEN_VERDELEN"
@@ -448,6 +448,18 @@ object ItestConfiguration {
         "88e40d49-0e9d-4e1a-855f-ecc3c8ca66a8"
     )
 
+    val ZAAKTYPE_BPMN_TEST_6_UUID: UUID = UUID.fromString("338f0ea0-f401-4766-a910-396717f1d87d")
+    const val ZAAKTYPE_BPMN_TEST_6_IDENTIFICATIE = "bpmn-test-zaaktype-6"
+    const val ZAAKTYPE_BPMN_TEST_6_DESCRIPTION = "BPMN test zaaktype 6"
+    const val ZAAKTYPE_BPMN_TEST_6_PRODUCTAANVRAAG_TYPE = "bpmn-test-6-productaanvraagtype"
+    val ZAAKTYPE_BPMN_TEST_6_RESULTAATTYPE_AFGEBROKEN_UUID: UUID = UUID.fromString(
+        "fd23b4e0-6c93-43c3-945b-41cf3c5a1d96"
+    )
+    const val ZAAKTYPE_BPMN_TEST_6_RESULTAATTYPE_AFGEHANDELD_OMSCHRIJVING = "Niet opgelegd"
+    const val ZAAKTYPE_BPMN_TEST_6_RESULTAATTYPE_AFGEHANDELD_ARCHIEFACTIETERMIJN_YEARS = 5L
+    const val ZAAKTYPE_BPMN_TEST_6_RESULTAATTYPE_EIGENSCHAP_OMSCHRIJVING = "Opgelegd - Eigenschap"
+    const val ZAAKTYPE_BPMN_TEST_6_RESULTAATTYPE_EIGENSCHAP_ARCHIEFACTIETERMIJN_YEARS = 5L
+
     const val BPMN_TEST_PROCESS_DEFINITION_KEY = "itProcessDefinition"
     const val BPMN_TEST_PROCESS_DEFINITION_NAME = "Integration Tests BPMN Process Definition"
     const val BPMN_TEST_PROCESS_RESOURCE_PATH = "bpmn/$BPMN_TEST_PROCESS_DEFINITION_KEY.bpmn"
@@ -482,6 +494,10 @@ object ItestConfiguration {
     const val BPMN_PERMISSION_CHECK_PROCESS_DEFINITION_KEY = "permissionCheckProcess"
     const val BPMN_PERMISSION_CHECK_PROCESS_RESOURCE_PATH = "bpmn/permission-check/permissionCheckProcess.bpmn"
     const val BPMN_PERMISSION_CHECK_PROCESS_CHOOSE_FORM_RESOURCE_PATH = "bpmn/permission-check/chooseTestProcess.json"
+
+    const val BPMN_BRONDATUM_PROCESS_DEFINITION_KEY = "closeZaakWithBrondatum"
+    const val BPMN_BRONDATUM_PROCESS_RESOURCE_PATH = "bpmn/brondatum/closeZaakWithBrondatum.bpmn"
+    const val BPMN_BRONDATUM_CLOSE_ZAAK_FORM_RESOURCE_PATH = "bpmn/brondatum/closeZaakForm.json"
 
     val OBJECT_PRODUCTAANVRAAG_SEND_CONFIRMATION_EMAIL_UUID: UUID =
         UUID.fromString("9b0c1d2e-f3a4-5678-9b0c-1d2ef3a45678")

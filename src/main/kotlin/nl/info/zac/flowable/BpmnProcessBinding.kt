@@ -47,9 +47,10 @@ class BpmnProcessBinding @Inject constructor(
         )
 
     /**
-     * BPMN zaaktypen have no zaaktype check yet.
+     * BPMN zaaktypen have no zaaktype check yet, so only the process definition must have an active version.
      */
-    override fun isZaaktypeReady(zaaktypeUri: URI) = true
+    override fun isZaaktypeReady(zaaktypeUri: URI, definitionKey: String) =
+        bpmnService.findProcessDefinitionByProcessDefinitionKey(definitionKey) != null
 
     override fun terminate(zaakUuid: UUID) {
         bpmnService.deleteProcessInstance(zaakUuid)

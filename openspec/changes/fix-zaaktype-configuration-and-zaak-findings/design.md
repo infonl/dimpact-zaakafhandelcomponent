@@ -162,37 +162,52 @@ Alternatives:
 not offer:
 
 - The zaaktype part of `ZaaktypeRestService.isOfferedForZaakCreation` moves to a new `@ApplicationScoped` service in
-  `nl.info.zac.zaak`, `ZaaktypeCreationService.isOfferedForZaakCreation(zaaktype: ZaakType): Boolean`: in the default
-  catalogus (its `catalogus` is `configurationService.readDefaultCatalogusURI()`), not a concept, currently valid, a
-  configuration that `isValidForZaakCreation`, and `ZaakProcessService.isZaaktypeReady`, from cheap to expensive as
-  now. `ZaaktypeRestService` keeps the user part (`mayStartZaakOfZaaktype`) and calls the service for the rest, so
-  the list and `GET zaaktypen/{uuid}` keep their rule. They already read only the zaaktypes of the default catalogus;
-  the rule needs that condition because `createZaak` reads the zaaktype of the request by its UUID, from any
-  catalogus.
+  `nl.info.zac.zaak`, `ZaaktypeCreationService`. Since `filter-zaaktypes-in-catalogi-api` (#8190) the ZTC, not ZAC,
+  decides on publicatiestatus and geldigheid: the list and `GET zaaktypen/{uuid}` read
+  `ztcClientService.listZaaktypen(defaultCatalogus, ZacTime.today())`, which holds only the definitieve zaaktypes of
+  the default catalogus that are valid today. `isSetUpForZaakCreation(zaaktype)` holds the rest of the rule, from
+  cheap to expensive as now: a configuration that `isValidForZaakCreation`, and `ZaakProcessService.isZaaktypeReady`.
+  `ZaaktypeRestService` keeps the user part (`mayStartZaakOfZaaktype`) and calls `isSetUpForZaakCreation`, so the
+  list and `GET zaaktypen/{uuid}` keep their rule. `isOfferedForZaakCreation(zaaktype)` adds that the zaaktype is in
+  that same, cached list, before `isSetUpForZaakCreation`; it needs that condition because `createZaak` reads the
+  zaaktype of the request by its UUID, which can be any version in any catalogus. The lookup in that list is one
+  function of the service, `findZaaktypeInDefaultCatalogus(uuid)`, which both `isOfferedForZaakCreation` and
+  `GET zaaktypen/{uuid}` use.
 - `ProcessBinding.isZaaktypeReady` gets the definition key of the binding, and both engines check that their process
   can start. `CmmnProcessBinding` also requires the bound case definition to be deployed, with `findCaseDefinition`
   of D3. `BpmnProcessBinding` requires an active version of the bound process definition, with
   `findProcessDefinitionByProcessDefinitionKey`, instead of always answering true. So the screen also stops offering
   a zaaktype whose process cannot start.
-- `createZaak` calls `isOfferedForZaakCreation` right after the existing `canStartenZaak` policy check and before
-  `zgwApiService.createZaak`. When it is false, `createZaak` throws `InputValidationFailedException` with a new
-  `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION("msg.error.zaaktype.not.offered.for.zaak.creation")`, which the
-  mapper answers 400 at `Level.FINE`. After the policy check, so a user without a start right keeps getting a 403.
+- `createZaak` calls `ZaaktypeCreationService.assertOfferedForZaakCreation` right after the existing
+  `canStartenZaak` policy check and before `zgwApiService.createZaak`, so the REST service holds no rule of its own.
+  After the policy check, so a user without a start right keeps getting a 403. The service refuses the zaaktype in
+  two ways, after who can fix it (ADR 0028):
+  - When `findZaaktypeInDefaultCatalogus` does not find it, it throws `InputValidationFailedException` with a new
+    `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION("msg.error.zaaktype.not.offered.for.zaak.creation")`, which
+    the mapper answers 400 at `Level.FINE`. The caller chose a zaaktype that is not valid, and fixes it by choosing
+    another one.
+  - When `isSetUpForZaakCreation` is false, it throws a new `ZaaktypeNotSetUpForZaakCreationException`, a
+    `ZacSetupException` with a new
+    `ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION("msg.error.zaaktype.not.set.up.for.zaak.creation")`, which the
+    mapper answers 409 at `Level.WARNING`. The request is valid, it conflicts with the setup of the zaaktype, and a
+    functioneel beheerder fixes it.
 - `createZaak` now calls `assertCanAddBetrokkene` before the policy check, and it throws
-  `ZaaktypeConfigurationNotFoundException`, a 500, when the zaaktype has no configuration. So the order becomes: read
-  the zaaktype, the `canStartenZaak` policy check, `isOfferedForZaakCreation`, and then `assertCanAddBetrokkene`, which
-  then always finds a configuration. A user without a start right now gets the 403 also when the betrokkenen of the
-  request are not allowed, where they got that 400 first.
+  `ZaaktypeConfigurationNotFoundException`, a 409, when the zaaktype has no configuration. So the order becomes: read
+  the zaaktype, the `canStartenZaak` policy check, `assertOfferedForZaakCreation`, and then `assertCanAddBetrokkene`,
+  which then always finds a configuration. A user without a start right now gets the 403 also when the betrokkenen
+  of the request are not allowed, where they got that 400 first.
 
-This covers every cause of A4 with one answer: no configuration or no binding (today a 500 after the zaak exists),
-no statustype "Intake", a case definition that is not deployed (today a zaak without a case), and a BPMN process
-definition without an active version. It also refuses a zaaktype of another catalogus, a concept zaaktype, a
-zaaktype that is not currently valid, and one that fails another part of the inrichtingscheck, as the screen does.
+The 409 covers every setup cause of A4: no configuration or no binding (today a 500 after the zaak exists), no
+statustype "Intake", a case definition that is not deployed (today a zaak without a case), a BPMN process definition
+without an active version, and another failure of the inrichtingscheck. The 400 covers a zaaktype of another
+catalogus, a concept zaaktype and a zaaktype that is not currently valid. The screen offers none of them.
 
-400, not 409: the request names a zaaktype that cannot be used to create a zaak, which is input of the caller. This
-change therefore adds no 409 for a setup gap, and does not touch the classification rules of
-`configuration-error-classification`. Not 404 like `GET zaaktypen/{uuid}`: a 404 on a `POST` suggests that the
-endpoint does not exist.
+A 400 for the setup causes too was the first version of this design. ADR 0028, accepted while this change was open,
+answers a gap that a functioneel beheerder fixes with a 409 at `WARNING`, so a 400 at `FINE` would hide the gap from
+the logs and tell the caller that the request is wrong. The catalogus check stays a 400, not a 404 like
+`GET zaaktypen/{uuid}`: the zaaktype of the request exists, and a 404 on a `POST` suggests that the endpoint does not
+exist. An incomplete zaaktype in Open Zaak, which the inrichtingscheck finds, is fixed in the catalogus and not in
+ZAC, but by a functioneel beheerder and not by an operator, so it is a 409 too.
 
 The integration tests create zaken of nine zaaktypes, CMMN test 1 to 4 and BPMN test 1 to 5. All nine are in the list
 `GET zaaktypen` of `BEHEERDER_1` in `ZaakRestServiceTest`, which applies `isOfferedForZaakCreation`, and the four CMMN
@@ -200,20 +215,26 @@ zaaktypes pass the inrichtingscheck in `HealthCheckRestServiceTest`, so the rule
 
 Alternatives:
 - Engine-specific checks with their own 409 and error code (the earlier version of this plan). They name the gap
-  exactly, but they add a second rule next to the one of the screen, a missing configuration stays a 500, and the
-  409 conflicts with the 500 rule of `configuration-error-classification`, which would need a decision of its own.
+  exactly, but they add a second rule next to the one of the screen.
+- One 400 for every cause. It refuses a setup gap as wrong input of the caller, against ADR 0028.
 - Delete the zaak in Open Zaak when starting fails. By then notifications for the zaak, its rollen and its status
   have been sent and indexed, and the delete can fail too. Checking first avoids the half-created state.
 
-### D6. U3: a synchronous guard in `opslaan()`
+### D6. U3: `isPending` before the next click, for every write
 
-The component gets a signal `isSaving`. `opslaan()` returns at once when `canSave()` is false, then sets `isSaving`
-to true before it calls `mutate`. The `onSettled` callback of `mutate` sets it back to false. `canSave` includes
-`!isSaving()`. Because a signal write is synchronous, a second click that arrives before the change detection sees
-`canSave()` as false, even while the button is still enabled.
+`canSave` already checks `!isPending()` of the mutation, but TanStack Query sends the new state of a mutation through
+`notifyManager`, which by default waits a `setTimeout`. A second click that arrives before then sees `canSave()` as
+true. `createZacQueryClient` sets the scheduler of `notifyManager` to `queueMicrotask`. `mutate` starts the write
+synchronously, so `isPending()` is true before the browser handles the next click. This fixes every button, form and
+check that reads `isPending` of a mutation, not only Opslaan, and `parameters-edit` needs no guard of its own.
 
-Alternative: `mutateAsync` with a flag around the promise, or a `debounceTime` on the button. A debounce delays every
-save and still lets a slow second click through.
+Alternatives:
+- A signal `isSaving` in the component, set before `mutate` and reset in `onSettled`. It fixes one screen and every
+  other screen needs the same code.
+- A wrapper around `injectMutation` that ignores `mutate` while a write is in flight. ADR 0027 removed such wrappers,
+  and some screens run one mutation for several rows at once.
+- `mutateAsync` with a flag around the promise, or a `debounceTime` on the button. A debounce delays every save and
+  still lets a slow second click through.
 
 ### D7. Error codes and texts
 
@@ -221,7 +242,8 @@ save and still lets a slow second click through.
 |---|---|---|
 | `ERROR_CODE_CONCURRENT_UPDATE` | `msg.error.concurrent.update` | Iemand anders heeft deze gegevens tegelijk gewijzigd. Uw wijzigingen zijn niet opgeslagen. Herlaad de pagina en probeer het opnieuw. |
 | `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND` | `msg.error.cmmn.case.definition.not.found` | CMMN-model kan niet gevonden worden. |
-| `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION` | `msg.error.zaaktype.not.offered.for.zaak.creation` | Van dit zaaktype kan geen zaak worden aangemaakt, omdat het zaaktype niet geldig of niet volledig ingericht is. Neem contact op met de functioneel beheerder. |
+| `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION` | `msg.error.zaaktype.not.offered.for.zaak.creation` | Van dit zaaktype kan geen zaak worden aangemaakt, omdat het zaaktype niet geldig is. |
+| `ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION` | `msg.error.zaaktype.not.set.up.for.zaak.creation` | Van dit zaaktype kan geen zaak worden aangemaakt, omdat het zaaktype niet volledig ingericht is. Neem contact op met de functioneel beheerder. |
 
 The English texts follow the Dutch ones. `backend-constant-translations.spec.ts` checks that every `ErrorCode` has a
 translation.

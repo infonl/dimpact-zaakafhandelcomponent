@@ -142,7 +142,7 @@ record.
 ### One record per unit of work
 
 A unit of work writes one `UnitOfWorkCompleted` record when it ends, also when it fails, instead of a record per log
-event ([ADR-0028](../solution-architecture/decisions/0028-log-one-record-per-unit-of-work-with-the-fields-of-its-log-events.md)).
+event ([ADR-0029](../solution-architecture/decisions/0029-log-one-record-per-unit-of-work-with-the-fields-of-its-log-events.md)).
 These are the units of work:
 
 | Unit of work | `unitOfWorkType` | Context fields |

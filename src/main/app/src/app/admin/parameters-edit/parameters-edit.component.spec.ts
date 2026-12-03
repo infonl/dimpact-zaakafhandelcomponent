@@ -1024,4 +1024,58 @@ describe(ParametersEditComponent.name, () => {
       ).toHaveValue("fakeProductaanvraagtype");
     });
   });
+
+  describe("saving a configuration", () => {
+    it("sends one store request when the beheerder double-clicks Opslaan", async () => {
+      const { updateZaakafhandelparameters } = await setup(cmmnConfiguration);
+      updateZaakafhandelparameters.mutationFn.mockReturnValue(
+        new Promise(() => {}),
+      );
+
+      await waitFor(() => expect(opslaan()).toBeEnabled());
+      await userEvent.setup({ delay: null }).dblClick(opslaan());
+      await settle();
+
+      expect(updateZaakafhandelparameters.mutationFn).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not let the beheerder save again until the store request is answered", async () => {
+      const { updateZaakafhandelparameters } = await setup(cmmnConfiguration);
+      let resolveSavedConfiguration: (
+        savedConfiguration: ZaaktypeConfiguration,
+      ) => void = () => {};
+      updateZaakafhandelparameters.mutationFn.mockReturnValue(
+        new Promise<ZaaktypeConfiguration>((resolve) => {
+          resolveSavedConfiguration = resolve;
+        }),
+      );
+
+      await waitFor(() => expect(opslaan()).toBeEnabled());
+      await user.click(opslaan());
+      await settle();
+      expect(opslaan()).toBeDisabled();
+
+      resolveSavedConfiguration(cmmnConfiguration);
+      await waitFor(() => expect(opslaan()).toBeEnabled());
+    });
+
+    it("lets the beheerder save again after a failed store request", async () => {
+      const { updateZaakafhandelparameters } = await setup(cmmnConfiguration);
+      updateZaakafhandelparameters.mutationFn.mockRejectedValueOnce(
+        rejectedWith("msg.error.validation.generic"),
+      );
+
+      await waitFor(() => expect(opslaan()).toBeEnabled());
+      await user.click(opslaan());
+      await closeTheErrorDialog();
+      await waitFor(() => expect(opslaan()).toBeEnabled());
+      await user.click(opslaan());
+
+      await waitFor(() =>
+        expect(updateZaakafhandelparameters.mutationFn).toHaveBeenCalledTimes(
+          2,
+        ),
+      );
+    });
+  });
 });
