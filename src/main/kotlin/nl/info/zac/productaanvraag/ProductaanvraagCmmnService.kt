@@ -33,8 +33,9 @@ class ProductaanvraagCmmnService @Inject constructor(
         val zaaktype = ztcClientService.readZaaktype(zaaktypeConfiguration.zaaktypeUuid)
         val zaak = productaanvraagZaakService.createZaak(zaaktype, productaanvraagDimpact, productaanvraagObject)
         // Unlike a BPMN process, a CMMN case does not use the result of setting up the zaak, so ZAC starts the case
-        // and marks the productaanvraag as done first. This keeps the window in which an interrupted handling creates
-        // a second zaak as small as possible. See docs/solution-architecture/productRequestSupport.md.
+        // and marks the productaanvraag as done first, and sets up the zaak and sends the confirmation of receipt after
+        // that. This keeps the window in which an interrupted handling creates a second zaak as small as possible.
+        // See docs/solution-architecture/productRequestSupport.md.
         zaakProcessService.start(
             zaaktypeConfiguration = zaaktypeConfiguration,
             zaak = zaak,

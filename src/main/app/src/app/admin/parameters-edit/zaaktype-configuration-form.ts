@@ -80,9 +80,8 @@ export function applyProcessDefinition(
   const settingsInUse: [{ enable(): void; disable(): void }, boolean][] = [
     [humanTasks, Boolean(processDefinition?.humanTaskDefinitions?.length)],
     [acties, Boolean(processDefinition?.userEventListenerDefinitions?.length)],
-    // The mail settings of a BPMN zaaktype are not released to beheerders yet; their stored values are still saved.
     // The group comes before its controls, because enabling the group enables them all.
-    [mail, isCmmn],
+    [mail, processDefinition !== null],
     [
       mail.controls.intakeMail,
       isCmmn && hasUserEventListener(processDefinition, "INTAKE_AFRONDEN"),
@@ -91,8 +90,6 @@ export function applyProcessDefinition(
       mail.controls.afrondenMail,
       isCmmn && hasUserEventListener(processDefinition, "ZAAK_AFHANDELEN"),
     ],
-    // A BPMN process sends the confirmation of receipt itself.
-    [mail.controls.automaticEmailConfirmation, isCmmn],
   ];
 
   for (const [control, isInUse] of settingsInUse) {
