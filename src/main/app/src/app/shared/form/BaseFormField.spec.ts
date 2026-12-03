@@ -20,8 +20,6 @@ const formFields: [string, Type<unknown>, Record<string, unknown>][] = [
 ];
 
 describe.each(formFields)("%s", (_, component, extraInputs) => {
-  let resolveSubmit: () => void;
-
   async function setup() {
     const form = new FormGroup({
       naam: new FormControl<string | null>("fakeNaam"),
@@ -41,12 +39,14 @@ describe.each(formFields)("%s", (_, component, extraInputs) => {
   }
 
   function startSubmit() {
+    let resolveSubmit!: () => void;
+    const submit = new Promise<void>((resolve) => {
+      resolveSubmit = resolve;
+    });
     void new MutationObserver(testQueryClient, {
-      mutationFn: () =>
-        new Promise<void>((resolve) => {
-          resolveSubmit = resolve;
-        }),
+      mutationFn: () => submit,
     }).mutate();
+    return resolveSubmit;
   }
 
   it("is interactive when nothing is being submitted", async () => {
@@ -65,7 +65,7 @@ describe.each(formFields)("%s", (_, component, extraInputs) => {
 
   it("is interactive again once the submit settles, without touching the form's values or disabled controls", async () => {
     const { form, field } = await setup();
-    startSubmit();
+    const resolveSubmit = startSubmit();
     await waitFor(() => expect(field).toHaveAttribute("inert"));
 
     resolveSubmit();
