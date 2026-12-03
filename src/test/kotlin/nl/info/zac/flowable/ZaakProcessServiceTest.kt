@@ -57,7 +57,7 @@ class ZaakProcessServiceTest : BehaviorSpec({
             val otherProcessBinding = processBindingsByEngine.values.single { it != boundProcessBinding }
             every { boundProcessBinding.start(zaak, zaaktype, definitionKey, processStartData) } just runs
             every { boundProcessBinding.terminate(zaak.uuid) } just runs
-            every { boundProcessBinding.isZaaktypeReady(zaaktypeUri) } returns true
+            every { boundProcessBinding.isZaaktypeReady(zaaktypeUri, definitionKey) } returns true
 
             `when`("the process of a zaak is started, the zaaktype is checked, and the process is terminated") {
                 zaakProcessService.start(zaaktypeConfiguration, zaak, zaaktype, processStartData)

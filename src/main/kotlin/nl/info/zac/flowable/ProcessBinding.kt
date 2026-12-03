@@ -20,9 +20,10 @@ interface ProcessBinding {
     fun start(zaak: Zaak, zaaktype: ZaakType, definitionKey: String, processStartData: ProcessStartData)
 
     /**
-     * Whether the zaaktype in Open Zaak is set up the way this engine needs to create its zaken.
+     * Whether this engine can start the process with the given definition key, and the zaaktype in Open Zaak is set
+     * up the way this engine needs to create its zaken.
      */
-    fun isZaaktypeReady(zaaktypeUri: URI): Boolean
+    fun isZaaktypeReady(zaaktypeUri: URI, definitionKey: String): Boolean
 
     fun terminate(zaakUuid: UUID)
 

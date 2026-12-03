@@ -959,6 +959,8 @@
   "msg.error.formio.init": "Error while initializing form component '{{context}}': {{error}}",
   "msg.error.kvk.unknown": "CoC-number is unknown.",
   "msg.error.zaaktype.configuration.not.found": "Zaaktype configuration not found.",
+  "msg.error.zaaktype.not.offered.for.zaak.creation": "No zaak can be created of this zaaktype, because the zaaktype is not valid.",
+  "msg.error.zaaktype.not.set.up.for.zaak.creation": "No zaak can be created of this zaaktype, because the zaaktype is not fully set up. Please contact the functional administrator.",
   "msg.error.zaaktype.of.zaak.not.set.up": "The zaaktype of this zaak is not fully set up. Please contact the functional administrator.",
   "msg.error.bad.brp.protocollering.configuration": "Invalid BRP Protocollering configuration.",
   "msg.error.extension.period.invalid": "Invalid extension period.",

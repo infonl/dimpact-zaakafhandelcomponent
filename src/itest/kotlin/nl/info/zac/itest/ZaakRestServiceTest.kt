@@ -77,6 +77,7 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_6_DESCRIPT
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_6_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_DESCRIPTION
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_UUID
+import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_VERSION_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_DESCRIPTION
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_3_DESCRIPTION
@@ -411,6 +412,38 @@ class ZaakRestServiceTest : BehaviorSpec({
 
                 then("the response should be a 404 HTTP response") {
                     response.code shouldBe HTTP_NOT_FOUND
+                }
+            }
+        }
+    }
+
+    context("Creating a zaak of a zaaktype that is not offered for zaak creation") {
+        given(
+            """
+            The second version of the '$ZAAKTYPE_CMMN_TEST_1_DESCRIPTION' zaaktype, which is not valid until 2099 and so
+            is not offered for zaak creation, and a beheerder who may start zaken of that zaaktype
+            """.trimIndent()
+        ) {
+            `when`("the beheerder creates a zaak of it") {
+                val zakenCountBefore = openZaakClient.countZakenOfZaaktype(ZAAKTYPE_CMMN_TEST_1_VERSION_2_UUID)
+
+                val response = zacClient.createZaak(
+                    zaakTypeUUID = ZAAKTYPE_CMMN_TEST_1_VERSION_2_UUID,
+                    groupId = GROUP_BEHANDELAARS_TEST_1.name,
+                    groupName = GROUP_BEHANDELAARS_TEST_1.description,
+                    startDate = DATE_TIME_2020_01_01,
+                    testUser = BEHEERDER_1
+                )
+
+                then(
+                    "the request fails with the error code that tells the zaaktype is not offered for zaak creation, " +
+                        "and no zaak of it is created in Open Zaak"
+                ) {
+                    val responseBody = response.bodyAsString
+                    logger.info { "Response: $responseBody" }
+                    response.code shouldBe HTTP_BAD_REQUEST
+                    responseBody shouldEqualJson """{ "message": "msg.error.zaaktype.not.offered.for.zaak.creation" }"""
+                    openZaakClient.countZakenOfZaaktype(ZAAKTYPE_CMMN_TEST_1_VERSION_2_UUID) shouldBe zakenCountBefore
                 }
             }
         }

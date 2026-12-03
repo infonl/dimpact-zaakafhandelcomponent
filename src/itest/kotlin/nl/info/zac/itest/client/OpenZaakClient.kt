@@ -38,6 +38,16 @@ class OpenZaakClient(
             url = "$OPEN_ZAAK_EXTERNAL_URI/zaken/api/v1/rollen?zaak=$OPEN_ZAAK_EXTERNAL_URI/zaken/api/v1/zaken/$zaakUUID"
         )
 
+    /**
+     * The zaken list of Open Zaak answers 412 without an `Accept-Crs` header, because zaken can hold a geometry.
+     */
+    fun countZakenOfZaaktype(zaaktypeUUID: UUID): Int =
+        itestHttpClient.performZgwApiGetRequest(
+            url = "$OPEN_ZAAK_EXTERNAL_URI/zaken/api/v1/zaken" +
+                "?zaaktype=$OPEN_ZAAK_BASE_URI/catalogi/api/v1/zaaktypen/$zaaktypeUUID",
+            headers = Headers.headersOf("Accept-Crs", "EPSG:4326")
+        ).let { JSONObject(it.bodyAsString).getInt("count") }
+
     fun getZaakeigenschappenForZaak(zaakUUID: UUID): ResponseContent =
         itestHttpClient.performZgwApiGetRequest(
             url = "$OPEN_ZAAK_EXTERNAL_URI/zaken/api/v1/zaken/$zaakUUID/zaakeigenschappen"
