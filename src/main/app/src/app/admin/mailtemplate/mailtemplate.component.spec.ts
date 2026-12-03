@@ -201,9 +201,11 @@ describe(MailtemplateComponent.name, () => {
 
     await chooseMailType(["GEMEENTE", "ZAAK_URL"]);
     await user.click(screen.getAllByRole("button", { name: "variabelen" })[0]);
+    await sleep();
+    detectChanges();
 
     expect(
-      await screen.findByRole("menuitem", {
+      screen.getByRole("menuitem", {
         name: "GEMEENTE: mailtemplate.variabele.gemeente",
       }),
     ).toBeVisible();

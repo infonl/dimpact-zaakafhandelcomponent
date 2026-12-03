@@ -73,6 +73,8 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_4_DESCRIPT
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_4_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_5_DESCRIPTION
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_5_UUID
+import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_6_DESCRIPTION
+import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_6_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_DESCRIPTION
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_VERSION_2_UUID
@@ -306,6 +308,10 @@ class ZaakRestServiceTest : BehaviorSpec({
                       {
                         "uuid": "$ZAAKTYPE_BPMN_TEST_5_UUID",
                         "omschrijving": "$ZAAKTYPE_BPMN_TEST_5_DESCRIPTION"
+                      },
+                      {
+                        "uuid": "$ZAAKTYPE_BPMN_TEST_6_UUID",
+                        "omschrijving": "$ZAAKTYPE_BPMN_TEST_6_DESCRIPTION"
                       }
                     ]
                     """.trimIndent()

@@ -483,6 +483,56 @@ describe(buildZaakMenu.name, () => {
       ).not.toContain("actie.zaak.brondatum-zetten");
     });
 
+    describe("on a closed procesgestuurde zaak whose resultaattype derives the brondatum from an eigenschap", () => {
+      const closedProcesgestuurdeZaak = (canBrondatumZetten: boolean) =>
+        createZaak(
+          {
+            isOpen: false,
+            isProcesGestuurd: true,
+            resultaat: fromPartial({
+              resultaattype: fromPartial({
+                bronArchiefprocedure: fromPartial({
+                  afleidingswijze:
+                    "eigenschap" as GeneratedType<"AfleidingswijzeEnum">,
+                }),
+              }),
+            }),
+          },
+          { canBrondatumZetten },
+        );
+
+      it("offers brondatum zetten when the user may set the brondatum", () => {
+        const zaak = closedProcesgestuurdeZaak(true);
+        const menu = buildZaakMenu(
+          zaak,
+          noPlanItems,
+          handlers,
+          dialogs,
+          false,
+          false,
+          null,
+        );
+
+        buttonNamed(menu, "actie.zaak.brondatum-zetten")?.fn();
+
+        expect(dialogs.openBrondatumZetten).toHaveBeenCalledWith(zaak);
+      });
+
+      it("does not offer brondatum zetten when the user may not set the brondatum", () => {
+        const menu = buildZaakMenu(
+          closedProcesgestuurdeZaak(false),
+          noPlanItems,
+          handlers,
+          dialogs,
+          false,
+          false,
+          null,
+        );
+
+        expect(titles(menu)).not.toContain("actie.zaak.brondatum-zetten");
+      });
+    });
+
     it("does not offer opschorten when the zaak was already opgeschort before", () => {
       const menu = buildZaakMenu(
         createZaak(

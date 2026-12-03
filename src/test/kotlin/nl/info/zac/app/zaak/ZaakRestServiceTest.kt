@@ -62,6 +62,7 @@ import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.admin.ResultaattypeReferenceService
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.admin.ZaaktypeConfigurationService.Companion.INADMISSIBLE_TERMINATION_ID
+import nl.info.zac.admin.exception.ZaaktypeConfigurationNotFoundException
 import nl.info.zac.admin.model.ZaakbeeindigReden
 import nl.info.zac.admin.model.ZaaktypeCompletionParameters
 import nl.info.zac.admin.model.ZaaktypeDeadlineWarningWindows
@@ -3221,6 +3222,75 @@ class ZaakRestServiceTest : BehaviorSpec({
                             loggedInUser = any()
                         )
                     }
+                }
+            }
+        }
+
+        given("a zaak whose zaaktype has no zaaktype configuration, and a user who may change the zaak") {
+            val changeDescription = "fakeChangeDescription"
+            val zaak = createZaak()
+            val zaakType = createZaakType()
+            val loggedInUser = createLoggedInUser()
+            val restZaakEditMetRedenGegevens = RestZaakEditMetRedenGegevens(
+                zaak = createRestZaakCreateData(uiterlijkeEinddatumAfdoening = zaak.uiterlijkeEinddatumAfdoening),
+                reden = changeDescription
+            )
+            every { loggedInUserInstance.get() } returns loggedInUser
+            every { zaakService.readZaakAndZaakTypeByZaakUUID(zaak.uuid) } returns Pair(zaak, zaakType)
+            every { zrcClientService.listZaakeigenschappen(zaak.uuid) } returns emptyList()
+            every {
+                policyService.readZaakRechten(
+                    zaak = zaak,
+                    zaaktype = zaakType,
+                    loggedInUser = loggedInUser,
+                    zaakAutorisatieGegevens = any()
+                )
+            } returns createZaakRechten()
+            every { zaaktypeConfigurationService.findConfiguration(zaakType.url.extractUuid()) } returns null
+
+            `when`("the zaak is updated") {
+                val zaaktypeConfigurationNotFoundException = shouldThrow<ZaaktypeConfigurationNotFoundException> {
+                    zaakRestService.updateZaak(zaak.uuid, restZaakEditMetRedenGegevens)
+                }
+
+                then("the update is refused as a gap in the setup of the zaaktype, and nothing is changed in Open Zaak") {
+                    zaaktypeConfigurationNotFoundException.message shouldBe
+                        "Zaaktype configuration not found for zaaktype UUID ${zaakType.url.extractUuid()}"
+                    verify(exactly = 0) {
+                        zaakService.assignZaak(any(), any<ZaakAssignment>(), any())
+                        zrcClientService.patchZaak(zaak.uuid, any(), changeDescription)
+                    }
+                }
+            }
+        }
+
+        given("a zaak whose zaaktype has no zaaktype configuration, and a user who may not change the zaak") {
+            val zaak = createZaak()
+            val zaakType = createZaakType()
+            val loggedInUser = createLoggedInUser()
+            val restZaakEditMetRedenGegevens = RestZaakEditMetRedenGegevens(
+                zaak = createRestZaakCreateData(uiterlijkeEinddatumAfdoening = zaak.uiterlijkeEinddatumAfdoening),
+                reden = "fakeChangeDescription"
+            )
+            every { loggedInUserInstance.get() } returns loggedInUser
+            every { zaakService.readZaakAndZaakTypeByZaakUUID(zaak.uuid) } returns Pair(zaak, zaakType)
+            every { zrcClientService.listZaakeigenschappen(zaak.uuid) } returns emptyList()
+            every {
+                policyService.readZaakRechten(
+                    zaak = zaak,
+                    zaaktype = zaakType,
+                    loggedInUser = loggedInUser,
+                    zaakAutorisatieGegevens = any()
+                )
+            } returns createZaakRechten(wijzigen = false)
+
+            `when`("the zaak is updated") {
+                shouldThrow<PolicyException> {
+                    zaakRestService.updateZaak(zaak.uuid, restZaakEditMetRedenGegevens)
+                }
+
+                then("the user is refused before the zaaktype configuration is read") {
+                    verify(exactly = 0) { zaaktypeConfigurationService.findConfiguration(zaakType.url.extractUuid()) }
                 }
             }
         }
