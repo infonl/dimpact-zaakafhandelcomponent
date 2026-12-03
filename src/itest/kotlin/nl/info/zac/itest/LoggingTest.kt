@@ -126,7 +126,10 @@ class LoggingTest : BehaviorSpec({
                 logsOfLookup shouldNotContain BRP_PERSONEN_PATH
             }
 
-            then("the request is logged as one record of its unit of work with its fields at the top, without a record per log event") {
+            then(
+                "the request is logged as one record of its unit of work with its fields at the top, without a " +
+                    "record per log event, next to a record of its own when the request logs the employee in"
+            ) {
                 val logRecords = logsOfLookup.lines()
                     .filter { it.trimStart().startsWith("{") }
                     .map(::JSONObject)
@@ -136,7 +139,10 @@ class LoggingTest : BehaviorSpec({
                 unitOfWorkRecord.getInt("httpStatus") shouldBe HTTP_OK
                 unitOfWorkRecord.getString("outcome") shouldBe "SUCCESS"
                 unitOfWorkRecord.has("mdc") shouldBe false
-                logRecords.count { it.optString("requestId") == unitOfWorkRecord.getString("requestId") } shouldBe 1
+                logRecords
+                    .filter { it.optString("requestId") == unitOfWorkRecord.getString("requestId") }
+                    .map { it.getString("event") }
+                    .filterNot { it == "UserLoggedIn" } shouldBe listOf("UnitOfWorkCompleted")
             }
         }
     }

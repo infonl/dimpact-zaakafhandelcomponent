@@ -599,7 +599,7 @@ class RestExceptionMapperTest : BehaviorSpec({
                     shouldHaveLoggedLast(
                         Level.FINE,
                         null,
-                        "httpStatus" to "400",
+                        "httpStatus" to 400,
                         "errorCode" to ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND.value,
                         "errorType" to exception.javaClass.name
                     )
@@ -927,7 +927,7 @@ class RestExceptionMapperTest : BehaviorSpec({
                     shouldHaveLoggedLast(
                         Level.FINE,
                         null,
-                        "httpStatus" to "409",
+                        "httpStatus" to 409,
                         "errorCode" to "msg.error.concurrent.update",
                         "errorType" to RollbackException::class.java.name
                     )
