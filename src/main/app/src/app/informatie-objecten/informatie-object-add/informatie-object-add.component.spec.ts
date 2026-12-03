@@ -22,6 +22,8 @@ import {
   provideQueryClient,
   provideTanStackQuery,
 } from "@tanstack/angular-query-experimental";
+import { screen } from "@testing-library/angular";
+import { userEvent } from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
@@ -188,10 +190,9 @@ describe(InformatieObjectAddComponent.name, () => {
     });
 
     it("should call createEnkelvoudigInformatieobject when submit button is clicked", async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       const req = httpTestingController.expectOne(
@@ -211,10 +212,9 @@ describe(InformatieObjectAddComponent.name, () => {
     });
 
     it("sends the creatiedatum and verzenddatum on the days that were picked", async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       const request = httpTestingController.expectOne(
@@ -234,10 +234,9 @@ describe(InformatieObjectAddComponent.name, () => {
       });
       fixture.detectChanges();
 
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       const request = httpTestingController.expectOne(
@@ -252,10 +251,9 @@ describe(InformatieObjectAddComponent.name, () => {
     it("should emit document event after form add and submit", async () => {
       const emitSpy = jest.spyOn(component["document"], "emit");
 
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       httpTestingController
@@ -271,10 +269,9 @@ describe(InformatieObjectAddComponent.name, () => {
     it("should close side nav after successful add", async () => {
       const sideNavCloseSpy = jest.spyOn(mockSideNav, "close");
 
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       httpTestingController
@@ -296,10 +293,9 @@ describe(InformatieObjectAddComponent.name, () => {
     });
 
     const submitAndUpload = async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       return httpTestingController.expectOne(
@@ -388,10 +384,9 @@ describe(InformatieObjectAddComponent.name, () => {
     });
 
     it("should not close the side nav", async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       httpTestingController
@@ -405,10 +400,9 @@ describe(InformatieObjectAddComponent.name, () => {
     });
 
     it("should reset titel and bestand", async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       httpTestingController
@@ -444,10 +438,9 @@ describe(InformatieObjectAddComponent.name, () => {
       component["form"].markAsDirty();
       fixture.detectChanges();
 
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       const req = httpTestingController.expectOne(

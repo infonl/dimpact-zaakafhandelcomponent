@@ -19,7 +19,6 @@ import { MatInputHarness } from "@angular/material/input/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
@@ -30,9 +29,6 @@ import { ZakenService } from "../zaken.service";
 import { ZaakVerlengenDialogComponent } from "./zaak-verlengen-dialog.component";
 
 describe("ZaakVerlengenDialogComponent", () => {
-  beforeEach(() => notifyManager.setScheduler((fn) => fn()));
-  afterEach(() => notifyManager.setScheduler((fn) => setTimeout(fn, 0)));
-
   let component: ZaakVerlengenDialogComponent;
   let fixture: ComponentFixture<ZaakVerlengenDialogComponent>;
   let dialogRef: MatDialogRef<ZaakVerlengenDialogComponent>;

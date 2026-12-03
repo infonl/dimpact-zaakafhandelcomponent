@@ -15,7 +15,6 @@ import {
   provideQueryClient,
   queryOptions,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { within } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { of, ReplaySubject } from "rxjs";
@@ -72,14 +71,6 @@ describe(ZaakViewComponent.name, () => {
   const mockActivatedRoute = {
     data: new ReplaySubject<{ zaak: GeneratedType<"RestZaak"> }>(1),
   };
-
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler(queueMicrotask);
-  });
 
   const zaak = fromPartial<GeneratedType<"RestZaak">>({
     uuid: "1234",
@@ -230,13 +221,14 @@ describe(ZaakViewComponent.name, () => {
   describe("subscriptions$", () => {
     let subscriptionsPushSpy: jest.SpyInstance;
 
-    beforeEach(() => {
+    beforeEach(async () => {
       subscriptionsPushSpy = jest.spyOn(
         fixture.componentInstance["subscriptions$"],
         "push",
       );
       mockActivatedRoute.data.next({ zaak });
 
+      await sleep();
       fixture.detectChanges();
     });
 
@@ -417,8 +409,9 @@ describe(ZaakViewComponent.name, () => {
   });
 
   describe("zaak from cache", () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
     });
 
@@ -426,11 +419,12 @@ describe(ZaakViewComponent.name, () => {
       expect(fixture.componentInstance.zaak.uuid).toBe("1234");
     });
 
-    it("re-renders from a cache write without a route emission", () => {
+    it("re-renders from a cache write without a route emission", async () => {
       zakenService.cacheZaak({
         ...zaak,
         omschrijving: "fakeUpdatedOmschrijving",
       });
+      await sleep();
       fixture.detectChanges();
 
       expect(fixture.componentInstance.zaak.omschrijving).toBe(
@@ -450,8 +444,9 @@ describe(ZaakViewComponent.name, () => {
         isZaakdataGearchiveerd,
       });
 
-    it("labels the zaakdata menu item as archief when the zaak reports it archived", () => {
+    it("labels the zaakdata menu item as archief when the zaak reports it archived", async () => {
       mockActivatedRoute.data.next({ zaak: zaakWithZaakdata(true) });
+      await sleep();
       fixture.detectChanges();
 
       const titles = fixture.componentInstance["menu"]().map(
@@ -461,8 +456,9 @@ describe(ZaakViewComponent.name, () => {
       expect(titles).not.toContain("actie.zaakdata.bekijken");
     });
 
-    it("labels the zaakdata menu item as bekijken when the zaak reports it not archived", () => {
+    it("labels the zaakdata menu item as bekijken when the zaak reports it not archived", async () => {
       mockActivatedRoute.data.next({ zaak: zaakWithZaakdata(false) });
+      await sleep();
       fixture.detectChanges();
 
       const titles = fixture.componentInstance["menu"]().map(
@@ -491,23 +487,25 @@ describe(ZaakViewComponent.name, () => {
       isProcesGestuurd: false,
     } satisfies GeneratedType<"RestZaak">;
 
-    beforeEach(() => {
+    beforeEach(async () => {
       mockActivatedRoute.data.next({ zaak: opschortbareZaak });
+      await sleep();
       fixture.detectChanges();
       bagObjectenQuery.queryFn.mockClear();
     });
 
-    it("does not reload BAG objects when only zaak content changes", () => {
+    it("does not reload BAG objects when only zaak content changes", async () => {
       zakenService.cacheZaak({
         ...opschortbareZaak,
         omschrijving: "fakeUpdatedOmschrijving",
       });
+      await sleep();
       fixture.detectChanges();
 
       expect(bagObjectenQuery.queryFn).not.toHaveBeenCalled();
     });
 
-    it("rebuilds the action menu when rechten change", () => {
+    it("rebuilds the action menu when rechten change", async () => {
       const menuTitlesBeforeWrite = fixture.componentInstance["menu"]().map(
         (item) => item.title,
       );
@@ -517,6 +515,7 @@ describe(ZaakViewComponent.name, () => {
         ...opschortbareZaak,
         rechten: { ...opschortbareZaak.rechten, canBehandelen: false },
       });
+      await sleep();
       fixture.detectChanges();
 
       const menuTitlesAfterWrite = fixture.componentInstance["menu"]().map(
@@ -530,6 +529,8 @@ describe(ZaakViewComponent.name, () => {
 
     async function openZaak(openedZaak: GeneratedType<"RestZaak">) {
       mockActivatedRoute.data.next({ zaak: openedZaak });
+      fixture.detectChanges();
+      await sleep();
       fixture.detectChanges();
       await sleep();
     }
@@ -601,7 +602,9 @@ describe(ZaakViewComponent.name, () => {
       await openZaak({ ...opschortbareZaak, isOpgeschort: true });
 
       zakenService.cacheZaak({ ...opschortbareZaak, isOpgeschort: false });
+      await sleep();
       fixture.detectChanges();
+      await sleep();
 
       expect(fixture.componentInstance["opschorting"]()).toBeUndefined();
     });
@@ -644,10 +647,11 @@ describe(ZaakViewComponent.name, () => {
       await new Promise(requestAnimationFrame);
     };
 
-    beforeEach(() => {
+    beforeEach(async () => {
       httpTestingController = TestBed.inject(HttpTestingController);
       jest.spyOn(utilService, "openSnackbar");
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
       flushDocumenten();
       // Mounting the component fires several unrelated queries (identity,

@@ -12,7 +12,6 @@ import {
   provideQueryClient,
   queryOptions,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { render, screen } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
@@ -72,8 +71,6 @@ const setup = (
 
 describe(BetrokkeneLinkComponent.name, () => {
   beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-
     jest.spyOn(KlantenService.prototype, "readPersoon").mockReturnValue(
       queryOptions({
         queryKey: persoonQueryKey,
@@ -86,10 +83,6 @@ describe(BetrokkeneLinkComponent.name, () => {
         queryFn: async () => mockBedrijf,
       }) as ReturnType<KlantenService["readBedrijf"]>,
     );
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler((fn) => setTimeout(fn, 0));
   });
 
   it("links to the persoon of a BSN betrokkene", async () => {

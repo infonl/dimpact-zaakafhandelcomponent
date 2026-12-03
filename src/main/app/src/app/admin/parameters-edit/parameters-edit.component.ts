@@ -147,8 +147,6 @@ export class ParametersEditComponent
   }));
   private readonly formValid = this.readForm((form) => form.valid);
 
-  private readonly isSaving = signal(false);
-
   protected readonly updateZaakafhandelparametersMutation = injectMutation(
     () => ({
       ...this.zaakafhandelParametersService.updateZaakafhandelparameters(
@@ -165,7 +163,6 @@ export class ParametersEditComponent
         if (error.error?.message !== PROCESS_DEFINITION_CANNOT_CHANGE) return;
         void this.showConfigurationIfProcessDefinitionLocked();
       },
-      onSettled: () => this.isSaving.set(false),
     }),
   );
 
@@ -184,7 +181,6 @@ export class ParametersEditComponent
       this.processDefinition() !== null &&
       this.areTaskLookupsLoaded() &&
       !this.updateZaakafhandelparametersMutation.isPending() &&
-      !this.isSaving() &&
       !this.isReadingStoredConfiguration(),
   );
 
@@ -221,9 +217,6 @@ export class ParametersEditComponent
   }
 
   protected opslaan(form: ZaaktypeConfigurationForm) {
-    if (!this.canSave()) return;
-
-    this.isSaving.set(true);
     this.updateZaakafhandelparametersMutation.mutate(
       toRestConfiguration(form, this.configuration(), {
         isSmartDocumentsEnabledForZaaktype:

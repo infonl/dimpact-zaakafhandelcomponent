@@ -6,7 +6,6 @@
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import { notifyManager } from "@tanstack/query-core";
 import {
   fireEvent,
   render,
@@ -220,31 +219,25 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     });
 
     it("disables the button while the download is running", async () => {
-      // let the mutation state reach the template without waiting for a batch
-      notifyManager.setScheduler((fn) => fn());
-      try {
-        let finishDownload!: (value: object) => void;
-        downloadProcessDefinitionZipMutation.mutationFn.mockReturnValue(
-          new Promise<object>((resolve) => {
-            finishDownload = resolve;
-          }),
-        );
-        await setup();
+      let finishDownload!: (value: object) => void;
+      downloadProcessDefinitionZipMutation.mutationFn.mockReturnValue(
+        new Promise<object>((resolve) => {
+          finishDownload = resolve;
+        }),
+      );
+      await setup();
 
-        await user.click(downloadButton());
-        await sleep();
-        detectChanges();
+      await user.click(downloadButton());
+      await sleep();
+      detectChanges();
 
-        expect(downloadButton()).toBeDisabled();
+      expect(downloadButton()).toBeDisabled();
 
-        finishDownload({});
-        await sleep();
-        detectChanges();
+      finishDownload({});
+      await sleep();
+      detectChanges();
 
-        expect(downloadButton()).toBeEnabled();
-      } finally {
-        notifyManager.setScheduler((fn) => setTimeout(fn, 0));
-      }
+      expect(downloadButton()).toBeEnabled();
     });
   });
 

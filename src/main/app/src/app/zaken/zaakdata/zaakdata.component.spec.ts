@@ -24,7 +24,6 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { screen, within } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
@@ -48,9 +47,6 @@ describe(ZaakdataComponent.name, () => {
   let fixture: ComponentFixture<ZaakdataComponent>;
   let loader: HarnessLoader;
   let zakenService: ZakenService;
-
-  beforeEach(() => notifyManager.setScheduler((fn) => fn()));
-  afterEach(() => notifyManager.setScheduler((fn) => setTimeout(fn, 0)));
 
   const setup = (
     zaak: GeneratedType<"RestZaak"> = makeZaak(),
