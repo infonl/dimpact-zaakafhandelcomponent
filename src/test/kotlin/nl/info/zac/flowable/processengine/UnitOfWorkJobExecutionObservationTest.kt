@@ -34,9 +34,9 @@ class UnitOfWorkJobExecutionObservationTest : BehaviorSpec({
             then("one record of the job is written, with its job handler type and the event") {
                 with(records.single()) {
                     level shouldBe Level.INFO
-                    mdc["unitOfWorkType"] shouldBe "FLOWABLE_JOB"
-                    mdc["jobHandlerType"] shouldBe "async-continuation"
-                    mdc["outcome"] shouldBe "SUCCESS"
+                    fields["unitOfWorkType"] shouldBe "FLOWABLE_JOB"
+                    fields["jobHandlerType"] shouldBe "async-continuation"
+                    fields["outcome"] shouldBe "SUCCESS"
                     eventFields("FakeGroupLookup")["groupId"] shouldBe "fakeGroupId"
                 }
             }
@@ -59,7 +59,7 @@ class UnitOfWorkJobExecutionObservationTest : BehaviorSpec({
             then("the record of the job is written at SEVERE with outcome FAILURE and the error") {
                 with(records.single()) {
                     level shouldBe Level.SEVERE
-                    mdc["outcome"] shouldBe "FAILURE"
+                    fields["outcome"] shouldBe "FAILURE"
                     thrown shouldBe illegalStateException
                 }
             }

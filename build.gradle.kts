@@ -229,6 +229,9 @@ dependencies {
 
     "logFilterImplementation"(kotlin("stdlib"))
     "logFilterCompileOnly"(libs.jboss.logmanager)
+    // ZacLogger writes a ZacLogRecord, which WildFly provides to the deployment from the ZAC logging filter module
+    compileOnly(logFilter.output)
+    compileOnly(libs.jboss.logmanager)
 
     testImplementation(logFilter.output)
     testImplementation(libs.jboss.logmanager)

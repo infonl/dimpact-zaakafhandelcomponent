@@ -41,7 +41,7 @@ class ResourceTest : BehaviorSpec({
                 with(records.single()) {
                     level shouldBe Level.WARNING
                     message shouldBe "Unknown resource"
-                    mdc["code"] shouldBe "fakeUnknownResource"
+                    fields["code"] shouldBe "fakeUnknownResource"
                 }
             }
         }

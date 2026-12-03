@@ -41,6 +41,6 @@ class UnitOfWork internal constructor(
 internal class LoggedEvent(
     val eventName: String,
     val level: Level,
-    val fields: Map<String, String>,
+    val fields: Map<String, Any?>,
     val throwable: Throwable?
 )

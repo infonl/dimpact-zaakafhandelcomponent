@@ -13,108 +13,117 @@ import org.json.JSONObject
 import java.util.logging.Level
 
 class ZacJsonFormatterTest : BehaviorSpec({
-    val zacJsonFormatter = ZacJsonFormatter().apply { metaData = "service=zac" }
+    val zacJsonFormatter = ZacJsonFormatter().apply { setMetaData("service=zac") }
 
-    fun createExtLogRecord(mdc: Map<String, String>) =
-        ExtLogRecord(Level.INFO, "Unit of work completed", ExtLogRecord.FormatStyle.NO_FORMAT, "fakeLoggerClassName")
-            .apply { setMdc(mdc) }
+    fun createZacLogRecord(fields: Map<String, Any?>) =
+        ZacLogRecord(
+            level = Level.INFO,
+            message = "Unit of work completed",
+            loggerName = "fakeLoggerName",
+            fields = fields
+        )
 
-    context("Formatting a log record") {
-        given("a log record with MDC entries without a dot in their key") {
-            val extLogRecord = createExtLogRecord(mapOf("event" to "FakeEvent", "zaakUuid" to "fakeZaakUuid"))
-
-            `when`("it is formatted") {
-                val json = JSONObject(zacJsonFormatter.format(extLogRecord))
-
-                then("the MDC entries are written as fields of the mdc object, as by the JSON formatter of WildFly") {
-                    json.getString("message") shouldBe "Unit of work completed"
-                    json.getString("service") shouldBe "zac"
-                    with(json.getJSONObject("mdc")) {
-                        getString("event") shouldBe "FakeEvent"
-                        getString("zaakUuid") shouldBe "fakeZaakUuid"
-                    }
-                }
-            }
-        }
-
-        given("a log record with the fields of an event under the name of that event") {
-            val extLogRecord = createExtLogRecord(
+    context("Formatting a log record of ZAC") {
+        given("a log record of ZAC with a text, a number, a boolean, null, a list and a nested object") {
+            val zacLogRecord = createZacLogRecord(
                 mapOf(
                     "event" to "UnitOfWorkCompleted",
-                    "durationMs" to "412",
-                    "BrpPersonenQueried.queryType" to "RaadpleegMetBurgerservicenummer",
-                    "BrpPersonenQueried.durationMs" to "187"
+                    "durationMs" to 412L,
+                    "isMail" to false,
+                    "zacVersion" to null,
+                    "events" to listOf("MailSendCompleted"),
+                    "MailSendCompleted" to mapOf("recipient" to "*****", "durationMs" to 187L)
                 )
             )
 
             `when`("it is formatted") {
-                val json = JSONObject(zacJsonFormatter.format(extLogRecord))
+                val formattedRecord = zacJsonFormatter.format(zacLogRecord)
+                val json = JSONObject(formattedRecord)
 
-                then("the fields of the event are written as an object named after the event") {
-                    with(json.getJSONObject("mdc")) {
-                        getString("durationMs") shouldBe "412"
-                        with(getJSONObject("BrpPersonenQueried")) {
-                            getString("queryType") shouldBe "RaadpleegMetBurgerservicenummer"
-                            getString("durationMs") shouldBe "187"
-                        }
+                then("the fields are written at the top of the JSON line, with their JSON types and without an MDC") {
+                    json.getString("message") shouldBe "Unit of work completed"
+                    json.getString("service") shouldBe "zac"
+                    json.getString("event") shouldBe "UnitOfWorkCompleted"
+                    json.getLong("durationMs") shouldBe 412L
+                    json.getBoolean("isMail") shouldBe false
+                    json.isNull("zacVersion") shouldBe true
+                    json.getJSONArray("events").getString(0) shouldBe "MailSendCompleted"
+                    with(json.getJSONObject("MailSendCompleted")) {
+                        getString("recipient") shouldBe "*****"
+                        getLong("durationMs") shouldBe 187L
                     }
+                    json.has("mdc") shouldBe false
                 }
             }
         }
 
-        given("a log record with the fields of an event that was logged twice, each under its index") {
-            val extLogRecord = createExtLogRecord(
+        given("a log record of ZAC with an event that was logged twice") {
+            val zacLogRecord = createZacLogRecord(
                 mapOf(
-                    "MailSendCompleted.1.recipient" to "*****",
-                    "MailSendCompleted.1.outcome" to "FAILURE",
-                    "MailSendCompleted.0.recipient" to "*****",
-                    "MailSendCompleted.0.outcome" to "SUCCESS"
+                    "MailSendCompleted" to listOf(
+                        mapOf("outcome" to "SUCCESS"),
+                        mapOf("outcome" to "FAILURE")
+                    )
                 )
             )
 
             `when`("it is formatted") {
-                val json = JSONObject(zacJsonFormatter.format(extLogRecord))
+                val json = JSONObject(zacJsonFormatter.format(zacLogRecord))
 
-                then("the occurrences of the event are written as a list of objects, in the order of their index") {
-                    with(json.getJSONObject("mdc").getJSONArray("MailSendCompleted")) {
+                then("the occurrences of the event are written as a list of objects, in the order in which they were logged") {
+                    with(json.getJSONArray("MailSendCompleted")) {
                         length() shouldBe 2
                         getJSONObject(0).getString("outcome") shouldBe "SUCCESS"
                         getJSONObject(1).getString("outcome") shouldBe "FAILURE"
-                        getJSONObject(1).getString("recipient") shouldBe "*****"
                     }
                 }
             }
         }
 
-        given("a log record with a value under a key that another key uses as the name of an object") {
-            val extLogRecord = createExtLogRecord(
-                mapOf("FakeEvent.groupId" to "fakeGroupId", "FakeEvent" to "fakeValue")
-            )
+        given("a log record of ZAC with a text with quotes, a backslash and a line break") {
+            val zacLogRecord = createZacLogRecord(mapOf("errorType" to "fake \"quoted\" \\ text\nnext line"))
 
             `when`("it is formatted") {
-                val json = JSONObject(zacJsonFormatter.format(extLogRecord))
+                val json = JSONObject(zacJsonFormatter.format(zacLogRecord))
 
-                then("both values are written under their full key, so that neither overwrites the other") {
-                    with(json.getJSONObject("mdc")) {
-                        getString("FakeEvent") shouldBe "fakeValue"
-                        getString("FakeEvent.groupId") shouldBe "fakeGroupId"
-                    }
+                then("the text is escaped, so that the line stays valid JSON with the same text") {
+                    json.getString("errorType") shouldBe "fake \"quoted\" \\ text\nnext line"
                 }
             }
         }
 
-        given("a log record with a BSN in the field of an event, masked by the masking filter") {
-            val extLogRecord = createExtLogRecord(mapOf("FakeEvent.text" to "Persoon 999993896"))
+        given("a log record of ZAC with a BSN in a nested field, masked by the masking filter") {
+            val zacLogRecord = createZacLogRecord(mapOf("FakeEvent" to mapOf("text" to "Persoon 999993896")))
 
             `when`("it is filtered and formatted") {
-                PersonalDataMaskingLogFilter().isLoggable(extLogRecord)
-                val formattedRecord = zacJsonFormatter.format(extLogRecord)
+                PersonalDataMaskingLogFilter().isLoggable(zacLogRecord)
+                val formattedRecord = zacJsonFormatter.format(zacLogRecord)
 
                 then("the nested field holds the masked BSN only") {
                     formattedRecord shouldNotContain "999993896"
                     formattedRecord shouldContain "******896"
-                    JSONObject(formattedRecord).getJSONObject("mdc").getJSONObject("FakeEvent")
-                        .getString("text") shouldBe "Persoon ******896"
+                    JSONObject(formattedRecord).getJSONObject("FakeEvent").getString("text") shouldBe "Persoon ******896"
+                }
+            }
+        }
+    }
+
+    context("Formatting a log record that is not of ZAC") {
+        given("a log record of WildFly with an MDC entry") {
+            val extLogRecord = ExtLogRecord(
+                Level.INFO,
+                "fakeMessage",
+                ExtLogRecord.FormatStyle.NO_FORMAT,
+                "fakeLoggerClassName"
+            ).apply { setMdc(mapOf("fakeKey" to "fakeValue")) }
+
+            `when`("it is formatted") {
+                val json = JSONObject(zacJsonFormatter.format(extLogRecord))
+
+                then("it is written as by the JSON formatter of WildFly") {
+                    json.getString("message") shouldBe "fakeMessage"
+                    json.getString("service") shouldBe "zac"
+                    json.getJSONObject("mdc").getString("fakeKey") shouldBe "fakeValue"
                 }
             }
         }

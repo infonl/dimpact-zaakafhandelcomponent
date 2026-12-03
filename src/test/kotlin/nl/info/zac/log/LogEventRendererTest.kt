@@ -28,7 +28,7 @@ class LogEventRendererTest : BehaviorSpec({
                         "zaakUuid" to zaakUuid.toString(),
                         "recipient" to REDACTED_VALUE,
                         "outcome" to "SUCCESS",
-                        "durationMs" to "84"
+                        "durationMs" to 84L
                     )
                     fields.keys.toList() shouldBe listOf("zaakUuid", "recipient", "outcome", "durationMs")
                 }
@@ -47,8 +47,8 @@ class LogEventRendererTest : BehaviorSpec({
                 val fields = LogEventRenderer.fields(fakeMailSendCompleted)
 
                 then("both are written as null") {
-                    fields["zaakUuid"] shouldBe "null"
-                    fields["recipient"] shouldBe "null"
+                    fields["zaakUuid"] shouldBe null
+                    fields["recipient"] shouldBe null
                 }
             }
         }
@@ -83,8 +83,8 @@ class LogEventRendererTest : BehaviorSpec({
                 val fields = LogEventRenderer.fields(fakeAssigneesPerGroup) { "fakeKeycloakUserId" }
 
                 then("every employee in the maps is written as the result of the renderer, not as its username") {
-                    fields["assigneesPerGroup"] shouldBe "{fakeGroupId=[fakeKeycloakUserId]}"
-                    fields["groupPerAssignee"] shouldBe "{fakeKeycloakUserId=fakeGroupId}"
+                    fields["assigneesPerGroup"] shouldBe mapOf("fakeGroupId" to listOf("fakeKeycloakUserId"))
+                    fields["groupPerAssignee"] shouldBe mapOf("fakeKeycloakUserId" to "fakeGroupId")
                 }
             }
         }
@@ -117,8 +117,8 @@ class LogEventRendererTest : BehaviorSpec({
                 val fieldsOfInnerEvent = LogEventRenderer.fields(innerEvent)
 
                 then("only the fields of the event itself are written") {
-                    fieldsOfEventWithConstant shouldBe mapOf("count" to "3")
-                    fieldsOfInnerEvent shouldBe mapOf("count" to "3")
+                    fieldsOfEventWithConstant shouldBe mapOf("count" to 3)
+                    fieldsOfInnerEvent shouldBe mapOf("count" to 3)
                 }
             }
         }

@@ -32,12 +32,14 @@ import nl.info.client.pabc.ROLE_NAME_SYSTEEMROL_BEHANDELAAR_ALLE_ZAAKTYPEN
 import nl.info.client.pabc.model.createApplicationRolesResponseModel
 import nl.info.client.pabc.model.generated.GetApplicationRolesResponse
 import nl.info.zac.identity.model.getFullName
+import nl.info.zac.log.CapturedLogRecord
 import nl.info.zac.log.EmployeeKeycloakUserIds
+import nl.info.zac.log.FakeGroupLookup
 import nl.info.zac.log.LogCapture
 import nl.info.zac.log.UNKNOWN_EMPLOYEE
 import nl.info.zac.log.UnitOfWork
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.PolicyService
-import org.jboss.logging.MDC
 import org.jose4j.jwt.JwtClaims
 import org.wildfly.security.http.oidc.AccessToken
 import org.wildfly.security.http.oidc.OidcPrincipal
@@ -50,6 +52,7 @@ private val UUID_PATTERN = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4
 
 @Suppress("LargeClass")
 class UserPrincipalFilterTest : BehaviorSpec({
+    val filterChainLogger = ZacLogger.getLogger(UserPrincipalFilterTest::class)
     val pabcClientService = mockk<PabcClientService>()
     val policyService = mockk<PolicyService>()
     val httpServletRequest = mockk<HttpServletRequest>()
@@ -114,20 +117,26 @@ class UserPrincipalFilterTest : BehaviorSpec({
             every { httpServletRequest.userPrincipal } returns oidcPrincipal
             every { httpServletRequest.getSession(true) } returns httpSession
             every { httpSession.getAttribute("logged-in-user") } returns loggedInUser
-            var mdcDuringFilterChain: Map<String, Any>? = null
-            every { filterChain.doFilter(any(), any()) } answers { mdcDuringFilterChain = MDC.getMap().toMap() }
+            every { filterChain.doFilter(any(), any()) } answers {
+                filterChainLogger.info(FakeGroupLookup(groupId = "fakeGroupIdDuringFilterChain"))
+            }
 
             `when`("doFilter is called") {
-                userPrincipalFilter.doFilter(httpServletRequest, servletResponse, filterChain)
+                val filterChainRecords = LogCapture(UserPrincipalFilterTest::class).use { logCapture ->
+                    userPrincipalFilter.doFilter(httpServletRequest, servletResponse, filterChain)
+                    logCapture.records
+                }
 
                 then("filterChain is invoked; no invalidate; no PABC call triggered by this branch") {
                     verify(exactly = 1) { filterChain.doFilter(httpServletRequest, servletResponse) }
                     verify(exactly = 0) { httpSession.invalidate() }
                 }
 
-                and("the filter chain runs with a request ID but without an employee in the MDC, as the token has no subject") {
-                    mdcDuringFilterChain.shouldNotBeNull() shouldNotContainKey "employee"
-                    mdcDuringFilterChain["requestId"].toString() shouldMatch UUID_PATTERN
+                and("a record of the filter chain has a request ID but no employee, as the token has no subject") {
+                    with(filterChainRecords.single().fields) {
+                        keys shouldNotContain "employee"
+                        this["requestId"].toString() shouldMatch UUID_PATTERN
+                    }
                 }
             }
         }
@@ -167,11 +176,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
             every { httpServletRequest.getSession(true) } returns httpSession andThen newHttpSession
             every { httpSession.getAttribute("logged-in-user") } returns loggedInUser
             every { httpSession.invalidate() } just runs
-            var employeeDuringFilterChain: String? = null
-            var requestIdDuringFilterChain: String? = null
             every { filterChain.doFilter(any(), any()) } answers {
-                employeeDuringFilterChain = MDC.get("employee") as String?
-                requestIdDuringFilterChain = MDC.get("requestId") as String?
+                filterChainLogger.info(FakeGroupLookup(groupId = "fakeGroupIdDuringFilterChain"))
             }
             every {
                 pabcClientService.getApplicationRoles(functionalRoles)
@@ -186,12 +192,15 @@ class UserPrincipalFilterTest : BehaviorSpec({
             every { newHttpSession.setAttribute("logged-in-user", capture(capturedLoggedInUser)) } just runs
 
             `when`("doFilter is called") {
+                lateinit var filterChainRecords: List<CapturedLogRecord>
                 val records = LogCapture(UserPrincipalFilter::class).use { logCapture ->
-                    userPrincipalFilter.doFilter(httpServletRequest, servletResponse, filterChain)
+                    filterChainRecords = LogCapture(UserPrincipalFilterTest::class).use { filterChainLogCapture ->
+                        userPrincipalFilter.doFilter(httpServletRequest, servletResponse, filterChain)
+                        filterChainLogger.info(FakeGroupLookup(groupId = "fakeGroupIdAfterRequest"))
+                        filterChainLogCapture.records
+                    }
                     logCapture.records
                 }
-                val employeeAfterRequest = MDC.get("employee")
-                val requestIdAfterRequest = MDC.get("requestId")
 
                 then("the existing HTTP session is invalidated and the user is added to a new HTTP session") {
                     verify(exactly = 1) {
@@ -207,14 +216,15 @@ class UserPrincipalFilterTest : BehaviorSpec({
                 }
 
                 then(
-                    "the filter chain runs with the Keycloak user ID from the token subject as employee and a new " +
-                        "request ID in the MDC, which the login record also has, and both are removed after the request"
+                    "a record of the filter chain has the Keycloak user ID from the token subject as employee and a new " +
+                        "request ID, which the login record also has, and a record after the request has neither"
                 ) {
-                    employeeDuringFilterChain shouldBe "fakeKeycloakUserId"
-                    requestIdDuringFilterChain.shouldNotBeNull() shouldMatch UUID_PATTERN
-                    records.single().mdc["requestId"] shouldBe requestIdDuringFilterChain
-                    employeeAfterRequest shouldBe null
-                    requestIdAfterRequest shouldBe null
+                    val (recordDuringFilterChain, recordAfterRequest) = filterChainRecords
+                    recordDuringFilterChain.fields["employee"] shouldBe "fakeKeycloakUserId"
+                    recordDuringFilterChain.fields["requestId"].toString() shouldMatch UUID_PATTERN
+                    records.single().fields["requestId"] shouldBe recordDuringFilterChain.fields["requestId"]
+                    recordAfterRequest.fields.keys shouldNotContain "employee"
+                    recordAfterRequest.fields.keys shouldNotContain "requestId"
                 }
 
                 then(
@@ -223,9 +233,9 @@ class UserPrincipalFilterTest : BehaviorSpec({
                 ) {
                     with(records.single()) {
                         message shouldBe "User logged in"
-                        mdc["employee"] shouldBe "fakeKeycloakUserId"
-                        mdc["previousSessionEmployee"] shouldBe UNKNOWN_EMPLOYEE
-                        mdc["roles"] shouldBe "[fakeFunctionalRole1, fakeFunctionalRole2]"
+                        fields["employee"] shouldBe "fakeKeycloakUserId"
+                        fields["previousSessionEmployee"] shouldBe UNKNOWN_EMPLOYEE
+                        fields["roles"] shouldBe listOf("fakeFunctionalRole1", "fakeFunctionalRole2")
                         containsAnywhere("fakeUserName") shouldBe false
                         containsAnywhere(loggedInUser.username) shouldBe false
                     }
@@ -798,13 +808,13 @@ class UserPrincipalFilterTest : BehaviorSpec({
                 then("one record of the completed unit of work is written, with the request and its outcome") {
                     with(records.single()) {
                         level shouldBe Level.INFO
-                        mdc["event"] shouldBe "UnitOfWorkCompleted"
-                        mdc["unitOfWorkType"] shouldBe "REST_REQUEST"
-                        mdc["httpMethod"] shouldBe "GET"
-                        mdc["httpStatus"] shouldBe "200"
-                        mdc["outcome"] shouldBe "SUCCESS"
-                        mdc["zacVersion"] shouldBe "fakeVersionNumber"
-                        mdc["requestId"].toString() shouldMatch UUID_PATTERN
+                        fields["event"] shouldBe "UnitOfWorkCompleted"
+                        fields["unitOfWorkType"] shouldBe "REST_REQUEST"
+                        fields["httpMethod"] shouldBe "GET"
+                        fields["httpStatus"] shouldBe 200
+                        fields["outcome"] shouldBe "SUCCESS"
+                        fields["zacVersion"] shouldBe "fakeVersionNumber"
+                        fields["requestId"].toString() shouldMatch UUID_PATTERN
                     }
                 }
             }
@@ -830,8 +840,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
                 then("the unit of work is logged at INFO with outcome FAILURE") {
                     with(records.single()) {
                         level shouldBe Level.INFO
-                        mdc["outcome"] shouldBe "FAILURE"
-                        mdc["httpStatus"] shouldBe "404"
+                        fields["outcome"] shouldBe "FAILURE"
+                        fields["httpStatus"] shouldBe 404
                     }
                 }
             }

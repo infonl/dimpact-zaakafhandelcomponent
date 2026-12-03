@@ -10,10 +10,10 @@ class CapturedLogRecord(
     val level: Level,
     val message: String?,
     val thrown: Throwable?,
-    val mdc: Map<String, String>
+    val fields: Map<String, Any?>
 ) {
     fun containsAnywhere(text: String) =
         message.orEmpty().contains(text) ||
-            mdc.values.any { it.contains(text) } ||
+            fields.values.any { it.toString().contains(text) } ||
             thrown?.stackTraceToString().orEmpty().contains(text)
 }

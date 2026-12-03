@@ -8,8 +8,8 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.maps.shouldContainAll
-import io.kotest.matchers.maps.shouldNotContainKey
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.opentelemetry.api.trace.Span
@@ -18,7 +18,6 @@ import io.opentelemetry.api.trace.TraceFlags
 import io.opentelemetry.api.trace.TraceState
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
-import org.jboss.logging.MDC
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.logging.Level
@@ -29,7 +28,6 @@ class ZacLoggerTest : BehaviorSpec({
 
     beforeEach {
         EmployeeKeycloakUserIds.reset()
-        MDC.clear()
     }
 
     context("Logging an event") {
@@ -40,12 +38,12 @@ class ZacLoggerTest : BehaviorSpec({
                     logCapture.records
                 }
 
-                then("one record is written with the description as message and each field as an MDC entry") {
+                then("one record is written with the description as message and each field as a field of the record") {
                     records shouldHaveSize 1
                     with(records.single()) {
                         level shouldBe Level.INFO
                         message shouldBe "Zaak assigned"
-                        mdc shouldBe mapOf(
+                        fields shouldBe mapOf(
                             "event" to "FakeZaakAssigned",
                             "zaakIdentificatie" to "ZAAK-2026-0000000001",
                             "groupId" to "test-group"
@@ -72,10 +70,10 @@ class ZacLoggerTest : BehaviorSpec({
                 then("the recipient is masked and its value is nowhere in the record") {
                     with(records.single()) {
                         message shouldBe "Mail send completed"
-                        mdc shouldContainAll mapOf(
+                        fields shouldContainAll mapOf(
                             "recipient" to REDACTED_VALUE,
                             "outcome" to "SUCCESS",
-                            "durationMs" to "120"
+                            "durationMs" to 120L
                         )
                         containsAnywhere("burger@example.com") shouldBe false
                     }
@@ -93,7 +91,7 @@ class ZacLoggerTest : BehaviorSpec({
                 }
 
                 then("the redacted field is written as null") {
-                    records.single().mdc["recipient"] shouldBe "null"
+                    records.single().fields["recipient"] shouldBe null
                 }
             }
         }
@@ -114,7 +112,7 @@ class ZacLoggerTest : BehaviorSpec({
                     with(records.single()) {
                         level shouldBe Level.SEVERE
                         thrown shouldBe illegalStateException
-                        mdc shouldContainAll mapOf(
+                        fields shouldContainAll mapOf(
                             "zaakIdentificatie" to "ZAAK-2026-0000000001",
                             "errorType" to "java.lang.IllegalStateException"
                         )
@@ -160,7 +158,7 @@ class ZacLoggerTest : BehaviorSpec({
                 }
 
                 then("the record has the trace ID and the span ID of the span") {
-                    records.single().mdc shouldContainAll mapOf(
+                    records.single().fields shouldContainAll mapOf(
                         "traceId" to "0af7651916cd43dd8448eb211c80319c",
                         "spanId" to "b7ad6b7169203331"
                     )
@@ -176,43 +174,24 @@ class ZacLoggerTest : BehaviorSpec({
                 }
 
                 then("the record has neither a trace ID nor a span ID") {
-                    with(records.single().mdc) {
-                        this shouldNotContainKey "traceId"
-                        this shouldNotContainKey "spanId"
+                    with(records.single().fields) {
+                        this.keys shouldNotContain "traceId"
+                        this.keys shouldNotContain "spanId"
                     }
                 }
             }
         }
 
-        given("an MDC entry of the caller") {
-            `when`("an event is logged, and then another event without that event's fields") {
-                MDC.put("fakeCallerKey", "fakeCallerValue")
+        given("an event with a zaak") {
+            `when`("it is logged, and then another event without that field") {
                 val records = LogCapture(ZacLoggerTest::class).use { logCapture ->
                     zacLogger.info(FakeEmployeeAction(zaakUuid = zaakUuid, employee = Employee("fakeUsername")))
                     zacLogger.info(FakeZaakAssigned(zaakIdentificatie = "ZAAK-2026-0000000001", groupId = "test-group"))
                     logCapture.records
                 }
-                val mdcAfterLogging = MDC.getMap().toMap()
 
-                then("the second record has no field of the first, and the MDC of the caller is restored") {
-                    records[1].mdc shouldNotContainKey "zaakUuid"
-                    mdcAfterLogging shouldBe mapOf("fakeCallerKey" to "fakeCallerValue")
-                }
-            }
-
-            `when`("writing the record throws") {
-                MDC.put("fakeCallerKey", "fakeCallerValue")
-                val illegalStateException = LogCapture(ZacLoggerTest::class).use { logCapture ->
-                    logCapture.onPublish = { throw IllegalStateException("fakeHandlerError") }
-                    shouldThrow<IllegalStateException> {
-                        zacLogger.info(FakeZaakAssigned(zaakIdentificatie = "ZAAK-2026-0000000001", groupId = "test-group"))
-                    }
-                }
-                val mdcAfterLogging = MDC.getMap().toMap()
-
-                then("the MDC of the caller is still restored") {
-                    illegalStateException.message shouldBe "fakeHandlerError"
-                    mdcAfterLogging shouldBe mapOf("fakeCallerKey" to "fakeCallerValue")
+                then("the second record has no field of the first") {
+                    records[1].fields.keys shouldNotContain "zaakUuid"
                 }
             }
         }
@@ -230,7 +209,7 @@ class ZacLoggerTest : BehaviorSpec({
                     "the event is named after its subclass and has the fields of the sealed class, " +
                         "so that one field identifies every event"
                 ) {
-                    records.single().mdc shouldBe mapOf(
+                    records.single().fields shouldBe mapOf(
                         "event" to "FakeZaakReopened",
                         "zaakUuid" to zaakUuid.toString()
                     )
@@ -256,7 +235,7 @@ class ZacLoggerTest : BehaviorSpec({
 
                 then("the record has the registered Keycloak user ID, without a lookup and without the username") {
                     with(records.single()) {
-                        mdc["employee"] shouldBe "fakeKeycloakUserId"
+                        fields["employee"] shouldBe "fakeKeycloakUserId"
                         containsAnywhere("fakeUsername") shouldBe false
                     }
                     lookupCount shouldBe 0
@@ -280,11 +259,11 @@ class ZacLoggerTest : BehaviorSpec({
                 }
 
                 then("neither record has a field of the other") {
-                    innerRecords.single().mdc shouldNotContainKey "zaakUuid"
-                    innerRecords.single().mdc shouldNotContainKey "employee"
-                    innerRecords.single().mdc shouldContainAll mapOf("groupId" to "fakeGroupId")
-                    outerRecords.single().mdc shouldNotContainKey "groupId"
-                    outerRecords.single().mdc shouldContainAll mapOf(
+                    innerRecords.single().fields.keys shouldNotContain "zaakUuid"
+                    innerRecords.single().fields.keys shouldNotContain "employee"
+                    innerRecords.single().fields shouldContainAll mapOf("groupId" to "fakeGroupId")
+                    outerRecords.single().fields.keys shouldNotContain "groupId"
+                    outerRecords.single().fields shouldContainAll mapOf(
                         "zaakUuid" to zaakUuid.toString(),
                         "employee" to "fakeKeycloakUserId"
                     )
@@ -300,16 +279,16 @@ class ZacLoggerTest : BehaviorSpec({
                     ZacLogger.withRequestId("fakeRequestId") {
                         zacLogger.info(FakeZaakAssigned(zaakIdentificatie = "ZAAK-2026-0000000001", groupId = "test-group"))
                     }
+                    zacLogger.info(FakeGroupLookup(groupId = "fakeGroupId"))
                     logCapture.records
                 }
-                val mdcAfterBlock = MDC.getMap().toMap()
 
                 then("the record has the request ID, so that it can be traced back to its request without tracing") {
-                    records.single().mdc["requestId"] shouldBe "fakeRequestId"
+                    records[0].fields["requestId"] shouldBe "fakeRequestId"
                 }
 
-                and("the request ID is removed from the MDC after the block") {
-                    mdcAfterBlock shouldNotContainKey "requestId"
+                and("a record after the block has no request ID") {
+                    records[1].fields.keys shouldNotContain "requestId"
                 }
             }
         }
@@ -324,20 +303,20 @@ class ZacLoggerTest : BehaviorSpec({
                         zacLogger.info(FakeZaakAssigned(zaakIdentificatie = "ZAAK-2026-0000000001", groupId = "test-group"))
                         "fakeBlockResult"
                     }
+                    zacLogger.info(FakeGroupLookup(groupId = "fakeGroupId"))
                     logCapture.records
                 }
-                val mdcAfterBlock = MDC.getMap().toMap()
 
                 then("the record has the Keycloak user ID as employee and the block returns its result") {
-                    records.single().mdc shouldContainAll mapOf(
+                    records[0].fields shouldContainAll mapOf(
                         "employee" to "fakeKeycloakUserId",
                         "zaakIdentificatie" to "ZAAK-2026-0000000001"
                     )
                     blockResult shouldBe "fakeBlockResult"
                 }
 
-                and("the employee is removed from the MDC after the block") {
-                    mdcAfterBlock shouldNotContainKey "employee"
+                and("a record after the block has no employee") {
+                    records[1].fields.keys shouldNotContain "employee"
                 }
             }
 
@@ -352,44 +331,47 @@ class ZacLoggerTest : BehaviorSpec({
                 }
 
                 then("the first record has the employee of the event and the second the logged-in employee") {
-                    records[0].mdc["employee"] shouldBe "fakeOtherKeycloakUserId"
-                    records[1].mdc["employee"] shouldBe "fakeKeycloakUserId"
+                    records[0].fields["employee"] shouldBe "fakeOtherKeycloakUserId"
+                    records[1].fields["employee"] shouldBe "fakeKeycloakUserId"
                 }
             }
 
             `when`("the block throws") {
-                val illegalStateException = shouldThrow<IllegalStateException> {
-                    ZacLogger.withLoggedInEmployee("fakeKeycloakUserId") {
-                        throw IllegalStateException("fakeBlockError")
+                lateinit var illegalStateException: IllegalStateException
+                val records = LogCapture(ZacLoggerTest::class).use { logCapture ->
+                    illegalStateException = shouldThrow<IllegalStateException> {
+                        ZacLogger.withLoggedInEmployee("fakeKeycloakUserId") {
+                            throw IllegalStateException("fakeBlockError")
+                        }
                     }
+                    zacLogger.info(FakeGroupLookup(groupId = "fakeGroupId"))
+                    logCapture.records
                 }
-                val mdcAfterBlock = MDC.getMap().toMap()
 
-                then("the exception reaches the caller and the employee is removed from the MDC") {
+                then("the exception reaches the caller and a record after the block has no employee") {
                     illegalStateException.message shouldBe "fakeBlockError"
-                    mdcAfterBlock shouldNotContainKey "employee"
+                    records.single().fields.keys shouldNotContain "employee"
                 }
             }
         }
 
-        given("an employee in the MDC before the block") {
+        given("a logged-in employee before the block") {
             `when`("an event is logged in a nested block of another logged-in employee") {
-                lateinit var employeeAfterInnerBlock: String
                 val records = LogCapture(ZacLoggerTest::class).use { logCapture ->
                     ZacLogger.withLoggedInEmployee("fakeOuterKeycloakUserId") {
                         ZacLogger.withLoggedInEmployee("fakeInnerKeycloakUserId") {
                             zacLogger.info(FakeZaakAssigned(zaakIdentificatie = "ZAAK-2026-0000000001", groupId = "test-group"))
                         }
-                        employeeAfterInnerBlock = MDC.get("employee") as String
+                        zacLogger.info(FakeGroupLookup(groupId = "fakeGroupIdAfterInnerBlock"))
                     }
+                    zacLogger.info(FakeGroupLookup(groupId = "fakeGroupIdAfterOuterBlock"))
                     logCapture.records
                 }
-                val mdcAfterOuterBlock = MDC.getMap().toMap()
 
-                then("the record has the inner employee and the previous employee is restored after the inner block") {
-                    records.single().mdc["employee"] shouldBe "fakeInnerKeycloakUserId"
-                    employeeAfterInnerBlock shouldBe "fakeOuterKeycloakUserId"
-                    mdcAfterOuterBlock shouldNotContainKey "employee"
+                then("the record has the inner employee and the previous employee is restored after each block") {
+                    records[0].fields["employee"] shouldBe "fakeInnerKeycloakUserId"
+                    records[1].fields["employee"] shouldBe "fakeOuterKeycloakUserId"
+                    records[2].fields.keys shouldNotContain "employee"
                 }
             }
         }
@@ -445,15 +427,17 @@ class ZacLoggerTest : BehaviorSpec({
                     with(unitOfWorkRecords.single()) {
                         level shouldBe Level.INFO
                         message shouldBe "Unit of work completed"
-                        mdc shouldContainAll mapOf(
+                        fields shouldContainAll mapOf(
                             "event" to "UnitOfWorkCompleted",
                             "unitOfWorkType" to "COROUTINE",
                             "outcome" to "SUCCESS",
-                            "events" to "[FakeZaakAssigned]",
-                            "FakeZaakAssigned.zaakIdentificatie" to "ZAAK-2026-0000000001",
-                            "FakeZaakAssigned.groupId" to "fakeGroupId"
+                            "events" to listOf("FakeZaakAssigned"),
+                            "FakeZaakAssigned" to mapOf(
+                                "zaakIdentificatie" to "ZAAK-2026-0000000001",
+                                "groupId" to "fakeGroupId"
+                            )
                         )
-                        mdc.keys.filter { it.startsWith("FakeMailSendCompleted") }.shouldBeEmpty()
+                        fields.keys shouldNotContain "FakeMailSendCompleted"
                     }
                 }
             }
@@ -481,13 +465,15 @@ class ZacLoggerTest : BehaviorSpec({
                     """the unit of work keeps its own outcome, and the fields of the event keep their values under the
                         name of the event, with the redacted field still redacted"""
                 ) {
-                    with(unitOfWorkRecords.single().mdc) {
-                        this["outcome"] shouldBe "SUCCESS"
-                        this["durationMs"] shouldNotBe "9999"
-                        this["FakeMailSendCompleted.outcome"] shouldBe "FAILURE"
-                        this["FakeMailSendCompleted.durationMs"] shouldBe "9999"
-                        this["FakeMailSendCompleted.recipient"] shouldBe REDACTED_VALUE
-                        this["FakeMailSendCompleted.zaakUuid"] shouldBe zaakUuid.toString()
+                    with(unitOfWorkRecords.single()) {
+                        fields["outcome"] shouldBe "SUCCESS"
+                        fields["durationMs"] shouldNotBe 9_999L
+                        eventFields("FakeMailSendCompleted") shouldBe mapOf(
+                            "zaakUuid" to zaakUuid.toString(),
+                            "recipient" to REDACTED_VALUE,
+                            "outcome" to "FAILURE",
+                            "durationMs" to 9_999L
+                        )
                     }
                 }
             }
@@ -506,13 +492,17 @@ class ZacLoggerTest : BehaviorSpec({
                     unitOfWorkLogCapture.records
                 }
 
-                then("the fields of each occurrence are kept with its index, in the order in which they were logged") {
-                    with(unitOfWorkRecords.single().mdc) {
-                        this["events"] shouldBe "[FakeGroupLookup, FakeZaakAssigned, FakeGroupLookup]"
-                        this["FakeGroupLookup.0.groupId"] shouldBe "fakeGroupId1"
-                        this["FakeGroupLookup.1.groupId"] shouldBe "fakeGroupId2"
-                        this["FakeZaakAssigned.groupId"] shouldBe "fakeGroupId"
-                        this shouldNotContainKey "FakeGroupLookup.groupId"
+                then("the fields of each occurrence are kept in a list, in the order in which they were logged") {
+                    with(unitOfWorkRecords.single().fields) {
+                        this["events"] shouldBe listOf("FakeGroupLookup", "FakeZaakAssigned", "FakeGroupLookup")
+                        this["FakeGroupLookup"] shouldBe listOf(
+                            mapOf("groupId" to "fakeGroupId1"),
+                            mapOf("groupId" to "fakeGroupId2")
+                        )
+                        this["FakeZaakAssigned"] shouldBe mapOf(
+                            "zaakIdentificatie" to "ZAAK-2026-0000000001",
+                            "groupId" to "fakeGroupId"
+                        )
                     }
                 }
             }
@@ -533,7 +523,7 @@ class ZacLoggerTest : BehaviorSpec({
                 then("its record is written at WARNING, the highest level of its events, with outcome SUCCESS") {
                     with(unitOfWorkRecords.single()) {
                         level shouldBe Level.WARNING
-                        mdc["outcome"] shouldBe "SUCCESS"
+                        fields["outcome"] shouldBe "SUCCESS"
                     }
                 }
             }
@@ -556,9 +546,9 @@ class ZacLoggerTest : BehaviorSpec({
                     with(unitOfWorkRecords.single()) {
                         level shouldBe Level.SEVERE
                         thrown shouldBe illegalArgumentException
-                        mdc["outcome"] shouldBe "SUCCESS"
-                        mdc["errorType"] shouldBe IllegalArgumentException::class.java.name
-                        mdc["FakeGroupLookup.errorType"] shouldBe IllegalArgumentException::class.java.name
+                        fields["outcome"] shouldBe "SUCCESS"
+                        fields["errorType"] shouldBe IllegalArgumentException::class.java.name
+                        eventFields("FakeGroupLookup")["errorType"] shouldBe IllegalArgumentException::class.java.name
                     }
                 }
             }
@@ -589,9 +579,9 @@ class ZacLoggerTest : BehaviorSpec({
                     with(unitOfWorkRecords.single()) {
                         level shouldBe Level.SEVERE
                         thrown shouldBe illegalStateException
-                        mdc["outcome"] shouldBe "FAILURE"
-                        mdc["errorType"] shouldBe IllegalStateException::class.java.name
-                        mdc["FakeGroupLookup.errorType"] shouldBe IllegalArgumentException::class.java.name
+                        fields["outcome"] shouldBe "FAILURE"
+                        fields["errorType"] shouldBe IllegalStateException::class.java.name
+                        eventFields("FakeGroupLookup")["errorType"] shouldBe IllegalArgumentException::class.java.name
                     }
                 }
             }
@@ -609,7 +599,7 @@ class ZacLoggerTest : BehaviorSpec({
                 }
 
                 then("the event writes a record of its own, and no record of a unit of work is written") {
-                    eventRecords.single().mdc["event"] shouldBe "FakeZaakAssigned"
+                    eventRecords.single().fields["event"] shouldBe "FakeZaakAssigned"
                     unitOfWorkRecords.shouldBeEmpty()
                 }
             }
@@ -632,9 +622,9 @@ class ZacLoggerTest : BehaviorSpec({
                     with(unitOfWorkRecords.single()) {
                         level shouldBe Level.SEVERE
                         thrown shouldBe illegalStateException
-                        mdc["unitOfWorkType"] shouldBe "FLOWABLE_JOB"
-                        mdc["jobHandlerType"] shouldBe "fakeJobHandlerType"
-                        mdc["outcome"] shouldBe "FAILURE"
+                        fields["unitOfWorkType"] shouldBe "FLOWABLE_JOB"
+                        fields["jobHandlerType"] shouldBe "fakeJobHandlerType"
+                        fields["outcome"] shouldBe "FAILURE"
                         eventFields("FakeGroupLookup")["groupId"] shouldBe "fakeGroupId"
                     }
                 }

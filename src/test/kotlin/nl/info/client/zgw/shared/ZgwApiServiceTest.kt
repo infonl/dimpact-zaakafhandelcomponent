@@ -369,10 +369,10 @@ class ZgwApiServiceTest : BehaviorSpec({
                 }
 
                 then("the role of the first roltype is returned, and a warning names the zaaktype") {
-                    with(records.single { it.mdc["event"] == "MultipleRoltypenForZaaktype" }) {
+                    with(records.single { it.fields["event"] == "MultipleRoltypenForZaaktype" }) {
                         level shouldBe Level.WARNING
-                        mdc["zaaktypeUri"] shouldBe zaak.zaaktype.toString()
-                        mdc["omschrijvingGeneriek"] shouldBe "initiator"
+                        fields["zaaktypeUri"] shouldBe zaak.zaaktype.toString()
+                        fields["omschrijvingGeneriek"] shouldBe "initiator"
                     }
                 }
             }
@@ -405,9 +405,9 @@ class ZgwApiServiceTest : BehaviorSpec({
                 }
 
                 then("the role of the first roltype is returned, and a warning names the zaaktype") {
-                    with(records.single { it.mdc["event"] == "MultipleRoltypenForZaaktype" }) {
+                    with(records.single { it.fields["event"] == "MultipleRoltypenForZaaktype" }) {
                         level shouldBe Level.WARNING
-                        mdc["omschrijvingGeneriek"] shouldBe "behandelaar"
+                        fields["omschrijvingGeneriek"] shouldBe "behandelaar"
                     }
                 }
             }

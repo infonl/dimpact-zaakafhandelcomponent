@@ -48,8 +48,8 @@ class ScreenEventObserverTest : BehaviorSpec({
 
             then("the event is logged with its opcode and type, but not with the username in its ID") {
                 with(records.single()) {
-                    mdc["unitOfWorkType"] shouldBe "CDI_EVENT"
-                    mdc["cdiEventType"] shouldBe "ScreenEvent"
+                    fields["unitOfWorkType"] shouldBe "CDI_EVENT"
+                    fields["cdiEventType"] shouldBe "ScreenEvent"
                     with(eventFields("ScreenEventReceived")) {
                         this["opcode"] shouldBe "UPDATED"
                         this["screenEventType"] shouldBe "SIGNALERINGEN"

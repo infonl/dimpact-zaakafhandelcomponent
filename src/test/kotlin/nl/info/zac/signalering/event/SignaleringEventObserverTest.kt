@@ -112,8 +112,8 @@ class SignaleringEventObserverTest : BehaviorSpec({
                         eventFields("SignaleringEventHandled")["result"] shouldBe "SUBSCRIPTIONS_APPLIED"
                         eventFields("SignaleringEventHandled")["subjecttype"] shouldBe "ZAAK"
                         eventFields("SignaleringEventHandled")["subject"] shouldBe zaak.uuid.toString()
-                        eventFields("SignaleringEventHandled")["isDashboard"] shouldBe "true"
-                        eventFields("SignaleringEventHandled")["isMail"] shouldBe "false"
+                        eventFields("SignaleringEventHandled")["isDashboard"] shouldBe true
+                        eventFields("SignaleringEventHandled")["isMail"] shouldBe false
                         containsAnywhere(user.username) shouldBe false
                     }
                 }
@@ -235,7 +235,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
                 then("the handling is logged without a signalering") {
                     with(records.single()) {
                         eventFields("SignaleringEventHandled")["result"] shouldBe "NO_SIGNALERING"
-                        eventFields("SignaleringEventHandled")["subject"] shouldBe "null"
+                        eventFields("SignaleringEventHandled")["subject"] shouldBe null
                     }
                 }
 

@@ -3,6 +3,7 @@ status: proposed
 date: 2026-12-03
 decision-makers: Team Genève
 tags: [logging, observability, backend]
+supersedes: 0021
 ---
 
 # Log one record per unit of work with the fields of its log events
@@ -27,8 +28,8 @@ one query. How does ZAC log one record per unit of work, a "wide event", instead
 
 ## Considered Options
 
-* A unit of work in `ZacLogger` that collects the log events, written by a JSON formatter of ZAC as one object per
-  event
+* A unit of work in `ZacLogger` that collects the log events, written without the MDC by a JSON formatter of ZAC as one
+  object per event
 * The same unit of work, with the fields of the events as flat MDC keys such as `MailSendCompleted.recipient`
 * The same unit of work, with the fields of every event as one JSON text in a single MDC field
 * An API to add fields with a string key to the record of the unit of work
@@ -36,22 +37,30 @@ one query. How does ZAC log one record per unit of work, a "wide event", instead
 
 ## Decision Outcome
 
-Chosen option: "A unit of work in `ZacLogger` that collects the log events, written by a JSON formatter of ZAC as one
-object per event", because it gives one record per unit of work in the shape that [Logging
+Chosen option: "A unit of work in `ZacLogger` that collects the log events, written without the MDC by a JSON formatter
+of ZAC as one object per event", because it gives one record per unit of work in the shape that [Logging
 sucks](https://loggingsucks.com/) describes, keeps every field of every event, and needs no change to the log events.
+
+All backend logging still goes through `ZacLogger` as typed `LogEvent`s, as
+[ADR-0021](0021-log-only-typed-log-events-through-zaclogger.md) decided: a fixed description, typed fields, `@Redacted`
+for personal data that must stay visible as a field, and employees as their Keycloak user ID. This ADR supersedes
+ADR-0021 because the fields are no longer MDC entries, and because the log events of a unit of work no longer write a
+record of their own.
 
 `ZacLogger.withUnitOfWork(unitOfWorkType) { … }` runs a unit of work. Code whose start and end are separate calls uses
 `ZacLogger.startUnitOfWork` and `ZacLogger.completeUnitOfWork`. When the unit of work ends, also when it fails, it
 writes one `UnitOfWorkCompleted` record:
 
 * A log event that is logged during the unit of work, at a level that is enabled for the logger of that event, writes
-  no record of its own. Its fields are added to the record of the unit of work under its name, such as
-  `MailSendCompleted.recipient`, or with an index, such as `MailSendCompleted.0.recipient`, when the event is logged
-  more than once. The field `events` lists the names of the events in the order in which they were logged.
-* `ZacJsonFormatter`, the JSON formatter of WildFly with one change, writes those fields as a nested object per event,
-  `"MailSendCompleted": {"recipient": "*****"}`, or as a list of objects for an event that is logged more than once.
-  It is in the `nl.info.zac.logfilter` module, next to the filter that masks personal data
-  ([ADR-0022](0022-mask-personal-data-in-log-records-and-their-fields-with-a-wildfly-logging-filter.md)).
+  no record of its own. Its fields are added to the record of the unit of work as an object named after the event,
+  `"MailSendCompleted": {"recipient": "*****"}`, or as a list of objects when the event is logged more than once. The
+  field `events` lists the names of the events in the order in which they were logged.
+* ZAC does not use the MDC. `ZacLogger` writes a `ZacLogRecord`, which holds the fields with their types, and
+  `ZacJsonFormatter`, the JSON formatter of WildFly with that addition, writes them at the top of the JSON line, as
+  JSON numbers, booleans, `null`, arrays and objects. Both classes are in the `nl.info.zac.logfilter` module, next to
+  the filter that masks personal data
+  ([ADR-0022](0022-mask-personal-data-in-log-records-and-their-fields-with-a-wildfly-logging-filter.md)), which also
+  masks the fields of a `ZacLogRecord`. The ZAC deployment imports only that package of the module.
 * The record has the type of the unit of work, its `outcome` and `durationMs`, and per type its context: for a REST
   request the HTTP method, the path template, such as `/rest/zaken/zaak/{uuid}`, and the HTTP status; for a Flowable
   job its job handler type; for a CDI event its event type. A field without a value is written as `null`, so a reader
@@ -74,8 +83,8 @@ runs and which a crash must not lose.
 
 * Good, because one record answers questions about a whole unit of work, also when tracing is disabled.
 * Good, because a field keeps its own name within its event, so two events with a field of the same name lose nothing.
-* Good, because the fields of an event are searched as `mdc_<event>_<field>` in Grafana, the same as a flat key with
-  a dot would be.
+* Good, because the fields are at the top of the record with their JSON types, so Grafana filters `durationMs` as a
+  number and finds the field of an event as `<event>_<field>`.
 * Good, because a field that an event marks as `@Redacted` is `*****` in the record of the unit of work too, and the
   WildFly filter masks BSNs and IBANs in its fields before the formatter writes them.
 * Bad, because searches and alerts on the `event` of a log event that now belongs to a unit of work must search the
@@ -84,6 +93,9 @@ runs and which a crash must not lose.
   of a ZAC that crashes, writes nothing.
 * Bad, because ZAC has a JSON formatter of its own, which must keep working with the version of `jboss-logmanager` in
   WildFly.
+* Bad, because searches and alerts on `mdc_<field>` must search `<field>` instead.
+* Bad, because `requestId` and `employee` are no longer in the MDC, so records of WildFly and libraries no longer have
+  them.
 
 ### Confirmation
 
@@ -94,7 +106,7 @@ one record.
 
 ## Pros and Cons of the Options
 
-### A unit of work in `ZacLogger` that collects the log events, written by a JSON formatter of ZAC as one object per event
+### A unit of work in `ZacLogger` that collects the log events, written without the MDC by a JSON formatter of ZAC as one object per event
 
 * Good, because the record has the shape of a wide event, with an object per event.
 * Good, because the code that logs does not change.
@@ -103,8 +115,8 @@ one record.
 ### The same unit of work, with the fields of the events as flat MDC keys such as `MailSendCompleted.recipient`
 
 * Good, because it is the naming convention of OpenTelemetry attributes, and works with the JSON formatter of WildFly.
-* Good, because a search in Grafana is the same as with nested objects.
 * Bad, because the raw JSON is harder to read than an object per event.
+* Bad, because MDC values are texts, so `durationMs` is the text `"412"`, and the fields stay under `mdc`.
 
 ### The same unit of work, with the fields of every event as one JSON text in a single MDC field
 

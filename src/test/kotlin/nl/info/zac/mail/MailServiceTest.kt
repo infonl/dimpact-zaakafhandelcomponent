@@ -635,10 +635,10 @@ class MailServiceTest : BehaviorSpec({
                     with(records.single()) {
                         level shouldBe Level.FINE
                         message shouldBe "Mail send completed"
-                        mdc["zaakUuid"] shouldBe zaak.uuid.toString()
-                        mdc["recipient"] shouldBe REDACTED_VALUE
-                        mdc["outcome"] shouldBe "SUCCESS"
-                        mdc.getValue("durationMs").toLong() shouldBeGreaterThanOrEqualTo 0L
+                        fields["zaakUuid"] shouldBe zaak.uuid.toString()
+                        fields["recipient"] shouldBe REDACTED_VALUE
+                        fields["outcome"] shouldBe "SUCCESS"
+                        fields.getValue("durationMs") as Long shouldBeGreaterThanOrEqualTo 0L
                     }
                 }
 
@@ -669,10 +669,10 @@ class MailServiceTest : BehaviorSpec({
                 then("one SEVERE record is logged with the failure and the error type, without the exception") {
                     with(records.single()) {
                         level shouldBe Level.SEVERE
-                        mdc["zaakUuid"] shouldBe zaak.uuid.toString()
-                        mdc["outcome"] shouldBe "FAILURE"
-                        mdc["errorType"] shouldBe "jakarta.mail.SendFailedException"
-                        mdc["recipient"] shouldBe REDACTED_VALUE
+                        fields["zaakUuid"] shouldBe zaak.uuid.toString()
+                        fields["outcome"] shouldBe "FAILURE"
+                        fields["errorType"] shouldBe "jakarta.mail.SendFailedException"
+                        fields["recipient"] shouldBe REDACTED_VALUE
                         thrown shouldBe null
                     }
                 }

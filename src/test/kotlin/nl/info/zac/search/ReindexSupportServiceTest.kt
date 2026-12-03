@@ -224,8 +224,8 @@ class ReindexSupportServiceTest : BehaviorSpec({
 
             then("the reindex is logged as aborted, with outcome FAILURE and its duration") {
                 with(records.single { it.message == "Reindexing aborted" }) {
-                    mdc["outcome"] shouldBe "FAILURE"
-                    mdc["durationMs"].shouldNotBeNull()
+                    fields["outcome"] shouldBe "FAILURE"
+                    fields["durationMs"].shouldNotBeNull()
                 }
             }
         }
@@ -255,8 +255,8 @@ class ReindexSupportServiceTest : BehaviorSpec({
 
             then("the reindex is logged as finished, with outcome SUCCESS and its duration") {
                 with(records.single { it.message == "Reindexing finished" }) {
-                    mdc["outcome"] shouldBe "SUCCESS"
-                    mdc["durationMs"].shouldNotBeNull()
+                    fields["outcome"] shouldBe "SUCCESS"
+                    fields["durationMs"].shouldNotBeNull()
                 }
             }
         }

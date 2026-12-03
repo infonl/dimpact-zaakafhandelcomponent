@@ -219,7 +219,7 @@ class LoggedInUserProviderTest : BehaviorSpec({
                 and("the fallback is reported once, naming where it happened") {
                     val warnings = logRecords.filter { it.level == Level.WARNING }
                     warnings.size shouldBe 1
-                    warnings.first().mdc.getValue("origin") shouldContain "LoggedInUserProviderTest"
+                    (warnings.first().fields.getValue("origin") as String) shouldContain "LoggedInUserProviderTest"
                 }
 
                 and("the warning tells developers how to name the user explicitly") {

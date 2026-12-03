@@ -17,8 +17,8 @@ fun captureUnitOfWorkRecords(eventLoggerClass: KClass<*>, block: () -> Unit): Li
     }
 
 /**
- * The fields of the one event named [eventName] in this record of a unit of work, without the name of the event.
+ * The fields of the one event named [eventName] in this record of a unit of work.
  */
-fun CapturedLogRecord.eventFields(eventName: String): Map<String, String> =
-    mdc.filterKeys { it.startsWith("$eventName$EVENT_FIELD_SEPARATOR") }
-        .mapKeys { (key, _) -> key.removePrefix("$eventName$EVENT_FIELD_SEPARATOR") }
+@Suppress("UNCHECKED_CAST")
+fun CapturedLogRecord.eventFields(eventName: String): Map<String, Any?> =
+    (fields[eventName] as? Map<String, Any?>).orEmpty()

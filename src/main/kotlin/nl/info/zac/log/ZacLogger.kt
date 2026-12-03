@@ -6,7 +6,7 @@ package nl.info.zac.log
 
 import io.opentelemetry.api.trace.Span
 import kotlinx.coroutines.asContextElement
-import org.jboss.logging.MDC
+import nl.info.zac.logfilter.ZacLogRecord
 import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -16,14 +16,9 @@ private const val HTTP_CLIENT_ERROR = 400
 private const val HTTP_SERVER_ERROR = 500
 
 /**
- * Separates the name of an event from the name of its field in the record of a unit of work; the JSON formatter in the
- * `nl.info.zac.logfilter` module uses the same separator.
- */
-const val EVENT_FIELD_SEPARATOR = "."
-
-/**
- * The only logger of ZAC. It writes a [LogEvent] as a log record whose message is the description of the event,
- * with every field of the event as a separate MDC entry, which the JSON formatter of WildFly writes as a JSON key.
+ * The only logger of ZAC. It writes a [LogEvent] as a [ZacLogRecord] whose message is the description of the event,
+ * with every field of the event as a field of the record, which the JSON formatter of ZAC writes at the top of the JSON
+ * line. ZAC does not use the MDC.
  *
  * It keeps the name of the class that logs as logger name, so the log categories of WildFly keep working.
  */
@@ -41,6 +36,12 @@ class ZacLogger private constructor(private val logger: Logger) {
 
         private val currentUnitOfWork = ThreadLocal<UnitOfWork?>()
 
+        /**
+         * The fields that every record written on this thread has, such as the request ID, set by [withRequestId] and
+         * [withLoggedInEmployee].
+         */
+        private val contextFields = ThreadLocal.withInitial<Map<String, String>> { emptyMap() }
+
         private val UNIT_OF_WORK_LOG = ZacLogger(Logger.getLogger(UnitOfWork::class.java.name))
 
         fun getLogger(clazz: KClass<*>) = ZacLogger(Logger.getLogger(clazz.java.name))
@@ -54,9 +55,8 @@ class ZacLogger private constructor(private val logger: Logger) {
         /**
          * Runs [block] as one unit of work, such as a REST request, and writes one [UnitOfWorkCompleted] record when it
          * ends, also when it fails, instead of a record per log event. Every event that is logged during the unit of
-         * work at a level that is enabled for the logger of that event adds its fields to that record, under the name
-         * of the event, as `<event name>.<field>`, or `<event name>.<index>.<field>` when the event is logged more than
-         * once.
+         * work at a level that is enabled for the logger of that event adds its fields to that record, as an object
+         * named after the event, or as a list of such objects when the event is logged more than once.
          *
          * The record is written at the highest level of its events, and at least at SEVERE when [block] throws or the
          * HTTP status is a server error. Its exception is the one that [block] throws, or else the exception of the
@@ -119,26 +119,27 @@ class ZacLogger private constructor(private val logger: Logger) {
         fun useEmployeeLookup(lookup: (username: String) -> String?) = EmployeeKeycloakUserIds.useEmployeeLookup(lookup)
 
         /**
-         * Runs [block] with the Keycloak user ID of the logged-in employee as [LogFieldNames.EMPLOYEE] in the MDC, so
-         * that every record written in the block has that field, without an event of its own naming the employee and
-         * without a lookup.
+         * Runs [block] with the Keycloak user ID of the logged-in employee as [LogFieldNames.EMPLOYEE], so that every
+         * record written in the block on this thread has that field, without an event of its own naming the employee
+         * and without a lookup.
          */
         fun <T> withLoggedInEmployee(keycloakUserId: String, block: () -> T): T =
-            withMdcEntry(LogFieldNames.EMPLOYEE, keycloakUserId, block)
+            withContextField(LogFieldNames.EMPLOYEE, keycloakUserId, block)
 
         /**
-         * Runs [block] with [requestId] as [LogFieldNames.REQUEST_ID] in the MDC, so that every record written in the
-         * block can be traced back to its request, also when tracing is disabled and no trace ID is written.
+         * Runs [block] with [requestId] as [LogFieldNames.REQUEST_ID], so that every record written in the block on this
+         * thread can be traced back to its request, also when tracing is disabled and no trace ID is written.
          */
-        fun <T> withRequestId(requestId: String, block: () -> T): T = withMdcEntry(LogFieldNames.REQUEST_ID, requestId, block)
+        fun <T> withRequestId(requestId: String, block: () -> T): T =
+            withContextField(LogFieldNames.REQUEST_ID, requestId, block)
 
-        private fun <T> withMdcEntry(key: String, value: String, block: () -> T): T {
-            val previousValue = MDC.get(key)
-            MDC.put(key, value)
+        private fun <T> withContextField(name: String, value: String, block: () -> T): T {
+            val previousContextFields = contextFields.get()
+            contextFields.set(previousContextFields + (name to value))
             try {
                 return block()
             } finally {
-                previousValue?.let { MDC.put(key, it) } ?: MDC.remove(key)
+                contextFields.set(previousContextFields)
             }
         }
     }
@@ -160,10 +161,7 @@ class ZacLogger private constructor(private val logger: Logger) {
     fun isLoggable(level: Level): Boolean = logger.isLoggable(level)
 
     /**
-     * Writes the fields of [logEvent] for this one record to the MDC, the Mapped Diagnostic Context: the map of keys and
-     * values per thread that the log manager adds to every record of that thread. The JSON formatter of WildFly writes
-     * it as separate keys under `mdc`, so each field becomes a JSON key without a log formatter of our own. The previous
-     * MDC is restored afterwards, so that no field leaks to the next record on the thread.
+     * Adds [logEvent] to the unit of work of this thread, or, without one, writes it as a record of its own.
      */
     fun log(level: Level, logEvent: LogEvent, throwable: Throwable? = null) {
         if (!logger.isLoggable(level)) return
@@ -215,29 +213,25 @@ class ZacLogger private constructor(private val logger: Logger) {
     }
 
     /**
-     * The fields of the events as `<event name>.<field>`, or as `<event name>.<index>.<field>` for an event that is
-     * logged more than once, which the JSON formatter of ZAC writes as an object, or a list of objects, per event.
+     * The fields of the events as an object per event name, or as a list of objects for an event that is logged more
+     * than once, in the order in which they were logged.
      */
-    private fun List<LoggedEvent>.toFieldsPerEvent(): Map<String, String> =
-        groupBy { it.eventName }.flatMap { (eventName, occurrences) ->
-            occurrences.withIndex().flatMap { (index, loggedEvent) ->
-                val keyPrefix = if (occurrences.size == 1) eventName else "$eventName$EVENT_FIELD_SEPARATOR$index"
-                loggedEvent.fields.map { (name, value) -> "$keyPrefix$EVENT_FIELD_SEPARATOR$name" to value }
-            }
-        }.toMap()
-
-    private fun write(level: Level, message: String, logRecordFields: Map<String, String>, throwable: Throwable?) {
-        val previousMappedDiagnosticContext = MDC.getMap().toMap()
-        try {
-            logRecordFields.forEach { (key, value) -> MDC.put(key, value) }
-            logger.log(level, message, throwable)
-        } finally {
-            MDC.clear()
-            previousMappedDiagnosticContext.forEach { (key, value) -> MDC.put(key, value) }
+    private fun List<LoggedEvent>.toFieldsPerEvent(): Map<String, Any?> =
+        groupBy { it.eventName }.mapValues { (_, occurrences) ->
+            occurrences.singleOrNull()?.fields ?: occurrences.map { it.fields }
         }
-    }
 
-    private fun LogEvent.toLogRecordFields(throwable: Throwable?): Map<String, String> =
+    private fun write(level: Level, message: String, logRecordFields: Map<String, Any?>, throwable: Throwable?) =
+        logger.log(
+            ZacLogRecord(
+                level = level,
+                message = message,
+                loggerName = logger.name,
+                fields = contextFields.get() + logRecordFields
+            ).apply { thrown = throwable }
+        )
+
+    private fun LogEvent.toLogRecordFields(throwable: Throwable?): Map<String, Any?> =
         buildMap {
             put(LogFieldNames.EVENT, this@toLogRecordFields.javaClass.simpleName)
             putAll(LogEventRenderer.fields(this@toLogRecordFields, EmployeeKeycloakUserIds::resolve))
