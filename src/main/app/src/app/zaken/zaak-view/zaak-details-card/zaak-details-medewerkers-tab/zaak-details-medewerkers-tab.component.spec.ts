@@ -9,7 +9,6 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { within } from "@testing-library/angular";
 import { of } from "rxjs";
 import {
@@ -77,7 +76,6 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
   };
 
   beforeEach(async () => {
-    notifyManager.setScheduler((fn) => fn());
     dialogRef = fromPartial<MatDialogRef<unknown>>({
       afterClosed: jest.fn().mockReturnValue(of(false)),
     });
@@ -110,7 +108,6 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
   });
 
   afterEach(() => {
-    notifyManager.setScheduler(queueMicrotask);
     clearQueryClient();
   });
 

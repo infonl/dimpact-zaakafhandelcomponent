@@ -22,7 +22,6 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
@@ -849,11 +848,6 @@ describe(CaseDetailsEditComponent.name, () => {
   });
 
   describe("onSubmit()", () => {
-    // Make mutation state transitions synchronous so isPending() flips
-    // immediately after mutate().
-    beforeEach(() => notifyManager.setScheduler((fn) => fn()));
-    afterEach(() => notifyManager.setScheduler((fn) => setTimeout(fn, 0)));
-
     it("sends the zaak update and closes sideNav on success", async () => {
       renderComponent();
       component["form"].controls.reden.enable();

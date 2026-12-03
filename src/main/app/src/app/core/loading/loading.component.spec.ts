@@ -15,9 +15,8 @@ import {
   injectMutation,
   provideQueryClient,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { screen } from "@testing-library/angular";
-import { testQueryClient } from "../../../../setupJest";
+import { sleep, testQueryClient } from "../../../../setupJest";
 import { Progress, UtilService } from "../service/util.service";
 import { LoadingComponent } from "./loading.component";
 
@@ -104,14 +103,8 @@ describe(LoadingComponent.name, () => {
     let ngZone: NgZone;
 
     beforeEach(() => {
-      // Make notifyManager synchronous so cache subscribers fire immediately,
-      // allowing injectIsMutating() / injectIsFetching() to update before detectChanges().
-      notifyManager.setScheduler((fn) => fn());
       ngZone = TestBed.inject(NgZone);
     });
-    afterEach(() =>
-      notifyManager.setScheduler((fn) => Promise.resolve().then(fn)),
-    );
 
     it("should show an indeterminate progress bar while mutating", async () => {
       const mutation = TestBed.runInInjectionContext(() =>
@@ -120,6 +113,7 @@ describe(LoadingComponent.name, () => {
         })),
       );
       ngZone.run(() => mutation.mutate());
+      await sleep();
       fixture.detectChanges();
 
       expect(await progressBarMode()).toBe("indeterminate");
@@ -150,6 +144,7 @@ describe(LoadingComponent.name, () => {
       // Swallow CancelledError thrown when testQueryClient.clear() cancels
       // the in-flight query in setupJest's global afterEach.
       ngZone.run(() => void testQueryClient.query(fetching).catch(() => {}));
+      await sleep();
       fixture.detectChanges();
 
       expect(await progressBarMode()).toBe("query");
