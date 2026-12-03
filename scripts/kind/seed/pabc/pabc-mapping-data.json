@@ -147,6 +147,12 @@
       "name": "BPMN test zaaktype 5"
     },
     {
+      "id": "28dc5b92-2bd5-4bb9-85dd-3684ba687860",
+      "entityTypeId": "BPMN test zaaktype 6",
+      "type": "ZAAKTYPE",
+      "name": "BPMN test zaaktype 6"
+    },
+    {
       "id": "4f46d270-c4d8-4cfe-a3a1-cb86ae102656",
       "entityTypeId": "Test zaaktype 4",
       "type": "ZAAKTYPE",
@@ -176,6 +182,7 @@
         "b7c8d9e0-f1a2-3b4c-5d6e-7f8a9b0c1d2e",
         "c9d0e1f2-a3b4-5c6d-7e8f-9a0b1c2d3e4f",
         "d0e1f2a3-b4c5-6d7e-8f9a-0b1c2d3e4f5a",
+        "28dc5b92-2bd5-4bb9-85dd-3684ba687860",
         "0db3c76a-2911-48c7-a24c-f6e4f3b18c48",
         "e9dbe8f7-7b30-41d2-bb0d-187d4a4d6822",
         "4f46d270-c4d8-4cfe-a3a1-cb86ae102656"
@@ -374,6 +381,10 @@
     {
       "domainId": "d1e2f3a4-b5c6-7d8e-9f0a-b1c2d3e4f5a6",
       "entityTypeId": "d0e1f2a3-b4c5-6d7e-8f9a-0b1c2d3e4f5a"
+    },
+    {
+      "domainId": "d1e2f3a4-b5c6-7d8e-9f0a-b1c2d3e4f5a6",
+      "entityTypeId": "28dc5b92-2bd5-4bb9-85dd-3684ba687860"
     },
     {
       "domainId": "d1e2f3a4-b5c6-7d8e-9f0a-b1c2d3e4f5a6",

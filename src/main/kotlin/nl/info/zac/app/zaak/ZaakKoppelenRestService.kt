@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2025 INFO.nl
+ * SPDX-FileCopyrightText: 2025, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 package nl.info.zac.app.zaak
@@ -23,7 +23,6 @@ import nl.info.client.zgw.zrc.model.generated.GerelateerdeZaak
 import nl.info.client.zgw.zrc.model.generated.Zaak
 import nl.info.client.zgw.zrc.util.isLinkedTo
 import nl.info.client.zgw.ztc.ZtcClientService
-import nl.info.client.zgw.ztc.model.extensions.isNuGeldig
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.app.search.model.RestZaakKoppelenZoekObject
 import nl.info.zac.app.search.model.RestZoekResultaat
@@ -49,6 +48,7 @@ import nl.info.zac.search.model.zoekobject.ZaakZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.search.model.zoekobject.isOpen
+import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.zaak.ZaakKoppelenService
@@ -207,13 +207,11 @@ class ZaakKoppelenRestService @Inject constructor(
     @GET
     @Path("gekoppelde-zaken/zaaktypen")
     fun listZaaktypesToLink(): List<RestZaaktype> =
-        ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI())
+        ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI(), ZacTime.today())
             .asSequence()
             .filter {
                 policyService.readOverigeRechten(it.omschrijving).canZoeken
             }
-            .filter { !it.concept }
-            .filter { it.isNuGeldig() }
             .map(restZaaktypeConverter::convert)
             .toList()
 

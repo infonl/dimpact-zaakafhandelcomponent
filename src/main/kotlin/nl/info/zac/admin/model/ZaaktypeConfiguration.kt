@@ -38,6 +38,12 @@ class ZaaktypeConfiguration {
         val ZAAKTYPE_UUID_VARIABLE_NAME = ZaaktypeConfiguration::zaaktypeUuid.name
         val ZAAKTYPE_OMSCHRIJVING_VARIABLE_NAME = ZaaktypeConfiguration::zaaktypeOmschrijving.name
         val CREATIEDATUM_VARIABLE_NAME = ZaaktypeConfiguration::creatiedatum.name
+
+        /**
+         * The unique constraint on the zaaktype UUID. No migration names it: PostgreSQL generated the name when V85
+         * created the table with `LIKE ... INCLUDING ALL`. A migration that renames the constraint must change this.
+         */
+        const val ZAAKTYPE_UUID_UNIQUE_CONSTRAINT_NAME = "zaaktype_configuration_uuid_zaaktype_key"
     }
 
     @Id

@@ -158,6 +158,7 @@ class ZacClient(
         fatalDateWarningWindow: Int? = null,
         defaultGroepId: String? = GROUP_BEHANDELAARS_TEST_1.name,
         defaultZaakafzenderMail: String = "GEMEENTE",
+        caseDefinitionKey: String = "generiek-zaakafhandelmodel",
         testUser: TestUser
     ): ResponseContent {
         logger.info {
@@ -336,7 +337,7 @@ class ZacClient(
                     "type": "HUMAN_TASK"
                   }
                 ],
-                "key": "generiek-zaakafhandelmodel",
+                "key": "$caseDefinitionKey",
                 "naam": "Generiek zaakafhandelmodel",
                 "userEventListenerDefinitions": [
                   {

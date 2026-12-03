@@ -19,6 +19,9 @@ import io.kotest.engine.coroutines.ThreadPerSpecCoroutineContextFactory
 import io.kotest.matchers.shouldBe
 import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.client.ZacClient
+import nl.info.zac.itest.config.ItestConfiguration.BPMN_BRONDATUM_CLOSE_ZAAK_FORM_RESOURCE_PATH
+import nl.info.zac.itest.config.ItestConfiguration.BPMN_BRONDATUM_PROCESS_DEFINITION_KEY
+import nl.info.zac.itest.config.ItestConfiguration.BPMN_BRONDATUM_PROCESS_RESOURCE_PATH
 import nl.info.zac.itest.config.ItestConfiguration.BPMN_DOCUMENT_SIGN_PROCESS_DEFINITION_KEY
 import nl.info.zac.itest.config.ItestConfiguration.BPMN_DOCUMENT_SIGN_PROCESS_RESOURCE_PATH
 import nl.info.zac.itest.config.ItestConfiguration.BPMN_DOCUMENT_SIGN_SELECT_FORM_RESOURCE_PATH
@@ -68,6 +71,10 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_5_DESCRIPT
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_5_PRODUCTAANVRAAG_TYPE
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_5_RESULTAATTYPE_AFGEBROKEN_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_5_UUID
+import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_6_DESCRIPTION
+import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_6_PRODUCTAANVRAAG_TYPE
+import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_6_RESULTAATTYPE_AFGEBROKEN_UUID
+import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_6_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_DESCRIPTION
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_IDENTIFICATIE
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_UUID
@@ -254,7 +261,8 @@ class ZacItestProjectConfig : AbstractProjectConfig() {
             BPMN_TEST_USER_MANAGEMENT_PROCESS_RESOURCE_PATH,
             BPMN_DOCUMENT_SIGN_PROCESS_RESOURCE_PATH,
             BPMN_SUSPEND_RESUME_PROCESS_RESOURCE_PATH,
-            BPMN_PERMISSION_CHECK_PROCESS_RESOURCE_PATH
+            BPMN_PERMISSION_CHECK_PROCESS_RESOURCE_PATH,
+            BPMN_BRONDATUM_PROCESS_RESOURCE_PATH
         ).forEach {
             itestHttpClient.performJSONPostRequest(
                 url = "$ZAC_API_URI/bpmn-process-definitions",
@@ -297,6 +305,9 @@ class ZacItestProjectConfig : AbstractProjectConfig() {
             ),
             BPMN_PERMISSION_CHECK_PROCESS_DEFINITION_KEY to listOf(
                 BPMN_PERMISSION_CHECK_PROCESS_CHOOSE_FORM_RESOURCE_PATH
+            ),
+            BPMN_BRONDATUM_PROCESS_DEFINITION_KEY to listOf(
+                BPMN_BRONDATUM_CLOSE_ZAAK_FORM_RESOURCE_PATH
             )
         ).forEach { (processDefinitionKey, formResourcePaths) ->
             formResourcePaths.forEach { formResourcePath ->
@@ -393,6 +404,20 @@ class ZacItestProjectConfig : AbstractProjectConfig() {
             defaultBehandelaarId = BEHANDELAAR_1.username,
             testUser = BEHEERDER_1,
             nietOntvankelijkResultaattype = ZAAKTYPE_BPMN_TEST_5_RESULTAATTYPE_AFGEBROKEN_UUID
+        ).run {
+            val responseBody = bodyAsString
+            logger.info { "Response: $responseBody" }
+            code shouldBe HTTP_OK
+        }
+        zacClient.createZaaktypeBpmnConfiguration(
+            zaakTypeUuid = ZAAKTYPE_BPMN_TEST_6_UUID,
+            zaakTypeDescription = ZAAKTYPE_BPMN_TEST_6_DESCRIPTION,
+            bpmnProcessDefinitionKey = BPMN_BRONDATUM_PROCESS_DEFINITION_KEY,
+            productaanvraagType = ZAAKTYPE_BPMN_TEST_6_PRODUCTAANVRAAG_TYPE,
+            defaultGroupName = GROUP_BEHANDELAARS_TEST_1.name,
+            defaultBehandelaarId = BEHANDELAAR_1.username,
+            testUser = BEHEERDER_1,
+            nietOntvankelijkResultaattype = ZAAKTYPE_BPMN_TEST_6_RESULTAATTYPE_AFGEBROKEN_UUID
         ).run {
             val responseBody = bodyAsString
             logger.info { "Response: $responseBody" }

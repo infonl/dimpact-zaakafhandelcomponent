@@ -59,6 +59,7 @@ nl.info.zac.itest.AppContainerTest
 nl.info.zac.itest.BagRestServiceTest
 nl.info.zac.itest.bpmn.BpmnProcessDefinitionRestServiceTest
 nl.info.zac.itest.bpmn.BpmnSuspendResumeExtendRestServiceTest
+nl.info.zac.itest.bpmn.BpmnZaakBrondatumArchiveTest
 nl.info.zac.itest.bpmn.BpmnZaakRestServiceTest
 nl.info.zac.itest.bpmn.BpmnZaakspecifiekAutorisatieTest
 nl.info.zac.itest.bpmn.ZaakRestServiceBpmnWarningTest

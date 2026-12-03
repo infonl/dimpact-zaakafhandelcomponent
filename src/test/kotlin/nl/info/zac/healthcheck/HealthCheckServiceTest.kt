@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2025 INFO.nl
+ * SPDX-FileCopyrightText: 2025, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 package nl.info.zac.healthcheck
@@ -10,6 +10,8 @@ import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.verify
 import nl.info.client.zgw.shared.ZgwApiService.Companion.ROLTYPE_OMSCHRIJVING_BEHANDELAAR
 import nl.info.client.zgw.shared.ZgwApiService.Companion.ROLTYPE_OMSCHRIJVING_ZAAKSPECIFIEK_GEAUTORISEERDE_MEDEWERKER
@@ -33,6 +35,7 @@ import nl.info.zac.admin.model.createZaaktypeCmmnConfiguration
 import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.time.ZacTime
 import java.net.URI
+import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
 
@@ -42,8 +45,15 @@ class HealthCheckServiceTest : BehaviorSpec({
         checkUnnecessaryStub()
     }
 
+    afterSpec {
+        unmockkObject(ZacTime)
+    }
+
     @Suppress("UNCHECKED_CAST")
-    given("A zaaktype bound to BPMN, a zaaktype bound to CMMN, a concept zaaktype and an expired zaaktype") {
+    given(
+        """A zaaktype bound to BPMN, a zaaktype bound to CMMN, a concept zaaktype and an expired zaaktype in the list
+        of zaaktypes valid today that the ZTC returns"""
+    ) {
         val catalogusURI = URI("https://example.com/catalogs/${UUID.randomUUID()}")
         val ztcClientService = mockk<ZtcClientService>(relaxed = true)
         val configurationService = mockk<ConfigurationService>()
@@ -60,14 +70,17 @@ class HealthCheckServiceTest : BehaviorSpec({
         )
         val bpmnZaaktype = createZaakType()
         val cmmnZaaktype = createZaakType()
+        val fakeToday = LocalDate.of(2026, 3, 10)
+        mockkObject(ZacTime)
+        every { ZacTime.today(any()) } returns fakeToday
         val conceptZaaktype = createZaakType(concept = true)
         val expiredZaaktype = createZaakType(
-            beginGeldigheid = ZacTime.today().minusYears(2),
-            eindeGeldigheid = ZacTime.today().minusYears(1)
+            beginGeldigheid = fakeToday.minusYears(2),
+            eindeGeldigheid = fakeToday.minusYears(1)
         )
         every { configurationService.readDefaultCatalogusURI() } returns catalogusURI
         every {
-            ztcClientService.listZaaktypen(catalogusURI)
+            ztcClientService.listZaaktypen(catalogusURI, fakeToday)
         } returns listOf(bpmnZaaktype, cmmnZaaktype, conceptZaaktype, expiredZaaktype)
         every {
             zaaktypeConfigurationService.findConfiguration(bpmnZaaktype.url.extractUuid())
@@ -75,15 +88,20 @@ class HealthCheckServiceTest : BehaviorSpec({
         every {
             zaaktypeConfigurationService.findConfiguration(cmmnZaaktype.url.extractUuid())
         } returns createZaaktypeCmmnConfiguration(zaaktypeUUID = cmmnZaaktype.url.extractUuid())
+        listOf(conceptZaaktype, expiredZaaktype).forEach {
+            every { zaaktypeConfigurationService.findConfiguration(it.url.extractUuid()) } returns null
+        }
 
         `when`("controleerZaaktypes is called") {
             val zaaktypeInrichtingschecks = healthCheckService.controleerZaaktypes()
 
-            then("only the CMMN zaaktype of the default catalogue is checked") {
-                zaaktypeInrichtingschecks.map { it.zaaktype } shouldContainExactly listOf(cmmnZaaktype)
-                listOf(bpmnZaaktype, conceptZaaktype, expiredZaaktype).forEach { zaaktype ->
-                    verify(exactly = 0) { ztcClientService.readStatustypen(zaaktype.url) }
-                }
+            then(
+                """every zaaktype that is not bound to BPMN is checked, without a filter on publicatiestatus or
+                geldigheid, because the ZTC decides on those"""
+            ) {
+                zaaktypeInrichtingschecks.map { it.zaaktype } shouldContainExactly
+                    listOf(cmmnZaaktype, conceptZaaktype, expiredZaaktype)
+                verify(exactly = 0) { ztcClientService.readStatustypen(bpmnZaaktype.url) }
             }
 
             and("no zaaktype is read again from the catalogue") {

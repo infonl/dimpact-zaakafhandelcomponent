@@ -12,7 +12,7 @@ import jakarta.transaction.Transactional.TxType.REQUIRED
 import jakarta.transaction.Transactional.TxType.SUPPORTS
 import nl.info.client.smartdocuments.model.document.Selection
 import nl.info.zac.admin.ZaaktypeConfigurationService
-import nl.info.zac.admin.exception.ZaaktypeConfigurationNotFoundException
+import nl.info.zac.admin.exception.RequestedZaaktypeConfigurationNotFoundException
 import nl.info.zac.admin.model.ZaaktypeConfiguration
 import nl.info.zac.log.Outcome
 import nl.info.zac.log.ZaaktypeEvent
@@ -103,7 +103,7 @@ class SmartDocumentsTemplatesService @Inject constructor(
 
         (
             zaaktypeConfigurationService.findConfiguration(zaaktypeUUID)
-                ?: throw ZaaktypeConfigurationNotFoundException("No zaaktype configuration found for zaaktype UUID $zaaktypeUUID")
+                ?: throw RequestedZaaktypeConfigurationNotFoundException(zaaktypeUUID)
             ).let {
             restTemplateGroups.toSmartDocumentsTemplateGroupSet(it).let { modelTemplateGroups ->
                 deleteTemplateMapping(zaaktypeUUID)

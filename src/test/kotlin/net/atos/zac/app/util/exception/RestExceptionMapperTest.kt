@@ -10,6 +10,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import jakarta.persistence.OptimisticLockException
+import jakarta.persistence.PersistenceException
 import jakarta.transaction.RollbackException
 import jakarta.ws.rs.ProcessingException
 import jakarta.ws.rs.WebApplicationException
@@ -31,7 +32,9 @@ import nl.info.client.zgw.zrc.exception.ZrcRuntimeException
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.exception.CatalogusNotFoundException
 import nl.info.client.zgw.ztc.exception.ZtcRuntimeException
+import nl.info.zac.admin.exception.RequestedZaaktypeConfigurationNotFoundException
 import nl.info.zac.admin.exception.SystemReferenceTableNotConfiguredException
+import nl.info.zac.admin.exception.ZaaktypeConfigurationNotFoundException
 import nl.info.zac.admin.model.ReferenceTable.SystemReferenceTable.AFZENDER
 import nl.info.zac.app.exception.RestExceptionMapper
 import nl.info.zac.app.klant.exception.RechtspersoonNotFoundException
@@ -41,6 +44,7 @@ import nl.info.zac.besluit.BesluitResponseDateInvalidException
 import nl.info.zac.exception.ErrorCode
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BAG_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_CASE_HAS_LOCKED_INFORMATION_OBJECTS
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.exception.ServerErrorException
 import nl.info.zac.exception.ZacSetupException
@@ -59,6 +63,8 @@ import org.json.JSONObject
 import java.io.IOException
 import java.lang.reflect.InvocationTargetException
 import java.net.UnknownHostException
+import java.sql.SQLException
+import java.util.UUID
 import java.util.logging.Level
 
 @Suppress("LargeClass")
@@ -570,6 +576,37 @@ class RestExceptionMapperTest : BehaviorSpec({
             }
         }
 
+        given("An input validation exception for a CMMN case definition that is not deployed") {
+            val exception = InputValidationFailedException(
+                errorCode = ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND,
+                message = "fakeCaseDefinitionNotFoundMessage"
+            )
+
+            `when`("the exception is mapped to a response") {
+                val recordCountBefore = logCapture.records.size
+                val response = restExceptionMapper.toResponse(exception)
+
+                then("it returns a bad request status with the CMMN case definition not found error code") {
+                    checkResponse(
+                        response = response,
+                        errorMessage = ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND.value,
+                        expectedStatus = HttpStatus.SC_BAD_REQUEST
+                    )
+                }
+
+                and("it logs one FINE record with the error code and type, without the exception") {
+                    logCapture.records.size shouldBe recordCountBefore + 1
+                    shouldHaveLoggedLast(
+                        Level.FINE,
+                        null,
+                        "httpStatus" to "400",
+                        "errorCode" to ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND.value,
+                        "errorType" to exception.javaClass.name
+                    )
+                }
+            }
+        }
+
         given("A BesluitPublicationDisabledException exception") {
             val exception = BesluitPublicationDisabledException("error")
 
@@ -849,6 +886,111 @@ class RestExceptionMapperTest : BehaviorSpec({
             }
         }
 
+        fun createCommitFailureOfUniqueViolation(
+            constraintName: String,
+            sqlState: String = "23505",
+            duplicateKeyValue: String = "fakeDuplicateKey"
+        ) =
+            RollbackException("ARJUNA016053: Could not commit transaction.").apply {
+                initCause(
+                    PersistenceException(
+                        "could not execute statement [insert into fakeTable values ('fakeSecretValue')]",
+                        SQLException(
+                            "ERROR: duplicate key value violates unique constraint \"$constraintName\"\n" +
+                                "  Detail: Key (fake_column)=($duplicateKeyValue) already exists.",
+                            sqlState
+                        )
+                    )
+                )
+            }
+
+        given(
+            """the commit of a first save of a zaaktype configuration that fails because a concurrent first save stored
+            the configuration of the same zaaktype version"""
+        ) {
+            val rollbackException = createCommitFailureOfUniqueViolation("zaaktype_configuration_uuid_zaaktype_key")
+
+            `when`("the exception is mapped to a response") {
+                val recordCountBefore = logCapture.records.size
+                val response = restExceptionMapper.toResponse(rollbackException)
+
+                then("it returns the concurrent update error code and a conflict status") {
+                    checkResponse(
+                        response = response,
+                        errorMessage = "msg.error.concurrent.update",
+                        expectedStatus = HttpStatus.SC_CONFLICT
+                    )
+                }
+
+                and("it logs one FINE record with the error type, without the exception, the SQL or the duplicate key") {
+                    logCapture.records.size shouldBe recordCountBefore + 1
+                    shouldHaveLoggedLast(
+                        Level.FINE,
+                        null,
+                        "httpStatus" to "409",
+                        "errorCode" to "msg.error.concurrent.update",
+                        "errorType" to RollbackException::class.java.name
+                    )
+                    with(logCapture.records.last()) {
+                        containsAnywhere("fakeSecretValue") shouldBe false
+                        containsAnywhere("fakeDuplicateKey") shouldBe false
+                        containsAnywhere("duplicate key") shouldBe false
+                    }
+                }
+            }
+        }
+
+        given("the commit of a save that fails on a unique constraint other than that of the zaaktype configuration") {
+            val rollbackException = createCommitFailureOfUniqueViolation("fake_other_table_fake_column_key")
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(rollbackException)
+
+                then("it still returns the generic server error, so that an input error is not reported as a conflict") {
+                    response.status shouldBe HttpStatus.SC_INTERNAL_SERVER_ERROR
+                    shouldHaveLoggedLast(Level.SEVERE, rollbackException)
+                }
+            }
+        }
+
+        given(
+            """the commit of a save that fails on another unique constraint with a duplicate key value that holds the
+            quoted name of the constraint of the zaaktype configuration"""
+        ) {
+            val rollbackException = createCommitFailureOfUniqueViolation(
+                constraintName = "fake_other_table_fake_column_key",
+                duplicateKeyValue = "\"zaaktype_configuration_uuid_zaaktype_key\""
+            )
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(rollbackException)
+
+                then("it still returns the generic server error, because only the violated constraint decides on a conflict") {
+                    response.status shouldBe HttpStatus.SC_INTERNAL_SERVER_ERROR
+                    shouldHaveLoggedLast(Level.SEVERE, rollbackException)
+                }
+            }
+        }
+
+        given(
+            """the commit of a save that fails with another SQL state on a statement that names the constraint of the
+            zaaktype configuration"""
+        ) {
+            val rollbackException = createCommitFailureOfUniqueViolation(
+                constraintName = "zaaktype_configuration_uuid_zaaktype_key",
+                sqlState = "23503"
+            )
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(rollbackException)
+
+                then("it still returns the generic server error, because only a unique violation is a concurrent save") {
+                    response.status shouldBe HttpStatus.SC_INTERNAL_SERVER_ERROR
+                    shouldHaveLoggedLast(Level.SEVERE, rollbackException)
+                }
+            }
+        }
+
         given("An unrelated exception with a wrapped cause") {
             val exception = RuntimeException("fakeOuterMessage", IllegalStateException("fakeInnerMessage"))
 
@@ -878,6 +1020,48 @@ class RestExceptionMapperTest : BehaviorSpec({
                 }
 
                 and("it should log the error type without the exception") {
+                    shouldHaveLoggedLast(Level.WARNING, null, "errorType" to exception.javaClass.name)
+                }
+            }
+        }
+
+        given("A zaaktype configuration that a request names by the UUID of its zaaktype and that does not exist") {
+            val zaaktypeUuid = UUID.fromString("7b3c58ac-2b8c-4a9e-9a54-3a7d4e0c1f11")
+            val exception = RequestedZaaktypeConfigurationNotFoundException(zaaktypeUuid)
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(exception)
+
+                then("it returns not found with the error code of a missing zaaktype configuration") {
+                    checkResponse(
+                        response = response,
+                        errorMessage = "msg.error.zaaktype.configuration.not.found",
+                        expectedStatus = HttpStatus.SC_NOT_FOUND
+                    )
+                }
+
+                and("it logs the error type without the exception at FINE, as a failure caused by the request") {
+                    shouldHaveLoggedLast(Level.FINE, null, "errorType" to exception.javaClass.name)
+                }
+            }
+        }
+
+        given("A missing zaaktype configuration of the zaaktype of a zaak") {
+            val exception = ZaaktypeConfigurationNotFoundException("fakeMessage")
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(exception)
+
+                then("it returns a conflict with the error code that the zaaktype of the zaak is not set up") {
+                    checkResponse(
+                        response = response,
+                        errorMessage = "msg.error.zaaktype.of.zaak.not.set.up",
+                        exceptionMessage = "fakeMessage",
+                        expectedStatus = HttpStatus.SC_CONFLICT
+                    )
+                }
+
+                and("it logs the error type without the exception at WARNING, as a gap in the setup of a zaaktype") {
                     shouldHaveLoggedLast(Level.WARNING, null, "errorType" to exception.javaClass.name)
                 }
             }

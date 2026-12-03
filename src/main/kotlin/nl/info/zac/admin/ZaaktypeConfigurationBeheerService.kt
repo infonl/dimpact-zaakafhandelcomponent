@@ -19,10 +19,13 @@ import nl.info.zac.admin.log.ProductaanvraagtypeEvent
 import nl.info.zac.admin.model.ProcessEngine
 import nl.info.zac.admin.model.ZaaktypeConfiguration
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BPMN_PROCESS_DEFINITION_NOT_FOUND
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_PROCESS_DEFINITION_CANNOT_CHANGE
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_PRODUCTAANVRAAGTYPE_ALREADY_IN_USE
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_VALIDATION_GENERIC
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.flowable.bpmn.BpmnService
+import nl.info.zac.flowable.cmmn.CmmnService
 import nl.info.zac.log.ZaaktypeEvent
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.smartdocuments.SmartDocumentsTemplatesService
@@ -45,10 +48,12 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
     private val zrcClientService: ZrcClientService,
     private val smartDocumentsTemplatesService: SmartDocumentsTemplatesService,
     private val zaaktypeConfigurationVersioning: ZaaktypeConfigurationVersioning,
-    private val bpmnService: BpmnService
+    private val bpmnService: BpmnService,
+    private val cmmnService: CmmnService
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(ZaaktypeConfigurationBeheerService::class)
+        private val CONTROL_CHARACTER = Regex("\\p{Cntrl}")
     }
 
     fun findConfiguration(zaaktypeUuid: UUID): ZaaktypeConfiguration? =
@@ -82,6 +87,8 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
      * zaaktype version [hasZaken].
      * Also rejects a new binding to a BPMN process definition that is not active: the first zaak would be created in
      * Open Zaak before its process fails to start, and that zaak would lock the binding.
+     * A binding to a CMMN case definition that is not deployed is rejected even when it is unchanged, because the
+     * configuration cannot be converted without its case definition, and so is a key that holds a control character.
      *
      * @return whether the process definition stays changeable once the configuration is bound to it
      */
@@ -90,6 +97,7 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
         processEngine: ProcessEngine,
         definitionKey: String
     ): Boolean {
+        checkDefinitionKey(zaaktypeUuid, processEngine, definitionKey)
         val hasZaken = hasZaken(zaaktypeUuid)
         val isProcessDefinitionStillChangeable = isProcessDefinitionChangeable(isBound = true) { hasZaken }
         val binding = findConfiguration(zaaktypeUuid)?.processBinding
@@ -111,6 +119,23 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
             )
         }
         return isProcessDefinitionStillChangeable
+    }
+
+    private fun checkDefinitionKey(zaaktypeUuid: UUID, processEngine: ProcessEngine, definitionKey: String) {
+        if (CONTROL_CHARACTER.containsMatchIn(definitionKey)) {
+            throw InputValidationFailedException(
+                errorCode = ERROR_CODE_VALIDATION_GENERIC,
+                message = "The process definition key of the configuration of zaaktype '$zaaktypeUuid' holds a " +
+                    "control character"
+            )
+        }
+        if (processEngine == ProcessEngine.CMMN && cmmnService.findCaseDefinition(definitionKey) == null) {
+            throw InputValidationFailedException(
+                errorCode = ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND,
+                message = "The configuration of zaaktype '$zaaktypeUuid' cannot be bound to CMMN case definition " +
+                    "'$definitionKey', because it is not deployed"
+            )
+        }
     }
 
     private fun isProcessDefinitionChangeable(isBound: Boolean, hasZaken: () -> Boolean) = !isBound || !hasZaken()
