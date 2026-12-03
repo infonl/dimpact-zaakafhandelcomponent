@@ -32,7 +32,7 @@ no log statement and no logging API other than `ZacLogger` (design D4).
 - [x] 2.2 Run `./gradlew test` and `./gradlew test --tests "nl.info.zac.architecture.*"`, and check that the diff adds
       no logging API other than `ZacLogger` and no new log statement. Verify with the two green runs and
       `./gradlew detekt`.
-- [ ] 2.3 Run the itest shards in CI, or all itests locally, and check that no itest changed its result. Verify with
+- [x] 2.3 Run the itest shards in CI, or all itests locally, and check that no itest changed its result. Verify with
       the green CI run of the pull request.
 
 ## Workflow follow-up
