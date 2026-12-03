@@ -232,6 +232,8 @@ dependencies {
 
     testImplementation(logFilter.output)
     testImplementation(libs.jboss.logmanager)
+    // the JSON formatter of jboss-logmanager needs a javax.json implementation, which WildFly provides as a module
+    testImplementation(libs.glassfish.javax.json)
     testImplementation(libs.kotlinx.coroutines.test)
     // yasson is required for using a JSONB context in our unit tests
     // where we do not have the WildFly runtime environment available

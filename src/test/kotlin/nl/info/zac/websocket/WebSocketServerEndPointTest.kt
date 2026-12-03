@@ -24,6 +24,7 @@ import nl.info.zac.authentication.LoggedInUserProvider.Companion.LOGGED_IN_USER_
 import nl.info.zac.log.EmployeeKeycloakUserIds
 import nl.info.zac.log.LogCapture
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.log.captureUnitOfWorkRecords
 import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSION
 import java.util.UUID
 
@@ -259,10 +260,19 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         val wsSession = mockk<Session>(relaxed = true)
 
         `when`("the message arrives") {
-            endpoint.ignoreMessage("{\"subscriptionType\":\"CREATE\"}", wsSession)
+            val records = captureUnitOfWorkRecords(WebSocketServerEndPoint::class) {
+                endpoint.ignoreMessage("{\"subscriptionType\":\"CREATE\"}", wsSession)
+            }
 
             then("it is ignored and the connection stays open") {
                 verify(exactly = 0) { wsSession.close(any()) }
+            }
+
+            then("it is logged as one websocket message unit of work") {
+                with(records.single()) {
+                    mdc["unitOfWorkType"] shouldBe "WEBSOCKET_MESSAGE"
+                    mdc["events"] shouldBe "[WebSocketMessageIgnored]"
+                }
             }
         }
     }

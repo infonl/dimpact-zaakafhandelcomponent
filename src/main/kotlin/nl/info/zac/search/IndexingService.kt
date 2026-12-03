@@ -21,6 +21,7 @@ import nl.info.zac.authentication.runAsSystemUser
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.flowable.util.isOpen
 import nl.info.zac.log.Outcome
+import nl.info.zac.log.UnitOfWorkType
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.search.converter.DocumentZoekObjectConverter
 import nl.info.zac.search.converter.TaakZoekObjectConverter
@@ -138,7 +139,7 @@ class IndexingService @Inject constructor(
         coroutineScope.launch {
             while (isActive) {
                 delay(retryInterval.toMillis())
-                retryFailedIndexingRound()
+                ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) { retryFailedIndexingRound() }
             }
         }
     }
@@ -509,7 +510,9 @@ class IndexingService @Inject constructor(
      */
     fun addOrUpdateInformatieobjectenForZaakAsync(zaakUUID: UUID) {
         coroutineScope.launch {
-            runAsSystemUser { addOrUpdateInformatieobjectenForZaak(zaakUUID) }
+            ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) {
+                runAsSystemUser { addOrUpdateInformatieobjectenForZaak(zaakUUID) }
+            }
         }
     }
 

@@ -7,6 +7,7 @@ package nl.info.zac.signalering.event
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
@@ -36,7 +37,8 @@ import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.model.createGroup
 import nl.info.zac.identity.model.createUser
-import nl.info.zac.log.LogCapture
+import nl.info.zac.log.captureUnitOfWorkRecords
+import nl.info.zac.log.eventFields
 import nl.info.zac.signalering.SignaleringService
 import nl.info.zac.signalering.model.Signalering
 import nl.info.zac.signalering.model.SignaleringSubject
@@ -100,19 +102,18 @@ class SignaleringEventObserverTest : BehaviorSpec({
             }
 
             `when`("the event is handled") {
-                val records = LogCapture(SignaleringEventObserver::class).use { logCapture ->
+                val records = captureUnitOfWorkRecords(SignaleringEventObserver::class) {
                     signaleringEventObserver.onFire(signaleringEvent)
-                    logCapture.records
                 }
 
                 then("the handling is logged once the subscriptions are applied, with the zaak and without the medewerker") {
                     with(records.single()) {
-                        message shouldBe "Signalering event handled"
-                        mdc["result"] shouldBe "SUBSCRIPTIONS_APPLIED"
-                        mdc["subjecttype"] shouldBe "ZAAK"
-                        mdc["subject"] shouldBe zaak.uuid.toString()
-                        mdc["isDashboard"] shouldBe "true"
-                        mdc["isMail"] shouldBe "false"
+                        eventFields("SignaleringEventHandled").shouldNotBeEmpty()
+                        eventFields("SignaleringEventHandled")["result"] shouldBe "SUBSCRIPTIONS_APPLIED"
+                        eventFields("SignaleringEventHandled")["subjecttype"] shouldBe "ZAAK"
+                        eventFields("SignaleringEventHandled")["subject"] shouldBe zaak.uuid.toString()
+                        eventFields("SignaleringEventHandled")["isDashboard"] shouldBe "true"
+                        eventFields("SignaleringEventHandled")["isMail"] shouldBe "false"
                         containsAnywhere(user.username) shouldBe false
                     }
                 }
@@ -227,15 +228,14 @@ class SignaleringEventObserverTest : BehaviorSpec({
             every { zrcClientService.readRol(rolUri) } returns rolMedewerker
 
             `when`("the event is handled") {
-                val records = LogCapture(SignaleringEventObserver::class).use { logCapture ->
+                val records = captureUnitOfWorkRecords(SignaleringEventObserver::class) {
                     signaleringEventObserver.onFire(signaleringEvent)
-                    logCapture.records
                 }
 
                 then("the handling is logged without a signalering") {
                     with(records.single()) {
-                        mdc["result"] shouldBe "NO_SIGNALERING"
-                        mdc["subject"] shouldBe "null"
+                        eventFields("SignaleringEventHandled")["result"] shouldBe "NO_SIGNALERING"
+                        eventFields("SignaleringEventHandled")["subject"] shouldBe "null"
                     }
                 }
 
@@ -271,15 +271,14 @@ class SignaleringEventObserverTest : BehaviorSpec({
             every { signaleringService.isNecessary(any(), user.username) } returns false
 
             `when`("the event is handled") {
-                val records = LogCapture(SignaleringEventObserver::class).use { logCapture ->
+                val records = captureUnitOfWorkRecords(SignaleringEventObserver::class) {
                     signaleringEventObserver.onFire(signaleringEventByBehandelaar)
-                    logCapture.records
                 }
 
                 then("the handling is logged as unnecessary, with the zaak and without the medewerker who caused it") {
                     with(records.single()) {
-                        mdc["result"] shouldBe "UNNECESSARY"
-                        mdc["subject"] shouldBe zaak.uuid.toString()
+                        eventFields("SignaleringEventHandled")["result"] shouldBe "UNNECESSARY"
+                        eventFields("SignaleringEventHandled")["subject"] shouldBe zaak.uuid.toString()
                         containsAnywhere(user.username) shouldBe false
                     }
                 }

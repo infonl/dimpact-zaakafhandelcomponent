@@ -137,6 +137,56 @@ In unit tests, capture the records of a logger with `LogCapture` (in `src/test`)
 fields and `thrown` of a record. `CapturedLogRecord.containsAnywhere(text)` checks that a value appears nowhere in a
 record.
 
+### One record per unit of work
+
+A unit of work writes one `UnitOfWorkCompleted` record when it ends, also when it fails, instead of a record per log
+event ([ADR-0028](../solution-architecture/decisions/0028-log-one-record-per-unit-of-work-with-the-fields-of-its-log-events.md)).
+These are the units of work:
+
+| Unit of work | `unitOfWorkType` | Context fields |
+|---|---|---|
+| A REST request under `/rest/` | `REST_REQUEST` | `httpMethod`, the path template as `path` (such as `/rest/zaken/zaak/{uuid}`, never the real path), `httpStatus` |
+| A websocket message | `WEBSOCKET_MESSAGE` | |
+| A Flowable job | `FLOWABLE_JOB` | `jobHandlerType` |
+| An asynchronous CDI event of the screen events or the signaleringen | `CDI_EVENT` | `cdiEventType` |
+| Retrying failed indexing, indexing the documents of a zaak, refreshing the ZTC caches | `COROUTINE` | |
+
+Every record also has `outcome`, `durationMs`, `zacVersion`, `events`, and `requestId`, `employee` and `traceId` when
+they are known. A field without a value is written as `null`.
+
+An event that is logged during a unit of work, at a level that is enabled for the logger of that event, writes no
+record of its own. Its fields are in the record of the unit of work, as an object named after the event; an event that
+is logged more than once is a list of objects. `events` lists the names of the events in the order in which they were
+logged. For example, a request that sends a mail:
+
+```json
+"mdc": {
+  "event": "UnitOfWorkCompleted", "unitOfWorkType": "REST_REQUEST",
+  "httpMethod": "POST", "path": "/rest/mail/send/{zaakUuid}", "httpStatus": "204",
+  "outcome": "SUCCESS", "durationMs": "2638", "events": "[MailSendCompleted]",
+  "MailSendCompleted": { "recipient": "*****", "outcome": "SUCCESS", "durationMs": "1295", "zaakUuid": "b90ac171-…" }
+}
+```
+
+In Grafana, search the field of an event as `mdc_<event>_<field>`, such as `mdc_MailSendCompleted_durationMs`.
+
+* The record is written at the highest level of its events, and at least at `SEVERE` when the unit of work throws or
+  answers with a server error. A client error (4xx) has `outcome=FAILURE`.
+* Its exception is the one that the unit of work throws, or else the exception of the event at the highest level.
+  The exception of any other event is only in the `errorType` of that event.
+* Its logger is `nl.info.zac.log.UnitOfWork`. Setting that logger above `INFO` hides the events of the units of work
+  too.
+* An event outside a unit of work writes a record of its own, such as at the start of ZAC, when logging in, when a
+  websocket opens or closes, and during reindexing.
+
+To run other work as a unit of work, use `ZacLogger.withUnitOfWork(unitOfWorkType) { unitOfWork -> … }`, or
+`ZacLogger.startUnitOfWork` and `ZacLogger.completeUnitOfWork` when its start and end are separate calls. Give a
+coroutine that runs on another thread for the current unit of work `ZacLogger.currentUnitOfWorkContext()`, such as
+`withContext(dispatcher + ZacLogger.currentUnitOfWorkContext())`, so that its events are part of it.
+
+In unit tests, `captureUnitOfWorkRecords` (in `src/test`) captures the records of the units of work, and
+`CapturedLogRecord.eventFields(eventName)` gives the fields of one event.
+
 ### Level usage
 
 | Level | Typical use |

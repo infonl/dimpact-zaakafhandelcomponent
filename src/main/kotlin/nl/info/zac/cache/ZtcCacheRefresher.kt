@@ -27,6 +27,7 @@ import nl.info.zac.cache.log.ZtcCacheRefresherFailedUnexpectedly
 import nl.info.zac.cache.log.ZtcCachesRefreshCompleted
 import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.log.Outcome
+import nl.info.zac.log.UnitOfWorkType
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
@@ -74,7 +75,9 @@ class ZtcCacheRefresher @Inject constructor(
         @Suppress("UNUSED_PARAMETER")
         event: Any
     ) {
-        coroutineScope.launch { refreshRequests.consumeEach { refreshCaches() } }
+        coroutineScope.launch {
+            refreshRequests.consumeEach { ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) { refreshCaches() } }
+        }
         refreshInBackground()
         if (refreshIntervalSeconds > 0) {
             coroutineScope.launch {

@@ -11,12 +11,16 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldContainAll
 import io.kotest.matchers.maps.shouldNotContainKey
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.opentelemetry.api.trace.Span
 import io.opentelemetry.api.trace.SpanContext
 import io.opentelemetry.api.trace.TraceFlags
 import io.opentelemetry.api.trace.TraceState
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
 import org.jboss.logging.MDC
 import java.util.UUID
+import java.util.concurrent.Executors
 import java.util.logging.Level
 
 class ZacLoggerTest : BehaviorSpec({
@@ -406,6 +410,257 @@ class ZacLoggerTest : BehaviorSpec({
                         level shouldBe Level.FINE
                         message shouldBe "fakeDebugMessage for zaak $zaakUuid"
                     }
+                }
+            }
+        }
+    }
+
+    context("Running a unit of work") {
+        given("INFO logging for the logger of the events") {
+            `when`("an event at INFO and an event at FINE are logged during the unit of work") {
+                lateinit var eventRecords: List<CapturedLogRecord>
+                val unitOfWorkRecords = LogCapture(UnitOfWork::class).use { unitOfWorkLogCapture ->
+                    LogCapture(ZacLoggerTest::class, Level.INFO).use { eventLogCapture ->
+                        ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) {
+                            zacLogger.info(FakeZaakAssigned(zaakIdentificatie = "ZAAK-2026-0000000001", groupId = "fakeGroupId"))
+                            zacLogger.fine(
+                                FakeMailSendCompleted(
+                                    zaakUuid = zaakUuid,
+                                    recipient = "fakeRecipient",
+                                    outcome = Outcome.SUCCESS,
+                                    durationMs = 84
+                                )
+                            )
+                        }
+                        eventRecords = eventLogCapture.records
+                    }
+                    unitOfWorkLogCapture.records
+                }
+
+                then(
+                    """the events write no record of their own, and one record is written at INFO with the fields of
+                        the INFO event under its name, as only that event is logged"""
+                ) {
+                    eventRecords.shouldBeEmpty()
+                    with(unitOfWorkRecords.single()) {
+                        level shouldBe Level.INFO
+                        message shouldBe "Unit of work completed"
+                        mdc shouldContainAll mapOf(
+                            "event" to "UnitOfWorkCompleted",
+                            "unitOfWorkType" to "COROUTINE",
+                            "outcome" to "SUCCESS",
+                            "events" to "[FakeZaakAssigned]",
+                            "FakeZaakAssigned.zaakIdentificatie" to "ZAAK-2026-0000000001",
+                            "FakeZaakAssigned.groupId" to "fakeGroupId"
+                        )
+                        mdc.keys.filter { it.startsWith("FakeMailSendCompleted") }.shouldBeEmpty()
+                    }
+                }
+            }
+        }
+
+        given("an event with the same field names as the unit of work") {
+            `when`("it is logged during the unit of work") {
+                val unitOfWorkRecords = LogCapture(UnitOfWork::class).use { unitOfWorkLogCapture ->
+                    LogCapture(ZacLoggerTest::class).use {
+                        ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) {
+                            zacLogger.info(
+                                FakeMailSendCompleted(
+                                    zaakUuid = zaakUuid,
+                                    recipient = "fakeRecipient",
+                                    outcome = Outcome.FAILURE,
+                                    durationMs = 9_999
+                                )
+                            )
+                        }
+                    }
+                    unitOfWorkLogCapture.records
+                }
+
+                then(
+                    """the unit of work keeps its own outcome, and the fields of the event keep their values under the
+                        name of the event, with the redacted field still redacted"""
+                ) {
+                    with(unitOfWorkRecords.single().mdc) {
+                        this["outcome"] shouldBe "SUCCESS"
+                        this["durationMs"] shouldNotBe "9999"
+                        this["FakeMailSendCompleted.outcome"] shouldBe "FAILURE"
+                        this["FakeMailSendCompleted.durationMs"] shouldBe "9999"
+                        this["FakeMailSendCompleted.recipient"] shouldBe REDACTED_VALUE
+                        this["FakeMailSendCompleted.zaakUuid"] shouldBe zaakUuid.toString()
+                    }
+                }
+            }
+        }
+
+        given("an event that is logged twice during the unit of work") {
+            `when`("the unit of work ends") {
+                val unitOfWorkRecords = LogCapture(UnitOfWork::class).use { unitOfWorkLogCapture ->
+                    LogCapture(ZacLoggerTest::class).use {
+                        ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) {
+                            zacLogger.info(FakeGroupLookup(groupId = "fakeGroupId1"))
+                            zacLogger.info(FakeZaakAssigned(zaakIdentificatie = "ZAAK-2026-0000000001", groupId = "fakeGroupId"))
+                            zacLogger.info(FakeGroupLookup(groupId = "fakeGroupId2"))
+                        }
+                    }
+                    unitOfWorkLogCapture.records
+                }
+
+                then("the fields of each occurrence are kept with its index, in the order in which they were logged") {
+                    with(unitOfWorkRecords.single().mdc) {
+                        this["events"] shouldBe "[FakeGroupLookup, FakeZaakAssigned, FakeGroupLookup]"
+                        this["FakeGroupLookup.0.groupId"] shouldBe "fakeGroupId1"
+                        this["FakeGroupLookup.1.groupId"] shouldBe "fakeGroupId2"
+                        this["FakeZaakAssigned.groupId"] shouldBe "fakeGroupId"
+                        this shouldNotContainKey "FakeGroupLookup.groupId"
+                    }
+                }
+            }
+        }
+
+        given("a unit of work that succeeds with an event at WARNING") {
+            `when`("the unit of work ends") {
+                val unitOfWorkRecords = LogCapture(UnitOfWork::class).use { unitOfWorkLogCapture ->
+                    LogCapture(ZacLoggerTest::class).use {
+                        ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) {
+                            zacLogger.info(FakeZaakAssigned(zaakIdentificatie = "ZAAK-2026-0000000001", groupId = "fakeGroupId"))
+                            zacLogger.warning(FakeGroupLookup(groupId = "fakeGroupId"))
+                        }
+                    }
+                    unitOfWorkLogCapture.records
+                }
+
+                then("its record is written at WARNING, the highest level of its events, with outcome SUCCESS") {
+                    with(unitOfWorkRecords.single()) {
+                        level shouldBe Level.WARNING
+                        mdc["outcome"] shouldBe "SUCCESS"
+                    }
+                }
+            }
+        }
+
+        given("a unit of work that succeeds with an event that is logged with an exception") {
+            val illegalArgumentException = IllegalArgumentException("fakeMessage")
+
+            `when`("the unit of work ends") {
+                val unitOfWorkRecords = LogCapture(UnitOfWork::class).use { unitOfWorkLogCapture ->
+                    LogCapture(ZacLoggerTest::class).use {
+                        ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) {
+                            zacLogger.severe(FakeGroupLookup(groupId = "fakeGroupId"), illegalArgumentException)
+                        }
+                    }
+                    unitOfWorkLogCapture.records
+                }
+
+                then("its record is written at SEVERE with the exception of the event and its error type") {
+                    with(unitOfWorkRecords.single()) {
+                        level shouldBe Level.SEVERE
+                        thrown shouldBe illegalArgumentException
+                        mdc["outcome"] shouldBe "SUCCESS"
+                        mdc["errorType"] shouldBe IllegalArgumentException::class.java.name
+                        mdc["FakeGroupLookup.errorType"] shouldBe IllegalArgumentException::class.java.name
+                    }
+                }
+            }
+        }
+
+        given("a unit of work that fails after an event that is logged with another exception") {
+            val illegalArgumentException = IllegalArgumentException("fakeMessage1")
+            val illegalStateException = IllegalStateException("fakeMessage2")
+
+            `when`("it runs") {
+                lateinit var unitOfWorkRecords: List<CapturedLogRecord>
+                val thrownException = LogCapture(UnitOfWork::class).use { unitOfWorkLogCapture ->
+                    LogCapture(ZacLoggerTest::class).use {
+                        shouldThrow<IllegalStateException> {
+                            ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) {
+                                zacLogger.warning(FakeGroupLookup(groupId = "fakeGroupId"), illegalArgumentException)
+                                throw illegalStateException
+                            }
+                        }
+                    }.also { unitOfWorkRecords = unitOfWorkLogCapture.records }
+                }
+
+                then(
+                    """the failure is thrown again and logged once at SEVERE with outcome FAILURE and its exception,
+                        and the exception of the event only as the error type of the event"""
+                ) {
+                    thrownException shouldBe illegalStateException
+                    with(unitOfWorkRecords.single()) {
+                        level shouldBe Level.SEVERE
+                        thrown shouldBe illegalStateException
+                        mdc["outcome"] shouldBe "FAILURE"
+                        mdc["errorType"] shouldBe IllegalStateException::class.java.name
+                        mdc["FakeGroupLookup.errorType"] shouldBe IllegalArgumentException::class.java.name
+                    }
+                }
+            }
+        }
+
+        given("no unit of work") {
+            `when`("an event is logged") {
+                lateinit var eventRecords: List<CapturedLogRecord>
+                val unitOfWorkRecords = LogCapture(UnitOfWork::class).use { unitOfWorkLogCapture ->
+                    LogCapture(ZacLoggerTest::class).use { eventLogCapture ->
+                        zacLogger.info(FakeZaakAssigned(zaakIdentificatie = "ZAAK-2026-0000000001", groupId = "fakeGroupId"))
+                        eventRecords = eventLogCapture.records
+                    }
+                    unitOfWorkLogCapture.records
+                }
+
+                then("the event writes a record of its own, and no record of a unit of work is written") {
+                    eventRecords.single().mdc["event"] shouldBe "FakeZaakAssigned"
+                    unitOfWorkRecords.shouldBeEmpty()
+                }
+            }
+        }
+    }
+
+    context("Starting and completing a unit of work separately") {
+        given("a unit of work that is started, logs an event and is completed with an exception") {
+            val illegalStateException = IllegalStateException("fakeMessage")
+
+            `when`("it is completed") {
+                val unitOfWorkRecords = captureUnitOfWorkRecords(ZacLoggerTest::class) {
+                    val unitOfWork = ZacLogger.startUnitOfWork(UnitOfWorkType.FLOWABLE_JOB)
+                    unitOfWork.jobHandlerType = "fakeJobHandlerType"
+                    zacLogger.info(FakeGroupLookup(groupId = "fakeGroupId"))
+                    ZacLogger.completeUnitOfWork(unitOfWork = unitOfWork, throwable = illegalStateException)
+                }
+
+                then("one record of the failed unit of work is written, with the event and the job handler type") {
+                    with(unitOfWorkRecords.single()) {
+                        level shouldBe Level.SEVERE
+                        thrown shouldBe illegalStateException
+                        mdc["unitOfWorkType"] shouldBe "FLOWABLE_JOB"
+                        mdc["jobHandlerType"] shouldBe "fakeJobHandlerType"
+                        mdc["outcome"] shouldBe "FAILURE"
+                        eventFields("FakeGroupLookup")["groupId"] shouldBe "fakeGroupId"
+                    }
+                }
+
+                then("no unit of work runs on the thread any more") {
+                    ZacLogger.currentUnitOfWork() shouldBe null
+                }
+            }
+        }
+    }
+
+    context("Running a coroutine on another thread for a unit of work") {
+        given("a unit of work that runs a coroutine on another thread with the context of the unit of work") {
+            `when`("the coroutine logs an event") {
+                val unitOfWorkRecords = captureUnitOfWorkRecords(ZacLoggerTest::class) {
+                    Executors.newSingleThreadExecutor().asCoroutineDispatcher().use { otherThreadDispatcher ->
+                        ZacLogger.withUnitOfWork(UnitOfWorkType.REST_REQUEST) {
+                            runBlocking(otherThreadDispatcher + ZacLogger.currentUnitOfWorkContext()) {
+                                zacLogger.info(FakeGroupLookup(groupId = "fakeGroupId"))
+                            }
+                        }
+                    }
+                }
+
+                then("the event is part of the record of the unit of work") {
+                    unitOfWorkRecords.single().eventFields("FakeGroupLookup")["groupId"] shouldBe "fakeGroupId"
                 }
             }
         }

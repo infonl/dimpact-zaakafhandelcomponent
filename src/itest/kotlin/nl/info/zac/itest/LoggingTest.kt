@@ -63,11 +63,25 @@ class LoggingTest : BehaviorSpec({
             val filter = ItestKindStack.runZacCliCommand(
                 "/subsystem=logging/filter=$PERSONAL_DATA_MASKING_FILTER:read-resource"
             )
+            val namedFormatter = ItestKindStack.runZacCliCommand(
+                "/subsystem=logging/console-handler=CONSOLE:read-attribute(name=named-formatter)"
+            )
+            val formatter = ItestKindStack.runZacCliCommand(
+                "/subsystem=logging/custom-formatter=JSON:read-resource"
+            )
 
             then("the console log handler masks the personal data with the filter of the ZAC logging filter module") {
                 filterSpec.opt("result") shouldBe PERSONAL_DATA_MASKING_FILTER
                 filter.getJSONObject("result").run {
                     getString("class") shouldBe "nl.info.zac.logfilter.PersonalDataMaskingLogFilter"
+                    getString("module") shouldBe "nl.info.zac.logfilter"
+                }
+            }
+
+            then("the console log handler writes JSON with the formatter of the ZAC logging filter module") {
+                namedFormatter.opt("result") shouldBe "JSON"
+                formatter.getJSONObject("result").run {
+                    getString("class") shouldBe "nl.info.zac.logfilter.ZacJsonFormatter"
                     getString("module") shouldBe "nl.info.zac.logfilter"
                 }
             }
@@ -110,6 +124,22 @@ class LoggingTest : BehaviorSpec({
                 logsOfLookup shouldNotContain MASKED_TEST_PERSON_HENDRIKA_JANSE_BSN
                 logsOfLookup shouldNotContain TEST_PERSON_HENDRIKA_JANSE_BIRTHDATE
                 logsOfLookup shouldNotContain BRP_PERSONEN_PATH
+            }
+
+            then("the request is logged as one record of its unit of work, without a record per log event") {
+                val logRecords = logsOfLookup.lines()
+                    .filter { it.trimStart().startsWith("{") }
+                    .map(::JSONObject)
+                val unitOfWorkRecord = logRecords.single {
+                    it.optJSONObject("mdc")?.optString("path") == "/rest/klanten/personen"
+                }.getJSONObject("mdc")
+                unitOfWorkRecord.getString("event") shouldBe "UnitOfWorkCompleted"
+                unitOfWorkRecord.getString("unitOfWorkType") shouldBe "REST_REQUEST"
+                unitOfWorkRecord.getString("httpStatus") shouldBe "$HTTP_OK"
+                unitOfWorkRecord.getString("outcome") shouldBe "SUCCESS"
+                logRecords.count {
+                    it.optJSONObject("mdc")?.optString("requestId") == unitOfWorkRecord.getString("requestId")
+                } shouldBe 1
             }
         }
     }

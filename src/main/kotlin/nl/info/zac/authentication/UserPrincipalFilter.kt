@@ -22,12 +22,15 @@ import nl.info.client.pabc.ROLE_NAME_BRP_ZOEKEN
 import nl.info.client.pabc.ROLE_NAME_SYSTEEMROL_BEHANDELAAR_ALLE_ZAAKTYPEN
 import nl.info.zac.authentication.log.UserLoggedIn
 import nl.info.zac.log.Employee
+import nl.info.zac.log.UnitOfWorkType
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import org.eclipse.microprofile.config.inject.ConfigProperty
 import org.wildfly.security.http.oidc.OidcPrincipal
 import org.wildfly.security.http.oidc.OidcSecurityContext
+import java.util.Optional
 import java.util.UUID
 
 private data class ApplicationRoleMappings(
@@ -44,11 +47,14 @@ class UserPrincipalFilter
 @Inject
 constructor(
     private val pabcClientService: PabcClientService,
-    private val policyService: PolicyService
+    private val policyService: PolicyService,
+    @ConfigProperty(name = "VERSION_NUMBER")
+    private val versionNumber: Optional<String>
 ) : Filter {
     companion object {
         private val LOG = ZacLogger.getLogger(UserPrincipalFilter::class)
         private const val GROUP_MEMBERSHIP_CLAIM_NAME = "group_membership"
+        private const val REST_PATH = "/rest/"
     }
 
     override fun doFilter(
@@ -62,12 +68,29 @@ constructor(
         val keycloakUserId = (servletRequest.userPrincipal as? OidcPrincipal<*>)?.oidcSecurityContext?.token?.subject
         ZacLogger.withRequestId(UUID.randomUUID().toString()) {
             if (keycloakUserId == null) {
-                handleRequest(servletRequest, servletResponse, filterChain)
+                handleRequestAsUnitOfWork(servletRequest, servletResponse, filterChain)
             } else {
                 ZacLogger.withLoggedInEmployee(keycloakUserId) {
-                    handleRequest(servletRequest, servletResponse, filterChain)
+                    handleRequestAsUnitOfWork(servletRequest, servletResponse, filterChain)
                 }
             }
+        }
+    }
+
+    private fun handleRequestAsUnitOfWork(
+        servletRequest: HttpServletRequest,
+        servletResponse: HttpServletResponse,
+        filterChain: FilterChain
+    ) {
+        if (!servletRequest.requestURI.startsWith(servletRequest.contextPath + REST_PATH)) {
+            handleRequest(servletRequest, servletResponse, filterChain)
+            return
+        }
+        ZacLogger.withUnitOfWork(UnitOfWorkType.REST_REQUEST) { unitOfWork ->
+            unitOfWork.zacVersion = versionNumber.orElse(null)
+            unitOfWork.httpMethod = servletRequest.method
+            handleRequest(servletRequest, servletResponse, filterChain)
+            unitOfWork.httpStatus = servletResponse.status
         }
     }
 

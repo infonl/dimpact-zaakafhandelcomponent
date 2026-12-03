@@ -5,6 +5,7 @@
 package nl.info.zac.authentication
 
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.maps.shouldNotContainKey
@@ -34,6 +35,7 @@ import nl.info.zac.identity.model.getFullName
 import nl.info.zac.log.EmployeeKeycloakUserIds
 import nl.info.zac.log.LogCapture
 import nl.info.zac.log.UNKNOWN_EMPLOYEE
+import nl.info.zac.log.UnitOfWork
 import nl.info.zac.policy.PolicyService
 import org.jboss.logging.MDC
 import org.jose4j.jwt.JwtClaims
@@ -41,6 +43,8 @@ import org.wildfly.security.http.oidc.AccessToken
 import org.wildfly.security.http.oidc.OidcPrincipal
 import org.wildfly.security.http.oidc.OidcSecurityContext
 import org.wildfly.security.http.oidc.RefreshableOidcSecurityContext
+import java.util.Optional
+import java.util.logging.Level
 
 private val UUID_PATTERN = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
@@ -88,7 +92,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
     context("PABC integration is enabled") {
         val userPrincipalFilter = UserPrincipalFilter(
             pabcClientService = pabcClientService,
-            policyService = policyService
+            policyService = policyService,
+            versionNumber = Optional.of("fakeVersionNumber")
         )
 
         given(
@@ -97,6 +102,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
             principal with the same id as the logged-in user in the HTTP session
             """
         ) {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val username = "fakeId"
             val loggedInUser = createLoggedInUser(
                 username = username,
@@ -130,6 +137,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
                 as realm roles and a servlet request containing a user principal with a different id 
                 as the logged-in user"""
         ) {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val functionalRoles = listOf("fakeFunctionalRole1", "fakeFunctionalRole2")
             val loggedInUser = createLoggedInUser()
             val entityTypeId = "fakeZaaktypeOmschrijving1"
@@ -229,6 +238,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
             contains user information and PABC authorisation mappings exist for the user's functional role. 
         """
         ) {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val userName = "fakeUserName"
             val givenName = "fakeGivenName"
             val familyName = "fakeFamilyName"
@@ -311,6 +322,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
                 PABC authorisation mappings for an application role without an entity type exists for the functional role of this user
                 """
         ) {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val loggedInUserSlot = slot<LoggedInUser>()
             val accessToken = AccessToken(
                 JwtClaims.parse(
@@ -365,6 +378,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
             PABC authorisation mappings contain both entity-type-specific roles and overall roles (without entity type)
             """
         ) {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val loggedInUserSlot = slot<LoggedInUser>()
             val zaaktypeId = "fakeZaaktypeId"
             val entityTypeRoleNames = listOf("fakeEntityTypeRole1", "fakeEntityTypeRole2")
@@ -429,6 +444,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
             for a regular user's functional role
             """
         ) {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val loggedInUserSlot = slot<LoggedInUser>()
             val accessToken = AccessToken(
                 JwtClaims.parse(
@@ -479,6 +496,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
             a GEMEENTE entity type with BRP zoeken application role
             """
         ) {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val loggedInUserSlot = slot<LoggedInUser>()
             val gemeenteCode = "0344"
             val accessToken = AccessToken(
@@ -531,6 +550,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
             a GEMEENTE entity type but without the BRP zoeken application role
             """
         ) {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val loggedInUserSlot = slot<LoggedInUser>()
             val gemeenteCode = "0344"
             val accessToken = AccessToken(
@@ -579,10 +600,13 @@ class UserPrincipalFilterTest : BehaviorSpec({
     context("Determining whether the logged-in user holds a read application role") {
         val userPrincipalFilter = UserPrincipalFilter(
             pabcClientService = pabcClientService,
-            policyService = policyService
+            policyService = policyService,
+            versionNumber = Optional.of("fakeVersionNumber")
         )
 
         given("PABC returns only the brp_zoeken role, for a zaaktype and as overall role") {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val loggedInUserSlot = slot<LoggedInUser>()
             stubRequestWithoutLoggedInUser(listOf("fakeFunctionalRole"))
             every { pabcClientService.getApplicationRoles(any()) } returns GetApplicationRolesResponse().apply {
@@ -611,6 +635,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
         }
 
         given("PABC returns the brp_zoeken role for one zaaktype and the raadpleger role for another") {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val loggedInUserSlot = slot<LoggedInUser>()
             stubRequestWithoutLoggedInUser(listOf("fakeFunctionalRole"))
             every { pabcClientService.getApplicationRoles(any()) } returns GetApplicationRolesResponse().apply {
@@ -641,6 +667,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
 
         leesrollen.forEach { leesrol ->
             given("PABC returns only the '$leesrol' role for a zaaktype") {
+                every { httpServletRequest.requestURI } returns "/index.html"
+                every { httpServletRequest.contextPath } returns ""
                 val loggedInUserSlot = slot<LoggedInUser>()
                 stubRequestWithoutLoggedInUser(listOf("fakeFunctionalRole"))
                 every { pabcClientService.getApplicationRoles(any()) } returns GetApplicationRolesResponse().apply {
@@ -666,6 +694,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
         }
 
         given("PABC returns only the behandelaar role as overall role") {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val loggedInUserSlot = slot<LoggedInUser>()
             stubRequestWithoutLoggedInUser(listOf("fakeFunctionalRole"))
             every { pabcClientService.getApplicationRoles(any()) } returns GetApplicationRolesResponse().apply {
@@ -691,6 +721,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
         given(
             "PABC is misconfigured to return only the systeemrol for all zaaktypen, for a zaaktype and as overall role"
         ) {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val loggedInUserSlot = slot<LoggedInUser>()
             stubRequestWithoutLoggedInUser(listOf("fakeFunctionalRole"))
             every { pabcClientService.getApplicationRoles(any()) } returns GetApplicationRolesResponse().apply {
@@ -719,6 +751,8 @@ class UserPrincipalFilterTest : BehaviorSpec({
         }
 
         given("A token without any functional role") {
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
             val loggedInUserSlot = slot<LoggedInUser>()
             stubRequestWithoutLoggedInUser(emptyList())
 
@@ -732,6 +766,94 @@ class UserPrincipalFilterTest : BehaviorSpec({
                         pabcClientService.getApplicationRoles(any())
                         policyService.readLeesrollen()
                     }
+                }
+            }
+        }
+    }
+
+    context("A REST request") {
+        val userPrincipalFilter = UserPrincipalFilter(
+            pabcClientService = pabcClientService,
+            policyService = policyService,
+            versionNumber = Optional.of("fakeVersionNumber")
+        )
+
+        given("a REST request of a logged-in user that the filter chain answers with status 200") {
+            val loggedInUser = createLoggedInUser(username = "fakeId")
+            every { httpServletRequest.requestURI } returns "/rest/zaken/zaak/fakeZaakUuid"
+            every { httpServletRequest.contextPath } returns ""
+            every { httpServletRequest.method } returns "GET"
+            every { httpServletRequest.userPrincipal } returns OidcPrincipal("fakeId", OidcSecurityContext())
+            every { httpServletRequest.getSession(true) } returns httpSession
+            every { httpSession.getAttribute("logged-in-user") } returns loggedInUser
+            every { filterChain.doFilter(any(), any()) } just runs
+            every { servletResponse.status } returns 200
+
+            `when`("doFilter is called") {
+                val records = LogCapture(UnitOfWork::class).use { logCapture ->
+                    userPrincipalFilter.doFilter(httpServletRequest, servletResponse, filterChain)
+                    logCapture.records
+                }
+
+                then("one record of the completed unit of work is written, with the request and its outcome") {
+                    with(records.single()) {
+                        level shouldBe Level.INFO
+                        mdc["event"] shouldBe "UnitOfWorkCompleted"
+                        mdc["unitOfWorkType"] shouldBe "REST_REQUEST"
+                        mdc["httpMethod"] shouldBe "GET"
+                        mdc["httpStatus"] shouldBe "200"
+                        mdc["outcome"] shouldBe "SUCCESS"
+                        mdc["zacVersion"] shouldBe "fakeVersionNumber"
+                        mdc["requestId"].toString() shouldMatch UUID_PATTERN
+                    }
+                }
+            }
+        }
+
+        given("a REST request that the filter chain answers with status 404") {
+            val loggedInUser = createLoggedInUser(username = "fakeId")
+            every { httpServletRequest.requestURI } returns "/rest/zaken/zaak/fakeZaakUuid"
+            every { httpServletRequest.contextPath } returns ""
+            every { httpServletRequest.method } returns "GET"
+            every { httpServletRequest.userPrincipal } returns OidcPrincipal("fakeId", OidcSecurityContext())
+            every { httpServletRequest.getSession(true) } returns httpSession
+            every { httpSession.getAttribute("logged-in-user") } returns loggedInUser
+            every { filterChain.doFilter(any(), any()) } just runs
+            every { servletResponse.status } returns 404
+
+            `when`("doFilter is called") {
+                val records = LogCapture(UnitOfWork::class).use { logCapture ->
+                    userPrincipalFilter.doFilter(httpServletRequest, servletResponse, filterChain)
+                    logCapture.records
+                }
+
+                then("the unit of work is logged at INFO with outcome FAILURE") {
+                    with(records.single()) {
+                        level shouldBe Level.INFO
+                        mdc["outcome"] shouldBe "FAILURE"
+                        mdc["httpStatus"] shouldBe "404"
+                    }
+                }
+            }
+        }
+
+        given("a request for a static file") {
+            val loggedInUser = createLoggedInUser(username = "fakeId")
+            every { httpServletRequest.requestURI } returns "/index.html"
+            every { httpServletRequest.contextPath } returns ""
+            every { httpServletRequest.userPrincipal } returns OidcPrincipal("fakeId", OidcSecurityContext())
+            every { httpServletRequest.getSession(true) } returns httpSession
+            every { httpSession.getAttribute("logged-in-user") } returns loggedInUser
+            every { filterChain.doFilter(any(), any()) } just runs
+
+            `when`("doFilter is called") {
+                val records = LogCapture(UnitOfWork::class).use { logCapture ->
+                    userPrincipalFilter.doFilter(httpServletRequest, servletResponse, filterChain)
+                    logCapture.records
+                }
+
+                then("no unit of work is logged, because only a REST request is one") {
+                    records.shouldBeEmpty()
                 }
             }
         }

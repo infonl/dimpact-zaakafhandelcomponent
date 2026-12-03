@@ -12,7 +12,8 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
 import nl.info.zac.event.Opcode
-import nl.info.zac.log.LogCapture
+import nl.info.zac.log.captureUnitOfWorkRecords
+import nl.info.zac.log.eventFields
 import nl.info.zac.websocket.delivery.RoutedScreenEventDelivery
 
 class ScreenEventObserverTest : BehaviorSpec({
@@ -41,16 +42,18 @@ class ScreenEventObserverTest : BehaviorSpec({
         every { routedScreenEventDelivery.deliver(screenEvent) } just runs
 
         `when`("the event is fired") {
-            val records = LogCapture(ScreenEventObserver::class).use { logCapture ->
+            val records = captureUnitOfWorkRecords(ScreenEventObserver::class) {
                 screenEventObserver.onFire(screenEvent)
-                logCapture.records
             }
 
             then("the event is logged with its opcode and type, but not with the username in its ID") {
                 with(records.single()) {
-                    message shouldBe "Received screen event"
-                    mdc["opcode"] shouldBe "UPDATED"
-                    mdc["screenEventType"] shouldBe "SIGNALERINGEN"
+                    mdc["unitOfWorkType"] shouldBe "CDI_EVENT"
+                    mdc["cdiEventType"] shouldBe "ScreenEvent"
+                    with(eventFields("ScreenEventReceived")) {
+                        this["opcode"] shouldBe "UPDATED"
+                        this["screenEventType"] shouldBe "SIGNALERINGEN"
+                    }
                     containsAnywhere("fakeSignaleringenUsername") shouldBe false
                 }
             }

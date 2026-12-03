@@ -625,7 +625,8 @@
         "org.jboss.resteasy:resteasy-multipart-provider",
         "org.wildfly.security:wildfly-elytron-http-oidc",
         "org.hibernate.validator:hibernate-validator",
-        "org.jboss.logmanager:jboss-logmanager"
+        "org.jboss.logmanager:jboss-logmanager",
+        "org.glassfish:jakarta.json"
       ],
       "matchManagers": [
         "gradle"
