@@ -121,7 +121,11 @@ describe(CaseLocationEditComponent.name, () => {
   let locatieChanged: jest.Mock;
   let zakenService: ZakenService;
 
-  const user = userEvent.setup();
+  let user: ReturnType<typeof userEvent.setup>;
+
+  beforeEach(() => {
+    user = userEvent.setup();
+  });
 
   const locationService = {
     coordinateToAddress: jest.fn(() =>

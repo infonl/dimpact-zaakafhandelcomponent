@@ -25,7 +25,7 @@ import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
 import nl.info.client.smartdocuments.model.createsmartDocumentsTemplatesResponse
 import nl.info.zac.admin.ZaaktypeConfigurationService
-import nl.info.zac.admin.exception.ZaaktypeConfigurationNotFoundException
+import nl.info.zac.admin.exception.RequestedZaaktypeConfigurationNotFoundException
 import nl.info.zac.admin.model.ZaaktypeConfiguration
 import nl.info.zac.smartdocuments.exception.SmartDocumentsConfigurationException
 import nl.info.zac.smartdocuments.templates.model.SmartDocumentsTemplate
@@ -428,12 +428,16 @@ class SmartDocumentsTemplatesServiceTest : BehaviorSpec({
         every { zaaktypeConfigurationService.findConfiguration(unknownUUID) } returns null
 
         `when`("store templates mapping is called") {
-            val exception = shouldThrow<ZaaktypeConfigurationNotFoundException> {
+            val exception = shouldThrow<RequestedZaaktypeConfigurationNotFoundException> {
                 smartDocumentsTemplatesService.storeTemplatesMapping(emptySet(), unknownUUID)
             }
 
-            then("exception is thrown with the missing UUID") {
-                exception.message shouldBe "No zaaktype configuration found for zaaktype UUID $unknownUUID"
+            then("the caller is told that the requested zaaktype has no configuration, and no mapping is deleted or stored") {
+                exception.message shouldBe "No zaaktype configuration found for zaaktype UUID '$unknownUUID'"
+                verify(exactly = 0) {
+                    entityManager.createQuery(any<CriteriaDelete<SmartDocumentsTemplateGroup>>())
+                    entityManager.merge(any<SmartDocumentsTemplateGroup>())
+                }
             }
         }
     }
