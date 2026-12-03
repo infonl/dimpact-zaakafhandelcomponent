@@ -66,12 +66,16 @@ class PersonalDataMaskingLogFilter : Filter {
 }
 
 /**
- * The value with personal data masked in every text in it, also in the values of a nested map or list.
+ * The value with personal data masked in every text in it, also in the names and values of a nested map, in a nested
+ * list and in a number, which stays a number when it has no personal data.
  */
 private fun Any?.maskPersonalDataOfValue(): Any? =
     when (this) {
         is String -> maskPersonalData()
-        is Map<*, *> -> entries.associate { (name, value) -> name to value.maskPersonalDataOfValue() }
+        is Number -> toString().let { text -> text.maskPersonalData().takeIf { it != text } ?: this }
+        is Map<*, *> -> entries.associate { (name, value) ->
+            name.toString().maskPersonalData() to value.maskPersonalDataOfValue()
+        }
         is Iterable<*> -> map { it.maskPersonalDataOfValue() }
         else -> this
     }

@@ -66,8 +66,8 @@ fun reindexingFinished(zoekObjectType: String) = ExpectedLogRecord("ReindexingFi
         it.field("solrDocumentCount")?.matches(COUNT_OR_NULL) == true
 }
 
-fun completeReindexing(event: String, objectTypes: String) = ExpectedLogRecord("$event for $objectTypes") {
-    it.isEvent(event) && it.field("objectTypes") == objectTypes
+fun completeReindexing(event: String, objectTypes: List<String>) = ExpectedLogRecord("$event for $objectTypes") {
+    it.isEvent(event) && it.optJSONArray("objectTypes")?.toList() == objectTypes
 }
 
 /**

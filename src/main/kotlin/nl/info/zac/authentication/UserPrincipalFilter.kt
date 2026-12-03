@@ -68,29 +68,12 @@ constructor(
         val keycloakUserId = (servletRequest.userPrincipal as? OidcPrincipal<*>)?.oidcSecurityContext?.token?.subject
         ZacLogger.withRequestId(UUID.randomUUID().toString()) {
             if (keycloakUserId == null) {
-                handleRequestAsUnitOfWork(servletRequest, servletResponse, filterChain)
+                handleRequest(servletRequest, servletResponse, filterChain)
             } else {
                 ZacLogger.withLoggedInEmployee(keycloakUserId) {
-                    handleRequestAsUnitOfWork(servletRequest, servletResponse, filterChain)
+                    handleRequest(servletRequest, servletResponse, filterChain)
                 }
             }
-        }
-    }
-
-    private fun handleRequestAsUnitOfWork(
-        servletRequest: HttpServletRequest,
-        servletResponse: HttpServletResponse,
-        filterChain: FilterChain
-    ) {
-        if (!servletRequest.requestURI.startsWith(servletRequest.contextPath + REST_PATH)) {
-            handleRequest(servletRequest, servletResponse, filterChain)
-            return
-        }
-        ZacLogger.withUnitOfWork(UnitOfWorkType.REST_REQUEST) { unitOfWork ->
-            unitOfWork.zacVersion = versionNumber.orElse(null)
-            unitOfWork.httpMethod = servletRequest.method
-            handleRequest(servletRequest, servletResponse, filterChain)
-            unitOfWork.httpStatus = servletResponse.status
         }
     }
 
@@ -99,6 +82,20 @@ constructor(
         servletResponse: HttpServletResponse,
         filterChain: FilterChain
     ) {
+        initializeSession(servletRequest)
+        if (!servletRequest.requestURI.startsWith(servletRequest.contextPath + REST_PATH)) {
+            filterChain.doFilter(servletRequest, servletResponse)
+            return
+        }
+        ZacLogger.withUnitOfWork(UnitOfWorkType.REST_REQUEST) { unitOfWork ->
+            unitOfWork.zacVersion = versionNumber.orElse(null)
+            unitOfWork.httpMethod = servletRequest.method
+            filterChain.doFilter(servletRequest, servletResponse)
+            unitOfWork.httpStatus = servletResponse.status
+        }
+    }
+
+    private fun initializeSession(servletRequest: HttpServletRequest) {
         servletRequest.userPrincipal?.let { userPrincipal ->
             val httpSession = servletRequest.getSession(true)
 
@@ -116,8 +113,6 @@ constructor(
                 setLoggedInUserOnHttpSession(userPrincipal as OidcPrincipal<*>, httpSession)
             }
         }
-
-        filterChain.doFilter(servletRequest, servletResponse)
     }
 
     fun setLoggedInUserOnHttpSession(

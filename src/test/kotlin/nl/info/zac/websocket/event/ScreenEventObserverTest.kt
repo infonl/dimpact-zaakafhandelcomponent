@@ -65,10 +65,19 @@ class ScreenEventObserverTest : BehaviorSpec({
         every { routedScreenEventDelivery.deliver(screenEvent) } throws IllegalStateException("fakeMessage")
 
         `when`("the event is fired") {
-            screenEventObserver.onFire(screenEvent)
+            val records = captureUnitOfWorkRecords(ScreenEventObserver::class) {
+                screenEventObserver.onFire(screenEvent)
+            }
 
             then("the failure is caught, so the asynchronous observer does not end") {
                 verify(exactly = 1) { routedScreenEventDelivery.deliver(screenEvent) }
+            }
+
+            and("the record of the unit of work has outcome FAILURE and the exception") {
+                with(records.single()) {
+                    fields["outcome"] shouldBe "FAILURE"
+                    thrown?.message shouldBe "fakeMessage"
+                }
             }
         }
     }

@@ -207,4 +207,33 @@ class PersonalDataMaskingLogFilterTest : BehaviorSpec({
             }
         }
     }
+
+    context("Filtering a log record of ZAC") {
+        fun createZacLogRecord(fields: Map<String, Any?>) =
+            ZacLogRecord(level = Level.INFO, message = "fakeMessage", loggerName = "fakeLoggerName", fields = fields)
+
+        given("a log record of ZAC with a BSN as the name of a nested field") {
+            val zacLogRecord = createZacLogRecord(mapOf("FakeEvent" to mapOf("999993896" to "fakeValue")))
+
+            `when`("the log record is filtered") {
+                personalDataMaskingLogFilter.isLoggable(zacLogRecord)
+
+                then("the BSN is masked in the name, and the value is kept") {
+                    zacLogRecord.fields shouldBe mapOf("FakeEvent" to mapOf("******896" to "fakeValue"))
+                }
+            }
+        }
+
+        given("a log record of ZAC with a BSN as a number and a count as a number") {
+            val zacLogRecord = createZacLogRecord(mapOf("fakeBsnField" to 999993896L, "fakeCount" to 42))
+
+            `when`("the log record is filtered") {
+                personalDataMaskingLogFilter.isLoggable(zacLogRecord)
+
+                then("the BSN is masked as text, and the count stays a number") {
+                    zacLogRecord.fields shouldBe mapOf("fakeBsnField" to "******896", "fakeCount" to 42)
+                }
+            }
+        }
+    }
 })

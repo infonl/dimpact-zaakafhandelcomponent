@@ -529,6 +529,30 @@ class ZacLoggerTest : BehaviorSpec({
             }
         }
 
+        given("a unit of work that catches a failure, logs it at WARNING and ends without an exception") {
+            val illegalStateException = IllegalStateException("fakeMessage")
+
+            `when`("the unit of work ends") {
+                val unitOfWorkRecords = LogCapture(UnitOfWork::class).use { unitOfWorkLogCapture ->
+                    LogCapture(ZacLoggerTest::class).use {
+                        ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) { unitOfWork ->
+                            unitOfWork.caughtFailure = illegalStateException
+                            zacLogger.warning(FakeGroupLookup(groupId = "fakeGroupId"), illegalStateException)
+                        }
+                    }
+                    unitOfWorkLogCapture.records
+                }
+
+                then("its record has outcome FAILURE and the caught exception, at WARNING, the level of its event") {
+                    with(unitOfWorkRecords.single()) {
+                        level shouldBe Level.WARNING
+                        fields["outcome"] shouldBe "FAILURE"
+                        thrown shouldBe illegalStateException
+                    }
+                }
+            }
+        }
+
         given("a unit of work that succeeds with an event that is logged with an exception") {
             val illegalArgumentException = IllegalArgumentException("fakeMessage")
 

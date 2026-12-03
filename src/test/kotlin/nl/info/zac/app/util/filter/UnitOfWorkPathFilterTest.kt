@@ -9,7 +9,6 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import jakarta.ws.rs.container.ContainerRequestContext
-import jakarta.ws.rs.core.MultivaluedHashMap
 import jakarta.ws.rs.core.UriInfo
 import nl.info.zac.log.UnitOfWorkType
 import nl.info.zac.log.ZacLogger
@@ -17,15 +16,12 @@ import nl.info.zac.log.ZacLogger
 class UnitOfWorkPathFilterTest : BehaviorSpec({
     val unitOfWorkPathFilter = UnitOfWorkPathFilter()
 
-    given("a REST request with a BSN and a UUID as path parameters during a unit of work") {
+    given("a REST request with a BSN as path parameter and a name as matrix parameter during a unit of work") {
         val containerRequestContext = mockk<ContainerRequestContext>()
         val uriInfo = mockk<UriInfo>()
         every { containerRequestContext.uriInfo } returns uriInfo
-        every { uriInfo.path } returns "/klanten/persoon/123456789/zaak/fakeZaakUuid"
-        every { uriInfo.pathParameters } returns MultivaluedHashMap<String, String>().apply {
-            add("bsn", "123456789")
-            add("uuid", "fakeZaakUuid")
-        }
+        every { uriInfo.path } returns "/klanten/persoon/123456789;note=Jan%20Jansen/zaak/fakeZaakUuid"
+        every { uriInfo.matchedResourceTemplate } returns "/rest/klanten/persoon/{bsn}/zaak/{uuid}"
 
         `when`("the request is filtered") {
             val path = ZacLogger.withUnitOfWork(UnitOfWorkType.REST_REQUEST) { unitOfWork ->
@@ -33,7 +29,7 @@ class UnitOfWorkPathFilterTest : BehaviorSpec({
                 unitOfWork.path
             }
 
-            then("the unit of work has the path template, without the values of the path parameters") {
+            then("the unit of work has the template of the matched resource method, without any value of the request") {
                 path shouldBe "/rest/klanten/persoon/{bsn}/zaak/{uuid}"
             }
         }

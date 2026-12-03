@@ -40,6 +40,7 @@ class ScreenEventObserver @Inject constructor(
                 LOG.fine(ScreenEventReceived(opcode = event.opcode.toString(), screenEventType = event.objectType.toString()))
                 routedScreenEventDelivery.deliver(event)
             } catch (throwable: Throwable) {
+                unitOfWork.caughtFailure = throwable
                 LOG.warning(ScreenEventHandlingFailed, throwable)
             }
         }

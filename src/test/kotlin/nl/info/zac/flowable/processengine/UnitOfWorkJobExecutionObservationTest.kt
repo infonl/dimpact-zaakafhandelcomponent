@@ -43,6 +43,29 @@ class UnitOfWorkJobExecutionObservationTest : BehaviorSpec({
         }
     }
 
+    given("an exclusive Flowable job that cannot be locked") {
+        every { jobInfo.jobHandlerType } returns "async-continuation"
+        val illegalStateException = IllegalStateException("fakeMessage")
+
+        `when`("Flowable observes its lock error, skips its execution and stops") {
+            val records = captureUnitOfWorkRecords(UnitOfWorkJobExecutionObservationTest::class) {
+                with(UnitOfWorkJobExecutionObservationProvider().create(jobInfo)) {
+                    start()
+                    lockError(illegalStateException)
+                    stop()
+                }
+            }
+
+            then("the record of the job has outcome FAILURE and the lock error, at INFO, because Flowable retries it") {
+                with(records.single()) {
+                    level shouldBe Level.INFO
+                    fields["outcome"] shouldBe "FAILURE"
+                    thrown shouldBe illegalStateException
+                }
+            }
+        }
+    }
+
     given("a Flowable job whose execution fails") {
         every { jobInfo.jobHandlerType } returns "async-continuation"
         val illegalStateException = IllegalStateException("fakeMessage")

@@ -113,6 +113,7 @@ class ZtcCacheRefresher @Inject constructor(
                 ZtcCachesRefreshCompleted(outcome = Outcome.SUCCESS, durationMs = startTime.elapsedNow().inWholeMilliseconds)
             )
         } catch (throwable: Throwable) {
+            ZacLogger.currentUnitOfWork()?.caughtFailure = throwable
             LOG.warning(
                 ZtcCachesRefreshCompleted(outcome = Outcome.FAILURE, durationMs = startTime.elapsedNow().inWholeMilliseconds),
                 throwable

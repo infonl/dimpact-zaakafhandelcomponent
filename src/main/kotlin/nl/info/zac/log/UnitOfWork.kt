@@ -4,8 +4,6 @@
  */
 package nl.info.zac.log
 
-import java.util.logging.Level
-
 /**
  * One unit of work, such as a REST request, and the log events written during it, for the one [UnitOfWorkCompleted]
  * record that [ZacLogger.withUnitOfWork] writes when it ends. The log events of a unit of work write no record of their
@@ -26,6 +24,13 @@ class UnitOfWork internal constructor(
     var jobHandlerType: String? = null
     var cdiEventType: String? = null
 
+    /**
+     * A failure that the code of the unit of work catches and handles itself, so that it does not end the work that
+     * follows, such as later retry rounds. It makes the outcome [Outcome.FAILURE] and is the exception of the record,
+     * which keeps the level of its events.
+     */
+    var caughtFailure: Throwable? = null
+
     private val loggedEvents = mutableListOf<LoggedEvent>()
 
     @Synchronized
@@ -35,12 +40,3 @@ class UnitOfWork internal constructor(
     internal fun loggedEvents(): List<LoggedEvent> = loggedEvents.toList()
 }
 
-/**
- * A log event that is written during a unit of work, with its fields as they would be written in a record of its own.
- */
-internal class LoggedEvent(
-    val eventName: String,
-    val level: Level,
-    val fields: Map<String, Any?>,
-    val throwable: Throwable?
-)

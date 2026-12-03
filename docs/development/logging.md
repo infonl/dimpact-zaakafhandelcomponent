@@ -147,7 +147,7 @@ These are the units of work:
 
 | Unit of work | `unitOfWorkType` | Context fields |
 |---|---|---|
-| A REST request under `/rest/` | `REST_REQUEST` | `httpMethod`, the path template as `path` (such as `/rest/zaken/zaak/{uuid}`, never the real path), `httpStatus` |
+| A REST request under `/rest/` | `REST_REQUEST` | `httpMethod`, the path template of the matched resource method as `path` (such as `/rest/zaken/zaak/{uuid}`, never the real path), `httpStatus` |
 | A websocket message | `WEBSOCKET_MESSAGE` | |
 | A Flowable job | `FLOWABLE_JOB` | `jobHandlerType` |
 | An asynchronous CDI event of the screen events or the signaleringen | `CDI_EVENT` | `cdiEventType` |
@@ -173,8 +173,12 @@ In Grafana, search the field of an event as `<event>_<field>`, such as `MailSend
 
 * The record is written at the highest level of its events, and at least at `SEVERE` when the unit of work throws or
   answers with a server error. A client error (4xx) has `outcome=FAILURE`.
-* Its exception is the one that the unit of work throws, or else the exception of the event at the highest level.
-  The exception of any other event is only in the `errorType` of that event.
+* Its exception is the one that the unit of work throws, or else the `caughtFailure` of the unit of work, or else the
+  exception of the event at the highest level. The exception of any other event is only in the `errorType` of that
+  event.
+* Code that catches a failure of its unit of work itself, to keep running the work that follows, sets
+  `unitOfWork.caughtFailure` (or `ZacLogger.currentUnitOfWork()?.caughtFailure`). The record then has
+  `outcome=FAILURE` and that exception, at the level of its events.
 * Its logger is `nl.info.zac.log.UnitOfWork`. Setting that logger above `INFO` hides the events of the units of work
   too.
 * An event outside a unit of work writes a record of its own, such as at the start of ZAC, when logging in, when a

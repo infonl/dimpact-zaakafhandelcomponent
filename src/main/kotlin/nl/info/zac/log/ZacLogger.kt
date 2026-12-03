@@ -59,8 +59,8 @@ class ZacLogger private constructor(private val logger: Logger) {
          * named after the event, or as a list of such objects when the event is logged more than once.
          *
          * The record is written at the highest level of its events, and at least at SEVERE when [block] throws or the
-         * HTTP status is a server error. Its exception is the one that [block] throws, or else the exception of the
-         * event at the highest level.
+         * HTTP status is a server error. Its exception is the one that [block] throws, or else the
+         * [UnitOfWork.caughtFailure], or else the exception of the event at the highest level.
          */
         @Suppress("TooGenericExceptionCaught")
         fun <T> withUnitOfWork(unitOfWorkType: UnitOfWorkType, block: (UnitOfWork) -> T): T {
@@ -184,11 +184,11 @@ class ZacLogger private constructor(private val logger: Logger) {
     private fun logUnitOfWorkCompleted(unitOfWork: UnitOfWork, durationMs: Long, throwable: Throwable?) {
         val loggedEvents = unitOfWork.loggedEvents()
         val httpStatus = unitOfWork.httpStatus ?: 0
-        val isFailure = throwable != null || httpStatus >= HTTP_CLIENT_ERROR
+        val isFailure = throwable != null || unitOfWork.caughtFailure != null || httpStatus >= HTTP_CLIENT_ERROR
         val minimumLevel = if (throwable != null || httpStatus >= HTTP_SERVER_ERROR) Level.SEVERE else Level.INFO
         val level = (loggedEvents.map { it.level } + minimumLevel).maxBy { it.intValue() }
         if (!logger.isLoggable(level)) return
-        val recordThrowable = throwable ?: loggedEvents
+        val recordThrowable = throwable ?: unitOfWork.caughtFailure ?: loggedEvents
             .filter { it.throwable != null }
             .maxByOrNull { it.level.intValue() }
             ?.throwable

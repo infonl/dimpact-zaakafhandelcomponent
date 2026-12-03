@@ -820,6 +820,37 @@ class UserPrincipalFilterTest : BehaviorSpec({
             }
         }
 
+        given("the first REST request of a user, without a logged-in user in the HTTP session") {
+            every { httpServletRequest.requestURI } returns "/rest/zaken/zaak/fakeZaakUuid"
+            every { httpServletRequest.contextPath } returns ""
+            every { httpServletRequest.method } returns "GET"
+            every { servletResponse.status } returns 200
+            stubRequestWithoutLoggedInUser(listOf("fakeFunctionalRole"))
+            every { pabcClientService.getApplicationRoles(any()) } returns GetApplicationRolesResponse()
+
+            `when`("doFilter is called") {
+                lateinit var loginRecords: List<CapturedLogRecord>
+                val unitOfWorkRecords = LogCapture(UnitOfWork::class).use { unitOfWorkLogCapture ->
+                    loginRecords = LogCapture(UserPrincipalFilter::class).use { loginLogCapture ->
+                        userPrincipalFilter.doFilter(httpServletRequest, servletResponse, filterChain)
+                        loginLogCapture.records
+                    }
+                    unitOfWorkLogCapture.records
+                }
+
+                then(
+                    "the login writes a record of its own, so that a search on logins finds it, and the record of " +
+                        "the unit of work of the request does not have it"
+                ) {
+                    loginRecords.single().fields["event"] shouldBe "UserLoggedIn"
+                    with(unitOfWorkRecords.single()) {
+                        fields["event"] shouldBe "UnitOfWorkCompleted"
+                        fields["events"] shouldBe emptyList<String>()
+                    }
+                }
+            }
+        }
+
         given("a REST request that the filter chain answers with status 404") {
             val loggedInUser = createLoggedInUser(username = "fakeId")
             every { httpServletRequest.requestURI } returns "/rest/zaken/zaak/fakeZaakUuid"

@@ -32,7 +32,9 @@ class UnitOfWorkJobExecutionObservation(private val jobInfo: JobInfo) : JobExecu
 
     override fun lockScope() = JobExecutionObservation.Scope {}
 
-    override fun lockError(throwable: Throwable?) = Unit
+    override fun lockError(throwable: Throwable?) {
+        unitOfWork?.caughtFailure = throwable
+    }
 
     override fun executionScope() = JobExecutionObservation.Scope {}
 

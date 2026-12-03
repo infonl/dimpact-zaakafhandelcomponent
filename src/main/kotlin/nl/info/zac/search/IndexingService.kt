@@ -90,6 +90,11 @@ class IndexingService @Inject constructor(
     }
     private val coroutineScope = CoroutineScope(SupervisorJob() + dispatcher + exceptionHandler)
 
+    /**
+     * For a launch that runs as a unit of work, whose record already has the failure, so that it is not logged twice.
+     */
+    private val unitOfWorkExceptionHandler = CoroutineExceptionHandler { _, _ -> }
+
     @PreDestroy
     fun shutdown() {
         coroutineScope.cancel()
@@ -152,6 +157,7 @@ class IndexingService @Inject constructor(
         try {
             runAsSystemUser { retryFailedIndexing() }
         } catch (runtimeException: RuntimeException) {
+            ZacLogger.currentUnitOfWork()?.caughtFailure = runtimeException
             LOG.warning(SearchIndexRetryRoundFailed, runtimeException)
         }
     }
@@ -504,12 +510,11 @@ class IndexingService @Inject constructor(
     }
 
     /**
-     * Launches [addOrUpdateInformatieobjectenForZaak] in the background on [coroutineScope] and returns
-     * immediately. Any failure that escapes it is logged by [exceptionHandler], the same backstop used
-     * by [reindexAsync]/[reindexAllAsync].
+     * Launches [addOrUpdateInformatieobjectenForZaak] in the background on [coroutineScope] as a unit of work and
+     * returns immediately. A failure that escapes it is in the record of that unit of work.
      */
     fun addOrUpdateInformatieobjectenForZaakAsync(zaakUUID: UUID) {
-        coroutineScope.launch {
+        coroutineScope.launch(unitOfWorkExceptionHandler) {
             ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) {
                 runAsSystemUser { addOrUpdateInformatieobjectenForZaak(zaakUUID) }
             }
