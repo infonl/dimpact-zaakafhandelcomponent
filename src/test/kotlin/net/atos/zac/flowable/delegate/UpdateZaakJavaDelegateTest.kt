@@ -36,6 +36,9 @@ import org.flowable.common.engine.impl.el.FixedValue
 import org.flowable.engine.delegate.DelegateExecution
 import org.flowable.engine.impl.el.JuelExpression
 import java.net.URI
+import java.time.LocalDate
+import java.time.ZonedDateTime
+import java.util.Date
 import java.util.UUID
 
 class UpdateZaakJavaDelegateTest : BehaviorSpec({
@@ -55,6 +58,21 @@ class UpdateZaakJavaDelegateTest : BehaviorSpec({
 
     afterEach {
         checkUnnecessaryStub()
+    }
+
+    fun stubZaakAndPolicy() {
+        every { FlowableHelper.getInstance() } returns flowableHelper
+        every { flowableHelper.zgwApiService } returns zgwApiService
+        every { flowableHelper.zaakService } returns zaakService
+        every { flowableHelper.policyService } returns policyService
+        every { flowableHelper.loggedInUserInstance } returns loggedInUserInstance
+        every { delegateExecution.parent } returns parentDelegateExecution
+        every { parentDelegateExecution.getVariable(ZaakVariabelenService.VAR_ZAAK_IDENTIFICATIE) } returns zaak.identificatie
+        every { zaakService.readZaakAndZaakTypeByZaakID(zaak.identificatie) } returns Pair(zaak, zaaktype)
+        every { loggedInUserInstance.get() } returns loggedInUser
+        every {
+            policyService.readZaakRechten(zaak = zaak, zaaktype = zaaktype, loggedInUser = loggedInUser)
+        } returns createZaakRechtenAllDeny(behandelen = true)
     }
 
     given("JUEL expression in a BPMN service task") {
@@ -137,7 +155,7 @@ class UpdateZaakJavaDelegateTest : BehaviorSpec({
         }
     }
 
-    given("a resultaattype omschrijving is set in a BPMN service task") {
+    given("a resultaattype omschrijving is set in a BPMN service task without a brondatum field") {
         val resultaattypeDescription = "fakeResultaattype"
         val resultaattypeUuid = UUID.randomUUID()
         val resultaatType = createResultaatType(url = URI("https://example.com/resultaattype/$resultaattypeUuid"))
@@ -172,9 +190,179 @@ class UpdateZaakJavaDelegateTest : BehaviorSpec({
                 }
             }
 
-            and("the zaak was closed via the ZGW API") {
+            and("the zaak was closed via the ZGW API without a brondatum") {
                 verify(exactly = 1) {
-                    zgwApiService.closeZaak(zaak, resultaattypeUuid, "Aangepast vanuit proces")
+                    zgwApiService.closeZaak(
+                        zaak = zaak,
+                        resultaatTypeUUID = resultaattypeUuid,
+                        description = "Aangepast vanuit proces",
+                        brondatum = null
+                    )
+                }
+            }
+        }
+    }
+
+    mapOf(
+        "a blank string" to "  ",
+        "a null value" to null
+    ).forEach { (description, brondatumValue) ->
+        given("a resultaattype omschrijving and a brondatum expression that resolves to $description") {
+            val resultaattypeDescription = "fakeResultaattype"
+            val resultaattypeUuid = UUID.randomUUID()
+            val resultaatType = createResultaatType(url = URI("https://example.com/resultaattype/$resultaattypeUuid"))
+            val resultaattypeExpression = mockk<FixedValue>()
+            val brondatumExpression = mockk<JuelExpression>()
+            val updateZaakJavaDelegate = UpdateZaakJavaDelegate().apply {
+                statustypeOmschrijving = mockk()
+                resultaattypeOmschrijving = resultaattypeExpression
+                brondatum = brondatumExpression
+            }
+            stubZaakAndPolicy()
+            every { resultaattypeExpression.getValue(delegateExecution) } returns resultaattypeDescription
+            every { brondatumExpression.getValue(delegateExecution) } returns brondatumValue
+            every { zgwApiService.getResultaatType(zaak.zaaktype, resultaattypeDescription) } returns resultaatType
+            every {
+                zgwApiService.closeZaak(
+                    zaak = zaak,
+                    resultaatTypeUUID = resultaattypeUuid,
+                    description = "Aangepast vanuit proces",
+                    brondatum = null
+                )
+            } just Runs
+
+            `when`("the delegate is called") {
+                updateZaakJavaDelegate.execute(delegateExecution)
+
+                then("the zaak is closed without a brondatum") {
+                    verify(exactly = 1) {
+                        zgwApiService.closeZaak(
+                            zaak = zaak,
+                            resultaatTypeUUID = resultaattypeUuid,
+                            description = "Aangepast vanuit proces",
+                            brondatum = null
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    mapOf(
+        "a LocalDate" to Pair<Any, LocalDate>(LocalDate.of(2027, 3, 15), LocalDate.of(2027, 3, 15)),
+        "an ISO date string" to Pair<Any, LocalDate>("2027-03-15", LocalDate.of(2027, 3, 15)),
+        "an ISO date-time string with an offset that is the next day in the ZAC time zone" to
+            Pair<Any, LocalDate>("2027-03-14T23:30:00Z", LocalDate.of(2027, 3, 15)),
+        "a java.util.Date that is the next day in the ZAC time zone" to Pair<Any, LocalDate>(
+            Date.from(ZonedDateTime.parse("2027-03-14T23:30:00Z").toInstant()),
+            LocalDate.of(2027, 3, 15)
+        )
+    ).forEach { (description, brondatumValueAndExpectedDate) ->
+        val (brondatumValue, expectedBrondatum) = brondatumValueAndExpectedDate
+        given("a resultaattype omschrijving and a brondatum expression that resolves to $description") {
+            val resultaattypeDescription = "fakeResultaattype"
+            val resultaattypeUuid = UUID.randomUUID()
+            val resultaatType = createResultaatType(url = URI("https://example.com/resultaattype/$resultaattypeUuid"))
+            val resultaattypeExpression = mockk<FixedValue>()
+            val brondatumExpression = mockk<JuelExpression>()
+            val updateZaakJavaDelegate = UpdateZaakJavaDelegate().apply {
+                statustypeOmschrijving = mockk()
+                resultaattypeOmschrijving = resultaattypeExpression
+                brondatum = brondatumExpression
+            }
+            stubZaakAndPolicy()
+            every { resultaattypeExpression.getValue(delegateExecution) } returns resultaattypeDescription
+            every { brondatumExpression.getValue(delegateExecution) } returns brondatumValue
+            every { zgwApiService.getResultaatType(zaak.zaaktype, resultaattypeDescription) } returns resultaatType
+            every {
+                zgwApiService.closeZaak(
+                    zaak = zaak,
+                    resultaatTypeUUID = resultaattypeUuid,
+                    description = "Aangepast vanuit proces",
+                    brondatum = expectedBrondatum
+                )
+            } just Runs
+
+            `when`("the delegate is called") {
+                updateZaakJavaDelegate.execute(delegateExecution)
+
+                then("the zaak is closed with the brondatum as a date in the ZAC time zone") {
+                    verify(exactly = 1) {
+                        zgwApiService.closeZaak(
+                            zaak = zaak,
+                            resultaatTypeUUID = resultaattypeUuid,
+                            description = "Aangepast vanuit proces",
+                            brondatum = expectedBrondatum
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    given("a resultaattype omschrijving and a brondatum expression that resolves to an unsupported type") {
+        val resultaattypeDescription = "fakeResultaattype"
+        val resultaattypeUuid = UUID.randomUUID()
+        val resultaatType = createResultaatType(url = URI("https://example.com/resultaattype/$resultaattypeUuid"))
+        val resultaattypeExpression = mockk<FixedValue>()
+        val brondatumExpression = mockk<JuelExpression>()
+        val updateZaakJavaDelegate = UpdateZaakJavaDelegate().apply {
+            statustypeOmschrijving = mockk()
+            resultaattypeOmschrijving = resultaattypeExpression
+            brondatum = brondatumExpression
+        }
+        stubZaakAndPolicy()
+        every { resultaattypeExpression.getValue(delegateExecution) } returns resultaattypeDescription
+        every { brondatumExpression.getValue(delegateExecution) } returns 20270315L
+        every { zgwApiService.getResultaatType(zaak.zaaktype, resultaattypeDescription) } returns resultaatType
+
+        `when`("the delegate is called") {
+            val illegalArgumentException = shouldThrow<IllegalArgumentException> {
+                updateZaakJavaDelegate.execute(delegateExecution)
+            }
+
+            then("the process configuration error is reported and the zaak is not closed") {
+                illegalArgumentException.message shouldBe "Value of type 'kotlin.Long' cannot be converted to a date"
+                verify(exactly = 0) {
+                    zgwApiService.closeZaak(
+                        zaak = any(),
+                        resultaatTypeUUID = any(),
+                        description = any(),
+                        brondatum = any()
+                    )
+                }
+            }
+        }
+    }
+
+    given("a brondatum expression in a BPMN service task without a resultaattype omschrijving") {
+        val statustypeExpression = mockk<FixedValue>()
+        val brondatumExpression = mockk<JuelExpression>()
+        val updateZaakJavaDelegate = UpdateZaakJavaDelegate().apply {
+            statustypeOmschrijving = statustypeExpression
+            brondatum = brondatumExpression
+        }
+        stubZaakAndPolicy()
+        every { statustypeExpression.getValue(delegateExecution) } returns zaakStatusName
+        every {
+            zgwApiService.createStatusForZaak(zaak, zaakStatusName, "Aangepast vanuit proces")
+        } returns zaakStatus
+
+        `when`("the delegate is called") {
+            updateZaakJavaDelegate.execute(delegateExecution)
+
+            then("only the status is changed and the brondatum is ignored") {
+                verify(exactly = 1) {
+                    zgwApiService.createStatusForZaak(zaak, zaakStatusName, "Aangepast vanuit proces")
+                }
+                verify(exactly = 0) {
+                    brondatumExpression.getValue(any())
+                    zgwApiService.closeZaak(
+                        zaak = any(),
+                        resultaatTypeUUID = any(),
+                        description = any(),
+                        brondatum = any()
+                    )
                 }
             }
         }

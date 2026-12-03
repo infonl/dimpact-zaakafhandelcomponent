@@ -110,7 +110,11 @@ describe(ZaakAfhandelenDialogComponent.name, () => {
   let httpTestingController: HttpTestingController;
   let dialogRef: MatDialogRef<ZaakAfhandelenDialogComponent>;
 
-  const user = userEvent.setup();
+  let user: ReturnType<typeof userEvent.setup>;
+
+  beforeEach(() => {
+    user = userEvent.setup();
+  });
 
   async function setup({
     zaakToHandle = zaak,

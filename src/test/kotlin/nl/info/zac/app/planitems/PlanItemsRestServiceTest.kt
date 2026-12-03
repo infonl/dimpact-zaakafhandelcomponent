@@ -1208,6 +1208,10 @@ class PlanItemsRestServiceTest : BehaviorSpec({
                         zaakVariabelenService.setOntvankelijk(planItemInstance, true)
                     }
                 }
+
+                and("the zaaktype configuration is not read, because an ontvankelijk intake does not need it") {
+                    verify(exactly = 0) { zaaktypeConfigurationService.readConfiguration(any()) }
+                }
             }
         }
 
@@ -1264,11 +1268,9 @@ class PlanItemsRestServiceTest : BehaviorSpec({
 
             every { zrcClientService.readZaak(zaak.uuid) } returns zaak
             every { policyService.readZaakRechten(zaak, loggedInUser) } returns createZaakRechtenAllDeny(startenTaak = true)
-            every { cmmnService.readOpenPlanItem(planItemInstanceId) } returns planItemInstance
             every {
                 zaaktypeConfigurationService.readConfiguration(zaak.zaaktype.extractUuid())
             } throws ZaaktypeConfigurationNotFoundException("fakeMessage")
-            every { zaakVariabelenService.setOntvankelijk(planItemInstance, false) } just runs
             every { loggedInUserInstance.get() } returns loggedInUser
 
             `when`("doUserEventListenerPlanItem is called for intake afronden with zaak not ontvankelijk") {
@@ -1276,8 +1278,12 @@ class PlanItemsRestServiceTest : BehaviorSpec({
                     planItemsRESTService.doUserEventListenerPlanItem(restUserEventListenerData)
                 }
 
-                then("the zaak is not closed and the user event listener is not started, so the failure is visible") {
+                then(
+                    """nothing is changed: the case variable ontvankelijk is not set, the zaak is not closed and the user
+                    event listener is not started"""
+                ) {
                     verify(exactly = 0) {
+                        zaakVariabelenService.setOntvankelijk(any(), any())
                         zgwApiService.closeZaak(any(), any(), any())
                         cmmnService.startUserEventListenerPlanItem(any())
                     }

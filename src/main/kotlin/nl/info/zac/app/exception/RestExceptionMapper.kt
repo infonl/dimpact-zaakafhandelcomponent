@@ -29,6 +29,7 @@ import nl.info.client.zgw.zrc.exception.ZaakGeometrieNotSupportedException
 import nl.info.client.zgw.zrc.exception.ZrcRuntimeException
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.exception.ZtcRuntimeException
+import nl.info.zac.admin.exception.RequestedZaaktypeConfigurationNotFoundException
 import nl.info.zac.admin.model.ZaaktypeConfiguration.Companion.ZAAKTYPE_UUID_UNIQUE_CONSTRAINT_NAME
 import nl.info.zac.app.exception.log.ExceptionMappedToResponse
 import nl.info.zac.app.exception.log.ExceptionResponseConversionFailed
@@ -46,6 +47,7 @@ import nl.info.zac.exception.ErrorCode.ERROR_CODE_FORBIDDEN
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_KLANTINTERACTIES_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_OBJECTS_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_SERVER_GENERIC
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZAAKTYPE_CONFIGURATION_NOT_FOUND
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZAAK_GEOMETRIE_NOT_SUPPORTED
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZRC_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZTC_CLIENT
@@ -166,6 +168,12 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
             is ZaakCannotBeSuspendedAgainException -> generateResponse(
                 responseStatus = Response.Status.CONFLICT,
                 errorCode = ErrorCode.ERROR_CODE_ZAAK_CANNOT_BE_SUSPENDED_AGAIN,
+                exception = exception,
+                logLevel = Level.FINE
+            )
+            is RequestedZaaktypeConfigurationNotFoundException -> generateResponse(
+                responseStatus = Response.Status.NOT_FOUND,
+                errorCode = ERROR_CODE_ZAAKTYPE_CONFIGURATION_NOT_FOUND,
                 exception = exception,
                 logLevel = Level.FINE
             )
