@@ -180,24 +180,34 @@ not offer:
   a zaaktype whose process cannot start.
 - `createZaak` calls `ZaaktypeCreationService.assertOfferedForZaakCreation` right after the existing
   `canStartenZaak` policy check and before `zgwApiService.createZaak`, so the REST service holds no rule of its own.
-  When `isOfferedForZaakCreation` is false, the service throws `InputValidationFailedException` with a new
-  `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION("msg.error.zaaktype.not.offered.for.zaak.creation")`, which the
-  mapper answers 400 at `Level.FINE`. After the policy check, so a user without a start right keeps getting a 403.
+  After the policy check, so a user without a start right keeps getting a 403. The service refuses the zaaktype in
+  two ways, after who can fix it (ADR 0028):
+  - When `findZaaktypeInDefaultCatalogus` does not find it, it throws `InputValidationFailedException` with a new
+    `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION("msg.error.zaaktype.not.offered.for.zaak.creation")`, which
+    the mapper answers 400 at `Level.FINE`. The caller chose a zaaktype that is not valid, and fixes it by choosing
+    another one.
+  - When `isSetUpForZaakCreation` is false, it throws a new `ZaaktypeNotSetUpForZaakCreationException`, a
+    `ZacSetupException` with a new
+    `ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION("msg.error.zaaktype.not.set.up.for.zaak.creation")`, which the
+    mapper answers 409 at `Level.WARNING`. The request is valid, it conflicts with the setup of the zaaktype, and a
+    functioneel beheerder fixes it.
 - `createZaak` now calls `assertCanAddBetrokkene` before the policy check, and it throws
-  `ZaaktypeConfigurationNotFoundException`, a 500, when the zaaktype has no configuration. So the order becomes: read
+  `ZaaktypeConfigurationNotFoundException`, a 409, when the zaaktype has no configuration. So the order becomes: read
   the zaaktype, the `canStartenZaak` policy check, `assertOfferedForZaakCreation`, and then `assertCanAddBetrokkene`,
   which then always finds a configuration. A user without a start right now gets the 403 also when the betrokkenen
   of the request are not allowed, where they got that 400 first.
 
-This covers every cause of A4 with one answer: no configuration or no binding (today a 500 after the zaak exists),
-no statustype "Intake", a case definition that is not deployed (today a zaak without a case), and a BPMN process
-definition without an active version. It also refuses a zaaktype of another catalogus, a concept zaaktype, a
-zaaktype that is not currently valid, and one that fails another part of the inrichtingscheck, as the screen does.
+The 409 covers every setup cause of A4: no configuration or no binding (today a 500 after the zaak exists), no
+statustype "Intake", a case definition that is not deployed (today a zaak without a case), a BPMN process definition
+without an active version, and another failure of the inrichtingscheck. The 400 covers a zaaktype of another
+catalogus, a concept zaaktype and a zaaktype that is not currently valid. The screen offers none of them.
 
-400, not 409: the request names a zaaktype that cannot be used to create a zaak, which is input of the caller. This
-change therefore adds no 409 for a setup gap, and does not touch the classification rules of
-`configuration-error-classification`. Not 404 like `GET zaaktypen/{uuid}`: a 404 on a `POST` suggests that the
-endpoint does not exist.
+A 400 for the setup causes too was the first version of this design. ADR 0028, accepted while this change was open,
+answers a gap that a functioneel beheerder fixes with a 409 at `WARNING`, so a 400 at `FINE` would hide the gap from
+the logs and tell the caller that the request is wrong. The catalogus check stays a 400, not a 404 like
+`GET zaaktypen/{uuid}`: the zaaktype of the request exists, and a 404 on a `POST` suggests that the endpoint does not
+exist. An incomplete zaaktype in Open Zaak, which the inrichtingscheck finds, is fixed in the catalogus and not in
+ZAC, but by a functioneel beheerder and not by an operator, so it is a 409 too.
 
 The integration tests create zaken of nine zaaktypes, CMMN test 1 to 4 and BPMN test 1 to 5. All nine are in the list
 `GET zaaktypen` of `BEHEERDER_1` in `ZaakRestServiceTest`, which applies `isOfferedForZaakCreation`, and the four CMMN
@@ -205,8 +215,8 @@ zaaktypes pass the inrichtingscheck in `HealthCheckRestServiceTest`, so the rule
 
 Alternatives:
 - Engine-specific checks with their own 409 and error code (the earlier version of this plan). They name the gap
-  exactly, but they add a second rule next to the one of the screen, a missing configuration stays a 500, and the
-  409 conflicts with the 500 rule of `configuration-error-classification`, which would need a decision of its own.
+  exactly, but they add a second rule next to the one of the screen.
+- One 400 for every cause. It refuses a setup gap as wrong input of the caller, against ADR 0028.
 - Delete the zaak in Open Zaak when starting fails. By then notifications for the zaak, its rollen and its status
   have been sent and indexed, and the delete can fail too. Checking first avoids the half-created state.
 
@@ -226,7 +236,8 @@ save and still lets a slow second click through.
 |---|---|---|
 | `ERROR_CODE_CONCURRENT_UPDATE` | `msg.error.concurrent.update` | Iemand anders heeft deze gegevens tegelijk gewijzigd. Uw wijzigingen zijn niet opgeslagen. Herlaad de pagina en probeer het opnieuw. |
 | `ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND` | `msg.error.cmmn.case.definition.not.found` | CMMN-model kan niet gevonden worden. |
-| `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION` | `msg.error.zaaktype.not.offered.for.zaak.creation` | Van dit zaaktype kan geen zaak worden aangemaakt, omdat het zaaktype niet geldig of niet volledig ingericht is. Neem contact op met de functioneel beheerder. |
+| `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION` | `msg.error.zaaktype.not.offered.for.zaak.creation` | Van dit zaaktype kan geen zaak worden aangemaakt, omdat het zaaktype niet geldig is. |
+| `ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION` | `msg.error.zaaktype.not.set.up.for.zaak.creation` | Van dit zaaktype kan geen zaak worden aangemaakt, omdat het zaaktype niet volledig ingericht is. Neem contact op met de functioneel beheerder. |
 
 The English texts follow the Dutch ones. `backend-constant-translations.spec.ts` checks that every `ErrorCode` has a
 translation.

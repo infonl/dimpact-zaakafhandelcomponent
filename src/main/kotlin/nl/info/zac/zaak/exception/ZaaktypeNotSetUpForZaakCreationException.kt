@@ -1,0 +1,13 @@
+/*
+ * SPDX-FileCopyrightText: 2026 INFO.nl
+ * SPDX-License-Identifier: EUPL-1.2+
+ */
+package nl.info.zac.zaak.exception
+
+import nl.info.zac.exception.ErrorCode
+import nl.info.zac.exception.ZacSetupException
+
+class ZaaktypeNotSetUpForZaakCreationException(override val message: String) : ZacSetupException(
+    message,
+    ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION
+)

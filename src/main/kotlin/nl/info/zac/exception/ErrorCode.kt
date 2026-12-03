@@ -72,6 +72,7 @@ enum class ErrorCode(val value: String) {
     ERROR_CODE_DOCUMENT_HAS_ALREADY_BEEN_SIGNED("msg.error.document.has.already.been.signed"),
     ERROR_CODE_ZAAKTYPE_CONFIGURATION_NOT_FOUND("msg.error.zaaktype.configuration.not.found"),
     ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION("msg.error.zaaktype.not.offered.for.zaak.creation"),
+    ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION("msg.error.zaaktype.not.set.up.for.zaak.creation"),
     ERROR_CODE_ZAAKTYPE_OF_ZAAK_NOT_SET_UP("msg.error.zaaktype.of.zaak.not.set.up"),
     ERROR_CODE_BAD_BRP_PROTOCOLLERING_CONFIGURATION("msg.error.bad.brp.protocollering.configuration"),
     ERROR_CODE_EXTENSION_PERIOD_INVALID("msg.error.extension.period.invalid"),

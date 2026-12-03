@@ -65,25 +65,28 @@ definition is deployed, for BPMN the bound process definition has an active vers
 ### Requirement: A zaak is created only of a zaaktype that is offered for zaak creation
 
 When a user creates a zaak through the REST API, the system SHALL refuse a zaaktype that is not offered for zaak
-creation with a 400 response with the error code `msg.error.zaaktype.not.offered.for.zaak.creation`, before it creates
-anything in Open Zaak. A user who may not start zaken of the zaaktype SHALL keep getting a 403.
+creation before it creates anything in Open Zaak. It SHALL answer a zaaktype that is not valid today in the default
+catalogus with a 400 response with the error code `msg.error.zaaktype.not.offered.for.zaak.creation`, and a zaaktype
+that is not set up for zaak creation with a 409 response with the error code
+`msg.error.zaaktype.not.set.up.for.zaak.creation`. A user who may not start zaken of the zaaktype SHALL keep getting a
+403.
 
 #### Scenario: CMMN zaaktype without the statustype Intake
 - **GIVEN** a zaaktype that is bound to CMMN and has no statustype with the omschrijving "Intake"
 - **WHEN** a user creates a zaak of that zaaktype through the REST API
-- **THEN** the system answers 400 with the error code `msg.error.zaaktype.not.offered.for.zaak.creation`
+- **THEN** the system answers 409 with the error code `msg.error.zaaktype.not.set.up.for.zaak.creation`
 - **AND** no zaak, rol or status is created in Open Zaak, and no CMMN case is started
 
 #### Scenario: CMMN zaaktype whose case definition is no longer deployed
 - **GIVEN** a zaaktype that is bound to CMMN with a case definition key that no deployed case definition has
 - **WHEN** a user creates a zaak of that zaaktype through the REST API
-- **THEN** the system answers 400 with the error code `msg.error.zaaktype.not.offered.for.zaak.creation`
+- **THEN** the system answers 409 with the error code `msg.error.zaaktype.not.set.up.for.zaak.creation`
 - **AND** no zaak is created in Open Zaak
 
 #### Scenario: BPMN zaaktype whose process definition has no active version
 - **GIVEN** a zaaktype that is bound to BPMN with a process definition key that has no active version
 - **WHEN** a user creates a zaak of that zaaktype through the REST API
-- **THEN** the system answers 400 with the error code `msg.error.zaaktype.not.offered.for.zaak.creation`
+- **THEN** the system answers 409 with the error code `msg.error.zaaktype.not.set.up.for.zaak.creation`
 - **AND** no zaak is created in Open Zaak
 
 #### Scenario: Zaaktype of another catalogus
@@ -122,5 +125,5 @@ the zaak.
 #### Scenario: Zaaktype without a configuration
 - **WHEN** a user creates a zaak through the REST API of a zaaktype that has no configuration, or whose
   configuration has no process binding
-- **THEN** the request fails with a 400 response with the error code
-  `msg.error.zaaktype.not.offered.for.zaak.creation`, and no zaak is created in Open Zaak
+- **THEN** the request fails with a 409 response with the error code
+  `msg.error.zaaktype.not.set.up.for.zaak.creation`, and no zaak is created in Open Zaak

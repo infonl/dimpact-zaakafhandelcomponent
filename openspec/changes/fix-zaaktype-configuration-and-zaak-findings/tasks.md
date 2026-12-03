@@ -148,7 +148,7 @@ This group uses `CmmnService.findCaseDefinition` of task 3.1, so pull request 4 
       existing list scenarios, which hold all nine zaaktypes that the itests create zaken of, still pass. Verify with
       `KIND_PORT_OFFSET=2000 ./gradlew itest --tests "nl.info.zac.itest.ZaakRestServiceTest"`.
 - [ ] 4.7 Run the itest shards in CI, or all itests locally, and check that no itest that creates a zaak now gets a
-      400 (design D5). Verify with `./gradlew itest` or the green CI run of the pull request.
+      400 or a 409 (design D5). Verify with `./gradlew itest` or the green CI run of the pull request.
 - [x] 4.8 On the local kind stack, suspend the BPMN process definition of a configured BPMN zaaktype, and check that
       the zaaktype disappears from the create-zaak screen and that `POST /rest/zaken/zaak` for it answers 400 with the
       new code; activate it again afterwards.
@@ -157,6 +157,15 @@ This group uses `CmmnService.findCaseDefinition` of task 3.1, so pull request 4 
 - [x] 4.10 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
       and no new log statement (design D9). Verify with `./gradlew test --tests "nl.info.zac.architecture.*"` and
       `./gradlew detekt`.
+- [ ] 4.11 Follow ADR 0028: in `assertOfferedForZaakCreation`, keep the 400 with
+      `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION` for a zaaktype that `findZaaktypeInDefaultCatalogus` does
+      not find, and throw a new `ZaaktypeNotSetUpForZaakCreationException`, a `ZacSetupException` with
+      `ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION("msg.error.zaaktype.not.set.up.for.zaak.creation")`, for a
+      zaaktype that is not set up for zaak creation, which the mapper answers 409 (design D5, D7). Add its texts to
+      `nl.json` and `en.json`, and test each refusal in `ZaaktypeCreationServiceTest`. Verify with
+      `./gradlew test --tests "nl.info.zac.zaak.ZaaktypeCreationServiceTest" --tests
+      "nl.info.zac.app.zaak.ZaakRestServiceTest"` and `npx ng test --test-path-patterns=backend-constant-translations`
+      in `src/main/app`. Repeat the check of task 4.8, which now answers 409 with the new code.
 
 ## 5. U3: one save per click (pull request 5, PZ-13663)
 

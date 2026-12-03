@@ -24,6 +24,7 @@ import nl.info.zac.exception.ErrorCode
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.time.ZacTime
+import nl.info.zac.zaak.exception.ZaaktypeNotSetUpForZaakCreationException
 import java.net.URI
 import java.time.LocalDate
 import java.util.UUID
@@ -90,12 +91,15 @@ class ZaaktypeCreationServiceTest : BehaviorSpec({
         }
     }
 
-    context("asserting that a zaaktype is offered for zaak creation") {
-        given("a zaaktype that is offered for zaak creation") {
+    context("asserting that a zaaktype named by its UUID is offered for zaak creation") {
+        given(
+            """a zaaktype that the ZTC lists as valid today in the default catalogus, that is set up completely and
+            whose process can start"""
+        ) {
             stubToday()
             val zaaktype = createZaakType()
             val zaaktypeConfiguration = createZaaktypeCmmnConfiguration(groupId = "fakeGroupId")
-            stubZaaktypenOfferedByZtc(zaaktype)
+            stubZaaktypenOfferedByZtc(createZaakType(), zaaktype)
             every {
                 zaaktypeConfigurationService.findConfiguration(zaaktype.url.extractUuid())
             } returns zaaktypeConfiguration
@@ -110,7 +114,10 @@ class ZaaktypeCreationServiceTest : BehaviorSpec({
             }
         }
 
-        given("a zaaktype that is not offered for zaak creation") {
+        given(
+            """a zaaktype that the ZTC does not list as valid today in the default catalogus, such as a concept, a
+            version that is not valid today or a zaaktype of another catalogus"""
+        ) {
             stubToday()
             val zaaktype = createZaakType()
             stubZaaktypenOfferedByZtc(createZaakType())
@@ -120,52 +127,14 @@ class ZaaktypeCreationServiceTest : BehaviorSpec({
                     zaaktypeCreationService.assertOfferedForZaakCreation(zaaktype)
                 }
 
-                then("it is refused with the error code that tells the zaaktype is not offered") {
+                then(
+                    "it is refused as input of the caller with the error code that tells the zaaktype is not offered, " +
+                        "and its configuration is not read"
+                ) {
                     inputValidationFailedException.errorCode shouldBe
                         ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION
                     inputValidationFailedException.message shouldBe
                         "Zaaktype '${zaaktype.url.extractUuid()}' is not offered for zaak creation"
-                }
-            }
-        }
-    }
-
-    context("checking whether a zaaktype named by its UUID is offered for zaak creation") {
-        given(
-            """a zaaktype that the ZTC lists as valid today in the default catalogus, that is set up completely and
-            whose process can start"""
-        ) {
-            stubToday()
-            val zaaktype = createZaakType()
-            val zaaktypeConfiguration = createZaaktypeCmmnConfiguration(groupId = "fakeGroupId")
-            stubZaaktypenOfferedByZtc(createZaakType(), zaaktype)
-            every {
-                zaaktypeConfigurationService.findConfiguration(zaaktype.url.extractUuid())
-            } returns zaaktypeConfiguration
-            every { zaakProcessService.isZaaktypeReady(zaaktypeConfiguration, zaaktype.url) } returns true
-
-            `when`("it is checked") {
-                val isOffered = zaaktypeCreationService.isOfferedForZaakCreation(zaaktype)
-
-                then("it is offered") {
-                    isOffered shouldBe true
-                }
-            }
-        }
-
-        given(
-            """a zaaktype that the ZTC does not list as valid today in the default catalogus, such as a concept, a
-            version that is not valid today or a zaaktype of another catalogus"""
-        ) {
-            stubToday()
-            val zaaktype = createZaakType()
-            stubZaaktypenOfferedByZtc(createZaakType())
-
-            `when`("it is checked") {
-                val isOffered = zaaktypeCreationService.isOfferedForZaakCreation(zaaktype)
-
-                then("it is not offered, and its configuration is not read") {
-                    isOffered shouldBe false
                     verify(exactly = 0) { zaaktypeConfigurationService.findConfiguration(zaaktype.url.extractUuid()) }
                 }
             }
@@ -177,11 +146,20 @@ class ZaaktypeCreationServiceTest : BehaviorSpec({
             stubZaaktypenOfferedByZtc(zaaktype)
             every { zaaktypeConfigurationService.findConfiguration(zaaktype.url.extractUuid()) } returns null
 
-            `when`("it is checked") {
-                val isOffered = zaaktypeCreationService.isOfferedForZaakCreation(zaaktype)
+            `when`("it is asserted") {
+                val zaaktypeNotSetUpForZaakCreationException =
+                    shouldThrow<ZaaktypeNotSetUpForZaakCreationException> {
+                        zaaktypeCreationService.assertOfferedForZaakCreation(zaaktype)
+                    }
 
-                then("it is not offered, and its process engine is not asked") {
-                    isOffered shouldBe false
+                then(
+                    "it is refused as a setup gap with the error code that tells the zaaktype is not set up, and its " +
+                        "process engine is not asked"
+                ) {
+                    zaaktypeNotSetUpForZaakCreationException.errorCode shouldBe
+                        ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION
+                    zaaktypeNotSetUpForZaakCreationException.message shouldBe
+                        "Zaaktype '${zaaktype.url.extractUuid()}' is not set up for zaak creation"
                     verify(exactly = 0) { zaakProcessService.isZaaktypeReady(any(), zaaktype.url) }
                 }
             }
@@ -198,11 +176,15 @@ class ZaaktypeCreationServiceTest : BehaviorSpec({
                 zaaktypeConfigurationService.findConfiguration(zaaktype.url.extractUuid())
             } returns createZaaktypeCmmnConfiguration(groupId = null)
 
-            `when`("it is checked") {
-                val isOffered = zaaktypeCreationService.isOfferedForZaakCreation(zaaktype)
+            `when`("it is asserted") {
+                val zaaktypeNotSetUpForZaakCreationException =
+                    shouldThrow<ZaaktypeNotSetUpForZaakCreationException> {
+                        zaaktypeCreationService.assertOfferedForZaakCreation(zaaktype)
+                    }
 
-                then("it is not offered, and its process engine is not asked") {
-                    isOffered shouldBe false
+                then("it is refused as a setup gap, and its process engine is not asked") {
+                    zaaktypeNotSetUpForZaakCreationException.errorCode shouldBe
+                        ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION
                     verify(exactly = 0) { zaakProcessService.isZaaktypeReady(any(), zaaktype.url) }
                 }
             }
@@ -221,11 +203,15 @@ class ZaaktypeCreationServiceTest : BehaviorSpec({
             } returns zaaktypeConfiguration
             every { zaakProcessService.isZaaktypeReady(zaaktypeConfiguration, zaaktype.url) } returns false
 
-            `when`("it is checked") {
-                val isOffered = zaaktypeCreationService.isOfferedForZaakCreation(zaaktype)
+            `when`("it is asserted") {
+                val zaaktypeNotSetUpForZaakCreationException =
+                    shouldThrow<ZaaktypeNotSetUpForZaakCreationException> {
+                        zaaktypeCreationService.assertOfferedForZaakCreation(zaaktype)
+                    }
 
-                then("it is not offered") {
-                    isOffered shouldBe false
+                then("it is refused as a setup gap") {
+                    zaaktypeNotSetUpForZaakCreationException.errorCode shouldBe
+                        ErrorCode.ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION
                 }
             }
         }

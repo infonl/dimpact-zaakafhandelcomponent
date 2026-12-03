@@ -17,6 +17,7 @@ import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.zaak.exception.ZaaktypeNotSetUpForZaakCreationException
 import java.util.UUID
 
 /**
@@ -39,21 +40,17 @@ class ZaaktypeCreationService @Inject constructor(
             .find { it.url.extractUuid() == zaaktypeUuid }
 
     /**
-     * For a zaaktype that a caller names by its UUID, which can be any version in any catalogus.
-     */
-    fun isOfferedForZaakCreation(zaaktype: ZaakType) =
-        findZaaktypeInDefaultCatalogus(zaaktype.url.extractUuid()) != null && isSetUpForZaakCreation(zaaktype)
-
-    /**
-     * @throws InputValidationFailedException when [isOfferedForZaakCreation] does not offer the zaaktype
+     * For a zaaktype that a caller names by its UUID, which can be any version in any catalogus. A zaaktype that is
+     * not set up is a gap that a functioneel beheerder fixes, so it is a setup exception (ADR 0028).
      */
     fun assertOfferedForZaakCreation(zaaktype: ZaakType) {
-        if (!isOfferedForZaakCreation(zaaktype)) {
-            throw InputValidationFailedException(
-                errorCode = ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION,
-                message = "Zaaktype '${zaaktype.url.extractUuid()}' is not offered for zaak creation"
-            )
-        }
+        val zaaktypeUuid = zaaktype.url.extractUuid()
+        findZaaktypeInDefaultCatalogus(zaaktypeUuid) ?: throw InputValidationFailedException(
+            errorCode = ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION,
+            message = "Zaaktype '$zaaktypeUuid' is not offered for zaak creation"
+        )
+        isSetUpForZaakCreation(zaaktype) ||
+            throw ZaaktypeNotSetUpForZaakCreationException("Zaaktype '$zaaktypeUuid' is not set up for zaak creation")
     }
 
     /**
