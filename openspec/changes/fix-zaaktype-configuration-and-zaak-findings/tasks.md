@@ -157,7 +157,7 @@ This group uses `CmmnService.findCaseDefinition` of task 3.1, so pull request 4 
 - [x] 4.10 Rebase on `main`, and check that the diff of this pull request adds no logging API other than `ZacLogger`
       and no new log statement (design D9). Verify with `./gradlew test --tests "nl.info.zac.architecture.*"` and
       `./gradlew detekt`.
-- [ ] 4.11 Follow ADR 0028: in `assertOfferedForZaakCreation`, keep the 400 with
+- [x] 4.11 Follow ADR 0028: in `assertOfferedForZaakCreation`, keep the 400 with
       `ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION` for a zaaktype that `findZaaktypeInDefaultCatalogus` does
       not find, and throw a new `ZaaktypeNotSetUpForZaakCreationException`, a `ZacSetupException` with
       `ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION("msg.error.zaaktype.not.set.up.for.zaak.creation")`, for a
