@@ -15,15 +15,33 @@ import nl.info.zac.itest.client.createZaakAndRetrieve
 import nl.info.zac.itest.config.BEHANDELAAR_1
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.GROUP_RAADPLEGERS_TEST_1
+import nl.info.zac.itest.config.ItestConfiguration.BAG_MOCK_BASE_URI
+import nl.info.zac.itest.config.ItestConfiguration.BAG_TEST_ADRES_1_IDENTIFICATION
+import nl.info.zac.itest.config.ItestConfiguration.COMMUNICATIEKANAAL_TEST_1
+import nl.info.zac.itest.config.ItestConfiguration.COMMUNICATIEKANAAL_TEST_2
+import nl.info.zac.itest.config.ItestConfiguration.DATE_2024_01_01
+import nl.info.zac.itest.config.ItestConfiguration.DATE_2024_01_31
+import nl.info.zac.itest.config.ItestConfiguration.DATE_2025_01_01
 import nl.info.zac.itest.config.ItestConfiguration.DATE_TIME_2024_01_01
+import nl.info.zac.itest.config.ItestConfiguration.PDF_MEDIA_TYPE
+import nl.info.zac.itest.config.ItestConfiguration.TEST_PDF_FILE_NAME
+import nl.info.zac.itest.config.ItestConfiguration.VERTROUWELIJKHEIDAANDUIDING_OPENBAAR
+import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_4_RESULTAATTYPE_AFGEBROKEN_UUID
+import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_4_SERVICENORM_DAYS
+import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_4_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAK_DESCRIPTION_1
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringExtraneousFields
+import nl.info.zac.itest.util.sleepForOpenZaakUniqueConstraint
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
+import java.time.format.DateTimeFormatter
 import java.util.UUID
+
+private val HISTORY_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
 
 class ZaakRestServiceHistoryTest : BehaviorSpec({
     val logger = KotlinLogging.logger {}
@@ -203,6 +221,156 @@ class ZaakRestServiceHistoryTest : BehaviorSpec({
                   ]
                 """.trimIndent()
                 responseBody shouldContainJsonKey("$[0].datumTijd")
+            }
+        }
+    }
+
+    given(
+        """
+        A zaak whose startdatum, einddatumGepland and communicatiekanaal are changed, to which a BAG address and a
+        document are added, and which is then closed with a resultaat
+        """
+    ) {
+        val historyDocumentTitle = "fakeHistoryDocumentTitle"
+        val originalEinddatumGepland = DATE_2024_01_01.plusDays(ZAAKTYPE_BPMN_TEST_4_SERVICENORM_DAYS)
+        val zaakUuid = zacClient.createZaakAndRetrieve(
+            zaakTypeUUID = ZAAKTYPE_BPMN_TEST_4_UUID,
+            groupId = GROUP_BEHANDELAARS_TEST_1.name,
+            groupName = GROUP_BEHANDELAARS_TEST_1.description,
+            startDate = DATE_TIME_2024_01_01,
+            communicatiekanaal = COMMUNICATIEKANAAL_TEST_1,
+            testUser = BEHANDELAAR_1
+        ).run {
+            logger.info { "Response: $bodyAsString" }
+            JSONObject(bodyAsString).getString("uuid").run(UUID::fromString)
+        }
+        itestHttpClient.performPatchRequest(
+            url = "$ZAC_API_URI/zaken/zaak/$zaakUuid",
+            requestBodyAsString = """
+                {
+                    "zaak": {
+                        "startdatum": "$DATE_2024_01_31",
+                        "einddatumGepland": "$DATE_2025_01_01",
+                        "communicatiekanaal": "$COMMUNICATIEKANAAL_TEST_2"
+                    },
+                    "reden": "fakeReason"
+                }
+            """.trimIndent(),
+            testUser = BEHANDELAAR_1
+        ).run {
+            logger.info { "Response: $bodyAsString" }
+            code shouldBe HTTP_OK
+        }
+        itestHttpClient.performJSONPostRequest(
+            url = "$ZAC_API_URI/bag",
+            requestBodyAsString = """
+                {
+                    "zaakUuid": "$zaakUuid",
+                    "zaakobject": {
+                        "identificatie": "$BAG_TEST_ADRES_1_IDENTIFICATION",
+                        "url": "$BAG_MOCK_BASE_URI/lvbag/individuelebevragingen/v2/adressen/$BAG_TEST_ADRES_1_IDENTIFICATION",
+                        "bagObjectType": "ADRES",
+                        "woonplaatsNaam": "Amsterdam",
+                        "openbareRuimteNaam": "Dam"
+                    }
+                }
+            """.trimIndent(),
+            testUser = BEHANDELAAR_1
+        ).run {
+            logger.info { "Response: $bodyAsString" }
+            code shouldBe HTTP_NO_CONTENT
+        }
+        zacClient.createEnkelvoudigInformatieobjectForZaak(
+            zaakUUID = zaakUuid,
+            fileName = TEST_PDF_FILE_NAME,
+            title = historyDocumentTitle,
+            fileMediaType = PDF_MEDIA_TYPE,
+            vertrouwelijkheidaanduiding = VERTROUWELIJKHEIDAANDUIDING_OPENBAAR,
+            testUser = BEHANDELAAR_1
+        ).run {
+            logger.info { "Response: $bodyAsString" }
+            code shouldBe HTTP_OK
+        }
+        sleepForOpenZaakUniqueConstraint(1)
+        itestHttpClient.performPatchRequest(
+            url = "$ZAC_API_URI/zaken/zaak/$zaakUuid/afsluiten",
+            requestBodyAsString = """
+                {
+                    "reden": "fakeReason",
+                    "resultaattypeUuid": "$ZAAKTYPE_BPMN_TEST_4_RESULTAATTYPE_AFGEBROKEN_UUID"
+                }
+            """.trimIndent(),
+            testUser = BEHANDELAAR_1
+        ).run {
+            logger.info { "Response: $bodyAsString" }
+            code shouldBe HTTP_OK
+        }
+
+        `when`("zaak history is requested") {
+            val response = itestHttpClient.performGetRequest(
+                url = "$ZAC_API_URI/zaken/zaak/$zaakUuid/historie",
+                testUser = BEHANDELAAR_1
+            )
+            val responseBody = response.bodyAsString
+            logger.info { "Response: $responseBody" }
+            val historyLines = JSONArray(responseBody).run { (0 until length()).map(::getJSONObject) }
+            fun historyLine(attribuutLabel: String) =
+                historyLines.single { it.getString("attribuutLabel") == attribuutLabel }
+
+            then("the history shows the old and new startdatum, einddatumGepland and communicatiekanaal") {
+                response.code shouldBe HTTP_OK
+                historyLine("startdatum").toString() shouldEqualJsonIgnoringExtraneousFields """
+                    {
+                        "actie": "GEWIJZIGD",
+                        "door": "${BEHANDELAAR_1.displayName}",
+                        "oudeWaarde": "${DATE_2024_01_01.format(HISTORY_DATE_FORMATTER)}",
+                        "nieuweWaarde": "${DATE_2024_01_31.format(HISTORY_DATE_FORMATTER)}",
+                        "toelichting": "fakeReason"
+                    }
+                """.trimIndent()
+                historyLine("einddatumGepland").toString() shouldEqualJsonIgnoringExtraneousFields """
+                    {
+                        "actie": "GEWIJZIGD",
+                        "door": "${BEHANDELAAR_1.displayName}",
+                        "oudeWaarde": "${originalEinddatumGepland.format(HISTORY_DATE_FORMATTER)}",
+                        "nieuweWaarde": "${DATE_2025_01_01.format(HISTORY_DATE_FORMATTER)}",
+                        "toelichting": "fakeReason"
+                    }
+                """.trimIndent()
+                historyLine("communicatiekanaalNaam").toString() shouldEqualJsonIgnoringExtraneousFields """
+                    {
+                        "actie": "GEWIJZIGD",
+                        "door": "${BEHANDELAAR_1.displayName}",
+                        "oudeWaarde": "$COMMUNICATIEKANAAL_TEST_1",
+                        "nieuweWaarde": "$COMMUNICATIEKANAAL_TEST_2",
+                        "toelichting": "fakeReason"
+                    }
+                """.trimIndent()
+            }
+
+            and("the history shows the BAG address, the document and the resultaat as linked to the zaak") {
+                historyLine("objecttype.ADRES").toString() shouldEqualJsonIgnoringExtraneousFields """
+                    {
+                        "actie": "GEKOPPELD",
+                        "door": "${BEHANDELAAR_1.displayName}",
+                        "nieuweWaarde": "$BAG_TEST_ADRES_1_IDENTIFICATION"
+                    }
+                """.trimIndent()
+                historyLine("zaakinformatieobject").toString() shouldEqualJsonIgnoringExtraneousFields """
+                    {
+                        "actie": "GEKOPPELD",
+                        "door": "${BEHANDELAAR_1.displayName}",
+                        "nieuweWaarde": "$historyDocumentTitle"
+                    }
+                """.trimIndent()
+                historyLine("resultaat").toString() shouldEqualJsonIgnoringExtraneousFields """
+                    {
+                        "actie": "GEKOPPELD",
+                        "door": "${BEHANDELAAR_1.displayName}",
+                        "nieuweWaarde": "Afgebroken",
+                        "toelichting": "fakeReason"
+                    }
+                """.trimIndent()
             }
         }
     }
