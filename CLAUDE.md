@@ -34,6 +34,13 @@ npm run dev                         # Dev server with HMR
 ./gradlew generateOpenApiSpec       # Regenerate OpenAPI spec
 ```
 
+## Testing strategy
+
+Before you add, move or remove a test, read [testing-strategy.md](docs/development/testing-strategy.md). It decides
+which layer owns a behaviour: test every behaviour once, at the lowest layer that can catch it. Business rules go in
+integration tests, screen behaviour in Angular specs, rights in OPA policy tests plus one integration test that proves
+the server enforces them, and E2E journeys prove only the chain. Do not prove a behaviour again in a higher layer.
+
 ## Test commands
 
 ### Unit Tests
@@ -237,6 +244,7 @@ The branch name convention `renovate/` is reserved for automated dependency upda
 Detailed guides live in `docs/development/`:
 - `INSTALL.md` — build and run instructions
 - `testing.md` — comprehensive testing guide
+- `testing-strategy.md` — which test layer owns which behaviour, and what E2E proves
 - `ideConfig.md` — IDE setup
 - `installKind.md` — local Kubernetes (kind) setup
 - `documentFileSizes.md` — the two maximum document sizes and how to raise them
