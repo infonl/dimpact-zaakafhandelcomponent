@@ -374,6 +374,118 @@ describe(MailCreateComponent.name, () => {
     expect(mailVerstuurd).toHaveBeenCalledWith(false);
   });
 
+  describe("the sjabloon of a procesgestuurde zaak", () => {
+    const koppeling = (
+      mailTemplateNaam: string,
+      mail: GeneratedType<"Mail">,
+      onderwerp: string,
+    ) =>
+      fromPartial<GeneratedType<"RestMailtemplateKoppeling">>({
+        mailtemplate: fromPartial<GeneratedType<"RestMailtemplate">>({
+          mailTemplateNaam,
+          mail,
+          onderwerp: `<p>${onderwerp}</p>`,
+          body: `<p>${onderwerp} body</p>`,
+          variabelen: [],
+        }),
+      });
+
+    const procesgestuurdeZaak = (
+      mailtemplateKoppelingen: GeneratedType<"RestMailtemplateKoppeling">[],
+    ) =>
+      fromPartial<GeneratedType<"RestZaak">>({
+        ...zaakMetInitiator,
+        isProcesGestuurd: true,
+        zaaktype: fromPartial({
+          zaakafhandelparameters: fromPartial({ mailtemplateKoppelingen }),
+        }),
+      });
+
+    const zaakMetKoppelingen = procesgestuurdeZaak([
+      koppeling("fakeAlgemeenSjabloon", "ZAAK_ALGEMEEN", "Algemeen onderwerp"),
+      koppeling(
+        "fakeAfgehandeldSjabloon",
+        "ZAAK_AFGEHANDELD",
+        "Afgehandeld onderwerp",
+      ),
+      koppeling("fakeAdviesSjabloon", "TAAK_ADVIES_EXTERN", "Advies onderwerp"),
+    ]);
+
+    function sjabloonField() {
+      return screen.getByRole("combobox", { name: "Sjabloon" });
+    }
+
+    it("offers the templates that ZAPS links for the zaak mail kinds, and no task templates", async () => {
+      await setup(zaakMetKoppelingen);
+      await respondToInitialRequests();
+
+      await user.click(sjabloonField());
+
+      expect(
+        screen.getByRole("option", { name: "fakeAlgemeenSjabloon" }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("option", { name: "fakeAfgehandeldSjabloon" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("option", { name: "fakeAdviesSjabloon" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("keeps the subject and the body of the mailtemplate until a template is chosen", async () => {
+      await setup(zaakMetKoppelingen);
+      await respondToInitialRequests();
+
+      expect(screen.getByText("Bevestiging ontvangst")).toBeVisible();
+    });
+
+    it("replaces the subject and the body with those of the chosen template", async () => {
+      await setup(zaakMetKoppelingen);
+      await respondToInitialRequests();
+
+      await user.click(sjabloonField());
+      await user.click(
+        screen.getByRole("option", { name: "fakeAfgehandeldSjabloon" }),
+      );
+      await settle();
+
+      expect(screen.getByText("Afgehandeld onderwerp")).toBeVisible();
+      expect(screen.getByText("Afgehandeld onderwerp body")).toBeVisible();
+      expect(
+        screen.queryByText("Bevestiging ontvangst"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("sends the mail without a chosen template, and without the template in the request", async () => {
+      await setup(procesgestuurdeZaak([]));
+      await respondToInitialRequests();
+
+      await fillInAMail();
+      await user.click(submitButton());
+      await sleep();
+
+      const request = httpTestingController.expectOne(sendMailUrl);
+
+      expect(request.request.body).toMatchObject({
+        onderwerp: "Bevestiging ontvangst",
+        body: mailtemplate.body,
+      });
+      expect(request.request.body).not.toHaveProperty("sjabloon");
+
+      request.flush({});
+      await sleep();
+    });
+
+    it("is not offered on a zaak with a CMMN case", async () => {
+      await setup();
+      await respondToInitialRequests();
+
+      expect(
+        screen.queryByRole("combobox", { name: "Sjabloon" }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe("the verzender on a filled cache", () => {
     const afzendersKey = [
       "/rest/zaken/zaak/{uuid}/afzender",
