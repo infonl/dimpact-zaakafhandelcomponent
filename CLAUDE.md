@@ -244,7 +244,7 @@ The branch name convention `renovate/` is reserved for automated dependency upda
 Detailed guides live in `docs/development/`:
 - `INSTALL.md` — build and run instructions
 - `testing.md` — comprehensive testing guide
-- `testing-strategy.md` — which test layer owns which behaviour, the E2E journeys and their conventions
+- `testing-strategy.md` — which test layer owns which behaviour, and what E2E proves
 - `ideConfig.md` — IDE setup
 - `installKind.md` — local Kubernetes (kind) setup
 - `documentFileSizes.md` — the two maximum document sizes and how to raise them

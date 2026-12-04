@@ -82,28 +82,10 @@ Use these terms when you review or audit tests:
 The conventions of each layer are in [kotlin-tests.md](../../.claude/rules/kotlin-tests.md) and
 [angular-specs.md](../../.claude/rules/angular-specs.md).
 
-## E2E journeys
+## E2E conventions
 
-| ID | Journey | Role | What only this journey proves | Runs |
-|---|---|---|---|---|
-| J1 | Inloggen en uitloggen | none | Keycloak OIDC in a real browser; logout ends the session | Every PR, nightly |
-| J2 | Zaak aanmaken (initiator: persoon / bedrijf) | behandelaar | BRP, KvK and BAG lookups in the form; the zaak opens in intake and shows in the werkvoorraad through Solr | Every PR, nightly |
-| J3 | Intake: aanvullende informatie, opschorten, verlengen | behandelaar | A CMMN task changes the status and deadlines on screen; the history shows each step | Every PR, nightly |
-| J4 | Documenten en ontvangstbevestiging | behandelaar | Upload; the mail arrives and its PDF is stored at the zaak; the verzonden indicatie | Every PR, nightly |
-| J5 | Taak afhandelen | behandelaar | A CMMN task form renders and completes | Every PR, nightly |
-| J6 | Zaken koppelen | behandelaar | Hoofdzaak and deelzaak show on both sides; the order in which they can be closed | Every PR, nightly |
-| J7 | Besluit, afhandelen, heropenen | behandelaar | End of the lifecycle; the afgehandelde zaken list | Every PR, nightly |
-| J8 | Werkvoorraad verdelen en vrijgeven | coordinator, behandelaar | Bulk actions; the lists update over the websocket | Every PR, nightly |
-| J9 | Zaakafhandelparameters | beheerder | The admin form saves the parameters; new zaken follow them | Every PR, nightly |
-| J10 | BPMN-proces | behandelaar | form.io task forms from the start of the process to "Afgerond" | Every PR, nightly |
-| J11 | Productaanvraag via de inbox | behandelaar | An unknown productaanvraag becomes a zaak | Every PR, nightly |
-| L1 | Open Formulieren (live) | behandelaar | A real form submission becomes a zaak | Nightly |
-| L2 | SmartDocuments (live) | behandelaar | The real wizard creates a document | Nightly |
-
-### Journey conventions
-
-[src/e2e/README.md](../../src/e2e/README.md) holds the conventions, tags and test data rules that the suite
-implements. Of these, the strategy requires:
+[src/e2e/README.md](../../src/e2e/README.md) holds the journeys, conventions, tags and test data rules that the
+suite implements. Of these, the strategy requires:
 
 - `Given` steps set up data through the API. `When` steps act through the UI. `Then` steps check the UI.
 - A journey checks that screens, rows and steps exist and are in the correct order. It does not recalculate dates
