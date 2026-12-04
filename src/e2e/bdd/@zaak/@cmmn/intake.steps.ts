@@ -11,15 +11,6 @@ import { seededPersoonOrSkip } from "../seed";
 
 const AANVULLENDE_INFORMATIE = "Aanvullende informatie";
 
-function dateOf(dutchDate: string) {
-  const [day, month, year] = dutchDate.split("-").map(Number);
-  return Date.UTC(year, month - 1, day);
-}
-
-function daysMoved({ oudeWaarde, nieuweWaarde }: HistorieRegel) {
-  return (dateOf(nieuweWaarde) - dateOf(oudeWaarde)) / 86_400_000;
-}
-
 // The historie cuts long values short, so these match the start of a value.
 const EVENTS_IN_HISTORIE: Record<string, (regel: HistorieRegel) => boolean> = {
   request: ({ gegeven, nieuweWaarde }) =>
@@ -86,19 +77,6 @@ Then(
   "the zaak no longer shows the indicatie {string}",
   async ({ page }, indicatie: string) => {
     await expect(zaakPage(page).indicatie(indicatie)).toBeHidden();
-  },
-);
-
-Then(
-  "the uiterste einddatum moves {int} days later",
-  async ({ page }, dagen: number) => {
-    const zaak = zaakPage(page);
-    await expect(async () => {
-      const wijzigingen = (await zaak.historie()).filter(
-        ({ gegeven }) => gegeven === "Fatale datum",
-      );
-      expect(wijzigingen.map(daysMoved)).toContain(dagen);
-    }).toPass();
   },
 );
 
