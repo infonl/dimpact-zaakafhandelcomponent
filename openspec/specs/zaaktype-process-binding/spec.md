@@ -4,9 +4,7 @@
 
 Defines how ZAC starts, terminates, and cleans up the process of a zaak in the engine (CMMN or BPMN) that the
 zaaktype configuration is bound to, so that the callers of these operations behave the same for both engines.
-
 ## Requirements
-
 ### Requirement: A zaaktype configuration is bound to at most one engine
 
 The system SHALL bind each zaaktype configuration to at most one process engine, together with the definition
@@ -162,8 +160,9 @@ to. The system SHALL use the template, the sender and the reply-to that these pa
 confirmation to the email address of the productaanvraag itself, or else to the email address of the initiator. The
 system SHALL record on the zaak that the confirmation was sent. For a zaak of a BPMN zaaktype, the system SHALL send
 the confirmation only after it has started the process and has marked the productaanvraag as handled. A BPMN process
-MAY also send a confirmation email itself, with the template and sender that its process definition sets. The
-system SHALL NOT send the automatic confirmation when the parameters do not enable it, or when it finds no email
+MAY also send a confirmation email itself, with the template and sender that its process definition sets; when it
+sends one with `SendConfirmationEmailDelegate`, the system SHALL record on the zaak that the confirmation was sent.
+The system SHALL NOT send the automatic confirmation when the parameters do not enable it, or when it finds no email
 address. In both cases it SHALL still create the zaak and start its case or process.
 
 #### Scenario: Productaanvraag for a CMMN zaaktype with an enabled confirmation email
@@ -195,3 +194,12 @@ address. In both cases it SHALL still create the zaak and start its case or proc
   confirmation email task
 - **WHEN** ZAC creates a zaak of that zaaktype from a productaanvraag
 - **THEN** the process task sends its confirmation email, as before
+- **AND** the zaak shows that the confirmation of receipt was sent
+
+#### Scenario: A BPMN process finds no email address for its confirmation
+- **GIVEN** a process definition with a `SendConfirmationEmailDelegate` task
+- **AND** a zaak of a zaaktype bound to that process, without zaak-specific contact details and without an initiator
+  with an email address
+- **WHEN** the process runs that task
+- **THEN** no confirmation email is sent, and the zaak shows that the confirmation of receipt was not sent
+
