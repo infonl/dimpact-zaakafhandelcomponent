@@ -24,32 +24,10 @@ sent, by this action or automatically by ZAC.
 - **WHEN** a behandelaar opens the zaak
 - **THEN** the action menu does not show 'Bevestiging versturen'
 
-#### Scenario: BPMN zaak whose process sent the confirmation
-- **GIVEN** a zaak with a BPMN process that sent the confirmation of receipt with `SendConfirmationEmailDelegate`
-- **WHEN** a behandelaar opens the zaak
-- **THEN** the action menu does not show 'Bevestiging versturen'
-
 #### Scenario: CMMN zaak keeps its behaviour
 - **GIVEN** an open zaak with a CMMN case whose confirmation of receipt was not sent
 - **WHEN** a behandelaar who may send the confirmation opens the zaak
 - **THEN** the action menu shows 'Bevestiging versturen', as before
-
-### Requirement: A BPMN zaak does not report a sent confirmation of receipt as not sent
-
-When ZAC sent the confirmation of receipt of a zaak with a BPMN process automatically, by the ZAPS confirmation or by
-`SendConfirmationEmailDelegate`, the zaak SHALL report the confirmation as sent and SHALL NOT show the indicatie
-'Ontvangstbevestiging niet verstuurd', also after its process has ended.
-
-#### Scenario: The process sent the confirmation and ended later
-- **GIVEN** a zaak with a BPMN process that sent the confirmation of receipt with `SendConfirmationEmailDelegate`
-- **WHEN** the process ends and a behandelaar opens the zaak
-- **THEN** the zaak does not show the indicatie 'Ontvangstbevestiging niet verstuurd'
-- **AND** the action menu does not show 'Bevestiging versturen'
-
-#### Scenario: ZAC sent the ZAPS confirmation and the process ended later
-- **GIVEN** a zaak with a BPMN process for which ZAC sent the ZAPS confirmation on creation from a productaanvraag
-- **WHEN** the process ends and a behandelaar opens the zaak
-- **THEN** the zaak does not show the indicatie 'Ontvangstbevestiging niet verstuurd'
 
 ### Requirement: The action menu offers 'E-mail versturen' for both engines
 

@@ -18,8 +18,6 @@ See proposal.md for the motivation. The current state on `main`, after PZ-12975 
   `RestZaak.zaaktype.zaakafhandelparameters` with `inclusiefRelaties = true`, so every zaak carries
   `mailtemplateKoppelingen`, each with the whole `RestMailtemplate` (`mailTemplateNaam`, `onderwerp`, `body`, `mail`,
   `variabelen`).
-- **The process route is not recorded.** `SendConfirmationEmailDelegate` sends the confirmation but does not set
-  `ontvangstbevestigingVerstuurd`.
 - **A local start exists** (`stash@{0}`, branch `feature/PZ-13634-enable-action-menu-for-BPMN`): the
   `!zaak.isProcesGestuurd` conditions are removed from the menu builder, and `mail-create` has a required `sjablonen`
   select that it shows only for `zaak().isProcesGestuurd`, filled from `MailtemplateBeheerService.listMailtemplates()`.
@@ -31,7 +29,8 @@ See proposal.md for the motivation. The current state on `main`, after PZ-12975 
 - 'Bevestiging versturen', 'E-mail versturen' and 'Besluit vastleggen' behave the same in the action menu of a BPMN
   zaak as in that of a CMMN zaak.
 - A behandelaar of a BPMN zaak chooses one of the templates that ZAPS links to the zaaktype in the mail dialog.
-- A confirmation that ZAC sends automatically makes 'Bevestiging versturen' disappear, also when the process sends it.
+- A confirmation that ZAC sends automatically from ZAPS makes 'Bevestiging versturen' disappear, as it already records
+  it.
 
 **Non-Goals:**
 - Switching these actions on or off per zaaktype (the 'restitem' of the story).
@@ -39,8 +38,9 @@ See proposal.md for the motivation. The current state on `main`, after PZ-12975 
 - The `ONTVANGSTBEVESTIGING_NIET_VERSTUURD` indicatie, which `RestZaakConverter` sets only for zaken without a running
   BPMN process.
 - The other differences in the table of the story: opschorten, verlengen, afhandelen (PZ-9606).
+- Recording a confirmation that a BPMN process sends itself with `SendConfirmationEmailDelegate`: the AC does not ask
+  for it.
 - Recording the ZAPS confirmation for a BPMN process that ends during `start` (see Risks).
-- Repairing zaken whose process sent a confirmation before this release (see Migration Plan).
 
 ## Decisions
 
@@ -75,26 +75,11 @@ request does not change: the template only fills the form.
 Why not required: a required select needs a preselected value to stay "the same screen as CMMN", and a zaaktype
 without koppelingen would then block every mail. Optional keeps the CMMN behaviour and adds the choice on top.
 
-### D4: The delegate records the confirmation on its own execution
-
-In `SendConfirmationEmailDelegate.execute`, after `mailService.sendMail`, call
-`execution.setVariable(VAR_ONTVANGSTBEVESTIGING_VERSTUURD, true)`. Leave the early return without an email address
-unchanged, so nothing is recorded then.
-
-Why not `ZaakService.setOntvangstbevestigingVerstuurdIfNotHeropend`: it looks the process instance up with a query.
-When the delegate is the first step of the process, ZAC is still inside the command that starts the process, so the
-instance is not in the database yet and the lookup throws `CaseOrProcessNotFoundException`. A variable on the execution
-also survives when the process ends right after the task: `findProcessVariables` then reads it from the history.
-
-Alternative considered: a separate listener that records the confirmation. Rejected: every process definition would
-have to add it, and the sending delegate knows best whether it sent a mail.
-
-### D5: Three pull requests, as for PZ-12975
+### D4: Three pull requests, as for PZ-12975
 
 1. The OpenSpec PR on `feature/PZ-13634-enable-action-menu-for-BPMN-openspec`, from `main`.
-2. The code PR on `feature/PZ-13634-enable-action-menu-for-BPMN`, based on the OpenSpec branch. The menu change, the
-   dialog change and the delegate change are small and belong together: 'Bevestiging versturen' only behaves as the
-   AC asks when the automatic confirmation is recorded.
+2. The code PR on `feature/PZ-13634-enable-action-menu-for-BPMN`, based on the OpenSpec branch. The menu change and the
+   dialog change are small, frontend only, and belong together.
 3. The archive PR, based on the code branch.
 
 ## Risks / Trade-offs
@@ -104,6 +89,9 @@ have to add it, and the sending delegate knows best whether it sent a mail.
   `ProductaanvraagService` logs a WARNING. The zaak then counts as a zaak without a running process, so it shows the
   indicatie 'Ontvangstbevestiging niet verstuurd' and 'Bevestiging versturen'.] → Out of scope for this story. It is
   tested together at the end (task 4.3); when it happens, it becomes a separate task or bug.
+- [A BPMN process that sends the confirmation itself with `SendConfirmationEmailDelegate` does not record it, so
+  'Bevestiging versturen' stays in the menu after that confirmation.] → Out of scope: the AC names the confirmation
+  that ZAC sends. A separate task can let the delegate record it.
 - [A BPMN zaaktype with both the ZAPS confirmation and a confirmation task in its process sends two confirmations.] →
   Existing risk of PZ-12975; the BPMN guide advises to use one of them.
 - [The local start changes `mail-create.component.ts` beyond the feature: it removes the `UtilService` field, adds
@@ -111,13 +99,4 @@ have to add it, and the sending delegate knows best whether it sent a mail.
 
 ## Migration Plan
 
-No data migration. Zaken whose process sent a confirmation with `SendConfirmationEmailDelegate` before this release
-keep reporting it as not sent, and once their process has ended they show the indicatie 'Ontvangstbevestiging niet
-verstuurd'. A migration of Flowable variables is too risky for the few zaken this concerns, so the release notes say
-it instead. Deploy as usual. A rollback hides the actions for BPMN zaken again.
-
-## Testing
-
-The test process from the planning session (`testOntvangstbevestigingProces.bpmn` with its form
-`testOntvangstbevestigingBehandelenForm.json`) sends a confirmation with `SendConfirmationEmailDelegate` and template
-`Ontvangstbevestiging`, then waits in a user task. Use it to check D4 in the local kind stack.
+No data migration. Deploy as usual. A rollback hides the actions for BPMN zaken again.
