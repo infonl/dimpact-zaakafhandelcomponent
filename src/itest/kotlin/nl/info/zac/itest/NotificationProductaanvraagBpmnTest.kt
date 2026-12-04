@@ -6,6 +6,7 @@ package nl.info.zac.itest
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.ints.shouldBeAtLeast
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -13,12 +14,16 @@ import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.config.BEHANDELAAR_1
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration
+import nl.info.zac.itest.config.ItestConfiguration.CONFIG_GEMEENTE_NAAM
+import nl.info.zac.itest.config.ItestConfiguration.GREENMAIL_API_URI
 import nl.info.zac.itest.config.ItestConfiguration.OBJECTS_BASE_URI
 import nl.info.zac.itest.config.ItestConfiguration.OBJECTTYPE_UUID_PRODUCTAANVRAAG_DIMPACT
 import nl.info.zac.itest.config.ItestConfiguration.OBJECT_PRODUCTAANVRAAG_BPMN_1_BRON_KENMERK
 import nl.info.zac.itest.config.ItestConfiguration.OBJECT_PRODUCTAANVRAAG_BPMN_1_UUID
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_FORMULIEREN_FORMULIER_BRON_NAAM
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_NOTIFICATIONS_API_SECRET_KEY
+import nl.info.zac.itest.config.ItestConfiguration.TEST_GEMEENTE_EMAIL_ADDRESS
+import nl.info.zac.itest.config.ItestConfiguration.TEST_VESTIGING_EMAIL
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_1_DESCRIPTION
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_1_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAK_PRODUCTAANVRAAG_BPMN_IDENTIFICATION
@@ -48,8 +53,10 @@ class NotificationProductaanvraagBpmnTest : BehaviorSpec({
 
     given(
         """
-        A productaanvraag object exists in Objecten with a productaanvraag type, 
-        and BPMN zaaktype configuration exists in ZAC for the same productaanvraag type
+        A productaanvraag object exists in Objecten with a productaanvraag type and an initiator that is a vestiging
+        with an email address, and a BPMN zaaktype configuration exists in ZAC for the same productaanvraag type with
+        an enabled automatic confirmation of receipt that uses the 'Ontvangstbevestiging' template and the gemeente as
+        sender
             """
     ) {
         `when`(
@@ -101,6 +108,7 @@ class NotificationProductaanvraagBpmnTest : BehaviorSpec({
                         getJSONObject("behandelaar").getString("username") shouldBe BEHANDELAAR_1.username
                         getBoolean("isOpen") shouldBe true
                         getBoolean("isProcesGestuurd") shouldBe true
+                        getBoolean("isOntvangstbevestigingVerstuurd") shouldBe true
                         getString("communicatiekanaal") shouldBe "E-formulier"
                         getString("uiterlijkeEinddatumAfdoening") shouldBe ZAAK_PRODUCTAANVRAAG_BPMN_UITERLIJKE_EINDDATUM_AFDOENING
                         getString("toelichting") shouldBe "Aangemaakt vanuit $OPEN_FORMULIEREN_FORMULIER_BRON_NAAM " +
@@ -112,6 +120,27 @@ class NotificationProductaanvraagBpmnTest : BehaviorSpec({
                             getString("zaakGroep") shouldBe GROUP_BEHANDELAARS_TEST_1.name
                         }
                     }
+                }
+            }
+
+            and("ZAC sent one confirmation of receipt with the configured template and sender to the initiator") {
+                val receivedMailsResponse = itestHttpClient.performGetRequest(
+                    url = "$GREENMAIL_API_URI/user/$TEST_VESTIGING_EMAIL/messages/"
+                )
+                logger.info { "Response: ${receivedMailsResponse.bodyAsString}" }
+                receivedMailsResponse.code shouldBe HTTP_OK
+
+                val receivedMails = JSONArray(receivedMailsResponse.bodyAsString)
+                val confirmationMails = (0 until receivedMails.length()).map { receivedMails.getJSONObject(it) }
+                    .filter {
+                        it.getString("subject").contains(
+                            "Ontvangstbevestiging van zaak $ZAAK_PRODUCTAANVRAAG_BPMN_IDENTIFICATION"
+                        )
+                    }
+                confirmationMails shouldHaveSize 1
+                with(confirmationMails.single().getString("mimeMessage")) {
+                    shouldContain("From: $CONFIG_GEMEENTE_NAAM <$TEST_GEMEENTE_EMAIL_ADDRESS>")
+                    shouldContain("Wij hebben uw verzoek ontvangen en deze op")
                 }
             }
 

@@ -188,67 +188,52 @@
       </mat-accordion>
     </mat-card-content>
   </mat-card>
-  @if (enabled()?.automaticEmailConfirmation) {
-    <mat-card>
-      <mat-card-header class="mb-2">
-        <mat-card-title>
-          <zac-toggle
-            label="gegevens.mail.ontvangstbevestiging"
-            labelPosition="before"
-            [form]="form().controls.automaticEmailConfirmation"
-            key="isEnabled"
-          ></zac-toggle>
-        </mat-card-title>
-        <mat-card-subtitle>
-          {{ "gegevens.mail.ontvangstbevestiging.hint" | translate }}
-        </mat-card-subtitle>
-      </mat-card-header>
-      @if (isOntvangstbevestigingEnabled()) {
-        <mat-card-content>
-          <fieldset
-            [attr.aria-label]="'gegevens.mail.ontvangstbevestiging' | translate"
-          >
-            <section class="row">
-              <zac-select
-                class="col-12"
-                [form]="form().controls.automaticEmailConfirmation"
-                key="templateName"
-                label="title.mailtemplate"
-                [options]="ontvangstbevestigingTemplateNames()"
-              ></zac-select>
-              <zac-select
-                class="col-12"
-                [form]="form().controls.automaticEmailConfirmation"
-                key="emailSender"
-                label="mail.afzender"
-                [options]="ontvangstbevestigingAfzenders()"
-                [optionDisplayValue]="replyToDisplayValue"
-              ></zac-select>
-              <zac-select
-                class="col-12"
-                [form]="form().controls.automaticEmailConfirmation"
-                key="emailReply"
-                label="mail.antwoord"
-                [options]="ontvangstbevestigingAfzenders()"
-                [optionDisplayValue]="replyToDisplayValue"
-              ></zac-select>
-            </section>
-          </fieldset>
-        </mat-card-content>
-      }
-    </mat-card>
-  } @else {
-    <mat-accordion>
-      <mat-expansion-panel>
-        <mat-expansion-panel-header>
-          <mat-panel-title>
-            {{ "gegevens.mail.ontvangstbevestiging" | translate }}
-          </mat-panel-title>
-        </mat-expansion-panel-header>
-        <p>
-          {{ "gegevens.mail.ontvangstbevestiging.door-proces" | translate }}
-        </p>
-      </mat-expansion-panel>
-    </mat-accordion>
-  }
+  <mat-card>
+    <mat-card-header class="mb-2">
+      <mat-card-title>
+        <zac-toggle
+          label="gegevens.mail.ontvangstbevestiging"
+          labelPosition="before"
+          [form]="form().controls.automaticEmailConfirmation"
+          key="isEnabled"
+        ></zac-toggle>
+      </mat-card-title>
+      <mat-card-subtitle>
+        {{ "gegevens.mail.ontvangstbevestiging.hint" | translate }}
+      </mat-card-subtitle>
+    </mat-card-header>
+    @if (isOntvangstbevestigingEnabled()) {
+      <mat-card-content>
+        <fieldset
+          [attr.aria-label]="'gegevens.mail.ontvangstbevestiging' | translate"
+        >
+          <section class="row">
+            <zac-select
+              class="col-12"
+              [form]="form().controls.automaticEmailConfirmation"
+              key="templateName"
+              label="title.mailtemplate"
+              [options]="ontvangstbevestigingTemplateNames()"
+            ></zac-select>
+            <zac-select
+              class="col-12"
+              [form]="form().controls.automaticEmailConfirmation"
+              key="emailSender"
+              label="mail.afzender"
+              [options]="ontvangstbevestigingAfzenders()"
+              [optionDisplayValue]="replyToDisplayValue"
+            ></zac-select>
+            <zac-select
+              class="col-12"
+              [form]="form().controls.automaticEmailConfirmation"
+              key="emailReply"
+              label="mail.antwoord"
+              [options]="ontvangstbevestigingAfzenders()"
+              [optionDisplayValue]="replyToDisplayValue"
+            ></zac-select>
+          </section>
+        </fieldset>
+      </mat-card-content>
+    }
+  </mat-card>
 </div>

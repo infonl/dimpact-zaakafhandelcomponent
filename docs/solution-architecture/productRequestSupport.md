@@ -43,8 +43,9 @@ After receiving the notification of creating a new Product Request, the followin
       For both CMMN and BPMN processes, ZAC checks in Open Klant if it can find a Klantcontact linked to the Product Request form.
       If there is one, it will use the first linked email address in Digitaal Adres for email communication. It will then also
       link the klantcontact to the newly created zaak.
-      In case of CMMN, it will try to send a confirmation mail (if configured) to either the request specific email address
-      or to the email address linked to the initiator of the zaak.
+      For both CMMN and BPMN, it will try to send a confirmation mail (if configured in the zaaktype configuration) to
+      either the request specific email address or to the email address linked to the initiator of the zaak. For BPMN,
+      it sends the confirmation mail after it has started the process.
 
 This flow is visualised in the following sequence diagram:
 
@@ -86,6 +87,7 @@ sequenceDiagram
         ZAC->>+OpenKlant: Retrieve request specific contact details
         ZAC->>+OpenKlant: Link request specific contact details to newly created zaak
         ZAC->>+ZAC: Start BPMN process
+        ZAC->>+ZAC: Send confirmation mail
     else no mapping
         ZAC->>+ZAC: Register inbox product request (no case started)
     end
@@ -113,10 +115,12 @@ To prevent this, ZAC keeps a claim per Product Request object in its own databas
      first. This keeps the window in which an interrupted handling creates a second zaak as small as possible. The
      set-up and the confirmation email run after that point and do not affect the claim, so if they are interrupted,
      ZAC does not handle the Product Request again.
-   - **BPMN**: create zaak → set up zaak → start process → set claim to `DONE`.
+   - **BPMN**: create zaak → set up zaak → start process → set claim to `DONE` → send confirmation email.
      A BPMN process can use the initiator and the request specific contact details of the zaak, for example to send
-     the confirmation email that ZAC itself sends for a CMMN case. So ZAC sets up the zaak before it starts the
-     process, and the set-up runs before the claim is set to `DONE`.
+     a confirmation email itself. So ZAC sets up the zaak before it starts the process, and the set-up runs before
+     the claim is set to `DONE`. ZAC sends its own confirmation email last: it records the sending on the process
+     instance, which exists only once the process has started, and if sending is interrupted, ZAC does not handle the
+     Product Request again.
 3. A claim that was taken but never set to `DONE`, for example because ZAC was restarted halfway through, is reclaimed
    by a later notification once it is older than `PRODUCTAANVRAAG_CLAIM_TIMEOUT_MINUTES` (10 minutes by default,
    configurable through the ZAC Helm chart). Handling then simply starts over, without manual intervention.

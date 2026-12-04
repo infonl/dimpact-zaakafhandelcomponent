@@ -543,6 +543,19 @@ To store a Form.io field value as zaakdata, use the `ZAC_process_data` type (see
 
 ### Send confirmation email (automatische ontvangstbevestiging)
 
+A zaak of a BPMN zaaktype can get its confirmation email in two ways:
+
+- **The zaaktype configuration.** In the mail step of the zaaktype configuration, a beheerder switches on the
+  automatic confirmation of receipt and chooses its template, sender and reply-to. When ZAC creates a zaak from a
+  product request, it sends the confirmation right after it has started the process, in the same way as for a CMMN
+  zaak. Use this for a plain confirmation of receipt. The process definition needs no task for it.
+- **`SendConfirmationEmailDelegate` in the process.** Use this only when the process must control when the
+  confirmation is sent, or whether it is sent at all.
+
+Do not use both for the same zaaktype: ZAC does not detect a confirmation task in the process definition, so the
+initiator then gets two confirmation emails. When you switch on the confirmation in the zaaktype configuration of a
+BPMN zaaktype, remove the confirmation task from its process definition.
+
 To send a confirmation email to the zaak initiator or zaak-specific contact email address from a BPMN process:
 
 - create a service task

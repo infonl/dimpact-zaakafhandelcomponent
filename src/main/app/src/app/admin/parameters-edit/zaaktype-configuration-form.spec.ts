@@ -249,31 +249,64 @@ describe("The configuration of a zaaktype in the admin screen", () => {
 
     expect(controls.humanTasks.disabled).toBe(true);
     expect(controls.acties.disabled).toBe(true);
-    expect(controls.mail.disabled).toBe(true);
+    expect(controls.mail.controls.intakeMail.disabled).toBe(true);
+    expect(controls.mail.controls.afrondenMail.disabled).toBe(true);
     expect(valid).toBe(true);
   });
 
-  it("does not demand a default zaakafzender for a BPMN process definition, and stores its mail settings as they were read", () => {
+  it("offers the zaakafzenders, the mailtemplate koppelingen and the automatic confirmation of receipt for a BPMN process definition", () => {
+    const { controls } = toForm(bpmnConfiguration, brpSetup);
+
+    expect(controls.mail.enabled).toBe(true);
+    expect(controls.mail.controls.zaakAfzenders.enabled).toBe(true);
+    expect(controls.mail.controls.mailtemplateKoppelingen.enabled).toBe(true);
+    expect(controls.mail.controls.automaticEmailConfirmation.enabled).toBe(
+      true,
+    );
+  });
+
+  it("demands a default zaakafzender for a BPMN process definition, as for a CMMN case definition", () => {
+    const form = toForm(
+      fromPartial<ZaaktypeConfiguration>({
+        ...bpmnConfiguration,
+        zaakAfzenders: [
+          { ...sharedSettings.zaakAfzenders[0], isDefaultMail: false },
+        ],
+      }),
+      brpSetup,
+    );
+
+    expect(form.controls.mail.valid).toBe(false);
+    expect(form.valid).toBe(false);
+  });
+
+  it("stores the mail settings of a BPMN process definition", () => {
     const configuration = fromPartial<ZaaktypeConfiguration>({
       ...bpmnConfiguration,
-      zaakAfzenders: [
-        { ...sharedSettings.zaakAfzenders[0], isDefaultMail: false },
-      ],
+      automaticEmailConfirmation: cmmnConfiguration.automaticEmailConfirmation,
     });
     const form = toForm(configuration, brpSetup);
 
-    const restConfiguration = toRestConfiguration(form, configuration);
-
-    expect(form.valid).toBe(true);
-    expect(restConfiguration).toEqual(
+    expect(toRestConfiguration(form, configuration)).toEqual(
       expect.objectContaining({
         mailtemplateKoppelingen: sharedSettings.mailtemplateKoppelingen,
-        zaakAfzenders: configuration.zaakAfzenders,
+        zaakAfzenders: sharedSettings.zaakAfzenders,
+        automaticEmailConfirmation: expect.objectContaining({
+          isEnabled: true,
+          templateName: "fakeTemplate",
+          emailSender: "GEMEENTE",
+        }),
       }),
     );
   });
 
-  it("demands the mail settings again once a BPMN configuration is bound to a case definition", () => {
+  it("does not offer the mail settings without a process definition", () => {
+    const { controls } = toForm(unsavedConfiguration, brpSetup);
+
+    expect(controls.mail.disabled).toBe(true);
+  });
+
+  it("offers the status mails once a BPMN configuration is bound to a case definition", () => {
     const form = toForm(bpmnConfiguration, brpSetup);
 
     applyProcessDefinition(form, caseDefinition);

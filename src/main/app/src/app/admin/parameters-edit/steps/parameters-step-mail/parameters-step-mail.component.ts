@@ -113,7 +113,6 @@ export class ParametersStepMailComponent {
   protected readonly enabled = this.readForm(({ controls }) => ({
     intakeMail: controls.intakeMail.enabled,
     afrondenMail: controls.afrondenMail.enabled,
-    automaticEmailConfirmation: controls.automaticEmailConfirmation.enabled,
   }));
   protected readonly isOntvangstbevestigingEnabled = this.readForm(
     ({ controls }) =>
