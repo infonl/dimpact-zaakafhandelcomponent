@@ -12,6 +12,7 @@ zaken, inbox documenten and ontkoppelde documenten.
 - [Document file sizes](documentFileSizes.md) - The two maximum document sizes ZAC enforces and what has to be configured to raise them.
 - [End-to-end type safety](endToEndTypeSafety.md) - Instructions on how to develop ZAC using end-to-end type safety.
 - [Testing](testing.md) - Instructions on how to run and develop tests for ZAC.
+- [Testing strategy](testing-strategy.md) - Which test layer owns which behaviour, and the E2E journeys.
 - [Updating dependencies](updatingDependencies.md) - Instructions on how to update various types of dependencies in ZAC
 and (OpenAPI) API specifications used by ZAC.
 - [Managing Solr](managingSolr.md) - Instructions on how to manage the Solr search engine in ZAC. 

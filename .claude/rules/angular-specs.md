@@ -5,6 +5,9 @@ paths:
 
 # Angular spec conventions
 
+An Angular spec owns what the screen shows and allows, not server rules. See
+[testing-strategy.md](../../docs/development/testing-strategy.md).
+
 - Import the standalone component under test directly; it declares its own template dependencies in its `imports` array.
 - Use `fromPartial` from `src/test-helpers` to create partial mocks of generated types.
 

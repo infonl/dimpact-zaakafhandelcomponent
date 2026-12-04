@@ -7,6 +7,8 @@ test runner.
 Each feature file in [bdd](./bdd) is a journey: one goal of a user, followed from start to finish through the real UI.
 A journey proves that the parts of ZAC work together. It does not prove each business rule; the integration tests,
 the Angular specs and the OPA policy tests do that.
+[testing-strategy.md](../../docs/development/testing-strategy.md) lists the journeys and tells which
+layer owns a behaviour.
 
 ## Running the tests
 
