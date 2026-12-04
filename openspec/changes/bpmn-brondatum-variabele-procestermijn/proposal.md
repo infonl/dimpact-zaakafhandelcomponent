@@ -49,7 +49,7 @@ the zaak at the right moment. The spec follows the story's ACs strictly, except 
 ## Impact
 
 - Backend: `UpdateZaakJavaDelegate` (invalid value → `InputValidationFailedException`, warning), `ErrorCode` (new
-  code), a log event. No new REST endpoint: the frontend reuses `GET /rest/zaken/resultaattypes/{zaaktypeUUID}`,
+  code), the existing log event `BrondatumAfleidingswijzeNotSupported`. No new REST endpoint: the frontend reuses `GET /rest/zaken/resultaattypes/{zaaktypeUUID}`,
   which already returns `isDatumKenmerkVerplicht` and `datumKenmerkOmschrijving`.
 - Frontend: `formio-setup-service.ts` (new `ZAC_brondatum` type), i18n (`nl.json`, `en.json`).
 - Docs: `docs/manuals/bpmn-guide/` (guide + example process), `docs/manuals/inrichting-zaakafhandelcomponent/`.

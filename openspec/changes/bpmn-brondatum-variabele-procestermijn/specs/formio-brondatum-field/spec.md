@@ -75,6 +75,12 @@ Open Zaak. In every other case the label SHALL be 'Zaak archivering brondatum'.
   names is still empty
 - **THEN** the brondatum field has the label 'Zaak archivering brondatum'
 
+#### Scenario: Resultaattypes cannot be loaded
+
+- **WHEN** ZAC cannot load the resultaattypes of the zaaktype, for example because Open Zaak is not available
+- **THEN** the form still opens, and the brondatum field has the label 'Zaak archivering brondatum' and the minimum
+  date of today
+
 ### Requirement: The brondatum field offers no date before the einddatum
 
 The date picker of the `ZAC_brondatum` field SHALL NOT offer a date before today, which is the einddatum that the

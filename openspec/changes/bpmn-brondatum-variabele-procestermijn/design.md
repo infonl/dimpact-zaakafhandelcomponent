@@ -32,7 +32,7 @@ Story-to-spec coverage:
 | Definitie available to FormIO, else 'Zaak archivering brondatum' | `formio-brondatum-field` label requirement |
 | Clear errors for wrong format or date before einddatum | `zaak-brondatum` "not a date" (new message) and "before the einddatum": error dialog |
 | Other afleidingswijze: ignored and warning logged | `zaak-brondatum` "ignored with a warning" (delegate only) |
-| BPMN: 'Eigenschap' tested and described in inrichtingsdocumentatie | tasks 4 and 5 |
+| BPMN: 'Eigenschap' tested and described in inrichtingsdocumentatie | tasks 3 and 4 |
 | BPMN: only a date on/after the einddatum can be chosen | `formio-brondatum-field` minimum date + backend guard |
 | BPMN: label = definitie, else 'Zaak archivering brondatum' | `formio-brondatum-field` label requirement |
 | Achtergrond: positief → einddatum + periode + bewaartermijn; negatief → einddatum + bewaartermijn | existing `zaak-brondatum` requirements; example process |
