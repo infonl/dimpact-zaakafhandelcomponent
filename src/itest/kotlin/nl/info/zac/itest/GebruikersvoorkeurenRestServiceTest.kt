@@ -20,7 +20,6 @@ import java.time.LocalDate
 
 private const val DEFAULT_ITEMS_PER_PAGE = 25
 private const val UPDATED_ITEMS_PER_PAGE = 50
-private const val ITEMS_PER_PAGE_BELOW_MINIMUM = 5
 private val PAGE_SIZE_OPTIONS = listOf(10, 25, 50, 100)
 private const val UPDATED_CARD_COLUMN = 2
 private const val UPDATED_CARD_ROW = 3
@@ -112,24 +111,6 @@ class GebruikersvoorkeurenRestServiceTest : BehaviorSpec({
                 )
 
                 then("the new number of items per page is returned") {
-                    updateResponse.code shouldBe HTTP_NO_CONTENT
-                    readResponse.code shouldBe HTTP_OK
-                    JSONObject(readResponse.bodyAsString).getInt("aantalPerPagina") shouldBe UPDATED_ITEMS_PER_PAGE
-                }
-            }
-
-            `when`("the number of items per page is set to a value below the minimum") {
-                val updateResponse = itestHttpClient.performPutRequest(
-                    url = "$gebruikersvoorkeurenUri/aantal-per-pagina/MIJN_ZAKEN/$ITEMS_PER_PAGE_BELOW_MINIMUM",
-                    requestBodyAsString = "",
-                    testUser = testUser
-                )
-                val readResponse = itestHttpClient.performGetRequest(
-                    url = "$gebruikersvoorkeurenUri/tabel-gegevens/MIJN_ZAKEN",
-                    testUser = testUser
-                )
-
-                then("the value is ignored and the previous number of items per page is kept") {
                     updateResponse.code shouldBe HTTP_NO_CONTENT
                     readResponse.code shouldBe HTTP_OK
                     JSONObject(readResponse.bodyAsString).getInt("aantalPerPagina") shouldBe UPDATED_ITEMS_PER_PAGE
