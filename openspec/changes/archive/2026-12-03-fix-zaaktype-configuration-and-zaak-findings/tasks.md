@@ -147,7 +147,7 @@ This group uses `CmmnService.findCaseDefinition` of task 3.1, so pull request 4 
       zaaktype, do this check by hand on the local kind stack and describe it in the pull request. Check that the
       existing list scenarios, which hold all nine zaaktypes that the itests create zaken of, still pass. Verify with
       `KIND_PORT_OFFSET=2000 ./gradlew itest --tests "nl.info.zac.itest.ZaakRestServiceTest"`.
-- [ ] 4.7 Run the itest shards in CI, or all itests locally, and check that no itest that creates a zaak now gets a
+- [x] 4.7 Run the itest shards in CI, or all itests locally, and check that no itest that creates a zaak now gets a
       400 or a 409 (design D5). Verify with `./gradlew itest` or the green CI run of the pull request.
 - [x] 4.8 On the local kind stack, suspend the BPMN process definition of a configured BPMN zaaktype, and check that
       the zaaktype disappears from the create-zaak screen and that `POST /rest/zaken/zaak` for it answers 400 with the
