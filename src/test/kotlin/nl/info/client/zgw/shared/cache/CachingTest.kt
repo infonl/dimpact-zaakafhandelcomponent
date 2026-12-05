@@ -42,9 +42,9 @@ class CachingTest : BehaviorSpec({
 
             then("the removal is logged with the cache name and the key") {
                 with(records.single()) {
-                    mdc["event"] shouldBe "CacheEntryRemoved"
-                    mdc["cacheName"] shouldBe "fake-cache"
-                    mdc["key"] shouldBe "fake-key"
+                    fields["event"] shouldBe "CacheEntryRemoved"
+                    fields["cacheName"] shouldBe "fake-cache"
+                    fields["key"] shouldBe "fake-key"
                 }
             }
         }
@@ -56,7 +56,7 @@ class CachingTest : BehaviorSpec({
             }
 
             then("the removal is logged with the cache name") {
-                records.single().mdc["cacheName"] shouldBe "fake-cache"
+                records.single().fields["cacheName"] shouldBe "fake-cache"
             }
         }
     }

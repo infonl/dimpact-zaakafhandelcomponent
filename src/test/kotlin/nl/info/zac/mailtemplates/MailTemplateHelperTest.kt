@@ -350,8 +350,8 @@ class MailTemplateHelperTest : BehaviorSpec({
                 }
 
                 and("the missing name is logged with the rol UUID, without the date or place of birth") {
-                    with(records.single { it.mdc["event"] == "InitiatorWithoutName" }) {
-                        mdc["rolUuid"] shouldBe rolNietNatuurlijkPersoon.uuid.toString()
+                    with(records.single { it.fields["event"] == "InitiatorWithoutName" }) {
+                        fields["rolUuid"] shouldBe rolNietNatuurlijkPersoon.uuid?.toString()
                         containsAnywhere("1970") shouldBe false
                         containsAnywhere("fakeGeboorteplaats") shouldBe false
                         containsAnywhere(bsn) shouldBe false
@@ -379,7 +379,7 @@ class MailTemplateHelperTest : BehaviorSpec({
                 then("the missing identificatie is logged as a warning with the UUID of the rol") {
                     with(records.single { it.level == Level.WARNING }) {
                         message shouldBe "Initiator role has no identificatie; cannot resolve initiator variables"
-                        mdc["rolUuid"] shouldBe rolNietNatuurlijkPersoon.uuid.toString()
+                        fields["rolUuid"] shouldBe rolNietNatuurlijkPersoon.uuid?.toString()
                     }
                 }
             }

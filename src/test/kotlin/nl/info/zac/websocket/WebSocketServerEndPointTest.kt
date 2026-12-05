@@ -24,6 +24,7 @@ import nl.info.zac.authentication.LoggedInUserProvider.Companion.LOGGED_IN_USER_
 import nl.info.zac.log.EmployeeKeycloakUserIds
 import nl.info.zac.log.LogCapture
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.log.captureUnitOfWorkRecords
 import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSION
 import java.util.UUID
 
@@ -71,8 +72,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             then("the denial is logged with the session ID and without an employee") {
                 with(records.single()) {
                     message shouldBe "Open WebSocket denied"
-                    mdc["sessionId"] shouldBe "fakeSessionId"
-                    mdc["employee"] shouldBe "null"
+                    fields["sessionId"] shouldBe "fakeSessionId"
+                    fields["employee"] shouldBe null
                 }
             }
         }
@@ -166,8 +167,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             then("the denial is logged with its reason and the employee") {
                 with(records.single()) {
                     message shouldBe "Open WebSocket denied"
-                    mdc["reason"] shouldBe "no read application role"
-                    mdc["employee"] shouldBe "fakeKeycloakUserIdWithoutReadRole"
+                    fields["reason"] shouldBe "no read application role"
+                    fields["employee"] shouldBe "fakeKeycloakUserIdWithoutReadRole"
                 }
             }
         }
@@ -201,7 +202,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             then("the opening is logged with the Keycloak user ID of the employee and not the username") {
                 with(records.single()) {
                     message shouldBe "WebSocket open"
-                    mdc["employee"] shouldBe "fakeKeycloakUserId"
+                    fields["employee"] shouldBe "fakeKeycloakUserId"
                     containsAnywhere("user-123") shouldBe false
                 }
             }
@@ -259,10 +260,19 @@ class WebSocketServerEndPointTest : BehaviorSpec({
         val wsSession = mockk<Session>(relaxed = true)
 
         `when`("the message arrives") {
-            endpoint.ignoreMessage("{\"subscriptionType\":\"CREATE\"}", wsSession)
+            val records = captureUnitOfWorkRecords(WebSocketServerEndPoint::class) {
+                endpoint.ignoreMessage("{\"subscriptionType\":\"CREATE\"}", wsSession)
+            }
 
             then("it is ignored and the connection stays open") {
                 verify(exactly = 0) { wsSession.close(any()) }
+            }
+
+            then("it is logged as one websocket message unit of work") {
+                with(records.single()) {
+                    fields["unitOfWorkType"] shouldBe "WEBSOCKET_MESSAGE"
+                    fields["events"] shouldBe listOf("WebSocketMessageIgnored")
+                }
             }
         }
     }
@@ -285,8 +295,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             then("the closing is logged with the close code and the Keycloak user ID of the employee") {
                 with(records.single()) {
                     message shouldBe "WebSocket closed"
-                    mdc["closeCode"] shouldBe "NORMAL_CLOSURE"
-                    mdc["employee"] shouldBe "fakeClosingKeycloakUserId"
+                    fields["closeCode"] shouldBe "NORMAL_CLOSURE"
+                    fields["employee"] shouldBe "fakeClosingKeycloakUserId"
                     containsAnywhere("fakeClosingUsername") shouldBe false
                 }
             }

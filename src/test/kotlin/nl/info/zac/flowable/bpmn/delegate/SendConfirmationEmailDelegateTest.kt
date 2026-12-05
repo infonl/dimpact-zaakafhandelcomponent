@@ -117,10 +117,10 @@ class SendConfirmationEmailDelegateTest : BehaviorSpec({
             and("one record is logged with the zaak, the template, the email source and the recipient masked") {
                 with(records.single()) {
                     message shouldBe "Confirmation mail recipient determined"
-                    mdc["zaakIdentificatie"] shouldBe zaak.identificatie
-                    mdc["templateName"] shouldBe templateName
-                    mdc["emailSource"] shouldBe "ZAAK_CONTACT_DETAILS"
-                    mdc["recipient"] shouldBe REDACTED_VALUE
+                    fields["zaakIdentificatie"] shouldBe zaak.identificatie
+                    fields["templateName"] shouldBe templateName
+                    fields["emailSource"] shouldBe "ZAAK_CONTACT_DETAILS"
+                    fields["recipient"] shouldBe REDACTED_VALUE
                     containsAnywhere(zaakSpecificEmail) shouldBe false
                     containsAnywhere(fromEmail) shouldBe false
                 }
@@ -162,7 +162,7 @@ class SendConfirmationEmailDelegateTest : BehaviorSpec({
 
             and("one record is logged with the initiator as email source, without the initiator email") {
                 with(records.single()) {
-                    mdc["emailSource"] shouldBe "INITIATOR"
+                    fields["emailSource"] shouldBe "INITIATOR"
                     containsAnywhere(initiatorEmail) shouldBe false
                 }
             }
@@ -217,9 +217,9 @@ class SendConfirmationEmailDelegateTest : BehaviorSpec({
 
             and("one record is logged without an email source and with an empty recipient") {
                 with(records.single()) {
-                    mdc["zaakIdentificatie"] shouldBe zaak.identificatie
-                    mdc["emailSource"] shouldBe "NONE"
-                    mdc["recipient"] shouldBe "null"
+                    fields["zaakIdentificatie"] shouldBe zaak.identificatie
+                    fields["emailSource"] shouldBe "NONE"
+                    fields["recipient"] shouldBe null
                 }
             }
         }

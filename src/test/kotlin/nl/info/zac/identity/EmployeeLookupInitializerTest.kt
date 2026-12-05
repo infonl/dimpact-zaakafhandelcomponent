@@ -42,7 +42,7 @@ class EmployeeLookupInitializerTest : BehaviorSpec({
                 }
 
                 then("the employee is written as the Keycloak user ID that the identity service finds") {
-                    records.single().mdc["employee"] shouldBe "fakeKeycloakUserId"
+                    records.single().fields["employee"] shouldBe "fakeKeycloakUserId"
                     verify(exactly = 1) { identityService.findKeycloakUserId("fakeLookupUsername") }
                 }
             }

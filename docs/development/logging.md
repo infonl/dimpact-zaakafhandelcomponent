@@ -67,8 +67,8 @@ Rules:
   field, but whose content is personal data, is annotated with `@Redacted` and written as `*****`. Examples are the
   recipient of a mail and the email address in the mail delegates.
 * The logged-in employee is on every record of an HTTP request: `UserPrincipalFilter` puts the field `employee` with
-  the Keycloak user ID from the access token in the MDC for the whole request. Do not add the logged-in employee to an
-  event yourself.
+  the Keycloak user ID from the access token on every record of the request, with `ZacLogger.withLoggedInEmployee`.
+  Do not add the logged-in employee to an event yourself.
 * Another employee, such as the assignee of a zaak, is an `Employee(username)` field named after its role.
   `ZacLogger` writes the Keycloak user ID of the employee (the `sub` claim), never the username, name or email address.
   It knows the ID of an employee who logged in on the instance, and looks up any other employee once in Keycloak. An
@@ -95,20 +95,22 @@ Rules:
 * Log a failure whose exception message can hold personal data without the exception, with its class name as
   `errorType`, as `MailService` does for a mail that the mail server rejects.
 
-The record of an event has the description as `message`, and every field as a separate JSON key under `mdc`, which
-the JSON formatter of WildFly writes:
+The record of an event has the description as `message`, and every field as a JSON key at the top of the line, with
+its JSON type. ZAC does not use the MDC: `ZacLogger` writes a `ZacLogRecord` with the fields, and `ZacJsonFormatter`,
+the JSON formatter of WildFly with that addition, writes them:
 
 ```json
-{"level":"FINE","loggerName":"nl.info.zac.mail.MailService","message":"Mail send completed",
- "mdc":{"event":"MailSendCompleted","zaakUuid":"…","recipient":"*****","outcome":"SUCCESS","durationMs":"84",
-        "traceId":"…","spanId":"…"}}
+{"level":"FINE","loggerName":"nl.info.zac.mail.MailService","message":"Mail send completed","service":"zac",
+ "event":"MailSendCompleted","zaakUuid":"…","recipient":"*****","outcome":"SUCCESS","durationMs":84,
+ "traceId":"…","spanId":"…"}
 ```
 
 `ZacLogger` always adds `event` (the class name of the event, which for a subclass of a sealed class is the name of
 the subclass), `errorType` when a throwable is passed, and `traceId` and `spanId` of the active OpenTelemetry span
 when tracing is enabled. Every record of an HTTP request also has `requestId`, one ID per request that
 `UserPrincipalFilter` sets, so that the records of a request can be found together also when tracing is disabled,
-which is the default. A `null` field is written as `null`. MDC values are strings, so `durationMs` is the string `"84"`.
+which is the default. A number or a boolean is written as a JSON number or boolean, a `null` field as `null`, a
+collection as a JSON array and a map as a JSON object; any other value is written as text.
 
 `ZacLogger` keeps the class name as logger name, so the log categories of WildFly keep working. `java.util.logging.Level`
 may still be used, for example for a configurable level (`ZacLogger.log(level, event)`); `Logger` may not.
@@ -133,9 +135,62 @@ every outbound call with its method, host, status and duration.
 
 A policy check that logs uses `assertPolicy(policy, LOG, PolicyDenied(action, zaakIdentificatie))`.
 
-In unit tests, capture the records of a logger with `LogCapture` (in `src/test`) and check the `message`, the `mdc`
-fields and `thrown` of a record. `CapturedLogRecord.containsAnywhere(text)` checks that a value appears nowhere in a
+In unit tests, capture the records of a logger with `LogCapture` (in `src/test`) and check the `message`, the
+`fields` and `thrown` of a record. `CapturedLogRecord.containsAnywhere(text)` checks that a value appears nowhere in a
 record.
+
+### One record per unit of work
+
+A unit of work writes one `UnitOfWorkCompleted` record when it ends, also when it fails, instead of a record per log
+event ([ADR-0029](../solution-architecture/decisions/0029-log-one-record-per-unit-of-work-with-the-fields-of-its-log-events.md)).
+These are the units of work:
+
+| Unit of work | `unitOfWorkType` | Context fields |
+|---|---|---|
+| A REST request under `/rest/` | `REST_REQUEST` | `httpMethod`, the path template of the matched resource method as `path` (such as `/rest/zaken/zaak/{uuid}`, never the real path), `httpStatus` |
+| A websocket message | `WEBSOCKET_MESSAGE` | |
+| A Flowable job | `FLOWABLE_JOB` | `jobHandlerType` |
+| An asynchronous CDI event of the screen events or the signaleringen | `CDI_EVENT` | `cdiEventType` |
+| Retrying failed indexing, indexing the documents of a zaak, refreshing the ZTC caches | `COROUTINE` | |
+
+Every record also has `outcome`, `durationMs`, `zacVersion`, `events`, and `requestId`, `employee` and `traceId` when
+they are known. A field without a value is written as `null`.
+
+An event that is logged during a unit of work, at a level that is enabled for the logger of that event, writes no
+record of its own. Its fields are in the record of the unit of work, as an object named after the event; an event that
+is logged more than once is a list of objects. `events` lists the names of the events in the order in which they were
+logged. For example, a request that sends a mail:
+
+```json
+{"timestamp":"…","level":"INFO","loggerName":"nl.info.zac.log.UnitOfWork","message":"Unit of work completed",
+ "service":"zac","event":"UnitOfWorkCompleted","unitOfWorkType":"REST_REQUEST",
+ "httpMethod":"POST","path":"/rest/mail/send/{zaakUuid}","httpStatus":204,
+ "outcome":"SUCCESS","durationMs":2638,"events":["MailSendCompleted"],"requestId":"…","employee":"…",
+ "MailSendCompleted":{"zaakUuid":"b90ac171-…","recipient":"*****","outcome":"SUCCESS","durationMs":1295}}
+```
+
+In Grafana, search the field of an event as `<event>_<field>`, such as `MailSendCompleted_durationMs`.
+
+* The record is written at the highest level of its events, and at least at `SEVERE` when the unit of work throws or
+  answers with a server error. A client error (4xx) has `outcome=FAILURE`.
+* Its exception is the one that the unit of work throws, or else the `caughtFailure` of the unit of work, or else the
+  exception of the event at the highest level. The exception of any other event is only in the `errorType` of that
+  event.
+* Code that catches a failure of its unit of work itself, to keep running the work that follows, sets
+  `unitOfWork.caughtFailure` (or `ZacLogger.currentUnitOfWork()?.caughtFailure`). The record then has
+  `outcome=FAILURE` and that exception, at the level of its events.
+* Its logger is `nl.info.zac.log.UnitOfWork`. Setting that logger above `INFO` hides the events of the units of work
+  too.
+* An event outside a unit of work writes a record of its own, such as at the start of ZAC, when logging in, when a
+  websocket opens or closes, and during reindexing.
+
+To run other work as a unit of work, use `ZacLogger.withUnitOfWork(unitOfWorkType) { unitOfWork -> … }`, or
+`ZacLogger.startUnitOfWork` and `ZacLogger.completeUnitOfWork` when its start and end are separate calls. Give a
+coroutine that runs on another thread for the current unit of work `ZacLogger.currentUnitOfWorkContext()`, such as
+`withContext(dispatcher + ZacLogger.currentUnitOfWorkContext())`, so that its events are part of it.
+
+In unit tests, `captureUnitOfWorkRecords` (in `src/test`) captures the records of the units of work, and
+`CapturedLogRecord.eventFields(eventName)` gives the fields of one event.
 
 ### Level usage
 
@@ -522,9 +577,10 @@ it writes the record, whatever its log level or logger
 | BSN           | `999993896`          | `******896`          |
 | IBAN          | `NL91ABNA0417164300` | `******************` |
 
-The masking applies to the log message, to the MDC fields of a record (the fields of a `LogEvent`), and to the
-messages and `toString()` of a logged exception and its causes. When masking a record fails, the filter withholds its
-message, parameters, exception and MDC fields.
+The masking applies to the log message, to the fields of a `ZacLogRecord` (the fields of a `LogEvent`, also in nested
+objects and lists), to the MDC fields of a record of WildFly or a library, and to the messages and `toString()` of a
+logged exception and its causes. When masking a record fails, the filter withholds its message, parameters, exception
+and fields.
 An exception with personal data in them is logged as a `MaskedThrowable` whose message is the masked `toString()` of
 the original, which normally starts with the name of its class, for example
 `java.lang.IllegalStateException: Geen persoon gevonden voor BSN '******896'`; an exception without personal data is
@@ -558,8 +614,6 @@ How it works:
   review of the small event classes has to catch that; no automated check can.
 - Exception messages and stack traces are free text, of ZAC and of libraries. The WildFly filter masks BSNs and IBANs
   in them; other personal data in an exception message is not covered.
-- MDC values are strings, so a log tool must map `durationMs` as a number to filter on it.
-- A wide event per unit of work (one record per REST request or job that collects context along the way) and tail
-  sampling are a follow-up story.
+- Tail sampling of the records of the units of work is a follow-up story.
 - The frontend has no shared logging/error-reporting service — every component calls `console.*`
   directly, so there is no single point to add remote error reporting or log-level filtering (PZ-12685).

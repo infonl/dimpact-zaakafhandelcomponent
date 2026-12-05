@@ -4,7 +4,7 @@
  */
 package nl.info.zac.log
 
-import org.jboss.logging.MDC
+import nl.info.zac.logfilter.ZacLogRecord
 import java.util.logging.Handler
 import java.util.logging.Level
 import java.util.logging.LogRecord
@@ -50,10 +50,10 @@ fun captureLogTexts(vararg classes: KClass<*>, block: () -> Unit): List<Captured
 }
 
 /**
- * The record as a [CapturedLogText]; call it while the record is written, because the fields are read from the MDC.
+ * The record as a [CapturedLogText], with the fields of a [ZacLogRecord] after its message.
  */
 fun LogRecord.toCapturedLogText(): CapturedLogText {
-    val fields = MDC.getMap()
+    val fields = (this as? ZacLogRecord)?.fields.orEmpty()
         .filterKeys { it !in FIELDS_ADDED_BY_ZAC_LOGGER }
         .toSortedMap()
     val text = if (fields.isEmpty()) {

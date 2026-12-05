@@ -79,7 +79,7 @@ class ZtcClientServiceLoggingTest : BehaviorSpec({
                 }
 
                 then("the read is logged with the $operation operation before the ZTC is called") {
-                    records.filter { it.mdc["event"] == "ZtcRead" }.map { it.mdc["operation"] } shouldContain
+                    records.filter { it.fields["event"] == "ZtcRead" }.map { it.fields["operation"] } shouldContain
                         operation.name
                 }
             }

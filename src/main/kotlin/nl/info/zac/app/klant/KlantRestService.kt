@@ -57,6 +57,7 @@ import nl.info.zac.app.shared.RestResultaat
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.identification.IdentificationService
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.util.AllOpen
@@ -96,7 +97,7 @@ class KlantRestService @Inject constructor(
         val bsn = identificationService.replaceKeyWithBsn(requestedTemporaryPersonId)
         // run the two client calls concurrently in a coroutine scope,
         // so we do not need to wait for the first call to complete
-        withContext(dispatcher) {
+        withContext(dispatcher + ZacLogger.currentUnitOfWorkContext()) {
             supervisorScope {
                 val klantPersoonDigitalAddresses =
                     async { klantClientService.findDigitalAddressesForNaturalPerson(bsn) }
@@ -178,7 +179,7 @@ class KlantRestService @Inject constructor(
         runBlocking {
             // run the two client calls concurrently in a coroutine scope,
             // so we do not need to wait for the first call to complete
-            withContext(dispatcher) {
+            withContext(dispatcher + ZacLogger.currentUnitOfWorkContext()) {
                 supervisorScope {
                     val klantRechtspersoonDigitalAddresses =
                         async { klantClientService.findDigitalAddressesForNonNaturalPerson(kvkNummer) }
@@ -292,7 +293,7 @@ class KlantRestService @Inject constructor(
     private fun readVestiging(vestigingsnummer: String, kvkNummer: String? = null) = runBlocking {
         // run the two client calls concurrently in a coroutine scope,
         // so we do not need to wait for the first call to complete
-        withContext(dispatcher) {
+        withContext(dispatcher + ZacLogger.currentUnitOfWorkContext()) {
             supervisorScope {
                 val klantVestigingDigitalAddresses =
                     async {

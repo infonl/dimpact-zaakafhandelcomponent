@@ -41,7 +41,7 @@ class ChannelTest : BehaviorSpec({
                 with(records.single()) {
                     level shouldBe Level.WARNING
                     message shouldBe "Unknown channel"
-                    mdc["code"] shouldBe "fakeUnknownChannel"
+                    fields["code"] shouldBe "fakeUnknownChannel"
                 }
             }
         }

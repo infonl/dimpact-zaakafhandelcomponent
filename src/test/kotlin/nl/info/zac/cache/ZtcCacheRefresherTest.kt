@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.zac.authentication.LoggedInUserProvider
 import nl.info.zac.configuration.ConfigurationService
+import nl.info.zac.log.captureUnitOfWorkRecords
 import java.net.URI
 import kotlin.time.Duration.Companion.seconds
 
@@ -196,6 +197,34 @@ class ZtcCacheRefresherTest : BehaviorSpec({
 
             then("the caches are still refreshed") {
                 verify(exactly = 1) { ztcClientService.refreshCaches(catalogusUri) }
+            }
+        }
+    }
+
+    given("ZAC has started and the refresh after startup fails") {
+        val ztcClientService = mockk<ZtcClientService>()
+        val configurationService = mockk<ConfigurationService>()
+        val testDispatcher = StandardTestDispatcher()
+        val ztcCacheRefresher = ZtcCacheRefresher(
+            ztcClientService = ztcClientService,
+            configurationService = configurationService,
+            refreshIntervalSeconds = refreshIntervalSeconds,
+            dispatcher = testDispatcher
+        )
+        every { configurationService.readDefaultCatalogusURI() } throws IllegalStateException("fakeFailure")
+
+        `when`("the refresh has run") {
+            val records = captureUnitOfWorkRecords(ZtcCacheRefresher::class) {
+                ztcCacheRefresher.onStartup(Any())
+                testDispatcher.scheduler.runCurrent()
+            }
+
+            then("the record of the unit of work of the refresh has outcome FAILURE and the exception") {
+                with(records.single()) {
+                    fields["unitOfWorkType"] shouldBe "COROUTINE"
+                    fields["outcome"] shouldBe "FAILURE"
+                    thrown?.message shouldBe "fakeFailure"
+                }
             }
         }
     }

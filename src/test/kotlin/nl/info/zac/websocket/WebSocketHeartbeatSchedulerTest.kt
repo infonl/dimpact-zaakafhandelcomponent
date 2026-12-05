@@ -131,8 +131,8 @@ class WebSocketHeartbeatSchedulerTest : BehaviorSpec({
             then("the closing is logged with the session id") {
                 with(records.single()) {
                     message shouldBe "WebSocket send failed, connection closed"
-                    mdc["sessionId"] shouldBe "fakeSlowSessionId"
-                    mdc["reason"] shouldBe "previous heartbeat not delivered"
+                    fields["sessionId"] shouldBe "fakeSlowSessionId"
+                    fields["reason"] shouldBe "previous heartbeat not delivered"
                 }
             }
         }

@@ -161,12 +161,12 @@ class SignaleringServiceTest : BehaviorSpec({
             }
 
             then("the deletion is logged with its count, outcome SUCCESS and its duration") {
-                with(records.single { it.mdc["event"] == "OldSignaleringenDeletionCompleted" }) {
+                with(records.single { it.fields["event"] == "OldSignaleringenDeletionCompleted" }) {
                     level shouldBe Level.INFO
-                    mdc["olderThanDays"] shouldBe "2"
-                    mdc["deletedCount"] shouldBe "2"
-                    mdc["outcome"] shouldBe "SUCCESS"
-                    mdc["durationMs"].shouldNotBeNull()
+                    fields["olderThanDays"] shouldBe 2L
+                    fields["deletedCount"] shouldBe 2
+                    fields["outcome"] shouldBe "SUCCESS"
+                    fields["durationMs"].shouldNotBeNull()
                 }
             }
 
@@ -199,11 +199,11 @@ class SignaleringServiceTest : BehaviorSpec({
             }
 
             then("the failure is logged as a warning with outcome FAILURE and the error type, and is thrown again") {
-                with(records.single { it.mdc["event"] == "OldSignaleringenDeletionCompleted" }) {
+                with(records.single { it.fields["event"] == "OldSignaleringenDeletionCompleted" }) {
                     level shouldBe Level.WARNING
-                    mdc["deletedCount"] shouldBe "null"
-                    mdc["outcome"] shouldBe "FAILURE"
-                    mdc["errorType"] shouldBe PersistenceException::class.java.name
+                    fields["deletedCount"] shouldBe null
+                    fields["outcome"] shouldBe "FAILURE"
+                    fields["errorType"] shouldBe PersistenceException::class.java.name
                 }
             }
         }
