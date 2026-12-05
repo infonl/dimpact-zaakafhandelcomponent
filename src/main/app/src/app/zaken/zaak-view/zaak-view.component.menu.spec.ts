@@ -432,13 +432,13 @@ describe(ZaakViewComponent.name, () => {
         fixture.detectChanges();
       });
 
-      it("should not show the button", async () => {
-        const button = await loader.getHarnessOrNull(
+      it("should show the button, as for a zaak with a CMMN case", async () => {
+        const button = await loader.getHarness(
           MatNavListItemHarness.with({
             title: "actie.ontvangstbevestiging.versturen",
           }),
         );
-        expect(button).toBeNull();
+        expect(button).toBeTruthy();
       });
     });
 
