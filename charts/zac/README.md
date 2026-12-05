@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.421](https://img.shields.io/badge/Version-1.0.421-informational?style=flat-square) ![AppVersion: 5.13](https://img.shields.io/badge/AppVersion-5.13-informational?style=flat-square)
+![Version: 1.0.422](https://img.shields.io/badge/Version-1.0.422-informational?style=flat-square) ![AppVersion: 5.13](https://img.shields.io/badge/AppVersion-5.13-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -459,7 +459,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | solr-operator.solr.enabled | bool | `true` |  |
 | solr-operator.solr.image.pullPolicy | string | `"IfNotPresent"` | solr imagePullPolicy |
 | solr-operator.solr.image.repository | string | `"library/solr"` | solr image repository |
-| solr-operator.solr.image.tag | string | `"9.11.0-slim@sha256:5bd2ca3fb2ac07c284d5e135ab970047de43312b6a8af639a988e7872f392e59"` | solr image tag |
+| solr-operator.solr.image.tag | string | `"9.11.0-slim@sha256:763ed9713f5a7d344c213e9e32c423823eb40406528c57a329b37240321914b5"` | solr image tag |
 | solr-operator.solr.javaMem | string | `"-Xms512m -Xmx768m"` |  |
 | solr-operator.solr.jobs.affinity | object | `{}` | affinity for jobs |
 | solr-operator.solr.jobs.annotations | object | `{}` | annotations for jobs |
