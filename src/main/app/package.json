@@ -84,7 +84,7 @@
     "@testing-library/angular": "19.6.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
-    "@testing-library/user-event": "14.6.13",
+    "@testing-library/user-event": "14.6.14",
     "@types/jest": "30.0.0",
     "@types/node": "24.19.4",
     "angular-eslint": "22.8.0",
