@@ -3,7 +3,30 @@ entries:
   zaakafhandelcomponent:
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.46424138Z"
+    created: "2026-12-05T07:39:56.610955409Z"
+    dependencies:
+    - condition: opentelemetry-collector.enabled
+      name: opentelemetry-collector
+      repository: '@opentelemetry'
+      version: 0.184.3
+    - condition: solr-operator.enabled
+      name: solr-operator
+      repository: '@solr'
+      version: 0.9.1
+    description: A Helm chart for installing Zaakafhandelcomponent
+    digest: 00c4ed91dde93754ba27dc6f96e3d0b38d04d397aff30a8e2020ecd7811f9372
+    icon: https://raw.githubusercontent.com/infonl/dimpact-zaakafhandelcomponent/49f8dee60948282b546ebdfdc5cff6f8bbef0305/docs/manuals/ZAC-gebruikershandleiding/images/pic.svg
+    maintainers:
+    - email: teamdimpact@info.nl
+      name: Team Dimpact, INFO
+      url: https://github.com/infonl/dimpact-zaakafhandelcomponent/discussions
+    name: zaakafhandelcomponent
+    urls:
+    - https://infonl.github.io/dimpact-zaakafhandelcomponent/helm-charts/zaakafhandelcomponent-1.0.421.tgz
+    version: 1.0.421
+  - apiVersion: v2
+    appVersion: "5.13"
+    created: "2026-12-05T07:39:56.599825974Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -26,7 +49,7 @@ entries:
     version: 1.0.420
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.448522909Z"
+    created: "2026-12-05T07:39:56.587606333Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -49,7 +72,7 @@ entries:
     version: 1.0.419
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.434054571Z"
+    created: "2026-12-05T07:39:56.57481595Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -72,7 +95,7 @@ entries:
     version: 1.0.418
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.418992238Z"
+    created: "2026-12-05T07:39:56.563209895Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -95,7 +118,7 @@ entries:
     version: 1.0.417
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.401327908Z"
+    created: "2026-12-05T07:39:56.552446773Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -118,7 +141,7 @@ entries:
     version: 1.0.416
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.386058824Z"
+    created: "2026-12-05T07:39:56.540979047Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -141,7 +164,7 @@ entries:
     version: 1.0.414
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.372166615Z"
+    created: "2026-12-05T07:39:56.527944265Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -164,7 +187,7 @@ entries:
     version: 1.0.413
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.357713495Z"
+    created: "2026-12-05T07:39:56.516999739Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -187,7 +210,7 @@ entries:
     version: 1.0.412
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.34206958Z"
+    created: "2026-12-05T07:39:56.502630242Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -210,7 +233,7 @@ entries:
     version: 1.0.411
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.328721601Z"
+    created: "2026-12-05T07:39:56.490082946Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -233,7 +256,7 @@ entries:
     version: 1.0.410
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.315489207Z"
+    created: "2026-12-05T07:39:56.478260264Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -256,7 +279,7 @@ entries:
     version: 1.0.409
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.301978036Z"
+    created: "2026-12-05T07:39:56.464557914Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -279,7 +302,7 @@ entries:
     version: 1.0.408
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.287821364Z"
+    created: "2026-12-05T07:39:56.452256619Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -302,7 +325,7 @@ entries:
     version: 1.0.407
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.270331372Z"
+    created: "2026-12-05T07:39:56.439420457Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -325,7 +348,7 @@ entries:
     version: 1.0.406
   - apiVersion: v2
     appVersion: "5.13"
-    created: "2026-12-04T20:40:27.255294302Z"
+    created: "2026-12-05T07:39:56.427301258Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -348,7 +371,7 @@ entries:
     version: 1.0.405
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.24126099Z"
+    created: "2026-12-05T07:39:56.414059644Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -371,7 +394,7 @@ entries:
     version: 1.0.404
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.227984038Z"
+    created: "2026-12-05T07:39:56.402377514Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -394,7 +417,7 @@ entries:
     version: 1.0.403
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.214759085Z"
+    created: "2026-12-05T07:39:56.390395251Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -417,7 +440,7 @@ entries:
     version: 1.0.402
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.20148003Z"
+    created: "2026-12-05T07:39:56.378934656Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -440,7 +463,7 @@ entries:
     version: 1.0.401
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.188452619Z"
+    created: "2026-12-05T07:39:56.366671489Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -463,7 +486,7 @@ entries:
     version: 1.0.400
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.175277881Z"
+    created: "2026-12-05T07:39:56.354369223Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -486,7 +509,7 @@ entries:
     version: 1.0.399
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.162033648Z"
+    created: "2026-12-05T07:39:56.341863319Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -509,7 +532,7 @@ entries:
     version: 1.0.398
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.148989818Z"
+    created: "2026-12-05T07:39:56.330858162Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -532,7 +555,7 @@ entries:
     version: 1.0.397
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.135773167Z"
+    created: "2026-12-05T07:39:56.318305648Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -555,7 +578,7 @@ entries:
     version: 1.0.396
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.122483566Z"
+    created: "2026-12-05T07:39:56.306990492Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -578,7 +601,7 @@ entries:
     version: 1.0.395
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.109316219Z"
+    created: "2026-12-05T07:39:56.293972165Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -601,7 +624,7 @@ entries:
     version: 1.0.394
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.096204351Z"
+    created: "2026-12-05T07:39:56.282946327Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -624,7 +647,7 @@ entries:
     version: 1.0.393
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.083077646Z"
+    created: "2026-12-05T07:39:56.270141822Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -647,7 +670,7 @@ entries:
     version: 1.0.392
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.069996925Z"
+    created: "2026-12-05T07:39:56.258143145Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -670,7 +693,7 @@ entries:
     version: 1.0.391
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.05668825Z"
+    created: "2026-12-05T07:39:56.245990445Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -693,7 +716,7 @@ entries:
     version: 1.0.390
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.043298473Z"
+    created: "2026-12-05T07:39:56.234849442Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -716,7 +739,7 @@ entries:
     version: 1.0.389
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.030140576Z"
+    created: "2026-12-05T07:39:56.223222686Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -739,7 +762,7 @@ entries:
     version: 1.0.388
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.016734915Z"
+    created: "2026-12-05T07:39:56.209797064Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -762,7 +785,7 @@ entries:
     version: 1.0.387
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:27.003166173Z"
+    created: "2026-12-05T07:39:56.197232772Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -785,7 +808,7 @@ entries:
     version: 1.0.386
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:26.985375042Z"
+    created: "2026-12-05T07:39:56.184788842Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -808,7 +831,7 @@ entries:
     version: 1.0.385
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:26.966856615Z"
+    created: "2026-12-05T07:39:56.173882284Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -831,7 +854,7 @@ entries:
     version: 1.0.384
   - apiVersion: v2
     appVersion: "5.12"
-    created: "2026-12-04T20:40:26.95041999Z"
+    created: "2026-12-05T07:39:56.161657625Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -854,7 +877,7 @@ entries:
     version: 1.0.383
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.935526872Z"
+    created: "2026-12-05T07:39:56.149530844Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -877,7 +900,7 @@ entries:
     version: 1.0.382
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.919410551Z"
+    created: "2026-12-05T07:39:56.138894794Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -900,7 +923,7 @@ entries:
     version: 1.0.381
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.905025404Z"
+    created: "2026-12-05T07:39:56.126942627Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -923,7 +946,7 @@ entries:
     version: 1.0.380
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.891246075Z"
+    created: "2026-12-05T07:39:56.114504015Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -946,7 +969,7 @@ entries:
     version: 1.0.379
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.877919924Z"
+    created: "2026-12-05T07:39:56.100661303Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -969,7 +992,7 @@ entries:
     version: 1.0.378
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.864756448Z"
+    created: "2026-12-05T07:39:56.089750739Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -992,7 +1015,7 @@ entries:
     version: 1.0.377
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.851340031Z"
+    created: "2026-12-05T07:39:56.07614194Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1015,7 +1038,7 @@ entries:
     version: 1.0.376
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.833614474Z"
+    created: "2026-12-05T07:39:56.062877851Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1038,7 +1061,7 @@ entries:
     version: 1.0.375
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.818966765Z"
+    created: "2026-12-05T07:39:56.049337486Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1061,7 +1084,7 @@ entries:
     version: 1.0.374
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.804063157Z"
+    created: "2026-12-05T07:39:56.037401503Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1084,7 +1107,7 @@ entries:
     version: 1.0.373
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.788516414Z"
+    created: "2026-12-05T07:39:56.024944673Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1107,7 +1130,7 @@ entries:
     version: 1.0.372
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.77397781Z"
+    created: "2026-12-05T07:39:56.012909701Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1130,7 +1153,7 @@ entries:
     version: 1.0.371
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.75886768Z"
+    created: "2026-12-05T07:39:56.002058596Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1153,7 +1176,7 @@ entries:
     version: 1.0.370
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.742384591Z"
+    created: "2026-12-05T07:39:55.989781899Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1176,7 +1199,7 @@ entries:
     version: 1.0.369
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.726990593Z"
+    created: "2026-12-05T07:39:55.976789661Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1199,7 +1222,7 @@ entries:
     version: 1.0.368
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.714003528Z"
+    created: "2026-12-05T07:39:55.966154713Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1222,7 +1245,7 @@ entries:
     version: 1.0.367
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.69841682Z"
+    created: "2026-12-05T07:39:55.955304098Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1245,7 +1268,7 @@ entries:
     version: 1.0.366
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.683558339Z"
+    created: "2026-12-05T07:39:55.943780538Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1268,7 +1291,7 @@ entries:
     version: 1.0.365
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.670507212Z"
+    created: "2026-12-05T07:39:55.9329536Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1291,7 +1314,7 @@ entries:
     version: 1.0.364
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.655202404Z"
+    created: "2026-12-05T07:39:55.920864025Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1314,7 +1337,7 @@ entries:
     version: 1.0.363
   - apiVersion: v2
     appVersion: "5.11"
-    created: "2026-12-04T20:40:26.639136579Z"
+    created: "2026-12-05T07:39:55.907560768Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1337,7 +1360,7 @@ entries:
     version: 1.0.362
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.622650265Z"
+    created: "2026-12-05T07:39:55.895705477Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1360,7 +1383,7 @@ entries:
     version: 1.0.361
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.606633187Z"
+    created: "2026-12-05T07:39:55.881931358Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1383,7 +1406,7 @@ entries:
     version: 1.0.360
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.592764874Z"
+    created: "2026-12-05T07:39:55.869922025Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1406,7 +1429,7 @@ entries:
     version: 1.0.359
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.579123678Z"
+    created: "2026-12-05T07:39:55.85879957Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1429,7 +1452,7 @@ entries:
     version: 1.0.358
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.561876618Z"
+    created: "2026-12-05T07:39:55.841902476Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1452,7 +1475,7 @@ entries:
     version: 1.0.357
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.54433701Z"
+    created: "2026-12-05T07:39:55.8265608Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1475,7 +1498,7 @@ entries:
     version: 1.0.356
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.527781797Z"
+    created: "2026-12-05T07:39:55.814974986Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1498,7 +1521,7 @@ entries:
     version: 1.0.355
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.513171476Z"
+    created: "2026-12-05T07:39:55.802041427Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1521,7 +1544,7 @@ entries:
     version: 1.0.354
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.49976575Z"
+    created: "2026-12-05T07:39:55.79060626Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1544,7 +1567,7 @@ entries:
     version: 1.0.353
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.483953892Z"
+    created: "2026-12-05T07:39:55.778924662Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1567,7 +1590,7 @@ entries:
     version: 1.0.352
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.468147332Z"
+    created: "2026-12-05T07:39:55.767244115Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1590,7 +1613,7 @@ entries:
     version: 1.0.351
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.451312563Z"
+    created: "2026-12-05T07:39:55.754471017Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1613,7 +1636,7 @@ entries:
     version: 1.0.350
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.43814455Z"
+    created: "2026-12-05T07:39:55.743692582Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1636,7 +1659,7 @@ entries:
     version: 1.0.349
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.421331984Z"
+    created: "2026-12-05T07:39:55.733108791Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1659,7 +1682,7 @@ entries:
     version: 1.0.348
   - apiVersion: v2
     appVersion: "5.10"
-    created: "2026-12-04T20:40:26.407030623Z"
+    created: "2026-12-05T07:39:55.722302194Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1682,7 +1705,7 @@ entries:
     version: 1.0.347
   - apiVersion: v2
     appVersion: "5.9"
-    created: "2026-12-04T20:40:26.392296355Z"
+    created: "2026-12-05T07:39:55.70922022Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1705,7 +1728,7 @@ entries:
     version: 1.0.346
   - apiVersion: v2
     appVersion: "5.9"
-    created: "2026-12-04T20:40:26.377207167Z"
+    created: "2026-12-05T07:39:55.697658102Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1728,7 +1751,7 @@ entries:
     version: 1.0.345
   - apiVersion: v2
     appVersion: "5.9"
-    created: "2026-12-04T20:40:26.362827412Z"
+    created: "2026-12-05T07:39:55.680730993Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1751,7 +1774,7 @@ entries:
     version: 1.0.344
   - apiVersion: v2
     appVersion: "5.9"
-    created: "2026-12-04T20:40:26.347989938Z"
+    created: "2026-12-05T07:39:55.66582159Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1774,7 +1797,7 @@ entries:
     version: 1.0.343
   - apiVersion: v2
     appVersion: "5.9"
-    created: "2026-12-04T20:40:26.330467012Z"
+    created: "2026-12-05T07:39:55.654722211Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1797,7 +1820,7 @@ entries:
     version: 1.0.342
   - apiVersion: v2
     appVersion: "5.9"
-    created: "2026-12-04T20:40:26.315420989Z"
+    created: "2026-12-05T07:39:55.643599265Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1820,7 +1843,7 @@ entries:
     version: 1.0.341
   - apiVersion: v2
     appVersion: "5.9"
-    created: "2026-12-04T20:40:26.302234433Z"
+    created: "2026-12-05T07:39:55.632756663Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1843,7 +1866,7 @@ entries:
     version: 1.0.340
   - apiVersion: v2
     appVersion: "5.9"
-    created: "2026-12-04T20:40:26.289786195Z"
+    created: "2026-12-05T07:39:55.621629051Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1866,7 +1889,7 @@ entries:
     version: 1.0.338
   - apiVersion: v2
     appVersion: "5.5"
-    created: "2026-12-04T20:40:26.277291012Z"
+    created: "2026-12-05T07:39:55.610849814Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1889,7 +1912,7 @@ entries:
     version: 1.0.301
   - apiVersion: v2
     appVersion: "5.5"
-    created: "2026-12-04T20:40:26.263517326Z"
+    created: "2026-12-05T07:39:55.600453487Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1912,7 +1935,7 @@ entries:
     version: 1.0.297
   - apiVersion: v2
     appVersion: "5.1"
-    created: "2026-12-04T20:40:26.247595773Z"
+    created: "2026-12-05T07:39:55.589662132Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1935,7 +1958,7 @@ entries:
     version: 1.0.257
   - apiVersion: v2
     appVersion: "5.0"
-    created: "2026-12-04T20:40:26.23383721Z"
+    created: "2026-12-05T07:39:55.579195087Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1958,7 +1981,7 @@ entries:
     version: 1.0.251
   - apiVersion: v2
     appVersion: "4.7"
-    created: "2026-12-04T20:40:26.199329468Z"
+    created: "2026-12-05T07:39:55.554391344Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -1981,7 +2004,7 @@ entries:
     version: 1.0.228
   - apiVersion: v2
     appVersion: "4.7"
-    created: "2026-12-04T20:40:26.186159237Z"
+    created: "2026-12-05T07:39:55.542681923Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2004,7 +2027,7 @@ entries:
     version: 1.0.224
   - apiVersion: v2
     appVersion: "4.6"
-    created: "2026-12-04T20:40:26.173035426Z"
+    created: "2026-12-05T07:39:55.531300538Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2027,7 +2050,7 @@ entries:
     version: 1.0.208
   - apiVersion: v2
     appVersion: "4.5"
-    created: "2026-12-04T20:40:26.15958047Z"
+    created: "2026-12-05T07:39:55.519317153Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2050,7 +2073,7 @@ entries:
     version: 1.0.204
   - apiVersion: v2
     appVersion: "3.21"
-    created: "2026-12-04T20:40:26.107225122Z"
+    created: "2026-12-05T07:39:55.475425689Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2073,7 +2096,7 @@ entries:
     version: 1.0.165
   - apiVersion: v2
     appVersion: "3.6"
-    created: "2026-12-04T20:40:26.094367247Z"
+    created: "2026-12-05T07:39:55.466157895Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2096,7 +2119,7 @@ entries:
     version: 1.0.137
   - apiVersion: v2
     appVersion: "3.6"
-    created: "2026-12-04T20:40:26.082863868Z"
+    created: "2026-12-05T07:39:55.456770981Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2119,7 +2142,7 @@ entries:
     version: 1.0.134
   - apiVersion: v2
     appVersion: "3.6"
-    created: "2026-12-04T20:40:26.070681296Z"
+    created: "2026-12-05T07:39:55.446586252Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2142,7 +2165,7 @@ entries:
     version: 1.0.133
   - apiVersion: v2
     appVersion: "3.6"
-    created: "2026-12-04T20:40:26.036423566Z"
+    created: "2026-12-05T07:39:55.419861389Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2165,7 +2188,7 @@ entries:
     version: 1.0.116
   - apiVersion: v2
     appVersion: "3.6"
-    created: "2026-12-04T20:40:27.498211708Z"
+    created: "2026-12-05T07:39:56.636415493Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2188,7 +2211,7 @@ entries:
     version: 1.0.98
   - apiVersion: v2
     appVersion: "3.0"
-    created: "2026-12-04T20:40:27.48460872Z"
+    created: "2026-12-05T07:39:56.626528033Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2215,7 +2238,7 @@ entries:
     version: 1.0.46
   - apiVersion: v2
     appVersion: "3.0"
-    created: "2026-12-04T20:40:26.219590377Z"
+    created: "2026-12-05T07:39:55.569699279Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2242,7 +2265,7 @@ entries:
     version: 1.0.25
   - apiVersion: v2
     appVersion: "3.0"
-    created: "2026-12-04T20:40:26.145266676Z"
+    created: "2026-12-05T07:39:55.507471176Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2269,7 +2292,7 @@ entries:
     version: 1.0.20
   - apiVersion: v2
     appVersion: "3.0"
-    created: "2026-12-04T20:40:26.127375364Z"
+    created: "2026-12-05T07:39:55.491467712Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2296,7 +2319,7 @@ entries:
     version: 1.0.19
   - apiVersion: v2
     appVersion: "3.0"
-    created: "2026-12-04T20:40:26.058257515Z"
+    created: "2026-12-05T07:39:55.435958825Z"
     dependencies:
     - condition: opentelemetry-collector.enabled
       name: opentelemetry-collector
@@ -2321,4 +2344,4 @@ entries:
     urls:
     - https://infonl.github.io/dimpact-zaakafhandelcomponent/helm-charts/zaakafhandelcomponent-1.0.12.tgz
     version: 1.0.12
-generated: "2026-12-04T20:40:26.020467295Z"
+generated: "2026-12-05T07:39:55.407592563Z"
