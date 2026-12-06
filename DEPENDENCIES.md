@@ -12,7 +12,7 @@ This document lists the Docker images and versions that the corresponding versio
 - **openpolicyagent/opa**: 1.23.0-static
 - **brp-api/personen-mock**: 2.7.0-202612021415
 - **gotenberg**: 9.12.0
-- **greenmail/standalone**: 2.1.16
+- **greenmail/standalone**: 2.1.17
 - **nginx/nginx-unprivileged**: 1.31.10
 
 ## Common Ground components
