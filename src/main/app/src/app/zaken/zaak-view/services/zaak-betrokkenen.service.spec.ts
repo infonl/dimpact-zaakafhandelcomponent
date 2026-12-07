@@ -168,19 +168,12 @@ describe(ZaakBetrokkenenService.name, () => {
       );
     });
 
-    it("caches the zaak and refreshes the historie once the server has accepted the coupling", async () => {
+    it("caches the zaak once the server has accepted the coupling", async () => {
       service.initiatorGeselecteerd(zaakZonderInitiator, initiator);
       (await pendingRequest("/rest/zaken/initiator")).flush(gekoppeldeZaak);
       await settle();
 
       expect(zakenService.cacheZaak).toHaveBeenCalledWith(gekoppeldeZaak);
-      expect(invalidateSpy).toHaveBeenCalledWith(
-        {
-          queryKey:
-            zakenService.listHistorieVoorZaakQuery("fakeZaakUuid").queryKey,
-        },
-        { cancelRefetch: false },
-      );
     });
 
     it("reports a failing coupling through the error handler, without announcing success", async () => {
@@ -206,18 +199,23 @@ describe(ZaakBetrokkenenService.name, () => {
 
       expect(openWijzigInitiator).toHaveBeenCalledWith(
         "fakeInitiatorNaam",
-        expect.any(Function),
+        expect.objectContaining({ mutateAsync: expect.any(Function) }),
       );
       httpTestingController.expectNone("/rest/zaken/initiator");
     });
 
-    it("reports the change once the reason dialog has replaced the initiator", () => {
+    it("reports the change once the server has replaced the initiator", async () => {
       jest
         .spyOn(zaakDialogService, "openWijzigInitiator")
         .mockImplementation(dialogRefClosingWithReden);
 
       service.initiatorGeselecteerd(zaakMetInitiator, initiator);
-      closedWith(gekoppeldeZaak);
+      void jest
+        .mocked(zaakDialogService.openWijzigInitiator)
+        .mock.calls.at(-1)![1]
+        .mutateAsync("fakeReden");
+      (await pendingRequest("/rest/zaken/initiator")).flush(gekoppeldeZaak);
+      await settle();
 
       expect(utilService.openSnackbar).toHaveBeenCalledWith(
         "msg.initiator.gewijzigd",
@@ -245,8 +243,9 @@ describe(ZaakBetrokkenenService.name, () => {
       service.initiatorGeselecteerd(zaakMetInitiator, initiator);
       jest
         .mocked(zaakDialogService.openWijzigInitiator)
-        .mock.calls.at(-1)![1]("fakeReden")
-        .subscribe({ error: () => undefined });
+        .mock.calls.at(-1)![1]
+        .mutateAsync("fakeReden")
+        .catch(() => undefined);
 
       const request = await pendingRequest("/rest/zaken/initiator");
 
@@ -286,8 +285,9 @@ describe(ZaakBetrokkenenService.name, () => {
       service.deleteInitiator(zaakMetInitiator);
       jest
         .mocked(zaakDialogService.openOntkoppelInitiator)
-        .mock.calls.at(-1)![0]("fakeReden")
-        .subscribe({ error: () => undefined });
+        .mock.calls.at(-1)![0]
+        .mutateAsync("fakeReden")
+        .catch(() => undefined);
 
       const request = await pendingRequest(
         "/rest/zaken/fakeZaakUuid/initiator",
@@ -297,16 +297,20 @@ describe(ZaakBetrokkenenService.name, () => {
       expect(request.request.body).toEqual({ reden: "fakeReden" });
     });
 
-    it("reports the ontkoppelen when the dialog confirms, leaving the zaak to the mutation", () => {
-      const readZaak = jest.spyOn(zakenService, "readZaak");
-
+    it("reports the ontkoppelen once the server has removed the initiator", async () => {
       service.deleteInitiator(zaakMetInitiator);
-      closedWith(zaakZonderInitiator);
+      void jest
+        .mocked(zaakDialogService.openOntkoppelInitiator)
+        .mock.calls.at(-1)![0]
+        .mutateAsync("fakeReden");
+      (await pendingRequest("/rest/zaken/fakeZaakUuid/initiator")).flush(
+        zaakZonderInitiator,
+      );
+      await settle();
 
       expect(utilService.openSnackbar).toHaveBeenCalledWith(
         "msg.initiator.ontkoppelen.uitgevoerd",
       );
-      expect(readZaak).not.toHaveBeenCalled();
     });
   });
 
@@ -346,20 +350,6 @@ describe(ZaakBetrokkenenService.name, () => {
       });
     });
 
-    it("refreshes the historie even though the zaak comes back exactly as it went in, because a rol is not part of it", async () => {
-      service.betrokkeneGeselecteerd(zaakMetInitiator, createKlantGegevens());
-      (await pendingRequest("/rest/zaken/betrokkene")).flush(zaakMetInitiator);
-      await settle();
-
-      expect(invalidateSpy).toHaveBeenCalledWith(
-        {
-          queryKey:
-            zakenService.listHistorieVoorZaakQuery("fakeZaakUuid").queryKey,
-        },
-        { cancelRefetch: false },
-      );
-    });
-
     it("reports a failing coupling through the error handler, without announcing success", async () => {
       service.betrokkeneGeselecteerd(zaakMetInitiator, createKlantGegevens());
       (await pendingRequest("/rest/zaken/betrokkene")).flush(null, {
@@ -370,17 +360,6 @@ describe(ZaakBetrokkenenService.name, () => {
 
       expect(foutAfhandelen).toHaveBeenCalled();
       expect(utilService.openSnackbar).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("invalidateBetrokkenen", () => {
-    it("invalidates the betrokkenen of the zaak it is given", () => {
-      service.invalidateBetrokkenen(zaakMetInitiator);
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey:
-          zakenService.listBetrokkenenVoorZaakQuery("fakeZaakUuid").queryKey,
-      });
     });
   });
 });

@@ -6,3 +6,4 @@ werklijst-rechten.rego
 notitie-rechten.rego
 overige-rechten.rego
 brp-rechten.rego
+screen-event-ontvangers.rego

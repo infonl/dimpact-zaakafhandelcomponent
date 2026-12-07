@@ -55,7 +55,6 @@
                 [infoObject]="documentToMove()"
                 [sideNav]="actionsSidenav"
                 [source]="zaak.identificatie"
-                (informationObjectLinked)="updateZaakDocumentList()"
               />
             }
           }
@@ -75,6 +74,32 @@
         <div class="flex-row flex-wrap gap-10">
           <mat-card class="taak-formulier w50 flex">
             <mat-card-content>
+              @if (completedElsewhereBy() !== null) {
+                <p class="taak-notice" role="status">
+                  <mat-icon>info</mat-icon>
+                  @if (completedElsewhereBy()) {
+                    {{
+                      "msg.taak.afgerond.door"
+                        | translate: { behandelaar: completedElsewhereBy() }
+                    }}
+                  } @else {
+                    {{ "msg.taak.afgerond.elders" | translate }}
+                  }
+                </p>
+              }
+              @if (changedElsewhere()) {
+                <div class="taak-notice" role="status">
+                  <mat-icon>warning</mat-icon>
+                  <span>{{ "msg.taak.gewijzigd.elders" | translate }}</span>
+                  <button
+                    mat-button
+                    type="button"
+                    (click)="loadChangesElsewhere()"
+                  >
+                    {{ "actie.taak.wijzigingen.laden" | translate }}
+                  </button>
+                </div>
+              }
               @if (formFields().length) {
                 <zac-composed-form
                   [form]="form"

@@ -82,8 +82,8 @@ the Angular Material theming API instead.
 
 ## Kotlin
 
-`./gradlew detekt` runs `detektMain`, `detektTest` and `detektItest`. Each one analyses a source set
-with its compile classpath. Rules that need that type information, such as
+`./gradlew detekt` runs `detektMain`, `detektTest`, `detektItest`, `detektLogFilter`, `detektDetektRules` and
+`detektDetektRulesTest`. Each one analyses a source set with its compile classpath. Rules that need that type information, such as
 `UnsafeCallOnNullableType` and `InjectDispatcher`, report nothing without it. `./gradlew build`
 runs the same tasks, so CI checks the same rules. `detektApply` runs without type information and
 only applies the fixes that detekt can make by itself.
@@ -129,11 +129,18 @@ Coding conventions that a linter can check are enforced there rather than only d
 | Boolean properties start with is/has/are/can/should           | detekt `BooleanPropertyNaming`                                   |
 | A call with more than three arguments names them             | detekt `NamedArguments`, unless an argument is already named after its parameter |
 | Kotlin imports are sorted in the IntelliJ IDEA order          | detekt `ImportOrdering` (ktlint wrapper), fixed by `detektApply` |
+| No `LOG.debug` (free-text debug logging) in committed code      | detekt `ForbiddenMethodCall`                                     |
+| The description of a `LogEvent` is fixed text                | detekt `LogEventDescriptionNotFixedText` (ZAC rule, `src/detektRules`) |
+| A field of a `LogEvent` for a shared concept uses the name in `LogFieldNames` | detekt `NonStandardLogFieldName` (ZAC rule, `src/detektRules`) |
 | No unused MockK stubs in unit tests                           | `UnnecessaryStubCheckingTestListener` in `ZacTestProjectConfig`  |
 | No `NO_ERRORS_SCHEMA`, no `any`                               | ESLint `no-restricted-imports`, `@typescript-eslint/no-explicit-any` |
 | Component inputs use `input()`, not the `@Input()` decorator  | ESLint `@angular-eslint/prefer-signals`                          |
 | Component outputs use `output()`, not the `@Output()` decorator | ESLint `@angular-eslint/prefer-output-emitter-ref`            |
 | No `ngOnChanges`, also in specs; react to inputs with `computed()`/`effect()` | ESLint `no-restricted-imports` (`OnChanges`, `SimpleChange(s)`), `no-restricted-properties` (calls), `@typescript-eslint/naming-convention` (members named `ngOnChanges`) |
+| Strict equality only (`===`, `!==`), so a check for `null` cannot silently miss `undefined`, or the other way around | ESLint `eqeqeq` |
+| No `Object.values()`: it loses the keys and their types; read the typed values, or keep the items in an array or a `Map`. Where only the values matter, disable the rule on that line and say why | ESLint `no-restricted-properties` |
+| The frontend invalidates its cache only through `INVALIDATION_MAP` (ADR 0020) and `SCREEN_EVENT_MAP` (ADR 0023): no `invalidateQueries`, `refetchQueries`, `resetQueries`, `removeQueries`, `setQueriesData` or `refetch()`, no `refetchInterval`/`refetchOn*` options, no `staleTime` or `gcTime` of 0 and no spread of `LOAD_PER_VISIT` or `NOT_CACHED`, also in specs and without disable comments | ESLint `zac/cache-invalidation-only-in-maps` (`src/main/app/eslint-rules/`), off only in the files that apply the maps |
+| A callback of `injectMutation` manages only the state of its component, and a write's effects live in its service (ADR 0027): no snackbar, navigation, download, `window.open`, `foutAfhandelen` or loading state in a callback of `injectMutation`, no callbacks given to `mutate` or `mutateAsync`, no `then`, `catch` or `finally` on `mutateAsync`, and no callback in the options of a write in a `*.service.ts` | ESLint `zac/mutation-callbacks-own-component-state` (`src/main/app/eslint-rules/`), off in specs, `src/test-helpers.ts` and `shared/dialog/dialog-write.ts` |
 | Every segment of an i18n key is lowercase kebab-case          | `src/main/app/src/app/core/translations.spec.ts` (`npm test`)    |
 | `nl.json` and `en.json` hold the same i18n keys               | `src/main/app/src/app/core/translations.spec.ts` (`npm test`)    |
 

@@ -45,9 +45,7 @@ describe(BAGViewComponent.name, () => {
         { provide: ActivatedRoute, useValue: { data: of({ bagObject }) } },
         {
           provide: UtilService,
-          useValue: fromPartial<UtilService>({
-            setLoading: jest.fn(),
-          }),
+          useValue: fromPartial<UtilService>({}),
         },
       ],
     });

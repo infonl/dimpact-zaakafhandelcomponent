@@ -265,7 +265,9 @@ tmpVolumeSize: 4Gi
 # -- Enable Java remote debugging
 remoteDebug: false
 
-# -- The number of replicas to run
+# -- The number of replicas to run. Realtime screen events and the attribution of notification echoes to the user
+# who made the change currently work per replica: a user connected to one replica does not see the changes made on
+# another one. Run more than one replica only once these use a shared channel between the replicas.
 replicaCount: 1
 
 # image the image parameters to use
@@ -364,20 +366,16 @@ resources:
 
 # -- liveness probe configuration for the main ZAC container
 livenessProbe:
-   # -- Path used for the liveness probe.
-   # Defaults to /health/ready so Kubernetes restarts ZAC automatically when the OpenZaak
-   # catalogus is unreachable for longer than failureThreshold * periodSeconds.
-   # The root cause is that the ZGW-API-Client MicroProfile REST client has no connectTimeout /
-   # readTimeout configured, causing stale TCP connections in the pool after extended outages.
-   # Revert to /health/live (and lower failureThreshold back to 3) once proper HTTP timeouts
-   # are configured on ZGW-API-Client in the ZAC application.
-  path: /health/ready
-  failureThreshold: 16
+   # -- Path used for the liveness probe. An unreachable OpenZaak or OPA makes ZAC not ready, but does not restart it.
+  path: /health/live
+  failureThreshold: 3
   periodSeconds: 30
   timeoutSeconds: 1
 
 # autoscaling parameters
 autoscaling:
+  # -- Realtime screen events and notification echo attribution currently work per replica, see `replicaCount`.
+  # Enable autoscaling only once these use a shared channel between the replicas.
   enabled: false
   minReplicas: 1
   maxReplicas: 100
@@ -434,7 +432,7 @@ opa:
     annotations: {}
   image:
     repository: docker.io/openpolicyagent/opa
-    tag: "1.22.4-static@sha256:12cecac5a174368f7d3f09d3a19d040ebe0c91d576e520335ae7a985a26e39d3"
+    tag: "1.23.0-static@sha256:5eda3af02ff7b2c5f12bbf893a5bdebfde3adb8d6338e7fcf1f37d90b819e88d"
     pullPolicy: IfNotPresent
    # The settings below will be ignored when running as a sidecar (the zac values will be used instead), except for 'resources' and 'securityContext' which are always applied
   replicas: 1
@@ -529,7 +527,7 @@ solr-operator:
        # -- solr image repository
       repository: library/solr
        # -- solr image tag
-      tag: 9.11.0-slim@sha256:5bd2ca3fb2ac07c284d5e135ab970047de43312b6a8af639a988e7872f392e59
+      tag: 9.11.0-slim@sha256:763ed9713f5a7d344c213e9e32c423823eb40406528c57a329b37240321914b5
      # -- solr memory settings
     javaMem: -Xms512m -Xmx768m
      # jobs settings
@@ -720,7 +718,7 @@ office_converter:
    # url: ""
   image:
     repository: docker.io/gotenberg/gotenberg
-    tag: "9.10.2@sha256:daede2c52129da3b9eef655fdad5de0c0a978f1119bb1c459ee88388982b1b70"
+    tag: "9.12.0@sha256:656d0a5d892ae228756cbbcddb7d17065ced9d2de7d030c91f72bcb77bb73fcf"
     pullPolicy: IfNotPresent
   name: "office-converter"
   replicas: 1
@@ -817,7 +815,7 @@ nginx:
   image:
     repository: docker.io/nginx/nginx-unprivileged
     pullPolicy: IfNotPresent
-    tag: 1.31.10@sha256:a3ee8631f59c109deead35eef91f428233151b50ed5ee433057f3a93ca570c2c
+    tag: 1.31.10@sha256:7927738224266bab96cffa83e8dd1c97c9a31322195671c3654323dd240a8f77
   service:
     type: ClusterIP
     port: 80

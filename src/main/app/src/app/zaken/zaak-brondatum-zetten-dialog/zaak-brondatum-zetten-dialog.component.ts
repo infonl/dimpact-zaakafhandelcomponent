@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, signal } from "@angular/core";
+import { Component, effect, inject, signal } from "@angular/core";
 import {
   AbstractControl,
   FormBuilder,
@@ -26,6 +26,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import {
   isPickedDate,
   isSameOrAfter,
@@ -39,10 +40,9 @@ import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { trackControl } from "../../shared/form/control-state";
 import { ZacDate } from "../../shared/form/date/date";
 import { FormHelper } from "../../shared/form/helpers";
-import { injectMutation } from "../../shared/http/inject-mutation";
-import { ZacQueryClient } from "../../shared/http/zac-query-client";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { ZakenService } from "../zaken.service";
 
 @Component({
   templateUrl: "zaak-brondatum-zetten-dialog.component.html",
@@ -73,7 +73,7 @@ export class ZaakBrondatumZettenDialogComponent {
     planItem?: GeneratedType<"RestPlanItem">;
   };
   private readonly formBuilder = inject(FormBuilder);
-  private readonly zacQueryClient = inject(ZacQueryClient);
+  private readonly zakenService = inject(ZakenService);
   private readonly planItemsService = inject(PlanItemsService);
   private readonly translateService = inject(TranslateService);
 
@@ -97,24 +97,28 @@ export class ZaakBrondatumZettenDialogComponent {
   private readonly readForm = trackControl(signal(this.form));
   protected readonly formValid = this.readForm((form) => form.valid);
 
-  protected readonly brondatumZettenMutation = injectMutation(
-    () =>
-      this.zacQueryClient.PUT("/rest/zaken/zaak/{uuid}/brondatum", {
-        path: { uuid: this.data.zaak.uuid },
-      }),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onError: () => this.dialogRef.close(false),
-    },
-  );
+  private readonly closeDialogWithResult = {
+    onSuccess: () => this.dialogRef.close(true),
+    onError: () => this.dialogRef.close(false),
+  };
 
-  protected readonly planItemAfhandelenMutation = injectMutation(
-    () => this.planItemsService.doUserEventListenerPlanItem(),
-    {
-      onSuccess: () => this.dialogRef.close(true),
-      onError: () => this.dialogRef.close(false),
-    },
-  );
+  protected readonly brondatumZettenMutation = injectMutation(() => ({
+    ...this.zakenService.zetBrondatum(this.data.zaak.uuid),
+    ...this.closeDialogWithResult,
+  }));
+
+  protected readonly planItemAfhandelenMutation = injectMutation(() => ({
+    ...this.planItemsService.doUserEventListenerPlanItem(),
+    ...this.closeDialogWithResult,
+  }));
+
+  constructor() {
+    effect(() => {
+      this.dialogRef.disableClose =
+        this.brondatumZettenMutation.isPending() ||
+        this.planItemAfhandelenMutation.isPending();
+    });
+  }
 
   private brondatumNietVoorMinimum(): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
@@ -141,7 +145,6 @@ export class ZaakBrondatumZettenDialogComponent {
   }
 
   protected afhandelen() {
-    this.dialogRef.disableClose = true;
     if (!this.data.planItem) {
       this.afsluiten();
       return;

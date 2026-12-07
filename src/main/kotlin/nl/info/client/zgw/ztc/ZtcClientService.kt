@@ -11,11 +11,18 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import nl.info.client.zgw.shared.cache.CacheMemoryUsage
 import nl.info.client.zgw.shared.cache.Caching
+import nl.info.client.zgw.shared.log.CacheEntryRemoved
 import nl.info.client.zgw.shared.model.Results
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.ztc.exception.CatalogusNotFoundException
 import nl.info.client.zgw.ztc.exception.EigenschapNotFoundException
 import nl.info.client.zgw.ztc.exception.RoltypeNotFoundException
+import nl.info.client.zgw.ztc.log.BesluittypeReadFailed
+import nl.info.client.zgw.ztc.log.ZtcCacheRefreshFailed
+import nl.info.client.zgw.ztc.log.ZtcCacheRefreshed
+import nl.info.client.zgw.ztc.log.ZtcCachesWritten
+import nl.info.client.zgw.ztc.log.ZtcRead
+import nl.info.client.zgw.ztc.log.ZtcReadOperation
 import nl.info.client.zgw.ztc.model.BesluittypeListParameters
 import nl.info.client.zgw.ztc.model.CatalogusListParameters
 import nl.info.client.zgw.ztc.model.EigenschapListParameters
@@ -38,6 +45,7 @@ import nl.info.client.zgw.ztc.model.generated.RolType
 import nl.info.client.zgw.ztc.model.generated.StatusType
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.client.zgw.ztc.model.generated.ZaakTypeInformatieObjectType
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
@@ -45,11 +53,10 @@ import org.eclipse.microprofile.config.inject.ConfigProperty
 import org.eclipse.microprofile.rest.client.inject.RestClient
 import org.openjdk.jol.info.GraphLayout
 import java.net.URI
+import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.UUID
 import java.util.concurrent.TimeUnit
-import java.util.logging.Level
-import java.util.logging.Logger
 
 /**
  * Encapsulates [ZtcClient] by providing caching and authentication.
@@ -78,7 +85,7 @@ class ZtcClientService @Inject constructor(
         private const val ZTC_EIGENSCHAP = "ztc-eigenschap"
         private const val FIRST_PAGE = 1
 
-        private val LOG = Logger.getLogger(ZtcClientService::class.java.name)
+        private val LOG = ZacLogger.getLogger(ZtcClientService::class)
     }
 
     private val caches = mutableMapOf<String, Cache<*, *>>()
@@ -89,7 +96,8 @@ class ZtcClientService @Inject constructor(
     private val ztcTimeCache: Cache<String, ZonedDateTime> = createCache("Time", 1)
 
     private val uuidToZaakTypeCache: Cache<UUID, ZaakType> = createCache("UUID -> ZaakType")
-    private val uriToZaakTypeListCache: Cache<URI, List<ZaakType>> = createCache("URI -> List<ZaakType>")
+    private val uriToZaakTypeListCache: Cache<ZaaktypeListCacheKey, List<ZaakType>> =
+        createCache("URI -> List<ZaakType>")
     private val uuidToStatusTypeCache: Cache<UUID, StatusType> = createCache("UUID -> StatusType")
     private val uriToStatusTypeListCache: Cache<URI, List<StatusType>> = createCache("URI -> List<StatusType>")
     private val uriToZaakTypeInformatieObjectTypeListCache: Cache<URI, List<ZaakTypeInformatieObjectType>> =
@@ -123,7 +131,7 @@ class ZtcClientService @Inject constructor(
             .expireAfterAccess(cacheExpirationSeconds, TimeUnit.SECONDS)
             .recordStats()
             .removalListener { key: K?, _: V?, cause ->
-                LOG.fine { "Removing key: $key in cache $name because of: $cause" }
+                LOG.fine (CacheEntryRemoved(cacheName = name, key = key.toString(), cause = cause.toString()))
             }.build()
 
         caches["ZTC $name"] = cache
@@ -165,24 +173,36 @@ class ZtcClientService @Inject constructor(
      * @return [ZaakType]. Never 'null'!
      */
     fun readZaaktype(zaaktypeUuid: UUID): ZaakType = uuidToZaakTypeCache.get(zaaktypeUuid) {
-        LOG.fine { "OpenZaak: Retrieving zaaktype $zaaktypeUuid" }
+        LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_ZAAKTYPE, parameters = listOf("$zaaktypeUuid")))
         ztcClient.zaaktypeRead(zaaktypeUuid)
     }
 
     /**
-     * List instances of [ZaakType] in [Catalogus], retrieving all pages.
+     * List the definitieve [ZaakType]s in [Catalogus], retrieving all pages.
      *
      * @param catalogusURI URI of [Catalogus].
+     * @param datumGeldigheid only the versions that the ZTC considers valid on this date; `null` for all versions.
      * @return List of [ZaakType] instances
      */
-    fun listZaaktypen(catalogusURI: URI): List<ZaakType> = uriToZaakTypeListCache.get(catalogusURI) {
-        LOG.fine { "OpenZaak: listZaaktypen(catalogusURI $catalogusURI)" }
-        fetchZaaktypen(catalogusURI).onEach { zaaktype -> uuidToZaakTypeCache.put(zaaktype.url.extractUuid(), zaaktype) }
-    }
+    fun listZaaktypen(catalogusURI: URI, datumGeldigheid: LocalDate? = null): List<ZaakType> =
+        uriToZaakTypeListCache.get(ZaaktypeListCacheKey(catalogusURI, datumGeldigheid)) {
+            LOG.fine (
+                ZtcRead(operation = ZtcReadOperation.LIST_ZAAKTYPEN, parameters = listOf("$catalogusURI", "$datumGeldigheid"))
+            )
+            fetchZaaktypen(catalogusURI, datumGeldigheid)
+                .onEach { zaaktype -> uuidToZaakTypeCache.put(zaaktype.url.extractUuid(), zaaktype) }
+        }
 
-    private fun fetchZaaktypen(catalogusURI: URI) =
+    private fun fetchZaaktypen(catalogusURI: URI, datumGeldigheid: LocalDate? = null) =
         listAllPages { page ->
-            ztcClient.zaaktypeList(ZaaktypeListParameters(catalogusURI, page = page, pageSize = ZAAKTYPE_PAGE_SIZE))
+            ztcClient.zaaktypeList(
+                ZaaktypeListParameters(
+                    catalogus = catalogusURI,
+                    page = page,
+                    pageSize = ZAAKTYPE_PAGE_SIZE,
+                    datumGeldigheid = datumGeldigheid
+                ).apply { setStatus(ObjectStatusFilter.DEFINITIEF) }
+            )
         }
 
     /**
@@ -202,7 +222,7 @@ class ZtcClientService @Inject constructor(
      * @return [StatusType]. Never 'null'!
      */
     fun readStatustype(statustypeUUID: UUID): StatusType = uuidToStatusTypeCache.get(statustypeUUID) {
-        LOG.fine { "OpenZaak: readStatustype(statustype: $statustypeUUID)" }
+        LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_STATUSTYPE, parameters = listOf("$statustypeUUID")))
         ztcClient.statustypeRead(statustypeUUID)
     }
 
@@ -213,7 +233,7 @@ class ZtcClientService @Inject constructor(
      * @return list of [StatusType].
      */
     fun readStatustypen(zaaktypeURI: URI): List<StatusType> = uriToStatusTypeListCache.get(zaaktypeURI) {
-        LOG.fine { "OpenZaak: readStatustypen(zaaktypeURI: $zaaktypeURI)" }
+        LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_STATUSTYPEN, parameters = listOf("$zaaktypeURI")))
         ztcClient.statustypeList(StatustypeListParameters(zaaktypeURI)).singlePageResults
     }
 
@@ -225,7 +245,7 @@ class ZtcClientService @Inject constructor(
      */
     fun readZaaktypeInformatieobjecttypen(zaaktypeURI: URI): List<ZaakTypeInformatieObjectType> =
         uriToZaakTypeInformatieObjectTypeListCache.get(zaaktypeURI) {
-            LOG.fine { "OpenZaak: readZaaktypeInformatieobjecttypen(zaaktypeURI: $zaaktypeURI)" }
+            LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_ZAAKTYPE_INFORMATIEOBJECTTYPEN, parameters = listOf("$zaaktypeURI")))
             ztcClient.zaaktypeinformatieobjecttypeList(ZaaktypeInformatieobjecttypeListParameters(zaaktypeURI))
                 .singlePageResults
         }
@@ -238,7 +258,7 @@ class ZtcClientService @Inject constructor(
      */
     fun readInformatieobjecttypen(zaaktypeURI: URI): List<InformatieObjectType> =
         uriToInformatieObjectTypeListCache.get(zaaktypeURI) {
-            LOG.fine { "OpenZaak: readInformatieobjecttypen(zaaktypeURI: $zaaktypeURI)" }
+            LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_INFORMATIEOBJECTTYPEN, parameters = listOf("$zaaktypeURI")))
             readZaaktypeInformatieobjecttypen(zaaktypeURI)
                 .map { zaaktypeInformatieobjecttype -> readInformatieobjecttype(zaaktypeInformatieobjecttype.informatieobjecttype) }
         }
@@ -269,7 +289,7 @@ class ZtcClientService @Inject constructor(
      * @return [BesluitType]. Never 'null'!
      */
     fun readBesluittype(besluittypeUUID: UUID): BesluitType = uuidToBesluitTypeCache.get(besluittypeUUID) {
-        LOG.fine { "OpenZaak: readBesluittype(besluittypeUUID: $besluittypeUUID)" }
+        LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_BESLUITTYPE, parameters = listOf("$besluittypeUUID")))
         ztcClient.besluittypeRead(besluittypeUUID)
     }
 
@@ -280,7 +300,7 @@ class ZtcClientService @Inject constructor(
      * @return list of [BesluitType].
      */
     fun readBesluittypen(zaaktypeURI: URI): List<BesluitType> = uriToBesluitTypeListCache.get(zaaktypeURI) {
-        LOG.fine { "OpenZaak: readBesluittypen(zaaktypeURI $zaaktypeURI)" }
+        LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_BESLUITTYPEN, parameters = listOf("$zaaktypeURI")))
         ztcClient.besluittypeList(BesluittypeListParameters(zaaktypeURI)).singlePageResults
     }
 
@@ -292,7 +312,7 @@ class ZtcClientService @Inject constructor(
      * @return [ResultaatType]. Never 'null'!
      */
     fun readResultaattype(resultaattypeUUID: UUID): ResultaatType = uuidToResultaatTypeCache.get(resultaattypeUUID) {
-        LOG.fine { "OpenZaak: readResultaattype(resultaattypeUUID: $resultaattypeUUID)" }
+        LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_RESULTAATTYPE, parameters = listOf("$resultaattypeUUID")))
         ztcClient.resultaattypeRead(resultaattypeUUID)
     }
 
@@ -303,7 +323,7 @@ class ZtcClientService @Inject constructor(
      * @return list of [ResultaatType].
      */
     fun readResultaattypen(zaaktypeURI: URI): List<ResultaatType> = uriToResultaatTypeListCache.get(zaaktypeURI) {
-        LOG.fine { "OpenZaak: readResultaattypen(zaaktypeURI $zaaktypeURI)" }
+        LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_RESULTAATTYPEN, parameters = listOf("$zaaktypeURI")))
         ztcClient.resultaattypeList(ResultaattypeListParameters(zaaktypeURI)).singlePageResults
     }
 
@@ -317,7 +337,7 @@ class ZtcClientService @Inject constructor(
      */
     fun findRoltypen(zaaktypeURI: URI, roltypeOmschrijving: String?): List<RolType> =
         uriOmschrijvingEnumToRolTypeCache.get("$zaaktypeURI$roltypeOmschrijving") {
-            LOG.fine { "OpenZaak: findRoltypen(zaaktypeURI $zaaktypeURI, roltypeOmschrijving $roltypeOmschrijving)" }
+            LOG.fine (ZtcRead(operation = ZtcReadOperation.FIND_ROLTYPEN, parameters = listOf("$zaaktypeURI", "$roltypeOmschrijving")))
             ztcClient.roltypeList(RoltypeListParameters(zaaktypeURI)).results().filter { rolType ->
                 // No query parameter is available for roltypeOmschrijving, so we filter here. See:
                 // https://github.com/open-zaak/open-zaak/issues/1933
@@ -335,7 +355,9 @@ class ZtcClientService @Inject constructor(
      */
     fun findRoltypen(zaaktypeURI: URI, omschrijvingGeneriekEnum: OmschrijvingGeneriekEnum): List<RolType> =
         uriOmschrijvingGeneriekEnumToRolTypeCache.get("$zaaktypeURI$omschrijvingGeneriekEnum") {
-            LOG.fine { "OpenZaak: findRoltypen(zaaktypeURI $zaaktypeURI, omschrijvingGeneriekEnum $omschrijvingGeneriekEnum)" }
+            LOG.fine (
+                ZtcRead(operation = ZtcReadOperation.FIND_ROLTYPEN, parameters = listOf("$zaaktypeURI", "$omschrijvingGeneriekEnum"))
+            )
             ztcClient.roltypeListGeneriek(
                 RoltypeListGeneriekParameters(zaaktypeURI, omschrijvingGeneriekEnum)
             ).results()
@@ -357,7 +379,7 @@ class ZtcClientService @Inject constructor(
      * @return list of [RolType]s.
      */
     fun listRoltypen(): List<RolType> = rolTypeListCache.get(Caching.ZTC_ROLTYPE) {
-        LOG.fine { "OpenZaak: listRoltypen()" }
+        LOG.fine (ZtcRead(operation = ZtcReadOperation.LIST_ROLTYPEN, parameters = listOf()))
         ztcClient.roltypeList().results()
     }
 
@@ -369,7 +391,7 @@ class ZtcClientService @Inject constructor(
      * @return [RolType]. Never 'null'!
      */
     fun readRoltype(roltypeUUID: UUID): RolType = uuidToRolTypeCache.get(roltypeUUID) {
-        LOG.fine { "OpenZaak: readRoltype(roltypeUUID $roltypeUUID)" }
+        LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_ROLTYPE, parameters = listOf("$roltypeUUID")))
         ztcClient.roltypeRead(roltypeUUID)
     }
 
@@ -386,7 +408,9 @@ class ZtcClientService @Inject constructor(
      */
     fun readRoltype(zaaktypeURI: URI, omschrijvingGeneriekEnum: OmschrijvingGeneriekEnum): RolType =
         uriOmschrijvingGeneriekEnumToRolTypeCache.get("$zaaktypeURI$omschrijvingGeneriekEnum") {
-            LOG.fine { "OpenZaak: readRoltype(zaaktypeURI $zaaktypeURI, omschrijvingGeneriekEnum $omschrijvingGeneriekEnum)" }
+            LOG.fine (
+                ZtcRead(operation = ZtcReadOperation.READ_ROLTYPE, parameters = listOf("$zaaktypeURI", "$omschrijvingGeneriekEnum"))
+            )
             ztcClient.roltypeListGeneriek(RoltypeListGeneriekParameters(zaaktypeURI, omschrijvingGeneriekEnum)).results()
         }.firstOrNull() ?: throw
             RoltypeNotFoundException(
@@ -433,7 +457,7 @@ class ZtcClientService @Inject constructor(
      */
     fun readInformatieobjecttype(informatieobjecttypeUUID: UUID): InformatieObjectType =
         uuidToInformatieObjectTypeCache.get(informatieobjecttypeUUID) {
-            LOG.fine { "OpenZaak: readInformatieobjecttype(informatieobjecttypeUUID $informatieobjecttypeUUID)" }
+            LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_INFORMATIEOBJECTTYPE, parameters = listOf("$informatieobjecttypeUUID")))
             ztcClient.informatieObjectTypeRead(informatieobjecttypeUUID)
         }
 
@@ -442,7 +466,7 @@ class ZtcClientService @Inject constructor(
         status: EigenschapListParametersStatus = EigenschapListParametersStatus.DEFINITIEF
     ) =
         uriToEigenschappenCache.get(zaaktype) {
-            LOG.fine { "OpenZaak: readEigenschappen(zaaktype=$zaaktype, status=$status)" }
+            LOG.fine (ZtcRead(operation = ZtcReadOperation.READ_EIGENSCHAPPEN, parameters = listOf("$zaaktype", "$status")))
             val response = ztcClient.eigenschapList(
                 EigenschapListParameters().apply {
                     this.zaaktype = zaaktype
@@ -487,12 +511,15 @@ class ZtcClientService @Inject constructor(
         val cacheWrites = mutableListOf<() -> Unit>()
         val zaaktypeURIs = refreshCache("zaaktypen") {
             fetchZaaktypen(catalogusURI).also { zaaktypen ->
-                cacheWrites += { uriToZaakTypeListCache.putUnlessInvalidated(catalogusURI, zaaktypen) }
+                cacheWrites += {
+                    uriToZaakTypeListCache.putUnlessInvalidated(ZaaktypeListCacheKey(catalogusURI, null), zaaktypen)
+                }
                 cacheWrites += {
                     zaaktypen.forEach { uuidToZaakTypeCache.putUnlessInvalidated(it.url.extractUuid(), it) }
                 }
             }
         }?.map { it.url }?.toSet() ?: return null
+        refreshCache("zaaktypen geldig vandaag") { refreshZaaktypenValidToday(catalogusURI, cacheWrites) }
         refreshCache("statustypen") { refreshStatustypen(zaaktypeURIs, cacheWrites) }
         refreshCache("resultaattypen") { refreshResultaattypen(zaaktypeURIs, cacheWrites) }
         refreshCache("besluittypen") { refreshBesluittypen(zaaktypeURIs, cacheWrites) }
@@ -507,7 +534,7 @@ class ZtcClientService @Inject constructor(
     private fun writeCaches(cacheWrites: List<() -> Unit>) =
         synchronized(cacheLock) {
             cacheWrites.forEach { it() }
-            LOG.info("Wrote the refreshed types to the ZTC caches, except the ones invalidated during the refresh")
+            LOG.info(ZtcCachesWritten)
         }
 
     private fun <K : Any, V : Any> Cache<K, V>.putUnlessInvalidated(key: K, value: V) {
@@ -522,11 +549,20 @@ class ZtcClientService @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     private fun <T> refreshCache(typeName: String, refresh: () -> List<T>): List<T>? =
         try {
-            refresh().also { LOG.info { "Fetched ${it.size} $typeName for the ZTC caches" } }
+            refresh().also { LOG.info(ZtcCacheRefreshed(typeName = typeName, count = it.size)) }
         } catch (runtimeException: RuntimeException) {
-            LOG.log(Level.WARNING, runtimeException) { "Failed to refresh the ZTC cache with $typeName" }
+            LOG.warning(ZtcCacheRefreshFailed(typeName = typeName), runtimeException)
             null
         }
+
+    private fun refreshZaaktypenValidToday(catalogusURI: URI, cacheWrites: MutableList<() -> Unit>): List<ZaakType> {
+        val today = ZacTime.today()
+        return fetchZaaktypen(catalogusURI, today).also { zaaktypen ->
+            cacheWrites += {
+                uriToZaakTypeListCache.putUnlessInvalidated(ZaaktypeListCacheKey(catalogusURI, today), zaaktypen)
+            }
+        }
+    }
 
     private fun refreshStatustypen(zaaktypeURIs: Set<URI>, cacheWrites: MutableList<() -> Unit>) =
         listAllPages { page -> ztcClient.statustypeList(StatustypeListParameters(page = page)) }
@@ -679,7 +715,7 @@ class ZtcClientService @Inject constructor(
     /**
      * Removes the zaaktype and the types that are cached for it, so that a change to one zaaktype does not empty
      * the caches of all other zaaktypen. The cached zaaktype lists are all removed, because a new zaaktype is not
-     * in any list yet, and there is only one list per catalogus.
+     * in any list yet, and a change to one zaaktype can change every list of its catalogus.
      */
     fun invalidateZaaktype(zaaktypeURI: URI) {
         val zaaktypeUUID = zaaktypeURI.extractUuid()
@@ -722,9 +758,7 @@ class ZtcClientService @Inject constructor(
         try {
             ztcClient.besluittypeRead(besluittypeUUID).zaaktypen.orEmpty().map { it.extractUuid() }.toSet()
         } catch (runtimeException: RuntimeException) {
-            LOG.log(Level.WARNING, runtimeException) {
-                "Failed to read besluittype $besluittypeUUID, so all besluittype lists are removed from the cache"
-            }
+            LOG.warning(BesluittypeReadFailed(besluittypeUuid = besluittypeUUID), runtimeException)
             null
         }
 

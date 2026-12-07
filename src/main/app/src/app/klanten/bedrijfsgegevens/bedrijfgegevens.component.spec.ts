@@ -13,12 +13,11 @@ import { MatIconHarness } from "@angular/material/icon/testing";
 import { MatProgressSpinnerHarness } from "@angular/material/progress-spinner/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import { notifyManager } from "@tanstack/query-core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY } from "rxjs";
-import { fromPartial } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { fromPartial, reconnectWebsocket } from "src/test-helpers";
+import { sleep } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BetrokkeneIdentificatie } from "../../zaken/model/betrokkeneIdentificatie";
@@ -166,15 +165,10 @@ describe(BedrijfsgegevensComponent.name, () => {
 
   describe("on successful load", () => {
     beforeEach(async () => {
-      notifyManager.setScheduler((fn) => fn());
       const request = httpController.expectOne(vestigingUrl);
       request.flush(testBedrijf);
       await sleep();
       fixture.detectChanges();
-    });
-
-    afterEach(() => {
-      notifyManager.setScheduler(queueMicrotask);
     });
 
     it("should expand the panel", () => {
@@ -192,15 +186,10 @@ describe(BedrijfsgegevensComponent.name, () => {
 
   describe("type display", () => {
     beforeEach(async () => {
-      notifyManager.setScheduler((fn) => fn());
       const request = httpController.expectOne(vestigingUrl);
       request.flush({ ...testBedrijf, type: "fakeType1" });
       await sleep();
       fixture.detectChanges();
-    });
-
-    afterEach(() => {
-      notifyManager.setScheduler(queueMicrotask);
     });
 
     it("renders the bedrijf type from bedrijfQuery data, not the identificatieType", () => {
@@ -209,14 +198,6 @@ describe(BedrijfsgegevensComponent.name, () => {
   });
 
   describe("zaakSpecificContactDetails", () => {
-    beforeEach(() => {
-      notifyManager.setScheduler((fn) => fn());
-    });
-
-    afterEach(() => {
-      notifyManager.setScheduler(queueMicrotask);
-    });
-
     it("renders the zaak-specific telephoneNumber when set, overriding the bedrijf telefoonnummer", async () => {
       componentRef.setInput(
         "zaak",
@@ -413,7 +394,6 @@ describe(BedrijfsgegevensComponent.name, () => {
 
     describe("for a vestiging", () => {
       beforeEach(async () => {
-        notifyManager.setScheduler((fn) => fn());
         const request = httpController.expectOne(vestigingUrl);
         request.flush(
           fromPartial<GeneratedType<"RestBedrijf">>({
@@ -424,10 +404,6 @@ describe(BedrijfsgegevensComponent.name, () => {
         );
         await sleep();
         fixture.detectChanges();
-      });
-
-      afterEach(() => {
-        notifyManager.setScheduler(queueMicrotask);
       });
 
       it("fetches the vestigingsprofiel and not the basisprofiel without clicking the button", () => {
@@ -532,7 +508,7 @@ describe(BedrijfsgegevensComponent.name, () => {
       it("shows the KvK error instead of the earlier fetched adressen when refetching the vestigingsprofiel fails", async () => {
         await flushProfiel(vestigingsprofielUrl, makeBedrijfsprofiel());
 
-        void testQueryClient.refetchQueries();
+        reconnectWebsocket();
         await sleep();
         httpController
           .expectOne(vestigingsprofielUrl)
@@ -603,7 +579,6 @@ describe(BedrijfsgegevensComponent.name, () => {
 
     describe("for a rechtspersoon", () => {
       beforeEach(async () => {
-        notifyManager.setScheduler((fn) => fn());
         const request = httpController.expectOne(vestigingUrl);
         request.flush(
           fromPartial<GeneratedType<"RestBedrijf">>({
@@ -614,10 +589,6 @@ describe(BedrijfsgegevensComponent.name, () => {
         );
         await sleep();
         fixture.detectChanges();
-      });
-
-      afterEach(() => {
-        notifyManager.setScheduler(queueMicrotask);
       });
 
       it("fetches the basisprofiel and not the vestigingsprofiel without clicking the button", () => {
@@ -713,7 +684,6 @@ describe(BedrijfsgegevensComponent.name, () => {
 
     describe("when initiatorIdentificatie changes after profiel is loaded", () => {
       beforeEach(async () => {
-        notifyManager.setScheduler((fn) => fn());
         httpController.expectOne(vestigingUrl).flush(testBedrijf);
         await sleep();
         fixture.detectChanges();
@@ -723,10 +693,6 @@ describe(BedrijfsgegevensComponent.name, () => {
           vestigingsprofielUrl,
           makeBedrijfsprofiel({ website: "https://test.nl" }),
         );
-      });
-
-      afterEach(() => {
-        notifyManager.setScheduler(queueMicrotask);
       });
 
       it("hides the profiel of the previous initiator", () => {

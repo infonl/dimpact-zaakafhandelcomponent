@@ -4,7 +4,6 @@
  */
 
 import {
-  HttpErrorResponse,
   HttpEventType,
   provideHttpClient,
   withInterceptorsFromDi,
@@ -13,16 +12,21 @@ import {
 import {
   HttpTestingController,
   provideHttpClientTesting,
+  type TestRequest,
 } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import type { MutationFunctionContext } from "@tanstack/angular-query-experimental";
 import { EMPTY, of } from "rxjs";
-import { fromPartial } from "../../../test-helpers";
+import { sleep, testQueryClient } from "../../../../setupJest";
+import { fromPartial, injectTestMutation } from "../../../test-helpers";
 import { UtilService } from "../../core/service/util.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
-import { mergeMutationOptions } from "./merge-mutation-options";
+import { search } from "./invalidation";
+import { INVALIDATION_MAP } from "./invalidation-map";
 import { ZacQueryClient } from "./zac-query-client";
+
+type Mutable<Type> = { -readonly [Key in keyof Type]: Type[Key] };
 
 describe(ZacQueryClient.name, () => {
   let zacQueryClient: ZacQueryClient;
@@ -83,13 +87,13 @@ describe(ZacQueryClient.name, () => {
         loaded: 100,
         total: 100,
       });
-      request.flush({ uuid: "document-1" });
-
-      expect(await response).toEqual({ uuid: "document-1" });
       expect(utilService.progress()).toEqual({
         percentage: 100,
         description: "msg.document.uploaden.voortgang",
       });
+      request.flush({ uuid: "document-1" });
+
+      expect(await response).toEqual({ uuid: "document-1" });
     });
 
     it("clears the global progress indicator once the upload has settled", async () => {
@@ -101,13 +105,6 @@ describe(ZacQueryClient.name, () => {
       );
       httpTestingController.expectOne(url).flush({ uuid: "document-1" });
       await response;
-      options.onSettled!(
-        { uuid: "document-1" } as never,
-        null,
-        new FormData() as never,
-        undefined,
-        fromPartial<MutationFunctionContext>({}),
-      );
 
       expect(utilService.progress()).toBeNull();
     });
@@ -116,12 +113,10 @@ describe(ZacQueryClient.name, () => {
       const foutAfhandelenSpy = jest
         .spyOn(foutAfhandelingService, "foutAfhandelen")
         .mockReturnValue(EMPTY);
-      const options = zacQueryClient.POST_WITH_PROGRESS(path, parameters);
-
-      const response = options.mutationFn!(
-        new FormData() as never,
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const response = injectTestMutation(
+        zacQueryClient.POST_WITH_PROGRESS(path, parameters),
+      ).mutateAsync(new FormData() as never);
+      await sleep();
       httpTestingController
         .expectOne(url)
         .flush(
@@ -130,32 +125,83 @@ describe(ZacQueryClient.name, () => {
         );
 
       await expect(response).rejects.toBeDefined();
-      options.onError!(
-        await response.catch((error) => error),
-        new FormData() as never,
-        undefined,
-        fromPartial<MutationFunctionContext>({}),
-      );
       expect(foutAfhandelenSpy).toHaveBeenCalled();
     });
 
-    it("leaves the error dialog closed for a mutation that reports its own failure", () => {
+    it("leaves the error dialog closed for a mutation that reports its own failure", async () => {
       const foutAfhandelenSpy = jest
         .spyOn(foutAfhandelingService, "foutAfhandelen")
         .mockReturnValue(EMPTY);
-      const options = mergeMutationOptions(
-        zacQueryClient.POST_WITH_PROGRESS(path, parameters),
-        { meta: { reportErrors: false } },
-      );
+      const options = zacQueryClient.POST_WITH_PROGRESS(path, parameters);
 
-      options.onError!(
-        new HttpErrorResponse({ status: 500 }),
-        new FormData() as never,
-        undefined,
-        fromPartial<MutationFunctionContext>({ meta: options.meta }),
-      );
+      const response = injectTestMutation({
+        ...options,
+        meta: {
+          ...options.meta,
+          invalidate: options.meta?.invalidate,
+          reportErrors: false,
+        },
+      }).mutateAsync(new FormData() as never);
+      await sleep();
+      httpTestingController
+        .expectOne(url)
+        .flush(null, { status: 400, statusText: "Bad Request" });
 
+      await expect(response).rejects.toBeDefined();
       expect(foutAfhandelenSpy).not.toHaveBeenCalled();
+    });
+    describe("with the invalidation map", () => {
+      const documentList = [
+        "/rest/informatieobjecten/informatieobjectenList",
+        { zaakUUID: "zaak-1", shouldIncludeGekoppeldeZaakDocumenten: false },
+      ];
+      const isInvalidated = () =>
+        testQueryClient.getQueryState(documentList)?.isInvalidated;
+
+      async function upload(answer: (request: TestRequest) => void) {
+        testQueryClient.setQueryData(documentList, "fakeData");
+        const uploaded = injectTestMutation(
+          zacQueryClient.POST_WITH_PROGRESS(path, parameters),
+        )
+          .mutateAsync(new FormData() as never)
+          .catch(() => undefined);
+        await sleep();
+        answer(httpTestingController.expectOne(url));
+        await uploaded;
+      }
+
+      afterEach(() => {
+        jest.restoreAllMocks();
+      });
+
+      it("refreshes the documents of the zaak after an upload that succeeds", async () => {
+        await upload((request) => request.flush({ uuid: "document-1" }));
+
+        expect(isInvalidated()).toBe(true);
+      });
+
+      it("applies a rule that sets afterFailureToo after an upload that fails, and still clears the global progress indicator", async () => {
+        jest.replaceProperty(
+          INVALIDATION_MAP as Mutable<typeof INVALIDATION_MAP>,
+          `POST ${path}`,
+          {
+            afterFailureToo: true,
+            refresh: () => [
+              search("/rest/informatieobjecten/informatieobjectenList"),
+            ],
+          },
+        );
+        jest
+          .spyOn(foutAfhandelingService, "foutAfhandelen")
+          .mockReturnValue(EMPTY);
+
+        await upload((request) =>
+          request.flush(null, { status: 400, statusText: "Bad Request" }),
+        );
+
+        expect(isInvalidated()).toBe(true);
+        expect(utilService.progress()).toBeNull();
+      });
     });
   });
 
@@ -189,25 +235,31 @@ describe(ZacQueryClient.name, () => {
       expect(await response).toEqual({ uuid: "document-1", versie: 2 });
     });
 
-    it("leaves the error dialog closed for a mutation that reports its own failure", () => {
+    it("leaves the error dialog closed for a mutation that reports its own failure", async () => {
       const foutAfhandelenSpy = jest
         .spyOn(foutAfhandelingService, "foutAfhandelen")
         .mockReturnValue(EMPTY);
-      const options = mergeMutationOptions(
-        zacQueryClient.PUT_WITH_PROGRESS(
-          "/rest/informatieobjecten/informatieobject/{uuid}",
-          { path: { uuid: "document-1" }, query: { zaak: "zaak-1" } },
-        ),
-        { meta: { reportErrors: false } },
+      const options = zacQueryClient.PUT_WITH_PROGRESS(
+        "/rest/informatieobjecten/informatieobject/{uuid}",
+        { path: { uuid: "document-1" }, query: { zaak: "zaak-1" } },
       );
 
-      options.onError!(
-        new HttpErrorResponse({ status: 500 }),
-        new FormData() as never,
-        undefined,
-        fromPartial<MutationFunctionContext>({ meta: options.meta }),
-      );
+      const response = injectTestMutation({
+        ...options,
+        meta: {
+          ...options.meta,
+          invalidate: options.meta?.invalidate,
+          reportErrors: false,
+        },
+      }).mutateAsync(new FormData() as never);
+      await sleep();
+      httpTestingController
+        .expectOne(
+          "/rest/informatieobjecten/informatieobject/document-1?zaak=zaak-1",
+        )
+        .flush(null, { status: 400, statusText: "Bad Request" });
 
+      await expect(response).rejects.toBeDefined();
       expect(foutAfhandelenSpy).not.toHaveBeenCalled();
     });
   });
@@ -268,7 +320,7 @@ describe(ZacQueryClient.name, () => {
       });
     });
 
-    it("reports a failure through the error handling", () => {
+    it("reports a failure through the error handling", async () => {
       const foutAfhandelen = jest
         .spyOn(foutAfhandelingService, "foutAfhandelen")
         .mockReturnValue(of());
@@ -279,13 +331,13 @@ describe(ZacQueryClient.name, () => {
         }),
       );
 
-      options.onError!(
-        { status: 500 } as never,
-        42 as never,
-        undefined,
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const response = injectTestMutation(options).mutateAsync(42);
+      await sleep();
+      httpTestingController
+        .expectOne("/rest/notities/42")
+        .flush(null, { status: 400, statusText: "Bad Request" });
 
+      await expect(response).rejects.toBeDefined();
       expect(foutAfhandelen).toHaveBeenCalled();
     });
   });
@@ -333,6 +385,114 @@ describe(ZacQueryClient.name, () => {
       request.flush({ totaal: 0 });
 
       await expect(response).resolves.toEqual({ totaal: 0 });
+    });
+  });
+
+  describe("the invalidation map", () => {
+    const list = ["/rest/zoeken/list", { page: 0 }];
+    const path = "/rest/taken/lijst/vrijgeven";
+    const isInvalidated = () =>
+      testQueryClient.getQueryState(list)?.isInvalidated;
+
+    async function release(answer: (request: TestRequest) => void) {
+      testQueryClient.setQueryData(list, "fakeData");
+      const staleInOnSuccess: unknown[] = [];
+      const released = injectTestMutation({
+        ...zacQueryClient.PUT(path),
+        onSuccess: () => void staleInOnSuccess.push(isInvalidated()),
+      })
+        .mutateAsync(fromPartial({}))
+        .catch(() => undefined);
+      await sleep();
+      answer(httpTestingController.expectOne(path));
+      await released;
+      return staleInOnSuccess;
+    }
+
+    it("is applied after a write that succeeds, once the callbacks of the callers have run", async () => {
+      const staleInOnSuccess = await release((request) => request.flush(null));
+
+      expect(staleInOnSuccess).toEqual([false]);
+      expect(isInvalidated()).toBe(true);
+    });
+
+    it("is not applied after a write that fails", async () => {
+      jest
+        .spyOn(foutAfhandelingService, "foutAfhandelen")
+        .mockReturnValue(EMPTY);
+
+      await release((request) =>
+        request.flush(null, { status: 400, statusText: "Bad Request" }),
+      );
+
+      expect(isInvalidated()).toBe(false);
+    });
+
+    describe("with a rule that sets afterFailureToo", () => {
+      function ruleOf(rule: { awaitRefresh?: true }) {
+        jest.replaceProperty(
+          INVALIDATION_MAP as Mutable<typeof INVALIDATION_MAP>,
+          `PUT ${path}`,
+          {
+            afterFailureToo: true,
+            refresh: () => [search("/rest/zoeken/list")],
+            ...rule,
+          },
+        );
+      }
+
+      afterEach(() => {
+        jest.restoreAllMocks();
+      });
+
+      it("is applied after a write that succeeds", async () => {
+        ruleOf({});
+
+        await release((request) => request.flush(null));
+
+        expect(isInvalidated()).toBe(true);
+      });
+
+      it("is applied after a write that fails", async () => {
+        ruleOf({});
+        jest
+          .spyOn(foutAfhandelingService, "foutAfhandelen")
+          .mockReturnValue(EMPTY);
+
+        await release((request) =>
+          request.flush(null, { status: 400, statusText: "Bad Request" }),
+        );
+
+        expect(isInvalidated()).toBe(true);
+      });
+
+      it.each([
+        ["keeps the write pending until the refresh is done", true, false],
+        ["does not wait for the refresh", undefined, true],
+      ] as const)(
+        "%s when awaitRefresh is %s",
+        async (_description, awaitRefresh, isDoneBeforeRefresh) => {
+          ruleOf({ awaitRefresh });
+          let finishRefresh!: () => void;
+          jest
+            .spyOn(testQueryClient, "invalidateQueries")
+            .mockReturnValue(
+              new Promise((resolve) => (finishRefresh = resolve)),
+            );
+          let isDone = false;
+
+          const released = release((request) => request.flush(null)).then(
+            () => (isDone = true),
+          );
+          await sleep();
+          await sleep();
+          expect(isDone).toBe(isDoneBeforeRefresh);
+
+          finishRefresh();
+          await released;
+          expect(isDone).toBe(true);
+        },
+      );
     });
   });
 });

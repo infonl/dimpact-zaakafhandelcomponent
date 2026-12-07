@@ -27,7 +27,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
   let fixture: ComponentFixture<ZaakBetrokkeneFilterComponent>;
   let changed: jest.Mock<void, [void]>;
   let dialogOpen: jest.SpyInstance;
-  let dialogClosed: Subject<Klant>;
+  let dialogClosed: Subject<Klant | undefined>;
 
   const user = userEvent.setup({ delay: null });
 
@@ -43,7 +43,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    dialogClosed = new Subject<Klant>();
+    dialogClosed = new Subject<Klant | undefined>();
     dialogOpen = jest
       .spyOn(fixture.debugElement.injector.get(MatDialog), "open")
       .mockReturnValue(
@@ -74,7 +74,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
     await user.tab();
   }
 
-  async function closeDialogWith(klant: Klant) {
+  async function closeDialogWith(klant: Klant | undefined) {
     dialogClosed.next(klant);
     dialogClosed.complete();
     fixture.detectChanges();
@@ -352,6 +352,22 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
         expect(idField()).toHaveValue(id);
       },
     );
+
+    it("keeps the zoekparameters and does not emit changed when the dialog closes without a klant", async () => {
+      const zoekparameters = makeZoekParameters({
+        [ZoekVeld.ZAAK_INITIATOR]: "fakeOldId",
+      });
+      await setup(zoekparameters);
+      await user.click(screen.getByText("person"));
+
+      await closeDialogWith(undefined);
+
+      expect(screen.getByText("person")).not.toHaveClass("active");
+      expect(zoekparameters.zoeken).toEqual({
+        [ZoekVeld.ZAAK_INITIATOR]: "fakeOldId",
+      });
+      expect(changed).not.toHaveBeenCalled();
+    });
 
     it("emits changed after the dialog closes even when the zoekparameters have no zoeken", async () => {
       const zoekparameters = makeZoekParameters(null);

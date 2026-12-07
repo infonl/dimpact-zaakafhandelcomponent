@@ -12,13 +12,9 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { render, RenderResult, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY, of } from "rxjs";
-import { fromPartial } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { fromPartial, receiveScreenEvent } from "src/test-helpers";
+import { sleep } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { ScreenEventId } from "../../core/websocket/model/screen-event-id";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { DocumentDialogService } from "../../informatie-objecten/document-dialog.service";
 import { GekoppeldeZaakEnkelvoudigInformatieobject } from "../../informatie-objecten/model/gekoppelde.zaak.enkelvoudig.informatieobject";
 import { RedenDialogFormComponent } from "../../shared/dialog/reden-dialog-form/reden-dialog-form.component";
@@ -66,7 +62,11 @@ const fakeEditableDocument = fromPartial<
 });
 
 describe(ZaakDocumentenComponent.name, () => {
-  const user = userEvent.setup();
+  let user: ReturnType<typeof userEvent.setup>;
+
+  beforeEach(() => {
+    user = userEvent.setup();
+  });
 
   let rendered: RenderResult<ZaakDocumentenComponent>;
   let fixture: ComponentFixture<ZaakDocumentenComponent>;
@@ -88,12 +88,6 @@ describe(ZaakDocumentenComponent.name, () => {
     ],
   ) => {
     const documentMoveToCase = jest.fn();
-    const addListener = jest
-      .spyOn(WebsocketService.prototype, "addListener")
-      .mockReturnValue(fromPartial<WebsocketListener>({}));
-    const removeListeners = jest
-      .spyOn(WebsocketService.prototype, "removeListeners")
-      .mockImplementation();
 
     rendered = await render(ZaakDocumentenComponent, {
       inputs: { zaak },
@@ -116,8 +110,6 @@ describe(ZaakDocumentenComponent.name, () => {
 
     return {
       documentMoveToCase,
-      addListener,
-      removeListeners,
       listRequest,
       utilService,
     };
@@ -137,19 +129,6 @@ describe(ZaakDocumentenComponent.name, () => {
 
   const documentRow = (titel: string) =>
     screen.getByRole("row", { name: new RegExp(titel) });
-
-  const notifyListener = (
-    addListener: jest.SpyInstance,
-    objectType: GeneratedType<"ScreenEventType">,
-    event = fromPartial<ScreenEvent>({
-      objectId: fromPartial<ScreenEventId>({}),
-    }),
-  ) => {
-    const listener = addListener.mock.calls.find(
-      ([, registeredType]) => registeredType === objectType,
-    );
-    listener?.[3](event);
-  };
 
   const linkedDocumentsToggle = () =>
     screen.queryByRole("switch", { name: "toon-gekoppelde-zaak-documenten" });
@@ -171,52 +150,10 @@ describe(ZaakDocumentenComponent.name, () => {
     expect(documentRow("Test document")).toBeVisible();
   });
 
-  it("listens for document and besluit updates of the zaak", async () => {
-    const { addListener } = await setup();
-
-    expect(addListener).toHaveBeenCalledWith(
-      "UPDATED",
-      "ZAAK_INFORMATIEOBJECTEN",
-      fakeZaak.uuid,
-      expect.any(Function),
-    );
-    expect(addListener).toHaveBeenCalledWith(
-      "UPDATED",
-      "ZAAK_BESLUITEN",
-      fakeZaak.uuid,
-      expect.any(Function),
-    );
-  });
-
-  it("stops listening when it is destroyed", async () => {
-    const { removeListeners } = await setup();
-
-    fixture.destroy();
-
-    expect(removeListeners).toHaveBeenCalled();
-  });
-
-  it("listens for updates of every document in the table", async () => {
-    const documents = [fakeDocument, fakeEditableDocument];
-    const { addListener } = await setup(fakeZaak, documents);
-
-    for (const { uuid } of documents) {
-      expect(addListener).toHaveBeenCalledWith(
-        "UPDATED",
-        "ENKELVOUDIG_INFORMATIEOBJECT",
-        uuid,
-        expect.any(Function),
-      );
-    }
-  });
-
   it("reloads the documents when one of them is updated", async () => {
-    const { addListener } = await setup();
-    const documentListener = addListener.mock.calls.find(
-      ([, objectType]) => objectType === "ENKELVOUDIG_INFORMATIEOBJECT",
-    );
+    await setup();
 
-    documentListener?.[3](fromPartial<ScreenEvent>({}));
+    void receiveScreenEvent("ENKELVOUDIG_INFORMATIEOBJECT", fakeDocument.uuid!);
     await settle();
 
     expect(httpTestingController.expectOne(LIST_URL).request.body).toEqual(
@@ -225,9 +162,9 @@ describe(ZaakDocumentenComponent.name, () => {
   });
 
   it("shows the document that another user linked to the zaak", async () => {
-    const { addListener } = await setup();
+    await setup();
 
-    notifyListener(addListener, "ZAAK_INFORMATIEOBJECTEN");
+    void receiveScreenEvent("ZAAK_INFORMATIEOBJECTEN", fakeZaak.uuid);
     await settle();
     httpTestingController
       .expectOne(LIST_URL)
@@ -241,22 +178,20 @@ describe(ZaakDocumentenComponent.name, () => {
   });
 
   it("announces the document that another user linked, by name", async () => {
-    const { addListener, utilService } = await setup();
+    const { utilService } = await setup();
     const openSnackbarAction = jest
       .spyOn(utilService, "openSnackbarAction")
       // an empty observable models the snackbar closing without its action being used
       .mockReturnValue(EMPTY);
 
-    notifyListener(
-      addListener,
-      "ZAAK_INFORMATIEOBJECTEN",
-      fromPartial<ScreenEvent>({
-        objectId: fromPartial<ScreenEventId>({
-          detail: "fakeZaakInformatieobjectUuid",
-        }),
-      }),
-    );
+    void receiveScreenEvent("ZAAK_INFORMATIEOBJECTEN", fakeZaak.uuid, {
+      detail: "fakeZaakInformatieobjectUuid",
+    });
     await settle();
+    await flushList([
+      fakeDocument,
+      { ...fakeEditableDocument, titel: "Aangekoppeld document" },
+    ]);
     httpTestingController
       .expectOne(
         "/rest/informatieobjecten/zaakinformatieobject/fakeZaakInformatieobjectUuid/informatieobject",
@@ -266,7 +201,7 @@ describe(ZaakDocumentenComponent.name, () => {
           titel: "Aangekoppeld document",
         }),
       );
-    await flushList([fakeDocument]);
+    await settle();
 
     expect(openSnackbarAction).toHaveBeenCalledWith(
       "msg.document.toegevoegd.aan.zaak",
@@ -277,9 +212,9 @@ describe(ZaakDocumentenComponent.name, () => {
   });
 
   it("shows the document that was added to the zaak along with a besluit", async () => {
-    const { addListener } = await setup();
+    await setup();
 
-    notifyListener(addListener, "ZAAK_BESLUITEN");
+    void receiveScreenEvent("ZAAK_BESLUITEN", fakeZaak.uuid);
     await settle();
     httpTestingController
       .expectOne(LIST_URL)
@@ -308,9 +243,8 @@ describe(ZaakDocumentenComponent.name, () => {
     );
   });
 
-  it("starts listening for the new zaak when another zaak is shown", async () => {
-    const { addListener, removeListeners } = await setup();
-    jest.clearAllMocks();
+  it("reads the documents of the other zaak when another zaak is shown", async () => {
+    await setup();
 
     await rerenderWith(
       fromPartial<GeneratedType<"RestZaak">>({
@@ -319,42 +253,20 @@ describe(ZaakDocumentenComponent.name, () => {
       }),
     );
 
-    expect(removeListeners).toHaveBeenCalled();
-    expect(addListener).toHaveBeenCalledTimes(2);
     expect(httpTestingController.expectOne(LIST_URL).request.body).toEqual(
       expect.objectContaining({ zaakUUID: "zaak-uuid-2" }),
     );
   });
 
-  it("keeps its listeners when the same zaak is pushed again", async () => {
-    const { addListener, removeListeners } = await setup();
-    jest.clearAllMocks();
-
-    await rerenderWith(
-      fromPartial<GeneratedType<"RestZaak">>({
-        uuid: "zaak-uuid-1",
-        gerelateerdeZaken: [],
-      }),
-    );
-
-    expect(removeListeners).not.toHaveBeenCalled();
-    expect(addListener).not.toHaveBeenCalled();
-  });
-
-  it("reloads the documents when a refreshed zaak arrives", async () => {
+  it("reloads the documents when the zaak changes elsewhere, because they include those of the zaken linked to it", async () => {
     await setup();
 
-    await rerenderWith(
-      fromPartial<GeneratedType<"RestZaak">>({
-        uuid: "zaak-uuid-1",
-        gerelateerdeZaken: [fromPartial({})],
-      }),
-    );
+    void receiveScreenEvent("ZAAK", fakeZaak.uuid);
+    await settle();
 
-    expect(httpTestingController.match(LIST_URL).length).toBeGreaterThan(0);
-    httpTestingController
-      .match(LIST_URL)
-      .forEach((request) => request.flush([]));
+    expect(httpTestingController.expectOne(LIST_URL).request.body).toEqual(
+      expect.objectContaining({ zaakUUID: "zaak-uuid-1" }),
+    );
   });
 
   it("offers no toggle for related documents when the zaak has no related cases", async () => {
@@ -548,42 +460,6 @@ describe(ZaakDocumentenComponent.name, () => {
     ).toBeNull();
   });
 
-  it("reloads the documents on demand", async () => {
-    await setup();
-
-    fixture.componentInstance.updateDocumentList();
-    await settle();
-
-    httpTestingController.expectOne(LIST_URL).flush([fakeDocument]);
-    await settle();
-  });
-
-  it("reloads the documents of the zaak with and without related documents, but not those of another zaak", async () => {
-    await setup();
-    const withRelatedDocumentsKey = [
-      LIST_URL,
-      { zaakUUID: fakeZaak.uuid, shouldIncludeGekoppeldeZaakDocumenten: true },
-    ];
-    const otherZaakKey = [
-      LIST_URL,
-      { zaakUUID: "zaak-uuid-2", shouldIncludeGekoppeldeZaakDocumenten: false },
-    ];
-    testQueryClient.setQueryData(withRelatedDocumentsKey, [fakeDocument]);
-    testQueryClient.setQueryData(otherZaakKey, [fakeDocument]);
-
-    fixture.componentInstance.updateDocumentList();
-    await settle();
-    httpTestingController.expectOne(LIST_URL).flush([fakeDocument]);
-    await settle();
-
-    expect(
-      testQueryClient.getQueryState(withRelatedDocumentsKey)?.isInvalidated,
-    ).toBe(true);
-    expect(testQueryClient.getQueryState(otherZaakKey)?.isInvalidated).toBe(
-      false,
-    );
-  });
-
   describe("selecting documents for a zip download", () => {
     const zipButton = () =>
       screen.getByRole("button", { name: /actie.downloaden.zip-bestand/ });
@@ -674,6 +550,69 @@ describe(ZaakDocumentenComponent.name, () => {
       expect(
         screen.getByRole("checkbox", { name: "actie.alles.selecteren" }),
       ).not.toBeChecked();
+    });
+
+    describe("given a selected document that changes while it is selected", () => {
+      async function selectThenRefreshWithChangedCopy() {
+        await setup(fakeZaak, [fakeDocument, fakeEditableDocument]);
+        await user.click(
+          within(documentRow("Test document")).getByRole("checkbox"),
+        );
+        void receiveScreenEvent("ZAAK_INFORMATIEOBJECTEN", fakeZaak.uuid);
+        await settle();
+        await flushList([{ ...fakeDocument, versie: 2 }, fakeEditableDocument]);
+      }
+
+      it("keeps it ticked", async () => {
+        await selectThenRefreshWithChangedCopy();
+
+        expect(
+          within(documentRow("Test document")).getByRole("checkbox"),
+        ).toBeChecked();
+        expect(zipButton()).toHaveTextContent("(1)");
+      });
+
+      it("deselects it when it is unticked", async () => {
+        await selectThenRefreshWithChangedCopy();
+
+        await user.click(
+          within(documentRow("Test document")).getByRole("checkbox"),
+        );
+        await settle();
+
+        expect(zipButton()).toBeDisabled();
+      });
+
+      it("drops it from the zip when it is no longer listed, because it was ontkoppeld", async () => {
+        await setup(fakeZaak, [fakeDocument, fakeEditableDocument]);
+        await user.click(
+          within(documentRow("Test document")).getByRole("checkbox"),
+        );
+        void receiveScreenEvent("ZAAK_INFORMATIEOBJECTEN", fakeZaak.uuid);
+        await settle();
+        await flushList([fakeEditableDocument]);
+
+        expect(zipButton()).toBeDisabled();
+      });
+
+      it("puts it in the zip once when every document is selected", async () => {
+        await selectThenRefreshWithChangedCopy();
+
+        await user.click(
+          screen.getByRole("checkbox", { name: "actie.alles.selecteren" }),
+        );
+        await user.click(zipButton());
+        await sleep();
+
+        const request = httpTestingController.expectOne(
+          "/rest/informatieobjecten/download/zip",
+        );
+        expect(request.request.body).toEqual([
+          fakeDocument.uuid,
+          fakeEditableDocument.uuid,
+        ]);
+        request.flush(new Blob(["zip"]));
+      });
     });
 
     it("downloads the selected documents as a zip and clears the selection", async () => {
@@ -851,20 +790,28 @@ describe(ZaakDocumentenComponent.name, () => {
 
         expect(openOntkoppelDocument).toHaveBeenCalledWith(
           "msg.document.ontkoppelen.bevestigen",
-          expect.any(Function),
+          expect.objectContaining({ mutateAsync: expect.any(Function) }),
         );
       });
 
-      it("reads the linked zaken again each time, so that the confirmation names a zaak that was linked since the last time", async () => {
+      it("names the linked zaken it read before when asked again, because the maps keep them current", async () => {
         await setup(fakeZaak, [fakeEditableDocument]);
         const openOntkoppelDocument = spyOnOntkoppelDialog();
 
-        await clickOntkoppelen([]);
         await clickOntkoppelen(["fakeOtherZaakIdentificatie"]);
+        await openRowMenu("Bewerkbaar document");
+        await user.click(
+          screen.getByRole("menuitem", { name: "actie.document.ontkoppelen" }),
+        );
+        await settle();
 
+        httpTestingController.expectNone(
+          "/rest/informatieobjecten/informatieobject/doc-uuid-2/zaakidentificaties",
+        );
+        expect(openOntkoppelDocument).toHaveBeenCalledTimes(2);
         expect(openOntkoppelDocument).toHaveBeenLastCalledWith(
           "msg.document.ontkoppelen.meerdere.zaken.bevestigen",
-          expect.any(Function),
+          expect.objectContaining({ mutateAsync: expect.any(Function) }),
         );
       });
     });

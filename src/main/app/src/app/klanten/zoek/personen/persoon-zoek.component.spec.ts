@@ -65,9 +65,7 @@ describe(PersoonZoekComponent.name, () => {
         provideTranslateService(),
         {
           provide: UtilService,
-          useValue: {
-            setLoading: jest.fn(),
-          },
+          useValue: {},
         },
         {
           provide: FormCommunicatieService,
@@ -141,6 +139,10 @@ describe(PersoonZoekComponent.name, () => {
     await user.click(screen.getByRole("button", { name: "actie.zoeken" }));
     await sleep();
     fixture.detectChanges();
+    await sleep();
+    fixture.detectChanges();
+    await sleep();
+    fixture.detectChanges();
     fixture.detectChanges();
   }
 
@@ -158,6 +160,7 @@ describe(PersoonZoekComponent.name, () => {
     it(`should call the ${KlantenService.prototype.listPersonen.name}`, () => {
       const spy = jest.spyOn(klantenService, "listPersonen");
       component.zoekPersonen();
+      fixture.detectChanges();
 
       expect(spy).toHaveBeenCalledWith(
         expect.any(Object),
@@ -173,6 +176,7 @@ describe(PersoonZoekComponent.name, () => {
       await bsn.setValue("999990408");
 
       component.zoekPersonen();
+      fixture.detectChanges();
 
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -209,6 +213,7 @@ describe(PersoonZoekComponent.name, () => {
       });
 
       component.zoekPersonen();
+      fixture.detectChanges();
 
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -225,6 +230,7 @@ describe(PersoonZoekComponent.name, () => {
       );
 
       component.zoekPersonen();
+      fixture.detectChanges();
 
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({ geboortedatum: "1990-05-17" }),
@@ -237,6 +243,7 @@ describe(PersoonZoekComponent.name, () => {
       component.formGroup.controls.gemeenteVanInschrijving.setValue("1234");
 
       component.zoekPersonen();
+      fixture.detectChanges();
 
       expect(spy).toHaveBeenCalledWith(
         expect.objectContaining({

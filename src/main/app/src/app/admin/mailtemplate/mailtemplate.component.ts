@@ -20,12 +20,14 @@ import {
   MatSidenavModule,
 } from "@angular/material/sidenav";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacHtmlEditor } from "../../shared/form/html-editor/html-editor";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
@@ -98,12 +100,8 @@ export class MailtemplateComponent extends AdminComponent {
   protected readonly mailTemplates =
     signal<{ label: string; value: GeneratedType<"Mail"> }[]>(mailSelectList());
 
-  protected readonly saveMailtemplateMutation = injectMutation(
-    () =>
-      this.mailTemplateBeheerService.saveMailtemplate(this.mailTemplate()?.id),
-    {
-      onSuccess: () => void this.router.navigate(["/admin/mailtemplates"]),
-    },
+  protected readonly saveMailtemplateMutation = injectMutation(() =>
+    this.mailTemplateBeheerService.saveMailtemplate(this.mailTemplate()?.id),
   );
 
   constructor() {

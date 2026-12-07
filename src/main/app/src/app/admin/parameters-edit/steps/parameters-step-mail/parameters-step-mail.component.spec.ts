@@ -114,24 +114,25 @@ describe(ParametersStepMailComponent.name, () => {
     });
   });
 
-  describe("for a process definition without status mails, that sends the confirmation of receipt itself", () => {
-    const setupWithoutThoseSettings = () =>
+  describe("for a BPMN process definition, which has no status mails", () => {
+    const setupForBpmn = () =>
       setup(
         [{ mail: "test@example.com", isSpeciaal: false, isDefaultMail: true }],
-        ["intakeMail", "afrondenMail", "automaticEmailConfirmation"],
+        ["intakeMail", "afrondenMail"],
       );
 
-    it("offers the zaakafzenders and the mailtemplate koppelingen", async () => {
-      await setupWithoutThoseSettings();
+    it("offers the zaakafzenders, the mailtemplate koppelingen and the automatic confirmation of receipt", async () => {
+      await setupForBpmn();
 
       expect(afzenderRow("test@example.com")).toBeVisible();
       expect(
         screen.getByRole("button", { name: /mail.zaak-algemeen/ }),
       ).toBeVisible();
+      expect(ontvangstbevestiging()).toBeVisible();
     });
 
-    it("shows no status mail options and no confirmation email fields", async () => {
-      await setupWithoutThoseSettings();
+    it("shows no status mail options", async () => {
+      await setupForBpmn();
 
       expect(
         screen.queryByRole("combobox", { name: /^statusmail.type.intake$/i }),
@@ -139,24 +140,22 @@ describe(ParametersStepMailComponent.name, () => {
       expect(
         screen.queryByRole("combobox", { name: /^statusmail.type.afronden$/i }),
       ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("switch", { name: /ontvangstbevestiging/i }),
-      ).not.toBeInTheDocument();
     });
 
-    it("explains in a collapsed section that the process sends the confirmation of receipt", async () => {
-      await setupWithoutThoseSettings();
-      const section = screen.getByRole("button", {
-        name: "gegevens.mail.ontvangstbevestiging",
-      });
+    it("makes the step invalid when the confirmation is switched on without a template or a sender", async () => {
+      const form = await setupForBpmn();
+      expect(form.valid).toBe(true);
 
-      expect(section).toHaveAttribute("aria-expanded", "false");
-
-      await user.click(section);
+      await user.click(ontvangstbevestiging());
 
       expect(
-        screen.getByText("gegevens.mail.ontvangstbevestiging.door-proces"),
+        within(
+          screen.getByRole("group", {
+            name: "gegevens.mail.ontvangstbevestiging",
+          }),
+        ).getByRole("combobox", { name: /^title.mailtemplate$/i }),
       ).toBeVisible();
+      expect(form.valid).toBe(false);
     });
   });
 
@@ -274,6 +273,20 @@ describe(ParametersStepMailComponent.name, () => {
       expect(toMailtemplateKoppelingen(form)).toEqual([
         { mailtemplate: zaakAlgemeenTemplate },
       ]);
+    });
+  });
+
+  describe("mailtemplate koppelingen without a chosen template", () => {
+    it("leaves out a mail whose template is undefined", async () => {
+      const form = await setup();
+      const [mail] = Object.keys(
+        form.controls.mailtemplateKoppelingen.controls,
+      );
+      form.controls.mailtemplateKoppelingen.controls[mail].setValue(
+        undefined as unknown as null,
+      );
+
+      expect(toMailtemplateKoppelingen(form)).toEqual([]);
     });
   });
 

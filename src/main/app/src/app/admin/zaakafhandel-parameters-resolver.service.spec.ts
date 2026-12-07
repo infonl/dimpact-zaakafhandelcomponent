@@ -28,7 +28,7 @@ describe(ZaakafhandelParametersResolver.name, () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     resolver = TestBed.inject(ZaakafhandelParametersResolver);
-    jest.spyOn(testQueryClient, "fetchQuery").mockResolvedValue(configuration);
+    jest.spyOn(testQueryClient, "query").mockResolvedValue(configuration);
   });
 
   function routeWith(uuid: string | null) {
@@ -45,17 +45,16 @@ describe(ZaakafhandelParametersResolver.name, () => {
     );
   });
 
-  it("resolves the configuration of the zaaktype with one fresh read", async () => {
+  it("resolves the configuration of the zaaktype with one read", async () => {
     const result = await resolver.resolve(routeWith("fakeZaaktypeUuid"));
 
     expect(result).toBe(configuration);
-    expect(testQueryClient.fetchQuery).toHaveBeenCalledTimes(1);
-    expect(testQueryClient.fetchQuery).toHaveBeenCalledWith(
+    expect(testQueryClient.query).toHaveBeenCalledTimes(1);
+    expect(testQueryClient.query).toHaveBeenCalledWith(
       expect.objectContaining({
         queryKey: TestBed.inject(
           ZaakafhandelParametersService,
         ).readZaakafhandelparameters("fakeZaaktypeUuid").queryKey,
-        staleTime: 0,
       }),
     );
   });

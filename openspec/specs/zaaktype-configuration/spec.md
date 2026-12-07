@@ -14,14 +14,16 @@ The system SHALL keep the paths, HTTP verbs, path keys, request payloads, and re
 `/zaakafhandelparameters` and `/zaaktype-bpmn-configuration` exactly as they were before this change, except the
 response of the list `GET /zaakafhandelparameters`, which the requirement "The configuration list carries only what
 the list page shows" defines. The generated OpenAPI specification SHALL NOT change, except that `defaultGroepId` of
-`RestZaaktypeConfiguration` is required and must not be blank, and except the list item type of
-`GET /zaakafhandelparameters`.
+`RestZaaktypeConfiguration` is required and must not be blank, except the list item type of
+`GET /zaakafhandelparameters`, except the value `ZAAKTYPE_CONFIGURATIES` of `ScreenEventType`, and except the new
+schema `FixedScreenEventResourceId` with the value `zaaktype-configuraties`.
 
 #### Scenario: OpenAPI specification is unchanged apart from the required default groep
 - **WHEN** the OpenAPI specification is generated from the changed backend
 - **THEN** it is identical to the specification that was generated before the change, except that
-  `RestZaaktypeConfiguration` lists `defaultGroepId` as required, and that `GET /zaakafhandelparameters` returns
-  a list of `RestZaaktypeConfigurationOverzicht`
+  `RestZaaktypeConfiguration` lists `defaultGroepId` as required, that `GET /zaakafhandelparameters` returns
+  a list of `RestZaaktypeConfigurationOverzicht`, that `ScreenEventType` has the value `ZAAKTYPE_CONFIGURATIES`,
+  and that the new schema `FixedScreenEventResourceId` has the value `zaaktype-configuraties`
 
 #### Scenario: Shared fields round-trip through both resources
 - **GIVEN** a BPMN zaaktype configuration that was stored through `POST /zaaktype-bpmn-configuration`
@@ -221,10 +223,11 @@ beheren right. `GET /zaakafhandelparameters/{zaaktypeUuid}` SHALL keep returning
 
 ### Requirement: The list page shows the configurations as they are now
 
-The Zaakafhandelparameters page SHALL read its list again each time a beheerder opens the page, and each time the
-beheerder comes back to the browser tab while the page is open, so that it shows a zaaktype version for which ZAC
-created a configuration in the meantime. While the list is read again, the page SHALL keep showing the rows it
-read before.
+The Zaakafhandelparameters page SHALL read its list each time a beheerder opens the page. While the page is open,
+it SHALL read its list again when it receives the `ZAAKTYPE_CONFIGURATIES` screen event, so that it shows a zaaktype
+version for which ZAC created a configuration in the meantime. The page SHALL NOT read its list again because its
+browser tab or window gets the focus. While the list is read again, the page SHALL keep showing the rows it read
+before.
 
 #### Scenario: A new zaaktype version shows when the beheerder opens the list again
 - **GIVEN** a beheerder who opened the Zaakafhandelparameters page
@@ -233,11 +236,38 @@ read before.
 - **THEN** the page shows the new version with the procesmodel it took over, and its row links to the edit page of
   the new version
 
-#### Scenario: A new zaaktype version shows when the beheerder comes back to the tab
-- **GIVEN** a beheerder with the Zaakafhandelparameters page open in a browser tab
-- **AND** a new version of a zaaktype was published in Open Zaak in another tab, and ZAC created its configuration
-- **WHEN** the beheerder comes back to the tab with the page
-- **THEN** the page shows the new version with the procesmodel it took over
+#### Scenario: A new zaaktype version shows while the page is open
+- **GIVEN** a beheerder with the Zaakafhandelparameters page open
+- **WHEN** a new version of a zaaktype is published in Open Zaak, and ZAC creates its configuration and sends the
+  `ZAAKTYPE_CONFIGURATIES` screen event
+- **THEN** the page shows the new version with the procesmodel it took over, without a reload
+
+#### Scenario: The page does not read its list again on focus
+- **GIVEN** a beheerder with the Zaakafhandelparameters page open
+- **WHEN** the beheerder comes back to its browser tab or window
+- **THEN** the page does not read its list again
+
+### Requirement: ZAC signals a handled zaaktype notification to the open list page
+
+After ZAC has handled a `create` or `update` notification about a zaaktype, it SHALL send the screen event
+`ZAAKTYPE_CONFIGURATIES` with opcode `UPDATED` and id `zaaktype-configuraties`. ZAC SHALL send it only after the
+configuration change of that notification is committed. ZAC SHALL NOT send it for a `destroy` notification about a
+zaaktype, nor when handling the notification fails.
+
+#### Scenario: A published zaaktype version is signalled after its configuration is stored
+- **GIVEN** a zaaktype with a configuration in ZAC
+- **WHEN** ZAC handles the `update` notification about a new, published version of that zaaktype
+- **THEN** ZAC creates the configuration of the new version
+- **AND** ZAC sends the `ZAAKTYPE_CONFIGURATIES` screen event after that configuration is committed
+
+#### Scenario: A deleted zaaktype version is not signalled
+- **WHEN** ZAC handles a `destroy` notification about a zaaktype
+- **THEN** ZAC does not send the `ZAAKTYPE_CONFIGURATIES` screen event
+
+#### Scenario: A failed notification is not signalled
+- **GIVEN** an `update` notification about a zaaktype that ZAC cannot read from Open Zaak
+- **WHEN** ZAC handles the notification
+- **THEN** ZAC does not send the `ZAAKTYPE_CONFIGURATIES` screen event
 
 ### Requirement: A changed mail template is used at once and a rolled-back one is not retained
 
@@ -288,3 +318,56 @@ Clearing the zaaktype configuration cache by hand on the admin page SHALL invali
 - **WHEN** a beheerder changes that mail template on one instance
 - **THEN** only that instance clears its cache; the others MAY return the previous template until their cache entry
   expires or the cache is cleared by hand on them
+
+### Requirement: A beheerder sets the mail settings of a BPMN zaaktype
+
+The admin screen SHALL show the mail step for a zaaktype configuration that is bound to a BPMN process definition.
+In that step the beheerder SHALL be able to set the zaakafzenders, the mailtemplate koppelingen, and the automatic
+confirmation of receipt with its template, sender and reply-to. The screen SHALL NOT show the intake and afronden
+mail options for a BPMN process definition, because they belong to CMMN user event listeners.
+
+#### Scenario: BPMN zaaktype shows the mail step
+- **GIVEN** a zaaktype whose configuration is bound to a BPMN process definition
+- **WHEN** a beheerder opens its configuration
+- **THEN** the screen shows the process model, general, mail, zaak beëindiging and koppelingen steps
+- **AND** the mail step shows the zaakafzenders, the mailtemplate koppelingen and the automatic confirmation of
+  receipt, and no intake or afronden mail options
+
+#### Scenario: Mail settings of a BPMN zaaktype are stored
+- **GIVEN** a zaaktype whose configuration is bound to a BPMN process definition
+- **WHEN** a beheerder adds two zaakafzenders, of which one is the default, links a mailtemplate, enables the
+  automatic confirmation with a template and a sender, and saves
+- **THEN** the stored configuration has these zaakafzenders, this koppeling and these confirmation email
+  parameters, and the screen shows them when the beheerder opens the configuration again
+
+### Requirement: The mail step of a BPMN zaaktype is validated as for CMMN
+
+The screen SHALL apply the same validation to the mail step of both engines: there SHALL be one default
+zaakafzender, and an enabled confirmation SHALL have a template and a sender. The screen SHALL NOT save a
+configuration that fails this validation.
+
+#### Scenario: A BPMN zaaktype without a default zaakafzender cannot be saved
+- **GIVEN** a zaaktype whose configuration is bound to a BPMN process definition and has no default zaakafzender
+- **WHEN** a beheerder opens its configuration
+- **THEN** the mail step shows an error, and the beheerder cannot save until they choose a default zaakafzender
+
+#### Scenario: An enabled confirmation needs a template and a sender
+- **GIVEN** a zaaktype whose configuration is bound to a BPMN process definition
+- **WHEN** a beheerder enables the automatic confirmation of receipt without a template or without a sender
+- **THEN** the mail step shows an error and the beheerder cannot save
+
+### Requirement: One save of the edit screen stores the configuration once
+
+The edit screen of a zaaktype configuration SHALL send one store request per save, also when the beheerder clicks
+Opslaan more than once before the first request is answered. Opslaan SHALL be unavailable from the first click
+until that request is answered, and available again afterwards, whether the request succeeded or failed.
+
+#### Scenario: A beheerder double-clicks Opslaan
+- **GIVEN** a valid zaaktype configuration on the edit screen
+- **WHEN** the beheerder double-clicks Opslaan
+- **THEN** the screen sends one store request for the configuration
+
+#### Scenario: A failed save can be retried
+- **GIVEN** a valid zaaktype configuration on the edit screen, and a store request that fails
+- **WHEN** the failure has been shown
+- **THEN** Opslaan is available again, and a click on it sends a new store request

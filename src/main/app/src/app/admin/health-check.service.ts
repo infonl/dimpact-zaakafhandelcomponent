@@ -4,9 +4,8 @@
  */
 
 import { inject, Injectable } from "@angular/core";
-import { queryOptions } from "@tanstack/angular-query-experimental";
 import { PathParameters } from "../shared/http/http-client";
-import { StaleTimes, ZacQueryClient } from "../shared/http/zac-query-client";
+import { ZacQueryClient } from "../shared/http/zac-query-client";
 
 export type InrichtingscheckParameters = NonNullable<
   NonNullable<PathParameters<"/rest/health-check/zaaktypes", "get">>["query"]
@@ -19,19 +18,13 @@ export class HealthCheckService {
   private readonly zacQueryClient = inject(ZacQueryClient);
 
   listZaaktypeInrichtingschecks(parameters: InrichtingscheckParameters) {
-    return queryOptions({
-      ...this.zacQueryClient.GET("/rest/health-check/zaaktypes", {
-        query: parameters,
-      }),
-      staleTime: StaleTimes.Instant,
+    return this.zacQueryClient.GET("/rest/health-check/zaaktypes", {
+      query: parameters,
     });
   }
 
   readReferentietabellenInrichtingscheck() {
-    return queryOptions({
-      ...this.zacQueryClient.GET("/rest/health-check/referentietabellen"),
-      staleTime: StaleTimes.Instant,
-    });
+    return this.zacQueryClient.GET("/rest/health-check/referentietabellen");
   }
 
   readBuildInformatie() {

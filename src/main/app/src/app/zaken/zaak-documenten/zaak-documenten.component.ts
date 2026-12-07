@@ -13,6 +13,7 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
@@ -29,14 +30,16 @@ import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 import { MatSort, MatSortModule } from "@angular/material/sort";
 import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { MatTooltip } from "@angular/material/tooltip";
-import { Router, RouterLink } from "@angular/router";
+import { RouterLink } from "@angular/router";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { from } from "rxjs";
 import { map } from "rxjs/operators";
 import { UtilService } from "../../core/service/util.service";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { DocumentDialogService } from "../../informatie-objecten/document-dialog.service";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import {
@@ -46,11 +49,10 @@ import {
 import { FileIcon } from "../../informatie-objecten/model/file-icon";
 import { GekoppeldeZaakEnkelvoudigInformatieobject } from "../../informatie-objecten/model/gekoppelde.zaak.enkelvoudig.informatieobject";
 import { detailExpand } from "../../shared/animations/animations";
+import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DocumentIconComponent } from "../../shared/document-icon/document-icon.component";
 import { DocumentViewerComponent } from "../../shared/document-viewer/document-viewer.component";
-import { injectMutation } from "../../shared/http/inject-mutation";
-import { runMutation } from "../../shared/http/run-mutation";
 import { IndicatiesLayout } from "../../shared/indicaties/indicaties.component";
 import { InformatieObjectIndicatiesComponent } from "../../shared/indicaties/informatie-object-indicaties/informatie-object-indicaties.component";
 import { BestandsomvangPipe } from "../../shared/pipes/bestandsomvang.pipe";
@@ -61,8 +63,6 @@ import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { ZakenService } from "../zaken.service";
-
-const LIST_QUERY_KEY = "/rest/informatieobjecten/informatieobjectenList";
 
 const BASE_COLUMNS = [
   "downloaden",
@@ -155,20 +155,21 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,
   );
-  private readonly websocketService = inject(WebsocketService);
   private readonly utilService = inject(UtilService);
   private readonly zakenService = inject(ZakenService);
   private readonly documentDialogService = inject(DocumentDialogService);
   private readonly translate = inject(TranslateService);
-  private readonly router = inject(Router);
   private readonly queryClient = inject(QueryClient);
 
-  private readonly zipDownloadMutation = injectMutation(
-    () => this.informatieObjectenService.getZIPDownload(),
-    {
-      onSuccess: (zip) =>
-        this.utilService.downloadBlobResponse(zip, this.zaak().identificatie),
-    },
+  private readonly zipDownloadMutation = injectMutation(() =>
+    this.informatieObjectenService.getZIPDownload(),
+  );
+
+  private readonly ontkoppelMutation = injectMutation(() =>
+    this.zakenService.ontkoppelInformatieObject(),
+  );
+  private readonly editMutation = injectMutation(() =>
+    this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(),
   );
 
   readonly indicatiesLayout = IndicatiesLayout;
@@ -201,14 +202,6 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     }),
   );
 
-  // Joined so the listener effect below only re-runs when the set changes.
-  private readonly documentUuids = computed(() =>
-    (this.documentenQuery.data() ?? [])
-      .map(({ uuid }) => uuid)
-      .filter(Boolean)
-      .join(","),
-  );
-
   protected readonly isLoadingResults = computed(() =>
     this.documentenQuery.isFetching(),
   );
@@ -223,7 +216,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     signal<GeneratedType<"RestEnkelvoudigInformatieobject"> | null>(null);
   downloadAlsZipSelection = new SelectionModel<
     GeneratedType<"RestEnkelvoudigInformatieobject">
-  >(true, []);
+  >(true, [], true, (a, b) => a.uuid === b.uuid);
   protected readonly selectedDocuments = toSignal(
     this.downloadAlsZipSelection.changed.pipe(
       map(() => this.downloadAlsZipSelection.selected),
@@ -238,100 +231,21 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     // (websocket invalidation) keeps data() populated for the same key, so this never clears
     // mid-refetch
     effect(() => {
-      this.enkelvoudigInformatieObjecten.data = (this.documentenQuery.data() ??
+      const documenten = (this.documentenQuery.data() ??
         []) as unknown as GekoppeldeZaakEnkelvoudigInformatieobject[];
-    });
-
-    let previousZaak: GeneratedType<"RestZaak"> | undefined;
-    effect(() => {
-      const zaak = this.zaak();
-      if (previousZaak && previousZaak !== zaak) {
-        this.reloadDocumenten();
-      }
-      previousZaak = zaak;
-    });
-
-    effect((onCleanup) => {
-      const zaakUuid = this.zaakUuid();
-      const websocketListeners = [
-        this.websocketService.addListener(
-          "UPDATED",
-          "ZAAK_INFORMATIEOBJECTEN",
-          zaakUuid,
-          (event) => this.onZaakInformatieobjectenUpdated(event),
-        ),
-        this.websocketService.addListener(
-          "UPDATED",
-          "ZAAK_BESLUITEN",
-          zaakUuid,
-          () => this.reloadDocumenten(),
-        ),
-      ];
-      onCleanup(() =>
-        this.websocketService.removeListeners(websocketListeners),
-      );
-    });
-
-    // Document changes are announced per informatieobject, not on the zaak.
-    effect((onCleanup) => {
-      const documentUuids = this.documentUuids();
-      if (!documentUuids) return;
-      const websocketListeners = documentUuids
-        .split(",")
-        .map((documentUuid) =>
-          this.websocketService.addListener(
-            "UPDATED",
-            "ENKELVOUDIG_INFORMATIEOBJECT",
-            documentUuid,
-            () => this.reloadDocumenten(),
+      this.enkelvoudigInformatieObjecten.data = documenten;
+      untracked(() =>
+        this.downloadAlsZipSelection.setSelection(
+          ...documenten.filter((document) =>
+            this.downloadAlsZipSelection.isSelected(document),
           ),
-        );
-      onCleanup(() =>
-        this.websocketService.removeListeners(websocketListeners),
+        ),
       );
     });
   }
 
   ngAfterViewInit() {
     this.enkelvoudigInformatieObjecten.sort = this.docSort();
-  }
-
-  updateDocumentList() {
-    return this.reloadDocumenten();
-  }
-
-  private reloadDocumenten() {
-    return this.queryClient.invalidateQueries({
-      queryKey: [LIST_QUERY_KEY, { zaakUUID: this.zaakUuid() }],
-    });
-  }
-
-  private onZaakInformatieobjectenUpdated(event?: ScreenEvent) {
-    if (event?.objectId.detail) {
-      from(
-        this.queryClient.query(
-          this.informatieObjectenService.readEnkelvoudigInformatieobjectByZaakInformatieobjectUUID(
-            event.objectId.detail,
-          ),
-        ),
-      ).subscribe((enkelvoudigInformatieobject) => {
-        this.utilService
-          .openSnackbarAction(
-            "msg.document.toegevoegd.aan.zaak",
-            "actie.document.bekijken",
-            { document: enkelvoudigInformatieobject.titel },
-            7,
-          )
-          .subscribe(() => {
-            this.router.navigate([
-              "/informatie-objecten",
-              enkelvoudigInformatieobject.uuid,
-            ]);
-          });
-      });
-    }
-
-    this.reloadDocumenten();
   }
 
   emitDocumentMove(row: GeneratedType<"RestEnkelvoudigInformatieobject">) {
@@ -346,7 +260,6 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     if (!informatieobject.uuid) return;
 
     informatieobject["loading"] = true;
-    this.utilService.setLoading(true);
     from(
       this.queryClient.query(
         this.informatieObjectenService.listZaakIdentificatiesForInformatieobject(
@@ -357,7 +270,6 @@ export class ZaakDocumentenComponent implements AfterViewInit {
       .pipe(
         map((zaakIDs) => {
           delete informatieobject["loading"];
-          this.utilService.setLoading(false);
           return zaakIDs
             .filter((zaakID) => zaakID !== this.zaak().identificatie)
             .join(", ");
@@ -376,24 +288,15 @@ export class ZaakDocumentenComponent implements AfterViewInit {
             { document: informatieobject.titel },
           );
         }
-        this.documentDialogService
-          .openOntkoppelDocument(melding, (reden) =>
-            runMutation(
-              this.queryClient,
-              this.zakenService.ontkoppelInformatieObject(informatieobject),
-              {
-                zaakUUID: this.zaak().uuid,
-                documentUUID: informatieobject.uuid!,
-                reden,
-              },
-            ),
-          )
-          .afterClosed()
-          .subscribe((result) => {
-            if (result) {
-              this.reloadDocumenten();
-            }
-          });
+        this.documentDialogService.openOntkoppelDocument(
+          melding,
+          dialogWrite(this.ontkoppelMutation, (reden: string) => ({
+            zaakUUID: this.zaak().uuid,
+            documentUUID: informatieobject.uuid!,
+            reden,
+            documentTitel: informatieobject.titel,
+          })),
+        );
       });
   }
 
@@ -415,6 +318,15 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     this.selectAll.set(false);
   }
 
+  protected isSelectedForZip(
+    document: GeneratedType<"RestEnkelvoudigInformatieobject">,
+  ) {
+    return (
+      this.selectedDocuments().length > 0 &&
+      this.downloadAlsZipSelection.isSelected(document)
+    );
+  }
+
   updateSelected(document: GeneratedType<"RestEnkelvoudigInformatieobject">) {
     this.downloadAlsZipSelection.toggle(document);
   }
@@ -427,7 +339,10 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     this.downloadAlsZipSelection.clear();
     this.selectAll.set(false);
 
-    this.zipDownloadMutation.mutate(uuids);
+    this.zipDownloadMutation.mutate({
+      uuids,
+      bestandsnaam: this.zaak().identificatie,
+    });
   }
 
   updateAll($event?: MatCheckboxChange) {
@@ -473,15 +388,9 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   bewerken(
     enkelvoudigInformatieobject: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {
-    from(
-      this.queryClient.query(
-        this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(
-          enkelvoudigInformatieobject.uuid!,
-          this.zaak().uuid,
-        ),
-      ),
-    ).subscribe((url) => {
-      window.open(url);
+    this.editMutation.mutate({
+      uuid: enkelvoudigInformatieobject.uuid!,
+      zaakUuid: this.zaak().uuid,
     });
   }
 }

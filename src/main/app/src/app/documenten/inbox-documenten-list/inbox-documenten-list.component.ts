@@ -46,6 +46,7 @@ import {
 import { MatTooltip } from "@angular/material/tooltip";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekFilters } from "../../gebruikersvoorkeuren/zoekopdracht/zoekfilters.model";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
@@ -58,7 +59,6 @@ import {
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werklijst-component";
 import { PutBody } from "../../shared/http/http-client";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { injectLastSuccessfulSearch } from "../../shared/http/last-successful-search";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
@@ -280,10 +280,6 @@ export class InboxDocumentenListComponent
       page: 0,
       maxResults,
     });
-  }
-
-  getWerklijst(): GeneratedType<"Werklijst"> {
-    return "INBOX_DOCUMENTEN";
   }
 
   openDrawer(selectedInformationObject: GeneratedType<"RestInboxDocument">) {

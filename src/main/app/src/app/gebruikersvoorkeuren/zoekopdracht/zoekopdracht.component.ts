@@ -23,10 +23,11 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatMenuModule } from "@angular/material/menu";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { Subscription } from "rxjs";
-import { injectMutation } from "../../shared/http/inject-mutation";
-import { StaleTimes } from "../../shared/http/zac-query-client";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { hasActiveSearchFilters } from "../../zoeken/model/zoek-parameters";
@@ -59,23 +60,19 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
     signal<GeneratedType<"RestZoekopdracht"> | null>(null);
   protected readonly actieveFilters = signal(false);
   private filtersChangedSubscription$!: Subscription;
+  private appliedZoekopdrachtId: number | null = null;
   private readonly gebruikersvoorkeurenService = inject(
     GebruikersvoorkeurenService,
   );
   private readonly dialog = inject(MatDialog);
-  private readonly queryClient = inject(QueryClient);
-  private readonly zoekopdrachtenQuery = injectQuery(() => ({
-    ...this.gebruikersvoorkeurenService.listZoekOpdrachten(this.werklijst()),
-    staleTime: StaleTimes.Instant,
-  }));
+  private readonly zoekopdrachtenQuery = injectQuery(() =>
+    this.gebruikersvoorkeurenService.listZoekOpdrachten(this.werklijst()),
+  );
   protected readonly zoekopdrachten = computed(
     () => this.zoekopdrachtenQuery.data() ?? [],
   );
-  private readonly deleteZoekopdrachtMutation = injectMutation(
-    () => this.gebruikersvoorkeurenService.deleteZoekOpdrachten(),
-    {
-      onSuccess: () => this.invalidateZoekopdrachten(),
-    },
+  private readonly deleteZoekopdrachtMutation = injectMutation(() =>
+    this.gebruikersvoorkeurenService.deleteZoekOpdrachten(),
   );
   private readonly removeZoekopdrachtActiefMutation = injectMutation(() =>
     this.gebruikersvoorkeurenService.removeZoekopdrachtActief(),
@@ -108,22 +105,18 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
   }
 
   protected saveSearch() {
-    const dialogRef = this.dialog.open(ZoekopdrachtSaveDialogComponent, {
+    this.dialog.open(ZoekopdrachtSaveDialogComponent, {
       data: {
         zoekopdrachten: this.zoekopdrachten(),
         lijstID: this.werklijst(),
         zoekopdracht: this.zoekFilters(),
       },
     });
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result) {
-        void this.invalidateZoekopdrachten();
-      }
-    });
   }
 
   protected setActief(zoekopdracht: GeneratedType<"RestZoekopdracht">) {
     this.actieveZoekopdracht.set(zoekopdracht);
+    this.appliedZoekopdrachtId = zoekopdracht.id ?? null;
     this.actieveFilters.set(true);
     this.zoekopdracht.emit(zoekopdracht);
     this.setZoekopdrachtActiefMutation.mutate(zoekopdracht);
@@ -139,6 +132,7 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
 
   protected clearActief(emit?: boolean) {
     this.actieveZoekopdracht.set(null);
+    this.appliedZoekopdrachtId = null;
     this.removeZoekopdrachtActiefMutation.mutate(this.werklijst());
     if (emit) {
       this.actieveFilters.set(false);
@@ -148,14 +142,6 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
     }
   }
 
-  private invalidateZoekopdrachten() {
-    return this.queryClient.invalidateQueries({
-      queryKey: this.gebruikersvoorkeurenService.listZoekOpdrachten(
-        this.werklijst(),
-      ).queryKey,
-    });
-  }
-
   private applyZoekopdrachten(
     zoekopdrachten: GeneratedType<"RestZoekopdracht">[],
   ) {
@@ -163,6 +149,10 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
       zoekopdrachten.find((zoekopdracht) => zoekopdracht.actief) ?? null;
     this.actieveZoekopdracht.set(actieveZoekopdracht);
     this.actieveFilters.set(this.heeftActieveFilters());
+
+    const actieveZoekopdrachtId = actieveZoekopdracht?.id ?? null;
+    if (actieveZoekopdrachtId === this.appliedZoekopdrachtId) return;
+    this.appliedZoekopdrachtId = actieveZoekopdrachtId;
 
     if (!actieveZoekopdracht) return;
     this.zoekopdracht.emit(actieveZoekopdracht);

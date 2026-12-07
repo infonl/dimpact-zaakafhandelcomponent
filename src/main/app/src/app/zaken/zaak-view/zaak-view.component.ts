@@ -22,18 +22,15 @@ import {
   MatSidenavModule,
 } from "@angular/material/sidenav";
 import { ActivatedRoute } from "@angular/router";
-import { TranslateService } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
-import { forkJoin, from } from "rxjs";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { PolicyService } from "src/app/policy/policy.service";
 import { ZaakafhandelParametersService } from "../../admin/zaakafhandel-parameters.service";
 import { BagZoekComponent } from "../../bag/bag-zoek/bag-zoek.component";
 import { BAGService } from "../../bag/bag.service";
-import { UtilService } from "../../core/service/util.service";
-import { isCausedByCurrentUser } from "../../core/websocket/is-caused-by-current-user";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { IdentityService } from "../../identity/identity.service";
 import { InformatieObjectAddComponent } from "../../informatie-objecten/informatie-object-add/informatie-object-add.component";
 import { InformatieObjectCreateAttendedComponent } from "../../informatie-objecten/informatie-object-create-attended/informatie-object-create-attended.component";
@@ -50,13 +47,9 @@ import { HumanTaskDoComponent } from "../../plan-items/human-task-do/human-task-
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { ActionsViewComponent } from "../../shared/abstract-view/actions-view-component";
 import { detailExpand } from "../../shared/animations/animations";
-import { injectMutation } from "../../shared/http/inject-mutation";
-import { runMutation } from "../../shared/http/run-mutation";
-import { runQuery } from "../../shared/http/run-query";
-import { LOAD_PER_VISIT } from "../../shared/http/zac-query-client";
+import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { toI18nKey } from "../../shared/utils/i18n-key";
 import { BesluitCreateComponent } from "../besluit-create/besluit-create.component";
 import { BesluitEditComponent } from "../besluit-edit/besluit-edit.component";
 import { BesluitViewComponent } from "../besluit-view/besluit-view.component";
@@ -133,10 +126,7 @@ export class ZaakViewComponent
     ZaakafhandelParametersService,
   );
   private readonly route = inject(ActivatedRoute);
-  private readonly utilService = inject(UtilService);
-  private readonly websocketService = inject(WebsocketService);
   private readonly dialog = inject(MatDialog);
-  private readonly translate = inject(TranslateService);
   private readonly bagService = inject(BAGService);
   private readonly policyService = inject(PolicyService);
   private readonly zaakDialogService = inject(ZaakDialogService);
@@ -215,7 +205,6 @@ export class ZaakViewComponent
     const uuid = this.zaakUuid();
     return {
       ...this.bagService.list(uuid ?? ""),
-      ...LOAD_PER_VISIT,
       enabled: Boolean(uuid),
     };
   });
@@ -237,11 +226,6 @@ export class ZaakViewComponent
   > | null>(null);
 
   viewInitialized = signal(false);
-
-  private zaakListener!: WebsocketListener;
-  private zaakRollenListener!: WebsocketListener;
-  private zaakBesluitenListener!: WebsocketListener;
-  private zaakTakenListener!: WebsocketListener;
 
   readonly actionsSidenav = viewChild.required<MatSidenav>("actionsSidenav");
   readonly sideNavContainer =
@@ -272,7 +256,6 @@ export class ZaakViewComponent
     return {
       ...this.notitieService.listNotities(uuid ?? ""),
       enabled: Boolean(uuid) && this.mayViewNotities(),
-      refetchOnMount: "always",
     };
   });
 
@@ -280,14 +263,12 @@ export class ZaakViewComponent
     this.zakenService.listBetrokkenenVoorZaakQuery(this.zaak.uuid),
   );
 
-  private readonly createBagObjectMutation = injectMutation(
-    () => this.bagService.create(),
-    {
-      onSuccess: () => {
-        this.utilService.openSnackbar("msg.bag-object.gekoppeld");
-        this.invalidateBagObjecten();
-      },
-    },
+  private readonly createBagObjectMutation = injectMutation(() =>
+    this.bagService.create(),
+  );
+
+  private readonly deleteBagObjectMutation = injectMutation(() =>
+    this.bagService.delete(),
   );
 
   constructor() {
@@ -296,71 +277,12 @@ export class ZaakViewComponent
       const zaak = data["zaak"] as GeneratedType<"RestZaak">;
       this.zakenService.cacheZaak(zaak);
       this.zaakUuid.set(zaak.uuid);
-
-      this.zaakListener = this.websocketService.addListener(
-        "ANY",
-        "ZAAK",
-        zaak.uuid,
-        (event) => {
-          void this.onZaakChanged(event).catch((error: unknown) =>
-            console.error("Websocket zaak listener error: ", error),
-          );
-        },
-      );
-
-      this.zaakRollenListener = this.websocketService.addListenerWithSnackbar(
-        "UPDATED",
-        "ZAAK_ROLLEN",
-        zaak.uuid,
-        () => {
-          this.betrokkenenService.invalidateBetrokkenen(this.zaak);
-          this.invalidateZaakHistorie();
-          this.queryClient.invalidateQueries({
-            queryKey: this.zakenService.listGeautoriseerdeMedewerkersQuery(
-              zaak.uuid,
-            ).queryKey,
-          });
-          this.updateZaak();
-        },
-      );
-
-      this.zaakBesluitenListener =
-        this.websocketService.addListenerWithSnackbar(
-          "UPDATED",
-          "ZAAK_BESLUITEN",
-          zaak.uuid,
-          () => this.loadBesluiten(),
-        );
-
-      this.zaakTakenListener = this.websocketService.addListener(
-        "UPDATED",
-        "ZAAK_TAKEN",
-        zaak.uuid,
-        () => this.invalidatePlanItems(),
-      );
     });
 
     effect(() => {
       const zaak = this.zaakQuery.data();
       if (!zaak) return;
-      this.invalidateZaakHistorie();
-      this.invalidatePlanItems();
       ViewResourceUtil.actieveZaak = zaak;
-    });
-
-    effect((onCleanup) => {
-      const zaakUuid = this.zaakUuid();
-      if (!zaakUuid) return;
-      const notitiesListener = this.websocketService.addListener(
-        "UPDATED",
-        "ZAAK_NOTITIES",
-        zaakUuid,
-        () =>
-          void this.queryClient.invalidateQueries({
-            queryKey: this.notitieService.listNotities(zaakUuid).queryKey,
-          }),
-      );
-      onCleanup(() => this.websocketService.removeListener(notitiesListener));
     });
 
     effect(() => {
@@ -378,29 +300,6 @@ export class ZaakViewComponent
   ngOnDestroy() {
     super.ngOnDestroy();
     ViewResourceUtil.actieveZaak = null;
-    this.websocketService.removeListener(this.zaakListener);
-    this.websocketService.removeListener(this.zaakBesluitenListener);
-    this.websocketService.removeListener(this.zaakRollenListener);
-    this.websocketService.removeListener(this.zaakTakenListener);
-  }
-
-  private invalidatePlanItems() {
-    const uuid = this.zaak.uuid;
-    this.queryClient.invalidateQueries(
-      {
-        queryKey:
-          this.planItemsService.listUserEventListenerPlanItemsQuery(uuid)
-            .queryKey,
-      },
-      { cancelRefetch: false },
-    );
-    this.queryClient.invalidateQueries(
-      {
-        queryKey:
-          this.planItemsService.listHumanTaskPlanItemsQuery(uuid).queryKey,
-      },
-      { cancelRefetch: false },
-    );
   }
 
   private readonly menuHandlers: ZaakMenuHandlers = {
@@ -412,72 +311,15 @@ export class ZaakViewComponent
     const actiefPlanItem = this.sideActions.actiefPlanItem();
     if (!actiefPlanItem || actiefPlanItem.id !== planItem.id) {
       this.sideActions.clear();
-      runQuery(this.queryClient, {
-        ...this.planItemsService.readHumanTaskPlanItem(planItem.id),
-        ...LOAD_PER_VISIT,
-      }).subscribe((planItem) => {
-        this.sideActions.actiefPlanItem.set(planItem);
-        this.sideActions.open(planItem.naam);
-      });
+      void this.queryClient
+        .query(this.planItemsService.readHumanTaskPlanItem(planItem.id))
+        .then((planItem) => {
+          this.sideActions.actiefPlanItem.set(planItem);
+          this.sideActions.open(planItem.naam);
+        });
       return;
     }
     this.sideActions.open(planItem.naam);
-  }
-
-  public updateZaak() {
-    this.zakenService.invalidateZaak(this.zaak.uuid);
-  }
-
-  /**
-   * Refetches the zaak and only stays quiet when the refetch succeeded and
-   * its content is unchanged from what was already cached. TanStack's
-   * structural sharing keeps the same object reference when a refetch
-   * returns a deep-equal payload, so a reference comparison is enough to
-   * tell a genuine change made by someone else from the echo of our own
-   * save (which already updated the cache from the save's own response). A
-   * failed refetch is never treated as an echo, so it still announces the
-   * change rather than silently doing nothing.
-   */
-  private async onZaakChanged(event: ScreenEvent) {
-    const queryKey = this.zakenService.readZaakQuery(this.zaak.uuid).queryKey;
-    const zaakBeforeRefetch = this.queryClient.getQueryData(queryKey);
-
-    await this.queryClient.refetchQueries({ queryKey });
-
-    // Not part of RestZaak, so the echo check below says nothing about these.
-    this.invalidateBagObjecten();
-    this.zakenService.invalidateOpschorting(this.zaak.uuid);
-    this.invalidateZaakHistorie();
-
-    const refetchSucceeded =
-      this.queryClient.getQueryState(queryKey)?.status === "success";
-    const zaakAfterRefetch = this.queryClient.getQueryData(queryKey);
-    if (refetchSucceeded && zaakAfterRefetch === zaakBeforeRefetch) return;
-    if (isCausedByCurrentUser(event, this.loggedInUser.data()?.username))
-      return;
-
-    forkJoin({
-      msgPart1: this.translate.get(
-        toI18nKey("msg.gewijzigd.objecttype." + event.objectType),
-      ),
-      msgPart2: this.translate.get(
-        event.objectType.indexOf("_") < 0
-          ? "msg.gewijzigd.2"
-          : "msg.gewijzigd.2.details",
-      ),
-      msgPart3: this.translate.get(
-        toI18nKey("msg.gewijzigd.operatie." + event.opcode),
-      ),
-      msgPart4: this.translate.get("msg.gewijzigd.4"),
-    }).subscribe((result) => {
-      this.utilService.openSnackbar(
-        result.msgPart1 + result.msgPart2 + result.msgPart3 + result.msgPart4,
-      );
-    });
-  }
-
-  private invalidateZaakHistorie() {
-    this.zakenService.invalidateHistorie(this.zaak.uuid);
   }
 
   protected editCaseDetails() {
@@ -496,16 +338,6 @@ export class ZaakViewComponent
     this.sideActions.open("actie.initiator.koppelen");
   }
 
-  private loadBesluiten() {
-    from(
-      this.queryClient.query(
-        this.zakenService.listBesluitenForZaak(this.zaak.uuid),
-      ),
-    ).subscribe((besluiten) =>
-      this.zakenService.cacheZaak({ ...this.zaak, besluiten }),
-    );
-  }
-
   protected initiatorGeselecteerd(
     initiator: GeneratedType<"RestPersoon" | "RestBedrijf">,
   ) {
@@ -520,12 +352,6 @@ export class ZaakViewComponent
     this.betrokkenenService.betrokkeneGeselecteerd(this.zaak, klantgegevens);
   }
 
-  private invalidateBagObjecten() {
-    void this.queryClient.invalidateQueries({
-      queryKey: this.bagService.list(this.zaak.uuid).queryKey,
-    });
-  }
-
   protected adresGeselecteerd(bagObject: GeneratedType<"RestBagObject">) {
     this.createBagObjectMutation.mutate({
       zaakUuid: this.zaak.uuid,
@@ -533,55 +359,14 @@ export class ZaakViewComponent
     });
   }
 
-  protected taakGestart() {
-    this.sideActions.reset();
-    this.updateZaak();
-  }
-
-  protected mailVerstuurd(mailVerstuurd: boolean) {
-    this.sideActions.reset();
-    if (!mailVerstuurd) return;
-    this.updateZaak();
-  }
-
-  protected ontvangstBevestigd(ontvangstBevestigd: boolean) {
-    this.sideActions.reset();
-    if (!ontvangstBevestigd) return;
-    this.updateZaak();
-  }
-
-  protected documentToegevoegd() {
-    this.updateZaak();
-  }
-
   protected documentCreated() {
     this.sideActions.reset();
-    this.updateZaak();
-  }
-
-  protected documentSent() {
-    this.sideActions.reset();
-    this.updateZaak();
-  }
-
-  protected zaakLinked() {
-    this.sideActions.reset();
-    this.updateZaak();
-  }
-
-  protected locationSelected() {
-    this.sideActions.reset();
-    this.updateZaak();
   }
 
   protected startZaakOntkoppelenDialog(
     gerelateerdeZaak: GeneratedType<"RestGerelateerdeZaak">,
   ) {
     this.dialogs.openZaakOntkoppelen(this.zaak, gerelateerdeZaak);
-  }
-
-  protected besluitVastgelegd() {
-    this.sideActions.reset();
   }
 
   protected besluitWijzigen($event: GeneratedType<"RestBesluit">) {
@@ -596,34 +381,22 @@ export class ZaakViewComponent
     this.sideActions.open("actie.document.verplaatsen");
   }
 
-  protected updateDocumentList() {
-    this.zaakDocumentenComponent().updateDocumentList();
-    this.invalidateZaakHistorie();
-  }
-
   protected bagObjectVerwijderen(
     bagObjectGegevens: GeneratedType<"RestBagObjectGegevens">,
   ) {
     const bagObject = bagObjectGegevens.zaakobject;
     this.zaakDialogService
-      .openVerwijderBagObject(bagObject?.omschrijving, (reden) =>
-        runMutation(this.queryClient, this.bagService.delete(), {
+      .openVerwijderBagObject(
+        bagObject?.omschrijving,
+        dialogWrite(this.deleteBagObjectMutation, (reden: string) => ({
           redenWijzigen: reden,
           bagObject,
           uuid: bagObjectGegevens.uuid,
           zaakUuid: this.zaak.uuid,
-        }),
+        })),
       )
       .afterClosed()
-      .subscribe((result) => {
-        this.sideActions.clear();
-        if (!result) return;
-
-        this.invalidateBagObjecten();
-        this.utilService.openSnackbar("msg.bag-object.ontkoppelen.uitgevoerd", {
-          omschrijving: bagObject?.omschrijving,
-        });
-      });
+      .subscribe(() => this.sideActions.clear());
   }
 
   protected async menuItemChanged(event: string | null) {

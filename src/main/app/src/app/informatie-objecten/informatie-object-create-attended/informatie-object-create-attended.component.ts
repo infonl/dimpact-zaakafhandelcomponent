@@ -15,7 +15,6 @@ import {
 } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
-import { MatDialog } from "@angular/material/dialog";
 import { MatDividerModule } from "@angular/material/divider";
 import { MatExpansionModule } from "@angular/material/expansion";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -23,7 +22,11 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import {
   catchError,
   EMPTY,
@@ -44,11 +47,6 @@ import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { ZacDate } from "../../shared/form/date/date";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
-import { injectMutation } from "../../shared/http/inject-mutation";
-import {
-  NotificationDialogComponent,
-  NotificationDialogData,
-} from "../../shared/notification-dialog/notification-dialog.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 
@@ -85,7 +83,6 @@ export class InformatieObjectCreateAttendedComponent
     VertrouwelijkaanduidingToTranslationKeyPipe,
   );
   private readonly translateService = inject(TranslateService);
-  private readonly dialog = inject(MatDialog);
   private readonly formBuilder = inject(FormBuilder);
   private readonly queryClient = inject(QueryClient);
 
@@ -141,9 +138,12 @@ export class InformatieObjectCreateAttendedComponent
     this.identityService.readLoggedInUser(),
   );
 
-  protected readonly createDocumentMutation = injectMutation(() =>
-    this.informatieObjectenService.createDocumentAttendedMutation(),
-  );
+  protected readonly createDocumentMutation = injectMutation(() => ({
+    ...this.informatieObjectenService.createDocumentAttendedMutation(),
+    onSuccess: ({ redirectURL }, data) => {
+      if (redirectURL) this.document.emit(data);
+    },
+  }));
 
   constructor() {
     effect(() => {
@@ -154,7 +154,9 @@ export class InformatieObjectCreateAttendedComponent
   }
 
   async ngOnInit() {
-    void this.queryClient.prefetchQuery(this.informatieobjecttypesQuery());
+    void this.queryClient
+      .query(this.informatieobjecttypesQuery())
+      .catch(() => undefined);
 
     this.form.controls.template.disable();
     this.form.controls.informationObjectType.disable();
@@ -211,7 +213,10 @@ export class InformatieObjectCreateAttendedComponent
             return EMPTY;
           }
           return from(
-            this.queryClient.ensureQueryData(this.informatieobjecttypesQuery()),
+            this.queryClient.query({
+              ...this.informatieobjecttypesQuery(),
+              staleTime: "static",
+            }),
           ).pipe(
             map((types) => ({ value, types })),
             catchError(() => EMPTY),
@@ -280,19 +285,7 @@ export class InformatieObjectCreateAttendedComponent
       taskId: this.taak()?.id,
     };
 
-    this.createDocumentMutation.mutate(data, {
-      onSuccess: ({ redirectURL, message }) => {
-        if (!redirectURL) {
-          this.dialog.open(NotificationDialogComponent, {
-            data: new NotificationDialogData(message!),
-          });
-          return;
-        }
-
-        this.document.emit(data);
-        window.open(redirectURL);
-      },
-    });
+    this.createDocumentMutation.mutate(data);
   }
 
   ngOnDestroy() {

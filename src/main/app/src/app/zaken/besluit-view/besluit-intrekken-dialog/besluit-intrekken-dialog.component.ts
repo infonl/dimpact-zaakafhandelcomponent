@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject } from "@angular/core";
+import { Component, effect, inject } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import {
@@ -15,13 +15,13 @@ import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../../../core/service/util.service";
 import { PickedDate, startOfDay, toApiDate } from "../../../date-time";
 import { ZacDate } from "../../../shared/form/date/date";
 import { ZacFormActions } from "../../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../../shared/form/input/input";
 import { ZacSelect } from "../../../shared/form/select/select";
-import { injectMutation } from "../../../shared/http/inject-mutation";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { ZakenService } from "../../zaken.service";
 
@@ -72,7 +72,7 @@ export class BesluitIntrekkenDialogComponent {
 
   protected readonly documentenVerstuurd = Boolean(
     this.besluit.informatieobjecten?.some(
-      ({ verzenddatum }) => verzenddatum != null,
+      ({ verzenddatum }) => verzenddatum !== null && verzenddatum !== undefined,
     ),
   );
 
@@ -91,20 +91,15 @@ export class BesluitIntrekkenDialogComponent {
     ),
   });
 
-  protected readonly mutation = injectMutation(
-    () => this.zakenService.intrekkenBesluit(),
-    {
-      onMutate: () => {
-        this.dialogRef.disableClose = true;
-      },
-      onSuccess: () => this.dialogRef.close(true),
-      onSettled: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.zakenService.intrekkenBesluit(),
+    onSuccess: () => this.dialogRef.close(true),
+  }));
 
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.mutation.isPending();
+    });
     if (this.besluit.ingangsdatum) {
       this.form.controls.vervaldatum.addValidators(
         Validators.min(startOfDay(this.besluit.ingangsdatum).valueOf()),

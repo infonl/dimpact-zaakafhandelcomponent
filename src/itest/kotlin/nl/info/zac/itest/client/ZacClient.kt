@@ -92,12 +92,16 @@ class ZacClient(
         isSmartDocumentsEnabledForZaaktype: Boolean = false,
         mailtemplateKoppelingenJson: String = "[]",
         zaakAfzendersJson: String = "[]",
+        automaticEmailConfirmationJson: String? = null,
         testUser: TestUser
     ): ResponseContent {
         logger.info {
             "Creating a zaaktype BPMN configuration in ZAC for zaaktype with description: $zaakTypeDescription " +
                 "and UUID: $zaakTypeUuid"
         }
+        val automaticEmailConfirmationField = automaticEmailConfirmationJson
+            ?.let { "\"automaticEmailConfirmation\": $it," }
+            .orEmpty()
         return itestHttpClient.performPutRequest(
             url = "$ZAC_API_URI/zaakafhandelparameters/$zaakTypeUuid",
             requestBodyAsString = """{
@@ -125,6 +129,7 @@ class ZacClient(
               },
               "mailtemplateKoppelingen": $mailtemplateKoppelingenJson,
               "zaakAfzenders": $zaakAfzendersJson,
+              $automaticEmailConfirmationField
               "zaakbeeindigParameters": [],
               "zaakNietOntvankelijkResultaattype": {
                 "archiefNominatie": "VERNIETIGEN",
@@ -158,6 +163,7 @@ class ZacClient(
         fatalDateWarningWindow: Int? = null,
         defaultGroepId: String? = GROUP_BEHANDELAARS_TEST_1.name,
         defaultZaakafzenderMail: String = "GEMEENTE",
+        caseDefinitionKey: String = "generiek-zaakafhandelmodel",
         testUser: TestUser
     ): ResponseContent {
         logger.info {
@@ -336,7 +342,7 @@ class ZacClient(
                     "type": "HUMAN_TASK"
                   }
                 ],
-                "key": "generiek-zaakafhandelmodel",
+                "key": "$caseDefinitionKey",
                 "naam": "Generiek zaakafhandelmodel",
                 "userEventListenerDefinitions": [
                   {

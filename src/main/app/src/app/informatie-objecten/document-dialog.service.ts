@@ -6,11 +6,11 @@
 import { inject, Injectable } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { TranslateService } from "@ngx-translate/core";
-import { Observable } from "rxjs";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../shared/confirm-dialog/confirm-dialog.component";
+import { DialogWrite } from "../shared/dialog/dialog-write";
 import {
   RedenDialogData,
   RedenDialogFormComponent,
@@ -18,7 +18,7 @@ import {
 
 /**
  * Opens the document confirmation dialogs. Presentation config and message keys
- * live here; callers pass the dynamic values and business logic, and handle
+ * live here; callers pass the dynamic values and the write, and handle
  * `afterClosed()`.
  */
 @Injectable({ providedIn: "root" })
@@ -26,10 +26,7 @@ export class DocumentDialogService {
   private readonly dialog = inject(MatDialog);
   private readonly translateService = inject(TranslateService);
 
-  openOntkoppelDocument(
-    melding: string,
-    callback: (reden: string) => Observable<unknown>,
-  ) {
+  openOntkoppelDocument(melding: string, write: DialogWrite<string>) {
     return this.dialog.open<RedenDialogFormComponent, RedenDialogData>(
       RedenDialogFormComponent,
       {
@@ -41,7 +38,7 @@ export class DocumentDialogService {
           maxlength: 200,
           melding,
           confirmButtonActionKey: "actie.document.ontkoppelen",
-          callback,
+          write,
         },
       },
     );
@@ -54,7 +51,7 @@ export class DocumentDialogService {
   openVerwijderDocument(params: {
     hasZaak: boolean;
     documentTitel?: string | null;
-    delete: (reden?: string) => Observable<unknown>;
+    write: DialogWrite<string | undefined>;
   }) {
     if (params.hasZaak) {
       return this.dialog.open<RedenDialogFormComponent, RedenDialogData>(
@@ -70,7 +67,7 @@ export class DocumentDialogService {
               { document: params.documentTitel },
             ),
             confirmButtonActionKey: "actie.document.verwijderen",
-            callback: (reden) => params.delete(reden),
+            write: params.write,
           },
         },
       );
@@ -82,7 +79,7 @@ export class DocumentDialogService {
           key: "msg.document.verwijderen.bevestigen",
           args: { document: params.documentTitel },
         },
-        params.delete(),
+        params.write,
       ),
     });
   }

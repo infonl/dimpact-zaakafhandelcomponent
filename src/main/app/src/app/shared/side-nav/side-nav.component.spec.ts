@@ -15,7 +15,6 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { catchError, EMPTY, of, Subject } from "rxjs";
-import { UtilService } from "src/app/core/service/util.service";
 import { ButtonMenuItem } from "./menu-item/button-menu-item";
 import { HrefMenuItem } from "./menu-item/href-menu-item";
 import { LinkMenuItem } from "./menu-item/link-menu-item";
@@ -27,14 +26,9 @@ describe(SideNavComponent.name, () => {
   let fixture: ComponentFixture<SideNavComponent>;
   let component: SideNavComponent;
   let loader: HarnessLoader;
-  let utilServiceMock: { setLoading: jest.Mock };
   const user = userEvent.setup();
 
   beforeEach(async () => {
-    utilServiceMock = {
-      setLoading: jest.fn(),
-    };
-
     await TestBed.configureTestingModule({
       imports: [
         SideNavComponent,
@@ -42,9 +36,7 @@ describe(SideNavComponent.name, () => {
         RouterModule.forRoot([]),
       ],
       providers: [provideTranslateService()],
-    })
-      .overrideProvider(UtilService, { useValue: utilServiceMock })
-      .compileComponents();
+    }).compileComponents();
 
     fixture = TestBed.createComponent(SideNavComponent);
     component = fixture.componentInstance;
@@ -482,10 +474,11 @@ describe(SideNavComponent.name, () => {
       expect(activeItemChangeSpy).toHaveBeenCalledWith("test.button");
     });
 
-    it("should handle async button menu items", async () => {
+    it("runs the action of an async button menu item", async () => {
+      const action = jest.fn(() => of(void 0));
       const asyncButtonItem = new AsyncButtonMenuItem(
         "test.async",
-        () => of(void 0),
+        action,
         "cloud",
       );
 
@@ -494,7 +487,7 @@ describe(SideNavComponent.name, () => {
 
       await user.click(screen.getByRole("button", { name: "test.async" }));
 
-      expect(utilServiceMock.setLoading).toHaveBeenCalledWith(true);
+      expect(action).toHaveBeenCalled();
     });
 
     it("should re-enable button after async operation completes", async () => {
@@ -511,7 +504,6 @@ describe(SideNavComponent.name, () => {
 
       await waitFor(() => {
         expect(asyncButtonItem.disabled).toBe(false);
-        expect(utilServiceMock.setLoading).toHaveBeenCalledWith(false);
       });
     });
 

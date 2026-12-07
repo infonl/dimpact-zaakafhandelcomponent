@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { FormControl, FormGroup, FormRecord, Validators } from "@angular/forms";
+import { FormArray, FormControl, FormGroup, Validators } from "@angular/forms";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 
 export type ZaakbeeindigRedenForm = FormGroup<{
@@ -15,7 +15,7 @@ export type ZaakbeeindigRedenForm = FormGroup<{
 
 export type ZaakbeeindigingForm = FormGroup<{
   zaakNietOntvankelijkResultaattype: FormControl<GeneratedType<"RestResultaattype"> | null>;
-  redenen: FormRecord<ZaakbeeindigRedenForm>;
+  redenen: FormArray<ZaakbeeindigRedenForm>;
 }>;
 
 export function createZaakbeeindigRedenForm({
@@ -57,32 +57,27 @@ export function createZaakbeeindigingForm({
   zaakNietOntvankelijkResultaattype?: GeneratedType<"RestResultaattype"> | null;
   zaakbeeindigParameters?: GeneratedType<"RestZaakbeeindigParameter">[] | null;
 }): ZaakbeeindigingForm {
-  const redenen = new FormRecord<ZaakbeeindigRedenForm>({});
-  for (const parameter of zaakbeeindigParameters ?? []) {
-    redenen.addControl(
-      parameter.zaakbeeindigReden.id ?? "",
-      createZaakbeeindigRedenForm({ ...parameter, selected: true }),
-    );
-  }
-
   return new FormGroup({
     zaakNietOntvankelijkResultaattype: new FormControl(
       zaakNietOntvankelijkResultaattype ?? null,
       [Validators.required],
     ),
-    redenen,
+    redenen: new FormArray(
+      (zaakbeeindigParameters ?? []).map((parameter) =>
+        createZaakbeeindigRedenForm({ ...parameter, selected: true }),
+      ),
+    ),
   });
 }
 
 export function toZaakbeeindigParameters(
   form: ZaakbeeindigingForm,
 ): GeneratedType<"RestZaakbeeindigParameter">[] {
-  return Object.values(form.controls.redenen.controls)
-    .map((redenForm) => redenForm.getRawValue())
-    .filter(({ selected, resultaattype }) => selected && resultaattype)
-    .map(({ id, zaakbeeindigReden, resultaattype }) => ({
-      id,
-      zaakbeeindigReden,
-      resultaattype: resultaattype!,
-    }));
+  return form.controls.redenen
+    .getRawValue()
+    .flatMap(({ id, selected, zaakbeeindigReden, resultaattype }) =>
+      selected && resultaattype !== null
+        ? [{ id, zaakbeeindigReden, resultaattype }]
+        : [],
+    );
 }

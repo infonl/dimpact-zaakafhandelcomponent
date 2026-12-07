@@ -4,16 +4,25 @@
  */
 
 import { inject, Injectable } from "@angular/core";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
+import { UtilService } from "../core/service/util.service";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
-import { TakenService } from "../taken/taken.service";
+import { GeneratedType } from "../shared/utils/generated-types";
+
+const userEventListenerUitgevoerdMessages: Record<
+  GeneratedType<"UserEventListenerActie">,
+  string
+> = {
+  INTAKE_AFRONDEN: "msg.planitem.uitgevoerd.intake-afronden",
+  ZAAK_AFHANDELEN: "msg.planitem.uitgevoerd.zaak-afhandelen",
+  BRONDATUM_ZETTEN: "msg.zaak.brondatum.gezet",
+};
 
 @Injectable({
   providedIn: "root",
 })
 export class PlanItemsService {
   private readonly zacQueryClient = inject(ZacQueryClient);
-  private readonly takenService = inject(TakenService);
+  private readonly utilService = inject(UtilService);
 
   readHumanTaskPlanItem(planItemId: string) {
     return this.zacQueryClient.GET("/rest/planitems/humanTaskPlanItem/{id}", {
@@ -39,19 +48,19 @@ export class PlanItemsService {
     );
   }
 
-  doHumanTaskPlanItem(zaakUUID: string) {
-    return mergeMutationOptions(
-      this.zacQueryClient.POST("/rest/planitems/doHumanTaskPlanItem"),
-      {
-        onSuccess: () =>
-          void this.takenService.invalidateTakenVoorZaak(zaakUUID),
-      },
-    );
+  doHumanTaskPlanItem() {
+    return this.zacQueryClient.POST("/rest/planitems/doHumanTaskPlanItem");
   }
 
   doUserEventListenerPlanItem() {
-    return this.zacQueryClient.POST(
-      "/rest/planitems/doUserEventListenerPlanItem",
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST("/rest/planitems/doUserEventListenerPlanItem"),
+      {
+        onSuccess: (_response, { actie }) =>
+          this.utilService.openSnackbar(
+            userEventListenerUitgevoerdMessages[actie],
+          ),
+      },
     );
   }
 }

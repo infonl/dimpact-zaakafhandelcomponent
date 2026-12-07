@@ -22,3 +22,15 @@ export class DashboardCard {
     this.signaleringType = signaleringType;
   }
 }
+
+export class SignaleringDashboardCard extends DashboardCard {
+  declare readonly signaleringType: GeneratedType<"Type">;
+
+  constructor(
+    id: DashboardCardId,
+    type: DashboardCardType,
+    signaleringType: GeneratedType<"Type">,
+  ) {
+    super(id, type, signaleringType);
+  }
+}

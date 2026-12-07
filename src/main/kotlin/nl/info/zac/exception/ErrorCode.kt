@@ -15,6 +15,7 @@ enum class ErrorCode(val value: String) {
     ERROR_CODE_BRC_CLIENT("msg.error.brc.client.exception"),
     ERROR_CODE_BRP_CLIENT("msg.error.brp.client.exception"),
     ERROR_CODE_BRP_TEMPORARY_PERSON_ID_EXPIRED("msg.error.brp.temporary.person.id.expired"),
+    ERROR_CODE_CONCURRENT_UPDATE("msg.error.concurrent.update"),
     ERROR_CODE_DRC_CLIENT("msg.error.drc.client.exception"),
     ERROR_CODE_DOCUMENT_UPLOAD_INVALID("msg.error.document.upload.invalid"),
     ERROR_CODE_FILE_SIZE_EXCEEDED("msg.error.file.size-exceeded"),
@@ -51,6 +52,7 @@ enum class ErrorCode(val value: String) {
     ERROR_CODE_BPMN_PROCESS_DEFINITION_ID_MISSING("msg.error.bpmn.processdefinition.id-missing"),
     ERROR_CODE_BPMN_PROCESS_DEFINITION_NAME_MISSING("msg.error.bpmn.processdefinition.name-missing"),
     ERROR_CODE_BPMN_PROCESS_DEFINITION_MULTIPLE_PROCESSES("msg.error.bpmn.processdefinition.multiple-processes"),
+    ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND("msg.error.cmmn.case.definition.not.found"),
     ERROR_CODE_CASE_HAS_LOCKED_INFORMATION_OBJECTS("msg.error.case.has.locked.information.objects"),
     ERROR_CODE_CASE_HAS_NO_COMMUNICATION_CHANNEL("msg.error.case.has.no.communication.channel"),
     ERROR_CODE_CASE_CANNOT_HAVE_DUE_DATE("msg.error.case.cannot.have.due.date"),
@@ -69,6 +71,9 @@ enum class ErrorCode(val value: String) {
     ERROR_CODE_DETACHED_DOCUMENT_NOT_FOUND("msg.error.detached.document.not.found"),
     ERROR_CODE_DOCUMENT_HAS_ALREADY_BEEN_SIGNED("msg.error.document.has.already.been.signed"),
     ERROR_CODE_ZAAKTYPE_CONFIGURATION_NOT_FOUND("msg.error.zaaktype.configuration.not.found"),
+    ERROR_CODE_ZAAKTYPE_NOT_OFFERED_FOR_ZAAK_CREATION("msg.error.zaaktype.not.offered.for.zaak.creation"),
+    ERROR_CODE_ZAAKTYPE_NOT_SET_UP_FOR_ZAAK_CREATION("msg.error.zaaktype.not.set.up.for.zaak.creation"),
+    ERROR_CODE_ZAAKTYPE_OF_ZAAK_NOT_SET_UP("msg.error.zaaktype.of.zaak.not.set.up"),
     ERROR_CODE_BAD_BRP_PROTOCOLLERING_CONFIGURATION("msg.error.bad.brp.protocollering.configuration"),
     ERROR_CODE_EXTENSION_PERIOD_INVALID("msg.error.extension.period.invalid"),
     ERROR_CODE_AFLEIDINGSWIJZE_BRONDATUM_NOT_SUPPORTED("msg.error.afleidingwijze.brondatum.not.supported"),
@@ -89,6 +94,14 @@ enum class ErrorCode(val value: String) {
     ERROR_CODE_MEDEWERKER_NOT_ZAAKSPECIFIEK_GEAUTORISEERD("msg.error.medewerker.not.zaakspecifiek.geautoriseerd"),
     ERROR_CODE_MEDEWERKER_CANNOT_BE_DETACHED("msg.error.medewerker.cannot.be.detached"),
     ERROR_CODE_MAIL_TEMPLATE_NOT_CONFIGURED("msg.error.mailtemplate.not.configured"),
+    ERROR_CODE_MAIL_TEMPLATE_CANNOT_BE_CREATED_AS_SYSTEM_MAIL_TEMPLATE(
+        "msg.error.mailtemplate.cannot.be.created.as.system.mailtemplate"
+    ),
+    ERROR_CODE_MAIL_TEMPLATE_IS_IN_USE_BY_ZAAKTYPE_CONFIGURATION(
+        "msg.error.mailtemplate.is.in.use.by.zaaktype-configuration"
+    ),
+    ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_CONVERTED("msg.error.system.mailtemplate.cannot.be.converted"),
+    ERROR_CODE_SYSTEM_MAIL_TEMPLATE_CANNOT_BE_DELETED("msg.error.system.mailtemplate.cannot.be.deleted"),
     ERROR_CODE_CATALOGUS_NOT_CONFIGURED("msg.error.catalogus.not.configured"),
     ERROR_CODE_OPA_RULE_NOT_CONFIGURED("msg.error.opa.rule.not.configured"),
 }

@@ -10,7 +10,6 @@ import {
   effect,
   inject,
   input,
-  OnDestroy,
   OnInit,
   signal,
   viewChild,
@@ -30,16 +29,16 @@ import { MatSort, MatSortHeader, MatSortModule } from "@angular/material/sort";
 import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { DateConditionals } from "src/app/shared/utils/date-conditionals";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { DateInput } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
 import { detailExpand } from "../../shared/animations/animations";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { ExpandableTableData } from "../../shared/dynamic-table/model/expandable-table-data";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
@@ -80,9 +79,8 @@ import { TakenService } from "../../taken/taken.service";
     LowerCasePipe,
   ],
 })
-export class ZaakTakenComponent implements OnInit, AfterViewInit, OnDestroy {
+export class ZaakTakenComponent implements OnInit, AfterViewInit {
   private readonly takenService = inject(TakenService);
-  private readonly websocketService = inject(WebsocketService);
   private readonly identityService = inject(IdentityService);
 
   protected readonly loggedInUser = injectQuery(() =>
@@ -113,8 +111,6 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private readonly takenSort = viewChild.required<MatSort>("takenSort");
 
-  private zaakTakenListener!: WebsocketListener;
-
   constructor() {
     this.toonAfgerondeTaken.setValue(
       Boolean(SessionStorageUtil.getItem("toonAfgerondeTaken")),
@@ -124,8 +120,17 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit, OnDestroy {
     effect(() => {
       const data = this.takenQuery.data();
       if (!data) return;
+      const expandedIds = new Set(
+        this.takenDataSource.data
+          .filter((row) => row.expanded)
+          .map((row) => row.data.id),
+      );
       const taken = [...data]
-        .map((value) => new ExpandableTableData(value))
+        .map((value) => {
+          const row = new ExpandableTableData(value);
+          row.expanded = expandedIds.has(value.id);
+          return row;
+        })
         .sort(
           (a, b) =>
             (a.data.fataledatum?.localeCompare(b.data.fataledatum ?? "") ||
@@ -136,21 +141,11 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit, OnDestroy {
         );
       this.takenDataSource.data = taken;
       this.filterTakenOpStatus();
+      this.checkAllTakenExpanded();
     });
   }
 
   ngOnInit() {
-    const zaak = this.zaak();
-
-    this.zaakTakenListener = this.websocketService.addListener(
-      "UPDATED",
-      "ZAAK_TAKEN",
-      zaak.uuid,
-      () => void this.takenService.invalidateTakenVoorZaak(zaak.uuid),
-    );
-
-    this.takenQuery.refetch();
-
     this.takenDataSource.filterPredicate = (data, filter) => {
       if (!filter) return true;
       return !this.toonAfgerondeTaken.value
@@ -171,10 +166,6 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     };
     this.takenDataSource.sort = this.takenSort();
-  }
-
-  ngOnDestroy() {
-    this.websocketService.removeListener(this.zaakTakenListener);
   }
 
   protected expandTaken(expand: boolean) {
@@ -204,26 +195,27 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit, OnDestroy {
     this.allTakenExpanded.set(filter.length === 0);
   }
 
-  protected readonly assignToMeMutation = injectMutation(
-    () => this.takenService.toekennenAanIngelogdeMedewerker(),
-    {
-      onMutate: () => {
-        this.websocketService.suspendListener(this.zaakTakenListener);
-      },
-      onSuccess: ({ behandelaar, status }, { taakId }) => {
-        this.takenDataSource.data = this.takenDataSource.data.map((row) => {
-          if (row.data.id !== taakId) return row;
-          const updatedRow = new ExpandableTableData({
-            ...row.data,
-            behandelaar,
-            status,
-          });
-          updatedRow.expanded = row.expanded;
-          return updatedRow;
-        });
-      },
-    },
-  );
+  protected readonly assignToMeMutation = injectMutation(() => ({
+    ...this.takenService.toekennenAanIngelogdeMedewerker(),
+    onSuccess: (assignedTaak, { taakId }) =>
+      this.showAssignedTaak(taakId, assignedTaak),
+  }));
+
+  private showAssignedTaak(
+    taakId: string,
+    { behandelaar, status }: GeneratedType<"RestTask">,
+  ) {
+    this.takenDataSource.data = this.takenDataSource.data.map((row) => {
+      if (row.data.id !== taakId) return row;
+      const updatedRow = new ExpandableTableData({
+        ...row.data,
+        behandelaar,
+        status,
+      });
+      updatedRow.expanded = row.expanded;
+      return updatedRow;
+    });
+  }
 
   protected isAssigningTaakToMe(taak: GeneratedType<"RestTask">) {
     return (

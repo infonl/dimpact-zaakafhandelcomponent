@@ -65,7 +65,11 @@ describe(ReferentieTabellenComponent.name, () => {
     typeof createMutationOptions<undefined>
   >;
 
-  const user = userEvent.setup();
+  let user: ReturnType<typeof userEvent.setup>;
+
+  beforeEach(() => {
+    user = userEvent.setup();
+  });
 
   // jsdom has no scrollIntoView; stub it per test and restore to avoid leaking.
   const originalScrollIntoView = Element.prototype.scrollIntoView;

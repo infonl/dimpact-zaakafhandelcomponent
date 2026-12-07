@@ -19,7 +19,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, reconnectWebsocket } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { TakenService } from "../taken.service";
@@ -308,7 +308,7 @@ describe(TaakEditComponent.name, () => {
       );
       await respondWith("/rest/identity/groups/fakeOtherGroupId/users", []);
 
-      void testQueryClient.invalidateQueries();
+      reconnectWebsocket();
       await respondWith(
         "/rest/identity/zaaktype/fakeZaaktypeOmschrijving/behandelaar-groups",
         [
@@ -331,15 +331,89 @@ describe(TaakEditComponent.name, () => {
       await user.click(behandelaarSelect());
       await user.click(screen.getByRole("option", { name: "fakeUserNaam99" }));
 
-      void testQueryClient.invalidateQueries({
-        queryKey: ["/rest/identity/groups/{groupId}/users"],
-      });
+      reconnectWebsocket();
       await respondWith("/rest/identity/groups/fakeGroupId/users", [
         makeUser(),
         makeUser({ username: "fakeUserId99", naam: "fakeUserNaam99" }),
         makeUser({ username: "fakeNewUserId", naam: "fakeNewUserNaam" }),
       ]);
 
+      expect(behandelaarSelect()).toHaveTextContent("fakeUserNaam99");
+    });
+  });
+
+  describe("receiving the task again", () => {
+    it("keeps the groep that the user picked, and its cleared behandelaar", async () => {
+      await setup(makeTask({ behandelaar: makeUser() }), {
+        groups: [
+          makeGroup(),
+          makeGroup({ id: "fakeOtherGroupId", naam: "fakeOtherGroupNaam" }),
+        ],
+      });
+      await user.click(groepSelect());
+      await user.click(
+        screen.getByRole("option", { name: "fakeOtherGroupNaam" }),
+      );
+      await respondWith("/rest/identity/groups/fakeOtherGroupId/users", []);
+
+      fixture.componentRef.setInput(
+        "task",
+        makeTask({ behandelaar: makeUser() }),
+      );
+      await sleep();
+      fixture.detectChanges();
+
+      expect(groepSelect()).toHaveTextContent("fakeOtherGroupNaam");
+      expect(behandelaarSelect()).not.toHaveTextContent("fakeUserNaam");
+    });
+
+    it("keeps the behandelaar that the user picked", async () => {
+      await setup(makeTask({ behandelaar: makeUser() }), {
+        users: [
+          makeUser(),
+          makeUser({ username: "fakeUserId99", naam: "fakeUserNaam99" }),
+        ],
+      });
+      await user.click(behandelaarSelect());
+      await user.click(screen.getByRole("option", { name: "fakeUserNaam99" }));
+
+      fixture.componentRef.setInput(
+        "task",
+        makeTask({ behandelaar: makeUser() }),
+      );
+      await sleep();
+      fixture.detectChanges();
+
+      expect(behandelaarSelect()).toHaveTextContent("fakeUserNaam99");
+    });
+
+    it("shows the new groep and behandelaar of the task when the user changed nothing", async () => {
+      await setup(makeTask(), {
+        groups: [
+          makeGroup(),
+          makeGroup({ id: "fakeOtherGroupId", naam: "fakeOtherGroupNaam" }),
+        ],
+      });
+
+      fixture.componentRef.setInput(
+        "task",
+        makeTask({
+          groep: makeGroup({
+            id: "fakeOtherGroupId",
+            naam: "fakeOtherGroupNaam",
+          }),
+          behandelaar: makeUser({
+            username: "fakeUserId99",
+            naam: "fakeUserNaam99",
+          }),
+        }),
+      );
+      fixture.detectChanges();
+      await respondWith("/rest/identity/groups/fakeOtherGroupId/users", [
+        makeUser({ username: "fakeUserId99", naam: "fakeUserNaam99" }),
+      ]);
+
+      expect(groepSelect()).toHaveTextContent("fakeOtherGroupNaam");
       expect(behandelaarSelect()).toHaveTextContent("fakeUserNaam99");
     });
   });

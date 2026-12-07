@@ -611,14 +611,13 @@ export class FormioSetupService {
     taak: GeneratedType<"RestTask">,
     informatieobjectUUIDs?: string[],
   ) {
-    return this.queryClient.query({
-      ...this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
+    return this.queryClient.query(
+      this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
         zaakUUID: taak.zaakUuid,
         informatieobjectUUIDs:
           informatieobjectUUIDs && [...informatieobjectUUIDs].sort(),
       }),
-      staleTime: 0,
-    });
+    );
   }
 
   private initializeZaakResultField(

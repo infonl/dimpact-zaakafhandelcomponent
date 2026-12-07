@@ -32,11 +32,13 @@ import { MatInputModule } from "@angular/material/input";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { IdentityService } from "../identity/identity.service";
 import { ZacFormActions } from "../shared/form/form-actions/form-actions.component";
 import { ZacTextarea } from "../shared/form/textarea/textarea";
-import { injectMutation } from "../shared/http/inject-mutation";
 import { DatumPipe } from "../shared/pipes/datum.pipe";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { NotitieService } from "./notities.service";
@@ -74,7 +76,6 @@ function oldestFirst(
 export class NotitiesComponent {
   private readonly identityService = inject(IdentityService);
   private readonly notitieService = inject(NotitieService);
-  private readonly queryClient = inject(QueryClient);
 
   readonly sideNav = input.required<MatDrawer>();
   readonly zaakUuid = input.required<string>();
@@ -123,38 +124,19 @@ export class NotitiesComponent {
   });
   protected readonly bewerkteNotitieTekst = signal("");
 
-  protected readonly createNotitieMutation = injectMutation(
-    () => this.notitieService.createNotitie(),
-    {
-      onSuccess: (notitie) => {
-        this.scrollToLastNoteAfterRender = true;
-        this.updateCachedNotities((notities) => [notitie, ...notities]);
-        this.form.reset();
-      },
+  protected readonly createNotitieMutation = injectMutation(() => ({
+    ...this.notitieService.createNotitie(),
+    onSuccess: () => {
+      this.scrollToLastNoteAfterRender = true;
+      this.form.reset();
     },
-  );
-  private readonly updateNotitieMutation = injectMutation(
-    () => this.notitieService.updateNotitie(),
-    {
-      onSuccess: (updatedNotitie, { id }) => {
-        this.updateCachedNotities((notities) =>
-          notities.map((notitie) =>
-            notitie.id === id ? { ...notitie, ...updatedNotitie } : notitie,
-          ),
-        );
-        this.geselecteerdeNotitieId.set(null);
-      },
-    },
-  );
-  private readonly deleteNotitieMutation = injectMutation(
-    () => this.notitieService.deleteNotitie(),
-    {
-      onSuccess: (_data, id) => {
-        this.updateCachedNotities((notities) =>
-          notities.filter((notitie) => notitie.id !== id),
-        );
-      },
-    },
+  }));
+  private readonly updateNotitieMutation = injectMutation(() => ({
+    ...this.notitieService.updateNotitie(),
+    onSuccess: () => this.geselecteerdeNotitieId.set(null),
+  }));
+  private readonly deleteNotitieMutation = injectMutation(() =>
+    this.notitieService.deleteNotitie(),
   );
 
   protected readonly geselecteerdeNotitieId = signal<number | null>(null);
@@ -173,17 +155,6 @@ export class NotitiesComponent {
 
   protected tekstVan(event: Event) {
     return (event.target as HTMLTextAreaElement).value;
-  }
-
-  private updateCachedNotities(
-    update: (
-      notities: GeneratedType<"RestNote">[],
-    ) => GeneratedType<"RestNote">[],
-  ) {
-    this.queryClient.setQueryData(
-      this.notitieService.listNotities(this.zaakUuid()).queryKey,
-      (notities) => update(notities ?? []),
-    );
   }
 
   protected maakNotitieAan() {
@@ -218,8 +189,8 @@ export class NotitiesComponent {
   }
 
   protected verwijderNotitie(id: GeneratedType<"RestNote">["id"]) {
-    if (id == null) return;
+    if (id === null || id === undefined) return;
 
-    this.deleteNotitieMutation.mutate(id);
+    this.deleteNotitieMutation.mutate({ id, zaakUuid: this.zaakUuid() });
   }
 }

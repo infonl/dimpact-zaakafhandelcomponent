@@ -30,16 +30,15 @@ import {
 } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { mockMutationFn, sleep, testQueryClient } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
 import { PolicyService } from "../../policy/policy.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { SignaleringenService } from "../../signaleringen.service";
 import { ZakenService } from "../../zaken/zaken.service";
 import { ZoekenService } from "../../zoeken/zoeken.service";
-import { WebsocketListener } from "../websocket/model/websocket-listener";
-import { WebsocketService } from "../websocket/websocket.service";
 import { ToolbarComponent } from "./toolbar.component";
 
 describe(ToolbarComponent.name, () => {
@@ -320,18 +319,9 @@ describe(ToolbarComponent.name, () => {
     const LATEST_SIGNALERING_URL = "/rest/signaleringen/latest";
 
     let httpTestingController: HttpTestingController;
-    let signaleringenChanged: () => void;
 
     beforeEach(() => {
       httpTestingController = TestBed.inject(HttpTestingController);
-      const websocketService = TestBed.inject(WebsocketService);
-      jest.spyOn(websocketService, "removeListener").mockImplementation();
-      jest
-        .spyOn(websocketService, "addListener")
-        .mockImplementation((_opcode, _objectType, _objectId, callback) => {
-          signaleringenChanged = callback as () => void;
-          return fromPartial<WebsocketListener>({});
-        });
     });
 
     afterEach(() => sessionStorage.removeItem("dashboardOpened"));
@@ -402,18 +392,6 @@ describe(ToolbarComponent.name, () => {
       expect(await isBadgeHidden()).toBe(true);
     });
 
-    it("listens for changes to the signaleringen of the logged-in user", async () => {
-      createComponent();
-      await respondWithLatestSignalering(null);
-
-      expect(TestBed.inject(WebsocketService).addListener).toHaveBeenCalledWith(
-        "UPDATED",
-        "SIGNALERINGEN",
-        "user-id",
-        expect.any(Function),
-      );
-    });
-
     it("appears when a new signalering arrives", async () => {
       sessionStorage.setItem(
         "dashboardOpened",
@@ -422,7 +400,7 @@ describe(ToolbarComponent.name, () => {
       createComponent();
       await respondWithLatestSignalering("2026-01-02T00:00:00Z");
 
-      signaleringenChanged();
+      void receiveScreenEvent("SIGNALERINGEN", "user-id");
       await respondWithLatestSignalering("2026-01-04T00:00:00Z");
 
       expect(await isBadgeHidden()).toBe(false);
@@ -432,16 +410,11 @@ describe(ToolbarComponent.name, () => {
       createComponent();
       await respondWithLatestSignalering("2026-01-02T00:00:00Z");
 
-      sessionStorage.setItem(
-        "dashboardOpened",
-        JSON.stringify("2026-01-03T00:00:00Z"),
-      );
-      void testQueryClient.invalidateQueries({
-        queryKey: [LATEST_SIGNALERING_URL],
-      });
-      await respondWithLatestSignalering("2026-01-02T00:00:00Z");
+      TestBed.inject(SignaleringenService).markDashboardOpened();
+      fixture.detectChanges();
 
       expect(await isBadgeHidden()).toBe(true);
+      httpTestingController.expectNone(LATEST_SIGNALERING_URL);
     });
   });
 

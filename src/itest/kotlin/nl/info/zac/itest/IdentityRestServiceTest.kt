@@ -115,7 +115,7 @@ val TEST_GROUPS_ACTIVE =
             ]
         """
 
-class IdentityServiceTest : BehaviorSpec({
+class IdentityRestServiceTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
 
     context("Getting all available groups") {

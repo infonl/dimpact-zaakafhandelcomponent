@@ -4,6 +4,7 @@
  */
 
 import { HttpTestingController } from "@angular/common/http/testing";
+import { DestroyRef } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { sleep, testQueryClient } from "../../../../../setupJest";
@@ -78,6 +79,17 @@ describe(ExternAdviesMailTaskForm.name, () => {
       );
     return fields;
   }
+
+  it("ties none of its subscriptions to the application, so they end with the form", async () => {
+    const onApplicationDestroy = jest.spyOn(
+      TestBed.inject(DestroyRef),
+      "onDestroy",
+    );
+
+    await requestForm(mockZaak);
+
+    expect(onApplicationDestroy).not.toHaveBeenCalled();
+  });
 
   describe("requestForm (_initStartForm)", () => {
     let fields: FormField[];

@@ -117,11 +117,15 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
     });
 
     describe("documentenVerzendenPost field", () => {
-      it("reads the documenten to send again each time the form opens, so a document added since the last time is offered", async () => {
-        await requestForm([mockDocument1]);
+      it("offers the cached documenten to send when the form opens again, because the maps keep them current", async () => {
+        await requestForm([mockDocument1, mockDocument2]);
 
-        const fields = await requestForm([mockDocument1, mockDocument2]);
+        const fields = await formulier.requestForm(mockZaak);
+        await sleep();
 
+        httpTestingController.expectNone(
+          "/rest/informatieobjecten/informatieobjecten/zaak/zaak-uuid/teVerzenden",
+        );
         const field = fields.find(
           (field) => field.key === "documentenVerzendenPost",
         );

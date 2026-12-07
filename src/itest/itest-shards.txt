@@ -12,6 +12,7 @@
 [shard 1]
 
 # specs annotated with @Isolate
+nl.info.zac.itest.MailtemplateBeheerRestServiceProtectionTest
 nl.info.zac.itest.ZaakRestServiceTest
 nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnProcessDefinitionTest
 
@@ -58,6 +59,7 @@ nl.info.zac.itest.AppContainerTest
 nl.info.zac.itest.BagRestServiceTest
 nl.info.zac.itest.bpmn.BpmnProcessDefinitionRestServiceTest
 nl.info.zac.itest.bpmn.BpmnSuspendResumeExtendRestServiceTest
+nl.info.zac.itest.bpmn.BpmnZaakBrondatumArchiveTest
 nl.info.zac.itest.bpmn.BpmnZaakRestServiceTest
 nl.info.zac.itest.bpmn.BpmnZaakspecifiekAutorisatieTest
 nl.info.zac.itest.bpmn.ZaakRestServiceBpmnWarningTest
@@ -65,7 +67,6 @@ nl.info.zac.itest.CsvRestServiceTest
 nl.info.zac.itest.DocumentCreationRestServiceTest
 nl.info.zac.itest.GebruikersvoorkeurenRestServiceTest
 nl.info.zac.itest.HealthCheckRestServiceTest
-nl.info.zac.itest.IndexingRestServiceTest
 nl.info.zac.itest.LargeDocumentUploadTest
 nl.info.zac.itest.LoggingTest
 nl.info.zac.itest.NoteServiceTest
@@ -95,7 +96,7 @@ nl.info.zac.itest.ZaaktypeCmmnConfigurationRestServiceSmartDocumentsTest
 nl.info.zac.itest.bpmn.BpmnSignDocumentRestServiceTest
 nl.info.zac.itest.ConfigurationRestServiceTest
 nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceHistorieTest
-nl.info.zac.itest.IdentityServiceTest
+nl.info.zac.itest.IdentityRestServiceTest
 nl.info.zac.itest.NotificationInformatieobjectDestroyTest
 nl.info.zac.itest.NotificationProductaanvraagBpmnTest
 nl.info.zac.itest.NotificationProductaanvraagIdempotencyTest

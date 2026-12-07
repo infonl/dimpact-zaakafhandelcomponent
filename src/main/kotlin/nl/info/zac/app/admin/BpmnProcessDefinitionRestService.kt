@@ -23,6 +23,7 @@ import nl.info.zac.app.admin.model.RestBpmnProcessDefinition
 import nl.info.zac.app.admin.model.RestBpmnProcessDefinitionDetails
 import nl.info.zac.app.admin.model.RestBpmnProcessDefinitionForm
 import nl.info.zac.app.admin.model.RestProcessDefinitionContent
+import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.bpmn.BpmnProcessDefinitionTaskFormService
 import nl.info.zac.flowable.bpmn.BpmnService
 import nl.info.zac.flowable.bpmn.model.BpmnProcessDefinitionTaskForm
@@ -32,6 +33,8 @@ import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.assertPolicy
 import nl.info.zac.util.MediaTypes
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
+import nl.info.zac.websocket.event.ScreenEventType
 
 @Singleton
 @Path("bpmn-process-definitions")
@@ -42,7 +45,8 @@ class BpmnProcessDefinitionRestService @Inject constructor(
     private val bpmnService: BpmnService,
     private val policyService: PolicyService,
     private val bpmnProcessDefinitionTaskFormService: BpmnProcessDefinitionTaskFormService,
-    private val bpmnProcessDefinitionDownloadService: BpmnProcessDefinitionDownloadService
+    private val bpmnProcessDefinitionDownloadService: BpmnProcessDefinitionDownloadService,
+    private val eventingService: EventingService
 ) {
     @GET
     fun listProcessDefinitions(
@@ -138,6 +142,7 @@ class BpmnProcessDefinitionRestService @Inject constructor(
     fun createProcessDefinition(processDefinitionContent: RestProcessDefinitionContent): Response {
         assertPolicy(policyService.readOverigeRechten().canBeheren)
         bpmnService.addProcessDefinition(processDefinitionContent.filename, processDefinitionContent.content)
+        processDefinitionsChanged()
         return Response.created(null).build()
     }
 
@@ -151,6 +156,7 @@ class BpmnProcessDefinitionRestService @Inject constructor(
                 .build()
         }
         bpmnService.deleteProcessDefinition(key)
+        processDefinitionsChanged()
         return Response.noContent().build()
     }
 
@@ -180,6 +186,7 @@ class BpmnProcessDefinitionRestService @Inject constructor(
             bpmnProcessDefinitionTaskFormContent.filename,
             bpmnProcessDefinitionTaskFormContent.content
         )
+        processDefinitionsChanged()
         return Response.status(Status.CREATED).build()
     }
 
@@ -203,6 +210,7 @@ class BpmnProcessDefinitionRestService @Inject constructor(
                 .build()
         }
         bpmnProcessDefinitionTaskFormService.deleteForm(key, name)
+        processDefinitionsChanged()
         return Response.noContent().build()
     }
 
@@ -210,4 +218,9 @@ class BpmnProcessDefinitionRestService @Inject constructor(
         bpmnService.findProcessDefinitionByProcessDefinitionKey(processDefinitionKey)?.let {
             !bpmnService.getProcessDefinitionMetadata(it).formKeys.contains(form)
         } ?: true
+
+    private fun processDefinitionsChanged() =
+        eventingService.sendAfterCommit(
+            ScreenEventType.BPMN_PROCESS_DEFINITIONS.updated(FixedScreenEventResourceId.BPMN_PROCESS_DEFINITIONS)
+        )
 }

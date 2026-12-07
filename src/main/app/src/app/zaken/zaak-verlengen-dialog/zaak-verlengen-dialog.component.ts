@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, inject, OnDestroy, signal } from "@angular/core";
+import { Component, effect, inject, OnDestroy, signal } from "@angular/core";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import {
@@ -18,6 +18,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
+import { injectMutation } from "@tanstack/angular-query-experimental";
 import { Subject, takeUntil } from "rxjs";
 import {
   addDays,
@@ -31,7 +32,6 @@ import { ZacCheckbox } from "../../shared/form/checkbox/checkbox";
 import { trackControl } from "../../shared/form/control-state";
 import { ZacDate } from "../../shared/form/date/date";
 import { ZacInput } from "../../shared/form/input/input";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
@@ -67,17 +67,10 @@ export class ZaakVerlengenDialogComponent implements OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
 
-  protected extendZaakMutation = injectMutation(
-    () => this.zakenService.verlengenZaak(this.data.zaak.uuid),
-    {
-      onSuccess: (result) => {
-        this.dialogRef.close(result);
-      },
-      onError: () => {
-        this.dialogRef.disableClose = false;
-      },
-    },
-  );
+  protected extendZaakMutation = injectMutation(() => ({
+    ...this.zakenService.verlengenZaak(this.data.zaak.uuid),
+    onSuccess: (result) => this.dialogRef.close(result),
+  }));
 
   protected readonly form = this.formBuilder.group({
     duurDagen: this.formBuilder.control<number | null>(null, [
@@ -119,6 +112,10 @@ export class ZaakVerlengenDialogComponent implements OnDestroy {
   protected readonly verlengduurHint: string;
 
   constructor() {
+    effect(() => {
+      this.dialogRef.disableClose = this.extendZaakMutation.isPending();
+    });
+
     const data = this.data;
 
     this.verlengduurHint = this.translateService.instant(
@@ -194,8 +191,6 @@ export class ZaakVerlengenDialogComponent implements OnDestroy {
   }
 
   protected verlengen() {
-    this.dialogRef.disableClose = true;
-
     const formValues = this.form.value;
 
     this.extendZaakMutation.mutate({

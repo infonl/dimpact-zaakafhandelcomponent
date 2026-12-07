@@ -6,7 +6,6 @@
 import { inject, Injectable } from "@angular/core";
 import { ActivatedRouteSnapshot } from "@angular/router";
 import { QueryClient } from "@tanstack/angular-query-experimental";
-import { StaleTimes } from "../../shared/http/zac-query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BAGService } from "../bag.service";
 
@@ -27,12 +26,11 @@ export class BAGResolverService {
       );
     }
 
-    return this.queryClient.fetchQuery({
-      ...this.bagService.read(
+    return this.queryClient.query(
+      this.bagService.read(
         type.toUpperCase() as GeneratedType<"BagObjectType">,
         id,
       ),
-      staleTime: StaleTimes.Instant,
-    });
+    );
   }
 }

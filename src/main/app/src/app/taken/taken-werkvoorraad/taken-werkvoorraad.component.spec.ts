@@ -30,7 +30,6 @@ import {
 } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
 import { IdentityService } from "../../identity/identity.service";
 import { BatchProcessService } from "../../shared/batch-progress/batch-process.service";
 import { TabelGegevens } from "../../shared/dynamic-table/model/tabel-gegevens";
@@ -59,6 +58,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
   };
 
   const mockActivatedRoute = fromPartial<ActivatedRoute>({
+    snapshot: { data: { werklijst: "WERKVOORRAAD_TAKEN" } },
     data: of(mockRouteData),
   });
 
@@ -311,6 +311,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
       requestA.flush(null, { status: 500, statusText: "Server Error" });
       requestB.flush(fromPartial<GeneratedType<"RestTask">>({}));
       await sleep();
+      await sleep();
 
       expect(buttonA).toBeEnabled();
       expect(buttonB).toBeEnabled();
@@ -483,7 +484,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
       skippedTaken.forEach(({ id }) =>
         batchProcessOptions.progressSubscription.onNotification?.(
           id,
-          fromPartial<ScreenEvent>({ opcode: "SKIPPED" }),
+          fromPartial<GeneratedType<"ScreenEvent">>({ opcode: "SKIPPED" }),
         ),
       );
       batchProcessOptions.finally();

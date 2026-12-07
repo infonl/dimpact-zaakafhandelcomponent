@@ -101,7 +101,6 @@ describe(ZaakLinkComponent.name, () => {
     httpTestingController = TestBed.inject(HttpTestingController);
 
     const utilService = TestBed.inject(UtilService);
-    jest.spyOn(utilService, "setLoading").mockReturnValue(undefined);
     jest.spyOn(utilService, "openSnackbar").mockReturnValue(undefined);
     const foutAfhandelingService = TestBed.inject(FoutAfhandelingService);
     jest.spyOn(foutAfhandelingService, "foutAfhandelen").mockReturnValue(EMPTY);
@@ -403,6 +402,26 @@ describe(ZaakLinkComponent.name, () => {
     await clickSearch();
 
     expect(screen.queryByText("msg.loading")).toBeNull();
+  });
+
+  it("shows the cached results when the same criteria are searched once more, because the maps keep them current", async () => {
+    await setup();
+    const queryFn = jest.fn().mockResolvedValue({
+      resultaten: [makeFakeSearchResult()],
+      totaal: 1,
+    });
+    jest
+      .spyOn(ZoekenService.prototype, "findLinkableZaken")
+      .mockReturnValue(
+        fromPartial({ queryKey: ["koppelbare zaken"], queryFn }),
+      );
+
+    await chooseRelationType("DEELZAAK");
+    await enterSearchCriterion();
+    await clickSearch();
+    await clickSearch();
+
+    expect(queryFn).toHaveBeenCalledTimes(1);
   });
 
   it("points out that only the first ten of many results are shown", async () => {
@@ -823,11 +842,10 @@ describe(ZaakLinkComponent.name, () => {
       ).toBeInTheDocument();
     });
 
-    it("names the new zaak, reports the link and closes the panel once the new zaak is created", async () => {
-      const { sideNav, zaakLinked, utilService } = await setup(
-        openZaakThatMayBeLinked(),
-        [startableZaaktype],
-      );
+    it("reports the link and closes the panel once the new zaak is created", async () => {
+      const { sideNav, zaakLinked } = await setup(openZaakThatMayBeLinked(), [
+        startableZaaktype,
+      ]);
       await openNewZaakTab();
       expect(
         await screen.findByRole("heading", { name: "actie.zaak.aanmaken" }),
@@ -837,10 +855,6 @@ describe(ZaakLinkComponent.name, () => {
         .query(By.directive(ZaakCreateComponent))
         .componentInstance.zaakCreated.emit("ZAAK-2026-003");
 
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.zaak.aangemaakt-en-gekoppeld",
-        { case: "ZAAK-2026-003" },
-      );
       expect(zaakLinked).toHaveBeenCalled();
       expect(sideNav.close).toHaveBeenCalled();
     });

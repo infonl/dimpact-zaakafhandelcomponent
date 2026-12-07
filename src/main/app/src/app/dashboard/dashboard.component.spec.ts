@@ -14,7 +14,6 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
@@ -48,7 +47,7 @@ const instellingen: GeneratedType<"RestDashboardCardInstelling">[] = [
 @Component({
   selector:
     "zac-informatieobjecten-card, zac-taken-card, zac-taak-zoeken-card, zac-zaken-card, zac-zaak-waarschuwingen-card, zac-zaak-zoeken-card",
-  template: "",
+  template: "<p>content of {{ data().id }}</p>",
   standalone: true,
 })
 class DashboardCardContentStubComponent {
@@ -100,8 +99,6 @@ describe(DashboardComponent.name, () => {
   const user = userEvent.setup();
 
   beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-
     FakeResizeObserver.instances = [];
     originalResizeObserver = globalThis.ResizeObserver;
     (globalThis as { ResizeObserver: unknown }).ResizeObserver =
@@ -132,13 +129,18 @@ describe(DashboardComponent.name, () => {
   });
 
   afterEach(() => {
-    notifyManager.setScheduler((fn) => Promise.resolve().then(fn));
     globalThis.ResizeObserver = originalResizeObserver;
     globalThis.requestAnimationFrame = originalRequestAnimationFrame;
     jest.restoreAllMocks();
   });
 
-  async function setup() {
+  async function setup({
+    cardInstellingen = instellingen,
+    signaleringTypen = ["ZAAK_OP_NAAM", "ZAAK_DOCUMENT_TOEGEVOEGD"],
+  }: {
+    cardInstellingen?: GeneratedType<"RestDashboardCardInstelling">[];
+    signaleringTypen?: GeneratedType<"Type">[];
+  } = {}) {
     TestBed.overrideComponent(DashboardComponent, {
       remove: {
         imports: [
@@ -167,10 +169,12 @@ describe(DashboardComponent.name, () => {
     fixture = rendered.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
 
-    httpTestingController.expectOne(DASHBOARD_CARDS_URL).flush(instellingen);
+    httpTestingController
+      .expectOne(DASHBOARD_CARDS_URL)
+      .flush(cardInstellingen);
     httpTestingController
       .expectOne(SIGNALERING_TYPEN_URL)
-      .flush(["ZAAK_OP_NAAM", "ZAAK_DOCUMENT_TOEGEVOEGD"]);
+      .flush(signaleringTypen);
     await settle();
 
     giveNaturalHeight(DashboardCardId.MIJN_TAKEN, 200);
@@ -246,6 +250,30 @@ describe(DashboardComponent.name, () => {
     flushAnimationFrames();
     return request;
   }
+
+  it("shows the content of every card that lists the signaleringen of a type", async () => {
+    await setup({
+      cardInstellingen: [
+        ...instellingen,
+        { cardId: "MIJN_TAKEN_NIEUW", column: 0, row: 2 },
+      ],
+      signaleringTypen: [
+        "TAAK_OP_NAAM",
+        "ZAAK_OP_NAAM",
+        "ZAAK_DOCUMENT_TOEGEVOEGD",
+      ],
+    });
+
+    for (const cardId of [
+      DashboardCardId.MIJN_TAKEN_NIEUW,
+      DashboardCardId.MIJN_ZAKEN_NIEUW,
+      DashboardCardId.MIJN_DOCUMENTEN_NIEUW,
+    ]) {
+      expect(
+        within(cardOf(cardId)).getByText(`content of ${cardId}`),
+      ).toBeInTheDocument();
+    }
+  });
 
   it("gives every card in a row the height of the tallest card in that row", async () => {
     await setup();
@@ -366,14 +394,19 @@ describe(DashboardComponent.name, () => {
   });
 
   it("places the cards the server returns, not an outdated cached copy, so the next drag does not save that copy", async () => {
-    testQueryClient.setQueryData([DASHBOARD_CARDS_URL], [
-      { cardId: "MIJN_TAKEN", column: 0, row: 0 },
-    ] satisfies GeneratedType<"RestDashboardCardInstelling">[]);
+    const outdated = { updatedAt: 0 };
+    testQueryClient.setQueryData(
+      [DASHBOARD_CARDS_URL],
+      [
+        { cardId: "MIJN_TAKEN", column: 0, row: 0 },
+      ] satisfies GeneratedType<"RestDashboardCardInstelling">[],
+      outdated,
+    );
     testQueryClient.setQueryData(
       [SIGNALERING_TYPEN_URL],
       ["ZAAK_OP_NAAM", "ZAAK_DOCUMENT_TOEGEVOEGD"],
+      outdated,
     );
-    await testQueryClient.invalidateQueries();
 
     await setup();
 

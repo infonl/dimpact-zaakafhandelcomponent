@@ -4,6 +4,10 @@
  */
 
 import { provideHttpClient, withXhr } from "@angular/common/http";
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from "@angular/common/http/testing";
 import { Component, inject } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { PageEvent } from "@angular/material/paginator";
@@ -12,8 +16,8 @@ import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { of } from "rxjs";
-import { createMutationOptions, fromPartial } from "src/test-helpers";
-import { testQueryClient } from "../../../../../setupJest";
+import { fromPartial } from "src/test-helpers";
+import { sleep, testQueryClient } from "../../../../../setupJest";
 import { GebruikersvoorkeurenService } from "../../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { GeneratedType } from "../../utils/generated-types";
 import { TabelGegevens } from "../model/tabel-gegevens";
@@ -30,10 +34,6 @@ class ConcreteWerklijstComponent extends WerklijstComponent {
   constructor() {
     super();
   }
-
-  getWerklijst() {
-    return "TAKEN_MIJN" as GeneratedType<"Werklijst">;
-  }
 }
 
 const mockTabelGegevens: TabelGegevens = {
@@ -48,7 +48,7 @@ const mockTabelGegevens: TabelGegevens = {
 describe(WerklijstComponent.name, () => {
   let component: ConcreteWerklijstComponent;
   let fixture: ComponentFixture<ConcreteWerklijstComponent>;
-  let gebruikersvoorkeurenService: GebruikersvoorkeurenService;
+  let httpTestingController: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -56,19 +56,20 @@ describe(WerklijstComponent.name, () => {
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),
+        provideHttpClientTesting(),
         provideQueryClient(testQueryClient),
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { data: of({ tabelGegevens: mockTabelGegevens }) },
+          useValue: {
+            snapshot: { data: { werklijst: "MIJN_TAKEN" } },
+            data: of({ tabelGegevens: mockTabelGegevens }),
+          },
         },
       ],
     }).compileComponents();
 
-    gebruikersvoorkeurenService = TestBed.inject(GebruikersvoorkeurenService);
-    jest
-      .spyOn(gebruikersvoorkeurenService, "updateAantalPerPagina")
-      .mockReturnValue(createMutationOptions(undefined) as never);
+    httpTestingController = TestBed.inject(HttpTestingController);
 
     fixture = TestBed.createComponent(ConcreteWerklijstComponent);
     component = fixture.componentInstance;
@@ -89,24 +90,25 @@ describe(WerklijstComponent.name, () => {
     );
   });
 
-  it("calls updateAantalPerPagina and updates aantalPerPagina when page size changes", () => {
+  it("stores the new page size under the werklijst of the route, the one it read its page size for", async () => {
     const event: PageEvent = { pageIndex: 0, pageSize: 50, length: 100 };
 
     component["paginatorChanged"](event);
+    await sleep();
 
-    expect(
-      gebruikersvoorkeurenService.updateAantalPerPagina,
-    ).toHaveBeenCalledWith("TAKEN_MIJN", 50);
+    const request = httpTestingController.expectOne(
+      "/rest/gebruikersvoorkeuren/aantal-per-pagina/MIJN_TAKEN/50",
+    );
+    expect(request.request.method).toBe("PUT");
     expect(component["aantalPerPagina"]()).toBe(50);
   });
 
-  it("does not call updateAantalPerPagina when page size is unchanged", () => {
+  it("does not store the page size when it is unchanged", async () => {
     const event: PageEvent = { pageIndex: 1, pageSize: 25, length: 100 };
 
     component["paginatorChanged"](event);
+    await sleep();
 
-    expect(
-      gebruikersvoorkeurenService.updateAantalPerPagina,
-    ).not.toHaveBeenCalled();
+    httpTestingController.expectNone(() => true);
   });
 });

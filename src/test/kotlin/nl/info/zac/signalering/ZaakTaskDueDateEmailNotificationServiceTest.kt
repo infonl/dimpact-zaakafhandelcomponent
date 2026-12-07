@@ -5,7 +5,9 @@
 
 package nl.info.zac.signalering
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
@@ -23,6 +25,7 @@ import nl.info.zac.app.search.model.createZoekResultaatForZaakZoekObjecten
 import nl.info.zac.authentication.LoggedInUserProvider
 import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.flowable.task.FlowableTaskService
+import nl.info.zac.log.LogCapture
 import nl.info.zac.search.SearchService
 import nl.info.zac.search.model.createZaakZoekObject
 import nl.info.zac.signalering.model.SignaleringSubject
@@ -33,6 +36,7 @@ import nl.info.zac.signalering.model.createSignaleringInstellingen
 import org.flowable.task.api.Task
 import java.net.URI
 import java.util.UUID
+import java.util.logging.Level
 
 class ZaakTaskDueDateEmailNotificationServiceTest : BehaviorSpec({
     val signaleringService = mockk<SignaleringService>()
@@ -223,6 +227,82 @@ class ZaakTaskDueDateEmailNotificationServiceTest : BehaviorSpec({
                 verify(exactly = 1) {
                     signaleringService.sendSignalering(taakOpNaamVerlopenSignalering1)
                     signaleringService.createSignaleringVerzonden(taakOpNaamVerlopenSignalering1)
+                }
+            }
+        }
+    }
+
+    given("a catalogus whose zaaktypen cannot be listed") {
+        val defaultCatalogusURI = URI("https://example.com/catalogi/fakeCatalogus")
+        val runtimeException = RuntimeException("fakeMessage")
+        every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogusURI
+        every { ztcClientService.listZaaktypen(defaultCatalogusURI) } throws runtimeException
+
+        `when`("the send due date email notifications method is called") {
+            val records = LogCapture(ZaakTaskDueDateEmailNotificationService::class).use { logCapture ->
+                shouldThrow<RuntimeException> { zaakTaskDueDateEmailNotificationService.sendDueDateEmailNotifications() }
+                logCapture.records
+            }
+
+            then("the zaak notifications are logged as a warning with outcome FAILURE and the error type") {
+                with(records.single { it.mdc["event"] == "DueDateEmailNotificationsCompleted" }) {
+                    level shouldBe Level.WARNING
+                    mdc["subjecttype"] shouldBe "ZAAK"
+                    mdc["outcome"] shouldBe "FAILURE"
+                    mdc["errorType"] shouldBe RuntimeException::class.java.name
+                    mdc["durationMs"].shouldNotBeNull()
+                }
+            }
+        }
+    }
+
+    given("two open tasks that are due now, of which only the first notification can be sent") {
+        val defaultCatalogusURI = URI("https://example.com/catalogi/fakeCatalogus")
+        val firstTask = mockk<Task>()
+        val secondTask = mockk<Task>()
+        listOf(firstTask to "fakeFirstTaskId", secondTask to "fakeSecondTaskId").forEach { (task, taskId) ->
+            every { task.assignee } returns "fakeAssignee"
+            every { task.id } returns taskId
+        }
+        val taakVerlopenSignaleringType = SignaleringType().apply {
+            type = SignaleringType.Type.TAAK_VERLOPEN
+            subjecttype = SignaleringSubject.TAAK
+        }
+        val firstSignalering = createSignalering(type = taakVerlopenSignaleringType, zaak = null, taskInfo = firstTask)
+        val secondSignalering = createSignalering(type = taakVerlopenSignaleringType, zaak = null, taskInfo = secondTask)
+        val runtimeException = RuntimeException("fakeMessage")
+        every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogusURI
+        every { ztcClientService.listZaaktypen(defaultCatalogusURI) } returns emptyList()
+        every { flowableTaskService.listOpenTasksDueNow() } returns listOf(firstTask, secondTask)
+        every {
+            signaleringService.readInstellingenUser(SignaleringType.Type.TAAK_VERLOPEN, "fakeAssignee")
+        } returns createSignaleringInstellingen(
+            type = taakVerlopenSignaleringType,
+            ownerType = SignaleringTarget.USER,
+            ownerId = "fakeAssignee"
+        )
+        every { signaleringService.findSignaleringVerzonden(any()) } returns null
+        every {
+            signaleringService.signaleringInstance(SignaleringType.Type.TAAK_VERLOPEN)
+        } returnsMany listOf(firstSignalering, secondSignalering)
+        every { signaleringService.sendSignalering(firstSignalering) } just runs
+        every { signaleringService.createSignaleringVerzonden(firstSignalering) } returns mockk()
+        every { signaleringService.sendSignalering(secondSignalering) } throws runtimeException
+
+        `when`("the send due date email notifications method is called") {
+            val records = LogCapture(ZaakTaskDueDateEmailNotificationService::class).use { logCapture ->
+                shouldThrow<RuntimeException> { zaakTaskDueDateEmailNotificationService.sendDueDateEmailNotifications() }
+                logCapture.records
+            }
+
+            then("the failed task notifications are logged with the one warning that was already sent") {
+                with(
+                    records.single {
+                        it.mdc["event"] == "DueDateEmailNotificationsCompleted" && it.mdc["subjecttype"] == "TAAK"
+                    }
+                ) {
+                    mdc["outcome"] shouldBe "FAILURE"
+                    mdc["fataledatumWarningCount"] shouldBe "1"
                 }
             }
         }

@@ -24,15 +24,20 @@ import {
   provideQueryClient,
   QueryClient,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import {
+  createQueryOptions,
+  forgetCachedRead,
+  fromPartial,
+} from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { ReferentieTabelService } from "../../admin/referentie-tabel.service";
 import { UtilService } from "../../core/service/util.service";
+import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
 import { KlantenService } from "../../klanten/klanten.service";
+import { createZacQueryClient } from "../../shared/http/query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 import { ZaakCreateKoppeling } from "./zaak-create-koppeling";
@@ -104,7 +109,9 @@ describe(ZaakCreateComponent.name, () => {
         ReferentieTabelService,
         UtilService,
         IdentityService,
-        provideQueryClient(new QueryClient()),
+        provideQueryClient(
+          createZacQueryClient(() => TestBed.inject(FoutAfhandelingService)),
+        ),
         provideZonelessChangeDetection(),
       ],
       imports: [
@@ -190,10 +197,10 @@ describe(ZaakCreateComponent.name, () => {
         identificatie: "test-zaak-uuid-123",
       }),
     );
-    jest.spyOn(zakenService, "createZaak").mockReturnValue({
-      mutationKey: [],
-      mutationFn: createZaakMutationFn,
-    });
+    const createZaak = zakenService.createZaak();
+    jest
+      .spyOn(zakenService, "createZaak")
+      .mockReturnValue({ ...createZaak, mutationFn: createZaakMutationFn });
 
     referentieTabelService = TestBed.inject(ReferentieTabelService);
     queryClient.setQueryData(
@@ -369,9 +376,9 @@ describe(ZaakCreateComponent.name, () => {
             ],
           };
           for (const groupId of Object.keys(usersByGroupId)) {
-            TestBed.inject(QueryClient).removeQueries({
-              queryKey: identityService.listUsersInGroup(groupId).queryKey,
-            });
+            forgetCachedRead(
+              identityService.listUsersInGroup(groupId).queryKey,
+            );
           }
           const listUsersInGroup =
             identityService.listUsersInGroup.bind(identityService);
@@ -406,6 +413,7 @@ describe(ZaakCreateComponent.name, () => {
               "test-cmmn-user-id",
             ),
           );
+          await sleep();
 
           expect(
             fixture.componentInstance["form"].controls.behandelaar.value,
@@ -675,9 +683,9 @@ describe(ZaakCreateComponent.name, () => {
 
   describe("communication channel", () => {
     const renderWithCommunicationChannels = async (channels: string[]) => {
-      TestBed.inject(QueryClient).removeQueries({
-        queryKey: referentieTabelService.listCommunicatiekanalen().queryKey,
-      });
+      forgetCachedRead(
+        referentieTabelService.listCommunicatiekanalen().queryKey,
+      );
       fixture = TestBed.createComponent(ZaakCreateComponent);
       fixture.detectChanges();
       await sleep();
@@ -892,9 +900,6 @@ describe(ZaakCreateComponent.name, () => {
   });
 
   describe("formSubmit()", () => {
-    beforeEach(() => notifyManager.setScheduler((fn) => fn()));
-    afterEach(() => notifyManager.setScheduler((fn) => setTimeout(fn, 0)));
-
     it("includes selected BAG objects in the submit payload", async () => {
       const bagObject = fromPartial<GeneratedType<"RestBagObject">>({
         omschrijving: "Teststraat 1",
@@ -909,6 +914,7 @@ describe(ZaakCreateComponent.name, () => {
         bagObject,
       ]);
       fixture.componentInstance["formSubmit"]();
+      await sleep();
 
       const variables = (
         fixture.componentInstance["createZaakMutation"] as unknown as {
@@ -1312,7 +1318,7 @@ describe(ZaakCreateComponent.name, () => {
     ) => {
       jest
         .spyOn(zakenService, "createZaak")
-        .mockReturnValue({ mutationKey: [], mutationFn });
+        .mockReturnValue(fromPartial({ mutationFn }));
       return mutationFn;
     };
 

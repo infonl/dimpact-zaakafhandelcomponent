@@ -103,9 +103,22 @@ describe(OntkoppeldeDocumentenService.name, () => {
   });
 
   describe("deleteOntkoppeldeDocumenten", () => {
+    it("reports how many documents are deleted", async () => {
+      await runMutationOnSuccess(
+        service.deleteOntkoppeldeDocumenten(),
+        { ids: [1, 2], documenten: [] },
+        { verwerkt: [1, 2], mislukt: [] },
+      );
+
+      expect(utilService.openSnackbar).toHaveBeenCalledWith(
+        "msg.ontkoppelde-documenten.bulk.verwijderen.uitgevoerd",
+        { aantal: 2 },
+      );
+    });
+
     it("sends the ids to the bulk delete endpoint", async () => {
       const request = service.deleteOntkoppeldeDocumenten().mutationFn!(
-        { ids: [1, 2] },
+        { ids: [1, 2], documenten: [] },
         fromPartial<MutationFunctionContext>({}),
       );
       const testRequest = httpTestingController.expectOne(
@@ -124,7 +137,12 @@ describe(OntkoppeldeDocumentenService.name, () => {
       ).queryKey;
       testQueryClient.setQueryData(listQueryKey, {});
 
-      await runMutationOnSettled(service.deleteOntkoppeldeDocumenten());
+      await runMutationOnSettled(
+        service.deleteOntkoppeldeDocumenten(),
+        null,
+        { ids: [1], documenten: [] },
+        { verwerkt: [1], mislukt: [] },
+      );
 
       expect(testQueryClient.getQueryState(listQueryKey)?.isInvalidated).toBe(
         true,
@@ -140,6 +158,7 @@ describe(OntkoppeldeDocumentenService.name, () => {
       await runMutationOnSettled(
         service.deleteOntkoppeldeDocumenten(),
         new HttpErrorResponse({ status: 500 }),
+        { ids: [1], documenten: [] },
       );
 
       expect(testQueryClient.getQueryState(listQueryKey)?.isInvalidated).toBe(
@@ -149,9 +168,22 @@ describe(OntkoppeldeDocumentenService.name, () => {
   });
 
   describe("linkOntkoppeldeDocumenten", () => {
+    it("reports how many documents are linked to which zaak", async () => {
+      await runMutationOnSuccess(
+        service.linkOntkoppeldeDocumenten(),
+        { ids: [1, 2], nieuweZaakID: "ZAAK-001", documenten: [] },
+        { verwerkt: [1, 2], mislukt: [] },
+      );
+
+      expect(utilService.openSnackbar).toHaveBeenCalledWith(
+        "msg.ontkoppelde-documenten.bulk.koppelen.uitgevoerd",
+        { aantal: 2, case: "ZAAK-001" },
+      );
+    });
+
     it("sends the ids and the zaak to the bulk link endpoint", async () => {
       const request = service.linkOntkoppeldeDocumenten().mutationFn!(
-        { ids: [1, 2], nieuweZaakID: "ZAAK-001" },
+        { ids: [1, 2], nieuweZaakID: "ZAAK-001", documenten: [] },
         fromPartial<MutationFunctionContext>({}),
       );
       const testRequest = httpTestingController.expectOne(
@@ -173,7 +205,12 @@ describe(OntkoppeldeDocumentenService.name, () => {
       ).queryKey;
       testQueryClient.setQueryData(listQueryKey, {});
 
-      await runMutationOnSettled(service.linkOntkoppeldeDocumenten());
+      await runMutationOnSettled(
+        service.linkOntkoppeldeDocumenten(),
+        null,
+        { ids: [1], nieuweZaakID: "ZAAK-001", documenten: [] },
+        { verwerkt: [1], mislukt: [] },
+      );
 
       expect(testQueryClient.getQueryState(listQueryKey)?.isInvalidated).toBe(
         true,
@@ -189,6 +226,7 @@ describe(OntkoppeldeDocumentenService.name, () => {
       await runMutationOnSettled(
         service.linkOntkoppeldeDocumenten(),
         new HttpErrorResponse({ status: 500 }),
+        { ids: [1], nieuweZaakID: "ZAAK-001", documenten: [] },
       );
 
       expect(testQueryClient.getQueryState(listQueryKey)?.isInvalidated).toBe(

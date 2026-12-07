@@ -196,29 +196,12 @@ describe(injectLastSuccessfulSearch.name, () => {
       await succeed(request, ["ZAAK-002"]);
     });
 
-    describe("when the same parameters are asked for again", () => {
-      it("searches again, so that a change on the server shows", async () => {
-        context.search.request({ page: 0 });
-        await succeed(await searchFor(0), ["ZAAK-003"]);
+    it("shows the cached rows without searching again when the same parameters are asked for again, because the maps keep them current", async () => {
+      context.search.request({ page: 0 });
+      await settle();
 
-        expect(context.search.data()).toEqual({ rows: ["ZAAK-003"] });
-      });
-
-      it("keeps its rows and only logs the error when that search fails, as for every other read that still has data", async () => {
-        context.search.request({ page: 0 });
-        await fail(await searchFor(0));
-
-        expect(context.search.data()).toEqual({ rows: ["ZAAK-001"] });
-        expect(dialog.open).not.toHaveBeenCalled();
-        expect(console.error).toHaveBeenCalled();
-      });
-
-      it("sends the user to the error page when that search fails because the session has expired", async () => {
-        context.search.request({ page: 0 });
-        await expireSession(await searchFor(0));
-
-        expect(context.navigate).toHaveBeenCalledWith(["/fout"]);
-      });
+      TestBed.inject(HttpTestingController).expectNone(FAKE_SEARCH_URL);
+      expect(context.search.data()).toEqual({ rows: ["ZAAK-001"] });
     });
 
     describe("given overlapping searches", () => {

@@ -189,6 +189,50 @@ class ScreenEventTypeTest : BehaviorSpec({
         }
     }
 
+    context("Mapping notifications about the besluit of a zaak") {
+        val besluitUuid = UUID.randomUUID()
+        val besluitUrl = URI("https://example.com/besluiten/api/v1/besluiten/$besluitUuid")
+        listOf(Action.CREATE, Action.UPDATE, Action.DELETE).forEach { action ->
+            listOf(Resource.BESLUIT, Resource.BESLUITINFORMATIEOBJECT).forEach { resource ->
+                given("a $action of a $resource of a besluit that belongs to a zaak") {
+                    val mainResourceInfo = Notification.ResourceInfo(Resource.BESLUIT, besluitUrl, action)
+                    val resourceInfo = if (resource == Resource.BESLUIT) {
+                        mainResourceInfo
+                    } else {
+                        Notification.ResourceInfo(
+                            resource,
+                            URI("https://example.com/besluiten/api/v1/besluitinformatieobjecten/${UUID.randomUUID()}"),
+                            action
+                        )
+                    }
+
+                    `when`("the notification is mapped to screen events") {
+                        val events = ScreenEventType.getEvents(Channel.BESLUITEN, mainResourceInfo, resourceInfo) {
+                            zaakUrl.takeIf { _ -> it == besluitUrl }
+                        }
+
+                        then("the besluiten of the zaak are announced as updated, so the zaak shows the change") {
+                            events.filter { it.objectType == ScreenEventType.ZAAK_BESLUITEN }.map { it.objectId } shouldBe
+                                listOf(ScreenEventId(zaakUuid.toString(), null))
+                        }
+                    }
+                }
+            }
+        }
+
+        given("an update of a besluit whose zaak cannot be found") {
+            val resourceInfo = Notification.ResourceInfo(Resource.BESLUIT, besluitUrl, Action.UPDATE)
+
+            `when`("the notification is mapped to screen events") {
+                val events = ScreenEventType.getEvents(Channel.BESLUITEN, resourceInfo, resourceInfo) { null }
+
+                then("only the besluit is announced as updated") {
+                    events.map { it.objectType } shouldBe listOf(ScreenEventType.BESLUIT)
+                }
+            }
+        }
+    }
+
     context("Mapping notifications that do not concern any screen") {
         listOf(
             Triple(Channel.ZAAKTYPEN, Resource.ZAAKTYPE, Action.UPDATE),
@@ -241,6 +285,9 @@ class ScreenEventTypeTest : BehaviorSpec({
                 Triple(Opcode.UPDATED, ScreenEventType.SIGNALERINGEN, ScreenEventId("fakeUsername", "ZAAK_OP_NAAM")),
             "updated with a custom resource id" to { ScreenEventType.ZAKEN_VERDELEN.updated("fakeResourceId") } to
                 Triple(Opcode.UPDATED, ScreenEventType.ZAKEN_VERDELEN, ScreenEventId("fakeResourceId", null)),
+            "updated with a custom resource id and a detail" to {
+                ScreenEventType.ZAKEN_VERDELEN.updated("fakeResourceId", "2")
+            } to Triple(Opcode.UPDATED, ScreenEventType.ZAKEN_VERDELEN, ScreenEventId("fakeResourceId", "2")),
             "deleted with a UUID" to { ScreenEventType.ZAAK.deleted(uuid) } to
                 Triple(Opcode.DELETED, ScreenEventType.ZAAK, ScreenEventId(uuid.toString(), null)),
             "deleted with a URI" to { ScreenEventType.ZAAK.deleted(zaak.url) } to
@@ -256,6 +303,8 @@ class ScreenEventTypeTest : BehaviorSpec({
             } to Triple(Opcode.DELETED, ScreenEventType.ENKELVOUDIG_INFORMATIEOBJECT, ScreenEventId(uuid.toString(), null)),
             "skipped with a zaak" to { ScreenEventType.ZAAK.skipped(zaak) } to
                 Triple(Opcode.SKIPPED, ScreenEventType.ZAAK, ScreenEventId(uuid.toString(), null)),
+            "skipped with a UUID" to { ScreenEventType.ZAKEN_VERDELEN.skipped(uuid) } to
+                Triple(Opcode.SKIPPED, ScreenEventType.ZAKEN_VERDELEN, ScreenEventId(uuid.toString(), null)),
             "skipped with a custom resource id" to { ScreenEventType.ZAKEN_VRIJGEVEN.skipped("fakeResourceId") } to
                 Triple(Opcode.SKIPPED, ScreenEventType.ZAKEN_VRIJGEVEN, ScreenEventId("fakeResourceId", null))
         ).forEach { (descriptionAndFactory, expected) ->

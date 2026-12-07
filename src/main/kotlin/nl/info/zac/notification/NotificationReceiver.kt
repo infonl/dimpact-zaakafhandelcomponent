@@ -7,16 +7,28 @@ package nl.info.zac.notification
 import jakarta.enterprise.inject.Instance
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import jakarta.json.Json
+import jakarta.json.JsonException
+import jakarta.json.JsonObject
+import jakarta.json.JsonString
+import jakarta.json.JsonValue
+import jakarta.json.bind.JsonbBuilder
+import jakarta.json.bind.JsonbConfig
+import jakarta.json.bind.JsonbException
 import jakarta.servlet.http.HttpSession
 import jakarta.ws.rs.Consumes
 import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.Path
+import jakarta.ws.rs.ProcessingException
 import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.Context
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
+import nl.info.client.zgw.brc.BrcClientService
+import nl.info.client.zgw.brc.exception.BrcRuntimeException
+import nl.info.client.zgw.shared.exception.ZgwErrorException
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
@@ -29,6 +41,17 @@ import nl.info.zac.document.detacheddocument.DetachedDocumentService
 import nl.info.zac.document.inboxdocument.InboxDocumentService
 import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.ZaakProcessService
+import nl.info.zac.log.ZaakEvent
+import nl.info.zac.log.ZacLogger
+import nl.info.zac.notification.log.BesluitOfNotificationNotRead
+import nl.info.zac.notification.log.FormerBehandelaarSignaleringenDeleted
+import nl.info.zac.notification.log.MalformedNotificationRejected
+import nl.info.zac.notification.log.NotificationDuplicateIgnored
+import nl.info.zac.notification.log.NotificationHandlingFailed
+import nl.info.zac.notification.log.NotificationInProgressDeferred
+import nl.info.zac.notification.log.NotificationReceived
+import nl.info.zac.notification.log.TestNotificationReceived
+import nl.info.zac.notification.log.ZaakSignaleringenDeleted
 import nl.info.zac.productaanvraag.ProductaanvraagService
 import nl.info.zac.search.IndexingService
 import nl.info.zac.signalering.SignaleringService
@@ -37,13 +60,15 @@ import nl.info.zac.signalering.model.SignaleringSubject
 import nl.info.zac.signalering.model.SignaleringVerzondenZoekParameters
 import nl.info.zac.signalering.model.SignaleringZoekParameters
 import nl.info.zac.task.TaskService
+import nl.info.zac.time.ZonedDateTimeAdapter
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
 import nl.info.zac.websocket.event.ScreenEventType
 import org.eclipse.microprofile.config.inject.ConfigProperty
+import java.io.StringReader
+import java.net.URI
 import java.util.UUID
-import java.util.logging.Level
-import java.util.logging.Logger
 
 /**
  * Provides REST endpoints for receiving notifications about events that ZAC needs to know about
@@ -68,25 +93,121 @@ class NotificationReceiver @Inject constructor(
     private val taskService: TaskService,
     private val zrcClientService: ZrcClientService,
     private val ztcClientService: ZtcClientService,
+    private val brcClientService: BrcClientService,
 
     @ConfigProperty(name = "OPEN_NOTIFICATIONS_API_SECRET_KEY")
     private val secret: String,
 
     @ActiveSession
-    private val httpSession: Instance<HttpSession>
+    private val httpSession: Instance<HttpSession>,
+    private val notificationEchoCorrelation: NotificationEchoCorrelation,
+    private val receivedNotificationStore: ReceivedNotificationStore
 ) {
     companion object {
-        private val LOG = Logger.getLogger(NotificationReceiver::class.java.getName())
+        private val LOG = ZacLogger.getLogger(NotificationReceiver::class)
         private const val OBJECTTYPE_KENMERK = "objectType"
+        private val REQUIRED_FIELDS = listOf("kanaal", "hoofdObject", "resource", "resourceUrl", "actie", "aanmaakdatum")
+        private val CODE_FIELDS = listOf("kanaal", "resource", "actie")
+
+        /**
+         * Reads a notification as the REST layer reads its JSON bodies.
+         */
+        private val JSONB = JsonbBuilder.create(JsonbConfig().withAdapters(ZonedDateTimeAdapter()))
     }
 
+    /**
+     * Reads the notification itself, so that a body that is not a valid notification gets a 400 without the
+     * details of the exception. A notification with a kanaal, resource or actie that ZAC does not know is valid:
+     * it gets a 204 and is not handled.
+     */
     @POST
-    fun notificatieReceive(@Context headers: HttpHeaders, notification: Notification): Response {
+    fun notificatieReceive(@Context headers: HttpHeaders, body: String): Response {
+        if (!isAuthenticated(headers)) {
+            return Response.noContent().status(Response.Status.FORBIDDEN).build()
+        }
+        val json = readJsonObject(body)?.takeIf(::hasRequiredFields)
+        return when {
+            json == null -> rejectMalformedNotification()
+            hasUnknownCode(json) -> Response.noContent().build()
+            else -> readNotification(body)?.takeIf { it.hasRequiredFields() }?.let { notificatieReceive(headers, it) }
+                ?: rejectMalformedNotification()
+        }
+    }
+
+    private fun rejectMalformedNotification(): Response {
+        LOG.warning(MalformedNotificationRejected)
+        return Response.status(Response.Status.BAD_REQUEST).build()
+    }
+
+    fun notificatieReceive(headers: HttpHeaders, notification: Notification): Response {
         if (!isAuthenticated(headers)) {
             return Response.noContent().status(Response.Status.FORBIDDEN).build()
         }
         setFunctioneelGebruiker(httpSession.get())
-        LOG.info { "Received notification: '$notification'" }
+        LOG.info(notification.toNotificationReceived())
+        return when (receivedNotificationStore.register(notification)) {
+            NotificationReceipt.FIRST -> {
+                handleFirstReceipt(notification)
+                Response.noContent().build()
+            }
+            NotificationReceipt.IN_PROGRESS -> {
+                LOG.info(
+                    NotificationInProgressDeferred(notification.channel, notification.resourceUrl, notification.action)
+                )
+                Response.status(Response.Status.SERVICE_UNAVAILABLE).build()
+            }
+            NotificationReceipt.HANDLED -> {
+                LOG.info(
+                    NotificationDuplicateIgnored(notification.channel, notification.resourceUrl, notification.action)
+                )
+                Response.noContent().build()
+            }
+        }
+    }
+
+    /**
+     * When the handling fails, the store forgets the notification, so that the next delivery of it is handled.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun handleFirstReceipt(notification: Notification) {
+        try {
+            handleNotification(notification)
+        } catch (runtimeException: RuntimeException) {
+            receivedNotificationStore.forget(notification)
+            throw runtimeException
+        }
+        receivedNotificationStore.markHandled(notification)
+    }
+
+    private fun readJsonObject(body: String): JsonObject? =
+        try {
+            Json.createReader(StringReader(body)).use { it.readObject() }
+        } catch (_: JsonException) {
+            null
+        }
+
+    private fun hasRequiredFields(json: JsonObject) =
+        REQUIRED_FIELDS.all { json[it].let { value -> value != null && value != JsonValue.NULL } } &&
+            CODE_FIELDS.all { json[it] is JsonString }
+
+    /**
+     * The adapters of the codes log each code that ZAC does not know.
+     */
+    private fun hasUnknownCode(json: JsonObject) =
+        Channel.Adapter().adaptFromJson(json.getString("kanaal")) == null ||
+            Resource.Adapter().adaptFromJson(json.getString("resource")) == null ||
+            Action.Adapter().adaptFromJson(json.getString("actie")) == null
+
+    private fun readNotification(body: String): Notification? =
+        try {
+            JSONB.fromJson(body, Notification::class.java)
+        } catch (_: JsonbException) {
+            null
+        } catch (_: JsonException) {
+            null
+        }
+
+    private fun handleNotification(notification: Notification) {
         handleSignaleringen(notification)
         handleProductaanvraag(notification)
         handleIndexing(notification)
@@ -96,7 +217,6 @@ class NotificationReceiver @Inject constructor(
         handleZaaktype(notification)
         handleBesluittypeAndInformatieobjecttype(notification)
         handleWebsockets(notification)
-        return Response.noContent().build()
     }
 
     /**
@@ -104,58 +224,43 @@ class NotificationReceiver @Inject constructor(
      * for the given zaak UUID.
      */
     private fun deleteSignaleringenForZaak(zaakUUID: UUID) {
-        signaleringService.deleteSignaleringen(
-            SignaleringZoekParameters(
-                SignaleringSubject.ZAAK,
-                zaakUUID.toString()
-            )
-        ).also {
-            LOG.info("Deleted $it zaak signaleringen for zaak with UUID '$zaakUUID'.")
-        }
-        if (signaleringService.deleteSignaleringVerzonden(
-                SignaleringVerzondenZoekParameters(
-                    SignaleringSubject.ZAAK,
-                    zaakUUID.toString()
-                )
-            )
-        ) {
-            LOG.info("Deleted 1 'zaak signaleringen verzonden' record for zaak with UUID '$zaakUUID'.")
-        }
+        val zaakSignaleringCount = signaleringService.deleteSignaleringen(
+            SignaleringZoekParameters(SignaleringSubject.ZAAK, zaakUUID.toString())
+        )
+        val isZaakSignaleringVerzondenDeleted = signaleringService.deleteSignaleringVerzonden(
+            SignaleringVerzondenZoekParameters(SignaleringSubject.ZAAK, zaakUUID.toString())
+        )
+        var taakSignaleringCount = 0
+        var taakSignaleringVerzondenCount = 0
         taskService.listTasksForZaak(zaakUUID).forEach { task ->
-            signaleringService.deleteSignaleringen(
-                SignaleringZoekParameters(
-                    SignaleringSubject.TAAK,
-                    task.id
-                )
-            ).also {
-                LOG.info(
-                    "Deleted $it taak signaleringen for task with ID '${task.id}' and zaak with UUID: '$zaakUUID'."
-                )
-            }
+            taakSignaleringCount += signaleringService.deleteSignaleringen(
+                SignaleringZoekParameters(SignaleringSubject.TAAK, task.id)
+            )
             if (signaleringService.deleteSignaleringVerzonden(
-                    SignaleringVerzondenZoekParameters(
-                        SignaleringSubject.TAAK,
-                        task.id
-                    )
+                    SignaleringVerzondenZoekParameters(SignaleringSubject.TAAK, task.id)
                 )
             ) {
-                LOG.info(
-                    "Deleted 1 'taak signaleringen verzonden' record for task with ID '${task.id}' and " +
-                        "zaak with UUID: '$zaakUUID'."
-                )
+                taakSignaleringVerzondenCount++
             }
         }
+        LOG.info(
+            ZaakSignaleringenDeleted(
+                zaakUuid = zaakUUID,
+                zaakSignaleringCount = zaakSignaleringCount,
+                isZaakSignaleringVerzondenDeleted = isZaakSignaleringVerzondenDeleted,
+                taakSignaleringCount = taakSignaleringCount,
+                taakSignaleringVerzondenCount = taakSignaleringVerzondenCount
+            )
+        )
     }
 
     private fun deleteZaakSignaleringenOfFormerBehandelaren(zaakUUID: UUID) {
         try {
             signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUUID).also {
-                LOG.info("Deleted $it zaak signaleringen of former behandelaren for zaak with UUID '$zaakUUID'.")
+                LOG.info(FormerBehandelaarSignaleringenDeleted(zaakUuid = zaakUUID, signaleringCount = it))
             }
         } catch (notFoundException: NotFoundException) {
-            LOG.log(Level.FINE, notFoundException) {
-                "Zaak with UUID '$zaakUUID' of a deleted rol no longer exists. Therefore no signaleringen are deleted."
-            }
+            LOG.fine(ZaakEvent.ZaakOfDeletedRolNotFound(zaakUuid = zaakUUID), notFoundException)
         }
     }
 
@@ -170,9 +275,8 @@ class NotificationReceiver @Inject constructor(
         try {
             if (notification.channel == Channel.ZAKEN && notification.resource == Resource.ZAAK && notification.action == Action.DELETE) {
                 notification.resourceUrl.extractUuid().let { zaakUUID ->
-                    LOG.info { "Deleting Flowable process data for zaak with UUID '$zaakUUID'" }
                     zaakProcessService.deleteInAllEngines(zaakUUID)
-                    LOG.info { "Successfully deleted Flowable process data for zaak with UUID '$zaakUUID'" }
+                    LOG.info(ZaakEvent.FlowableProcessDataDeleted(zaakUuid = zaakUUID))
                 }
             }
         } catch (exception: RuntimeException) {
@@ -193,14 +297,39 @@ class NotificationReceiver @Inject constructor(
         }
     }
 
+    private fun zaakOfBesluit(besluit: URI): URI? =
+        try {
+            brcClientService.readBesluit(besluit.extractUuid()).zaak
+        } catch (notFoundException: NotFoundException) {
+            LOG.fine(BesluitOfNotificationNotRead(besluit), notFoundException)
+            null
+        } catch (zgwErrorException: ZgwErrorException) {
+            LOG.warning(BesluitOfNotificationNotRead(besluit), zgwErrorException)
+            null
+        } catch (brcRuntimeException: BrcRuntimeException) {
+            LOG.warning(BesluitOfNotificationNotRead(besluit), brcRuntimeException)
+            null
+        } catch (processingException: ProcessingException) {
+            LOG.warning(BesluitOfNotificationNotRead(besluit), processingException)
+            null
+        }
+
     @Suppress("TooGenericExceptionCaught")
     private fun handleWebsockets(notification: Notification) {
         try {
+            val write = notificationEchoCorrelation.matchNotification(
+                resourceUrl = notification.resourceUrl,
+                action = notification.action,
+                creationDateTime = notification.creationDateTime.toInstant()
+            )
             ScreenEventType.getEvents(
-                notification.channel,
-                notification.getMainResourceInfo(),
-                notification.getResourceInfo()
-            ).forEach {
+                channel = notification.channel,
+                mainResource = notification.getMainResourceInfo(),
+                resource = notification.getResourceInfo(),
+                zaakOfBesluit = ::zaakOfBesluit
+            ).filterNot { write?.isSentDirectly(it) == true }.forEach {
+                it.actorUsername = write?.actorUsername
+                it.originTabId = write?.originTabId
                 eventingService.send(it)
             }
         } catch (exception: RuntimeException) {
@@ -338,11 +467,7 @@ class NotificationReceiver @Inject constructor(
             zrcClientService.readZaakeigenschap(zaakUUID, notification.resourceUrl.extractUuid()).naam ==
                 ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
         } catch (exception: RuntimeException) {
-            LOG.log(
-                Level.WARNING,
-                "Failed to read zaakeigenschap for zaak with UUID '$zaakUUID'; reindexing the zaak defensively",
-                exception
-            )
+            LOG.warning(ZaakEvent.ZaakeigenschapReadFailed(zaakUuid = zaakUUID), exception)
             true
         }
 
@@ -350,7 +475,7 @@ class NotificationReceiver @Inject constructor(
     private fun handleInboxDocuments(notification: Notification) {
         // Used by "Abonnementen" functionality in OpenNotificaties to check if callback URL is active
         if (notification.channel == Channel.TEST) {
-            LOG.info("Received test callback URL status notification")
+            LOG.info(TestNotificationReceived)
             return
         }
         try {
@@ -391,6 +516,7 @@ class NotificationReceiver @Inject constructor(
         try {
             if (notification.action == Action.CREATE || notification.action == Action.UPDATE) {
                 zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(notification.resourceUrl)
+                eventingService.send(ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES))
             }
         } catch (exception: RuntimeException) {
             warning("zaaktype", notification, exception)
@@ -408,17 +534,34 @@ class NotificationReceiver @Inject constructor(
                 Resource.INFORMATIEOBJECTTYPE -> ztcClientService.invalidateInformatieobjecttype(
                     notification.resourceUrl
                 )
-                else -> {}
+                else -> return
             }
+            eventingService.send(
+                ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES)
+            )
         } catch (exception: RuntimeException) {
             warning("besluittype and informatieobjecttype", notification, exception)
         }
     }
 
     private fun warning(handler: String, notification: Notification, exception: RuntimeException) =
-        LOG.log(
-            Level.WARNING,
-            "Failed to handle notification '$notification' in handler '$handler'",
+        LOG.warning(
+            NotificationHandlingFailed(
+                handler = handler,
+                channel = notification.channel,
+                resource = notification.resource,
+                resourceUrl = notification.resourceUrl,
+                action = notification.action
+            ),
             exception
         )
+
+    private fun Notification.toNotificationReceived() = NotificationReceived(
+        channel = channel,
+        mainResourceUrl = mainResourceUrl,
+        resource = resource,
+        resourceUrl = resourceUrl,
+        action = action,
+        creationDateTime = creationDateTime
+    )
 }

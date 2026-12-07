@@ -12,6 +12,7 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.client.ZacClient
+import nl.info.zac.itest.config.BEHANDELAAR_1
 import nl.info.zac.itest.config.BEHEERDER_1
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration.BPMN_TEST_PROCESS_DEFINITION_KEY
@@ -42,6 +43,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
 import java.net.HttpURLConnection.HTTP_OK
+import java.util.UUID
 
 class ZaaktypeConfigurationRestServiceTest : BehaviorSpec({
     val logger = KotlinLogging.logger {}
@@ -596,6 +598,60 @@ class ZaaktypeConfigurationRestServiceTest : BehaviorSpec({
                     }
                 """.trimIndent()
                 readZaaktypeCmmnTest1Configuration().defaultZaakafzenderMail() shouldBe "GEMEENTE"
+            }
+        }
+    }
+
+    given("A CMMN zaaktype with a stored configuration bound to a deployed CMMN case definition") {
+        `when`("a beheerder stores a configuration for it with a CMMN case definition key that is not deployed") {
+            val storedConfiguration = readZaaktypeCmmnTest1Configuration()
+
+            val response = zacClient.createZaaktypeCmmnConfiguration(
+                zaakTypeIdentificatie = ZAAKTYPE_CMMN_TEST_1_IDENTIFICATIE,
+                zaakTypeUuid = ZAAKTYPE_CMMN_TEST_1_UUID,
+                zaakTypeDescription = ZAAKTYPE_CMMN_TEST_1_DESCRIPTION,
+                productaanvraagType = PRODUCTAANVRAAG_TYPE_3,
+                caseDefinitionKey = "fakeUndeployedCaseDefinition",
+                testUser = BEHEERDER_1
+            )
+
+            then(
+                "the request fails with the error code that tells the CMMN case definition cannot be found, " +
+                    "and the stored configuration is unchanged"
+            ) {
+                val responseBody = response.bodyAsString
+                logger.info { "Response: $responseBody" }
+                response.code shouldBe HTTP_BAD_REQUEST
+                responseBody shouldEqualJson """{ "message": "msg.error.cmmn.case.definition.not.found" }"""
+                readZaaktypeCmmnTest1Configuration().toString() shouldEqualJsonIgnoringOrder
+                    storedConfiguration.toString()
+            }
+        }
+
+        `when`("a beheerder stores a configuration for it with a BPMN process definition key that holds a NUL character") {
+            val storedConfiguration = readZaaktypeCmmnTest1Configuration()
+
+            val response = zacClient.createZaaktypeBpmnConfiguration(
+                zaakTypeUuid = ZAAKTYPE_CMMN_TEST_1_UUID,
+                zaakTypeDescription = ZAAKTYPE_CMMN_TEST_1_DESCRIPTION,
+                bpmnProcessDefinitionKey = "${BPMN_TEST_PROCESS_DEFINITION_KEY}\\u0000",
+                productaanvraagType = PRODUCTAANVRAAG_TYPE_3,
+                defaultGroupName = GROUP_BEHANDELAARS_TEST_1.name,
+                defaultBehandelaarId = BEHANDELAAR_1.username,
+                nietOntvankelijkResultaattype = UUID.fromString(ZAAKTYPE_CMMN_TEST_2_RESULTAATTYPE_GEWEIGERD_UUID),
+                testUser = BEHEERDER_1
+            )
+
+            then(
+                "the request fails with the generic validation error code, without any SQL text, " +
+                    "and the stored configuration is unchanged"
+            ) {
+                val responseBody = response.bodyAsString
+                logger.info { "Response: $responseBody" }
+                response.code shouldBe HTTP_BAD_REQUEST
+                responseBody shouldEqualJson """{ "message": "msg.error.validation.generic" }"""
+                readZaaktypeCmmnTest1Configuration().toString() shouldEqualJsonIgnoringOrder
+                    storedConfiguration.toString()
             }
         }
     }

@@ -22,6 +22,7 @@ class ProductaanvraagBpmnService @Inject constructor(
     private val ztcClientService: ZtcClientService,
     private val zaakProcessService: ZaakProcessService,
     private val productaanvraagZaakService: ProductaanvraagZaakService,
+    private val productaanvraagEmailService: ProductaanvraagEmailService,
     private val productaanvraagClaimRepository: ProductaanvraagClaimRepository
 ) {
     fun createAndStartZaak(
@@ -32,11 +33,12 @@ class ProductaanvraagBpmnService @Inject constructor(
         val zaaktype = ztcClientService.readZaaktype(zaaktypeConfiguration.zaaktypeUuid)
         val zaak = productaanvraagZaakService.createZaak(zaaktype, productaanvraagDimpact, productaanvraagObject)
         // Unlike a CMMN case, a BPMN process can use the initiator and the klantcontact of the zaak, for example to
-        // send the confirmation of receipt email that ZAC itself sends for a CMMN case. So ZAC sets up the zaak before
-        // it starts the process, and marks the productaanvraag as done only after that.
-        // See docs/solution-architecture/productRequestSupport.md.
+        // send a confirmation of receipt email itself. So ZAC sets up the zaak before it starts the process, and marks
+        // the productaanvraag as done only after that. ZAC sends its own confirmation of receipt last, because it
+        // records the sending on the process instance, and a failure while sending must not make ZAC handle the
+        // productaanvraag again. See docs/solution-architecture/productRequestSupport.md.
         val behandelaarId = productaanvraagZaakService.findValidDefaultBehandelaarId(zaaktypeConfiguration, zaak)
-        productaanvraagZaakService.setUpZaakFromProductaanvraag(
+        val productaanvraagInitiator = productaanvraagZaakService.setUpZaakFromProductaanvraag(
             zaak = zaak,
             zaaktypeConfiguration = zaaktypeConfiguration,
             behandelaarId = behandelaarId,
@@ -55,5 +57,12 @@ class ProductaanvraagBpmnService @Inject constructor(
             )
         )
         productaanvraagClaimRepository.markDone(productaanvraagObject.uuid)
+        productaanvraagEmailService.sendConfirmationOfReceiptEmailFromProductaanvraag(
+            zaak = zaak,
+            betrokkene = productaanvraagInitiator.betrokkene,
+            productaanvraagSpecificEmailAddress = productaanvraagInitiator.klantcontactContactDetails
+                ?.contactDetails?.emailAddress,
+            zaaktypeConfiguration = zaaktypeConfiguration
+        )
     }
 }

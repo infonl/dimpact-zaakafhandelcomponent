@@ -120,4 +120,25 @@ describe(ReferentieTabelCreateDialogComponent.name, () => {
     );
     expect(dialogRef.close).toHaveBeenCalledWith(7);
   });
+
+  it("cannot be closed from outside while the table is being created", async () => {
+    const { fixture, component, httpTestingController, dialogRef } =
+      await setup();
+    component["form"].setValue({ code: "NEW_CODE", name: "New name" });
+
+    component["submit"]();
+    await sleep();
+    fixture.detectChanges();
+
+    expect(dialogRef.disableClose).toBe(true);
+
+    httpTestingController
+      .expectOne("/rest/referentietabellen")
+      .flush({ id: 7, code: "NEW_CODE", name: "New name" });
+    await sleep();
+    await sleep();
+    fixture.detectChanges();
+
+    expect(dialogRef.disableClose).toBe(false);
+  });
 });

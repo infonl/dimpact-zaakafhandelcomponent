@@ -15,19 +15,24 @@ import nl.info.client.zgw.zrc.model.ZaakListParameters
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.model.extensions.isServicenormAvailable
 import nl.info.client.zgw.ztc.model.generated.ZaakType
+import nl.info.zac.admin.log.ProductaanvraagtypeEvent
 import nl.info.zac.admin.model.ProcessEngine
 import nl.info.zac.admin.model.ZaaktypeConfiguration
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BPMN_PROCESS_DEFINITION_NOT_FOUND
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_PROCESS_DEFINITION_CANNOT_CHANGE
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_PRODUCTAANVRAAGTYPE_ALREADY_IN_USE
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_VALIDATION_GENERIC
 import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.flowable.bpmn.BpmnService
+import nl.info.zac.flowable.cmmn.CmmnService
+import nl.info.zac.log.ZaaktypeEvent
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.smartdocuments.SmartDocumentsTemplatesService
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import java.net.URI
 import java.util.UUID
-import java.util.logging.Logger
 
 /**
  * Stores zaaktype configurations, whatever process engine they are bound to.
@@ -43,10 +48,12 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
     private val zrcClientService: ZrcClientService,
     private val smartDocumentsTemplatesService: SmartDocumentsTemplatesService,
     private val zaaktypeConfigurationVersioning: ZaaktypeConfigurationVersioning,
-    private val bpmnService: BpmnService
+    private val bpmnService: BpmnService,
+    private val cmmnService: CmmnService
 ) {
     companion object {
-        private val LOG = Logger.getLogger(ZaaktypeConfigurationBeheerService::class.java.name)
+        private val LOG = ZacLogger.getLogger(ZaaktypeConfigurationBeheerService::class)
+        private val CONTROL_CHARACTER = Regex("\\p{Cntrl}")
     }
 
     fun findConfiguration(zaaktypeUuid: UUID): ZaaktypeConfiguration? =
@@ -80,6 +87,8 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
      * zaaktype version [hasZaken].
      * Also rejects a new binding to a BPMN process definition that is not active: the first zaak would be created in
      * Open Zaak before its process fails to start, and that zaak would lock the binding.
+     * A binding to a CMMN case definition that is not deployed is rejected even when it is unchanged, because the
+     * configuration cannot be converted without its case definition, and so is a key that holds a control character.
      *
      * @return whether the process definition stays changeable once the configuration is bound to it
      */
@@ -88,6 +97,7 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
         processEngine: ProcessEngine,
         definitionKey: String
     ): Boolean {
+        checkDefinitionKey(zaaktypeUuid, processEngine, definitionKey)
         val hasZaken = hasZaken(zaaktypeUuid)
         val isProcessDefinitionStillChangeable = isProcessDefinitionChangeable(isBound = true) { hasZaken }
         val binding = findConfiguration(zaaktypeUuid)?.processBinding
@@ -111,6 +121,23 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
         return isProcessDefinitionStillChangeable
     }
 
+    private fun checkDefinitionKey(zaaktypeUuid: UUID, processEngine: ProcessEngine, definitionKey: String) {
+        if (CONTROL_CHARACTER.containsMatchIn(definitionKey)) {
+            throw InputValidationFailedException(
+                errorCode = ERROR_CODE_VALIDATION_GENERIC,
+                message = "The process definition key of the configuration of zaaktype '$zaaktypeUuid' holds a " +
+                    "control character"
+            )
+        }
+        if (processEngine == ProcessEngine.CMMN && cmmnService.findCaseDefinition(definitionKey) == null) {
+            throw InputValidationFailedException(
+                errorCode = ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND,
+                message = "The configuration of zaaktype '$zaaktypeUuid' cannot be bound to CMMN case definition " +
+                    "'$definitionKey', because it is not deployed"
+            )
+        }
+    }
+
     private fun isProcessDefinitionChangeable(isBound: Boolean, hasZaken: () -> Boolean) = !isBound || !hasZaken()
 
     fun hasZaken(zaaktypeUuid: UUID): Boolean =
@@ -129,10 +156,13 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
         zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagtype)
             .firstOrNull { it.zaaktypeOmschrijving != zaaktypeOmschrijving }
             ?.let {
-                LOG.info {
-                    "Productaanvraagtype '$productaanvraagtype' is already in use by zaaktype " +
-                        "'${it.zaaktypeOmschrijving}' with UUID '${it.zaaktypeUuid}'"
-                }
+                LOG.info(
+                    ProductaanvraagtypeEvent.ProductaanvraagtypeAlreadyInUse(
+                        productaanvraagType = productaanvraagtype,
+                        zaaktypeOmschrijving = it.zaaktypeOmschrijving,
+                        zaaktypeUuid = it.zaaktypeUuid
+                    )
+                )
                 throw InputValidationFailedException(ERROR_CODE_PRODUCTAANVRAAGTYPE_ALREADY_IN_USE)
             }
     }
@@ -146,7 +176,12 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
         ztcClientService.invalidateZaaktype(zaaktypeUri)
         val zaaktype = ztcClientService.readZaaktype(zaaktypeUri)
         if (zaaktype.concept) {
-            LOG.info { "Zaaktype '${zaaktype.omschrijving}' with UUID ${zaaktypeUri.extractUuid()} is still a concept. Ignoring" }
+            LOG.info(
+                ZaaktypeEvent.ConceptZaaktypeIgnored(
+                    zaaktypeOmschrijving = zaaktype.omschrijving,
+                    zaaktypeUuid = zaaktypeUri.extractUuid()
+                )
+            )
             return
         }
         upsertConfiguration(zaaktype)
@@ -156,7 +191,7 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
     fun upsertConfiguration(zaaktype: ZaakType) {
         val zaaktypeUuid = zaaktype.url.extractUuid()
         zaaktypeConfigurationRepository.findByZaaktypeUuid(zaaktypeUuid)?.let { existingConfiguration ->
-            LOG.info { "Zaaktype configuration for zaaktype with UUID $zaaktypeUuid already exists. Updating it" }
+            LOG.info(ZaaktypeEvent.ExistingZaaktypeConfigurationFound(zaaktypeUuid = zaaktypeUuid))
             existingConfiguration.apply {
                 zaaktypeOmschrijving = zaaktype.omschrijving
                 einddatumGeplandWaarschuwing = einddatumGeplandWaarschuwing.takeIf { zaaktype.isServicenormAvailable() }
@@ -167,7 +202,12 @@ class ZaaktypeConfigurationBeheerService @Inject constructor(
         val previousConfiguration = zaaktypeConfigurationRepository.findCurrentByZaaktypeOmschrijving(
             zaaktype.omschrijving
         ) ?: run {
-            LOG.info { "Zaaktype '${zaaktype.omschrijving}' with UUID $zaaktypeUuid has no known configuration. Ignoring" }
+            LOG.info(
+                ZaaktypeEvent.ZaaktypeWithoutConfigurationIgnored(
+                    zaaktypeOmschrijving = zaaktype.omschrijving,
+                    zaaktypeUuid = zaaktypeUuid
+                )
+            )
             return
         }
         storeConfiguration(zaaktypeConfigurationVersioning.createNextVersion(previousConfiguration, zaaktype))

@@ -5,10 +5,8 @@
 
 import { inject, Injectable } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
-import { QueryClient } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 import {
@@ -21,7 +19,6 @@ import {
 })
 export class OntkoppeldeDocumentenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
-  private readonly queryClient = inject(QueryClient);
   private readonly utilService = inject(UtilService);
   private readonly dialog = inject(MatDialog);
 
@@ -30,7 +27,7 @@ export class OntkoppeldeDocumentenService {
   }
 
   delete() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.DELETE(
         "/rest/ontkoppeldedocumenten/{id}",
         (detachedDocument: GeneratedType<"RestDetachedDocument">) => ({
@@ -39,9 +36,6 @@ export class OntkoppeldeDocumentenService {
       ),
       {
         onSuccess: (_data, detachedDocument) => {
-          void this.queryClient.invalidateQueries({
-            queryKey: ["/rest/ontkoppeldedocumenten"],
-          });
           this.utilService.openSnackbar("msg.document.verwijderen.uitgevoerd", {
             document: detachedDocument.titel,
           });
@@ -51,16 +45,40 @@ export class OntkoppeldeDocumentenService {
   }
 
   deleteOntkoppeldeDocumenten() {
-    return mergeMutationOptions(
-      this.zacQueryClient.PUT("/rest/ontkoppeldedocumenten/lijst/verwijderen"),
-      { onSettled: () => this.invalidateList() },
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT(
+        "/rest/ontkoppeldedocumenten/lijst/verwijderen",
+        ({
+          documenten: _documenten,
+          ...body
+        }: PutBody<"/rest/ontkoppeldedocumenten/lijst/verwijderen"> & {
+          documenten: GeneratedType<"RestDetachedDocument">[];
+        }) => ({ body }),
+      ),
+      {
+        onSuccess: (result, { documenten }) =>
+          this.reportBulkResult(result, "verwijderen", documenten),
+      },
     );
   }
 
   linkOntkoppeldeDocumenten() {
-    return mergeMutationOptions(
-      this.zacQueryClient.PUT("/rest/ontkoppeldedocumenten/lijst/koppelen"),
-      { onSettled: () => this.invalidateList() },
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.PUT(
+        "/rest/ontkoppeldedocumenten/lijst/koppelen",
+        ({
+          documenten: _documenten,
+          ...body
+        }: PutBody<"/rest/ontkoppeldedocumenten/lijst/koppelen"> & {
+          documenten: GeneratedType<"RestDetachedDocument">[];
+        }) => ({ body }),
+      ),
+      {
+        onSuccess: (result, { documenten, nieuweZaakID }) =>
+          this.reportBulkResult(result, "koppelen", documenten, {
+            case: nieuweZaakID,
+          }),
+      },
     );
   }
 
@@ -92,11 +110,5 @@ export class OntkoppeldeDocumentenService {
         } satisfies OntkoppeldeDocumentenBulkFoutenDialogData,
       });
     }
-  }
-
-  private invalidateList() {
-    void this.queryClient.invalidateQueries({
-      queryKey: ["/rest/ontkoppeldedocumenten"],
-    });
   }
 }

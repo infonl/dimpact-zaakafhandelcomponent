@@ -4,7 +4,7 @@ kotlinx-coroutines = "1.11.0"
 jsonschema2pojo = "1.3.3"
 kotlin-csv = "2.1.0"
 openapi = "4.4.1"
-openapi-generator = "7.27.0"
+openapi-generator = "7.28.0"
 opentelemetry = "1.68.0"
 opentelemetry-instrumentation = "2.34.0"
 node-gradle = "7.1.0"
@@ -62,10 +62,10 @@ jakarta-jakartaee = "11.0.0"
 jboss-logmanager = "2.1.19.Final"
 # ~Versions of dependencies provided by WildFly.
 
-eclipse-yasson = "3.0.6"
+eclipse-yasson = "3.0.7"
 
 kotest = "6.2.7"
-mockk = "1.14.12"
+mockk = "1.14.13"
 archunit = "1.5.1"
 
 json-json = "20250517"
@@ -137,8 +137,10 @@ smallrye-health = { group = "io.smallrye", name = "smallrye-health", version.ref
 jboss-logmanager = { group = "org.jboss.logmanager", name = "jboss-logmanager", version.ref = "jboss-logmanager" }
 eclipse-microprofile-fault-tolerance-api = { group = "org.eclipse.microprofile.fault-tolerance", name = "microprofile-fault-tolerance-api" }
 hibernate-validator = { group = "org.hibernate.validator", name = "hibernate-validator" }
+jboss-logging = { group = "org.jboss.logging", name = "jboss-logging" }
 jakarta-jakartaee = { group = "jakarta.platform", name = "jakarta.jakartaee-api", version.ref = "jakarta-jakartaee" }
 jboss-resteasy-multipart-provider = { group = "org.jboss.resteasy", name = "resteasy-multipart-provider" }
+jboss-resteasy-client = { group = "org.jboss.resteasy", name = "resteasy-client" }
 wildfly-security-elytron-http-oidc = { group = "org.wildfly.security", name = "wildfly-elytron-http-oidc" }
 # ~dependencies provided by WildFly
 
@@ -162,6 +164,8 @@ okhttp-urlconnection = { group = "com.squareup.okhttp3", name = "okhttp-urlconne
 jacoco-agent = { group = "org.jacoco", name="org.jacoco.agent", version.ref = "jacoco" }
 jacoco-core = { group = "org.jacoco", name = "org.jacoco.core", version.ref = "jacoco" }
 detekt-rules-ktlint-wrapper = { group = "dev.detekt", name = "detekt-rules-ktlint-wrapper", version.ref = "detekt" }
+detekt-api = { group = "dev.detekt", name = "detekt-api", version.ref = "detekt" }
+detekt-test = { group = "dev.detekt", name = "detekt-test", version.ref = "detekt" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

@@ -19,7 +19,6 @@ import { fromPartial } from "../../../../test-helpers";
 import { UtilService } from "../../../core/service/util.service";
 import { ActieOnmogelijkDialogComponent } from "../../../fout-afhandeling/dialog/actie-onmogelijk-dialog.component";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import { TakenService } from "../../../taken/taken.service";
 import { IntakeAfrondenDialogComponent } from "../../intake-afronden-dialog/intake-afronden-dialog.component";
 import { ZaakAfhandelenDialogComponent } from "../../zaak-afhandelen-dialog/zaak-afhandelen-dialog.component";
 import { ZaakBrondatumZettenDialogComponent } from "../../zaak-brondatum-zetten-dialog/zaak-brondatum-zetten-dialog.component";
@@ -34,7 +33,6 @@ describe(ZaakActionDialogsService.name, () => {
   let service: ZaakActionDialogsService;
   let sideActions: ZaakSideActionService;
   let zakenService: ZakenService;
-  let takenService: TakenService;
   let invalidateSpy: jest.SpyInstance;
   let utilService: UtilService;
   let zaakDialogService: ZaakDialogService;
@@ -81,7 +79,6 @@ describe(ZaakActionDialogsService.name, () => {
     service = TestBed.inject(ZaakActionDialogsService);
     sideActions = TestBed.inject(ZaakSideActionService);
     zakenService = TestBed.inject(ZakenService);
-    takenService = TestBed.inject(TakenService);
     utilService = TestBed.inject(UtilService);
     zaakDialogService = TestBed.inject(ZaakDialogService);
     httpTestingController = TestBed.inject(HttpTestingController);
@@ -102,22 +99,6 @@ describe(ZaakActionDialogsService.name, () => {
       expect(openDialog).toHaveBeenCalledWith(ZaakAfhandelenDialogComponent, {
         data: { zaak },
       });
-    });
-
-    it("refetches the zaak, refreshes the taken and reports success when confirmed", () => {
-      service.openAfsluiten(zaak);
-
-      closedWith(true);
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: zakenService.readZaakQuery(zaak.uuid).queryKey,
-      });
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: takenService.listTakenVoorZaak(zaak.uuid).queryKey,
-      });
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.zaak.afgesloten",
-      );
     });
 
     it("only forgets the active panel when the dialog is cancelled", () => {
@@ -173,8 +154,8 @@ describe(ZaakActionDialogsService.name, () => {
         .mockReturnValue(dialogRefClosingWith());
 
       service.openAfbreken(zaak);
-      const [, callback] = afbrekenSpy.mock.calls[0];
-      callback(fromPartial({ id: "fakeRedenId" })).subscribe();
+      const [, write] = afbrekenSpy.mock.calls[0];
+      void write.mutateAsync(fromPartial({ id: "fakeRedenId" }));
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -183,19 +164,6 @@ describe(ZaakActionDialogsService.name, () => {
       expect(request.request.method).toBe("PATCH");
       expect(request.request.body).toEqual({
         zaakbeeindigRedenId: "fakeRedenId",
-      });
-    });
-
-    it("refreshes the taken when the dialog confirms", () => {
-      jest
-        .spyOn(zaakDialogService, "openAfbreken")
-        .mockReturnValue(dialogRefClosingWith());
-
-      service.openAfbreken(zaak);
-      closedWith(zaak);
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: takenService.listTakenVoorZaak(zaak.uuid).queryKey,
       });
     });
   });
@@ -220,7 +188,7 @@ describe(ZaakActionDialogsService.name, () => {
 
       expect(hervattenSpy).toHaveBeenCalledWith(
         expect.objectContaining({ verwachteDuur: 14 }),
-        expect.any(Function),
+        expect.objectContaining({ mutateAsync: expect.any(Function) }),
       );
     });
 
@@ -230,8 +198,8 @@ describe(ZaakActionDialogsService.name, () => {
         .mockReturnValue(dialogRefClosingWith());
 
       service.openHervatten(zaak);
-      const [, callback] = hervattenSpy.mock.calls[0];
-      callback("fakeReden").subscribe();
+      const [, write] = hervattenSpy.mock.calls[0];
+      void write.mutateAsync("fakeReden");
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -281,21 +249,6 @@ describe(ZaakActionDialogsService.name, () => {
       });
     });
 
-    it("caches the returned zaak without refreshing the taken", () => {
-      const returnedZaak = fromPartial<GeneratedType<"RestZaak">>({
-        uuid: zaak.uuid,
-      });
-
-      service.openVerlengen(zaak);
-      closedWith(returnedZaak);
-
-      expect(zakenService.cacheZaak).toHaveBeenCalledWith(returnedZaak);
-      expect(invalidateSpy).not.toHaveBeenCalled();
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.zaak.verlengd",
-      );
-    });
-
     it("only forgets the active panel when the dialog is cancelled", () => {
       sideActions.activeAction.set("actie.zaak.verlengen");
 
@@ -315,8 +268,8 @@ describe(ZaakActionDialogsService.name, () => {
         .mockReturnValue(dialogRefClosingWith());
 
       service.openHeropenen(zaak);
-      const [callback] = heropenenSpy.mock.calls[0];
-      callback("fakeReden").subscribe();
+      const [write] = heropenenSpy.mock.calls[0];
+      void write.mutateAsync("fakeReden");
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -324,19 +277,6 @@ describe(ZaakActionDialogsService.name, () => {
       );
       expect(request.request.method).toBe("PATCH");
       expect(request.request.body).toEqual({ reden: "fakeReden" });
-    });
-
-    it("refreshes the taken when the dialog confirms", () => {
-      jest
-        .spyOn(zaakDialogService, "openHeropenen")
-        .mockReturnValue(dialogRefClosingWith());
-
-      service.openHeropenen(zaak);
-      closedWith(zaak);
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: takenService.listTakenVoorZaak(zaak.uuid).queryKey,
-      });
     });
   });
 
@@ -348,21 +288,6 @@ describe(ZaakActionDialogsService.name, () => {
       expect(openDialog).toHaveBeenCalledWith(
         ZaakBrondatumZettenDialogComponent,
         { data: { zaak } },
-      );
-    });
-
-    it("refetches the zaak, refreshes the taken and reports success when confirmed", () => {
-      service.openBrondatumZetten(zaak);
-      closedWith(true);
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: zakenService.readZaakQuery(zaak.uuid).queryKey,
-      });
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: takenService.listTakenVoorZaak(zaak.uuid).queryKey,
-      });
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.zaak.brondatum.gezet",
       );
     });
   });
@@ -415,19 +340,6 @@ describe(ZaakActionDialogsService.name, () => {
       expect(sideActions.activeAction()).toBe("actie.besluit.vastleggen");
       expect(sidenav.open).toHaveBeenCalled();
       expect(utilService.openSnackbar).not.toHaveBeenCalled();
-    });
-
-    it("reports the executed plan item and refetches the zaak otherwise", () => {
-      service.openPlanItemStarten(zaak, intakePlanItem);
-
-      closedWith(true);
-
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
-        "msg.planitem.uitgevoerd.intake-afronden",
-      );
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: zakenService.readZaakQuery(zaak.uuid).queryKey,
-      });
     });
   });
 

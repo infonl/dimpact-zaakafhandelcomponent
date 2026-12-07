@@ -22,7 +22,7 @@ export class AdviesTaskForm extends AbstractTaskForm {
   private readonly queryClient = inject(QueryClient);
 
   async requestForm(zaak: GeneratedType<"RestZaak">): Promise<FormField[]> {
-    const documenten = await this.queryClient.fetchQuery(
+    const documenten = await this.queryClient.query(
       this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
         zaakUUID: zaak.uuid,
       }),
@@ -51,7 +51,7 @@ export class AdviesTaskForm extends AbstractTaskForm {
       taak.taakdata?.["relevanteDocumenten"],
     );
 
-    const relevanteDocumenten = await this.queryClient.fetchQuery(
+    const relevanteDocumenten = await this.queryClient.query(
       this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
         zaakUUID: taak.zaakUuid,
         informatieobjectUUIDs: relevanteDocumentenUUIDs,

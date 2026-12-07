@@ -12,20 +12,18 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { queryOptions } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
-import { Observable, of, ReplaySubject } from "rxjs";
+import { of, ReplaySubject } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
-import { testQueryClient } from "../../../../setupJest";
+import { sleep, testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { KlantenService } from "../../klanten/klanten.service";
 import { KlantGegevens } from "../../klanten/model/klanten/klant-gegevens";
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { PolicyService } from "../../policy/policy.service";
+import { DialogWrite } from "../../shared/dialog/dialog-write";
 import { RedenDialogFormComponent } from "../../shared/dialog/reden-dialog-form/reden-dialog-form.component";
 import { ZaakIndicatiesComponent } from "../../shared/indicaties/zaak-indicaties/zaak-indicaties.component";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
@@ -59,19 +57,10 @@ describe(ZaakViewComponent.name, () => {
   let bagObjectenQuery: ReturnType<typeof createQueryOptions<never[]>>;
   let planItemsService: PlanItemsService;
   let dialogRef: MatDialogRef<unknown>;
-  let websocketService: WebsocketService;
 
   const mockActivatedRoute = {
     data: new ReplaySubject<{ zaak: GeneratedType<"RestZaak"> }>(1),
   };
-
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler(queueMicrotask);
-  });
 
   const zaak = fromPartial<GeneratedType<"RestZaak">>({
     uuid: "1234",
@@ -182,14 +171,6 @@ describe(ZaakViewComponent.name, () => {
 
     TestBed.inject(KlantenService);
 
-    websocketService = TestBed.inject(WebsocketService);
-    jest
-      .spyOn(websocketService, "addListener")
-      .mockReturnValue(fromPartial<WebsocketListener>({}));
-    jest.spyOn(websocketService, "doubleSuspendListener").mockImplementation();
-    jest.spyOn(websocketService, "removeListener").mockImplementation();
-    jest.spyOn(websocketService, "suspendListener").mockImplementation();
-
     TestBed.inject(PolicyService);
     TestBed.inject(MatDialog);
 
@@ -218,7 +199,7 @@ describe(ZaakViewComponent.name, () => {
       },
     } satisfies GeneratedType<"RestZaak">;
 
-    beforeEach(() => {
+    beforeEach(async () => {
       policyService = TestBed.inject(PolicyService);
 
       testQueryClient.setQueryData(
@@ -229,6 +210,7 @@ describe(ZaakViewComponent.name, () => {
       );
 
       mockActivatedRoute.data.next({ zaak: zaakWithPersoonRechten });
+      await sleep();
       fixture.detectChanges();
     });
 
@@ -236,7 +218,7 @@ describe(ZaakViewComponent.name, () => {
       expect(fixture.componentInstance["allowPersoon"]()).toBe(true);
     });
 
-    it("should return false when toevoegenInitiatorPersoon is false", () => {
+    it("should return false when toevoegenInitiatorPersoon is false", async () => {
       mockActivatedRoute.data.next({
         zaak: {
           ...zaakWithPersoonRechten,
@@ -246,12 +228,13 @@ describe(ZaakViewComponent.name, () => {
           },
         },
       });
+      await sleep();
       fixture.detectChanges();
 
       expect(fixture.componentInstance["allowPersoon"]()).toBe(false);
     });
 
-    it("should return false when brpKoppelen is false", () => {
+    it("should return false when brpKoppelen is false", async () => {
       mockActivatedRoute.data.next({
         zaak: {
           ...zaakWithPersoonRechten,
@@ -267,18 +250,20 @@ describe(ZaakViewComponent.name, () => {
           },
         },
       });
+      await sleep();
       fixture.detectChanges();
 
       expect(fixture.componentInstance["allowPersoon"]()).toBe(false);
     });
 
-    it("should return false when brpZoeken is false", () => {
+    it("should return false when brpZoeken is false", async () => {
       testQueryClient.setQueryData(
         policyService.readBrpRechten().queryKey,
         fromPartial<GeneratedType<"RestBrpRechten">>({
           canZoeken: false,
         }),
       );
+      await sleep();
       fixture.detectChanges();
 
       expect(fixture.componentInstance["allowPersoon"]()).toBe(false);
@@ -314,9 +299,9 @@ describe(ZaakViewComponent.name, () => {
     const confirmWithReden = () => {
       const dialog = TestBed.inject(MatDialog);
       const { data } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!;
-      (data as { callback: (reden: string) => Observable<unknown> })
-        .callback("fakeReden")
-        .subscribe({ error: () => undefined });
+      (data as { write: DialogWrite<string> }).write
+        .mutateAsync("fakeReden")
+        .catch(() => undefined);
     };
 
     const flushServerError = async (url: string) => {
@@ -327,12 +312,13 @@ describe(ZaakViewComponent.name, () => {
       await new Promise(requestAnimationFrame);
     };
 
-    beforeEach(() => {
+    beforeEach(async () => {
       httpTestingController = TestBed.inject(HttpTestingController);
       foutAfhandelen = jest
         .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
         .mockReturnValue(of());
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
       httpTestingController.match(() => true);
     });
@@ -374,8 +360,9 @@ describe(ZaakViewComponent.name, () => {
       initiatorIdentificatie: undefined,
     });
 
-    it("asks for a reason before replacing an initiator the zaak already has", () => {
+    it("asks for a reason before replacing an initiator the zaak already has", async () => {
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
       const zaakDialogService = TestBed.inject(ZaakDialogService);
       const openWijzigInitiator = jest
@@ -391,7 +378,7 @@ describe(ZaakViewComponent.name, () => {
 
       expect(openWijzigInitiator).toHaveBeenCalledWith(
         "fakeInitiatorNaam",
-        expect.any(Function),
+        expect.objectContaining({ mutateAsync: expect.any(Function) }),
       );
       expect(updateInitiator).not.toHaveBeenCalled();
     });
@@ -425,8 +412,9 @@ describe(ZaakViewComponent.name, () => {
       });
     });
 
-    it("reports the ontkoppelen when the dialog confirms, leaving the zaak to the mutation", () => {
+    it("forgets the active panel when the ontkoppelen dialog closes, leaving the zaak to the mutation", async () => {
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
       const zaakDialogService = TestBed.inject(ZaakDialogService);
       jest.spyOn(zaakDialogService, "openOntkoppelInitiator").mockReturnValue(
@@ -435,21 +423,18 @@ describe(ZaakViewComponent.name, () => {
         }),
       );
       const readZaak = jest.spyOn(zakenService, "readZaak");
-      const openSnackbar = jest.spyOn(utilService, "openSnackbar");
 
       fixture.componentInstance["deleteInitiator"]();
 
-      expect(openSnackbar).toHaveBeenCalledWith(
-        "msg.initiator.ontkoppelen.uitgevoerd",
-      );
       expect(readZaak).not.toHaveBeenCalled();
       expect(sideActions.activeAction()).toBeNull();
     });
   });
 
   describe("koppelen van een betrokkene en een BAG-object", () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
     });
 
@@ -495,7 +480,7 @@ describe(ZaakViewComponent.name, () => {
       });
     });
 
-    it("reloads the BAG-objecten after coupling an adres", async () => {
+    it("couples an adres to the zaak", async () => {
       const bagObject = fromPartial<GeneratedType<"RestBagObject">>({
         omschrijving: "fakeBagObjectOmschrijving",
       });
@@ -517,7 +502,6 @@ describe(ZaakViewComponent.name, () => {
         zaakUuid: zaak.uuid,
         zaakobject: bagObject,
       });
-      expect(bagObjectenQuery.queryFn).toHaveBeenCalled();
       expect(openSnackbar).toHaveBeenCalledWith("msg.bag-object.gekoppeld");
     });
   });

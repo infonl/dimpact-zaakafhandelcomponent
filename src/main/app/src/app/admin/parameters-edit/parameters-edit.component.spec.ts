@@ -4,6 +4,8 @@
  */
 
 import { HttpErrorResponse } from "@angular/common/http";
+import { TestBed } from "@angular/core/testing";
+import { MatDialog } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
@@ -19,6 +21,7 @@ import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { IdentityService } from "../../identity/identity.service";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { MailtemplateBeheerService } from "../mailtemplate-beheer.service";
 import { ReferentieTabelService } from "../referentie-tabel.service";
 import { SmartDocumentsService } from "../smart-documents.service";
 import { ZaakafhandelParametersService } from "../zaakafhandel-parameters.service";
@@ -140,6 +143,7 @@ const otherCaseDefinitionSteps = [
 const bpmnProcessDefinitionSteps = [
   "gegevens.procesmodel",
   "gegevens.algemeen",
+  "gegevens.mail",
   "gegevens.beeindiging",
   "gegevens.koppelingen",
 ];
@@ -165,6 +169,13 @@ const PROCESS_DEFINITION_CANNOT_CHANGE =
 
 /** Lets pending requests and their effects settle before asserting that nothing changed. */
 const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+const closeTheErrorDialog = async () => {
+  expect(
+    await screen.findByRole("dialog", { name: "dialoog.error.titel.algemeen" }),
+  ).toBeInTheDocument();
+  TestBed.inject(MatDialog).closeAll();
+};
 
 describe(ParametersEditComponent.name, () => {
   const user = userEvent.setup();
@@ -224,6 +235,10 @@ describe(ParametersEditComponent.name, () => {
             }),
             updateZaakafhandelparameters: () => updateZaakafhandelparameters,
             readZaakafhandelparameters: () => readZaakafhandelparameters,
+            listReplyTos: () => ({
+              ...createQueryOptions([]),
+              queryKey: ["replyTos"],
+            }),
             listFormulierDefinities: () => ({
               queryKey: ["formulierDefinities"],
               queryFn: () => formulierDefinitiesResponse,
@@ -255,6 +270,20 @@ describe(ParametersEditComponent.name, () => {
               queryKey: ["referentieTabellen"],
               queryFn: () => referentieTabellenResponse,
             }),
+            listAfzenders: () => ({
+              ...createQueryOptions([]),
+              queryKey: ["afzenders"],
+            }),
+          }),
+        },
+        {
+          provide: MailtemplateBeheerService,
+          useValue: fromPartial<MailtemplateBeheerService>({
+            listKoppelbareMailtemplates: () =>
+              ({
+                ...createQueryOptions([]),
+                queryKey: ["koppelbareMailtemplates"],
+              }) as never,
           }),
         },
         {
@@ -464,6 +493,7 @@ describe(ParametersEditComponent.name, () => {
         await chooseProcessDefinition(otherEngineNaam);
         await waitFor(() => expect(opslaan()).toBeEnabled());
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         expect(
           await screen.findByText("zaps.step.procesmodel.locked"),
@@ -496,6 +526,7 @@ describe(ParametersEditComponent.name, () => {
         await waitFor(() => expectSteps(otherEngineSteps));
         await goToStep("gegevens.algemeen");
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         await waitFor(() => expectSteps(steps));
         expect(screen.getByRole("tab", { selected: true })).toHaveTextContent(
@@ -514,6 +545,7 @@ describe(ParametersEditComponent.name, () => {
         await chooseProcessDefinition(otherEngineNaam);
         await waitFor(() => expect(opslaan()).toBeEnabled());
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         await waitFor(() =>
           expect(readZaakafhandelparameters.queryFn).toHaveBeenCalled(),
@@ -542,6 +574,7 @@ describe(ParametersEditComponent.name, () => {
         await chooseProcessDefinition(otherEngineNaam);
         await waitFor(() => expect(opslaan()).toBeEnabled());
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         await waitFor(() =>
           expect(updateZaakafhandelparameters.mutationFn).toHaveBeenCalled(),
@@ -571,6 +604,7 @@ describe(ParametersEditComponent.name, () => {
         await chooseProcessDefinition(otherEngineNaam);
         await waitFor(() => expect(opslaan()).toBeEnabled());
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         await waitFor(() =>
           expect(readZaakafhandelparameters.queryFn).toHaveBeenCalled(),
@@ -601,6 +635,7 @@ describe(ParametersEditComponent.name, () => {
         await chooseProcessDefinition(otherEngineNaam);
         await waitFor(() => expect(opslaan()).toBeEnabled());
         await user.click(opslaan());
+        await closeTheErrorDialog();
 
         await waitFor(() =>
           expect(readZaakafhandelparameters.queryFn).toHaveBeenCalled(),
@@ -860,14 +895,49 @@ describe(ParametersEditComponent.name, () => {
     );
   });
 
-  it("lets the beheerder save a BPMN zaaktype without a default zaakafzender and keeps its zaakafzenders", async () => {
-    const zaakAfzenders = [
-      { mail: "GEMEENTE", isSpeciaal: true, isDefaultMail: false },
-    ];
+  it("marks the mail step of a BPMN zaaktype without a default zaakafzender as invalid and does not let the beheerder save it", async () => {
+    await setup(
+      fromPartial<ZaaktypeConfiguration>({
+        ...bpmnConfiguration,
+        zaakAfzenders: [
+          { mail: "GEMEENTE", isSpeciaal: true, isDefaultMail: false },
+        ],
+      }),
+    );
+
+    await settle();
+
+    expect(opslaan()).toBeDisabled();
+    const mail = await goToStep("gegevens.mail");
+    expect(within(mail).getByText("validators.required")).toBeVisible();
+  });
+
+  it("stores the mail settings of a BPMN zaaktype on save", async () => {
+    const mailSettings = {
+      zaakAfzenders: [
+        { mail: "GEMEENTE", isSpeciaal: true, isDefaultMail: true },
+        { mail: "fake@example.com", isSpeciaal: false, isDefaultMail: false },
+      ],
+      mailtemplateKoppelingen: [
+        {
+          mailtemplate: fromPartial<GeneratedType<"RestMailtemplate">>({
+            id: 4,
+            mail: "ZAAK_ALGEMEEN",
+            mailTemplateNaam: "fakeMailtemplate",
+          }),
+        },
+      ],
+      automaticEmailConfirmation: {
+        isEnabled: true,
+        templateName: "fakeTemplate",
+        emailSender: "GEMEENTE",
+        emailReply: "fake@example.com",
+      },
+    };
     const { updateZaakafhandelparameters } = await setup(
       fromPartial<ZaaktypeConfiguration>({
         ...bpmnConfiguration,
-        zaakAfzenders,
+        ...mailSettings,
       }),
     );
 
@@ -877,7 +947,13 @@ describe(ParametersEditComponent.name, () => {
     await waitFor(() =>
       expect(updateZaakafhandelparameters.mutationFn).toHaveBeenCalledWith(
         expect.objectContaining({
-          zaakAfzenders: [expect.objectContaining(zaakAfzenders[0])],
+          zaakAfzenders: mailSettings.zaakAfzenders.map((zaakAfzender) =>
+            expect.objectContaining(zaakAfzender),
+          ),
+          mailtemplateKoppelingen: mailSettings.mailtemplateKoppelingen,
+          automaticEmailConfirmation: expect.objectContaining(
+            mailSettings.automaticEmailConfirmation,
+          ),
         }),
         expect.anything(),
       ),
@@ -1007,6 +1083,60 @@ describe(ParametersEditComponent.name, () => {
           name: /productaanvraagtype/i,
         }),
       ).toHaveValue("fakeProductaanvraagtype");
+    });
+  });
+
+  describe("saving a configuration", () => {
+    it("sends one store request when the beheerder double-clicks Opslaan", async () => {
+      const { updateZaakafhandelparameters } = await setup(cmmnConfiguration);
+      updateZaakafhandelparameters.mutationFn.mockReturnValue(
+        new Promise(() => {}),
+      );
+
+      await waitFor(() => expect(opslaan()).toBeEnabled());
+      await userEvent.setup({ delay: null }).dblClick(opslaan());
+      await settle();
+
+      expect(updateZaakafhandelparameters.mutationFn).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not let the beheerder save again until the store request is answered", async () => {
+      const { updateZaakafhandelparameters } = await setup(cmmnConfiguration);
+      let resolveSavedConfiguration: (
+        savedConfiguration: ZaaktypeConfiguration,
+      ) => void = () => {};
+      updateZaakafhandelparameters.mutationFn.mockReturnValue(
+        new Promise<ZaaktypeConfiguration>((resolve) => {
+          resolveSavedConfiguration = resolve;
+        }),
+      );
+
+      await waitFor(() => expect(opslaan()).toBeEnabled());
+      await user.click(opslaan());
+      await settle();
+      expect(opslaan()).toBeDisabled();
+
+      resolveSavedConfiguration(cmmnConfiguration);
+      await waitFor(() => expect(opslaan()).toBeEnabled());
+    });
+
+    it("lets the beheerder save again after a failed store request", async () => {
+      const { updateZaakafhandelparameters } = await setup(cmmnConfiguration);
+      updateZaakafhandelparameters.mutationFn.mockRejectedValueOnce(
+        rejectedWith("msg.error.validation.generic"),
+      );
+
+      await waitFor(() => expect(opslaan()).toBeEnabled());
+      await user.click(opslaan());
+      await closeTheErrorDialog();
+      await waitFor(() => expect(opslaan()).toBeEnabled());
+      await user.click(opslaan());
+
+      await waitFor(() =>
+        expect(updateZaakafhandelparameters.mutationFn).toHaveBeenCalledTimes(
+          2,
+        ),
+      );
     });
   });
 });

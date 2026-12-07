@@ -43,7 +43,7 @@ export class LocationUtil {
   }
 
   public static format(geometry?: GeneratedType<"RestGeometry">) {
-    if (geometry?.type == "POINT") {
+    if (geometry?.type === "POINT") {
       return geometry.point?.latitude + ", " + geometry.point?.longitude;
     }
     return null;

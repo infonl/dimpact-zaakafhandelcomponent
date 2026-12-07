@@ -33,9 +33,6 @@ export class LoadingComponent {
   protected readonly isMutating = computed(() => this.mutatingCount() > 0);
   protected readonly isFetching = computed(() => this.fetchingCount() > 0);
   protected readonly isLoading = computed(
-    () =>
-      this.utilService.loading() ||
-      this.isFetching() ||
-      this.router.currentNavigation() !== null,
+    () => this.isFetching() || this.router.currentNavigation() !== null,
   );
 }

@@ -67,6 +67,21 @@ style:
         value: 'java.time.YearMonth.now()'
       - reason: 'Depends on the time zone of the JVM. Use ZacTime, or in the integration tests the functions in ItestTime.kt.'
         value: 'java.time.MonthDay.now()'
+      - reason: 'Only for debugging on your own machine; remove it before you commit, or log a LogEvent instead (ADR-0026).'
+        value: 'nl.info.zac.log.ZacLogger.debug'
+  # all logging of the production code goes through ZacLogger; see ADR-0021 and the ArchUnit rules in ArchitectureTest
+  ForbiddenMethodCall/logging:
+    active: true
+    excludes: ['**/nl/info/zac/log/**', '**/logFilter/**', '**/test/**', '**/itest/**']
+    methods:
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'kotlin.io.println'
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'kotlin.io.print'
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'java.lang.Throwable.printStackTrace'
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'kotlin.printStackTrace'
   ForbiddenComment:
     comments:
       - reason: 'Forbidden FIXME todo marker in comment, please fix the problem.'
@@ -82,6 +97,29 @@ style:
     forbiddenImports:
       - reason: 'Use the Kotlin standard library string functions, or the extensions in nl.info.zac.util.'
         value: 'org.apache.commons.lang3.StringUtils'
+  # all logging of the production code goes through ZacLogger; see ADR-0021 and the ArchUnit rules in ArchitectureTest
+  ForbiddenImport/logging:
+    active: true
+    excludes: ['**/nl/info/zac/log/**', '**/logFilter/**', '**/test/**', '**/itest/**']
+    forbiddenImports:
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'java.util.logging.Logger'
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'java.lang.System.Logger'
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'org.slf4j.*'
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'org.jboss.logging.*'
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'org.apache.logging.log4j.*'
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'org.apache.log4j.*'
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'org.apache.commons.logging.*'
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'io.github.oshai.kotlinlogging.*'
+      - reason: 'Log a LogEvent through ZacLogger; see ADR-0021.'
+        value: 'mu.*'
 ktlint:
   ImportOrdering:
     active: true
@@ -170,3 +208,10 @@ ktlint:
   ValueArgumentComment: { active: false }
   ValueParameterComment: { active: false }
   Wrapping: { active: false }
+# the rules of ZAC itself, from the detektRules source set; see ADR-0025
+zac:
+  active: true
+  LogEventDescriptionNotFixedText:
+    active: true
+  NonStandardLogFieldName:
+    active: true

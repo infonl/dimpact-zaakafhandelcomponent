@@ -6,13 +6,8 @@
 import { Location } from "@angular/common";
 import { inject, Injectable } from "@angular/core";
 import { Router } from "@angular/router";
-import { QueryClient } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
-import {
-  LOAD_PER_VISIT,
-  ZacQueryClient,
-} from "../shared/http/zac-query-client";
+import { ZacQueryClient } from "../shared/http/zac-query-client";
 import {
   findOrigin,
   navigateToBreadcrumb,
@@ -24,7 +19,6 @@ import { GeneratedType } from "../shared/utils/generated-types";
 })
 export class TakenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
-  private readonly queryClient = inject(QueryClient);
   private readonly utilService = inject(UtilService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
@@ -34,7 +28,6 @@ export class TakenService {
       ...this.zacQueryClient.GET("/rest/taken/{taskId}", {
         path: { taskId },
       }),
-      ...LOAD_PER_VISIT,
       meta: { reportFailedRefetch: true },
     };
   }
@@ -45,18 +38,11 @@ export class TakenService {
     });
   }
 
-  invalidateTakenVoorZaak(zaakUUID: string) {
-    return this.queryClient.invalidateQueries({
-      queryKey: this.listTakenVoorZaak(zaakUUID).queryKey,
-    });
-  }
-
   listHistorieVoorTaak(taskId: string) {
     return {
       ...this.zacQueryClient.GET("/rest/taken/{taskId}/historie", {
         path: { taskId },
       }),
-      ...LOAD_PER_VISIT,
       meta: { reportFailedRefetch: true },
     };
   }
@@ -66,14 +52,14 @@ export class TakenService {
   }
 
   toekennenAanIngelogdeMedewerker() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PATCH("/rest/taken/toekennen/mij"),
       { onSuccess: (taak) => this.reportToegekend(taak) },
     );
   }
 
   toekennenAanIngelogdeMedewerkerVanuitLijst() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PATCH("/rest/taken/lijst/toekennen/mij"),
       { onSuccess: (taak) => this.reportToegekend(taak) },
     );
@@ -86,32 +72,34 @@ export class TakenService {
   }
 
   updateTaakdata() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PUT("/rest/taken/taakdata"),
       {
-        onSuccess: (_, taak) => {
+        onSuccess: () => {
           this.utilService.openSnackbar("msg.taak.opgeslagen");
-          void this.leaveTaak(taak);
+        },
+        onSettled: (_taak, error) => {
+          if (!error) void this.leaveTaak();
         },
       },
     );
   }
 
   complete() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PATCH("/rest/taken/complete"),
       {
-        onSuccess: (_, taak) => {
+        onSuccess: () => {
           this.utilService.openSnackbar("msg.taak.afgerond");
-          void this.leaveTaak(taak);
+        },
+        onSettled: (_taak, error) => {
+          if (!error) void this.leaveTaak();
         },
       },
     );
   }
 
-  private leaveTaak({ zaakUuid }: GeneratedType<"RestTask">) {
-    this.invalidateWerklijsten(zaakUuid);
-
+  private leaveTaak() {
     if (this.router.parseUrl(this.router.url).queryParams["bron"] === "email")
       return;
 
@@ -120,16 +108,6 @@ export class TakenService {
     return origin?.key
       ? navigateToBreadcrumb(origin, this.router)
       : this.router.navigateByUrl("/");
-  }
-
-  private invalidateWerklijsten(zaakUuid: string) {
-    void this.queryClient.invalidateQueries({
-      queryKey: ["/rest/zoeken/list"],
-    });
-    void this.queryClient.invalidateQueries({
-      queryKey: ["/rest/signaleringen/taken/{type}"],
-    });
-    void this.invalidateTakenVoorZaak(zaakUuid);
   }
 
   verdelenVanuitLijst() {

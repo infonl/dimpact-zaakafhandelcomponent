@@ -13,15 +13,13 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { DashboardCard } from "../model/dashboard-card";
+import { SignaleringDashboardCard } from "../model/dashboard-card";
 import { DashboardCardId } from "../model/dashboard-card-id";
 import { DashboardCardType } from "../model/dashboard-card-type";
 import { ZakenCardComponent } from "./zaken-card.component";
@@ -41,7 +39,7 @@ const makeResultaat = (totaal: number, count = totaal, prefix = "ZAAK-FOUND") =>
     totaal,
   });
 
-const cardData = new DashboardCard(
+const cardData = new SignaleringDashboardCard(
   DashboardCardId.MIJN_ZAKEN_NIEUW,
   DashboardCardType.ZAKEN,
   "ZAAK_OP_NAAM",
@@ -52,14 +50,6 @@ describe(ZakenCardComponent.name, () => {
   let httpTestingController: HttpTestingController;
 
   const user = userEvent.setup();
-
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler((fn) => Promise.resolve().then(fn));
-  });
 
   async function setup() {
     testQueryClient.setQueryData(
@@ -79,7 +69,6 @@ describe(ZakenCardComponent.name, () => {
         provideHttpClientTesting(),
         provideRouter([]),
         provideTanStackQuery(testQueryClient),
-        { provide: WebsocketService, useValue: { addListener: jest.fn() } },
       ],
     });
 

@@ -32,8 +32,10 @@ import { MatTabsModule } from "@angular/material/tabs";
 import { MatToolbar } from "@angular/material/toolbar";
 import { MatTooltip } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
-import { UtilService } from "src/app/core/service/util.service";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { ZacAutoComplete } from "src/app/shared/form/auto-complete/auto-complete";
 import { trackControl } from "src/app/shared/form/control-state";
 import { ZacInput } from "src/app/shared/form/input/input";
@@ -44,7 +46,6 @@ import { DateRangeFilterComponent } from "src/app/shared/table-zoek-filters/date
 import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { ZoekenService } from "src/app/zoeken/zoeken.service";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { toI18nKey } from "../../shared/utils/i18n-key";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import {
@@ -109,11 +110,14 @@ export class ZaakLinkComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly zoekenService = inject(ZoekenService);
   private readonly zakenService = inject(ZakenService);
-  private readonly utilService = inject(UtilService);
 
-  protected readonly koppelZaakMutation = injectMutation(() =>
-    this.zakenService.koppelZaakMutation(),
-  );
+  protected readonly koppelZaakMutation = injectMutation(() => ({
+    ...this.zakenService.koppelZaakMutation(),
+    onSuccess: () => {
+      this.zaakLinked.emit();
+      this.close();
+    },
+  }));
 
   private readonly searchParams = signal<
     Parameters<ZoekenService["findLinkableZaken"]>[0] | null
@@ -239,10 +243,6 @@ export class ZaakLinkComponent {
       this.caseRelationType();
       this.clearSearchResult();
     });
-
-    effect(() => {
-      this.utilService.setLoading(this.casesQuery.isFetching());
-    });
   }
 
   protected searchCases() {
@@ -255,7 +255,7 @@ export class ZaakLinkComponent {
 
     if (!caseRelationType?.value) return;
 
-    this.searchParams.set({
+    const searchParams = {
       zaakUuid: this.zaak().uuid,
       zoekZaakIdentifier: caseNumberToSearchFor,
       zoekZaakOmschrijving: caseDescriptionToSearchFor,
@@ -263,7 +263,8 @@ export class ZaakLinkComponent {
       relationType: caseRelationType.value,
       startdatum: { ...this.startdatum() },
       einddatum: { ...this.einddatum() },
-    });
+    };
+    this.searchParams.set(searchParams);
   }
 
   protected selectCase(row: GeneratedType<"RestZaakKoppelenZoekObject">) {
@@ -271,22 +272,12 @@ export class ZaakLinkComponent {
     if (this.koppelZaakMutation.isPending()) return;
     if (!row.id || !this.form.controls.caseRelationType.value?.value) return;
 
-    this.koppelZaakMutation.mutate(
-      {
-        zaakUuid: this.zaak().uuid,
-        teKoppelenZaakUuid: row.id,
-        relatieType: this.form.controls.caseRelationType.value.value,
-      },
-      {
-        onSuccess: () => {
-          this.utilService.openSnackbar("msg.zaak.gekoppeld", {
-            case: row.identificatie,
-          });
-          this.zaakLinked.emit();
-          this.close();
-        },
-      },
-    );
+    this.koppelZaakMutation.mutate({
+      zaakUuid: this.zaak().uuid,
+      teKoppelenZaakUuid: row.id,
+      teKoppelenZaakIdentificatie: row.identificatie,
+      relatieType: this.form.controls.caseRelationType.value.value,
+    });
   }
 
   protected readonly caseRelationType = toSignal(
@@ -369,10 +360,7 @@ export class ZaakLinkComponent {
     );
   }
 
-  protected linkedCaseCreated(identificatie: string) {
-    this.utilService.openSnackbar("msg.zaak.aangemaakt-en-gekoppeld", {
-      case: identificatie,
-    });
+  protected linkedCaseCreated() {
     this.zaakLinked.emit();
     this.close();
   }

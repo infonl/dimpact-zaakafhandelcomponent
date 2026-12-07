@@ -14,6 +14,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import jakarta.persistence.EntityManager
+import jakarta.persistence.PersistenceException
 import jakarta.persistence.Query
 import jakarta.persistence.TypedQuery
 import jakarta.persistence.criteria.CriteriaBuilder
@@ -24,7 +25,7 @@ import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
 import nl.info.client.smartdocuments.model.createsmartDocumentsTemplatesResponse
 import nl.info.zac.admin.ZaaktypeConfigurationService
-import nl.info.zac.admin.exception.ZaaktypeConfigurationNotFoundException
+import nl.info.zac.admin.exception.RequestedZaaktypeConfigurationNotFoundException
 import nl.info.zac.admin.model.ZaaktypeConfiguration
 import nl.info.zac.smartdocuments.exception.SmartDocumentsConfigurationException
 import nl.info.zac.smartdocuments.templates.model.SmartDocumentsTemplate
@@ -393,18 +394,50 @@ class SmartDocumentsTemplatesServiceTest : BehaviorSpec({
         }
     }
 
+    given("A template mapping whose deletion fails in the database") {
+        val zaaktypeUuid = UUID.randomUUID()
+        val zaaktypeConfiguration = mockk<ZaaktypeConfiguration>()
+        val criteriaBuilder = mockk<CriteriaBuilder>(relaxed = true)
+        val deleteQuery = mockk<CriteriaDelete<SmartDocumentsTemplateGroup>>(relaxed = true)
+        val deleteRoot = mockk<Root<SmartDocumentsTemplateGroup>>(relaxed = true)
+        val deleteExecutableQuery = mockk<Query>()
+        val persistenceException = PersistenceException("fakeMessage")
+        every { entityManager.criteriaBuilder } returns criteriaBuilder
+        every { criteriaBuilder.createCriteriaDelete(SmartDocumentsTemplateGroup::class.java) } returns deleteQuery
+        every { deleteQuery.from(SmartDocumentsTemplateGroup::class.java) } returns deleteRoot
+        every { deleteQuery.where(any<Predicate>()) } returns deleteQuery
+        every { entityManager.createQuery(deleteQuery) } returns deleteExecutableQuery
+        every { deleteExecutableQuery.executeUpdate() } throws persistenceException
+        every { zaaktypeConfigurationService.findConfiguration(zaaktypeUuid) } returns zaaktypeConfiguration
+        every { zaaktypeConfiguration.id } returns 1L
+
+        `when`("the template mapping is deleted") {
+            val exception = shouldThrow<PersistenceException> {
+                smartDocumentsTemplatesService.deleteTemplateMapping(zaaktypeUuid)
+            }
+
+            then("the database failure is thrown again") {
+                exception shouldBe persistenceException
+            }
+        }
+    }
+
     given("No zaaktype configuration exists for the given UUID") {
         val unknownUUID = UUID.randomUUID()
 
         every { zaaktypeConfigurationService.findConfiguration(unknownUUID) } returns null
 
         `when`("store templates mapping is called") {
-            val exception = shouldThrow<ZaaktypeConfigurationNotFoundException> {
+            val exception = shouldThrow<RequestedZaaktypeConfigurationNotFoundException> {
                 smartDocumentsTemplatesService.storeTemplatesMapping(emptySet(), unknownUUID)
             }
 
-            then("exception is thrown with the missing UUID") {
-                exception.message shouldBe "No zaaktype configuration found for zaaktype UUID $unknownUUID"
+            then("the caller is told that the requested zaaktype has no configuration, and no mapping is deleted or stored") {
+                exception.message shouldBe "No zaaktype configuration found for zaaktype UUID '$unknownUUID'"
+                verify(exactly = 0) {
+                    entityManager.createQuery(any<CriteriaDelete<SmartDocumentsTemplateGroup>>())
+                    entityManager.merge(any<SmartDocumentsTemplateGroup>())
+                }
             }
         }
     }

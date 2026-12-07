@@ -22,11 +22,12 @@ import {
 } from "@angular/material/sidenav";
 import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
-import { finalize } from "rxjs";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { IdentityService } from "../../identity/identity.service";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
-import { runMutation } from "../../shared/http/run-mutation";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -75,17 +76,23 @@ export class GroepSignaleringenComponent
     GeneratedType<"RestSignaleringInstellingen">
   >();
 
-  private readonly queryClient = inject(QueryClient);
   private readonly identityService = inject(IdentityService);
 
   protected readonly groepenQuery = injectQuery(() =>
     this.identityService.listGroups(),
   );
 
-  protected readonly instellingenQuery = injectQuery(() => ({
-    ...this.signaleringenSettingsBeheerService.list(this.groepId()!),
-    enabled: this.groepId() != null,
-  }));
+  protected readonly instellingenQuery = injectQuery(() => {
+    const groepId = this.groepId();
+    return {
+      ...this.signaleringenSettingsBeheerService.list(groepId ?? ""),
+      enabled: groepId !== undefined,
+    };
+  });
+
+  private readonly putInstellingenMutation = injectMutation(() =>
+    this.signaleringenSettingsBeheerService.put(this.groepId() ?? ""),
+  );
 
   constructor() {
     super();
@@ -110,14 +117,7 @@ export class GroepSignaleringenComponent
   ): void {
     const groepId = this.groepId();
     if (!groepId) return;
-    this.utilService.setLoading(true);
     row[this.settingPerColumn[column]] = checked;
-    runMutation(
-      this.queryClient,
-      this.signaleringenSettingsBeheerService.put(groepId),
-      row,
-    )
-      .pipe(finalize(() => this.utilService.setLoading(false)))
-      .subscribe({ error: () => undefined });
+    this.putInstellingenMutation.mutate(row);
   }
 }

@@ -16,7 +16,6 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
@@ -42,14 +41,6 @@ describe(ZaakHistorieComponent.name, () => {
   let httpTestingController: HttpTestingController;
 
   const user = userEvent.setup();
-
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler(queueMicrotask);
-  });
 
   async function setup(zaakToShow: GeneratedType<"RestZaak"> = zaak) {
     const rendered = await render(ZaakHistorieComponent, {
@@ -164,15 +155,39 @@ describe(ZaakHistorieComponent.name, () => {
     expect(gebruikersInRowOrder()).toEqual(["Noot", "Aap"]);
   });
 
-  it("sorts columns without a dedicated accessor on their own value", async () => {
+  it("shows a changed zaakgeometrie as latitude and longitude", async () => {
     await setup();
-    await respondWith([historieRegel({ toelichting: "fakeToelichting" })]);
 
+    await respondWith([
+      historieRegel({
+        attribuutLabel: "zaakgeometrie",
+        oudeWaarde: "POINT(4.9 52.3)",
+        nieuweWaarde: "POINT(5.1 52.1)",
+      }),
+    ]);
+
+    const row = screen.getByRole("row", { name: /zaakgeometrie/ });
+    expect(within(row).getByRole("cell", { name: "52.3, 4.9" })).toBeVisible();
+    expect(within(row).getByRole("cell", { name: "52.1, 5.1" })).toBeVisible();
+  });
+
+  it("shows the value of any other gegeven as it is", async () => {
+    await setup();
+
+    await respondWith([
+      historieRegel({
+        attribuutLabel: "omschrijving",
+        oudeWaarde: "POINT(4.9 52.3)",
+        nieuweWaarde: "POINT(5.1 52.1)",
+      }),
+    ]);
+
+    const row = screen.getByRole("row", { name: /omschrijving/ });
     expect(
-      fixture.componentInstance["historie"].sortingDataAccessor(
-        historieRegel({ toelichting: "fakeToelichting" }),
-        "toelichting",
-      ),
-    ).toBe("fakeToelichting");
+      within(row).getByRole("cell", { name: "POINT(4.9 52.3)" }),
+    ).toBeVisible();
+    expect(
+      within(row).getByRole("cell", { name: "POINT(5.1 52.1)" }),
+    ).toBeVisible();
   });
 });

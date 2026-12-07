@@ -24,15 +24,18 @@ import nl.info.zac.document.detacheddocument.repository.DetachedDocumentReposito
 import nl.info.zac.document.detacheddocument.repository.model.DetachedDocument
 import nl.info.zac.document.detacheddocument.repository.model.DetachedDocumentListParameters
 import nl.info.zac.document.detacheddocument.repository.model.createDetachedDocument
+import nl.info.zac.event.EventingService
 import nl.info.zac.time.ZacTime
 import java.util.UUID
 
 class DetachedDocumentServiceTest : BehaviorSpec({
     val detachedDocumentRepository = mockk<DetachedDocumentRepository>()
     val loggedInUserInstance = mockk<Instance<LoggedInUser>>()
+    val eventingService = mockk<EventingService>(relaxed = true)
     val detachedDocumentService = DetachedDocumentService(
         detachedDocumentRepository = detachedDocumentRepository,
-        loggedInUserInstance = loggedInUserInstance
+        loggedInUserInstance = loggedInUserInstance,
+        eventingService = eventingService
     )
 
     afterEach {

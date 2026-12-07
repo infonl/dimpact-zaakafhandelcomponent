@@ -26,6 +26,7 @@ import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
 import { injectQuery } from "@tanstack/angular-query-experimental";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
+import { StaleTimes } from "../../shared/http/zac-query-client";
 import { DagenPipe } from "../../shared/pipes/dagen.pipe";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
@@ -84,7 +85,10 @@ export class ZaakWaarschuwingenCardComponent extends DashboardCardComponent<
     "url",
   ] as const;
 
-  zakenQuery = injectQuery(() => this.zakenService.listZaakWaarschuwingen());
+  zakenQuery = injectQuery(() => ({
+    ...this.zakenService.listZaakWaarschuwingen(),
+    staleTime: this.staleWhenReadEarlier(StaleTimes.Long),
+  }));
 
   constructor() {
     super();
@@ -99,9 +103,5 @@ export class ZaakWaarschuwingenCardComponent extends DashboardCardComponent<
     actual: GeneratedType<"RestZaakOverzicht">["einddatum"],
   ) {
     return DateConditionals.isExceeded(datum ?? null, actual);
-  }
-
-  protected onLoad() {
-    this.zakenQuery.refetch();
   }
 }

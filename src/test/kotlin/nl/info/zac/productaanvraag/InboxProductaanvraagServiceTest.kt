@@ -13,6 +13,7 @@ import io.mockk.verify
 import jakarta.persistence.EntityManager
 import jakarta.persistence.TypedQuery
 import jakarta.persistence.criteria.CriteriaQuery
+import nl.info.zac.event.EventingService
 import nl.info.zac.productaanvraag.model.InboxProductaanvraag
 import nl.info.zac.productaanvraag.model.InboxProductaanvraagListParameters
 import nl.info.zac.productaanvraag.model.createInboxProductaanvraag
@@ -25,7 +26,8 @@ import java.time.LocalDate
 
 class InboxProductaanvraagServiceTest : BehaviorSpec({
     val entityManager = mockk<EntityManager>(relaxed = true)
-    val service = InboxProductaanvraagService(entityManager)
+    val eventingService = mockk<EventingService>(relaxed = true)
+    val service = InboxProductaanvraagService(entityManager, eventingService)
 
     afterEach {
         checkUnnecessaryStub()

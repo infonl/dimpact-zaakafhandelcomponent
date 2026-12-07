@@ -4,6 +4,7 @@
  */
 package nl.info.zac.notification
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.Runs
@@ -20,6 +21,7 @@ import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.ServiceUnavailableException
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.Response
+import nl.info.client.zgw.brc.BrcClientService
 import nl.info.client.zgw.model.createZaakEigenschap
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
@@ -31,6 +33,7 @@ import nl.info.zac.document.inboxdocument.InboxDocumentService
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocument
 import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.ZaakProcessService
+import nl.info.zac.log.LogCapture
 import nl.info.zac.productaanvraag.ProductaanvraagService
 import nl.info.zac.search.IndexingService
 import nl.info.zac.signalering.SignaleringService
@@ -38,7 +41,9 @@ import nl.info.zac.signalering.model.SignaleringSubject
 import nl.info.zac.signalering.model.SignaleringVerzondenZoekParameters
 import nl.info.zac.signalering.model.SignaleringZoekParameters
 import nl.info.zac.task.TaskService
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
 import nl.info.zac.websocket.event.ScreenEvent
+import nl.info.zac.websocket.event.ScreenEventType
 import java.net.URI
 import java.util.UUID
 
@@ -60,6 +65,15 @@ class NotificationReceiverTest : BehaviorSpec({
     val httpHeaders = mockk<HttpHeaders>()
     val httpSession = mockk<HttpSession>(relaxed = true)
     val httpSessionInstance = mockk<Instance<HttpSession>>()
+    val notificationEchoCorrelation = mockk<NotificationEchoCorrelation>(relaxed = true)
+    val alwaysFirstReceipt = object : ReceivedNotificationStore {
+        override fun register(notification: Notification) = NotificationReceipt.FIRST
+
+        override fun markHandled(notification: Notification) = Unit
+
+        override fun forget(notification: Notification) = Unit
+    }
+    val brcClientService = mockk<BrcClientService>()
     val notificationReceiver = NotificationReceiver(
         eventingService = eventingService,
         productaanvraagService = productaanvraagService,
@@ -72,8 +86,11 @@ class NotificationReceiverTest : BehaviorSpec({
         taskService = taskService,
         zrcClientService = zrcClientService,
         ztcClientService = ztcClientService,
+        brcClientService = brcClientService,
         secret = SECRET,
-        httpSession = httpSessionInstance
+        httpSession = httpSessionInstance,
+        notificationEchoCorrelation = notificationEchoCorrelation,
+        receivedNotificationStore = alwaysFirstReceipt
     )
 
     afterEach {
@@ -123,16 +140,70 @@ class NotificationReceiverTest : BehaviorSpec({
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
         every { httpSessionInstance.get() } returns httpSession
         every { zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUri) } just runs
+        every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the zaaktype create notificatie") {
             val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
 
             then(
-                "the zaaktype aanvraag service is invoked and a 'no content' response is returned"
+                """the zaaktype configuration is updated, after that the ZAAKTYPE_CONFIGURATIES screen event is sent,
+                and a 'no content' response is returned"""
             ) {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
-                verify(exactly = 1) {
+                verifyOrder {
                     zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUri)
+                    eventingService.send(ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated("zaaktype-configuraties"))
+                }
+            }
+        }
+    }
+
+    given("a request containing a authorization header and a zaaktype destroy notificatie") {
+        val notificatie = createNotificatie(
+            resource = Resource.ZAAKTYPE,
+            resourceUrl = URI("https://example.com/fakezaaktype/${UUID.randomUUID()}"),
+            action = Action.DELETE
+        )
+        every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+        every { httpSessionInstance.get() } returns httpSession
+
+        `when`("notificatieReceive is called with the zaaktype destroy notificatie") {
+            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+
+            then(
+                "no zaaktype configuration is updated, no screen event is sent and a 'no content' response is returned"
+            ) {
+                response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                verify(exactly = 0) {
+                    zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(any())
+                    eventingService.send(any<ScreenEvent>())
+                }
+            }
+        }
+    }
+
+    given(
+        "a request containing a authorization header and a zaaktype update notificatie for a zaaktype that cannot be read"
+    ) {
+        val zaaktypeUri = URI("https://example.com/fakezaaktype/${UUID.randomUUID()}")
+        val notificatie = createNotificatie(
+            resource = Resource.ZAAKTYPE,
+            resourceUrl = zaaktypeUri,
+            action = Action.UPDATE
+        )
+        every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+        every { httpSessionInstance.get() } returns httpSession
+        every {
+            zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUri)
+        } throws ServiceUnavailableException("fakeOpenZaakUnavailable")
+
+        `when`("notificatieReceive is called with the zaaktype update notificatie") {
+            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+
+            then("no screen event is sent and a 'no content' response is returned") {
+                response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                verify(exactly = 0) {
+                    eventingService.send(any<ScreenEvent>())
                 }
             }
         }
@@ -148,17 +219,52 @@ class NotificationReceiverTest : BehaviorSpec({
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
         every { httpSessionInstance.get() } returns httpSession
         every { ztcClientService.invalidateBesluittype(notificatie.resourceUrl, isDeleted = false) } just runs
+        every { eventingService.send(any<ScreenEvent>()) } just runs
 
         `when`("notificatieReceive is called with the besluittype update notificatie") {
             val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
 
             then(
                 """only that besluittype is removed from the ZTC caches, so that a changed einde geldigheid is not
-                kept in the cache, and a 'no content' response is returned"""
+                kept in the cache, the screens that show zaaktype configuration read it again, and a 'no content'
+                response is returned"""
             ) {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
                 verify(exactly = 1) {
                     ztcClientService.invalidateBesluittype(notificatie.resourceUrl, isDeleted = false)
+                    eventingService.send(any<ScreenEvent>())
+                    eventingService.send(ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES))
+                }
+            }
+        }
+    }
+
+    given("a besluittype update notificatie with a kenmerk that holds a name") {
+        val notificatie = createNotificatie(
+            channel = Channel.BESLUITTYPEN,
+            resource = Resource.BESLUITTYPE,
+            resourceUrl = URI("https://example.com/fakebesluittype/${UUID.randomUUID()}"),
+            action = Action.UPDATE,
+            properties = mutableMapOf("naam" to "Jan Jansen")
+        )
+        every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+        every { httpSessionInstance.get() } returns httpSession
+        every { ztcClientService.invalidateBesluittype(notificatie.resourceUrl, isDeleted = false) } just runs
+        every { eventingService.send(any<ScreenEvent>()) } just runs
+
+        `when`("notificatieReceive is called with the notificatie") {
+            val records = LogCapture(NotificationReceiver::class).use { logCapture ->
+                notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+                logCapture.records
+            }
+
+            then("the notificatie is logged with its channel, resource URL and action, and without its kenmerken") {
+                with(records.first { it.message == "Received notification" }) {
+                    mdc["channel"] shouldBe "BESLUITTYPEN"
+                    mdc["resourceUrl"] shouldBe notificatie.resourceUrl.toString()
+                    mdc["action"] shouldBe "UPDATE"
+                    containsAnywhere("naam") shouldBe false
+                    containsAnywhere("Jan Jansen") shouldBe false
                 }
             }
         }
@@ -174,16 +280,23 @@ class NotificationReceiverTest : BehaviorSpec({
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
         every { httpSessionInstance.get() } returns httpSession
         every { ztcClientService.invalidateInformatieobjecttype(notificatie.resourceUrl) } just runs
+        every { eventingService.send(any<ScreenEvent>()) } just runs
 
         `when`("notificatieReceive is called with the informatieobjecttype delete notificatie") {
             val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
 
             then(
                 """only that informatieobjecttype is removed from the ZTC caches, so that the deleted
-                informatieobjecttype is not kept in the cache, and a 'no content' response is returned"""
+                informatieobjecttype is not kept in the cache, the screens that show zaaktype configuration read it
+                again, and a 'no content' response is returned"""
             ) {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
                 verify(exactly = 1) { ztcClientService.invalidateInformatieobjecttype(notificatie.resourceUrl) }
+                verify(exactly = 1) {
+                    eventingService.send(
+                        ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES)
+                    )
+                }
             }
         }
     }
@@ -201,16 +314,19 @@ class NotificationReceiverTest : BehaviorSpec({
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
         every { httpSessionInstance.get() } returns httpSession
         every { zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUri) } just runs
+        every { eventingService.send(any<ScreenEvent>()) } just Runs
 
-        `when`("notificatieReceive is called with the zaaktype create notificatie") {
+        `when`("notificatieReceive is called with the zaaktype update notificatie") {
             val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
 
             then(
-                "the zaaktype aanvraag service is invoked and a 'no content' response is returned"
+                """the zaaktype configuration is updated, after that the ZAAKTYPE_CONFIGURATIES screen event is sent,
+                and a 'no content' response is returned"""
             ) {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
-                verify(exactly = 1) {
+                verifyOrder {
                     zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUri)
+                    eventingService.send(ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated("zaaktype-configuraties"))
                 }
             }
         }
@@ -227,7 +343,7 @@ class NotificationReceiverTest : BehaviorSpec({
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns null
 
-        `when`("notificatieReceive is called with the zaaktype create notificatie") {
+        `when`("notificatieReceive is called with the zaaktype update notificatie") {
             val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
 
             then(
@@ -371,6 +487,317 @@ class NotificationReceiverTest : BehaviorSpec({
             }
         }
     }
+    given("a zaak notification that echoes a change a user made through ZAC") {
+        val zaakUUID = UUID.randomUUID()
+        val zaakUri = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
+        val notificatie = createNotificatie(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAK,
+            resourceUrl = zaakUri,
+            mainResourceUrl = zaakUri,
+            action = Action.UPDATE
+        )
+        val screenEvents = mutableListOf<ScreenEvent>()
+        every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+        every { httpSessionInstance.get() } returns httpSession
+        val recordedWrite = mockk<RecordedWrite>()
+        every {
+            notificationEchoCorrelation.matchNotification(zaakUri, Action.UPDATE, notificatie.creationDateTime.toInstant())
+        } returns recordedWrite
+        every { recordedWrite.actorUsername } returns "fakeUsername"
+        every { recordedWrite.originTabId } returns "fakeTabId"
+        every { recordedWrite.isSentDirectly(any()) } returns false
+        every { indexingService.addOrUpdateZaak(zaakUUID, any()) } returns true
+        every { eventingService.send(capture(screenEvents)) } just Runs
+
+        `when`("the notification is received") {
+            notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+
+            then("its screen event names the user who made the change, not the functionele gebruiker") {
+                screenEvents.filter { it.objectType == ScreenEventType.ZAAK }.map { it.actorUsername } shouldBe
+                    listOf("fakeUsername")
+            }
+
+            and("its screen event names the tab that made the change, so that this tab does not get it again") {
+                screenEvents.filter { it.objectType == ScreenEventType.ZAAK }.map { it.originTabId } shouldBe
+                    listOf("fakeTabId")
+            }
+        }
+    }
+
+    given("a zaak notification that echoes a change for which ZAC already sent the zaak event itself") {
+        val zaakUUID = UUID.randomUUID()
+        val zaakUri = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
+        val notificatie = createNotificatie(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAK,
+            resourceUrl = zaakUri,
+            mainResourceUrl = zaakUri,
+            action = Action.UPDATE
+        )
+        val recordedWrite = mockk<RecordedWrite>()
+        every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+        every { httpSessionInstance.get() } returns httpSession
+        every {
+            notificationEchoCorrelation.matchNotification(zaakUri, Action.UPDATE, notificatie.creationDateTime.toInstant())
+        } returns recordedWrite
+        every { recordedWrite.isSentDirectly(ScreenEventType.ZAAK.updated(zaakUUID)) } returns true
+        every { indexingService.addOrUpdateZaak(zaakUUID, true) } returns true
+
+        `when`("the notification is received") {
+            notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+
+            then("the zaak is still reindexed") {
+                verify(exactly = 1) { indexingService.addOrUpdateZaak(zaakUUID, true) }
+            }
+
+            and("the zaak event is not sent a second time") {
+                verify(exactly = 0) { eventingService.send(ScreenEventType.ZAAK.updated(zaakUUID)) }
+            }
+        }
+    }
+
+    context("Receiving a notification body") {
+        given("a body that is not JSON") {
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, "fakeNotJson")
+
+                then("it is refused with 400 and no details of the exception") {
+                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                    response.entity shouldBe null
+                }
+            }
+        }
+
+        given("a body with an unknown actie and without a hoofdObject") {
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    """
+                        {
+                            "kanaal": "zaken",
+                            "resource": "zaak",
+                            "resourceUrl": "https://example.com/zaken/api/v1/zaken/${UUID.randomUUID()}",
+                            "actie": "fakeActie",
+                            "aanmaakdatum": "2026-11-29T12:00:00.000Z"
+                        }
+                    """.trimIndent()
+                )
+
+                then("it is refused with 400 and nothing is handled") {
+                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                    verify(exactly = 0) { indexingService.addOrUpdateZaak(any(), any()) }
+                }
+            }
+        }
+
+        given("a well-formed zaakcontactmoment body, a resource that ZAC does not handle") {
+            val zaakUUID = UUID.randomUUID()
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    """
+                        {
+                            "kanaal": "zaken",
+                            "hoofdObject": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "resource": "zaakcontactmoment",
+                            "resourceUrl": "https://example.com/zaken/api/v1/zaakcontactmomenten/${UUID.randomUUID()}",
+                            "actie": "create",
+                            "aanmaakdatum": "2026-11-29T12:00:00.000Z",
+                            "kenmerken": {}
+                        }
+                    """.trimIndent()
+                )
+
+                then("it is acknowledged with 204, so that Open Notificaties does not deliver it again") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                }
+
+                and("it is not handled") {
+                    verify(exactly = 0) {
+                        indexingService.addOrUpdateZaak(any(), any())
+                        eventingService.send(any<ScreenEvent>())
+                    }
+                }
+            }
+        }
+
+        given("a body with a JSON null hoofdObject") {
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    """
+                        {
+                            "kanaal": "zaken",
+                            "hoofdObject": null,
+                            "resource": "zaak",
+                            "resourceUrl": "https://example.com/zaken/api/v1/zaken/${UUID.randomUUID()}",
+                            "actie": "create",
+                            "aanmaakdatum": "2026-11-29T12:00:00.000Z"
+                        }
+                    """.trimIndent()
+                )
+
+                then("it is refused with 400") {
+                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                }
+            }
+        }
+
+        given("a body without the authorization header") {
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns null
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, "fakeNotJson")
+
+                then("it is refused with 403 before the body is read") {
+                    response.status shouldBe Response.Status.FORBIDDEN.statusCode
+                }
+            }
+        }
+
+        given("a valid zaak update body") {
+            val zaakUUID = UUID.randomUUID()
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+            every { httpSessionInstance.get() } returns httpSession
+            every { indexingService.addOrUpdateZaak(zaakUUID, true) } returns true
+            every { eventingService.send(any<ScreenEvent>()) } just Runs
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    """
+                        {
+                            "kanaal": "zaken",
+                            "hoofdObject": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "resource": "zaak",
+                            "resourceUrl": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "actie": "partial_update",
+                            "aanmaakdatum": "2026-11-29T12:00:00.000Z",
+                            "kenmerken": {}
+                        }
+                    """.trimIndent()
+                )
+
+                then("it is handled") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                    verify(exactly = 1) { indexingService.addOrUpdateZaak(zaakUUID, true) }
+                }
+            }
+        }
+    }
+
+    given("a zaak notification that Open Notificaties delivers twice") {
+        val zaakUUID = UUID.randomUUID()
+        val zaakUri = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
+        val notificatie = createNotificatie(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAK,
+            resourceUrl = zaakUri,
+            mainResourceUrl = zaakUri,
+            action = Action.UPDATE
+        )
+        val deduplicatingNotificationReceiver = NotificationReceiver(
+            eventingService = eventingService,
+            productaanvraagService = productaanvraagService,
+            indexingService = indexingService,
+            inboxDocumentService = inboxDocumentService,
+            detachedDocumentService = detachedDocumentService,
+            zaaktypeConfigurationBeheerService = zaaktypeConfigurationBeheerService,
+            zaakProcessService = zaakProcessService,
+            signaleringService = signaleringService,
+            taskService = taskService,
+            zrcClientService = zrcClientService,
+            ztcClientService = ztcClientService,
+        brcClientService = brcClientService,
+            secret = SECRET,
+            httpSession = httpSessionInstance,
+            notificationEchoCorrelation = notificationEchoCorrelation,
+            receivedNotificationStore = InMemoryReceivedNotificationStore()
+        )
+        every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+        every { httpSessionInstance.get() } returns httpSession
+        every { indexingService.addOrUpdateZaak(zaakUUID, true) } returns true
+        every { eventingService.send(any<ScreenEvent>()) } just Runs
+
+        `when`("both deliveries are received") {
+            val responses = List(2) { deduplicatingNotificationReceiver.notificatieReceive(httpHeaders, notificatie.copy()) }
+
+            then("both are answered with 204, so that Open Notificaties stops delivering it") {
+                responses.map { it.status } shouldBe List(2) { Response.Status.NO_CONTENT.statusCode }
+            }
+
+            and("it is handled once") {
+                verify(exactly = 1) { indexingService.addOrUpdateZaak(zaakUUID, true) }
+            }
+        }
+    }
+
+    given("a productaanvraag notification that Open Notificaties delivers again while the first delivery is handled") {
+        val productaanvraagObjectUUID = UUID.randomUUID()
+        val notificatie = createNotificatie(
+            resourceUrl = URI("https://example.com/fakeproductaanvraag/$productaanvraagObjectUUID")
+        )
+        val deduplicatingNotificationReceiver = NotificationReceiver(
+            eventingService = eventingService,
+            productaanvraagService = productaanvraagService,
+            indexingService = indexingService,
+            inboxDocumentService = inboxDocumentService,
+            detachedDocumentService = detachedDocumentService,
+            zaaktypeConfigurationBeheerService = zaaktypeConfigurationBeheerService,
+            zaakProcessService = zaakProcessService,
+            signaleringService = signaleringService,
+            taskService = taskService,
+            zrcClientService = zrcClientService,
+            ztcClientService = ztcClientService,
+            brcClientService = brcClientService,
+            secret = SECRET,
+            httpSession = httpSessionInstance,
+            notificationEchoCorrelation = notificationEchoCorrelation,
+            receivedNotificationStore = InMemoryReceivedNotificationStore()
+        )
+        val responsesDuringFirstDelivery = mutableListOf<Response>()
+        every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+        every { httpSessionInstance.get() } returns httpSession
+        every { productaanvraagService.handleProductaanvraag(productaanvraagObjectUUID) } answers {
+            responsesDuringFirstDelivery.add(
+                deduplicatingNotificationReceiver.notificatieReceive(httpHeaders, notificatie.copy())
+            )
+            error("fakeExceptionMessage")
+        } andThen Unit
+
+        `when`("the first delivery fails after the second delivery arrived") {
+            val illegalStateException = shouldThrow<IllegalStateException> {
+                deduplicatingNotificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            }
+
+            then("the first delivery fails, so that Open Notificaties delivers it again") {
+                illegalStateException.message shouldBe "fakeExceptionMessage"
+            }
+
+            and("the second delivery is answered with 503 instead of being acknowledged as handled") {
+                responsesDuringFirstDelivery.map { it.status } shouldBe listOf(Response.Status.SERVICE_UNAVAILABLE.statusCode)
+            }
+        }
+
+        `when`("Open Notificaties delivers it once more") {
+            val response = deduplicatingNotificationReceiver.notificatieReceive(httpHeaders, notificatie.copy())
+
+            then("it is handled and acknowledged, so that the notification is not lost") {
+                response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                verify(exactly = 2) { productaanvraagService.handleProductaanvraag(productaanvraagObjectUUID) }
+            }
+        }
+    }
+
     given("a request containing an authorization header and a rol destroy notificatie for an existing zaak") {
         val zaakUUID = UUID.randomUUID()
         val notificatie = createNotificatie(

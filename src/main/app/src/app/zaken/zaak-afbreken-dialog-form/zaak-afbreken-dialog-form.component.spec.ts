@@ -8,9 +8,11 @@ import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
-import { of, throwError } from "rxjs";
+import { screen, waitFor } from "@testing-library/angular";
+import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
+import { injectPendingTestMutation } from "../../../test-helpers";
+import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { ZacSelect } from "../../shared/form/select/select";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import {
@@ -23,21 +25,26 @@ const reden = fromPartial<GeneratedType<"RestZaakbeeindigReden">>({
   naam: "Ingetrokken",
 });
 
-const setup = (data: Partial<ZaakAfbrekenDialogData> = {}) => {
-  const dialogRefMock = { close: jest.fn(), disableClose: false };
-  const callback = jest.fn().mockReturnValue(of("afgebroken"));
+type Reden = GeneratedType<"RestZaakbeeindigReden">;
 
-  const dialogData: ZaakAfbrekenDialogData = {
-    options: of([reden]),
-    callback,
-    ...data,
-  };
+const setup = () => {
+  const dialogRefMock = { close: jest.fn(), disableClose: false };
+  let pending!: ReturnType<typeof injectPendingTestMutation<Reden>>;
 
   TestBed.configureTestingModule({
     imports: [ZaakAfbrekenDialogFormComponent, NoopAnimationsModule],
     providers: [
       provideTranslateService(),
-      { provide: MAT_DIALOG_DATA, useValue: dialogData },
+      {
+        provide: MAT_DIALOG_DATA,
+        useFactory: (): ZaakAfbrekenDialogData => {
+          pending = injectPendingTestMutation<Reden>();
+          return {
+            options: of([reden]),
+            write: dialogWrite(pending.mutation, (selected: Reden) => selected),
+          };
+        },
+      },
       { provide: MatDialogRef, useValue: dialogRefMock },
     ],
   });
@@ -50,7 +57,7 @@ const setup = (data: Partial<ZaakAfbrekenDialogData> = {}) => {
     fixture,
     component: fixture.componentInstance,
     dialogRefMock,
-    callback,
+    ...pending,
   };
 };
 
@@ -74,28 +81,46 @@ describe(ZaakAfbrekenDialogFormComponent.name, () => {
     expect(submitButton()).not.toBeDisabled();
   });
 
-  it("invokes the callback with the selected reden and closes with its result", () => {
-    const { component, dialogRefMock, callback } = setup();
+  it("runs the mutation with the selected reden and closes with true when it succeeds", async () => {
+    const { component, dialogRefMock, mutationFn, finish } = setup();
 
     component["form"].controls.reden.setValue(reden);
     component["form"].controls.reden.markAsDirty();
     component["submit"]();
+    await waitFor(() =>
+      expect(mutationFn).toHaveBeenCalledWith(reden, expect.anything()),
+    );
+    finish();
 
-    expect(callback).toHaveBeenCalledWith(reden);
-    expect(dialogRefMock.close).toHaveBeenCalledWith("afgebroken");
+    await waitFor(() => expect(dialogRefMock.close).toHaveBeenCalledWith(true));
   });
 
-  it("closes with false when the callback errors", () => {
-    const callback = jest
-      .fn()
-      .mockReturnValue(throwError(() => new Error("x")));
-    const { component, dialogRefMock } = setup({ callback });
+  it("cannot be closed while the mutation is pending", async () => {
+    const { fixture, component, dialogRefMock } = setup();
 
     component["form"].controls.reden.setValue(reden);
     component["form"].controls.reden.markAsDirty();
     component["submit"]();
 
-    expect(dialogRefMock.close).toHaveBeenCalledWith(false);
+    await waitFor(() => {
+      fixture.detectChanges();
+      expect(dialogRefMock.disableClose).toBe(true);
+    });
+    component["close"]();
+    expect(dialogRefMock.close).not.toHaveBeenCalled();
+  });
+
+  it("closes with false when the mutation fails", async () => {
+    const { component, dialogRefMock, fail } = setup();
+
+    component["form"].controls.reden.setValue(reden);
+    component["form"].controls.reden.markAsDirty();
+    component["submit"]();
+    fail(new Error("x"));
+
+    await waitFor(() =>
+      expect(dialogRefMock.close).toHaveBeenCalledWith(false),
+    );
   });
 
   it("close() dismisses the dialog with false", () => {

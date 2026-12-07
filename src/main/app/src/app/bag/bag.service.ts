@@ -4,30 +4,30 @@
  */
 
 import { inject, Injectable } from "@angular/core";
+import { UtilService } from "../core/service/util.service";
 import { PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
-import { ZakenService } from "../zaken/zaken.service";
 
 @Injectable({
   providedIn: "root",
 })
 export class BAGService {
   private readonly zacQueryClient = inject(ZacQueryClient);
-  private readonly zakenService = inject(ZakenService);
+  private readonly utilService = inject(UtilService);
 
   listAdressen(body: PutBody<"/rest/bag/adres">) {
     return this.zacQueryClient.PUT_QUERY("/rest/bag/adres", body);
   }
 
   create() {
-    return mergeMutationOptions(this.zacQueryClient.POST("/rest/bag"), {
-      onSuccess: (_data, { zaakUuid }) => {
-        if (!zaakUuid) return;
-        this.zakenService.invalidateHistorie(zaakUuid);
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST("/rest/bag"),
+      {
+        onSuccess: () =>
+          this.utilService.openSnackbar("msg.bag-object.gekoppeld"),
       },
-    });
+    );
   }
 
   list(zaakUuid: string) {
@@ -37,12 +37,18 @@ export class BAGService {
   }
 
   delete() {
-    return mergeMutationOptions(this.zacQueryClient.DELETE("/rest/bag"), {
-      onSuccess: (_data, { zaakUuid }) => {
-        if (!zaakUuid) return;
-        this.zakenService.invalidateHistorie(zaakUuid);
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.DELETE("/rest/bag"),
+      {
+        onSuccess: (_response, { bagObject }) =>
+          this.utilService.openSnackbar(
+            "msg.bag-object.ontkoppelen.uitgevoerd",
+            {
+              omschrijving: bagObject?.omschrijving,
+            },
+          ),
       },
-    });
+    );
   }
 
   read(type: GeneratedType<"BagObjectType">, id: string) {

@@ -24,6 +24,7 @@ import {
   provideTanStackQuery,
 } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
+import { userEvent } from "@testing-library/user-event";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
@@ -167,12 +168,12 @@ describe(InformatieObjectEditComponent.name, () => {
 
   describe("when no `infoObject` is present", () => {
     it("should not call `identityService.readLoggedInUser`", () => {
-      const ensureQueryData = jest.spyOn(testQueryClient, "ensureQueryData");
+      const query = jest.spyOn(testQueryClient, "query");
 
       componentRef.setInput("infoObject", undefined);
       fixture.detectChanges();
 
-      expect(ensureQueryData).not.toHaveBeenCalledWith(
+      expect(query).not.toHaveBeenCalledWith(
         expect.objectContaining({
           queryKey: identityService.readLoggedInUser().queryKey,
         }),
@@ -200,8 +201,8 @@ describe(InformatieObjectEditComponent.name, () => {
       fixture.detectChanges();
     });
 
-    it("should call `ensureQueryData` when no author is set on the infoObject", async () => {
-      const ensureQueryData = jest.spyOn(testQueryClient, "ensureQueryData");
+    it("reads the logged-in user when no author is set on the infoObject", async () => {
+      const query = jest.spyOn(testQueryClient, "query");
 
       componentRef.setInput("infoObject", {
         ...enkelvoudigInformatieObjectVersieGegevens,
@@ -210,7 +211,7 @@ describe(InformatieObjectEditComponent.name, () => {
       fixture.detectChanges();
       await fixture.whenStable();
 
-      expect(ensureQueryData).toHaveBeenCalledWith(
+      expect(query).toHaveBeenCalledWith(
         expect.objectContaining({
           queryKey: identityService.readLoggedInUser().queryKey,
         }),
@@ -264,10 +265,9 @@ describe(InformatieObjectEditComponent.name, () => {
     >[0];
 
     const submitAndUpload = async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       return httpTestingController.expectOne(updateUrl);
@@ -384,10 +384,9 @@ describe(InformatieObjectEditComponent.name, () => {
     });
 
     const submitAndUpload = async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.toevoegen" }),
-      );
-      await submitButton.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
       await new Promise(requestAnimationFrame);
 
       return httpTestingController.expectOne(

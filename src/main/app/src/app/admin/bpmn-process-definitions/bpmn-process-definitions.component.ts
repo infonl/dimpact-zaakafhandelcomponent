@@ -26,14 +26,16 @@ import {
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatTreeModule } from "@angular/material/tree";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../shared/confirm-dialog/confirm-dialog.component";
 import { FileDragAndDropDirective } from "../../shared/directives/file-drag-and-drop.directive";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { AdminComponent } from "../admin/admin.component";
@@ -108,9 +110,23 @@ export class BpmnProcessDefinitionsComponent
   private readonly foutAfhandelingService = inject(FoutAfhandelingService);
   private readonly injector = inject(Injector);
 
-  private readonly uploadMutation = injectMutation(() =>
-    this.bpmnService.uploadProcessDefinitionQuery(),
-  );
+  private readonly uploadMutation = injectMutation(() => ({
+    ...this.bpmnService.uploadProcessDefinitionQuery(),
+    onSuccess: (_response, { content }) => {
+      const processKey = extractBpmnProcessKey(content);
+      this.expandedKey.set(processKey);
+      afterNextRender(
+        () =>
+          this.nodeRows()
+            .find((row) => row.key() === processKey)
+            ?.el.nativeElement.scrollIntoView({
+              behavior: "smooth",
+              block: "nearest",
+            }),
+        { injector: this.injector },
+      );
+    },
+  }));
 
   private readonly deleteMutation = injectMutation(() =>
     this.bpmnService.deleteProcessDefinition(),
@@ -141,32 +157,9 @@ export class BpmnProcessDefinitionsComponent
 
   private uploadBpmnFile(file: File) {
     readFileContent(file)
-      .then((content) => {
-        const processKey = extractBpmnProcessKey(content);
-        return this.uploadMutation.mutate(
-          { content, filename: file.name },
-          {
-            onSuccess: () => {
-              this.utilService.openSnackbar(
-                "msg.bpmn.process-definition.upload.success",
-                { naam: file.name },
-              );
-              // the mutation-level onSuccess already refetches the list
-              this.expandedKey.set(processKey);
-              afterNextRender(
-                () =>
-                  this.nodeRows()
-                    .find((row) => row.key() === processKey)
-                    ?.el.nativeElement.scrollIntoView({
-                      behavior: "smooth",
-                      block: "nearest",
-                    }),
-                { injector: this.injector },
-              );
-            },
-          },
-        );
-      })
+      .then((content) =>
+        this.uploadMutation.mutate({ content, filename: file.name }),
+      )
       .catch((error) => this.foutAfhandelingService.foutAfhandelen(error));
   }
 
@@ -187,10 +180,6 @@ export class BpmnProcessDefinitionsComponent
           this.deleteMutation.mutate(processDefinition);
         }
       });
-  }
-
-  protected refreshDefinitions() {
-    void this.processDefinitionsQuery.refetch();
   }
 
   protected asProcessDefinition(

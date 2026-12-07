@@ -11,7 +11,6 @@ import {
   provideAngularQuery,
   QueryClient,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { fireEvent, render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
@@ -58,10 +57,11 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
     | "listProcessDefinitionsQuery"
     | "uploadProcessDefinitionQuery"
     | "deleteProcessDefinition"
-    | "uploadProcessDefinitionForm"
-    | "deleteProcessDefinitionForm"
+    | "uploadProcessDefinitionForms"
+    | "deleteProcessDefinitionForms"
+    | "downloadProcessDefinitionZip"
   >;
-  let utilService: Pick<UtilService, "setLoading" | "openSnackbar">;
+  let utilService: Pick<UtilService, "openSnackbar">;
   let foutAfhandelingService: Pick<FoutAfhandelingService, "foutAfhandelen">;
   let deleteProcessDefinitionMutation: ReturnType<
     typeof createMutationOptions<object, { key: string; name: string }>
@@ -134,7 +134,6 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
 
   beforeEach(() => {
     Element.prototype.scrollIntoView = jest.fn();
-    notifyManager.setScheduler((fn) => fn());
 
     dialogOpen = jest
       .spyOn(MatDialog.prototype, "open")
@@ -154,13 +153,17 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
       deleteProcessDefinition: jest
         .fn()
         .mockReturnValue(deleteProcessDefinitionMutation),
-      uploadProcessDefinitionForm: jest
+      uploadProcessDefinitionForms: jest
         .fn()
         .mockReturnValue(createMutationOptions({})),
-      deleteProcessDefinitionForm: jest.fn().mockReturnValue(of({})),
+      deleteProcessDefinitionForms: jest
+        .fn()
+        .mockReturnValue(createMutationOptions({})),
+      downloadProcessDefinitionZip: jest
+        .fn()
+        .mockReturnValue(createMutationOptions({})),
     };
     utilService = {
-      setLoading: jest.fn(),
       openSnackbar: jest.fn(),
     };
     foutAfhandelingService = { foutAfhandelen: jest.fn() };
@@ -168,7 +171,6 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
 
   afterEach(() => {
     Element.prototype.scrollIntoView = originalScrollIntoView;
-    notifyManager.setScheduler((fn) => setTimeout(fn, 0));
   });
 
   it("sets the title and shows a row per process definition", async () => {
@@ -356,7 +358,7 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
     expect(foutAfhandelingService.foutAfhandelen).toHaveBeenCalledWith(error);
   });
 
-  it("announces the upload and expands the definition named in the uploaded file", async () => {
+  it("expands the definition named in the uploaded file", async () => {
     const content = '<definitions><process id="key-a"></process></definitions>';
     (readFileContent as jest.Mock).mockResolvedValue(content);
     (extractBpmnProcessKey as jest.Mock).mockReturnValue("key-a");
@@ -366,10 +368,6 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
     await sleep();
     await flushRendering();
 
-    expect(utilService.openSnackbar).toHaveBeenCalledWith(
-      "msg.bpmn.process-definition.upload.success",
-      { naam: "different-filename.bpmn" },
-    );
     expect(screen.getByText(detailsTitle)).toBeVisible();
   });
 

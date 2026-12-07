@@ -5,7 +5,6 @@
 
 import { inject, Injectable } from "@angular/core";
 import { UtilService } from "../core/service/util.service";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 
 @Injectable({
@@ -16,7 +15,7 @@ export class MailService {
   private readonly utilService = inject(UtilService);
 
   sendMail(zaakUuid: string) {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.POST("/rest/mail/send/{zaakUuid}", {
         path: { zaakUuid },
       }),
@@ -25,7 +24,7 @@ export class MailService {
   }
 
   sendAcknowledgeReceipt(zaakUuid: string) {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.POST("/rest/mail/acknowledge/{zaakUuid}", {
         path: { zaakUuid },
       }),

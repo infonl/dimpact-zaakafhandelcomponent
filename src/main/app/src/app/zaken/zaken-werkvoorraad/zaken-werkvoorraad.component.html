@@ -3,10 +3,7 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
-<div
-  class="table-wrapper"
-  [class.loading]="utilService.loading() || zakenLoading()"
->
+<div class="table-wrapper" [class.loading]="zakenLoading()">
   <table
     mat-table
     matSort

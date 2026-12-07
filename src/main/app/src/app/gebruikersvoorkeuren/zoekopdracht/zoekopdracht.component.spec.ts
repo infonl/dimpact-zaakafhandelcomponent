@@ -18,11 +18,10 @@ import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { defaultScheduler, notifyManager } from "@tanstack/query-core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, reconnectWebsocket } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZoekopdrachtSaveDialogComponent } from "../zoekopdracht-save-dialog/zoekopdracht-save-dialog.component";
@@ -61,14 +60,6 @@ describe(ZoekopdrachtComponent.name, () => {
   let zoekopdrachtEmitted: jest.Mock;
 
   const user = userEvent.setup();
-
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler(defaultScheduler);
-  });
 
   async function setup(zoekFilters: ZoekFilters = makeZoekFilters()) {
     filtersChanged = new EventEmitter<void>();
@@ -301,7 +292,41 @@ describe(ZoekopdrachtComponent.name, () => {
       );
     });
 
-    it("does not apply the active saved search of a cached list when reading the list again fails", async () => {
+    it("does not apply the active saved search again when a re-read returns the same one, so the user's sort and filters stay", async () => {
+      await setup();
+      await loadZoekopdrachten([makeZoekopdracht({ id: 3, actief: true })]);
+      zoekopdrachtEmitted.mockClear();
+
+      reconnectWebsocket();
+      await sleep();
+      fixture.detectChanges();
+      await loadZoekopdrachten([makeZoekopdracht({ id: 3, actief: true })]);
+
+      expect(zoekopdrachtEmitted).not.toHaveBeenCalled();
+    });
+
+    it("applies a saved search that another tab made active once a re-read returns it", async () => {
+      await setup();
+      await loadZoekopdrachten([
+        makeZoekopdracht({ id: 3, actief: true }),
+        makeZoekopdracht({ id: 4 }),
+      ]);
+      zoekopdrachtEmitted.mockClear();
+
+      reconnectWebsocket();
+      await sleep();
+      fixture.detectChanges();
+      await loadZoekopdrachten([
+        makeZoekopdracht({ id: 3 }),
+        makeZoekopdracht({ id: 4, actief: true }),
+      ]);
+
+      expect(zoekopdrachtEmitted).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 4 }),
+      );
+    });
+
+    it("applies the active saved search of the cached list without reading the list again, because the maps keep it current", async () => {
       testQueryClient.setQueryData(
         [
           "/rest/gebruikersvoorkeuren/zoekopdracht/{lijstID}",
@@ -310,14 +335,13 @@ describe(ZoekopdrachtComponent.name, () => {
         [makeZoekopdracht({ id: 3, actief: true })],
       );
       await setup();
-
-      httpTestingController
-        .expectOne(ZOEKOPDRACHTEN_URL)
-        .flush(null, { status: 400, statusText: "Bad Request" });
       await sleep();
       fixture.detectChanges();
 
-      expect(zoekopdrachtEmitted).not.toHaveBeenCalled();
+      httpTestingController.expectNone(ZOEKOPDRACHTEN_URL);
+      expect(zoekopdrachtEmitted).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 3 }),
+      );
     });
 
     it("deletes a saved search without activating it", async () => {
@@ -492,24 +516,6 @@ describe(ZoekopdrachtComponent.name, () => {
           zoekopdrachten,
         },
       });
-    });
-
-    it("reloads the saved searches after one was saved", async () => {
-      await setup();
-      await loadZoekopdrachten();
-
-      dialogOpen.mockReturnValue(
-        fromPartial<MatDialogRef<ZoekopdrachtSaveDialogComponent>>({
-          afterClosed: () => of(true),
-        }),
-      );
-
-      await user.click(saveButton());
-      await loadZoekopdrachten([makeZoekopdracht({ naam: "Nieuw" })]);
-
-      await user.click(selectButton());
-
-      expect(screen.getByRole("menuitem", { name: /Nieuw/ })).toBeVisible();
     });
 
     it("does not reload the saved searches when the dialog was cancelled", async () => {

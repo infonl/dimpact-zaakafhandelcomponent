@@ -36,6 +36,11 @@ class BpmnProcessDefinitionRestServiceTest : BehaviorSpec({
                 responseBody shouldEqualJsonIgnoringExtraneousFields """
                  [
                   {
+                    "key": "closeZaakWithBrondatum",
+                    "name": "Close Zaak With Brondatum",
+                    "version": 1
+                  },
+                  {
                     "key": "itProcessDefinition",
                     "name": "Integration Tests BPMN Process Definition",
                     "version": 1
@@ -81,6 +86,23 @@ class BpmnProcessDefinitionRestServiceTest : BehaviorSpec({
                 response.code shouldBe HTTP_OK
                 responseBody shouldEqualJsonIgnoringExtraneousFields """
                  [
+                  {
+                    "key": "closeZaakWithBrondatum",
+                    "name": "Close Zaak With Brondatum",
+                    "version": 1,
+                    "details": {
+                      "isInUse": true,
+                      "documentation": "Closes a zaak with the resultaattype and the optional brondatum of a form. Used in ZAC integration tests.",
+                      "forms": [
+                        {
+                          "formKey": "closeZaakForm",
+                          "title": "Close zaak form",
+                          "isUploaded": true
+                        }
+                      ],
+                      "orphanedForms": []
+                    }
+                  },
                   {
                     "key": "itProcessDefinition",
                     "name": "Integration Tests BPMN Process Definition",

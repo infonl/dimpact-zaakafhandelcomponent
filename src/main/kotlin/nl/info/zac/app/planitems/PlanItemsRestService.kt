@@ -25,6 +25,7 @@ import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.admin.model.FormulierDefinitie
 import nl.info.zac.admin.model.ZaaktypeCmmnExtension
 import nl.info.zac.admin.model.ZaaktypeCmmnHumantaskParameters
+import nl.info.zac.app.log.BrondatumUpdateStarted
 import nl.info.zac.app.mail.model.toMailGegevens
 import nl.info.zac.app.planitems.converter.RestPlanItemConverter
 import nl.info.zac.app.planitems.model.RestHumanTaskData
@@ -44,6 +45,7 @@ import nl.info.zac.flowable.task.readMailFrom
 import nl.info.zac.flowable.task.readMailReplyTo
 import nl.info.zac.flowable.task.readMailTo
 import nl.info.zac.flowable.task.setMailBody
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.mail.MailService
 import nl.info.zac.mail.model.MailAdres
 import nl.info.zac.mail.model.getBronnenFromZaak
@@ -65,9 +67,8 @@ import org.flowable.cmmn.api.runtime.PlanItemInstance
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
-import java.util.logging.Logger
 
-private val LOG = Logger.getLogger(PlanItemsRestService::class.java.name)
+private val LOG = ZacLogger.getLogger(PlanItemsRestService::class)
 
 /**
  * Provides REST endpoints for CMMN plan items.
@@ -105,39 +106,37 @@ class PlanItemsRestService @Inject constructor(
 
     @GET
     @Path("zaak/{uuid}/humanTaskPlanItems")
-    fun listHumanTaskPlanItems(@PathParam("uuid") zaakUUID: UUID): List<RestPlanItem> =
-        cmmnService.listHumanTaskPlanItems(zaakUUID).let { humanTaskPlanItems ->
-            zrcClientService.readZaak(zaakUUID).let { zaak ->
-                planItemConverter.convertPlanItems(humanTaskPlanItems, zaak).filter { it.isActief }
-            }
-        }
+    fun listHumanTaskPlanItems(@PathParam("uuid") zaakUUID: UUID): List<RestPlanItem> {
+        val zaak = readZaakWithReadPolicy(zaakUUID)
+        return planItemConverter.convertPlanItems(cmmnService.listHumanTaskPlanItems(zaakUUID), zaak)
+            .filter { it.isActief }
+    }
 
     @GET
     @Path("zaak/{uuid}/userEventListenerPlanItems")
-    fun listUserEventListenerPlanItems(@PathParam("uuid") zaakUUID: UUID): List<RestPlanItem> =
-        cmmnService.listUserEventListenerPlanItems(zaakUUID).let { userEventListenerPlanItems ->
-            zrcClientService.readZaak(zaakUUID).let { zaak ->
-                planItemConverter.convertPlanItems(userEventListenerPlanItems, zaak)
-            }
-        }
+    fun listUserEventListenerPlanItems(@PathParam("uuid") zaakUUID: UUID): List<RestPlanItem> {
+        val zaak = readZaakWithReadPolicy(zaakUUID)
+        return planItemConverter.convertPlanItems(cmmnService.listUserEventListenerPlanItems(zaakUUID), zaak)
+    }
 
     @GET
     @Path("humanTaskPlanItem/{id}")
-    fun readHumanTaskPlanItem(@PathParam("id") planItemId: String): RestPlanItem =
-        convertPlanItem(planItemId)
+    fun readHumanTaskPlanItem(@PathParam("id") planItemId: String): RestPlanItem {
+        val planItemInstance = cmmnService.readOpenPlanItem(planItemId)
+        val zaakUUID = zaakVariabelenService.readZaakUUID(planItemInstance)
+        readZaakWithReadPolicy(zaakUUID)
+        return planItemConverter.convertPlanItem(
+            planItemInstance,
+            zaakUUID,
+            zaaktypeConfigurationService.findConfiguration(
+                zaakVariabelenService.readZaaktypeUUID(planItemInstance)
+            )?.cmmnExtension
+        )
+    }
 
-    @Suppress("NestedBlockDepth")
-    private fun convertPlanItem(planItemId: String): RestPlanItem =
-        cmmnService.readOpenPlanItem(planItemId).let { planItemInstance ->
-            zaakVariabelenService.readZaakUUID(planItemInstance).let { zaakUUID ->
-                zaakVariabelenService.readZaaktypeUUID(planItemInstance).let { zaaktypeUUID ->
-                    planItemConverter.convertPlanItem(
-                        planItemInstance,
-                        zaakUUID,
-                        zaaktypeConfigurationService.findConfiguration(zaaktypeUUID)?.cmmnExtension
-                    )
-                }
-            }
+    private fun readZaakWithReadPolicy(zaakUUID: UUID): Zaak =
+        zrcClientService.readZaak(zaakUUID).also {
+            assertPolicy(policyService.readZaakRechten(it, loggedInUserInstance.get()).canLezen)
         }
 
     @POST
@@ -254,15 +253,17 @@ class PlanItemsRestService @Inject constructor(
         zaak: Zaak,
         userEventListenerData: RestUserEventListenerData
     ) {
+        val zaaktypeConfiguration = if (userEventListenerData.isZaakOntvankelijk) {
+            null
+        } else {
+            zaaktypeConfigurationService.readConfiguration(zaak.zaaktype.extractUuid())
+        }
         userEventListenerData.planItemInstanceId?.let {
             val planItemInstance = cmmnService.readOpenPlanItem(it)
             zaakVariabelenService.setOntvankelijk(planItemInstance, userEventListenerData.isZaakOntvankelijk)
         }
 
-        if (userEventListenerData.isZaakOntvankelijk) return
-
-        val zaaktypeConfiguration = zaaktypeConfigurationService.readConfiguration(zaak.zaaktype.extractUuid())
-        zaaktypeConfiguration.nietOntvankelijkResultaattypeOmschrijving?.let { omschrijving ->
+        zaaktypeConfiguration?.nietOntvankelijkResultaattypeOmschrijving?.let { omschrijving ->
             zgwApiService.closeZaak(
                 zaak = zaak,
                 resultaatTypeUUID = resultaattypeReferenceService.readNietOntvankelijkResultaattype(
@@ -291,7 +292,7 @@ class PlanItemsRestService @Inject constructor(
     private fun handleBrondatumZetten(zaak: Zaak, userEventListenerData: RestUserEventListenerData) {
         userEventListenerData.brondatum?.let {
             val brondatum = it.toValidatedLocalDate()
-            LOG.info { "Set brondatum to $brondatum for ${zaak.identificatie}" }
+            LOG.info(BrondatumUpdateStarted(brondatum = brondatum, zaakIdentificatie = zaak.identificatie))
             zgwApiService.setBrondatum(zaak, brondatum)
         } ?: throw InputValidationFailedException(
             errorCode = ErrorCode.ERROR_CODE_VALIDATION_GENERIC,

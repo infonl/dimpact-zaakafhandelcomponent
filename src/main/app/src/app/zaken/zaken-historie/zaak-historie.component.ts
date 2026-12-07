@@ -70,16 +70,8 @@ export class ZaakHistorieComponent {
     });
 
     effect(() => {
-      this.historie.sortingDataAccessor = (item, property) => {
-        switch (property) {
-          case "datum":
-            return String(item.datumTijd);
-          case "gebruiker":
-            return item.door ?? "";
-          default:
-            return String(item[property as keyof typeof item]);
-        }
-      };
+      this.historie.sortingDataAccessor = (item, property) =>
+        property === "gebruiker" ? (item.door ?? "") : String(item.datumTijd);
 
       this.historie.sort = this.historieSort();
     });

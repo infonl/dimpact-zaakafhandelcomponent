@@ -12,8 +12,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { sleep, testQueryClient } from "../../../setupJest";
-import { fromPartial } from "../../test-helpers";
-import { runMutation } from "../shared/http/run-mutation";
+import { fromPartial, injectTestMutation } from "../../test-helpers";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { SignaleringenSettingsService } from "./signaleringen-settings.service";
 
@@ -46,7 +45,7 @@ describe(SignaleringenSettingsService.name, () => {
         isMailEnabled: false,
       });
 
-      runMutation(testQueryClient, service.put(), instellingen).subscribe();
+      injectTestMutation(service.put()).mutate(instellingen);
       await sleep();
 
       const request = httpTestingController.expectOne(

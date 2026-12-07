@@ -23,7 +23,11 @@ import { MatProgressSpinner } from "@angular/material/progress-spinner";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbar } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { FoutAfhandelingService } from "src/app/fout-afhandeling/fout-afhandeling.service";
 import { toApiDate } from "../../date-time";
 import { TaakFormulierenService } from "../../formulieren/taken/taak-formulieren.service";
@@ -34,7 +38,6 @@ import {
   FormConfig,
   FormField,
 } from "../../shared/form/composed-form/form-field.types";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { PlanItemsService } from "../plan-items.service";
 
@@ -76,10 +79,10 @@ export class HumanTaskDoComponent implements OnInit {
     enabled: !!this.selectedGroupId(),
   }));
 
-  protected readonly doHumanTaskPlanItemMutation = injectMutation(
-    () => this.planItemsService.doHumanTaskPlanItem(this.zaak().uuid),
-    { onSuccess: () => this.done.emit() },
-  );
+  protected readonly doHumanTaskPlanItemMutation = injectMutation(() => ({
+    ...this.planItemsService.doHumanTaskPlanItem(),
+    onSuccess: () => this.done.emit(),
+  }));
 
   protected form = this.formBuilder.group({});
   protected readonly formFields = signal<FormField[]>([]);
@@ -132,7 +135,7 @@ export class HumanTaskDoComponent implements OnInit {
         ]);
       this.form.addControl("group", groupControl);
 
-      const groups = await this.queryClient.fetchQuery(
+      const groups = await this.queryClient.query(
         this.identityService.listBehandelaarGroupsForZaaktype(
           this.zaak().zaaktype.omschrijving!,
         ),

@@ -31,10 +31,12 @@ import {
   MatTreeModule,
 } from "@angular/material/tree";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { InformatieObjectenService } from "src/app/informatie-objecten/informatie-objecten.service";
 import { trackControl } from "src/app/shared/form/control-state";
-import { injectMutation } from "src/app/shared/http/inject-mutation";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
 import {
   SmartDocumentsService,
@@ -151,10 +153,9 @@ export class SmartDocumentsFormComponent {
     this.smartDocumentsService.getAllSmartDocumentsTemplateGroups(),
   );
 
-  private readonly currentTemplateMappingsQuery = injectQuery(() => ({
-    ...this.smartDocumentsService.getTemplatesMappingQuery(this.zaakTypeUuid()),
-    refetchOnWindowFocus: false,
-  }));
+  private readonly currentTemplateMappingsQuery = injectQuery(() =>
+    this.smartDocumentsService.getTemplatesMappingQuery(this.zaakTypeUuid()),
+  );
 
   private readonly informationObjectTypesQuery = injectQuery(() =>
     this.informatieObjectenService.listInformatieobjecttypes(

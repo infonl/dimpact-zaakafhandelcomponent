@@ -24,8 +24,11 @@ import { MatSortModule } from "@angular/material/sort";
 import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
-import { UtilService } from "src/app/core/service/util.service";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
 import {
   LINKABLE_ZAKEN_PAGINATION_SIZE,
@@ -35,8 +38,7 @@ import { OntkoppeldeDocumentenService } from "../../documenten/ontkoppelde-docum
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { trackControl } from "../../shared/form/control-state";
 import { ZacInput } from "../../shared/form/input/input";
-import { injectMutation } from "../../shared/http/inject-mutation";
-import { runQuery } from "../../shared/http/run-query";
+import { PutBody } from "../../shared/http/http-client";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { InformatieObjectenService } from "../informatie-objecten.service";
@@ -68,7 +70,6 @@ type DocumentAction = "actie.document.koppelen" | "actie.document.verplaatsen";
 export class InformatieObjectLinkComponent {
   private readonly zoekenService = inject(ZoekenService);
   private readonly informatieObjectService = inject(InformatieObjectenService);
-  private readonly utilService = inject(UtilService);
   private readonly ontkoppeldeDocumentenService = inject(
     OntkoppeldeDocumentenService,
   );
@@ -84,10 +85,7 @@ export class InformatieObjectLinkComponent {
   readonly sideNav = input.required<MatDrawer>();
   readonly source = input.required<string>();
   readonly actionLabel = input.required<DocumentAction>();
-  readonly informationObjectLinked = output<void>();
   readonly bulkLinkFinished = output<{ notLinkedIds: number[] }>();
-
-  protected readonly loading = signal(false);
 
   private readonly informatieobjectTypeUuids = computed(() => {
     const bulkDocuments = this.bulkDocuments();
@@ -136,10 +134,22 @@ export class InformatieObjectLinkComponent {
   protected cases = new MatTableDataSource<
     GeneratedType<"RestZaakKoppelenZoekObject">
   >();
-  protected readonly foundCases = signal<
-    GeneratedType<"RestZaakKoppelenZoekObject">[]
-  >([]);
-  protected readonly totalCases = signal(0);
+  private readonly searchCriteria = signal<
+    PutBody<"/rest/zoeken/zaken"> | undefined
+  >(undefined);
+  private readonly casesQuery = injectQuery(() => ({
+    ...this.zoekenService.listDocumentKoppelbareZaken(this.searchCriteria()!),
+    enabled: this.searchCriteria() !== undefined,
+  }));
+  protected readonly foundCases = computed(
+    () =>
+      (this.casesQuery.data()?.resultaten ??
+        []) as GeneratedType<"RestZaakKoppelenZoekObject">[],
+  );
+  protected readonly totalCases = computed(
+    () => this.casesQuery.data()?.totaal ?? 0,
+  );
+  protected readonly loading = computed(() => this.casesQuery.isFetching());
   protected caseColumns = [
     "identificatie",
     "zaaktypeOmschrijving",
@@ -158,25 +168,22 @@ export class InformatieObjectLinkComponent {
   private readonly readForm = trackControl(signal(this.form));
   protected readonly formInvalid = this.readForm((form) => form.invalid);
 
-  protected readonly linkDocumentMutation = injectMutation(() =>
-    this.informatieObjectService.linkDocumentToCaseMutation(),
-  );
+  protected readonly linkDocumentMutation = injectMutation(() => ({
+    ...this.informatieObjectService.linkDocumentToCaseMutation(),
+    onSuccess: () => this.close(),
+  }));
 
-  private documentsBeingLinked: GeneratedType<"RestDetachedDocument">[] = [];
-
-  // Reports from the options of the mutation, because those also run after the employee left the page.
-  protected readonly linkOntkoppeldeDocumentenMutation = injectMutation(
-    () => this.ontkoppeldeDocumentenService.linkOntkoppeldeDocumenten(),
-    {
-      onSuccess: (result, { nieuweZaakID }) =>
-        this.ontkoppeldeDocumentenService.reportBulkResult(
-          result,
-          "koppelen",
-          this.documentsBeingLinked,
-          { case: nieuweZaakID },
-        ),
+  protected readonly linkOntkoppeldeDocumentenMutation = injectMutation(() => ({
+    ...this.ontkoppeldeDocumentenService.linkOntkoppeldeDocumenten(),
+    onSuccess: (result) => {
+      this.close();
+      this.bulkLinkFinished.emit({
+        notLinkedIds: result.mislukt?.map(({ id }) => id!) ?? [],
+      });
     },
-  );
+    onError: (_error, { ids }) =>
+      this.bulkLinkFinished.emit({ notLinkedIds: ids }),
+  }));
 
   private readonly queryClient = inject(QueryClient);
 
@@ -197,31 +204,14 @@ export class InformatieObjectLinkComponent {
     const informationObjectTypeUuids = this.informatieobjectTypeUuids();
     if (informationObjectTypeUuids.length === 0) return;
 
-    this.loading.set(true);
-    this.utilService.setLoading(true);
     const { caseSearch } = this.form.value;
-    runQuery(
-      this.queryClient,
-      this.zoekenService.listDocumentKoppelbareZaken({
-        zaakIdentificator: caseSearch!,
-        informationObjectTypeUuids,
-        page: 0,
-        rows: LINKABLE_ZAKEN_PAGINATION_SIZE,
-      }),
-    ).subscribe({
-      next: (result) => {
-        this.foundCases.set(
-          result.resultaten as GeneratedType<"RestZaakKoppelenZoekObject">[],
-        );
-        this.totalCases.set(result.totaal ?? 0);
-        this.loading.set(false);
-        this.utilService.setLoading(false);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.utilService.setLoading(false);
-      },
-    });
+    const criteria = {
+      zaakIdentificator: caseSearch!,
+      informationObjectTypeUuids,
+      page: 0,
+      rows: LINKABLE_ZAKEN_PAGINATION_SIZE,
+    };
+    this.searchCriteria.set(criteria);
   }
 
   protected selectCase(row: GeneratedType<"RestZaakKoppelenZoekObject">) {
@@ -232,28 +222,16 @@ export class InformatieObjectLinkComponent {
       return;
     }
 
-    this.linkDocumentMutation.mutate(
-      {
-        documentUUID: this.getDocumentUUID(),
-        bron: this.source(),
-        nieuweZaakID: row.identificatie ?? "",
-      },
-      {
-        onSuccess: () => {
-          const msgSnackbarKey =
-            this.actionLabel() === "actie.document.koppelen"
-              ? "msg.document.koppelen.uitgevoerd"
-              : "msg.document.verplaatsen.uitgevoerd";
-
-          this.utilService.openSnackbar(msgSnackbarKey, {
-            document: this.infoObject()!.titel,
-            case: row.identificatie,
-          });
-          this.close();
-          this.informationObjectLinked.emit();
-        },
-      },
-    );
+    this.linkDocumentMutation.mutate({
+      documentUUID: this.getDocumentUUID(),
+      bron: this.source(),
+      nieuweZaakID: row.identificatie ?? "",
+      actie:
+        this.actionLabel() === "actie.document.koppelen"
+          ? "koppelen"
+          : "verplaatsen",
+      documentTitel: this.infoObject()?.titel,
+    });
   }
 
   protected isLinking(row: GeneratedType<"RestZaakKoppelenZoekObject">) {
@@ -281,24 +259,12 @@ export class InformatieObjectLinkComponent {
   }
 
   private linkBulkDocuments(row: GeneratedType<"RestZaakKoppelenZoekObject">) {
-    const selectedDocuments = this.bulkDocuments();
-    const ids = selectedDocuments.map(({ id }) => id!);
-    this.documentsBeingLinked = selectedDocuments;
-    this.linkOntkoppeldeDocumentenMutation.mutate(
-      {
-        ids,
-        nieuweZaakID: row.identificatie ?? "",
-      },
-      {
-        onSuccess: (result) => {
-          this.close();
-          this.bulkLinkFinished.emit({
-            notLinkedIds: result.mislukt?.map(({ id }) => id!) ?? [],
-          });
-        },
-        onError: () => this.bulkLinkFinished.emit({ notLinkedIds: ids }),
-      },
-    );
+    const documenten = this.bulkDocuments();
+    this.linkOntkoppeldeDocumentenMutation.mutate({
+      ids: documenten.map(({ id }) => id!),
+      nieuweZaakID: row.identificatie ?? "",
+      documenten,
+    });
   }
 
   private getDocumentUUID(): string {
@@ -322,8 +288,6 @@ export class InformatieObjectLinkComponent {
 
   protected reset() {
     this.form.reset();
-    this.foundCases.set([]);
-    this.totalCases.set(0);
-    this.loading.set(false);
+    this.searchCriteria.set(undefined);
   }
 }

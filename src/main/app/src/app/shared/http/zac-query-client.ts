@@ -6,14 +6,14 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import {
-  type MutationFunctionContext,
+  type CreateMutationOptions,
+  type MutationKey,
   mutationOptions,
   queryOptions,
 } from "@tanstack/angular-query-experimental";
 import type { PathsWithMethod } from "openapi-typescript-helpers";
-import { filter, lastValueFrom, map, Observable, tap } from "rxjs";
+import { filter, finalize, lastValueFrom, map, Observable, tap } from "rxjs";
 import { UtilService } from "../../core/service/util.service";
-import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import type {
   ArgsTuple,
   Body,
@@ -27,7 +27,15 @@ import type {
   UploadProgress,
 } from "./http-client";
 import { HttpClient, Response } from "./http-client";
-import { reportsErrors } from "./query-client";
+import {
+  applyRule,
+  type Rule,
+  type WriteEndpoint,
+  type WriteMethod,
+  type WriteRequest,
+} from "./invalidation";
+import { INVALIDATION_MAP } from "./invalidation-map";
+import type { ZacMutationMeta } from "./query-client";
 
 // From https://tanstack.com/query/latest/docs/framework/angular/guides/query-retries
 const DEFAULT_RETRY_COUNT = 3;
@@ -48,35 +56,116 @@ export enum StaleTimes {
   Instant = 0,
 }
 
-/** Refetches on every use and drops the data as soon as nothing observes it. */
-export const LOAD_PER_VISIT = {
-  staleTime: StaleTimes.Instant,
-  gcTime: 0,
-} as const;
+type WriteRequestOf<
+  Path extends PathsWithMethod<Paths, Method>,
+  Method extends WriteMethod,
+> = { parameters?: PathParameters<Path, Method>; body?: Body<Path, Method> };
+
+type MutationOptionsOf<
+  Path extends PathsWithMethod<Paths, Method>,
+  Method extends WriteMethod,
+  Variables,
+> = CreateMutationOptions<
+  Response<Path, Method>,
+  HttpErrorResponse,
+  Variables,
+  void
+> & { mutationKey: MutationKey };
 
 @Injectable({
   providedIn: "root",
 })
 export class ZacQueryClient {
-  private readonly foutAfhandelingService = inject(FoutAfhandelingService);
   private readonly httpClient = inject(HttpClient);
   private readonly utilService = inject(UtilService);
 
   /**
-   * A mutation does not go through the query cache, so a failed write opens
-   * the error dialog here. A mutation with `meta: { reportErrors: false }`
-   * skips it, just as a query with that `meta` skips the cache's reporting.
+   * The rule of `INVALIDATION_MAP` for a write, for the mutation cache to apply
+   * once the write is done.
    */
-  private readonly reportError = (
-    error: HttpErrorResponse,
-    _variables: unknown,
-    _context: unknown,
-    { meta }: MutationFunctionContext,
-  ) => {
-    if (!reportsErrors(meta)) return;
+  private invalidation<
+    Path extends PathsWithMethod<Paths, Method>,
+    Method extends WriteMethod,
+    Variables,
+  >(
+    method: Method,
+    path: Path,
+    toRequest: (variables: Variables) => Partial<WriteRequest<Path, Method>>,
+  ): ZacMutationMeta {
+    // the compiler cannot follow the verb and the path through the key of the map
+    const rule = INVALIDATION_MAP[
+      `${method.toUpperCase()} ${path as string}` as WriteEndpoint
+    ] as unknown as Rule<Path, Method>;
+    // an endpoint without parameters or a body has none to give
+    const toFullRequest = (variables: unknown) =>
+      toRequest(variables as Variables) as WriteRequest<Path, Method>;
 
-    this.foutAfhandelingService.foutAfhandelen(error);
-  };
+    return {
+      invalidate: ({ client, variables, response, error }) => {
+        if (rule.afterFailureToo)
+          return applyRule(client, rule, toFullRequest(variables));
+        if (error) return;
+        return applyRule(client, rule, {
+          ...toFullRequest(variables),
+          response: response as Response<Path, Method>,
+        });
+      },
+    };
+  }
+
+  /**
+   * Adds what a service does after the write to its options: a snackbar,
+   * caching the response, leaving the page. The mutation cache runs these, so a
+   * component that gives `injectMutation` its own `onSuccess` keeps them.
+   */
+  public withEffects<
+    TData,
+    TError,
+    TVariables,
+    TOnMutateResult,
+    TOptions extends CreateMutationOptions<
+      TData,
+      TError,
+      TVariables,
+      TOnMutateResult
+    >,
+  >(
+    options: TOptions &
+      CreateMutationOptions<TData, TError, TVariables, TOnMutateResult>,
+    effects: {
+      onSuccess?: (response: TData, variables: TVariables) => unknown;
+      onSettled?: (
+        response: TData | undefined,
+        error: TError | null,
+        variables: TVariables,
+      ) => unknown;
+    },
+  ): TOptions {
+    const { onSuccess, onSettled } = options.meta ?? {};
+    return {
+      ...options,
+      meta: {
+        ...options.meta,
+        invalidate: options.meta?.invalidate,
+        onSuccess: async (response: unknown, variables: unknown) => {
+          await onSuccess?.(response, variables);
+          await effects.onSuccess?.(response as TData, variables as TVariables);
+        },
+        onSettled: async (
+          response: unknown,
+          error: unknown,
+          variables: unknown,
+        ) => {
+          await onSettled?.(response, error, variables);
+          await effects.onSettled?.(
+            response as TData | undefined,
+            error as TError | null,
+            variables as TVariables,
+          );
+        },
+      },
+    };
+  }
 
   public GET<
     Path extends PathsWithMethod<Paths, Method>,
@@ -98,28 +187,29 @@ export class ZacQueryClient {
    * indicator. Uploading a document of hundreds of megabytes otherwise leaves the user staring
    * at a spinner for minutes.
    */
-  public POST_WITH_PROGRESS<
-    Path extends PathsWithMethod<Paths, Method>,
-    Method extends Methods = "post",
-  >(url: Path, ...args: ArgsTuple<PathParameters<Path, Method>>) {
-    return this.mutationWithProgress<Path, Method>(url, args, (body) =>
-      this.httpClient.POST_WITH_PROGRESS<Path, Method>(url, body, ...args),
+  public POST_WITH_PROGRESS<Path extends PathsWithMethod<Paths, "post">>(
+    url: Path,
+    ...args: ArgsTuple<PathParameters<Path, "post">>
+  ) {
+    return this.mutationWithProgress<Path, "post">("post", url, args, (body) =>
+      this.httpClient.POST_WITH_PROGRESS<Path, "post">(url, body, ...args),
     );
   }
 
-  public PUT_WITH_PROGRESS<
-    Path extends PathsWithMethod<Paths, Method>,
-    Method extends Methods = "put",
-  >(url: Path, ...args: ArgsTuple<PathParameters<Path, Method>>) {
-    return this.mutationWithProgress<Path, Method>(url, args, (body) =>
-      this.httpClient.PUT_WITH_PROGRESS<Path, Method>(url, body, ...args),
+  public PUT_WITH_PROGRESS<Path extends PathsWithMethod<Paths, "put">>(
+    url: Path,
+    ...args: ArgsTuple<PathParameters<Path, "put">>
+  ) {
+    return this.mutationWithProgress<Path, "put">("put", url, args, (body) =>
+      this.httpClient.PUT_WITH_PROGRESS<Path, "put">(url, body, ...args),
     );
   }
 
   private mutationWithProgress<
     Path extends PathsWithMethod<Paths, Method>,
-    Method extends Methods,
+    Method extends WriteMethod,
   >(
+    method: Method,
     url: Path,
     args: ArgsTuple<PathParameters<Path, Method>>,
     request: (
@@ -151,45 +241,103 @@ export class ZacQueryClient {
             map(
               (progress) => (progress as { body: Response<Path, Method> }).body,
             ),
+            finalize(() => this.utilService.setProgress(null)),
           ),
         );
       },
-      onSettled: () => this.utilService.setProgress(null),
-      onError: this.reportError,
+      meta: this.invalidation<Path, Method, Body<Path, Method>>(
+        method,
+        url,
+        (body) => ({ parameters: args.at(0), body }),
+      ),
     });
   }
 
-  public POST<
-    Path extends PathsWithMethod<Paths, Method>,
-    Method extends Methods = "post",
-  >(url: Path, ...args: ArgsTuple<PathParameters<Path, Method>>) {
+  /**
+   * With `toRequest`, the variables are whatever the caller mutates with, as for
+   * {@link DELETE}, so one mutation serves every item the user can act on.
+   * Without it, the path parameters are fixed and the variables are the body.
+   */
+  public POST<Path extends PathsWithMethod<Paths, "post">, Variables>(
+    url: Path,
+    toRequest: (variables: Variables) => WriteRequestOf<Path, "post">,
+  ): MutationOptionsOf<Path, "post", Variables>;
+  public POST<Path extends PathsWithMethod<Paths, "post">>(
+    url: Path,
+    ...args: ArgsTuple<PathParameters<Path, "post">>
+  ): MutationOptionsOf<Path, "post", PostBody<Path, "post">>;
+  public POST<Path extends PathsWithMethod<Paths, "post">>(
+    url: Path,
+    ...args: unknown[]
+  ) {
+    const toRequest =
+      typeof args[0] === "function"
+        ? (args[0] as (variables: unknown) => WriteRequestOf<Path, "post">)
+        : (body: unknown) => ({
+            parameters: args[0] as PathParameters<Path, "post">,
+            body: body as PostBody<Path, "post">,
+          });
+
     return mutationOptions<
-      Response<Path, Method>,
+      Response<Path, "post">,
       HttpErrorResponse,
-      PostBody<Path, Method>,
+      unknown,
       void
     >({
-      mutationKey: [url, ...args],
-      mutationFn: (body: PostBody<Path, Method>) =>
-        lastValueFrom(this.httpClient.POST<Path, Method>(url, body, ...args)),
-      onError: this.reportError,
+      mutationKey: typeof args[0] === "function" ? [url] : [url, ...args],
+      mutationFn: (variables) => {
+        const { parameters, body } = toRequest(variables);
+        return lastValueFrom(
+          this.httpClient.POST<Path, "post">(
+            url,
+            body as PostBody<Path, "post">,
+            ...([parameters] as ArgsTuple<PathParameters<Path, "post">>),
+          ),
+        );
+      },
+      meta: this.invalidation<Path, "post", unknown>("post", url, toRequest),
     });
   }
 
-  public PUT<
-    Path extends PathsWithMethod<Paths, Method>,
-    Method extends Methods = "put",
-  >(url: Path, ...args: ArgsTuple<PathParameters<Path, Method>>) {
+  /** Takes the same two forms as {@link POST}. */
+  public PUT<Path extends PathsWithMethod<Paths, "put">, Variables>(
+    url: Path,
+    toRequest: (variables: Variables) => WriteRequestOf<Path, "put">,
+  ): MutationOptionsOf<Path, "put", Variables>;
+  public PUT<Path extends PathsWithMethod<Paths, "put">>(
+    url: Path,
+    ...args: ArgsTuple<PathParameters<Path, "put">>
+  ): MutationOptionsOf<Path, "put", PutBody<Path, "put">>;
+  public PUT<Path extends PathsWithMethod<Paths, "put">>(
+    url: Path,
+    ...args: unknown[]
+  ) {
+    const toRequest =
+      typeof args[0] === "function"
+        ? (args[0] as (variables: unknown) => WriteRequestOf<Path, "put">)
+        : (body: unknown) => ({
+            parameters: args[0] as PathParameters<Path, "put">,
+            body: body as PutBody<Path, "put">,
+          });
+
     return mutationOptions<
-      Response<Path, Method>,
+      Response<Path, "put">,
       HttpErrorResponse,
-      PutBody<Path, Method>,
+      unknown,
       void
     >({
-      mutationKey: [url, ...args],
-      mutationFn: (body: PutBody<Path, Method>) =>
-        lastValueFrom(this.httpClient.PUT<Path, Method>(url, body, ...args)),
-      onError: this.reportError,
+      mutationKey: typeof args[0] === "function" ? [url] : [url, ...args],
+      mutationFn: (variables) => {
+        const { parameters, body } = toRequest(variables);
+        return lastValueFrom(
+          this.httpClient.PUT<Path, "put">(
+            url,
+            body as PutBody<Path, "put">,
+            ...([parameters] as ArgsTuple<PathParameters<Path, "put">>),
+          ),
+        );
+      },
+      meta: this.invalidation<Path, "put", unknown>("put", url, toRequest),
     });
   }
 
@@ -226,22 +374,21 @@ export class ZacQueryClient {
    * then the request body.
    */
   public DELETE<
-    Path extends PathsWithMethod<Paths, Method>,
-    Method extends Methods = "delete",
+    Path extends PathsWithMethod<Paths, "delete">,
     // an endpoint without a request body has no variables of its own, so it is
     // mutated without an argument rather than with an explicit `undefined`
-    Variables = [DeleteBody<Path, Method>] extends [undefined]
+    Variables = [DeleteBody<Path, "delete">] extends [undefined]
       ? void
-      : DeleteBody<Path, Method>,
+      : DeleteBody<Path, "delete">,
   >(
     url: Path,
     toRequest: (variables: Variables) => {
-      parameters?: PathParameters<Path, Method>;
-      body?: DeleteBody<Path, Method>;
-    } = (variables) => ({ body: variables as DeleteBody<Path, Method> }),
+      parameters?: PathParameters<Path, "delete">;
+      body?: DeleteBody<Path, "delete">;
+    } = (variables) => ({ body: variables as DeleteBody<Path, "delete"> }),
   ) {
     return mutationOptions<
-      Response<Path, Method>,
+      Response<Path, "delete">,
       HttpErrorResponse,
       Variables,
       void
@@ -251,32 +398,60 @@ export class ZacQueryClient {
         const { parameters, body } = toRequest(variables);
 
         return lastValueFrom(
-          this.httpClient.DELETE<Path, Method>(
+          this.httpClient.DELETE<Path, "delete">(
             url,
-            parameters as PathParameters<Path, Method>,
+            parameters as PathParameters<Path, "delete">,
             body,
           ),
         );
       },
-      onError: this.reportError,
+      meta: this.invalidation<Path, "delete", Variables>(
+        "delete",
+        url,
+        toRequest,
+      ),
     });
   }
 
-  public PATCH<
-    Path extends PathsWithMethod<Paths, Method>,
-    Method extends Methods = "patch",
-  >(url: Path, ...args: ArgsTuple<PathParameters<Path, Method>>) {
-    // @ts-expect-error TS2590: Expression produces a union type that is too complex to represent
+  /** Takes the same two forms as {@link POST}. */
+  public PATCH<Path extends PathsWithMethod<Paths, "patch">, Variables>(
+    url: Path,
+    toRequest: (variables: Variables) => WriteRequestOf<Path, "patch">,
+  ): MutationOptionsOf<Path, "patch", Variables>;
+  public PATCH<Path extends PathsWithMethod<Paths, "patch">>(
+    url: Path,
+    ...args: ArgsTuple<PathParameters<Path, "patch">>
+  ): MutationOptionsOf<Path, "patch", PatchBody<Path, "patch">>;
+  public PATCH<Path extends PathsWithMethod<Paths, "patch">>(
+    url: Path,
+    ...args: unknown[]
+  ) {
+    const toRequest =
+      typeof args[0] === "function"
+        ? (args[0] as (variables: unknown) => WriteRequestOf<Path, "patch">)
+        : (body: unknown) => ({
+            parameters: args[0] as PathParameters<Path, "patch">,
+            body: body as PatchBody<Path, "patch">,
+          });
+
     return mutationOptions<
-      Response<Path, Method>,
+      Response<Path, "patch">,
       HttpErrorResponse,
-      PatchBody<Path, Method>,
+      unknown,
       void
     >({
-      mutationKey: [url, ...args],
-      mutationFn: (body: PatchBody<Path, Method>) =>
-        lastValueFrom(this.httpClient.PATCH<Path, Method>(url, body, ...args)),
-      onError: this.reportError,
+      mutationKey: typeof args[0] === "function" ? [url] : [url, ...args],
+      mutationFn: (variables) => {
+        const { parameters, body } = toRequest(variables);
+        return lastValueFrom(
+          this.httpClient.PATCH<Path, "patch">(
+            url,
+            body as PatchBody<Path, "patch">,
+            ...([parameters] as ArgsTuple<PathParameters<Path, "patch">>),
+          ),
+        );
+      },
+      meta: this.invalidation<Path, "patch", unknown>("patch", url, toRequest),
     });
   }
 }

@@ -15,15 +15,12 @@ import {
   provideQueryClient,
   queryOptions,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { of, ReplaySubject } from "rxjs";
 import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { BagZoekComponent } from "../../bag/bag-zoek/bag-zoek.component";
 import { BAGService } from "../../bag/bag.service";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { KlantenService } from "../../klanten/klanten.service";
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { PolicyService } from "../../policy/policy.service";
@@ -37,7 +34,6 @@ import { ZaakBetrokkeneListComponent } from "../zaak-betrokkenen-list/zaak-betro
 import { ZaakDialogService } from "../zaak-dialog.service";
 import { ZaakDocumentenComponent } from "../zaak-documenten/zaak-documenten.component";
 import { ZaakProcessFlowComponent } from "../zaak-process-flow/zaak-process-flow.component";
-import { ZakenService } from "../zaken.service";
 import { ZaakSideActionService } from "./services/zaak-side-action.service";
 import { ZaakDetailsCardComponent } from "./zaak-details-card/zaak-details-card.component";
 import { ZaakInitiatorPanelComponent } from "./zaak-initiator-panel/zaak-initiator-panel.component";
@@ -54,26 +50,16 @@ describe(ZaakViewComponent.name, () => {
   let fixture: ComponentFixture<ZaakViewComponent>;
   let sideActions: ZaakSideActionService;
 
-  let zakenService: ZakenService;
   let bagService: BAGService;
   let bagObjectenQuery: ReturnType<
     typeof createQueryOptions<GeneratedType<"RestBagObjectGegevens">[]>
   >;
   let planItemsService: PlanItemsService;
   let dialogRef: MatDialogRef<unknown>;
-  let websocketService: WebsocketService;
 
   const mockActivatedRoute = {
     data: new ReplaySubject<{ zaak: GeneratedType<"RestZaak"> }>(1),
   };
-
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler(queueMicrotask);
-  });
 
   const zaak = fromPartial<GeneratedType<"RestZaak">>({
     uuid: "1234",
@@ -143,7 +129,6 @@ describe(ZaakViewComponent.name, () => {
       })
       .compileComponents();
 
-    zakenService = TestBed.inject(ZakenService);
     bagService = TestBed.inject(BAGService);
     bagObjectenQuery = {
       ...createQueryOptions<GeneratedType<"RestBagObjectGegevens">[]>([]),
@@ -190,14 +175,6 @@ describe(ZaakViewComponent.name, () => {
 
     TestBed.inject(KlantenService);
 
-    websocketService = TestBed.inject(WebsocketService);
-    jest
-      .spyOn(websocketService, "addListener")
-      .mockReturnValue(fromPartial<WebsocketListener>({}));
-    jest.spyOn(websocketService, "doubleSuspendListener").mockImplementation();
-    jest.spyOn(websocketService, "removeListener").mockImplementation();
-    jest.spyOn(websocketService, "suspendListener").mockImplementation();
-
     TestBed.inject(PolicyService);
     TestBed.inject(MatDialog);
 
@@ -220,77 +197,12 @@ describe(ZaakViewComponent.name, () => {
       );
     });
 
-    const finishedActions = [
-      ["taakGestart", () => fixture.componentInstance["taakGestart"]()],
-      ["mailVerstuurd", () => fixture.componentInstance["mailVerstuurd"](true)],
-      [
-        "ontvangstBevestigd",
-        () => fixture.componentInstance["ontvangstBevestigd"](true),
-      ],
-      ["documentCreated", () => fixture.componentInstance["documentCreated"]()],
-      ["documentSent", () => fixture.componentInstance["documentSent"]()],
-      ["zaakLinked", () => fixture.componentInstance["zaakLinked"]()],
-      [
-        "locationSelected",
-        () => fixture.componentInstance["locationSelected"](),
-      ],
-      [
-        "besluitVastgelegd",
-        () => fixture.componentInstance["besluitVastgelegd"](),
-      ],
-    ] as const;
-
-    it.each(finishedActions)(
-      "closes the sidenav and forgets both the panel and the plan item on %s",
-      (_name, runAction) => {
-        runAction();
-
-        expect(closeSideNav).toHaveBeenCalled();
-        expect(sideActions.activeAction()).toBeNull();
-        expect(sideActions.actiefPlanItem()).toBeNull();
-      },
-    );
-
-    it("does not refetch the zaak when the mail was not sent", () => {
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-
-      fixture.componentInstance["mailVerstuurd"](false);
+    it("closes the sidenav and forgets both the panel and the plan item on documentCreated", () => {
+      fixture.componentInstance["documentCreated"]();
 
       expect(closeSideNav).toHaveBeenCalled();
-      expect(invalidateSpy).not.toHaveBeenCalledWith({
-        queryKey: zakenService.readZaakQuery(zaak.uuid).queryKey,
-      });
-    });
-
-    it("does not refetch the zaak when the ontvangstbevestiging was not sent", () => {
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-
-      fixture.componentInstance["ontvangstBevestigd"](false);
-
-      expect(closeSideNav).toHaveBeenCalled();
-      expect(invalidateSpy).not.toHaveBeenCalledWith({
-        queryKey: zakenService.readZaakQuery(zaak.uuid).queryKey,
-      });
-    });
-
-    it("refetches the zaak once a zaak has been linked to it or created from it", () => {
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-
-      fixture.componentInstance["zaakLinked"]();
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: zakenService.readZaakQuery(zaak.uuid).queryKey,
-      });
-    });
-
-    it("refetches the zaak once a taak has been started", () => {
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-
-      fixture.componentInstance["taakGestart"]();
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: zakenService.readZaakQuery(zaak.uuid).queryKey,
-      });
+      expect(sideActions.activeAction()).toBeNull();
+      expect(sideActions.actiefPlanItem()).toBeNull();
     });
   });
 
@@ -396,49 +308,6 @@ describe(ZaakViewComponent.name, () => {
       );
       expect(sideActions.activeAction()).toBe("fakeHumanTaskNaam");
     });
-
-    it("keeps no cached copy of the plan item, so a failed fetch the next time is reported to the user instead of only logged", async () => {
-      await startHumanTask();
-      httpTestingController
-        .expectOne("/rest/planitems/humanTaskPlanItem/fakeHumanTaskPlanItemId")
-        .flush(humanTaskPlanItem);
-      await sleep();
-      await sleep();
-
-      expect(
-        testQueryClient.getQueryCache().findAll({
-          predicate: (query) =>
-            JSON.stringify(query.queryKey).includes("fakeHumanTaskPlanItemId"),
-        }),
-      ).toEqual([]);
-    });
-  });
-
-  describe("updateDocumentList", () => {
-    it("reloads the documenten table and invalidates the zaak historie", () => {
-      mockActivatedRoute.data.next({ zaak });
-      fixture.detectChanges();
-      const reloadDocumenten = jest
-        .spyOn(
-          fixture.componentInstance.zaakDocumentenComponent(),
-          "updateDocumentList",
-        )
-        .mockResolvedValue(undefined);
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      fixture.componentInstance["updateDocumentList"]();
-
-      expect(reloadDocumenten).toHaveBeenCalled();
-      expect(invalidateQueries).toHaveBeenCalledWith(
-        {
-          queryKey: zakenService.listHistorieVoorZaakQuery(zaak.uuid).queryKey,
-        },
-        { cancelRefetch: false },
-      );
-    });
   });
 
   describe("wiring between the zaak view and the details card", () => {
@@ -520,31 +389,8 @@ describe(ZaakViewComponent.name, () => {
 
       expect(openVerwijderBagObject).toHaveBeenCalledWith(
         "fakeBagObjectOmschrijving",
-        expect.any(Function),
+        expect.objectContaining({ mutateAsync: expect.any(Function) }),
       );
-    });
-
-    it("reloads the bag objecten once a bag object is ontkoppeld", async () => {
-      jest
-        .spyOn(TestBed.inject(ZaakDialogService), "openVerwijderBagObject")
-        .mockReturnValue(
-          fromPartial<MatDialogRef<RedenDialogFormComponent>>({
-            afterClosed: () => of(true),
-          }),
-        );
-      bagObjectenQuery.queryFn.mockClear();
-
-      detailsCard().bagObjectVerwijderen.emit(
-        fromPartial<GeneratedType<"RestBagObjectGegevens">>({
-          uuid: "fakeBagObjectGegevensUuid",
-          zaakobject: fromPartial<GeneratedType<"RestBagObject">>({
-            omschrijving: "fakeBagObjectOmschrijving",
-          }),
-        }),
-      );
-      await new Promise(requestAnimationFrame);
-
-      expect(bagObjectenQuery.queryFn).toHaveBeenCalled();
     });
   });
 

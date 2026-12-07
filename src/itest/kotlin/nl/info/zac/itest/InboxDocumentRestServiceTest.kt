@@ -12,11 +12,14 @@ import nl.info.zac.itest.client.DocumentHelper
 import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.client.OpenZaakClient
 import nl.info.zac.itest.client.ZacClient
+import nl.info.zac.itest.config.BEHANDELAAR_1
 import nl.info.zac.itest.config.COORDINATOR_1
 import nl.info.zac.itest.config.ItestConfiguration.TEST_PDF_FILE_NAME
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
+import nl.info.zac.itest.config.RAADPLEGER_1
 import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_CREATED
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.net.HttpURLConnection.HTTP_OK
 import java.util.UUID
@@ -69,6 +72,24 @@ class InboxDocumentRestServiceTest : BehaviorSpec({
                 }
             }
         }
+
+        `when`("a raadpleger, who lacks the inbox right, lists the inbox documents") {
+            val listResponse = itestHttpClient.performPutRequest(
+                url = "$ZAC_API_URI/inboxdocumenten",
+                requestBodyAsString = JSONObject(
+                    mapOf(
+                        "page" to 0,
+                        "maxResults" to maxResults,
+                        "titel" to uniqueTitle
+                    )
+                ).toString(),
+                testUser = RAADPLEGER_1
+            )
+
+            then("the request is forbidden") {
+                listResponse.code shouldBe HTTP_FORBIDDEN
+            }
+        }
     }
 
     given("a document is created in the document register and appears in the inbox documents list") {
@@ -99,6 +120,30 @@ class InboxDocumentRestServiceTest : BehaviorSpec({
             JSONObject(listResponse.bodyAsString).run {
                 getInt("totaal") shouldBe 1
                 inboxDocumentId = getJSONArray("resultaten").getJSONObject(0).getLong("id")
+            }
+        }
+
+        `when`("a behandelaar, who lacks the inbox right, deletes the inbox document") {
+            val deleteResponse = itestHttpClient.performDeleteRequest(
+                url = "$ZAC_API_URI/inboxdocumenten/$inboxDocumentId",
+                testUser = BEHANDELAAR_1
+            )
+
+            then("the request is forbidden and the inbox document still appears in the inbox documents list") {
+                deleteResponse.code shouldBe HTTP_FORBIDDEN
+                val listResponse = itestHttpClient.performPutRequest(
+                    url = "$ZAC_API_URI/inboxdocumenten",
+                    requestBodyAsString = JSONObject(
+                        mapOf(
+                            "page" to 0,
+                            "maxResults" to maxResults,
+                            "titel" to uniqueTitle
+                        )
+                    ).toString(),
+                    testUser = COORDINATOR_1
+                )
+                listResponse.code shouldBe HTTP_OK
+                JSONObject(listResponse.bodyAsString).getInt("totaal") shouldBe 1
             }
         }
 

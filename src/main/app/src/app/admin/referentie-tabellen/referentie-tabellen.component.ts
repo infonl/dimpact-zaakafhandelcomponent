@@ -24,12 +24,15 @@ import {
 } from "@angular/material/sidenav";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery, QueryClient } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+  QueryClient,
+} from "@tanstack/angular-query-experimental";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../shared/confirm-dialog/confirm-dialog.component";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { AdminComponent } from "../admin/admin.component";
@@ -71,16 +74,14 @@ export class ReferentieTabellenComponent
   private readonly service = inject(ReferentieTabelService);
   private readonly dialog = inject(MatDialog);
   private readonly queryClient = inject(QueryClient);
-  private readonly deleteReferentieTabelMutation = injectMutation(
-    () => this.service.deleteReferentieTabel(),
-    {
-      onSuccess: (_data, tabel) => {
-        if (this.expandedId() === tabel.id) {
-          this.expandedId.set(null);
-        }
-      },
+  private readonly deleteReferentieTabelMutation = injectMutation(() => ({
+    ...this.service.deleteReferentieTabel(),
+    onSuccess: (_response, tabel) => {
+      if (this.expandedId() === tabel.id) {
+        this.expandedId.set(null);
+      }
     },
-  );
+  }));
 
   protected readonly tabellenQuery = injectQuery(() =>
     this.service.listReferentieTabellen(),
@@ -92,7 +93,7 @@ export class ReferentieTabellenComponent
     const expandedId = this.expandedId();
     return {
       ...this.service.readReferentieTabel(expandedId ?? -1),
-      enabled: expandedId != null,
+      enabled: expandedId !== null,
     };
   });
 
@@ -103,7 +104,7 @@ export class ReferentieTabellenComponent
     // list refetch that adds it is async, so this waits for the row to appear).
     effect(() => {
       const id = this.scrollToId();
-      if (id == null) {
+      if (id === null) {
         return;
       }
       const row = this.rows().find((candidate) => candidate.tabelId() === id);
@@ -123,7 +124,7 @@ export class ReferentieTabellenComponent
   }
 
   protected toggle(tabel: GeneratedType<"RestReferenceTable">) {
-    if (tabel.id == null) {
+    if (tabel.id === null || tabel.id === undefined) {
       return;
     }
     this.expandedId.set(this.expandedId() === tabel.id ? null : tabel.id);
@@ -147,7 +148,7 @@ export class ReferentieTabellenComponent
       })
       .afterClosed()
       .subscribe((createdId?: number) => {
-        if (createdId != null) {
+        if (createdId !== undefined) {
           this.expandedId.set(createdId);
           this.scrollToId.set(createdId);
         }
@@ -155,12 +156,12 @@ export class ReferentieTabellenComponent
   }
 
   protected editReferentieTabel(tabel: GeneratedType<"RestReferenceTable">) {
-    if (tabel.id == null) {
+    if (tabel.id === null || tabel.id === undefined) {
       return;
     }
     // Load the full table first: the update PUT replaces the entire value list.
     void this.queryClient
-      .fetchQuery(this.service.readReferentieTabel(tabel.id))
+      .query(this.service.readReferentieTabel(tabel.id))
       .then((loaded) => {
         this.dialog.open(ReferentieTabelEditDialogComponent, {
           data: loaded,
@@ -174,7 +175,7 @@ export class ReferentieTabellenComponent
   protected verwijderReferentieTabel(
     tabel: GeneratedType<"RestReferenceTable">,
   ) {
-    if (tabel.id == null) {
+    if (tabel.id === null || tabel.id === undefined) {
       return;
     }
     this.dialog

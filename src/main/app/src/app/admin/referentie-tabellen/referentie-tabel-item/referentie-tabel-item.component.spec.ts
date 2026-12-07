@@ -42,7 +42,11 @@ describe(ReferentieTabelItemComponent.name, () => {
   let dialogOpen: jest.SpyInstance;
   let httpTestingController: HttpTestingController;
 
-  const user = userEvent.setup();
+  let user: ReturnType<typeof userEvent.setup>;
+
+  beforeEach(() => {
+    user = userEvent.setup();
+  });
 
   async function setup(
     referenceTable: GeneratedType<"RestReferenceTable"> = tabel,
@@ -151,7 +155,7 @@ describe(ReferentieTabelItemComponent.name, () => {
     await setup();
 
     await user.click(buttonInRowOf("Waarde A1", "actie.verwijderen"));
-    dialogOpen.mock.calls[0][1].data.observable.subscribe();
+    void dialogOpen.mock.calls[0][1].data.write.mutateAsync(undefined);
     await sleep();
 
     const request = httpTestingController.expectOne(

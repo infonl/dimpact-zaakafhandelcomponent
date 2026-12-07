@@ -4,10 +4,8 @@
  */
 
 import { inject, Injectable } from "@angular/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
 import { PutBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
@@ -16,7 +14,6 @@ import { GeneratedType } from "../shared/utils/generated-types";
 })
 export class ReferentieTabelService {
   private readonly zacQueryClient = inject(ZacQueryClient);
-  private readonly queryClient = inject(QueryClient, { optional: true });
   private readonly utilService = inject(UtilService);
 
   listReferentieTabellen() {
@@ -29,43 +26,16 @@ export class ReferentieTabelService {
     });
   }
 
-  private invalidateReferentieTabellen() {
-    return this.queryClient?.invalidateQueries({
-      queryKey: this.listReferentieTabellen().queryKey,
-    });
-  }
-
-  private invalidateReferentieTabel(id: number) {
-    return Promise.all([
-      this.invalidateReferentieTabellen(),
-      this.queryClient?.invalidateQueries({
-        queryKey: this.readReferentieTabel(id).queryKey,
-      }),
-    ]);
-  }
-
-  private readonly systemReferentieTabelQueries: Partial<
-    Record<string, () => { queryKey: readonly unknown[] }>
-  > = {
-    AFZENDER: () => this.listAfzenders(),
-    COMMUNICATIEKANAAL: () => this.listCommunicatiekanalen(),
-    SERVER_ERROR_ERROR_PAGINA_TEKST: () => this.listServerErrorTexts(),
-    BRP_DOELBINDING_ZOEK_WAARDE: () => this.listBrpSearchValues(),
-    BRP_DOELBINDING_RAADPLEEG_WAARDE: () => this.listBrpViewValues(),
-    BRP_VERWERKINGSREGISTER_WAARDE: () => this.listBrpProcessingValues(),
-  };
-
-  private invalidateSystemReferentieTabel(code?: string) {
-    const query = code ? this.systemReferentieTabelQueries[code] : undefined;
-    if (!query) return;
-    const [url] = query().queryKey;
-    return this.queryClient?.invalidateQueries({ queryKey: [url] });
-  }
-
   createReferentieTabelMutation() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.POST("/rest/referentietabellen"),
-      { onSuccess: () => void this.invalidateReferentieTabellen() },
+      {
+        onSuccess: (_created, referenceTable) => {
+          this.utilService.openSnackbar("msg.referentietabel.toegevoegd", {
+            tabel: referenceTable.code,
+          });
+        },
+      },
     );
   }
 
@@ -91,14 +61,12 @@ export class ReferentieTabelService {
   ) {
     const id = referenceTable.id ?? -1;
 
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PUT("/rest/referentietabellen/{id}", {
         path: { id },
       }),
       {
         onSuccess: (_data, body) => {
-          void this.invalidateReferentieTabel(id);
-          void this.invalidateSystemReferentieTabel(referenceTable.code);
           const { key, args } = message(body);
           this.utilService.openSnackbar(key, args);
         },
@@ -157,25 +125,29 @@ export class ReferentieTabelService {
 
   deleteReferentieTabelValue(
     referenceTable: GeneratedType<"RestReferenceTable">,
-    value: GeneratedType<"RestReferenceTableValue">,
   ) {
     return {
-      mutationOptions: this.updateReferentieTabel(referenceTable, () => ({
+      mutationOptions: this.updateReferentieTabel(referenceTable, (body) => ({
         key: "msg.referentietabel.waarde-verwijderd",
-        args: { value: value.name },
+        args: {
+          value: (referenceTable.values ?? []).find(
+            (current) =>
+              !body.values?.some((remaining) => remaining.id === current.id),
+          )?.name,
+        },
       })),
-      body: {
+      body: (value: GeneratedType<"RestReferenceTableValue">) => ({
         code: referenceTable.code,
         name: referenceTable.name,
         values: (referenceTable.values ?? []).filter(
           (current) => current.id !== value.id,
         ),
-      },
+      }),
     };
   }
 
   deleteReferentieTabel() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.DELETE(
         "/rest/referentietabellen/{id}",
         (referenceTable: GeneratedType<"RestReferenceTable">) => ({
@@ -184,7 +156,6 @@ export class ReferentieTabelService {
       ),
       {
         onSuccess: (_data, referenceTable) => {
-          void this.invalidateReferentieTabel(referenceTable.id ?? -1);
           this.utilService.openSnackbar("msg.tabel.verwijderen.uitgevoerd", {
             tabel: referenceTable.code,
           });

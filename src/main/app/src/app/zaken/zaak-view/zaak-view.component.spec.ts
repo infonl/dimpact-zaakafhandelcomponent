@@ -15,19 +15,18 @@ import {
   provideQueryClient,
   queryOptions,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { within } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { of, ReplaySubject } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import {
+  createQueryOptions,
+  fromPartial,
+  receiveScreenEvent,
+} from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { ScreenEventId } from "../../core/websocket/model/screen-event-id";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { IdentityService } from "../../identity/identity.service";
 import { KlantenService } from "../../klanten/klanten.service";
 import { NotitieService } from "../../notities/notities.service";
@@ -62,22 +61,16 @@ describe(ZaakViewComponent.name, () => {
   let utilService: UtilService;
   let zakenService: ZakenService;
   let bagService: BAGService;
-  let bagObjectenQuery: ReturnType<typeof createQueryOptions<never[]>>;
+  let bagObjectenQuery: Omit<
+    ReturnType<typeof createQueryOptions<never[]>>,
+    "queryKey"
+  > & { queryKey: readonly unknown[] };
   let planItemsService: PlanItemsService;
   let dialogRef: MatDialogRef<unknown>;
-  let websocketService: WebsocketService;
 
   const mockActivatedRoute = {
     data: new ReplaySubject<{ zaak: GeneratedType<"RestZaak"> }>(1),
   };
-
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler(queueMicrotask);
-  });
 
   const zaak = fromPartial<GeneratedType<"RestZaak">>({
     uuid: "1234",
@@ -146,7 +139,10 @@ describe(ZaakViewComponent.name, () => {
     bagService = TestBed.inject(BAGService);
     bagObjectenQuery = {
       ...createQueryOptions([]),
-      queryKey: ["fakeBagObjectenQueryKey"],
+      queryKey: [
+        "/rest/bag/zaak/{zaakUuid}",
+        { path: { zaakUuid: zaak.uuid } },
+      ],
     };
     jest.spyOn(bagService, "list").mockReturnValue(bagObjectenQuery as never);
 
@@ -189,51 +185,10 @@ describe(ZaakViewComponent.name, () => {
 
     TestBed.inject(KlantenService);
 
-    websocketService = TestBed.inject(WebsocketService);
-    jest
-      .spyOn(websocketService, "addListener")
-      .mockReturnValue(fromPartial<WebsocketListener>({}));
-    jest.spyOn(websocketService, "doubleSuspendListener").mockImplementation();
-    jest.spyOn(websocketService, "removeListener").mockImplementation();
-    jest.spyOn(websocketService, "suspendListener").mockImplementation();
-
     TestBed.inject(PolicyService);
     TestBed.inject(MatDialog);
 
     fixture = TestBed.createComponent(ZaakViewComponent);
-  });
-
-  describe("zaak historie invalidation", () => {
-    it("invalidates the historie query when the zaak is (re)initialised", () => {
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-
-      mockActivatedRoute.data.next({ zaak });
-      fixture.detectChanges();
-
-      expect(invalidateSpy).toHaveBeenCalledWith(
-        {
-          queryKey: zakenService.listHistorieVoorZaakQuery(zaak.uuid).queryKey,
-        },
-        { cancelRefetch: false },
-      );
-    });
-
-    it("invalidates the historie query again on a content-only change, without a route re-navigation", () => {
-      mockActivatedRoute.data.next({ zaak });
-      fixture.detectChanges();
-
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-
-      zakenService.cacheZaak({ ...zaak, isOpgeschort: true });
-      fixture.detectChanges();
-
-      expect(invalidateSpy).toHaveBeenCalledWith(
-        {
-          queryKey: zakenService.listHistorieVoorZaakQuery(zaak.uuid).queryKey,
-        },
-        { cancelRefetch: false },
-      );
-    });
   });
 
   describe("content margins", () => {
@@ -266,13 +221,14 @@ describe(ZaakViewComponent.name, () => {
   describe("subscriptions$", () => {
     let subscriptionsPushSpy: jest.SpyInstance;
 
-    beforeEach(() => {
+    beforeEach(async () => {
       subscriptionsPushSpy = jest.spyOn(
         fixture.componentInstance["subscriptions$"],
         "push",
       );
       mockActivatedRoute.data.next({ zaak });
 
+      await sleep();
       fixture.detectChanges();
     });
 
@@ -283,9 +239,7 @@ describe(ZaakViewComponent.name, () => {
 
   describe("notities", () => {
     let policyService: PolicyService;
-    let notitiesChangedCallback: (() => void) | undefined;
     let notitiesOnServer: GeneratedType<"RestNote">[];
-    const notitiesListener = fromPartial<WebsocketListener>({});
 
     const notitie = (id: number) =>
       fromPartial<GeneratedType<"RestNote">>({
@@ -318,25 +272,18 @@ describe(ZaakViewComponent.name, () => {
     beforeEach(() => {
       Element.prototype.scrollIntoView = jest.fn();
       policyService = TestBed.inject(PolicyService);
-      notitiesChangedCallback = undefined;
       notitiesOnServer = [notitie(1), notitie(2)];
 
       jest.spyOn(NotitieService.prototype, "listNotities").mockReturnValue(
         queryOptions({
-          queryKey: ["fakeNotities"],
+          queryKey: [
+            "/rest/notities/zaken/{uuid}",
+            { path: { uuid: zaak.uuid } },
+          ],
           queryFn: async () => notitiesOnServer,
           staleTime: StaleTimes.Long,
         }) as ReturnType<NotitieService["listNotities"]>,
       );
-      jest
-        .spyOn(websocketService, "addListener")
-        .mockImplementation((_opcode, objectType, _objectId, callback) => {
-          if (objectType !== "ZAAK_NOTITIES") {
-            return fromPartial<WebsocketListener>({});
-          }
-          notitiesChangedCallback = callback as () => void;
-          return notitiesListener;
-        });
     });
 
     it("shows the menu action with the number of notes to an employee who may read notes", async () => {
@@ -390,46 +337,13 @@ describe(ZaakViewComponent.name, () => {
       ).toBeInTheDocument();
 
       notitiesOnServer = [notitie(1), notitie(2), notitie(3)];
-      notitiesChangedCallback!();
+      await receiveScreenEvent("ZAAK_NOTITIES", zaak.uuid);
       await sleep();
       fixture.detectChanges();
 
       expect(
         await screen().findByRole("button", { name: "notities (3)" }),
       ).toBeInTheDocument();
-    });
-
-    it("reloads the notes when the employee opens the zaak again, so changes made while the zaak was closed are not missed", async () => {
-      await openZaak({ canLezen: true, canWijzigen: false });
-      expect(
-        await screen().findByRole("button", { name: "notities (2)" }),
-      ).toBeInTheDocument();
-      fixture.destroy();
-
-      notitiesOnServer = [notitie(1), notitie(2), notitie(3)];
-      fixture = TestBed.createComponent(ZaakViewComponent);
-      await openZaak();
-
-      expect(
-        await screen().findByRole("button", { name: "notities (3)" }),
-      ).toBeInTheDocument();
-    });
-
-    it("listens for changes to the notes of the zaak and stops when the view is destroyed", async () => {
-      await openZaak({ canLezen: true, canWijzigen: false });
-
-      expect(websocketService.addListener).toHaveBeenCalledWith(
-        "UPDATED",
-        "ZAAK_NOTITIES",
-        zaak.uuid,
-        expect.any(Function),
-      );
-
-      fixture.destroy();
-
-      expect(websocketService.removeListener).toHaveBeenCalledWith(
-        notitiesListener,
-      );
     });
 
     it("raises the number in the menu and the panel heading when the employee adds a note", async () => {
@@ -495,8 +409,9 @@ describe(ZaakViewComponent.name, () => {
   });
 
   describe("zaak from cache", () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
     });
 
@@ -504,11 +419,12 @@ describe(ZaakViewComponent.name, () => {
       expect(fixture.componentInstance.zaak.uuid).toBe("1234");
     });
 
-    it("re-renders from a cache write without a route emission", () => {
+    it("re-renders from a cache write without a route emission", async () => {
       zakenService.cacheZaak({
         ...zaak,
         omschrijving: "fakeUpdatedOmschrijving",
       });
+      await sleep();
       fixture.detectChanges();
 
       expect(fixture.componentInstance.zaak.omschrijving).toBe(
@@ -528,8 +444,9 @@ describe(ZaakViewComponent.name, () => {
         isZaakdataGearchiveerd,
       });
 
-    it("labels the zaakdata menu item as archief when the zaak reports it archived", () => {
+    it("labels the zaakdata menu item as archief when the zaak reports it archived", async () => {
       mockActivatedRoute.data.next({ zaak: zaakWithZaakdata(true) });
+      await sleep();
       fixture.detectChanges();
 
       const titles = fixture.componentInstance["menu"]().map(
@@ -539,8 +456,9 @@ describe(ZaakViewComponent.name, () => {
       expect(titles).not.toContain("actie.zaakdata.bekijken");
     });
 
-    it("labels the zaakdata menu item as bekijken when the zaak reports it not archived", () => {
+    it("labels the zaakdata menu item as bekijken when the zaak reports it not archived", async () => {
       mockActivatedRoute.data.next({ zaak: zaakWithZaakdata(false) });
+      await sleep();
       fixture.detectChanges();
 
       const titles = fixture.componentInstance["menu"]().map(
@@ -569,23 +487,25 @@ describe(ZaakViewComponent.name, () => {
       isProcesGestuurd: false,
     } satisfies GeneratedType<"RestZaak">;
 
-    beforeEach(() => {
+    beforeEach(async () => {
       mockActivatedRoute.data.next({ zaak: opschortbareZaak });
+      await sleep();
       fixture.detectChanges();
       bagObjectenQuery.queryFn.mockClear();
     });
 
-    it("does not reload BAG objects when only zaak content changes", () => {
+    it("does not reload BAG objects when only zaak content changes", async () => {
       zakenService.cacheZaak({
         ...opschortbareZaak,
         omschrijving: "fakeUpdatedOmschrijving",
       });
+      await sleep();
       fixture.detectChanges();
 
       expect(bagObjectenQuery.queryFn).not.toHaveBeenCalled();
     });
 
-    it("rebuilds the action menu when rechten change", () => {
+    it("rebuilds the action menu when rechten change", async () => {
       const menuTitlesBeforeWrite = fixture.componentInstance["menu"]().map(
         (item) => item.title,
       );
@@ -595,6 +515,7 @@ describe(ZaakViewComponent.name, () => {
         ...opschortbareZaak,
         rechten: { ...opschortbareZaak.rechten, canBehandelen: false },
       });
+      await sleep();
       fixture.detectChanges();
 
       const menuTitlesAfterWrite = fixture.componentInstance["menu"]().map(
@@ -608,6 +529,8 @@ describe(ZaakViewComponent.name, () => {
 
     async function openZaak(openedZaak: GeneratedType<"RestZaak">) {
       mockActivatedRoute.data.next({ zaak: openedZaak });
+      fixture.detectChanges();
+      await sleep();
       fixture.detectChanges();
       await sleep();
     }
@@ -679,27 +602,33 @@ describe(ZaakViewComponent.name, () => {
       await openZaak({ ...opschortbareZaak, isOpgeschort: true });
 
       zakenService.cacheZaak({ ...opschortbareZaak, isOpgeschort: false });
+      await sleep();
       fixture.detectChanges();
+      await sleep();
 
       expect(fixture.componentInstance["opschorting"]()).toBeUndefined();
     });
   });
 
-  describe("websocket echo suppression", () => {
+  describe("a change of the zaak by another user", () => {
     let httpTestingController: HttpTestingController;
-    let zaakChangedCallback: (event: ScreenEvent) => Promise<void>;
 
-    const zaakChangedEvent = new ScreenEvent(
-      "UPDATED",
-      "ZAAK",
-      new ScreenEventId(zaak.uuid),
-    );
+    // the documents of the zaak are read again too, as they include those of the zaken linked to it
+    const flushDocumenten = () =>
+      httpTestingController
+        .match((request) =>
+          request.url.endsWith(
+            "/rest/informatieobjecten/informatieobjectenList",
+          ),
+        )
+        .forEach((request) => request.flush([]));
 
     const flushRefetch = async (body: GeneratedType<"RestZaak">) => {
       await new Promise(requestAnimationFrame);
       httpTestingController
         .expectOne((request) => request.url.endsWith("/rest/zaken/zaak/1234"))
         .flush(body);
+      flushDocumenten();
       await new Promise(requestAnimationFrame);
     };
 
@@ -714,24 +643,17 @@ describe(ZaakViewComponent.name, () => {
           status: 400,
           statusText: "Bad Request",
         });
+      flushDocumenten();
       await new Promise(requestAnimationFrame);
     };
 
-    beforeEach(() => {
+    beforeEach(async () => {
       httpTestingController = TestBed.inject(HttpTestingController);
       jest.spyOn(utilService, "openSnackbar");
-      jest
-        .spyOn(websocketService, "addListener")
-        .mockImplementation((_opcode, objectType, _objectId, callback) => {
-          if (objectType === "ZAAK") {
-            zaakChangedCallback = callback as unknown as (
-              event: ScreenEvent,
-            ) => Promise<void>;
-          }
-          return fromPartial<WebsocketListener>({});
-        });
       mockActivatedRoute.data.next({ zaak });
+      await sleep();
       fixture.detectChanges();
+      flushDocumenten();
       // Mounting the component fires several unrelated queries (identity,
       // policy, betrokkenen, ...). Drain them so this describe's afterEach
       // only has to account for the zaak refetch it triggers itself.
@@ -743,7 +665,7 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("stays quiet when the refetch returns identical data", async () => {
-      const pending = zaakChangedCallback(zaakChangedEvent);
+      const pending = receiveScreenEvent("ZAAK", zaak.uuid);
       await flushRefetch({ ...zaak });
       await pending;
 
@@ -751,7 +673,7 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("notifies when the refetch returns different data", async () => {
-      const pending = zaakChangedCallback(zaakChangedEvent);
+      const pending = receiveScreenEvent("ZAAK", zaak.uuid);
       await flushRefetch({ ...zaak, omschrijving: "changedByOtherUser" });
       await pending;
 
@@ -759,7 +681,7 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("renders the changed zaak in the details card", async () => {
-      const pending = zaakChangedCallback(zaakChangedEvent);
+      const pending = receiveScreenEvent("ZAAK", zaak.uuid);
       await flushRefetch({
         ...zaak,
         status: fromPartial<GeneratedType<"RestZaakStatus">>({
@@ -775,7 +697,7 @@ describe(ZaakViewComponent.name, () => {
     it("reloads the bag objecten, which are fetched separately from the zaak", async () => {
       bagObjectenQuery.queryFn.mockClear();
 
-      const pending = zaakChangedCallback(zaakChangedEvent);
+      const pending = receiveScreenEvent("ZAAK", zaak.uuid);
       await flushRefetch({ ...zaak, omschrijving: "changedByOtherUser" });
       await pending;
 
@@ -786,7 +708,7 @@ describe(ZaakViewComponent.name, () => {
     it("reloads the bag objecten of an unchanged zaak, since they are not part of it", async () => {
       bagObjectenQuery.queryFn.mockClear();
 
-      const pending = zaakChangedCallback(zaakChangedEvent);
+      const pending = receiveScreenEvent("ZAAK", zaak.uuid);
       await flushRefetch({ ...zaak });
       await pending;
 
@@ -794,193 +716,12 @@ describe(ZaakViewComponent.name, () => {
       expect(bagObjectenQuery.queryFn).toHaveBeenCalled();
     });
 
-    it("reloads the opschorting of a zaak that was already opgeschort before the change", async () => {
-      mockActivatedRoute.data.next({ zaak: { ...zaak, isOpgeschort: true } });
-      fixture.detectChanges();
-      await sleep();
-      httpTestingController
-        .match(`/rest/zaken/zaak/${zaak.uuid}/opschorting`)
-        .forEach((request) =>
-          request.flush(fromPartial<GeneratedType<"RestZaakOpschorting">>({})),
-        );
-      httpTestingController.match(() => true);
-
-      const pending = zaakChangedCallback(zaakChangedEvent);
-      await flushRefetch({
-        ...zaak,
-        isOpgeschort: true,
-        omschrijving: "changedByOtherUser",
-      });
-      await pending;
-      await sleep();
-
-      httpTestingController.expectOne(
-        `/rest/zaken/zaak/${zaak.uuid}/opschorting`,
-      );
-    });
-
     it("notifies when the refetch fails, rather than silently treating it as an echo", async () => {
-      const pending = zaakChangedCallback(zaakChangedEvent);
+      const pending = receiveScreenEvent("ZAAK", zaak.uuid);
       await flushRefetchError();
       await pending;
 
       expect(utilService.openSnackbar).toHaveBeenCalled();
-    });
-  });
-
-  describe("zaak rollen websocket listener", () => {
-    let zaakRollenCallback: (event: ScreenEvent) => void;
-
-    const rollenEvent = (opcode: GeneratedType<"Opcode">) =>
-      new ScreenEvent(opcode, "ZAAK_ROLLEN", new ScreenEventId(zaak.uuid));
-
-    beforeEach(() => {
-      jest.spyOn(utilService, "openSnackbar");
-      jest
-        .spyOn(websocketService, "addListenerWithSnackbar")
-        .mockImplementation((_opcode, objectType, _objectId, callback) => {
-          if (objectType === "ZAAK_ROLLEN") {
-            zaakRollenCallback = callback as (event: ScreenEvent) => void;
-          }
-          return fromPartial<WebsocketListener>({});
-        });
-
-      mockActivatedRoute.data.next({ zaak });
-      fixture.detectChanges();
-    });
-
-    it("invalidates the betrokkenen query when a betrokkene changes elsewhere", () => {
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-
-      zaakRollenCallback(rollenEvent("UPDATED"));
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: zakenService.listBetrokkenenVoorZaakQuery(zaak.uuid).queryKey,
-      });
-    });
-
-    it("refetches the zaak, which carries the groep, behandelaar and rechten", () => {
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-
-      zaakRollenCallback(rollenEvent("UPDATED"));
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: zakenService.readZaakQuery(zaak.uuid).queryKey,
-      });
-    });
-
-    it("invalidates the historie query, which lists the rol changes", () => {
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-
-      zaakRollenCallback(rollenEvent("UPDATED"));
-
-      expect(invalidateSpy).toHaveBeenCalledWith(
-        {
-          queryKey: zakenService.listHistorieVoorZaakQuery(zaak.uuid).queryKey,
-        },
-        { cancelRefetch: false },
-      );
-    });
-
-    it("invalidates the geautoriseerde medewerkers query, so an open medewerkers tab shows a medewerker added elsewhere", () => {
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-
-      zaakRollenCallback(rollenEvent("UPDATED"));
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: zakenService.listGeautoriseerdeMedewerkersQuery(zaak.uuid)
-          .queryKey,
-      });
-    });
-  });
-
-  describe("zaak besluiten websocket listener", () => {
-    let zaakBesluitenCallback: (event: ScreenEvent) => void;
-
-    beforeEach(() => {
-      // The documenten list subscribes to the same object type through the
-      // plain `addListener`, so only the snackbar variant is the zaak view's.
-      jest
-        .spyOn(websocketService, "addListenerWithSnackbar")
-        .mockImplementation((_opcode, objectType, _objectId, callback) => {
-          if (objectType === "ZAAK_BESLUITEN") {
-            zaakBesluitenCallback = callback as (event: ScreenEvent) => void;
-          }
-          return fromPartial<WebsocketListener>({});
-        });
-
-      mockActivatedRoute.data.next({ zaak });
-      fixture.detectChanges();
-    });
-
-    it("puts the reloaded besluiten on the cached zaak", async () => {
-      const besluit = fromPartial<GeneratedType<"RestBesluit">>({
-        toelichting: "fakeBesluitToelichting",
-      });
-
-      zaakBesluitenCallback(
-        new ScreenEvent(
-          "UPDATED",
-          "ZAAK_BESLUITEN",
-          new ScreenEventId(zaak.uuid),
-        ),
-      );
-      await sleep();
-      TestBed.inject(HttpTestingController)
-        .expectOne(`/rest/zaken/besluit/zaakUuid/${zaak.uuid}`)
-        .flush([besluit]);
-      await sleep();
-
-      expect(
-        testQueryClient.getQueryData(
-          zakenService.readZaakQuery(zaak.uuid).queryKey,
-        ),
-      ).toEqual(expect.objectContaining({ besluiten: [besluit] }));
-    });
-  });
-
-  describe("zaak taken websocket listener", () => {
-    let zaakTakenCallback: (event: ScreenEvent) => void;
-
-    beforeEach(() => {
-      jest
-        .spyOn(websocketService, "addListener")
-        .mockImplementation((_opcode, objectType, _objectId, callback) => {
-          if (objectType === "ZAAK_TAKEN") {
-            zaakTakenCallback = callback as (event: ScreenEvent) => void;
-          }
-          return fromPartial<WebsocketListener>({});
-        });
-
-      mockActivatedRoute.data.next({ zaak });
-      fixture.detectChanges();
-    });
-
-    it("refreshes the plan items the action menu is built from, which do not travel with the zaak", () => {
-      const invalidateQueries = jest.spyOn(
-        testQueryClient,
-        "invalidateQueries",
-      );
-
-      zaakTakenCallback(
-        new ScreenEvent("UPDATED", "ZAAK_TAKEN", new ScreenEventId(zaak.uuid)),
-      );
-
-      expect(invalidateQueries).toHaveBeenCalledWith(
-        {
-          queryKey: planItemsService.listHumanTaskPlanItemsQuery(zaak.uuid)
-            .queryKey,
-        },
-        { cancelRefetch: false },
-      );
-      expect(invalidateQueries).toHaveBeenCalledWith(
-        {
-          queryKey: planItemsService.listUserEventListenerPlanItemsQuery(
-            zaak.uuid,
-          ).queryKey,
-        },
-        { cancelRefetch: false },
-      );
     });
   });
 });

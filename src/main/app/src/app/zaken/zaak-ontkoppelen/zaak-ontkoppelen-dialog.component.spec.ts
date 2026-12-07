@@ -109,6 +109,13 @@ describe(ZaakOntkoppelenDialogComponent.name, () => {
     expect(dialogRef.close).toHaveBeenCalledWith(true);
   });
 
+  it("keeps the dialog open while the zaak is unlinked", async () => {
+    await setup();
+    await ontkoppel("mijn reden");
+
+    expect(dialogRef.disableClose).toBe(true);
+  });
+
   it("lets the user close the dialog again when unlinking fails", async () => {
     await setup();
     await ontkoppel("mijn reden");
@@ -117,6 +124,8 @@ describe(ZaakOntkoppelenDialogComponent.name, () => {
       .expectOne("/rest/zaken/zaak/ontkoppel")
       .flush(null, { status: 500, statusText: "Server Error" });
     await sleep();
+    await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(dialogRef.close).not.toHaveBeenCalled();
     expect(dialogRef.disableClose).toBe(false);

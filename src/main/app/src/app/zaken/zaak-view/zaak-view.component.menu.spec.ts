@@ -5,7 +5,6 @@
 
 import { HarnessLoader } from "@angular/cdk/testing";
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { HttpTestingController } from "@angular/common/http/testing";
 import { Component, input, LOCALE_ID, output } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
@@ -21,7 +20,6 @@ import {
   provideQueryClient,
   queryOptions,
 } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { of, ReplaySubject } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
@@ -29,8 +27,6 @@ import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
-import { WebsocketListener } from "../../core/websocket/model/websocket-listener";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { InformatieObjectCreateAttendedComponent } from "../../informatie-objecten/informatie-object-create-attended/informatie-object-create-attended.component";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { KlantenService } from "../../klanten/klanten.service";
@@ -43,7 +39,6 @@ import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/
 import { MenuItemType } from "../../shared/side-nav/menu-item/menu-item";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { TakenService } from "../../taken/taken.service";
 import { ZaakBetrokkeneListComponent } from "../zaak-betrokkenen-list/zaak-betrokkene-list.component";
 import { ZaakBrondatumZettenDialogComponent } from "../zaak-brondatum-zetten-dialog/zaak-brondatum-zetten-dialog.component";
 import { ZaakDocumentenComponent } from "../zaak-documenten/zaak-documenten.component";
@@ -94,23 +89,11 @@ describe(ZaakViewComponent.name, () => {
   let zakenService: ZakenService;
   let bagService: BAGService;
   let planItemsService: PlanItemsService;
-  let humanTaskPlanItemsQuerySpy: jest.SpyInstance;
-  let userEventListenerPlanItemsQuerySpy: jest.SpyInstance;
   let dialogRef: MatDialogRef<unknown>;
-  let takenService: TakenService;
-  let websocketService: WebsocketService;
 
   const mockActivatedRoute = {
     data: new ReplaySubject<{ zaak: GeneratedType<"RestZaak"> }>(1),
   };
-
-  beforeEach(() => {
-    notifyManager.setScheduler((fn) => fn());
-  });
-
-  afterEach(() => {
-    notifyManager.setScheduler(queueMicrotask);
-  });
 
   const zaak = fromPartial<GeneratedType<"RestZaak">>({
     uuid: "1234",
@@ -212,7 +195,7 @@ describe(ZaakViewComponent.name, () => {
     } as never);
 
     planItemsService = TestBed.inject(PlanItemsService);
-    userEventListenerPlanItemsQuerySpy = jest
+    jest
       .spyOn(planItemsService, "listUserEventListenerPlanItemsQuery")
       .mockReturnValue(
         planItemsQuery([
@@ -221,11 +204,9 @@ describe(ZaakViewComponent.name, () => {
           }),
         ]),
       );
-    humanTaskPlanItemsQuerySpy = jest
+    jest
       .spyOn(planItemsService, "listHumanTaskPlanItemsQuery")
       .mockReturnValue(planItemsQuery([]));
-
-    takenService = TestBed.inject(TakenService);
 
     jest.spyOn(KlantenService.prototype, "readPersoon").mockReturnValue(
       queryOptions({
@@ -251,14 +232,6 @@ describe(ZaakViewComponent.name, () => {
     );
 
     TestBed.inject(KlantenService);
-
-    websocketService = TestBed.inject(WebsocketService);
-    jest
-      .spyOn(websocketService, "addListener")
-      .mockReturnValue(fromPartial<WebsocketListener>({}));
-    jest.spyOn(websocketService, "doubleSuspendListener").mockImplementation();
-    jest.spyOn(websocketService, "removeListener").mockImplementation();
-    jest.spyOn(websocketService, "suspendListener").mockImplementation();
 
     TestBed.inject(PolicyService);
     TestBed.inject(MatDialog);
@@ -459,13 +432,13 @@ describe(ZaakViewComponent.name, () => {
         fixture.detectChanges();
       });
 
-      it("should not show the button", async () => {
-        const button = await loader.getHarnessOrNull(
+      it("should show the button, as for a zaak with a CMMN case", async () => {
+        const button = await loader.getHarness(
           MatNavListItemHarness.with({
             title: "actie.ontvangstbevestiging.versturen",
           }),
         );
-        expect(button).toBeNull();
+        expect(button).toBeTruthy();
       });
     });
 
@@ -540,8 +513,7 @@ describe(ZaakViewComponent.name, () => {
       expect(sideActions.activeAction()).toBe("actie.besluit.vastleggen");
     });
 
-    it("should show snackbar when dialog returns other value", async () => {
-      const spy = jest.spyOn(utilService, "openSnackbar");
+    it("forgets the active panel when the dialog returns another value", async () => {
       jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of("otherValue"));
 
       const listItem = await loader.getHarnessOrNull(
@@ -550,9 +522,6 @@ describe(ZaakViewComponent.name, () => {
 
       await listItem?.click();
 
-      expect(spy).toHaveBeenCalledWith(
-        "msg.planitem.uitgevoerd.intake-afronden",
-      );
       expect(sideActions.activeAction()).toBe(null);
     });
   });
@@ -662,32 +631,9 @@ describe(ZaakViewComponent.name, () => {
       );
     });
 
-    it("should update the zaak, reload the taken and show a snackbar when the dialog closes with a result", async () => {
+    it("should not show a snackbar when the dialog closes without a result", async () => {
       mockActivatedRoute.data.next({ zaak: brondatumZettenZaak });
       const snackbarSpy = jest.spyOn(utilService, "openSnackbar");
-      jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of(true));
-
-      const button = await loader.getHarness(
-        MatNavListItemHarness.with({
-          title: "actie.zaak.brondatum-zetten",
-        }),
-      );
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-      await button.click();
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: zakenService.readZaakQuery(brondatumZettenZaak.uuid).queryKey,
-      });
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey: takenService.listTakenVoorZaak(brondatumZettenZaak.uuid)
-          .queryKey,
-      });
-      expect(snackbarSpy).toHaveBeenCalledWith("msg.zaak.brondatum.gezet");
-    });
-
-    it("should not update the zaak when the dialog closes without a result", async () => {
-      mockActivatedRoute.data.next({ zaak: brondatumZettenZaak });
-      const updateZaakSpy = jest.spyOn(fixture.componentInstance, "updateZaak");
       jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of(undefined));
 
       const button = await loader.getHarness(
@@ -697,7 +643,7 @@ describe(ZaakViewComponent.name, () => {
       );
       await button.click();
 
-      expect(updateZaakSpy).not.toHaveBeenCalled();
+      expect(snackbarSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -898,69 +844,6 @@ describe(ZaakViewComponent.name, () => {
         "Document verzenden",
         "Goedkeuren",
       ]);
-    });
-  });
-
-  describe("revisiting a zaak whose plan items are still cached", () => {
-    const humanTaskPlanItemsUrl = `/rest/planitems/zaak/${zaak.uuid}/humanTaskPlanItems`;
-    const userEventListenerPlanItemsUrl = `/rest/planitems/zaak/${zaak.uuid}/userEventListenerPlanItems`;
-
-    let httpTestingController: HttpTestingController;
-
-    const flushPlanItems = (humanTasks: GeneratedType<"RestPlanItem">[]) => {
-      httpTestingController
-        .match((request) => request.url === humanTaskPlanItemsUrl)
-        .forEach((request) => request.flush(humanTasks));
-      httpTestingController
-        .match((request) => request.url === userEventListenerPlanItemsUrl)
-        .forEach((request) => request.flush([]));
-    };
-
-    beforeEach(() => {
-      humanTaskPlanItemsQuerySpy.mockRestore();
-      userEventListenerPlanItemsQuerySpy.mockRestore();
-      httpTestingController = TestBed.inject(HttpTestingController);
-
-      testQueryClient.setQueryData(
-        planItemsService.listHumanTaskPlanItemsQuery(zaak.uuid).queryKey,
-        [
-          fromPartial<GeneratedType<"RestPlanItem">>({
-            id: "fakeStalePlanItemId",
-            naam: "verouderdeTaakNaam",
-          }),
-        ],
-      );
-    });
-
-    afterEach(() => {
-      httpTestingController
-        .match(() => true)
-        .forEach((request) => request.flush([]));
-    });
-
-    it("refetches them, so the menu is never built from the cached list", async () => {
-      mockActivatedRoute.data.next({ zaak });
-      fixture.detectChanges();
-
-      flushPlanItems([
-        fromPartial<GeneratedType<"RestPlanItem">>({
-          id: "fakeFreshPlanItemId",
-          naam: "verseTaakNaam",
-        }),
-      ]);
-      await fixture.whenStable();
-      fixture.detectChanges();
-
-      expect(
-        await loader.getHarnessOrNull(
-          MatNavListItemHarness.with({ title: "verseTaakNaam" }),
-        ),
-      ).toBeTruthy();
-      expect(
-        await loader.getHarnessOrNull(
-          MatNavListItemHarness.with({ title: "verouderdeTaakNaam" }),
-        ),
-      ).toBeNull();
     });
   });
 

@@ -8,18 +8,14 @@ import {
   Component,
   inject,
   input,
-  OnDestroy,
   OnInit,
   viewChild,
 } from "@angular/core";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { MatTableDataSource } from "@angular/material/table";
-import { QueryClient } from "@tanstack/angular-query-experimental";
-import { Observable, Subject, Subscription } from "rxjs";
-import { ScreenEvent } from "../../core/websocket/model/screen-event";
-import { WebsocketService } from "../../core/websocket/websocket.service";
 import { IdentityService } from "../../identity/identity.service";
+import { StaleTimes } from "../../shared/http/zac-query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { DashboardCard } from "../model/dashboard-card";
 
@@ -32,21 +28,17 @@ export abstract class DashboardCardComponent<
     T extends
       GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject"> = GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">,
     C extends readonly string[] = readonly string[],
+    D extends DashboardCard = DashboardCard,
   >
-  implements OnInit, AfterViewInit, OnDestroy
+  implements OnInit, AfterViewInit
 {
   protected readonly identityService = inject(IdentityService);
-  protected readonly websocketService = inject(WebsocketService);
 
-  readonly data = input.required<DashboardCard>();
+  readonly data = input.required<D>();
 
   readonly paginator = viewChild(MatPaginator);
   readonly sort = viewChild(MatSort);
   dataSource: MatTableDataSource<T> = new MatTableDataSource<T>();
-
-  protected reload: Observable<unknown> | null = null;
-  private reloader?: Subscription;
-  private readonly queryClient = inject(QueryClient);
 
   abstract readonly columns: C;
 
@@ -54,6 +46,23 @@ export abstract class DashboardCardComponent<
   // binding must opt out, otherwise MatTableDataSource overwrites
   // paginator.length with the current page size (data.length).
   protected serverSidePagination = false;
+
+  private readSince = Date.now();
+
+  /**
+   * Shows what is cached at once, but reads it again when it was read before
+   * this visit of the dashboard, or before `forgetEarlierReads()`.
+   */
+  protected staleWhenReadEarlier(staleTime: number) {
+    return (query: { state: { dataUpdatedAt: number } }) =>
+      query.state.dataUpdatedAt <= this.readSince
+        ? StaleTimes.Instant
+        : staleTime;
+  }
+
+  protected forgetEarlierReads() {
+    this.readSince = Date.now();
+  }
 
   ngOnInit(): void {
     this.onLoad();
@@ -66,40 +75,7 @@ export abstract class DashboardCardComponent<
       const sort = this.sort();
       if (sort) this.dataSource.sort = sort;
     }
-
-    const data = this.data();
-    if (this.reload == null && data.signaleringType != null) {
-      this.reload = this.refreshOnSignalering(data.signaleringType);
-    }
-    this.reloader = this.reload?.subscribe(() => {
-      this.onLoad();
-    });
   }
 
-  ngOnDestroy(): void {
-    this.reloader?.unsubscribe();
-  }
-
-  protected abstract onLoad(): void;
-
-  protected refreshOnSignalering(
-    signaleringType: GeneratedType<"RestSignaleringInstellingen">["type"],
-  ) {
-    const reload$ = new Subject<void>();
-    this.queryClient
-      .ensureQueryData(this.identityService.readLoggedInUser())
-      .then(({ username }) => {
-        this.websocketService.addListener(
-          "UPDATED",
-          "SIGNALERINGEN",
-          username,
-          (event: ScreenEvent) => {
-            if (event.objectId.detail === signaleringType) {
-              reload$.next();
-            }
-          },
-        );
-      });
-    return reload$;
-  }
+  protected onLoad(): void {}
 }

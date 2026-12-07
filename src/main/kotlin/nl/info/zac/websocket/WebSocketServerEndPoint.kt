@@ -17,62 +17,89 @@ import jakarta.websocket.Session
 import jakarta.websocket.server.ServerEndpoint
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.LOGGED_IN_USER_SESSION_ATTRIBUTE
 import nl.info.zac.authentication.getLoggedInUser
-import nl.info.zac.websocket.SubscriptionType.DELETE_ALL
-import nl.info.zac.websocket.SubscriptionType.SubscriptionMessage
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSION
+import nl.info.zac.websocket.log.WebSocketClosed
+import nl.info.zac.websocket.log.WebSocketDenied
+import nl.info.zac.websocket.log.WebSocketSessionEvent
 import java.io.IOException
-import java.util.logging.Level
-import java.util.logging.Logger
+import java.util.UUID
 
 @ServerEndpoint(
     value = "/websocket",
-    configurator = WebsocketHandshakeInterceptor::class,
-    decoders = [WebSocketSubscriptionMessageDecoder::class]
+    configurator = WebsocketHandshakeInterceptor::class
 )
 class WebSocketServerEndPoint @Inject constructor(
-    private val sessionRegistry: SessionRegistry
+    private val screenEventConnectionRegistry: ScreenEventConnectionRegistry
 ) {
     companion object {
-        private val LOG = Logger.getLogger(WebSocketServerEndPoint::class.java.name)
+        private val LOG = ZacLogger.getLogger(WebSocketServerEndPoint::class)
+        const val CLIENT_ID_PARAMETER = "clientId"
+        private const val SEND_TIMEOUT_MILLISECONDS = 30_000L
     }
 
     @OnOpen
     fun open(session: Session, conf: EndpointConfig) {
         val httpSession = conf.userProperties[HTTP_SESSION] as? HttpSession
         val loggedInUser = httpSession?.let(::getLoggedInUser)
-        if (loggedInUser == null) {
+        if (httpSession == null || loggedInUser == null) {
             denyAccess(session, "no logged in user")
-        } else {
-            session.userProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] = loggedInUser.username
-            sessionRegistry.addSession(session)
-            LOG.fine { "WebSocket open for ${user(session)}" }
+            return
         }
+        session.userProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] = loggedInUser.username
+        if (!loggedInUser.hasReadApplicationRole) {
+            denyAccess(session, "no read application role")
+            return
+        }
+        session.asyncRemote.sendTimeout = SEND_TIMEOUT_MILLISECONDS
+        screenEventConnectionRegistry.register(
+            session,
+            WebSocketScreenEventConnection(session, httpSession, tabId(session)),
+            httpSession.id
+        )
+        LOG.fine(
+            WebSocketSessionEvent.WebSocketOpened(
+                employee = session.employee(),
+                sessionId = session.id
+            )
+        )
     }
 
+    /**
+     * A tab that still runs a frontend from before ZAC sent every event by audience sends subscription messages.
+     * They are ignored, because without a handler the server would close the connection and the tab would keep
+     * reconnecting until it is reloaded.
+     */
     @OnMessage
-    fun processMessage(message: SubscriptionMessage?, session: Session) {
-        if (message != null) {
-            LOG.fine { "WebSocket subscription ${message.subscriptionType} for ${user(session)} (${message.event})" }
-            message.register(sessionRegistry, session)
-        }
+    fun ignoreMessage(@Suppress("UNUSED_PARAMETER") message: String, session: Session) {
+        LOG.fine(WebSocketSessionEvent.WebSocketMessageIgnored(employee = session.employee(), sessionId = session.id))
     }
 
     @OnError
     fun log(session: Session, exception: Throwable) {
-        val message = exception.message ?: exception.javaClass.simpleName
-        LOG.log(Level.INFO, "WebSocket error for ${user(session)} ($message)", exception)
+        LOG.info(
+            WebSocketSessionEvent.WebSocketError(
+                employee = session.employee(),
+                sessionId = session.id
+            ),
+            exception
+        )
     }
 
     @OnClose
     fun close(session: Session, reason: CloseReason) {
-        LOG.fine { "WebSocket closed for ${user(session)} (${CloseReason.CloseCodes.getCloseCode(reason.closeCode.code)})" }
-        sessionRegistry.removeSession(session)
-        // Prevent resource leaks by always processing a fictitious DELETE_ALL message when closing.
-        processMessage(DELETE_ALL.message(), session)
+        LOG.fine (
+            WebSocketClosed(
+                closeCode = CloseReason.CloseCodes.getCloseCode(reason.closeCode.code).toString(),
+                employee = session.employee(),
+                sessionId = session.id
+            )
+        )
+        screenEventConnectionRegistry.unregister(session)
     }
 
     private fun denyAccess(session: Session, reason: String) {
-        LOG.fine { "Open WebSocket denied for ${user(session)} ($reason)" }
+        LOG.fine (WebSocketDenied(reason = reason, employee = session.employee(), sessionId = session.id))
         try {
             // According to the RFC, this close reason should be used if the other reasons are not applicable.
             session.close(CloseReason(VIOLATED_POLICY, reason))
@@ -81,8 +108,7 @@ class WebSocketServerEndPoint @Inject constructor(
         }
     }
 
-    private fun user(session: Session): String {
-        val medewerker = session.userProperties[LOGGED_IN_USER_SESSION_ATTRIBUTE] as String?
-        return if (medewerker != null) "user $medewerker" else "session ${session.id}"
-    }
+    private fun tabId(session: Session) =
+        parseTabId(session.requestParameterMap[CLIENT_ID_PARAMETER]?.firstOrNull())
+            ?: UUID.randomUUID().toString()
 }

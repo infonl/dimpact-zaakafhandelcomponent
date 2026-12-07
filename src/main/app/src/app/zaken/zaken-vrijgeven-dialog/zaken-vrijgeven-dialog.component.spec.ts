@@ -13,9 +13,8 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { notifyManager } from "@tanstack/query-core";
 import { fromPartial } from "src/test-helpers";
-import { testQueryClient } from "../../../../setupJest";
+import { sleep, testQueryClient } from "../../../../setupJest";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZakenService } from "../zaken.service";
 import { ZakenVrijgevenDialogComponent } from "./zaken-vrijgeven-dialog.component";
@@ -38,7 +37,10 @@ const setup = (data: ZaakZoekObject[]) => {
       provideHttpClient(withXhr()),
       provideRouter([]),
       provideQueryClient(testQueryClient),
-      { provide: MAT_DIALOG_DATA, useValue: data },
+      {
+        provide: MAT_DIALOG_DATA,
+        useValue: { zaken: data, screenEventResourceId: "screen-event-1" },
+      },
       { provide: MatDialogRef, useValue: dialogRefMock },
     ],
   });
@@ -54,9 +56,6 @@ const setup = (data: ZaakZoekObject[]) => {
 };
 
 describe(ZakenVrijgevenDialogComponent.name, () => {
-  beforeEach(() => notifyManager.setScheduler((fn) => fn()));
-  afterEach(() => notifyManager.setScheduler((fn) => setTimeout(fn, 0)));
-
   it("shows singular title when one zaak is selected", async () => {
     const { fixture } = setup([makeZaakZoekObject()]);
     const loader = TestbedHarnessEnvironment.loader(fixture);
@@ -120,15 +119,28 @@ describe(ZakenVrijgevenDialogComponent.name, () => {
     });
   });
 
-  it("vrijgeven filters zaken without behandelaar", () => {
+  it("vrijgeven filters zaken without behandelaar", async () => {
     const { component } = setup([
       makeZaakZoekObject({ id: "a", behandelaarGebruikersnaam: "user1" }),
       makeZaakZoekObject({ id: "b", behandelaarGebruikersnaam: undefined }),
     ]);
     component["vrijgeven"]();
+    await sleep();
     const variables = (
       component["mutation"] as unknown as { variables: () => unknown }
     ).variables();
     expect(variables).toMatchObject({ uuids: ["a"] });
+  });
+
+  it("vrijgeven sends the screen event resource ID it receives", async () => {
+    const { component } = setup([makeZaakZoekObject()]);
+    component["vrijgeven"]();
+    await sleep();
+    const variables = (
+      component["mutation"] as unknown as { variables: () => unknown }
+    ).variables();
+    expect(variables).toMatchObject({
+      screenEventResourceId: "screen-event-1",
+    });
   });
 });

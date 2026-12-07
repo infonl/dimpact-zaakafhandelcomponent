@@ -34,6 +34,13 @@ npm run dev                         # Dev server with HMR
 ./gradlew generateOpenApiSpec       # Regenerate OpenAPI spec
 ```
 
+## Testing strategy
+
+Before you add, move or remove a test, read [testing-strategy.md](docs/development/testing-strategy.md). It decides
+which layer owns a behaviour: test every behaviour once, at the lowest layer that can catch it. Business rules go in
+integration tests, screen behaviour in Angular specs, rights in OPA policy tests plus one integration test that proves
+the server enforces them, and E2E journeys prove only the chain. Do not prove a behaviour again in a higher layer.
+
 ## Test commands
 
 ### Unit Tests
@@ -87,7 +94,9 @@ Run `./gradlew spotlessApply detektApply` before committing backend changes.
 - **Runtime**: WildFly (bootable JAR via Galleon provisioning) with Jakarta EE
 - **Language**: Kotlin (primary); any Java code encountered should be converted to Kotlin, not modified (see [Convert Java to Kotlin in a separate pull request](#convert-java-to-kotlin-in-a-separate-pull-request))
 - **DI**: Weld CDI with **constructor-based injection** (not field injection)
-- **Logging**: Use lambda syntax — `logger.debug { "Value: $value" }` — to avoid unnecessary string interpolation
+- **Logging**: Log only through `ZacLogger` with a typed `LogEvent`, never free text — `LOG.info(MailSendCompleted(...))`.
+  `LOG.debug("…")` with free text is only for debugging on your own machine; detekt fails on it, so never commit it.
+  Mark personal-data fields `@Redacted` and log employees as `Employee`; see [logging.md](docs/development/logging.md)
 - **Database**: PostgreSQL with Flyway migrations (`src/main/resources/schemas/`)
 - **Search**: Apache Solr
 - **Auth**: Keycloak (OpenID Connect) + Open Policy Agent for authorization
@@ -235,6 +244,7 @@ The branch name convention `renovate/` is reserved for automated dependency upda
 Detailed guides live in `docs/development/`:
 - `INSTALL.md` — build and run instructions
 - `testing.md` — comprehensive testing guide
+- `testing-strategy.md` — which test layer owns which behaviour, and what E2E proves
 - `ideConfig.md` — IDE setup
 - `installKind.md` — local Kubernetes (kind) setup
 - `documentFileSizes.md` — the two maximum document sizes and how to raise them

@@ -17,6 +17,7 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
+import jakarta.enterprise.event.Event
 import nl.info.client.pabc.ROLE_NAME_ZAAKSPECIFIEK_GEAUTORISEERD
 import nl.info.client.zgw.model.createMedewerkerIdentificatie
 import nl.info.client.zgw.model.createRolMedewerker
@@ -46,6 +47,7 @@ import nl.info.zac.identity.model.createUser
 import nl.info.zac.search.IndexingService
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.task.TaskHistoryService
+import nl.info.zac.websocket.audience.ZaakReadershipChanged
 import nl.info.zac.zaak.exception.GroupNotBehandelaarForZaaktypeException
 import nl.info.zac.zaak.exception.MedewerkerAlreadyZaakspecifiekGeautoriseerdException
 import nl.info.zac.zaak.exception.MedewerkerCannotBeDetachedException
@@ -67,6 +69,7 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
     val identityService = mockk<IdentityService>()
     val flowableTaskService = mockk<FlowableTaskService>()
     val taskHistoryService = mockk<TaskHistoryService>()
+    val zaakReadershipChanged = mockk<Event<ZaakReadershipChanged>>(relaxed = true)
     val zaakspecifiekeAutorisatieService = ZaakspecifiekeAutorisatieService(
         zrcClientService = zrcClientService,
         ztcClientService = ztcClientService,
@@ -74,7 +77,8 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
         indexingService = indexingService,
         identityService = identityService,
         flowableTaskService = flowableTaskService,
-        taskHistoryService = taskHistoryService
+        taskHistoryService = taskHistoryService,
+        zaakReadershipChanged = zaakReadershipChanged
     )
     val geautoriseerdZaakEigenschap = createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, waarde = "true")
     val geautoriseerdeZaakAutorisatieGegevens = ZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = true) { emptyList() }
@@ -981,6 +985,13 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
                         indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
                     }
                 }
+
+                and("the screen events of the zaak reach the taakbehandelaar right after the rol is added") {
+                    verifyOrder {
+                        zrcClientService.createRol(any(), any())
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
+                    }
+                }
             }
         }
 
@@ -1652,6 +1663,13 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
                 and("the index is updated under the lock of the zaak, so a concurrent detachment cannot be undone") {
                     isZaakLockHeldWhileReindexing shouldBe true
                 }
+
+                and("the screen events of the zaak are routed with its new readers, so the medewerker gets them at once") {
+                    verifyOrder {
+                        zrcClientService.createRol(any(), any())
+                        zaakReadershipChanged.fire(match { it.zaakUuid == zaak.uuid })
+                    }
+                }
             }
         }
     }
@@ -1823,6 +1841,17 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
                 ) {
                     isZaakLockHeldWhileCommitting shouldBe true
                 }
+
+                and(
+                    "the readers of the zaak are noted before the rollen are deleted, so the event of the change " +
+                        "still reaches the medewerker, and screen events after it no longer do"
+                ) {
+                    verifyOrder {
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid, isAboutToChange = true))
+                        zrcClientService.deleteRol(any(), any())
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
+                    }
+                }
             }
         }
         given("a zaak whose marking was removed after the request read it") {
@@ -1958,6 +1987,18 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
                         taskHistoryService.addZaakspecifiekGeautoriseerdeMedewerkerAddedEntry(any(), any())
                     }
                 }
+
+                and(
+                    "the readers of the zaak are noted before the marking and forgotten right after it, so that " +
+                        "the screen events during the rest of the change no longer reach the readers who lost access"
+                ) {
+                    verifyOrder {
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid, isAboutToChange = true))
+                        zrcClientService.createEigenschap(zaak.uuid, any(), "fakeReden")
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
+                        zrcClientService.createRol(any(), any())
+                    }
+                }
             }
         }
     }
@@ -2001,6 +2042,18 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
                     }
                 }
 
+                and(
+                    "the readers of the zaak are noted before the change and forgotten after it, so the event of " +
+                        "the change reaches the medewerkers who lose access"
+                ) {
+                    verifyOrder {
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid, isAboutToChange = true))
+                        zrcClientService.deleteRol(firstGeautoriseerdeMedewerkerRol, "fakeReden")
+                        zrcClientService.deleteZaakeigenschap(zaak.uuid, geautoriseerdZaakEigenschap.uuid, "fakeReden")
+                        zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
+                    }
+                }
+
                 and("other zaakeigenschappen are kept") {
                     verify(exactly = 0) {
                         zrcClientService.deleteZaakeigenschap(zaak.uuid, otherZaakEigenschap.uuid, any())
@@ -2022,11 +2075,13 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
     context("Reindexing the taken and documenten of a zaak after its behandelaar changed") {
         given("a zaakspecifiek geautoriseerde zaak") {
             val markedZaak = createZaak()
-            every { zrcClientService.listZaakeigenschappen(markedZaak.uuid) } returns listOf(geautoriseerdZaakEigenschap)
             every { indexingService.addOrUpdateTakenAndInformatieobjectenForZaak(markedZaak.uuid) } just runs
 
             `when`("its dependents are reindexed") {
-                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(markedZaak)
+                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(
+                    zaak = markedZaak,
+                    isZaakspecifiekGeautoriseerd = true
+                )
 
                 then("its taken and documenten are reindexed so their authorisation data is not stale") {
                     verify(exactly = 1) {
@@ -2038,10 +2093,12 @@ class ZaakspecifiekeAutorisatieServiceTest : BehaviorSpec({
 
         given("an ordinary zaak") {
             val zaak = createZaak()
-            every { zrcClientService.listZaakeigenschappen(zaak.uuid) } returns emptyList()
 
             `when`("its dependents are reindexed") {
-                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(zaak)
+                zaakspecifiekeAutorisatieService.reindexZaakspecifiekeAutorisatieDependents(
+                    zaak = zaak,
+                    isZaakspecifiekGeautoriseerd = false
+                )
 
                 then("nothing is reindexed, because its taken and documenten carry no authorisation data") {
                     verify(exactly = 0) {

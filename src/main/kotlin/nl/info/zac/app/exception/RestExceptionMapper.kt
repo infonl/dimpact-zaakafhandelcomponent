@@ -6,6 +6,7 @@ package nl.info.zac.app.exception
 
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.ObjectMapper
+import jakarta.persistence.OptimisticLockException
 import jakarta.ws.rs.ProcessingException
 import jakarta.ws.rs.WebApplicationException
 import jakarta.ws.rs.core.MediaType
@@ -28,6 +29,11 @@ import nl.info.client.zgw.zrc.exception.ZaakGeometrieNotSupportedException
 import nl.info.client.zgw.zrc.exception.ZrcRuntimeException
 import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.exception.ZtcRuntimeException
+import nl.info.zac.admin.exception.RequestedZaaktypeConfigurationNotFoundException
+import nl.info.zac.admin.model.ZaaktypeConfiguration.Companion.ZAAKTYPE_UUID_UNIQUE_CONSTRAINT_NAME
+import nl.info.zac.app.exception.log.ExceptionMappedToResponse
+import nl.info.zac.app.exception.log.ExceptionResponseConversionFailed
+import nl.info.zac.app.exception.log.ZgwValidationFailed
 import nl.info.zac.configuration.exception.FileSizeException
 import nl.info.zac.exception.ErrorCode
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BAG_CLIENT
@@ -35,11 +41,13 @@ import nl.info.zac.exception.ErrorCode.ERROR_CODE_BETROKKENE_WAS_ALREADY_ADDED_T
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BRC_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BRP_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BRP_TEMPORARY_PERSON_ID_EXPIRED
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_CONCURRENT_UPDATE
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_DRC_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_FORBIDDEN
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_KLANTINTERACTIES_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_OBJECTS_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_SERVER_GENERIC
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZAAKTYPE_CONFIGURATION_NOT_FOUND
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZAAK_GEOMETRIE_NOT_SUPPORTED
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZRC_CLIENT
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_ZTC_CLIENT
@@ -48,7 +56,7 @@ import nl.info.zac.exception.NotSupportedException
 import nl.info.zac.exception.ServerErrorException
 import nl.info.zac.exception.ZacSetupException
 import nl.info.zac.flowable.cmmn.exception.FlowableZgwValidationErrorException
-import nl.info.zac.log.log
+import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.exception.PolicyException
 import nl.info.zac.zaak.exception.BetrokkeneIsAlreadyAddedToZaakException
 import nl.info.zac.zaak.exception.ZaakCannotBeSuspendedAgainException
@@ -56,9 +64,11 @@ import nl.info.zac.zaak.exception.ZaakWithABesluitCannotBeTerminatedException
 import java.lang.reflect.InvocationTargetException
 import java.net.ConnectException
 import java.net.UnknownHostException
+import java.sql.SQLException
 import java.util.concurrent.ExecutionException
 import java.util.logging.Level
-import java.util.logging.Logger
+
+private const val SQL_STATE_UNIQUE_VIOLATION = "23505"
 
 /**
  * Maps exceptions to JAX-RS responses for use in REST responses.
@@ -66,7 +76,7 @@ import java.util.logging.Logger
 @Provider
 class RestExceptionMapper : ExceptionMapper<Exception> {
     companion object {
-        private val LOG = Logger.getLogger(RestExceptionMapper::class.java.name)
+        private val LOG = ZacLogger.getLogger(RestExceptionMapper::class)
         const val JSON_CONVERSION_ERROR_MESSAGE = "Failed to convert exception to JSON"
     }
 
@@ -161,6 +171,12 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
                 exception = exception,
                 logLevel = Level.FINE
             )
+            is RequestedZaaktypeConfigurationNotFoundException -> generateResponse(
+                responseStatus = Response.Status.NOT_FOUND,
+                errorCode = ERROR_CODE_ZAAKTYPE_CONFIGURATION_NOT_FOUND,
+                exception = exception,
+                logLevel = Level.FINE
+            )
             is ZacSetupException -> generateResponse(
                 responseStatus = Response.Status.CONFLICT,
                 errorCode = exception.errorCode,
@@ -171,6 +187,13 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
             is NotSupportedException -> generateResponse(
                 responseStatus = Response.Status.BAD_REQUEST,
                 errorCode = exception.errorCode ?: ERROR_CODE_SERVER_GENERIC,
+                exception = exception,
+                logLevel = Level.FINE
+            )
+            is Exception if exception.isOrIsCausedBy<OptimisticLockException>() ||
+                exception.isOrIsCausedByUniqueViolationOf(ZAAKTYPE_UUID_UNIQUE_CONSTRAINT_NAME) -> generateResponse(
+                responseStatus = Response.Status.CONFLICT,
+                errorCode = ERROR_CODE_CONCURRENT_UPDATE,
                 exception = exception,
                 logLevel = Level.FINE
             )
@@ -223,14 +246,23 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
         }
 
     private fun handleZgwValidationErrorException(exception: ZgwValidationErrorException): Response =
-        generateResponse(
-            responseStatus = Response.Status.BAD_REQUEST,
-            errorCode = ErrorCode.ERROR_CODE_VALIDATION_ZGW,
-            exception = exception,
-            // we only want to set the 'reason' field for the invalid parameters in the response
-            exceptionMessage = exception.validatieFout.invalidParams.joinToString(separator = ", ") { it.reason },
-            logLevel = Level.FINE
-        )
+        Response.status(Response.Status.BAD_REQUEST)
+            .type(MediaType.APPLICATION_JSON)
+            .entity(
+                getJSONMessage(
+                    errorMessage = ErrorCode.ERROR_CODE_VALIDATION_ZGW.value,
+                    // we only want to set the 'reason' field for the invalid parameters in the response
+                    exceptionMessage = exception.validatieFout.invalidParams.joinToString(separator = ", ") { it.reason }
+                )
+            )
+            .build().also {
+                LOG.fine(
+                    ZgwValidationFailed(
+                        errorCode = exception.validatieFout.code,
+                        invalidParams = exception.validatieFout.invalidParams.map { param -> "${param.name}:${param.code}" }
+                    )
+                )
+            }
 
     /**
      * Handle JAX-RS processing exceptions which can be thrown by the various
@@ -279,14 +311,7 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
             .type(MediaType.APPLICATION_JSON)
             .entity(jsonErrorMessage)
             .build().also {
-                log(
-                    logger = LOG,
-                    level = Level.FINE,
-                    message = exception.message ?: "Exception was thrown. Returning response with status: '${
-                        exception.response.status
-                    }'.",
-                    throwable = exception
-                )
+                logMappedException(level = Level.FINE, httpStatus = exception.response.status, errorCode = null, exception = exception)
             }
     }
 
@@ -305,14 +330,31 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
             )
         )
         .build().also {
-            log(
-                logger = LOG,
+            logMappedException(
                 level = logLevel,
-                message = exception.message
-                    ?: "Exception was thrown. Returning response with error code: '${errorCode?.value}'.",
-                throwable = exception
+                httpStatus = responseStatus.statusCode,
+                errorCode = errorCode?.value,
+                exception = exception
             )
         }
+
+    /**
+     * Logs a client error (4xx) without its exception, only with its class name as `errorType`, because the message
+     * of such an exception can hold the personal data of the request, such as a KVK number. A server error (5xx) is
+     * logged with its exception, for the stack trace.
+     */
+    private fun logMappedException(level: Level, httpStatus: Int, errorCode: String?, exception: Exception) {
+        val isServerError = Response.Status.Family.familyOf(httpStatus) == Response.Status.Family.SERVER_ERROR
+        LOG.log(
+            level,
+            ExceptionMappedToResponse(
+                httpStatus = httpStatus,
+                errorCode = errorCode,
+                errorType = exception.javaClass.name.takeUnless { isServerError }
+            ),
+            exception.takeIf { isServerError }
+        )
+    }
 
     private fun generateServerErrorResponse(
         exception: Exception,
@@ -332,12 +374,24 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
             exceptionMessage?.let { errorJsonHashMap["exception"] = it }
             ObjectMapper().writeValueAsString(errorJsonHashMap)
         } catch (jsonProcessingException: JsonProcessingException) {
-            log(
-                logger = LOG,
-                level = Level.SEVERE,
-                message = JSON_CONVERSION_ERROR_MESSAGE,
-                throwable = jsonProcessingException
-            )
+            LOG.severe(ExceptionResponseConversionFailed, jsonProcessingException)
             JSON_CONVERSION_ERROR_MESSAGE
         }
 }
+
+private fun Throwable.withCauses(): Sequence<Throwable> {
+    val visited = mutableSetOf<Throwable>()
+    return generateSequence(this) { it.cause }.takeWhile(visited::add)
+}
+
+private inline fun <reified T : Throwable> Throwable.isOrIsCausedBy() = withCauses().any { it is T }
+
+/**
+ * PostgreSQL names the violated constraint in double quotes on the first line of its message, also when it translates
+ * the rest of it. The lines after it can hold the duplicate key value, which is user data.
+ */
+private fun Throwable.isOrIsCausedByUniqueViolationOf(constraintName: String) =
+    withCauses().filterIsInstance<SQLException>().any {
+        it.sqlState == SQL_STATE_UNIQUE_VIOLATION &&
+            it.message.orEmpty().lineSequence().first().contains("\"$constraintName\"", ignoreCase = true)
+    }

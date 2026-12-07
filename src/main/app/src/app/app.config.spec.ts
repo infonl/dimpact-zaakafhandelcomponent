@@ -10,6 +10,7 @@ import { MatPaginatorIntl } from "@angular/material/paginator";
 import { provideTranslateService } from "@ngx-translate/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { waitFor } from "@testing-library/angular";
+import { clearQueryClient } from "src/test-helpers";
 import { appConfig } from "./app.config";
 
 describe("appConfig", () => {
@@ -42,19 +43,20 @@ describe("appConfig", () => {
     });
 
     afterEach(() => {
-      queryClient.clear();
+      clearQueryClient(queryClient);
       window.sessionStorage.clear();
     });
 
     it("persists cached queries to the session storage", async () => {
-      queryClient.setQueryData(["/rest/identity/loggedInUser"], {
-        username: "fakeUsername",
-      });
+      queryClient.setQueryData(
+        ["/rest/configuratie/file-types"],
+        ["fakeFileType"],
+      );
 
       await waitFor(
         () =>
           expect(window.sessionStorage.getItem("zac:tanstack:query")).toContain(
-            "fakeUsername",
+            "fakeFileType",
           ),
         { timeout: 3000 },
       );

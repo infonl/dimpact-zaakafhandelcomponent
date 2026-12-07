@@ -299,6 +299,49 @@ For example:
     </serviceTask>
 ```
 
+##### Brondatum
+
+When the service task closes the zaak (it has a `resultaattypeOmschrijving`), it can also set the brondatum: the date
+from which the bewaartermijn of the resultaattype counts. Add the optional field `brondatum` to an `expression`.
+
+- The field is optional. Without it, or when its value is `null` or an empty string, the zaak is closed without a
+  brondatum.
+- The value can be a date (`java.time.LocalDate` or `java.util.Date`), an ISO date such as `2027-03-15`, or an ISO
+  date-time with an offset such as `2027-03-15T00:00:00+01:00`, the format in which form.io date fields store their
+  value. ZAC converts a date-time to a date in the time zone `Europe/Amsterdam`. Any other value is an error in the
+  process definition: the service task fails and the user task that led to it is not completed.
+- ZAC only uses the brondatum when the archiefprocedure of the resultaattype has afleidingswijze 'Eigenschap'. ZAC
+  writes the date to the zaakeigenschap that the resultaattype names in its datumkenmerk, so the vernietigingsdatum
+  (archiefactiedatum) of the zaak becomes brondatum + bewaartermijn. For other afleidingswijzen ZAC ignores the field
+  and Open Zaak derives the dates.
+- The brondatum may not be before the einddatum of the zaak, which is today. ZAC refuses such a date, and the zaak
+  stays open.
+- When the zaak is closed with afleidingswijze 'Eigenschap' and without a brondatum, the vernietigingsdatum stays
+  empty. The recordmanager sets the brondatum later with the action 'Brondatum zetten' on the closed zaak, as for a
+  zaak that runs on a CMMN case model.
+
+For example, with the result and the brondatum that a user task form stored in the process variables `ZK_Result` and
+`ZK_Brondatum`:
+
+```xml
+    <serviceTask id="ServiceTask_358" name="Zaak afhandelen" flowable:class="net.atos.zac.flowable.delegate.UpdateZaakJavaDelegate">
+      <extensionElements>
+        <flowable:field name="statustypeOmschrijving">
+          <flowable:string><![CDATA[Afgerond]]></flowable:string>
+        </flowable:field>
+        <flowable:field name="resultaattypeOmschrijving">
+          <flowable:expression><![CDATA[${ZK_Result}]]></flowable:expression>
+        </flowable:field>
+        <flowable:field name="brondatum">
+          <flowable:expression><![CDATA[${execution.getVariable('ZK_Brondatum')}]]></flowable:expression>
+        </flowable:field>
+      </extensionElements>
+    </serviceTask>
+```
+
+Use `execution.getVariable(...)` when the variable may be missing: `${ZK_Brondatum}` fails when the process has no
+variable with that name.
+
 #### Suspending
 
 To suspend a zaak:
@@ -499,6 +542,19 @@ To store a Form.io field value as zaakdata, use the `ZAC_process_data` type (see
 ```
 
 ### Send confirmation email (automatische ontvangstbevestiging)
+
+A zaak of a BPMN zaaktype can get its confirmation email in two ways:
+
+- **The zaaktype configuration.** In the mail step of the zaaktype configuration, a beheerder switches on the
+  automatic confirmation of receipt and chooses its template, sender and reply-to. When ZAC creates a zaak from a
+  product request, it sends the confirmation right after it has started the process, in the same way as for a CMMN
+  zaak. Use this for a plain confirmation of receipt. The process definition needs no task for it.
+- **`SendConfirmationEmailDelegate` in the process.** Use this only when the process must control when the
+  confirmation is sent, or whether it is sent at all.
+
+Do not use both for the same zaaktype: ZAC does not detect a confirmation task in the process definition, so the
+initiator then gets two confirmation emails. When you switch on the confirmation in the zaaktype configuration of a
+BPMN zaaktype, remove the confirmation task from its process definition.
 
 To send a confirmation email to the zaak initiator or zaak-specific contact email address from a BPMN process:
 

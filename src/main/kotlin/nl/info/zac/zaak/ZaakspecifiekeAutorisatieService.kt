@@ -5,6 +5,7 @@
 package nl.info.zac.zaak
 
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.enterprise.event.Event
 import jakarta.inject.Inject
 import nl.info.client.pabc.ROLE_NAME_ZAAKSPECIFIEK_GEAUTORISEERD
 import nl.info.client.zgw.shared.ZgwApiService
@@ -21,6 +22,8 @@ import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.flowable.task.FlowableTaskService
+import nl.info.zac.identity.IdentityLookupContext
+import nl.info.zac.identity.IdentityLookupSource
 import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.model.User
 import nl.info.zac.search.IndexingService
@@ -28,6 +31,8 @@ import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.task.TaskHistoryService
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
+import nl.info.zac.websocket.audience.ZaakReadershipChanged
+import nl.info.zac.websocket.audience.changeReadership
 import nl.info.zac.zaak.exception.GroupNotBehandelaarForZaaktypeException
 import nl.info.zac.zaak.exception.MedewerkerAlreadyZaakspecifiekGeautoriseerdException
 import nl.info.zac.zaak.exception.MedewerkerCannotBeDetachedException
@@ -56,7 +61,8 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
     private val indexingService: IndexingService,
     private val identityService: IdentityService,
     private val flowableTaskService: FlowableTaskService,
-    private val taskHistoryService: TaskHistoryService
+    private val taskHistoryService: TaskHistoryService,
+    private val zaakReadershipChanged: Event<ZaakReadershipChanged>
 ) {
     companion object {
         const val ROLTOELICHTING_ZAAKSPECIFIEK_GEAUTORISEERDE_MEDEWERKER =
@@ -230,6 +236,7 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
                     zaakspecifiekGeautoriseerdeMedewerkers = zaakToewijzing.zaakspecifiekGeautoriseerdeMedewerkers
                 )
             if (isGranted) {
+                zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
                 indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
                 task?.let { taskHistoryService.addZaakspecifiekGeautoriseerdeMedewerkerAddedEntry(it, medewerkerId) }
             }
@@ -278,10 +285,12 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
             if (medewerkerId in listNonDetachableMedewerkerIds(zaak, zaakToewijzing)) {
                 throw MedewerkerCannotBeDetachedException()
             }
-            zaakToewijzing.zaakspecifiekGeautoriseerdeMedewerkers
+            val rollen = zaakToewijzing.zaakspecifiekGeautoriseerdeMedewerkers
                 .filter { it.identificatienummer == medewerkerId }
                 .ifEmpty { throw MedewerkerNotZaakspecifiekGeautoriseerdException() }
-                .forEach { zrcClientService.deleteRol(it, reden) }
+            zaakReadershipChanged.changeReadership(zaak.uuid) {
+                rollen.forEach { zrcClientService.deleteRol(it, reden) }
+            }
             indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
             indexingService.commit()
         }
@@ -331,20 +340,23 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
             if (zaakToewijzing.isGeautoriseerdeMedewerker(medewerkerId)) {
                 throw MedewerkerAlreadyZaakspecifiekGeautoriseerdException()
             }
-            identityService.readUser(username = medewerkerId, logContext = "zaak '${zaak.identificatie}'").also {
+            identityService.readUser(username = medewerkerId, context = zaak.toIdentityLookupContext()).also {
                 grantZaakspecifiekeAutorisatie(
                     zaak = zaak,
                     medewerker = it.toMedewerkerIdentificatie(),
                     reason = ROLTOELICHTING_ZAAKSPECIFIEK_GEAUTORISEERDE_MEDEWERKER,
                     zaakspecifiekGeautoriseerdeMedewerkers = zaakToewijzing.zaakspecifiekGeautoriseerdeMedewerkers
                 )
+                zaakReadershipChanged.fire(ZaakReadershipChanged(zaak.uuid))
                 indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
             }
         }
     }
 
     fun markZaakspecifiekGeautoriseerd(zaak: Zaak, reden: String) {
-        zrcClientService.markZaakspecifiekGeautoriseerd(zaak, ztcClientService, reden)
+        zaakReadershipChanged.changeReadership(zaak.uuid) {
+            zrcClientService.markZaakspecifiekGeautoriseerd(zaak, ztcClientService, reden)
+        }
         flowableTaskService.listOpenTasksForZaak(zaak.uuid)
             .filter { it.assignee != null }
             .distinctBy { it.assignee }
@@ -359,16 +371,18 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
      */
     fun removeZaakspecifiekeAutorisatie(zaak: Zaak, reason: String) {
         lockForZaak(zaak.uuid).withLock {
-            zgwApiService.listZaakspecifiekGeautoriseerdeMedewerkerRolesForZaak(zaak)
-                .forEach { zrcClientService.deleteRol(it, reason) }
-            zrcClientService.unmarkZaakspecifiekGeautoriseerd(zaak.uuid, reason)
+            zaakReadershipChanged.changeReadership(zaak.uuid) {
+                zgwApiService.listZaakspecifiekGeautoriseerdeMedewerkerRolesForZaak(zaak)
+                    .forEach { zrcClientService.deleteRol(it, reason) }
+                zrcClientService.unmarkZaakspecifiekGeautoriseerd(zaak.uuid, reason)
+            }
             indexingService.addOrUpdateZaakWithTakenAndInformatieobjecten(zaak.uuid)
             indexingService.commit()
         }
     }
 
-    fun reindexZaakspecifiekeAutorisatieDependents(zaak: Zaak) {
-        if (!isZaakspecifiekGeautoriseerd(zaak)) return
+    fun reindexZaakspecifiekeAutorisatieDependents(zaak: Zaak, isZaakspecifiekGeautoriseerd: Boolean) {
+        if (!isZaakspecifiekGeautoriseerd) return
         indexingService.addOrUpdateTakenAndInformatieobjectenForZaak(zaak.uuid)
     }
 
@@ -400,8 +414,11 @@ class ZaakspecifiekeAutorisatieService @Inject constructor(
             flowableTaskService.listOpenTasksForZaak(zaak.uuid).mapNotNull { it.assignee }
 
     private fun readMedewerkerIdentificatie(medewerkerId: String, zaak: Zaak) =
-        identityService.readUser(username = medewerkerId, logContext = "zaak '${zaak.identificatie}'")
+        identityService.readUser(username = medewerkerId, context = zaak.toIdentityLookupContext())
             .toMedewerkerIdentificatie()
+
+    private fun Zaak.toIdentityLookupContext() =
+        IdentityLookupContext(source = IdentityLookupSource.ZAAK, zaakIdentificatie = identificatie)
 
     private fun User.toMedewerkerIdentificatie() = MedewerkerIdentificatie().apply {
         identificatie = this@toMedewerkerIdentificatie.username

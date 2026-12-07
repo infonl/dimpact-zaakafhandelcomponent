@@ -15,6 +15,7 @@ import io.kotest.matchers.string.shouldContain
 import nl.info.client.brp.util.createBrpConfiguration
 import nl.info.zac.configuration.exception.BrpProtocolleringConfigurationException
 import java.util.Optional
+import java.util.logging.Level
 
 class BrpConfigurationTest : BehaviorSpec({
 
@@ -296,6 +297,20 @@ class BrpConfigurationTest : BehaviorSpec({
 
                 then("true is returned") {
                     isVerwerkingRegisterExtendedWithZaaktype.shouldBeTrue()
+                }
+            }
+        }
+    }
+
+    context("BRP log level") {
+        given("a BRP log level that is not a valid level") {
+            val brpConfiguration = createBrpConfiguration(logLevel = Optional.of("fakeInvalidLevel"))
+
+            `when`("the log level is read") {
+                val logLevel = brpConfiguration.getLogLevel()
+
+                then("the BRP calls are not logged") {
+                    logLevel shouldBe Level.OFF
                 }
             }
         }

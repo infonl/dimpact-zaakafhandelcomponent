@@ -5,7 +5,7 @@
 
 import { inject, Injectable } from "@angular/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
+import { UtilService } from "../core/service/util.service";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
@@ -15,6 +15,7 @@ import { GeneratedType } from "../shared/utils/generated-types";
 export class GebruikersvoorkeurenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly queryClient = inject(QueryClient);
+  private readonly utilService = inject(UtilService);
 
   listZoekOpdrachten(lijstID: GeneratedType<"Werklijst">) {
     return {
@@ -29,7 +30,14 @@ export class GebruikersvoorkeurenService {
   }
 
   createOrUpdateZoekOpdrachten() {
-    return this.zacQueryClient.POST("/rest/gebruikersvoorkeuren/zoekopdracht");
+    return this.zacQueryClient.withEffects(
+      this.zacQueryClient.POST("/rest/gebruikersvoorkeuren/zoekopdracht"),
+      {
+        onSuccess: () => {
+          this.utilService.openSnackbar("msg.zoekopdracht.opgeslagen");
+        },
+      },
+    );
   }
 
   deleteZoekOpdrachten() {
@@ -66,20 +74,12 @@ export class GebruikersvoorkeurenService {
     };
   }
 
-  updateAantalPerPagina(werklijst: GeneratedType<"Werklijst">, aantal: number) {
-    return mergeMutationOptions(
-      this.zacQueryClient.PUT(
-        "/rest/gebruikersvoorkeuren/aantal-per-pagina/{werklijst}/{aantal}",
-        {
-          path: { werklijst, aantal },
-        },
-      ),
-      {
-        onSuccess: () =>
-          this.queryClient.invalidateQueries({
-            queryKey: this.readTabelGegevens(werklijst).queryKey,
-          }),
-      },
+  updateAantalPerPagina() {
+    return this.zacQueryClient.PUT(
+      "/rest/gebruikersvoorkeuren/aantal-per-pagina/{werklijst}/{aantal}",
+      (path: { werklijst: GeneratedType<"Werklijst">; aantal: number }) => ({
+        parameters: { path },
+      }),
     );
   }
 
@@ -90,21 +90,21 @@ export class GebruikersvoorkeurenService {
   }
 
   updateDashboardCards() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PUT("/rest/gebruikersvoorkeuren/dasboardcard/actief"),
       { onSuccess: (instellingen) => this.cacheDashboardCards(instellingen) },
     );
   }
 
   addDashboardCard() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.PUT("/rest/gebruikersvoorkeuren/dasboardcard"),
       { onSuccess: (instellingen) => this.cacheDashboardCards(instellingen) },
     );
   }
 
   deleteDashboardCard() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.DELETE("/rest/gebruikersvoorkeuren/dasboardcard"),
       { onSuccess: (instellingen) => this.cacheDashboardCards(instellingen) },
     );

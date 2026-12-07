@@ -5,14 +5,10 @@
 
 import { HttpErrorResponse } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import {
-  type CreateMutationOptions,
-  QueryClient,
-} from "@tanstack/angular-query-experimental";
+import { Router } from "@angular/router";
+import { type CreateMutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
-import { MailtemplateService } from "../mailtemplate/mailtemplate.service";
 import { PostBody } from "../shared/http/http-client";
-import { mergeMutationOptions } from "../shared/http/merge-mutation-options";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
@@ -22,8 +18,7 @@ import { GeneratedType } from "../shared/utils/generated-types";
 export class MailtemplateBeheerService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);
-  private readonly mailtemplateService = inject(MailtemplateService);
-  private readonly queryClient = inject(QueryClient, { optional: true });
+  private readonly router = inject(Router);
 
   readMailtemplateQuery(id: number) {
     return this.zacQueryClient.GET("/rest/beheer/mailtemplates/{id}", {
@@ -39,27 +34,14 @@ export class MailtemplateBeheerService {
     return this.zacQueryClient.GET("/rest/beheer/mailtemplates/koppelbaar");
   }
 
-  private invalidateMailtemplateLists() {
-    return Promise.all([
-      this.queryClient?.invalidateQueries({
-        queryKey: this.listMailtemplates().queryKey,
-      }),
-      this.queryClient?.invalidateQueries({
-        queryKey: this.listKoppelbareMailtemplates().queryKey,
-      }),
-      this.mailtemplateService.invalidateFoundMailtemplates(),
-    ]);
-  }
-
   deleteMailtemplate() {
-    return mergeMutationOptions(
+    return this.zacQueryClient.withEffects(
       this.zacQueryClient.DELETE(
         "/rest/beheer/mailtemplates/{id}",
         (id: number) => ({ parameters: { path: { id } } }),
       ),
       {
         onSuccess: () => {
-          void this.invalidateMailtemplateLists();
           this.utilService.openSnackbar(
             "msg.mailtemplate.verwijderen.uitgevoerd",
           );
@@ -73,7 +55,7 @@ export class MailtemplateBeheerService {
     // where the update returns the saved template. Neither caller reads the
     // response, so both are typed by the little they have in common.
     const save = (
-      id == null
+      id === null || id === undefined
         ? this.zacQueryClient.POST("/rest/beheer/mailtemplates")
         : this.zacQueryClient.PUT("/rest/beheer/mailtemplates/{id}", {
             path: { id },
@@ -85,15 +67,10 @@ export class MailtemplateBeheerService {
       void
     >;
 
-    return mergeMutationOptions(save, {
+    return this.zacQueryClient.withEffects(save, {
       onSuccess: () => {
-        void this.invalidateMailtemplateLists();
-        if (id != null) {
-          void this.queryClient?.invalidateQueries({
-            queryKey: this.readMailtemplateQuery(id).queryKey,
-          });
-        }
         this.utilService.openSnackbar("msg.mailtemplate.opgeslagen");
+        void this.router.navigate(["/admin/mailtemplates"]);
       },
     });
   }

@@ -24,7 +24,6 @@ import { MatSort, MatSortModule } from "@angular/material/sort";
 import { MatTable, MatTableModule } from "@angular/material/table";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { UtilService } from "../../core/service/util.service";
 import { ColumnPickerValue } from "../../shared/dynamic-table/column-picker/column-picker-value";
 import { ColumnPickerComponent } from "../../shared/dynamic-table/column-picker/column-picker.component";
 import { TextIcon } from "../../shared/edit/text-icon";
@@ -46,7 +45,6 @@ import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell
 import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werklijst-component";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
-import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { TakenMijnDatasource } from "./taken-mijn-datasource";
 
@@ -86,7 +84,6 @@ export class TakenMijnComponent
   implements AfterViewInit, OnInit, OnDestroy
 {
   readonly route = inject(ActivatedRoute);
-  readonly utilService = inject(UtilService);
   private readonly zoekenService = inject(ZoekenService);
   readonly gebruikersvoorkeurenService = inject(GebruikersvoorkeurenService);
 
@@ -138,10 +135,6 @@ export class TakenMijnComponent
       [ZoekenColumn.TOELICHTING, ColumnPickerValue.HIDDEN],
       [ZoekenColumn.URL, ColumnPickerValue.STICKY],
     ]);
-  }
-
-  getWerklijst(): GeneratedType<"Werklijst"> {
-    return "WERKVOORRAAD_TAKEN";
   }
 
   resetColumns(): void {

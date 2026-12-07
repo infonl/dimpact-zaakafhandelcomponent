@@ -8,27 +8,34 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.client.OpenZaakClient
+import nl.info.zac.itest.config.BEHANDELAAR_1
 import nl.info.zac.itest.config.COORDINATOR_1
 import nl.info.zac.itest.config.ItestConfiguration.OBJECTS_BASE_URI
 import nl.info.zac.itest.config.ItestConfiguration.OBJECTTYPE_UUID_PRODUCTAANVRAAG_DIMPACT
 import nl.info.zac.itest.config.ItestConfiguration.OBJECT_PRODUCTAANVRAAG_INBOX_ONLY_1_UUID
 import nl.info.zac.itest.config.ItestConfiguration.OBJECT_PRODUCTAANVRAAG_INBOX_ONLY_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_NOTIFICATIONS_API_SECRET_KEY
+import nl.info.zac.itest.config.ItestConfiguration.PDF_MEDIA_TYPE
 import nl.info.zac.itest.config.ItestConfiguration.PRODUCTAANVRAAG_TYPE_INBOX_ONLY
 import nl.info.zac.itest.config.ItestConfiguration.TEST_PDF_FILE_NAME
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
+import nl.info.zac.itest.config.RAADPLEGER_1
 import nl.info.zac.itest.config.RECORDMANAGER_1
 import okhttp3.Headers
 import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_CREATED
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
+
+private const val PDF_SIGNATURE = "%PDF"
 
 @Suppress("MagicNumber")
 class InboxProductaanvraagRestServiceTest : BehaviorSpec({
@@ -96,6 +103,24 @@ class InboxProductaanvraagRestServiceTest : BehaviorSpec({
                 }
             }
         }
+
+        `when`("a behandelaar, who lacks the inbox right, lists the inbox productaanvragen") {
+            val listResponse = itestHttpClient.performPutRequest(
+                url = "$ZAC_API_URI/inbox-productaanvragen",
+                requestBodyAsString = JSONObject(
+                    mapOf(
+                        "page" to 0,
+                        "maxResults" to maxResults,
+                        "type" to PRODUCTAANVRAAG_TYPE_INBOX_ONLY
+                    )
+                ).toString(),
+                testUser = BEHANDELAAR_1
+            )
+
+            then("the request is forbidden") {
+                listResponse.code shouldBe HTTP_FORBIDDEN
+            }
+        }
     }
 
     given(
@@ -152,6 +177,32 @@ class InboxProductaanvraagRestServiceTest : BehaviorSpec({
             inboxProductaanvraagId = item.getLong("id")
         }
 
+        `when`("a coordinator, who lacks the right to delete inbox productaanvragen, deletes the productaanvraag") {
+            val deleteResponse = itestHttpClient.performDeleteRequest(
+                url = "$ZAC_API_URI/inbox-productaanvragen/$inboxProductaanvraagId",
+                testUser = COORDINATOR_1
+            )
+
+            then("the request is forbidden and the item still appears in the list") {
+                deleteResponse.code shouldBe HTTP_FORBIDDEN
+                val listResponse = itestHttpClient.performPutRequest(
+                    url = "$ZAC_API_URI/inbox-productaanvragen",
+                    requestBodyAsString = JSONObject(
+                        mapOf(
+                            "page" to 0,
+                            "maxResults" to maxResults,
+                            "type" to PRODUCTAANVRAAG_TYPE_INBOX_ONLY
+                        )
+                    ).toString(),
+                    testUser = COORDINATOR_1
+                )
+                listResponse.code shouldBe HTTP_OK
+                val resultaten = JSONObject(listResponse.bodyAsString).getJSONArray("resultaten")
+                val listedIds = (0 until resultaten.length()).map { resultaten.getJSONObject(it).getLong("id") }
+                (inboxProductaanvraagId in listedIds) shouldBe true
+            }
+        }
+
         `when`("the inbox productaanvraag is deleted") {
             val deleteResponse = itestHttpClient.performDeleteRequest(
                 url = "$ZAC_API_URI/inbox-productaanvragen/$inboxProductaanvraagId",
@@ -195,9 +246,23 @@ class InboxProductaanvraagRestServiceTest : BehaviorSpec({
                 testUser = COORDINATOR_1
             )
 
-            then("the response is 200 OK") {
+            then("the PDF is returned inline") {
                 logger.info { "pdfPreview response code: ${previewResponse.code}" }
                 previewResponse.code shouldBe HTTP_OK
+                previewResponse.headers["Content-Type"] shouldBe PDF_MEDIA_TYPE
+                previewResponse.headers["Content-Disposition"] shouldStartWith "inline; filename="
+                previewResponse.bodyAsBytes.decodeToString(endIndex = PDF_SIGNATURE.length) shouldBe PDF_SIGNATURE
+            }
+        }
+
+        `when`("a raadpleger, who lacks the inbox right, calls the pdfPreview endpoint for that document") {
+            val previewResponse = itestHttpClient.performGetRequest(
+                url = "$ZAC_API_URI/inbox-productaanvragen/$documentUuid/pdfPreview",
+                testUser = RAADPLEGER_1
+            )
+
+            then("the request is forbidden") {
+                previewResponse.code shouldBe HTTP_FORBIDDEN
             }
         }
     }

@@ -8,18 +8,18 @@ The services of the local ZAC development stack on kind that have no upstream He
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| brpPersonenMock.image | string | `"ghcr.io/brp-api/personen-mock:2.7.0-202611131533@sha256:d8baa99c89a18a6ea7fec5b9a41c32e520eefdfa362b48227c9cf6b222660dbf"` |  |
+| brpPersonenMock.image | string | `"ghcr.io/brp-api/personen-mock:2.7.0-202612021415@sha256:50c13464763660224867bd593012df51ef10e73ec83094c11786da330ee5915d"` |  |
 | generatedSecret | string | `"zac-dev-generated"` | the Secret with the passwords of the stack, created by scripts/kind/up.sh |
-| greenmail.image | string | `"greenmail/standalone:2.1.15@sha256:309ba544ea482e5d4265d09921cdab07c8dad2cc4481d715c9b8ff5d3f0a149f"` |  |
+| greenmail.image | string | `"greenmail/standalone:2.1.16@sha256:6922187fce3d4947e558f13e19f0902344506361f45aa765f952d42c0b508a3a"` |  |
 | keycloak.emailAddresses | object | `{"ZAC_BEHANDELAAR_EN_BRP_ZOEKER_TEST_1_EMAIL_ADDRESS":"behandelaar-en-brp-zoeker-test-1@example.com","ZAC_BEHANDELAAR_TEST_1_EMAIL_ADDRESS":"behandelaar-test-1@example.com","ZAC_BEHANDELAAR_TEST_2_EMAIL_ADDRESS":"behandelaar-test-2@example.com","ZAC_BEHEERDER_TEST_1_EMAIL_ADDRESS":"beheerder-test-1@example.com","ZAC_COORDINATOR_TEST_1_EMAIL_ADDRESS":"coordinator-test-1@example.com","ZAC_COORDINATOR_TEST_2_EMAIL_ADDRESS":"coordinator-test-2@example.com","ZAC_GROUP_BEHANDELAARS_LONG_NAME_TEST_EMAIL_ADDRESS":"test-group-behandelaars-long-name-test@example.com","ZAC_GROUP_BEHANDELAARS_TEST_1_EMAIL_ADDRESS":"test-group-behandelaars-test-1@example.com","ZAC_GROUP_BEHANDELAARS_TEST_2_EMAIL_ADDRESS":"test-group-behandelaars-test-2@example.com","ZAC_GROUP_BEHEERDERS_ELK_DOMEIN_EMAIL_ADDRESS":"test-group-beheerders-elk-domein@example.com","ZAC_GROUP_BRP_ZOEKERS_TEST_2_EMAIL_ADDRESS":"test-group-brp-zoekers-test-2@example.com","ZAC_GROUP_COORDINATORS_TEST_1_EMAIL_ADDRESS":"test-group-coordinators-test-1@example.com","ZAC_GROUP_COORDINATORS_TEST_2_EMAIL_ADDRESS":"test-group-coordinators-test-2@example.com","ZAC_GROUP_RAADPLEGERS_TEST_1_EMAIL_ADDRESS":"test-group-raadplegers-test-1@example.com","ZAC_GROUP_RAADPLEGERS_TEST_2_EMAIL_ADDRESS":"test-group-raadplegers-test-2@example.com","ZAC_GROUP_RECORDMANAGERS_TEST_1_EMAIL_ADDRESS":"test-group-recordmanagers-test-1@example.com","ZAC_GROUP_RECORDMANAGERS_TEST_2_EMAIL_ADDRESS":"test-group-recordmanagers-test-2@example.com","ZAC_GROUP_ZAAKSPECIFIEK_AUTORISATIE_BEHANDELAARS_TEST_1_EMAIL_ADDRESS":"test-group-zaakspecifiek-autorisatie-behandelaars-test-1@example.com","ZAC_RAADPLEGER_EN_BEHANDELAAR_TEST_1_EMAIL_ADDRESS":"raadpleger-en-behandelaar-test-1@example.com","ZAC_RAADPLEGER_TEST_1_EMAIL_ADDRESS":"raadpleger-test-1@example.com","ZAC_RAADPLEGER_TEST_2_EMAIL_ADDRESS":"raadpleger-test-2@example.com","ZAC_RECORDMANAGER_TEST_1_EMAIL_ADDRESS":"recordmanager-test-1@example.com","ZAC_RECORDMANAGER_TEST_2_EMAIL_ADDRESS":"recordmanager-test-2@example.com","ZAC_ZAAKSPECIFIEK_AUTORISATIE_BEHANDELAAR_TEST_1_EMAIL_ADDRESS":"zaakspecifiek-autorisatie-behandelaar-test-1@example.com"}` | the e-mail addresses of the test users and groups of the realm, which <NAME>_EMAIL_ADDRESS in .env overrides |
 | keycloak.hostname | string | `""` | the URL of Keycloak in the browser, which is also the issuer of the tokens; set by scripts/kind/up.sh |
 | keycloak.image | string | `"quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3"` |  |
-| nginx.image | string | `"nginx/nginx-unprivileged:1.31.10@sha256:a3ee8631f59c109deead35eef91f428233151b50ed5ee433057f3a93ca570c2c"` |  |
-| officeConverter.image | string | `"gotenberg/gotenberg:9.10.2@sha256:daede2c52129da3b9eef655fdad5de0c0a978f1119bb1c459ee88388982b1b70"` | keep in sync with the office converter of charts/zac |
+| nginx.image | string | `"nginx/nginx-unprivileged:1.31.10@sha256:7927738224266bab96cffa83e8dd1c97c9a31322195671c3654323dd240a8f77"` |  |
+| officeConverter.image | string | `"gotenberg/gotenberg:9.12.0@sha256:656d0a5d892ae228756cbbcddb7d17065ced9d2de7d030c91f72bcb77bb73fcf"` | keep in sync with the office converter of charts/zac |
 | officeConverter.username | string | `"zac"` |  |
-| opa.image | string | `"openpolicyagent/opa:1.22.4-static@sha256:12cecac5a174368f7d3f09d3a19d040ebe0c91d576e520335ae7a985a26e39d3"` | keep in sync with the OPA of charts/zac |
+| opa.image | string | `"openpolicyagent/opa:1.23.0-static@sha256:5eda3af02ff7b2c5f12bbf893a5bdebfde3adb8d6338e7fcf1f37d90b819e88d"` | keep in sync with the OPA of charts/zac |
 | openarchiefbeheer.image | string | `"maykinmedia/open-archiefbeheer:2.0.0@sha256:e5217d748869c62d26393311c3cfdcaacf69d8dde80ca3bc172ff41f3885f0ff"` |  |
-| openforms.image | string | `"openformulieren/open-forms:4.0.9@sha256:38b1ac1a4faaa97f0ad9e9b6d47c5a982a48c4bb952fede7afd5e53eae752d4b"` |  |
+| openforms.image | string | `"openformulieren/open-forms:4.0.10@sha256:3b4985bc2e0934ae6976b269b4f673e4bf590bbafc5ada00fb836262cb100bdf"` |  |
 | openklant.image | string | `"maykinmedia/open-klant:2.19.2@sha256:f85ef0b31610cbf3ef6c09cbe217f113145e11623aa9ba140abd2e4ffb7bddff"` |  |
 | opennotificaties.image | string | `"openzaak/open-notificaties:1.17.0@sha256:5200540e78eb67993760bd9ad98d6c7f174ce61f5122b3e20627a690cbf3dfe0"` |  |
 | openobject.image | string | `"maykinmedia/open-object:4.3.0@sha256:502b75f194c15efe673d62648e1f5199589dace3368e16ba2af4b99b2a7c3847"` |  |
@@ -37,8 +37,8 @@ The services of the local ZAC development stack on kind that have no upstream He
 | profiles.openformulieren | bool | `false` | Open Formulieren (-f) |
 | profiles.opennotificaties | bool | `false` | Open Notificaties (-n, and with -f) |
 | profiles.vngselectielijst | bool | `false` | VNG Selectielijst (-v) |
-| redis.image | string | `"redis:8.10.3@sha256:1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53"` |  |
-| solr.image | string | `"solr:9.11.0-slim@sha256:5bd2ca3fb2ac07c284d5e135ab970047de43312b6a8af639a988e7872f392e59"` |  |
+| redis.image | string | `"redis:8.10.3@sha256:91cc9227bca4d2f717b1ad33d2ebba8127c16b0c2ca731dd9e6010d7629227a5"` |  |
+| solr.image | string | `"solr:9.11.0-slim@sha256:763ed9713f5a7d344c213e9e32c423823eb40406528c57a329b37240321914b5"` |  |
 | storageClassName | string | `"standard"` | the storage class of the kind cluster |
 | upstreamCharts | object | `{"openarchiefbeheer":{"repository":"https://maykinmedia.github.io/charts/","version":"2.0.0"},"openforms":{"repository":"https://maykinmedia.github.io/charts/","version":"1.13.0"},"openklant":{"repository":"https://maykinmedia.github.io/charts/","version":"1.14.2"},"opennotificaties":{"repository":"https://maykinmedia.github.io/charts/","version":"2.1.0"},"openobject":{"repository":"https://maykinmedia.github.io/charts/","version":"1.2.0"},"openzaak":{"repository":"https://maykinmedia.github.io/charts/","version":"1.16.0"}}` | the upstream Helm charts that scripts/kind/up.sh installs next to this chart |
 | vngSelectielijst.image | string | `"openzaak/vng-selectielijst:1.0.6@sha256:80c4c4f7b73889f1d8a816b8633cc4584961b6f8e4f21b7078df26ec4010f76d"` |  |

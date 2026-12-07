@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
+import { DialogWrite } from "../shared/dialog/dialog-write";
 import {
   RedenDialogData,
   RedenDialogFormComponent,
@@ -16,6 +18,10 @@ import { GeneratedType } from "../shared/utils/generated-types";
 import { ZaakAfbrekenDialogFormComponent } from "./zaak-afbreken-dialog-form/zaak-afbreken-dialog-form.component";
 import { ZaakDialogService } from "./zaak-dialog.service";
 import { ZaakspecifiekeAutorisatieOpheffenDialogComponent } from "./zaakspecifieke-autorisatie-opheffen-dialog/zaakspecifieke-autorisatie-opheffen-dialog.component";
+
+// A write is opaque to this service: it only hands it to the dialog.
+const write = <TInput,>(): DialogWrite<TInput> =>
+  fromPartial<DialogWrite<TInput>>({ isPending: signal(false) });
 
 const setup = () => {
   const open = jest.fn().mockReturnValue({ afterClosed: () => of(true) });
@@ -36,11 +42,11 @@ const openedRedenData = (open: jest.Mock): RedenDialogData =>
   open.mock.calls.at(-1)![1].data;
 
 describe(ZaakDialogService.name, () => {
-  it("heropenen opens a reden dialog with title, maxlength and callback", () => {
+  it("heropenen opens a reden dialog with title, maxlength and write", () => {
     const { service, open } = setup();
-    const callback = jest.fn();
+    const dialogWriteStub = write();
 
-    service.openHeropenen(callback);
+    service.openHeropenen(dialogWriteStub);
 
     expect(open).toHaveBeenCalledWith(
       RedenDialogFormComponent,
@@ -49,13 +55,13 @@ describe(ZaakDialogService.name, () => {
     const data = openedRedenData(open);
     expect(data.titleKey).toBe("actie.zaak.heropenen");
     expect(data.maxlength).toBe(100);
-    expect(data.callback).toBe(callback);
+    expect(data.write).toBe(dialogWriteStub);
   });
 
   it("hervatten opens a textarea-less reden dialog with a translated melding", () => {
     const { service, open } = setup();
 
-    service.openHervatten({ duur: 3, verwachteDuur: 5 }, jest.fn());
+    service.openHervatten({ duur: 3, verwachteDuur: 5 }, write());
 
     const data = openedRedenData(open);
     expect(data.titleKey).toBe("actie.zaak.hervatten");
@@ -66,7 +72,7 @@ describe(ZaakDialogService.name, () => {
   it("wijzigInitiator opens a multiline reden dialog", () => {
     const { service, open } = setup();
 
-    service.openWijzigInitiator("Jan Jansen", jest.fn());
+    service.openWijzigInitiator("Jan Jansen", write());
 
     const data = openedRedenData(open);
     expect(data.titleKey).toBe("actie.initiator.wijzigen");
@@ -76,7 +82,7 @@ describe(ZaakDialogService.name, () => {
   it("ontkoppelInitiator opens a multiline reden dialog", () => {
     const { service, open } = setup();
 
-    service.openOntkoppelInitiator(jest.fn());
+    service.openOntkoppelInitiator(write());
 
     const data = openedRedenData(open);
     expect(data.titleKey).toBe("actie.initiator.ontkoppelen");
@@ -86,7 +92,7 @@ describe(ZaakDialogService.name, () => {
   it("ontkoppelBetrokkene opens a multiline reden dialog", () => {
     const { service, open } = setup();
 
-    service.openOntkoppelBetrokkene("Initiator Jan", jest.fn());
+    service.openOntkoppelBetrokkene("Initiator Jan", write());
 
     const data = openedRedenData(open);
     expect(data.titleKey).toBe("actie.betrokkene.ontkoppelen");
@@ -98,7 +104,7 @@ describe(ZaakDialogService.name, () => {
 
     service.openDetachZaakspecifiekGeautoriseerdeMedewerker(
       "Emma Jansen",
-      jest.fn(),
+      write(),
     );
 
     const data = openedRedenData(open);
@@ -114,7 +120,7 @@ describe(ZaakDialogService.name, () => {
   it("verwijderBagObject opens a reden dialog with uitleg and maxlength 80", () => {
     const { service, open } = setup();
 
-    service.openVerwijderBagObject("Straat 1", jest.fn());
+    service.openVerwijderBagObject("Straat 1", write());
 
     const data = openedRedenData(open);
     expect(data.titleKey).toBe("actie.bag-object.ontkoppelen");
@@ -122,14 +128,14 @@ describe(ZaakDialogService.name, () => {
     expect(data.uitleg).toBe("msg.bag-object.ontkoppelen.bevestigen");
   });
 
-  it("afbreken opens the dedicated afbreken dialog with options and callback", () => {
+  it("afbreken opens the dedicated afbreken dialog with options and write", () => {
     const { service, open } = setup();
     const options = of([
       fromPartial<GeneratedType<"RestZaakbeeindigReden">>({ id: "1" }),
     ]);
-    const callback = jest.fn();
+    const dialogWriteStub = write();
 
-    service.openAfbreken(options, callback);
+    service.openAfbreken(options, dialogWriteStub);
 
     expect(open).toHaveBeenCalledWith(
       ZaakAfbrekenDialogFormComponent,
@@ -137,7 +143,7 @@ describe(ZaakDialogService.name, () => {
     );
     const data = open.mock.calls.at(-1)![1].data;
     expect(data.options).toBe(options);
-    expect(data.callback).toBe(callback);
+    expect(data.write).toBe(dialogWriteStub);
   });
 
   it("zaakspecifiekeAutorisatieOpheffen opens the dedicated confirmation dialog without a reden", () => {

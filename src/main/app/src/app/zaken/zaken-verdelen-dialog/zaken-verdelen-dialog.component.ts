@@ -25,12 +25,14 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import {
+  injectMutation,
+  injectQuery,
+} from "@tanstack/angular-query-experimental";
 import { IdentityService } from "../../identity/identity.service";
 import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { trackControl } from "../../shared/form/control-state";
 import { ZacInput } from "../../shared/form/input/input";
-import { injectMutation } from "../../shared/http/inject-mutation";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
@@ -64,7 +66,11 @@ export class ZakenVerdelenDialogComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly identityService = inject(IdentityService);
 
-  protected readonly data = inject<ZaakZoekObject[]>(MAT_DIALOG_DATA);
+  private readonly dialogData = inject<{
+    zaken: ZaakZoekObject[];
+    screenEventResourceId: string;
+  }>(MAT_DIALOG_DATA);
+  protected readonly data = this.dialogData.zaken;
 
   protected readonly zaakspecifiekGeautoriseerdeZaken = this.data.filter(
     ({ isZaakspecifiekGeautoriseerd }) => isZaakspecifiekGeautoriseerd,
@@ -73,10 +79,10 @@ export class ZakenVerdelenDialogComponent {
   protected readonly isBehandelaarRequired =
     this.zaakspecifiekGeautoriseerdeZaken.length > 0;
 
-  protected readonly mutation = injectMutation(
-    () => this.zakenService.verdelenVanuitLijst(),
-    { onSuccess: () => this.dialogRef.close(this.form.value) },
-  );
+  protected readonly mutation = injectMutation(() => ({
+    ...this.zakenService.verdelenVanuitLijst(),
+    onSuccess: () => this.dialogRef.close(this.form.value),
+  }));
 
   protected readonly form = this.formBuilder.group({
     groep: this.formBuilder.control<GeneratedType<"RestGroup"> | null>(null, [
@@ -124,6 +130,10 @@ export class ZakenVerdelenDialogComponent {
 
   constructor() {
     effect(() => {
+      this.dialogRef.disableClose = this.mutation.isPending();
+    });
+
+    effect(() => {
       const usersLoaded =
         !!this.selectedGroupId() && this.usersQuery.isSuccess();
       untracked(() => {
@@ -158,10 +168,9 @@ export class ZakenVerdelenDialogComponent {
   }
 
   protected verdeel() {
-    this.dialogRef.disableClose = true;
     this.mutation.mutate({
       uuids: this.data.map(({ id }) => id),
-      screenEventResourceId: crypto.randomUUID(),
+      screenEventResourceId: this.dialogData.screenEventResourceId,
       groepId: this.form.value.groep!.id,
       behandelaarGebruikersnaam: this.form.value.medewerker?.username,
       reden: this.form.value.reden,

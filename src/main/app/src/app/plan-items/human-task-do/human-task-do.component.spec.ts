@@ -25,7 +25,7 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { screen, waitFor, within } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { of } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { clearQueryClient, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { toPickedDate } from "../../date-time";
 import { TaakFormulierenService } from "../../formulieren/taken/taak-formulieren.service";
@@ -33,7 +33,6 @@ import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.
 import { IdentityService } from "../../identity/identity.service";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { TakenService } from "../../taken/taken.service";
 import { HumanTaskDoComponent } from "./human-task-do.component";
 
 describe("HumanTaskDoComponent", () => {
@@ -78,6 +77,7 @@ describe("HumanTaskDoComponent", () => {
   async function initialise() {
     fixture.detectChanges();
     await fixture.whenStable();
+    await sleep();
     fixture.detectChanges();
   }
 
@@ -220,7 +220,7 @@ describe("HumanTaskDoComponent", () => {
     });
 
     it("shows the group and user fields once the behandelaar groups arrive after the form is shown", async () => {
-      testQueryClient.clear();
+      clearQueryClient();
       fixture.autoDetectChanges();
       await sleep();
       const groupsRequest = httpTestingController.expectOne(
@@ -237,7 +237,7 @@ describe("HumanTaskDoComponent", () => {
     });
 
     it("should read the behandelaar groups of the zaaktype of the zaak", async () => {
-      testQueryClient.clear();
+      clearQueryClient();
 
       fixture.detectChanges();
       await sleep();
@@ -540,24 +540,6 @@ describe("HumanTaskDoComponent", () => {
       expect(doneSpy).toHaveBeenCalled();
     });
 
-    it("should refetch the taken of the zaak when saving succeeds, so the new taak shows without waiting for a websocket event", async () => {
-      const invalidateSpy = jest.spyOn(testQueryClient, "invalidateQueries");
-
-      component["onFormSubmit"](component["form"]);
-      await sleep();
-
-      httpTestingController
-        .expectOne("/rest/planitems/doHumanTaskPlanItem")
-        .flush({});
-      await sleep();
-
-      expect(invalidateSpy).toHaveBeenCalledWith({
-        queryKey:
-          TestBed.inject(TakenService).listTakenVoorZaak("fakeZaakUuid")
-            .queryKey,
-      });
-    });
-
     it("should show an error message and not emit done when saving fails", async () => {
       const doneSpy = jest.spyOn(component.done, "emit");
 
@@ -621,7 +603,7 @@ describe("HumanTaskDoComponent", () => {
       const openFoutDialogSpy = jest
         .spyOn(foutAfhandelingService, "openFoutDialog")
         .mockReturnValue(of(undefined) as never);
-      testQueryClient.clear();
+      clearQueryClient();
       fixture.componentRef.setInput("planItem", humanTaskPlanItem);
 
       fixture.detectChanges();
