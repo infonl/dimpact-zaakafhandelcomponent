@@ -18,6 +18,7 @@ import { sleep } from "../../../setupJest";
 import { fromPartial } from "../../test-helpers";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { NotitiesComponent } from "./notities.component";
+import { NotitieService } from "./notities.service";
 
 const loggedInUser = fromPartial<GeneratedType<"RestLoggedInUser">>({
   username: "currentUser",
@@ -382,16 +383,19 @@ describe(NotitiesComponent.name, () => {
         const request = await addNotitie("fakeNieuweTekst");
         await answerMutation(request, { ...request.request.body, id: 2 });
 
-        void TestBed.inject(QueryClient).invalidateQueries();
+        TestBed.inject(QueryClient).setQueryData(
+          TestBed.inject(NotitieService).listNotities("fakeZaakUuid").queryKey,
+          [
+            notitie({ id: 1, tekst: "fakeBestaandeTekst" }),
+            notitie({
+              id: 2,
+              tekst: "fakeNieuweTekst",
+              tijdstipLaatsteWijziging: "2026-11-26T00:00:00Z",
+            }),
+          ],
+        );
         await sleep();
-        await respondWithNotities([
-          notitie({ id: 1, tekst: "fakeBestaandeTekst" }),
-          notitie({
-            id: 2,
-            tekst: "fakeNieuweTekst",
-            tijdstipLaatsteWijziging: "2026-11-26T00:00:00Z",
-          }),
-        ]);
+        fixture.detectChanges();
 
         expect(scrollTo).toHaveBeenCalledTimes(1);
       });

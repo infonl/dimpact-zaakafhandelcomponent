@@ -98,12 +98,13 @@ export class NotitiesComponent {
     return aantalNotities ? ` (${aantalNotities})` : "";
   });
 
-  private scrollToLastNoteAfterRender = false;
+  private readonly idOfNoteToScrollTo = signal<number | null>(null);
   private readonly scrollToNewNote = afterRenderEffect(() => {
-    this.notities();
-    if (!this.scrollToLastNoteAfterRender) return;
+    const id = this.idOfNoteToScrollTo();
+    if (id === null) return;
+    if (!this.notities().some((notitie) => notitie.id === id)) return;
 
-    this.scrollToLastNoteAfterRender = false;
+    this.idOfNoteToScrollTo.set(null);
     this.scrollToLastNote();
   });
 
@@ -126,8 +127,8 @@ export class NotitiesComponent {
 
   protected readonly createNotitieMutation = injectMutation(() => ({
     ...this.notitieService.createNotitie(),
-    onSuccess: () => {
-      this.scrollToLastNoteAfterRender = true;
+    onSuccess: (notitie) => {
+      this.idOfNoteToScrollTo.set(notitie.id ?? null);
       this.form.reset();
     },
   }));
