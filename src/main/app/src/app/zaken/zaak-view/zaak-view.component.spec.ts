@@ -449,13 +449,13 @@ describe(ZaakViewComponent.name, () => {
       fixture.detectChanges();
 
       await user.type(
-        await screen().findByRole("textbox", {
-          name: "actie.notitie.aanmaken",
-        }),
+        await screen().findByRole("textbox", { name: "Notitie" }),
         "fakeTekst3",
       );
       fixture.detectChanges();
-      await user.click(screen().getByRole("button", { name: "actie.opslaan" }));
+      await user.click(
+        screen().getByRole("button", { name: "actie.notitie.toevoegen" }),
+      );
       TestBed.inject(HttpTestingController)
         .expectOne("/rest/notities")
         .flush(notitie(3));

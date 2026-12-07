@@ -7,8 +7,9 @@ The order of the notes is also not what the specification says. The code sorts t
 ## What Changes
 
 - The notes show in the order they were added: the oldest at the top, the newest at the bottom, right above the field *Voeg een notitie toe*.
-- Only the list of notes scrolls. The heading *Notities (n)* and the button *Sluiten* stay in place, and the panel itself never moves.
-- After adding a note, the list scrolls to the bottom, so the new note and the field are in view.
+- Only the list of notes scrolls. The heading *Notities (n)*, the form to add a note and the button *Sluiten* stay in place, and the panel itself never moves.
+- An employee adds a note with a form below the list, like the other forms in the side panel: the field *Notitie* with the buttons *Voeg notitie toe* and *Annuleren*. The send icon in the field goes. *Annuleren* closes the panel. An employee who may only read notes keeps the button *Sluiten*.
+- After adding a note, the list scrolls to the bottom, so the new note is in view.
 
 ## Capabilities
 
@@ -20,6 +21,6 @@ The order of the notes is also not what the specification says. The code sorts t
 
 ## Impact
 
-- Frontend only: `src/main/app/src/app/notities/`.
+- Frontend only: `src/main/app/src/app/notities/` and the i18n keys `notitie` and `actie.notitie.toevoegen`, which replace `actie.notitie.aanmaken`. The shared `zac-textarea` gets an `appearance` input, `fill` by default.
 - No REST API change, so no change to `scripts/test-data/`.
 - No backend change. Storing the time of a note (a migration of `notitie.tijdstip_laatste_wijziging` to `timestamp with time zone`) is left for a later change.

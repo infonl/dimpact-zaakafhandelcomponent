@@ -11,6 +11,7 @@ import { AbstractControl, ReactiveFormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import {
   MatError,
+  MatFormFieldAppearance,
   MatFormFieldModule,
   MatHint,
   MatLabel,
@@ -49,6 +50,7 @@ export class ZacTextarea<
 > extends SingleInputFormField<Form, Key, Option> {
   protected minRows = input(5, { transform: numberAttribute });
   protected maxRows = input(15, { transform: numberAttribute });
+  protected appearance = input<MatFormFieldAppearance>("fill");
 
   constructor() {
     super();

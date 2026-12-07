@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
+@import (reference) "../../variables";
+
 :host {
   display: flex;
   flex-direction: column;
@@ -11,12 +13,14 @@
 
 mat-toolbar,
 mat-divider,
+form,
 .notitie-acties {
   flex-shrink: 0;
 }
 
 .notitie-body {
-  flex: 0 1 auto;
+  background-color: @body-background-color;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   display: flex;
@@ -29,8 +33,11 @@ mat-divider,
   }
 }
 
-.nieuwe-notitie {
-  margin-top: 16px;
+form {
+  padding-top: 16px;
+  --mat-form-field-outlined-outline-color: var(
+    --mat-card-outlined-outline-color
+  );
 }
 
 .notitie-acties {
