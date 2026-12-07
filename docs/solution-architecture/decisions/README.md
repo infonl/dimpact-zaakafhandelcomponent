@@ -36,7 +36,7 @@ and its consequences. See [ADR-0007](0007-record-architecture-decisions-in-git-a
 | [0026](0026-allow-free-text-debug-logging-on-a-developers-machine-only.md) | Allow free-text debug logging on a developer's machine only | proposed | `ZacLogger.debug(message)` logs free text at `FINE` for local debugging; detekt fails on every call, so it never reaches a ZAC environment. |
 | [0027](0027-use-the-tanstack-query-api-directly-and-handle-every-write-in-the-mutation-cache.md) | Use the TanStack Query API directly and handle every write in the mutation cache | accepted | Components and services use the TanStack Query API without project helpers; the `MutationCache` opens the error dialog and applies the rule of `INVALIDATION_MAP` for every write. |
 | [0028](0028-answer-a-gap-in-the-functional-setup-of-a-zaaktype-with-409.md) | Answer a gap in the functional setup of a zaaktype with 409 | accepted | A failure that a functioneel beheerder can fix in the setup of a zaaktype is a `ZacSetupException`, answered 409 at `WARNING`; deployment and integration misconfiguration stays 500 at `SEVERE`. |
-| [0029](0029-send-screen-events-as-server-sent-events.md) | Send screen events as server-sent events | proposed | ZAC streams the screen events of each browser tab as server-sent events on `/rest/screen-events`, read by a native `EventSource` that reconnects by itself, instead of over a websocket. |
+| [0029](0029-send-screen-events-as-server-sent-events.md) | Send screen events as server-sent events | accepted | ZAC streams the screen events of each browser tab as server-sent events on `/rest/screen-events`, read by a native `EventSource` that reconnects by itself, instead of over a websocket. |
 
 ## When to write an ADR
 
