@@ -6,6 +6,9 @@ paths:
 
 # Kotlin test conventions
 
+Read [testing-strategy.md](../../docs/development/testing-strategy.md) first: it decides whether a behaviour gets a
+unit test, an integration test, or neither.
+
 ## Kotest (Backend Tests)
 Use BDD style with `context`/`given`/`` `when` ``/`then` blocks.
 ```kotlin
