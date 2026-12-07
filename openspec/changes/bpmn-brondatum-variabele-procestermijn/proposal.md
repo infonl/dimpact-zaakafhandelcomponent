@@ -35,8 +35,8 @@ the zaak at the right moment. The spec follows the story's ACs strictly, except 
 - When `UpdateZaakJavaDelegate` gets a brondatum and the afleidingswijze of the resultaattype is not 'Eigenschap',
   it logs a warning (typed `LogEvent`) and still closes the zaak without the brondatum. CMMN is not changed.
 - The BPMN guide documents `ZAC_brondatum`; the inrichtingsdocumentatie describes afleidingswijze 'Eigenschap' for a
-  procestermijn with a variable period; the story's example process 'Aanvraag Gebiedsverbod' is delivered with a
-  brondatum field.
+  procestermijn with a variable period; the BPMN guide shows the story's 'Aanvraag Gebiedsverbod' as an example
+  snippet with a brondatum field.
 
 ## Capabilities
 
@@ -57,7 +57,7 @@ the zaak at the right moment. The spec follows the story's ACs strictly, except 
   code), the existing log event `BrondatumAfleidingswijzeNotSupported`. No new REST endpoint: the frontend reuses `GET /rest/zaken/resultaattypes/{zaaktypeUUID}`,
   which already returns `isDatumKenmerkVerplicht` and `datumKenmerkOmschrijving`.
 - Frontend: `formio-setup-service.ts` (new `ZAC_brondatum` type), i18n (`nl.json`, `en.json`).
-- Docs: `docs/manuals/bpmn-guide/` (guide + example process), `docs/manuals/inrichting-zaakafhandelcomponent/`.
+- Docs: `docs/manuals/bpmn-guide/` (guide with example snippets), `docs/manuals/inrichting-zaakafhandelcomponent/`.
 - Tests: unit (delegate, form.io setup service spec), itest for the invalid value.
 - No change to CMMN, the policy, the database, Solr, configuration or REST payloads; `scripts/test-data/` does not
   use this path. No ADR: this follows the existing ZAC extension pattern.

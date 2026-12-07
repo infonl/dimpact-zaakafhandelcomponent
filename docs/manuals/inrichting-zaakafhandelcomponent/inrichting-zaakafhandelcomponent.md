@@ -1130,7 +1130,7 @@ ZAC controleert de brondatum bij het afronden van de taak. Is de datum ongeldig 
 zaak, dan ziet de behandelaar een foutmelding en blijft de zaak open. Een brondatum bij een resultaattype met een
 andere afleidingswijze dan 'Eigenschap' gebruikt ZAC niet.
 
-De technische beschrijving en een voorbeeldproces met formulier staan in de
+De technische beschrijving en voorbeelden van het formulierveld en de BPMN-taak staan in de
 [BPMN-handleiding](../bpmn-guide/README.md#brondatum-field-in-the-form).
 
 #### Afhandelwijze brondatum - Ingangsdatum besluit

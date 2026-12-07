@@ -346,28 +346,27 @@ variable with that name.
 
 ##### Brondatum field in the form
 
-To let the behandelaar fill in the brondatum, add a form.io date field with the attribute `ZAC_TYPE` set to
-`ZAC_brondatum`. ZAC sets up the field itself, so the form needs no validation, logic or JavaScript:
+To let the behandelaar fill in the brondatum on a task form, use:
+
+- A `datetime` component, with the attribute `ZAC_TYPE` of `ZAC_brondatum`
+- and one of these attributes, to tell ZAC which resultaattype applies:
+  - `ZAC_TOON_BRONDATUM` - the key of the `ZAC_resultaat` field of the same form, when the user chooses the
+    resultaattype in this form
+  - `ZAC_RESULTAATTYPE` - a fixed resultaattype omschrijving, or `{{ zaak.zaakdata.<key> }}` when an earlier task
+    stored it in a process variable
+
+ZAC sets up the field itself, so the form needs no validation, logic or JavaScript:
 
 - The label is the 'Definitie' of the eigenschap that the resultaattype names in its datumkenmerk, when the
   afleidingswijze is 'Eigenschap' and the definitie is filled in Open Zaak. Otherwise the label is 'Zaak archivering
   brondatum'.
 - The date picker offers no date before today, the einddatum that the zaak gets when the process closes it.
+- With `ZAC_TOON_BRONDATUM`, the field is shown only while the chosen resultaattype has afleidingswijze 'Eigenschap',
+  and the label follows the choice. ZAC sets the `conditional` of the field for this, so a condition that the form
+  itself puts on that field is replaced. A hidden field sends no brondatum.
+- With `ZAC_RESULTAATTYPE`, ZAC only sets the label. The form decides when the field is shown.
 
-A second attribute tells the field which resultaattype applies. Use one of the two:
-
-| Attribute | Value | When | What ZAC does |
-|---|---|---|---|
-| `ZAC_TOON_BRONDATUM` | the key of the `ZAC_resultaat` field of the same form, e.g. `ZK_Result` | the user chooses the resultaattype in this form | shows the field only while the chosen resultaattype has afleidingswijze 'Eigenschap', and the label follows the choice |
-| `ZAC_RESULTAATTYPE` | a fixed resultaattype omschrijving, e.g. `Opgelegd - Eigenschap`, or `{{ zaak.zaakdata.<key> }}` | the resultaattype is fixed in the process, or an earlier task stored it in a process variable | sets the label; the field is shown as the form says |
-
-Without one of these attributes, the field shows the label 'Zaak archivering brondatum'.
-
-A hidden field sends no brondatum: form.io removes the value of a field that is hidden by a condition. With
-`ZAC_TOON_BRONDATUM`, ZAC sets the condition of the field (`conditional`), so a show/hide condition that the form puts
-on that field is replaced.
-
-For example, with the resultaattype chosen in the same form and stored in `ZK_Result`:
+Example, with the resultaattype chosen in the same form in the field `ZK_Result`:
 
 ```json
 {
@@ -384,11 +383,54 @@ For example, with the resultaattype chosen in the same form and stored in `ZK_Re
 }
 ```
 
-The example process [Aanvraag Gebiedsverbod](examples/gebiedsverbod/aanvraagGebiedsverbod.bpmn) with its form
-[beoordelenAanvraag](examples/gebiedsverbod/beoordelenAanvraag.json) uses a fixed resultaattype: a gateway sends each
-choice of the select `beoordeling` to its own service task, and only 'Verleend - Eigenschap' passes the brondatum. The
-form shows the brondatum field with its own condition (`beoordeling` is `opgelegdEigenschap`) and
-`"ZAC_RESULTAATTYPE": "Opgelegd - Eigenschap"` for the label.
+The service task then closes the zaak with `${ZK_Result}` as `resultaattypeOmschrijving` and the brondatum, as in the
+example of [Brondatum](#brondatum).
+
+Example, with a resultaattype that is fixed in the process: a select `beoordeling` with its own values leads, through a
+gateway, to one service task per resultaattype. The form shows the brondatum field only for the choice
+`opgelegdEigenschap`, with its own condition:
+
+```json
+{
+  "label": "Brondatum",
+  "type": "datetime",
+  "key": "ZK_Brondatum",
+  "input": true,
+  "enableTime": false,
+  "format": "dd-MM-yyyy",
+  "conditional": {
+    "show": true,
+    "when": "beoordeling",
+    "eq": "opgelegdEigenschap"
+  },
+  "attributes": {
+    "ZAC_TYPE": "ZAC_brondatum",
+    "ZAC_RESULTAATTYPE": "Opgelegd - Eigenschap"
+  }
+}
+```
+
+Only the service task of that resultaattype passes the brondatum:
+
+```xml
+    <serviceTask id="ServiceTask_9" name="Verleend - Eigenschap" flowable:class="net.atos.zac.flowable.delegate.UpdateZaakJavaDelegate">
+      <extensionElements>
+        <flowable:field name="statustypeOmschrijving">
+          <flowable:string><![CDATA[Verleend]]></flowable:string>
+        </flowable:field>
+        <flowable:field name="resultaattypeOmschrijving">
+          <flowable:string><![CDATA[Opgelegd - Eigenschap]]></flowable:string>
+        </flowable:field>
+        <flowable:field name="brondatum">
+          <flowable:expression><![CDATA[${execution.getVariable('ZK_Brondatum')}]]></flowable:expression>
+        </flowable:field>
+      </extensionElements>
+    </serviceTask>
+```
+
+When the user completes the task, ZAC checks the brondatum as described in [Brondatum](#brondatum): it must be a
+valid date, and not before the einddatum of the zaak. Otherwise the user sees an error dialog and the task and the zaak
+stay open.
 
 #### Suspending
 
