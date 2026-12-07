@@ -45,7 +45,7 @@ the backbone of the pyramid.
 |---|---|---|---|---|
 | Static | Type errors, lint rules, contract drift between backend and frontend | Behaviour | TypeScript strict, ESLint, detekt, OpenAPI generator | — |
 | Unit | Calculations and converters, for example the date shifts of a suspension | Anything that needs a real ZGW API | Kotest, MockK | `src/test/kotlin` |
-| Policy | Who can do what, in which state | Whether the server calls the policy (that is an itest) | `opa test` | `src/main/resources/policies` |
+| Policy | Who can do what, in which state | Whether the server calls the policy (that is an itest) | `opa test` | `src/test/resources/policies` |
 | Component | What the screen shows and allows | Server rules | Jest, Testing Library | `src/main/app/src/**/*.spec.ts` |
 | Integration | Business rules over real ZGW APIs: status changes, dates, links, documents, mail, notifications, outages, upgrades. That the server enforces each right. | Browser and UI | Kotest over the kind stack, WireMock, GreenMail | `src/itest/kotlin` |
 | E2E journeys | The chain from the browser to Open Zaak: login, screens, task forms, search index, mail delivery | Rules and field-level checks | Playwright, playwright-bdd | `src/e2e` |
@@ -84,8 +84,9 @@ The conventions of each layer are in [kotlin-tests.md](../../.claude/rules/kotli
 
 ## E2E conventions
 
-[src/e2e/README.md](../../src/e2e/README.md) holds the journeys, conventions, tags and test data rules that the
-suite implements. Of these, the strategy requires:
+The journeys are the feature files in [src/e2e/bdd](../../src/e2e/bdd).
+[src/e2e/README.md](../../src/e2e/README.md) holds the conventions, tags and test data rules that the suite
+implements. Of these, the strategy requires:
 
 - `Given` steps set up data through the API. `When` steps act through the UI. `Then` steps check the UI.
 - A journey checks that screens, rows and steps exist and are in the correct order. It does not recalculate dates
