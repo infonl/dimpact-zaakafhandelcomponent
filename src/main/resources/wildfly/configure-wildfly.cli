@@ -75,11 +75,11 @@ data-source add \
 
 # Configure JSON log output format for structured logging.
 # This enables log aggregation tools to parse and index log messages including any added log context.
-# Note: `exception-output-type` is intentionally not set.
-# Setting it to any value (`formatted`, `detailed`, or `detailed-and-formatted`) results in WildFly silently dropping all log records containing exceptions.
-# The default behaviour already includes exception details in the JSON output.
+# `exception-output-type=formatted` logs the stack trace of an exception as one plain text `stackTrace` field,
+# with a line per frame, as `Throwable.printStackTrace()` writes it, instead of as nested JSON objects per frame.
 /subsystem=logging/json-formatter=JSON:add( \
     pretty-print=false, \
+    exception-output-type=formatted, \
     meta-data={ \
         "service"=>"zac" \
     } \
