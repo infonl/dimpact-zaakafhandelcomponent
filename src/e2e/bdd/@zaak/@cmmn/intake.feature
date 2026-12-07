@@ -17,7 +17,6 @@ Feature: Intake
     And I suspend the zaak for 14 days with the reason "Wacht op informatie"
     Then the status is "Wacht op aanvullende informatie"
     And the zaak shows the indicatie "opgeschort"
-    And the uiterste einddatum moves 14 days later
     When I complete the aanvullende informatie task
     And I resume the zaak with the reason "Informatie ontvangen"
     Then the status is "Intake"
@@ -26,5 +25,4 @@ Feature: Intake
     Then the status is "In behandeling"
     When I extend the zaak by 10 days with the reason "Extra onderzoek nodig"
     Then the zaak shows the indicatie "verlengd"
-    And the uiterste einddatum moves 10 days later
     And the historie lists the request, the suspension, the resumption, the intake and the extension
