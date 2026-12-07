@@ -368,6 +368,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
       await this.formioSetupService.createFormioForm(
         taak.formioFormulier,
         taak,
+        zaak,
       );
       if (build !== this.formBuild) return;
       this.formioFormulier.set(taak.formioFormulier);

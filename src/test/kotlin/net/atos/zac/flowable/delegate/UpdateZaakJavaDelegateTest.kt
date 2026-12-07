@@ -21,13 +21,18 @@ import nl.info.client.zgw.model.createZaakStatusSub
 import nl.info.client.zgw.shared.ZgwApiService
 import nl.info.client.zgw.shared.exception.ZgwValidationErrorException
 import nl.info.client.zgw.shared.model.createValidationZgwError
+import nl.info.client.zgw.ztc.model.createBrondatumArchiefprocedure
 import nl.info.client.zgw.ztc.model.createResultaatType
 import nl.info.client.zgw.ztc.model.createZaakType
+import nl.info.client.zgw.ztc.model.generated.AfleidingswijzeEnum
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.authentication.createLoggedInUser
+import nl.info.zac.exception.ErrorCode
+import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.flowable.FlowableHelper
 import nl.info.zac.flowable.ZaakVariabelenService
 import nl.info.zac.flowable.cmmn.exception.FlowableZgwValidationErrorException
+import nl.info.zac.log.LogCapture
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.exception.PolicyException
 import nl.info.zac.policy.output.createZaakRechtenAllDeny
@@ -40,6 +45,7 @@ import java.time.LocalDate
 import java.time.ZonedDateTime
 import java.util.Date
 import java.util.UUID
+import java.util.logging.Level
 
 class UpdateZaakJavaDelegateTest : BehaviorSpec({
     val delegateExecution = mockk<DelegateExecution>()
@@ -300,36 +306,140 @@ class UpdateZaakJavaDelegateTest : BehaviorSpec({
         }
     }
 
-    given("a resultaattype omschrijving and a brondatum expression that resolves to an unsupported type") {
-        val resultaattypeDescription = "fakeResultaattype"
-        val resultaattypeUuid = UUID.randomUUID()
-        val resultaatType = createResultaatType(url = URI("https://example.com/resultaattype/$resultaattypeUuid"))
-        val resultaattypeExpression = mockk<FixedValue>()
-        val brondatumExpression = mockk<JuelExpression>()
-        val updateZaakJavaDelegate = UpdateZaakJavaDelegate().apply {
-            statustypeOmschrijving = mockk()
-            resultaattypeOmschrijving = resultaattypeExpression
-            brondatum = brondatumExpression
-        }
-        stubZaakAndPolicy()
-        every { resultaattypeExpression.getValue(delegateExecution) } returns resultaattypeDescription
-        every { brondatumExpression.getValue(delegateExecution) } returns 20270315L
-        every { zgwApiService.getResultaatType(zaak.zaaktype, resultaattypeDescription) } returns resultaatType
-
-        `when`("the delegate is called") {
-            val illegalArgumentException = shouldThrow<IllegalArgumentException> {
-                updateZaakJavaDelegate.execute(delegateExecution)
+    mapOf(
+        "a number" to 20270315L,
+        "a date without dashes" to "20270604",
+        "a date in the Dutch notation" to "04-06-2027"
+    ).forEach { (description, brondatumValue) ->
+        given("a resultaattype omschrijving and a brondatum expression that resolves to $description") {
+            val resultaattypeDescription = "fakeResultaattype"
+            val resultaattypeUuid = UUID.randomUUID()
+            val resultaatType = createResultaatType(url = URI("https://example.com/resultaattype/$resultaattypeUuid"))
+            val resultaattypeExpression = mockk<FixedValue>()
+            val brondatumExpression = mockk<JuelExpression>()
+            val updateZaakJavaDelegate = UpdateZaakJavaDelegate().apply {
+                statustypeOmschrijving = mockk()
+                resultaattypeOmschrijving = resultaattypeExpression
+                brondatum = brondatumExpression
             }
+            stubZaakAndPolicy()
+            every { resultaattypeExpression.getValue(delegateExecution) } returns resultaattypeDescription
+            every { brondatumExpression.getValue(delegateExecution) } returns brondatumValue
+            every { zgwApiService.getResultaatType(zaak.zaaktype, resultaattypeDescription) } returns resultaatType
 
-            then("the process configuration error is reported and the zaak is not closed") {
-                illegalArgumentException.message shouldBe "Value of type 'kotlin.Long' cannot be converted to a date"
-                verify(exactly = 0) {
-                    zgwApiService.closeZaak(
-                        zaak = any(),
-                        resultaatTypeUUID = any(),
-                        description = any(),
-                        brondatum = any()
-                    )
+            `when`("the delegate is called") {
+                val inputValidationFailedException = shouldThrow<InputValidationFailedException> {
+                    updateZaakJavaDelegate.execute(delegateExecution)
+                }
+
+                then("the brondatum is refused as not a valid date and the zaak is not closed") {
+                    inputValidationFailedException.errorCode shouldBe ErrorCode.ERROR_CODE_BRONDATUM_INVALID
+                    verify(exactly = 0) {
+                        zgwApiService.closeZaak(
+                            zaak = any(),
+                            resultaatTypeUUID = any(),
+                            description = any(),
+                            brondatum = any()
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    data class BrondatumWarningCase(
+        val description: String,
+        val afleidingswijze: AfleidingswijzeEnum,
+        val brondatumValue: Any?,
+        val expectedBrondatum: LocalDate?,
+        val isWarningExpected: Boolean
+    )
+
+    listOf(
+        BrondatumWarningCase(
+            description = "afleidingswijze 'Afgehandeld' and a brondatum",
+            afleidingswijze = AfleidingswijzeEnum.AFGEHANDELD,
+            brondatumValue = "2027-03-15",
+            expectedBrondatum = LocalDate.of(2027, 3, 15),
+            isWarningExpected = true
+        ),
+        BrondatumWarningCase(
+            description = "afleidingswijze 'Afgehandeld' and no brondatum",
+            afleidingswijze = AfleidingswijzeEnum.AFGEHANDELD,
+            brondatumValue = null,
+            expectedBrondatum = null,
+            isWarningExpected = false
+        ),
+        BrondatumWarningCase(
+            description = "afleidingswijze 'Afgehandeld' and an empty brondatum",
+            afleidingswijze = AfleidingswijzeEnum.AFGEHANDELD,
+            brondatumValue = "",
+            expectedBrondatum = null,
+            isWarningExpected = false
+        ),
+        BrondatumWarningCase(
+            description = "afleidingswijze 'Eigenschap' and a brondatum",
+            afleidingswijze = AfleidingswijzeEnum.EIGENSCHAP,
+            brondatumValue = "2027-03-15",
+            expectedBrondatum = LocalDate.of(2027, 3, 15),
+            isWarningExpected = false
+        )
+    ).forEach { brondatumWarningCase ->
+        given("a resultaattype with ${brondatumWarningCase.description}") {
+            val resultaattypeDescription = "fakeResultaattype"
+            val resultaattypeUuid = UUID.randomUUID()
+            val resultaatType = createResultaatType(
+                url = URI("https://example.com/resultaattype/$resultaattypeUuid"),
+                brondatumArchiefprocedure = createBrondatumArchiefprocedure(
+                    afleidingswijze = brondatumWarningCase.afleidingswijze
+                )
+            )
+            val resultaattypeExpression = mockk<FixedValue>()
+            val brondatumExpression = mockk<JuelExpression>()
+            val updateZaakJavaDelegate = UpdateZaakJavaDelegate().apply {
+                statustypeOmschrijving = mockk()
+                resultaattypeOmschrijving = resultaattypeExpression
+                brondatum = brondatumExpression
+            }
+            stubZaakAndPolicy()
+            every { resultaattypeExpression.getValue(delegateExecution) } returns resultaattypeDescription
+            every { brondatumExpression.getValue(delegateExecution) } returns brondatumWarningCase.brondatumValue
+            every { zgwApiService.getResultaatType(zaak.zaaktype, resultaattypeDescription) } returns resultaatType
+            every {
+                zgwApiService.closeZaak(
+                    zaak = zaak,
+                    resultaatTypeUUID = resultaattypeUuid,
+                    description = "Aangepast vanuit proces",
+                    brondatum = brondatumWarningCase.expectedBrondatum
+                )
+            } just Runs
+
+            `when`("the delegate is called") {
+                val warningRecords = LogCapture(UpdateZaakJavaDelegate::class).use { logCapture ->
+                    updateZaakJavaDelegate.execute(delegateExecution)
+                    logCapture.records.filter { it.level == Level.WARNING }
+                }
+
+                then("the zaak is closed") {
+                    verify(exactly = 1) {
+                        zgwApiService.closeZaak(
+                            zaak = zaak,
+                            resultaatTypeUUID = resultaattypeUuid,
+                            description = "Aangepast vanuit proces",
+                            brondatum = brondatumWarningCase.expectedBrondatum
+                        )
+                    }
+                }
+
+                and(
+                    if (brondatumWarningCase.isWarningExpected) {
+                        "a warning is logged that the brondatum is not used"
+                    } else {
+                        "no brondatum warning is logged"
+                    }
+                ) {
+                    warningRecords.any { it.containsAnywhere("Brondatum afleidingswijze not supported") } shouldBe
+                        brondatumWarningCase.isWarningExpected
                 }
             }
         }

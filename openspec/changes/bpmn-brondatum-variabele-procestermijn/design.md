@@ -128,5 +128,6 @@ Story-to-spec coverage:
 
 No data migration. Existing forms keep working; `ZAC_brondatum` is opt-in. Rollback is a code revert.
 
-Pull requests: PR 1 this OpenSpec change (subtask PZ-13616); PR 2 the full implementation, docs and example; PR 3 the
-archive of this change. The number of files of PR 2 is reported before the PR is made.
+Pull requests: PR 1 this OpenSpec change (subtask PZ-13616); PR 2 the implementation (subtask PZ-13610); the last PR
+the BPMN guide, the inrichtingsdocumentatie and the example (subtasks PZ-13612 and PZ-13611) together with the archive
+of this change. The number of files of PR 2 is reported before the PR is made.
