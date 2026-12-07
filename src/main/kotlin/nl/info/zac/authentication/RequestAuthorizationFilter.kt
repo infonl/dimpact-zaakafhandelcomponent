@@ -37,7 +37,6 @@ import nl.info.zac.util.NoArgConstructor
  * authenticate via Elytron OIDC and build the LoggedInUser in the session first.
  */
 @ApplicationScoped
-// async, because the screen event stream behind it is
 @WebFilter(filterName = "RequestAuthorizationFilter", asyncSupported = true)
 @AllOpen
 @NoArgConstructor

@@ -20,7 +20,6 @@ import nl.info.zac.screenevent.ScreenEventConnectionRegistry
  * more information at <a href="https://angular.io/guide/deployment#server-configuration">server configuration</a>
  */
 @ApplicationScoped
-// async, because the screen event stream behind it is
 @WebFilter(filterName = "indexRewriteFilter", asyncSupported = true)
 @AllOpen
 @NoArgConstructor

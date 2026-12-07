@@ -4,12 +4,16 @@
  */
 package nl.info.zac.architecture
 
+import com.tngtech.archunit.base.DescribedPredicate.describe
+import com.tngtech.archunit.core.domain.JavaAnnotation
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields
 import com.tngtech.archunit.library.freeze.FreezingArchRule.freeze
 import io.kotest.core.spec.style.BehaviorSpec
+import jakarta.servlet.annotation.WebFilter
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -58,6 +62,22 @@ class ArchitectureTest : BehaviorSpec({
     }
 
     context("The coding conventions") {
+        given("the servlet filters of ZAC") {
+            `when`("their @WebFilter is checked") {
+                then("every one supports async requests, because a synchronous filter in front of the screen event stream makes it fail") {
+                    classes()
+                        .that().areAnnotatedWith(WebFilter::class.java)
+                        .should().beAnnotatedWith(
+                            describe<JavaAnnotation<*>>("@WebFilter with asyncSupported = true") {
+                                it.rawType.isEquivalentTo(WebFilter::class.java) &&
+                                    it.`as`(WebFilter::class.java).asyncSupported
+                            }
+                        )
+                        .check(zacClasses)
+                }
+            }
+        }
+
         given("all ZAC classes") {
             `when`("their fields are checked") {
                 then("no field is annotated with @Inject, because ZAC uses constructor injection") {

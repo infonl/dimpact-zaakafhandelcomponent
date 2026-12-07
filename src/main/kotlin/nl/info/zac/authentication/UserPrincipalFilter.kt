@@ -37,7 +37,6 @@ private data class ApplicationRoleMappings(
 )
 
 @ApplicationScoped
-// async, because the screen event stream behind it is
 @WebFilter(filterName = "UserPrincipalFilter", asyncSupported = true)
 @AllOpen
 @NoArgConstructor

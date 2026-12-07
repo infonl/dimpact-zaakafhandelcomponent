@@ -29,7 +29,6 @@ import kotlin.time.Duration.Companion.days
  * - Versioned `/assets/` files with a valid `?v=` MD5 param: `immutable`
  * - `index.html`: `no-cache` — must revalidate so new chunk references are picked up after deploy
  */
-// async, because the screen event stream behind it is
 @WebFilter(filterName = "StaticCacheFilter", urlPatterns = ["/*"], asyncSupported = true)
 class StaticCacheFilter : Filter {
 
