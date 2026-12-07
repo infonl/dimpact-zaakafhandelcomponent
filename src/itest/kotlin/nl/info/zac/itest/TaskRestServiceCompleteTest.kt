@@ -18,9 +18,11 @@ import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration.DATE_TIME_2000_01_01
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
+import nl.info.zac.itest.config.RAADPLEGER_1
 import nl.info.zac.itest.util.todayInZac
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_OK
 import java.util.UUID
 
@@ -106,6 +108,18 @@ class TaskRestServiceCompleteTest : BehaviorSpec({
                 logger.info { "Response: $responseBody" }
                 response.code shouldBe HTTP_OK
                 responseBody.shouldContainJsonKeyValue("$.status.naam", "Wacht op aanvullende informatie")
+            }
+        }
+
+        `when`("a raadpleger, who may not change tasks, completes the second task") {
+            val response = itestHttpClient.performPatchRequest(
+                url = "$ZAC_API_URI/taken/complete",
+                requestBodyAsString = taskArray.getJSONObject(1).toString(),
+                testUser = RAADPLEGER_1
+            )
+
+            then("the request is refused") {
+                response.code shouldBe HTTP_FORBIDDEN
             }
         }
     }
