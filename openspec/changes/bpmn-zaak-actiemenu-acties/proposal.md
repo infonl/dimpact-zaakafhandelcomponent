@@ -10,9 +10,7 @@ koppelingen and the automatic confirmation of a BPMN zaaktype in ZAPS, so these 
 - The action menu of a BPMN zaak shows 'Bevestiging versturen' under the same conditions as for a CMMN zaak. The
   action disappears once the confirmation of receipt was sent, by this action or automatically by ZAC.
 - The action menu of a BPMN zaak shows 'E-mail versturen' under the same conditions as for a CMMN zaak.
-- The mail dialog of a BPMN zaak is the CMMN dialog plus an optional 'Sjabloon' choice that offers the mailtemplates
-  that ZAPS links to the zaaktype for the zaak mail kinds, not for the task mail kinds. Choosing a template fills the
-  subject and the body. The mail dialog of a CMMN zaak stays unchanged.
+- 'E-mail versturen' of a BPMN zaak opens the same mail dialog as for a CMMN zaak.
 - The action menu of a BPMN zaak shows 'Besluit vastleggen' under the same conditions as for a CMMN zaak: the zaaktype
   has a besluittype and the zaak is not in its intake phase.
 
@@ -20,8 +18,7 @@ koppelingen and the automatic confirmation of a BPMN zaaktype in ZAPS, so these 
 
 ### New Capabilities
 
-- `zaak-actiemenu`: which mail and besluit actions the action menu of a zaak offers for both engines, and the template
-  choice in the mail dialog of a BPMN zaak.
+- `zaak-actiemenu`: which mail and besluit actions the action menu of a zaak offers for both engines.
 
 ### Modified Capabilities
 
@@ -30,11 +27,12 @@ None.
 ## Impact
 
 - Frontend: `zaken/zaak-view/utils/zaak-view-menu.builder.ts` and its specs (`zaak-view-menu.builder.spec.ts`,
-  `zaak-view.component.menu.spec.ts`), `mail/mail-create/` (template choice) and `nl.json`/`en.json` (label of the
-  template choice).
+  `zaak-view.component.menu.spec.ts`).
 - Backend: no change.
-- API: no change. The template choice uses `RestZaak.zaaktype.zaakafhandelparameters.mailtemplateKoppelingen`, which
-  ZAC already sends with every zaak. The test data scripts in `scripts/test-data/` stay as they are.
+- API: no change. The test data scripts in `scripts/test-data/` stay as they are.
+- Not built: the choice of a mail template (predefined in ZAPS) in the mail dialog of a BPMN zaak, which the story
+  first asked for. It is not built, because it is not a generic feature, while this story is about making the action
+  buttons generic for both engines.
 - Out of scope: letting a beheerder switch these actions on or off per zaaktype (the 'restitem' of the story, a later
   substory), the other differences in the table of the story (opschorten, verlengen, afhandelen), recording a confirmation
   that a BPMN process sends itself with `SendConfirmationEmailDelegate`, and recording the ZAPS confirmation for a BPMN
