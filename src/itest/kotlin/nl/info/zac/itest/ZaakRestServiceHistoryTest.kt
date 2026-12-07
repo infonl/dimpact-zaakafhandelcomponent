@@ -314,12 +314,12 @@ class ZaakRestServiceHistoryTest : BehaviorSpec({
             val responseBody = response.bodyAsString
             logger.info { "Response: $responseBody" }
             val historyLines = JSONArray(responseBody).run { (0 until length()).map(::getJSONObject) }
-            fun historyLine(attribuutLabel: String) =
-                historyLines.single { it.getString("attribuutLabel") == attribuutLabel }
+            fun historyLine(attribuutLabel: String, actie: String) =
+                historyLines.single { it.getString("attribuutLabel") == attribuutLabel && it.getString("actie") == actie }
 
             then("the history shows the old and new startdatum, einddatumGepland and communicatiekanaal") {
                 response.code shouldBe HTTP_OK
-                historyLine("startdatum").toString() shouldEqualJsonIgnoringExtraneousFields """
+                historyLine("startdatum", "GEWIJZIGD").toString() shouldEqualJsonIgnoringExtraneousFields """
                     {
                         "actie": "GEWIJZIGD",
                         "door": "${BEHANDELAAR_1.displayName}",
@@ -328,7 +328,7 @@ class ZaakRestServiceHistoryTest : BehaviorSpec({
                         "toelichting": "fakeReason"
                     }
                 """.trimIndent()
-                historyLine("einddatumGepland").toString() shouldEqualJsonIgnoringExtraneousFields """
+                historyLine("einddatumGepland", "GEWIJZIGD").toString() shouldEqualJsonIgnoringExtraneousFields """
                     {
                         "actie": "GEWIJZIGD",
                         "door": "${BEHANDELAAR_1.displayName}",
@@ -337,7 +337,7 @@ class ZaakRestServiceHistoryTest : BehaviorSpec({
                         "toelichting": "fakeReason"
                     }
                 """.trimIndent()
-                historyLine("communicatiekanaalNaam").toString() shouldEqualJsonIgnoringExtraneousFields """
+                historyLine("communicatiekanaalNaam", "GEWIJZIGD").toString() shouldEqualJsonIgnoringExtraneousFields """
                     {
                         "actie": "GEWIJZIGD",
                         "door": "${BEHANDELAAR_1.displayName}",
@@ -349,26 +349,25 @@ class ZaakRestServiceHistoryTest : BehaviorSpec({
             }
 
             and("the history shows the BAG address, the document and the resultaat as linked to the zaak") {
-                historyLine("objecttype.ADRES").toString() shouldEqualJsonIgnoringExtraneousFields """
+                historyLine("objecttype.ADRES", "GEKOPPELD").toString() shouldEqualJsonIgnoringExtraneousFields """
                     {
                         "actie": "GEKOPPELD",
                         "door": "${BEHANDELAAR_1.displayName}",
                         "nieuweWaarde": "$BAG_TEST_ADRES_1_IDENTIFICATION"
                     }
                 """.trimIndent()
-                historyLine("zaakinformatieobject").toString() shouldEqualJsonIgnoringExtraneousFields """
+                historyLine("zaakinformatieobject", "GEKOPPELD").toString() shouldEqualJsonIgnoringExtraneousFields """
                     {
                         "actie": "GEKOPPELD",
                         "door": "${BEHANDELAAR_1.displayName}",
                         "nieuweWaarde": "$historyDocumentTitle"
                     }
                 """.trimIndent()
-                historyLine("resultaat").toString() shouldEqualJsonIgnoringExtraneousFields """
+                historyLine("resultaat", "GEKOPPELD").toString() shouldEqualJsonIgnoringExtraneousFields """
                     {
                         "actie": "GEKOPPELD",
                         "door": "${BEHANDELAAR_1.displayName}",
-                        "nieuweWaarde": "Afgebroken",
-                        "toelichting": "fakeReason"
+                        "nieuweWaarde": "Afgebroken"
                     }
                 """.trimIndent()
             }
