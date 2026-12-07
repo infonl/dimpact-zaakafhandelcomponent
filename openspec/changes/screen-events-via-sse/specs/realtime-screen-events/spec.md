@@ -39,9 +39,10 @@ who has a read application role, and SHALL register the stream with that user an
 the query parameter `tabId`. Without such a user ZAC SHALL answer 403 instead of a login redirect. ZAC SHALL determine
 the user of a stream from its HTTP session each time it delivers an event, so that a change in the user's rollen
 applies to events when it applies to REST calls. Signing out SHALL close the streams of that HTTP session and end the
-HTTP session; a stream whose HTTP session ended otherwise SHALL close at its next heartbeat. After a 403 the client
-SHALL check the login with a REST call before it opens a new stream, and SHALL double the wait before each next login
-check, up to 5 minutes, until a stream opens.
+HTTP session; a stream whose HTTP session ended otherwise SHALL close at its next heartbeat. After a refused stream the
+client SHALL check the login with a REST call before it opens a new stream. It SHALL try a login check that fails
+because ZAC does not answer again within 1 minute, and SHALL double the wait before the login check, up to 5 minutes,
+only for a stream that is refused after a login check that succeeded.
 
 #### Scenario: A connection without a logged-in user
 - **WHEN** a client requests a screen event stream without a logged-in user in its session
@@ -68,6 +69,11 @@ check, up to 5 minutes, until a stream opens.
 #### Scenario: The server keeps refusing the stream of a logged-in user
 - **WHEN** the login check succeeds but the next stream is refused again
 - **THEN** the client waits twice as long before the next login check, and at most 5 minutes
+
+#### Scenario: ZAC is down behind a proxy
+- **GIVEN** a proxy that answers 5xx for the stream and the login check while ZAC is down
+- **WHEN** ZAC answers again, after any length of time
+- **THEN** the client opens a new stream within 1 minute
 
 ### Requirement: Only the two maps invalidate the cache
 

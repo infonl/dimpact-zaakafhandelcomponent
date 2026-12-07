@@ -30,10 +30,17 @@ export const LIVENESS_TIMEOUT_MS = 75_000;
 export const LOGIN_CHECK_DELAY_MS = 5_000;
 
 /**
- * The longest average wait between login checks. The wait doubles with every check until a stream opens, so that a
- * stream that the server keeps refusing while the login is fine does not cost two requests every few seconds.
+ * The longest wait before the login check after a refused stream. The wait doubles with every stream that the server
+ * refuses after a login check that succeeded, so that a stream that the server keeps refusing while the login is fine
+ * does not cost two requests every few seconds.
  */
 export const MAX_LOGIN_CHECK_DELAY_MS = 300_000;
+
+/**
+ * The longest wait before a login check that failed is tried again. While ZAC is down its proxy refuses the stream
+ * too, so this wait, not the one after a refused stream, sets how soon the tab reads events after ZAC is back.
+ */
+export const MAX_LOGIN_CHECK_RETRY_DELAY_MS = 60_000;
 
 /**
  * Receives the screen events of this tab as server-sent events. The `EventSource` reconnects by itself after a
@@ -58,7 +65,8 @@ export class ScreenEventStreamService {
 
   private eventSource: EventSource | null = null;
   private hasOpened = false;
-  private loginChecksSinceOpen = 0;
+  private refusalsSinceOpen = 0;
+  private failedLoginChecks = 0;
   private readonly liveness$ = new Subject<boolean>();
 
   private readonly destroyRef = inject(DestroyRef);
@@ -92,7 +100,7 @@ export class ScreenEventStreamService {
       this.liveness$.next(true);
       if (this.hasOpened) this.reconnected$.next();
       this.hasOpened = true;
-      this.loginChecksSinceOpen = 0;
+      this.refusalsSinceOpen = 0;
     });
     eventSource.addEventListener("message", (event) => {
       this.liveness$.next(true);
@@ -105,17 +113,19 @@ export class ScreenEventStreamService {
       if (eventSource.readyState !== EVENT_SOURCE_CLOSED) return;
       this.liveness$.next(false);
       this.refused$.next();
-      this.reconnectIfLoggedInLater();
+      this.reconnectIfLoggedInLater(
+        this.refusalsSinceOpen++,
+        MAX_LOGIN_CHECK_DELAY_MS,
+      );
     });
   }
 
-  private reconnectIfLoggedInLater() {
+  private reconnectIfLoggedInLater(doublings: number, maxDelay: number) {
     const delay = Math.min(
-      LOGIN_CHECK_DELAY_MS * 2 ** this.loginChecksSinceOpen,
-      MAX_LOGIN_CHECK_DELAY_MS,
+      LOGIN_CHECK_DELAY_MS * 2 ** doublings * (0.5 + Math.random()),
+      maxDelay,
     );
-    this.loginChecksSinceOpen++;
-    timer(delay * (0.5 + Math.random()))
+    timer(delay)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.reconnectIfLoggedIn());
   }
@@ -130,14 +140,20 @@ export class ScreenEventStreamService {
         meta: { reportErrors: false },
       })
       .then(
-        () => this.connect(),
+        () => {
+          this.failedLoginChecks = 0;
+          this.connect();
+        },
         (error: unknown) => {
           // Status 0 = blocked login redirect; anything else, such as a restarting ZAC, is tried again.
           if (error instanceof HttpErrorResponse && error.status === 0) {
             this.foutAfhandelingService.foutAfhandelen(error);
             return;
           }
-          this.reconnectIfLoggedInLater();
+          this.reconnectIfLoggedInLater(
+            this.failedLoginChecks++,
+            MAX_LOGIN_CHECK_RETRY_DELAY_MS,
+          );
         },
       );
   }

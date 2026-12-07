@@ -20,6 +20,7 @@ import {
   LIVENESS_TIMEOUT_MS,
   LOGIN_CHECK_DELAY_MS,
   MAX_LOGIN_CHECK_DELAY_MS,
+  MAX_LOGIN_CHECK_RETRY_DELAY_MS,
   ScreenEventStreamService,
 } from "./screen-event-stream.service";
 import { ScreenEventSync } from "./screen-event-sync";
@@ -262,6 +263,33 @@ describe(ScreenEventStreamService.name, () => {
       expect(streams.length).toBe(2);
     });
 
+    it("opens a stream within the longest retry wait after ZAC answers again, however long ZAC was down", async () => {
+      const zacDownMs = 5 * 60_000;
+      readLoggedInUser.mockRejectedValue(
+        new HttpErrorResponse({ status: 503 }),
+      );
+
+      streams[0].refuse();
+      await jest.advanceTimersByTimeAsync(zacDownMs);
+      readLoggedInUser.mockResolvedValue({});
+      await jest.advanceTimersByTimeAsync(MAX_LOGIN_CHECK_RETRY_DELAY_MS);
+
+      expect(streams.length).toBe(2);
+    });
+
+    it("doubles the wait for each stream refused after a login check that succeeded, not for each login check that failed", async () => {
+      readLoggedInUser.mockRejectedValueOnce(
+        new HttpErrorResponse({ status: 503 }),
+      );
+
+      await refuseAndWait();
+      await jest.advanceTimersByTimeAsync(LONGEST_LOGIN_CHECK_DELAY_MS);
+      streams[1].refuse();
+      await jest.advanceTimersByTimeAsync(LONGEST_LOGIN_CHECK_DELAY_MS * 2);
+
+      expect(readLoggedInUser).toHaveBeenCalledTimes(3);
+    });
+
     it("checks the login on the server when the logged-in user is cached, and keeps the user it reads", async () => {
       testQueryClient.setQueryData(LOGGED_IN_USER_QUERY_KEY, {
         username: "fakeCachedUsername",
@@ -291,7 +319,7 @@ describe(ScreenEventStreamService.name, () => {
     it("waits at most the longest wait between login checks while the server keeps refusing the stream", async () => {
       for (let refusal = 0; refusal < 10; refusal++) {
         latestStream().refuse();
-        await jest.advanceTimersByTimeAsync(MAX_LOGIN_CHECK_DELAY_MS * 1.5);
+        await jest.advanceTimersByTimeAsync(MAX_LOGIN_CHECK_DELAY_MS);
       }
 
       expect(readLoggedInUser).toHaveBeenCalledTimes(10);
