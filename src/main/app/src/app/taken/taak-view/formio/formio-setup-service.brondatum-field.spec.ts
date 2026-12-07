@@ -125,7 +125,6 @@ describe(FormioSetupService.name, () => {
 
         expect(component.type).toBe("datetime");
         expect(component.datePicker.minDate).toBe(toApiDate(today()));
-        expect(component.widget.minDate).toBe(toApiDate(today()));
       });
 
       it("should show the field with the fallback label and read no resultaattypes without a resultaattype attribute", async () => {

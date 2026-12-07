@@ -104,7 +104,8 @@ Story-to-spec coverage:
    local stack (BPMN test zaaktype 6) confirmed: hidden without a choice, shown with the definitie as label for
    'Opgelegd - Eigenschap', hidden for 'Niet opgelegd', and an emptied value after hiding.
 
-6. **Minimum date set by ZAC** on the datetime component (`datePicker.minDate` / `widget.minDate`) to today.
+6. **Minimum date set by ZAC** on the datetime component (`datePicker.minDate`) to today. form.io builds the calendar
+   widget from it (`DateTime.js`) and its rule `validateMinimumDate` refuses a typed date before it.
 
 7. **Example = the story's 'Aanvraag Gebiedsverbod'**, extended with a `ZAC_brondatum` field (fixed
    `ZAC_RESULTAATTYPE` "Opgelegd - Eigenschap") and `brondatum` on the service task 'Verleend - Eigenschap', in
@@ -117,7 +118,6 @@ Story-to-spec coverage:
   in the BPMN guide; with a chosen resultaattype the resultaattype decides.
 - [A behandelaar fills in a brondatum for a resultaattype without 'Eigenschap' in a form without
   `ZAC_TOON_BRONDATUM`] → ignored and logged as the AC asks; the fallback label is shown in that case.
-- [The `datePicker.minDate` property is not confirmed by the spike] → check it first in task 2.1.
 - [Lookup by omschrijving breaks when two resultaattypes share one] → same limitation as `getResultaatType(zaaktype,
   omschrijving)` in the delegate; acceptable.
 - [#8203 behaviour change: an unsupported value type now gives 400 instead of a failing service task] → task and zaak

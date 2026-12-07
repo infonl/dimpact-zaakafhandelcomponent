@@ -666,7 +666,6 @@ export class FormioSetupService {
     const minDate = toApiDate(today());
     component.label = fallbackLabel;
     component.datePicker = { ...component.datePicker, minDate };
-    component.widget = { ...component.widget, minDate };
 
     const chosenResultaatKey: string | undefined =
       component.attributes?.[ZAC_TOON_BRONDATUM_ATTRIBUTE];

@@ -26,7 +26,11 @@
       "key": "ZK_Brondatum",
       "input": true,
       "enableTime": false,
-      "format": "dd-MM-yyyy"
+      "format": "dd-MM-yyyy",
+      "attributes": {
+        "ZAC_TYPE": "ZAC_brondatum",
+        "ZAC_TOON_BRONDATUM": "ZK_Result"
+      }
     },
     {
       "type": "button",
