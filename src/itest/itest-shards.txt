@@ -103,6 +103,7 @@ nl.info.zac.itest.NotificationProductaanvraagBpmnTest
 nl.info.zac.itest.NotificationProductaanvraagIdempotencyTest
 nl.info.zac.itest.PlanItemsRestServiceTest
 nl.info.zac.itest.SearchRestServiceTest
+nl.info.zac.itest.SignaleringRestServiceGroupInstellingenAuthorisationTest
 nl.info.zac.itest.TaskRestServiceCompleteTest
 nl.info.zac.itest.TaskRestServiceGoedkeurenTest
 nl.info.zac.itest.TaskRestServiceTaakbehandelaarZaakspecifiekAutorisatieTest
