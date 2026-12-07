@@ -50,6 +50,7 @@ nl.info.zac.itest.ZaaktypeConfigurationRestServicePagingTest
 nl.info.zac.itest.IndexingAdminRestServiceTest
 nl.info.zac.itest.KlantRestServiceTest
 nl.info.zac.itest.SignaleringRestServiceRolDestroyTest
+nl.info.zac.itest.SignaleringRestServiceTaakSignaleringenTest
 nl.info.zac.itest.SignaleringRestServiceZaakspecifiekAutorisatieTest
 nl.info.zac.itest.TaskRestServiceTaakAfgerondSignaleringTest
 
