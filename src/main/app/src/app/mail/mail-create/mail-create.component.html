@@ -43,14 +43,6 @@
         </button>
       }
     </zac-input>
-    @if (zaak().isProcesGestuurd) {
-      <zac-select
-        [form]="form"
-        key="sjabloon"
-        [options]="sjablonen()"
-        optionDisplayValue="mailTemplateNaam"
-      />
-    }
     <zac-select
       key="vertrouwelijkheidaanduiding"
       optionDisplayValue="label"

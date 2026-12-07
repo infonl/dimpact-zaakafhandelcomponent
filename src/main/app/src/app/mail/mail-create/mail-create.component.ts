@@ -12,7 +12,6 @@ import {
   output,
   signal,
 } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDividerModule } from "@angular/material/divider";
@@ -40,13 +39,6 @@ import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { injectAfzenders } from "../../zaken/inject-afzenders";
 import { MailService } from "../mail.service";
-
-const ZAAK_MAILS: GeneratedType<"Mail">[] = [
-  "ZAAK_ALGEMEEN",
-  "ZAAK_ONTVANKELIJK",
-  "ZAAK_NIET_ONTVANKELIJK",
-  "ZAAK_AFGEHANDELD",
-];
 
 @Component({
   selector: "zac-mail-create",
@@ -102,8 +94,6 @@ export class MailCreateComponent implements OnInit {
       Validators.email,
       Validators.maxLength(200),
     ]),
-    sjabloon:
-      this.formBuilder.control<GeneratedType<"RestMailtemplate"> | null>(null),
     vertrouwelijkheidaanduiding: this.formBuilder.control<
       (typeof this.confidentialityNotices)[number] | null | undefined
     >(null, [Validators.required]),
@@ -125,12 +115,6 @@ export class MailCreateComponent implements OnInit {
   protected readonly verzenderOptions = computed(
     () => this.afzendersQuery.data() ?? [],
   );
-  protected readonly sjablonen = computed(() =>
-    (this.zaak().zaaktype.zaakafhandelparameters?.mailtemplateKoppelingen ?? [])
-      .map(({ mailtemplate }) => mailtemplate)
-      .filter(({ mail }) => ZAAK_MAILS.includes(mail)),
-  );
-
   protected readonly contactEmailAddress = injectContactEmail(this.zaak);
   protected readonly variabelen = signal<string[]>([]);
   private readonly documentsQuery = injectQuery(() =>
@@ -144,17 +128,7 @@ export class MailCreateComponent implements OnInit {
 
   private readonly queryClient = inject(QueryClient);
 
-  constructor() {
-    this.form.controls.sjabloon.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((mailtemplate) => {
-        if (mailtemplate) this.applyMailtemplate(mailtemplate);
-      });
-  }
-
   ngOnInit() {
-    if (!this.zaak().isProcesGestuurd) this.form.controls.sjabloon.disable();
-
     this.queryClient
       .query(
         this.mailtemplateService.findMailtemplate(
@@ -162,20 +136,18 @@ export class MailCreateComponent implements OnInit {
           this.zaak().uuid,
         ),
       )
-      .then((mailTemplate) => this.applyMailtemplate(mailTemplate))
+      .then((mailTemplate) => {
+        this.form.patchValue({
+          onderwerp: mailTemplate.onderwerp,
+          body: mailTemplate.body,
+        });
+        this.variabelen.set(mailTemplate.variabelen ?? []);
+      })
       .catch(() => undefined);
   }
 
-  private applyMailtemplate(mailtemplate: GeneratedType<"RestMailtemplate">) {
-    this.form.patchValue({
-      onderwerp: mailtemplate.onderwerp,
-      body: mailtemplate.body,
-    });
-    this.variabelen.set(mailtemplate.variabelen ?? []);
-  }
-
   onFormSubmit() {
-    const { sjabloon: _sjabloon, ...value } = this.form.value;
+    const { value } = this.form;
 
     this.sendMailMutation.mutate({
       ...value,
