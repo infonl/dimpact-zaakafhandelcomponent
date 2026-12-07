@@ -50,6 +50,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
+import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -462,6 +463,17 @@ class SignaleringRestServiceTest : BehaviorSpec({
         Two existing signaleringen and the ZAC environment variable 'SIGNALERINGEN_DELETE_OLDER_THAN_DAYS' set to 0 days
         """
     ) {
+        `when`("the old signaleringen are deleted without an API key") {
+            val response = itestHttpClient.performDeleteRequest(
+                url = "$ZAC_API_URI/internal/signaleringen/delete-old",
+                headers = Headers.headersOf("Content-Type", "application/json")
+            )
+
+            then("the request is refused") {
+                response.code shouldBe HTTP_UNAUTHORIZED
+            }
+        }
+
         `when`("signaleringen older than 0 days are deleted") {
             // internal endpoint without user authorisation, but with API key in header
             val response = itestHttpClient.performDeleteRequest(
