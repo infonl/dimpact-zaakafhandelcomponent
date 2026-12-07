@@ -263,14 +263,14 @@ describe(ZaakViewComponent.name, () => {
       fixture.detectChanges();
     }
 
-    const scrollIntoView = Element.prototype.scrollIntoView;
+    const scrollTo = Element.prototype.scrollTo;
 
     afterEach(() => {
-      Element.prototype.scrollIntoView = scrollIntoView;
+      Element.prototype.scrollTo = scrollTo;
     });
 
     beforeEach(() => {
-      Element.prototype.scrollIntoView = jest.fn();
+      Element.prototype.scrollTo = jest.fn();
       policyService = TestBed.inject(PolicyService);
       notitiesOnServer = [notitie(1), notitie(2)];
 
