@@ -48,6 +48,7 @@ import okhttp3.Headers.Companion.toHeaders
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
 import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
@@ -565,6 +566,27 @@ class SignaleringRestServiceTest : BehaviorSpec({
                 requestBodyAsString = """{"isMailEnabled":$isMailEnabled,"subjecttype":"ZAAK","type":"ZAAK_OP_NAAM"}""",
                 testUser = BEHEERDER_1
             )
+
+        `when`("a behandelaar, who may not manage ZAC, requests the signalering instellingen of the group") {
+            val response = itestHttpClient.performGetRequest(url = groupInstellingenUrl, testUser = BEHANDELAAR_1)
+
+            then("the request is refused") {
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+
+        `when`("a behandelaar, who may not manage ZAC, changes a signalering instelling of the group") {
+            val response = itestHttpClient.performPutRequest(
+                url = groupInstellingenUrl,
+                headers = Headers.headersOf("Content-Type", "application/json"),
+                requestBodyAsString = """{"isMailEnabled":true,"subjecttype":"ZAAK","type":"ZAAK_OP_NAAM"}""",
+                testUser = BEHANDELAAR_1
+            )
+
+            then("the request is refused") {
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
 
         `when`("the signalering instellingen of the group are requested") {
             val groupInstellingen = readGroupInstellingen()
