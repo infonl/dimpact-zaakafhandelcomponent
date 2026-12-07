@@ -26,7 +26,6 @@ import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
-import { ZoekResultaat } from "../../zoeken/model/zoek-resultaat";
 import { KlantenService } from "../klanten.service";
 import { KlantZakenTabelComponent } from "./klant-zaken-tabel.component";
 
@@ -89,7 +88,9 @@ describe(KlantZakenTabelComponent.name, () => {
     totaal = zaken.length,
   ) {
     request.flush(
-      fromPartial<ZoekResultaat<ZaakZoekObject>>({
+      fromPartial<
+        GeneratedType<"RestZoekResultaatExtendsAbstractRestZoekObject">
+      >({
         resultaten: zaken,
         totaal,
         filters: {},
