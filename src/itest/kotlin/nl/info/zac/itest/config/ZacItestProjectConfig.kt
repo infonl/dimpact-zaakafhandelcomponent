@@ -346,6 +346,17 @@ class ZacItestProjectConfig : AbstractProjectConfig() {
             productaanvraagType = ZAAKTYPE_BPMN_TEST_1_PRODUCTAANVRAAG_TYPE,
             defaultGroupName = GROUP_BEHANDELAARS_TEST_1.name,
             defaultBehandelaarId = BEHANDELAAR_1.username,
+            zaakAfzendersJson = """
+                [ { "isDefaultMail": true, "mail": "GEMEENTE", "isSpeciaal": true, "replyTo": "GEMEENTE" } ]
+            """.trimIndent(),
+            automaticEmailConfirmationJson = """
+                {
+                  "isEnabled": true,
+                  "templateName": "Ontvangstbevestiging",
+                  "emailSender": "GEMEENTE",
+                  "emailReply": "GEMEENTE"
+                }
+            """.trimIndent(),
             testUser = BEHEERDER_1,
             nietOntvankelijkResultaattype = ZAAKTYPE_BPMN_TEST_1_RESULTAATTYPE_AFGEBROKEN_UUID
         ).let { response ->
