@@ -14,6 +14,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from "@angular/core";
 import {
@@ -108,7 +109,7 @@ export class NotitiesComponent {
     this.scrollToLastNote();
   });
 
-  protected scrollToLastNote() {
+  private scrollToLastNote() {
     const noteBody = this.noteBody().nativeElement;
     noteBody.scrollTo({ top: noteBody.scrollHeight, behavior: "smooth" });
   }
@@ -144,8 +145,10 @@ export class NotitiesComponent {
 
   constructor() {
     effect(() => {
-      if (this.geselecteerdeNotitieId() === null) this.form.enable();
-      else this.form.disable();
+      const isEditingANote = this.geselecteerdeNotitieId() !== null;
+      untracked(() =>
+        isEditingANote ? this.form.disable() : this.form.enable(),
+      );
     });
   }
 

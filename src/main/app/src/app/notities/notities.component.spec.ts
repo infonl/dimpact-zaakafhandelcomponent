@@ -267,6 +267,26 @@ describe(NotitiesComponent.name, () => {
         ).toBeDisabled();
       });
 
+      it("disables the button to add a notitie again when the text is cleared", async () => {
+        await setup({ notitieRechten });
+        const user = await typeNotitie("fakeTekst");
+
+        await user.clear(screen.getByRole("textbox", { name: "Notitie" }));
+        fixture.detectChanges();
+
+        expect(
+          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
+        ).toBeDisabled();
+      });
+
+      it("limits the notitie to 1000 characters", async () => {
+        await setup({ notitieRechten });
+
+        expect(
+          screen.getByRole("textbox", { name: "Notitie" }),
+        ).toHaveAttribute("maxlength", "1000");
+      });
+
       it("disables the button to add a notitie while the field holds only spaces", async () => {
         await setup({ notitieRechten });
 
@@ -439,7 +459,7 @@ describe(NotitiesComponent.name, () => {
         ).toBeDisabled();
       });
 
-      it("saves the new text in the name of the current user and shows it", async () => {
+      it("saves the new text in the name of the current user, shows it and offers adding a notitie again", async () => {
         await editNotitie("fakeGewijzigdeTekst");
 
         const request = httpTestingController.expectOne("/rest/notities");
@@ -455,6 +475,7 @@ describe(NotitiesComponent.name, () => {
         expect(
           screen.queryByRole("textbox", { name: "actie.notitie.wijzigen" }),
         ).not.toBeInTheDocument();
+        expect(screen.getByRole("textbox", { name: "Notitie" })).toBeEnabled();
       });
 
       it("disables saving an empty text", async () => {
@@ -471,7 +492,7 @@ describe(NotitiesComponent.name, () => {
         expect(opslaanButton).toBeDisabled();
       });
 
-      it("keeps the old text and leaves edit mode on cancel", async () => {
+      it("keeps the old text, leaves edit mode and offers adding a notitie again on cancel", async () => {
         const user = await startEditing();
         await user.type(
           screen.getByRole("textbox", { name: "actie.notitie.wijzigen" }),
@@ -488,6 +509,7 @@ describe(NotitiesComponent.name, () => {
         expect(
           screen.queryByRole("textbox", { name: "actie.notitie.wijzigen" }),
         ).not.toBeInTheDocument();
+        expect(screen.getByRole("textbox", { name: "Notitie" })).toBeEnabled();
         httpTestingController.expectNone("/rest/notities");
       });
     });
