@@ -14,6 +14,7 @@ import io.kotest.matchers.shouldBe
 import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.client.ZacClient
 import nl.info.zac.itest.client.createZaakAndRetrieve
+import nl.info.zac.itest.config.BEHANDELAAR_1
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration.ACTIE_INTAKE_AFRONDEN
 import nl.info.zac.itest.config.ItestConfiguration.ACTIE_ZAAK_AFHANDELEN
@@ -26,6 +27,7 @@ import nl.info.zac.itest.util.sleepForOpenZaakUniqueConstraint
 import nl.info.zac.itest.util.todayInZac
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
 import java.time.LocalDate
@@ -270,6 +272,22 @@ class ZaakRestServiceBrondatumAfleidingswijzeEigenschapArchiveTest : BehaviorSpe
                         shouldNotContainJsonKey("startdatumBewaartermijn")
                     }
                 }
+            }
+        }
+
+        `when`("a behandelaar, who may not set a brondatum, sets the brondatum of the closed zaak") {
+            val response = itestHttpClient.performPutRequest(
+                "$ZAC_API_URI/zaken/zaak/$zaakUuid/brondatum",
+                requestBodyAsString = """
+                    {
+                        "brondatum":"${todayInZac().atStartOfDay(ZAC_ZONE).format(BRONDATUM_FORMATTER)}"
+                    }
+                """.trimIndent(),
+                testUser = BEHANDELAAR_1
+            )
+
+            then("the request is refused") {
+                response.code shouldBe HTTP_FORBIDDEN
             }
         }
 
