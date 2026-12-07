@@ -20,7 +20,7 @@ Code PR (design D2) on branch `feature/PZ-13634-enable-action-menu-for-BPMN`, ba
 - [x] 2.1 In `src/main/app`, run `npx ngc -p tsconfig.app.json --noEmit`, `npx ngc -p tsconfig.spec.json --noEmit`,
       ESLint (also `eslint.strict-specs.config.js` on the touched specs) and Prettier. Run
       `openspec validate bpmn-zaak-actiemenu-acties --strict`. All pass.
-- [ ] 2.2 Test in the local kind stack with a BPMN zaaktype that has zaakafzenders, an enabled automatic confirmation
+- [x] 2.2 Test in the local kind stack with a BPMN zaaktype that has zaakafzenders, an enabled automatic confirmation
       and a besluittype in ZAPS. Create a zaak from a productaanvraag: the confirmation arrives in Greenmail and
       'Bevestiging versturen' is not in the menu. Create a zaak by hand: 'Bevestiging versturen' is in the menu and
       disappears after sending; 'E-mail versturen' opens the mail dialog of a CMMN zaak; 'Besluit vastleggen' is there

@@ -124,21 +124,66 @@ describe(buildZaakMenu.name, () => {
       ).not.toContain("actie.ontvangstbevestiging.versturen");
     });
 
-    it("hides the behandelaar actions on a procesgestuurde zaak", () => {
-      const menu = buildZaakMenu(
-        createZaak(
-          { isProcesGestuurd: true },
-          { canBehandelen: true, canVersturenEmail: true },
-        ),
-        noPlanItems,
-        handlers,
-        dialogs,
-        false,
-        false,
-        null,
-      );
+    describe("on a procesgestuurde zaak, as on a zaak with a CMMN case", () => {
+      const buildMenuFor = (
+        zaak: Partial<GeneratedType<"RestZaak">>,
+        rechten: Partial<GeneratedType<"RestZaakRechten">> = {},
+      ) =>
+        titles(
+          buildZaakMenu(
+            createZaak(
+              { isOpen: true, isProcesGestuurd: true, ...zaak },
+              { canBehandelen: true, ...rechten },
+            ),
+            noPlanItems,
+            handlers,
+            dialogs,
+            false,
+            false,
+            null,
+          ),
+        );
 
-      expect(titles(menu)).not.toContain("actie.mail.versturen");
+      it("offers e-mail versturen when the user may send email", () => {
+        expect(buildMenuFor({}, { canVersturenEmail: true })).toContain(
+          "actie.mail.versturen",
+        );
+      });
+
+      it("does not offer e-mail versturen when the user may not send email", () => {
+        expect(buildMenuFor({}, { canVersturenEmail: false })).not.toContain(
+          "actie.mail.versturen",
+        );
+      });
+
+      it("offers the ontvangstbevestiging until it has been sent", () => {
+        const rechten = { canVersturenOntvangstbevestiging: true };
+
+        expect(
+          buildMenuFor({ isOntvangstbevestigingVerstuurd: false }, rechten),
+        ).toContain("actie.ontvangstbevestiging.versturen");
+        expect(
+          buildMenuFor({ isOntvangstbevestigingVerstuurd: true }, rechten),
+        ).not.toContain("actie.ontvangstbevestiging.versturen");
+      });
+
+      it("offers besluit vastleggen when the zaaktype has a besluittype and the zaak is past its intake", () => {
+        expect(
+          buildMenuFor({ isBesluittypeAanwezig: true, isInIntakeFase: false }),
+        ).toContain("actie.besluit.vastleggen");
+      });
+
+      it("does not offer besluit vastleggen when the zaaktype has no besluittype", () => {
+        expect(
+          buildMenuFor({ isBesluittypeAanwezig: false, isInIntakeFase: false }),
+        ).not.toContain("actie.besluit.vastleggen");
+      });
+
+      it("does not offer besluit vastleggen while the zaak is in its intake", () => {
+        expect(
+          buildMenuFor({ isBesluittypeAanwezig: true, isInIntakeFase: true }),
+        ).not.toContain("actie.besluit.vastleggen");
+      });
     });
 
     it("offers document maken only when SmartDocuments is enabled both globally and for the zaaktype", () => {
