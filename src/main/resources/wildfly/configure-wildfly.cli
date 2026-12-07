@@ -95,6 +95,17 @@ data-source add \
 # These warnings are a known quirk from SmallRye Config when running in WildFly with MicroProfile REST Client and do not indicate a problem in our code.
 /subsystem=logging/logger=io.smallrye.config:add(level=ERROR)
 
+# Keep the loggers of libraries that write personal data below INFO at INFO, also when the log level of ZAC is lowered:
+# request and response bodies, bearer tokens and headers of outbound REST calls (org.apache.http), the username and
+# request URL of the logged-in user (org.wildfly.security.http.oidc, io.undertow.request, org.jboss.resteasy.resteasy_jaxrs.i18n),
+# the recipients of a mail (org.eclipse.angus.mail) and the content of JPA entities (org.hibernate.orm).
+/subsystem=logging/logger=org.apache.http:add(level=INFO)
+/subsystem=logging/logger=org.wildfly.security.http.oidc:add(level=INFO)
+/subsystem=logging/logger=io.undertow.request:add(level=INFO)
+/subsystem=logging/logger=org.jboss.resteasy.resteasy_jaxrs.i18n:add(level=INFO)
+/subsystem=logging/logger=org.eclipse.angus.mail:add(level=INFO)
+/subsystem=logging/logger=org.hibernate.orm:add(level=INFO)
+
 # To set the log level to DEBUG (default is INFO) uncomment the following lines.
 # Note that this will result in _a lot_ of logging including SessionRegistry sessionRegistry security sensitive data
 # so use with care and only enable this for debugging purposes.

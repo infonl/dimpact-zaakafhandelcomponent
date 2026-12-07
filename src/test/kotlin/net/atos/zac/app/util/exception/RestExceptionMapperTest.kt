@@ -9,6 +9,7 @@ import io.kotest.matchers.maps.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import jakarta.json.bind.JsonbException
 import jakarta.persistence.OptimisticLockException
 import jakarta.persistence.PersistenceException
 import jakarta.transaction.RollbackException
@@ -64,6 +65,7 @@ import java.io.IOException
 import java.lang.reflect.InvocationTargetException
 import java.net.UnknownHostException
 import java.sql.SQLException
+import java.time.format.DateTimeParseException
 import java.util.UUID
 import java.util.logging.Level
 
@@ -142,6 +144,30 @@ class RestExceptionMapperTest : BehaviorSpec({
                         containsAnywhere("12345678") shouldBe false
                         mdc["errorType"] shouldBe RechtspersoonNotFoundException::class.java.name
                     }
+                }
+            }
+        }
+
+        given("A request body with a value that JSON-B cannot read") {
+            val rejectedValue = "Hendrika Janse"
+            val exception = ProcessingException(
+                "RESTEASY008200: JSON Binding deserialization error",
+                JsonbException(
+                    "Unable to deserialize property 'startdatum'",
+                    DateTimeParseException("Text '$rejectedValue' could not be parsed at index 0", rejectedValue, 0)
+                )
+            )
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(exception)
+
+                then("it should return the generic server error code and the exception message") {
+                    checkResponse(response, "msg.error.server.generic", exception.message)
+                }
+
+                and("it logs the error type without the exception, so that the rejected value is not logged") {
+                    shouldHaveLoggedLast(Level.SEVERE, null, "errorType" to exception.javaClass.name)
+                    logCapture.records.last().containsAnywhere(rejectedValue) shouldBe false
                 }
             }
         }
