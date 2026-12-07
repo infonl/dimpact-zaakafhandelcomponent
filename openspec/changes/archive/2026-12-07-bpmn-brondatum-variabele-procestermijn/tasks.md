@@ -45,7 +45,7 @@
 
 ## 5. Verification (PR 2)
 
-- [ ] 5.1 `./gradlew spotlessApply detektApply detekt`, the unit tests, `npm run lint` / `npm run test` and
+- [x] 5.1 `./gradlew spotlessApply detektApply detekt`, the unit tests, `npm run lint` / `npm run test` and
   `openspec validate bpmn-brondatum-variabele-procestermijn --strict` green
 - [x] 5.2 Run the affected itests locally
 - [x] 5.3 Manual test on the local stack with the example process: positief resultaat with a period, negatief
