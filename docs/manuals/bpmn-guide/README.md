@@ -88,6 +88,7 @@ Available ZAC types are:
 - `ZAC_status`
 - `ZAC_process_data`
 - `ZAC_vertrouwelijkheidaanduiding`
+- `ZAC_brondatum`, see [Brondatum field in the form](#brondatum-field-in-the-form)
 
 #### Undefined ZAC_TYPE
 
@@ -308,14 +309,15 @@ from which the bewaartermijn of the resultaattype counts. Add the optional field
   brondatum.
 - The value can be a date (`java.time.LocalDate` or `java.util.Date`), an ISO date such as `2027-03-15`, or an ISO
   date-time with an offset such as `2027-03-15T00:00:00+01:00`, the format in which form.io date fields store their
-  value. ZAC converts a date-time to a date in the time zone `Europe/Amsterdam`. Any other value is an error in the
-  process definition: the service task fails and the user task that led to it is not completed.
+  value. ZAC converts a date-time to a date in the time zone `Europe/Amsterdam`. ZAC refuses any other value, such as
+  `20270315`, `15-03-2027` or a number: the user who completes the task sees the error dialog "De brondatum is geen
+  geldige datum.", and the user task and the zaak stay open.
 - ZAC only uses the brondatum when the archiefprocedure of the resultaattype has afleidingswijze 'Eigenschap'. ZAC
   writes the date to the zaakeigenschap that the resultaattype names in its datumkenmerk, so the vernietigingsdatum
-  (archiefactiedatum) of the zaak becomes brondatum + bewaartermijn. For other afleidingswijzen ZAC ignores the field
-  and Open Zaak derives the dates.
-- The brondatum may not be before the einddatum of the zaak, which is today. ZAC refuses such a date, and the zaak
-  stays open.
+  (archiefactiedatum) of the zaak becomes brondatum + bewaartermijn. For other afleidingswijzen ZAC ignores the
+  brondatum, logs a warning, and Open Zaak derives the dates.
+- The brondatum may not be before the einddatum of the zaak, which is today. ZAC refuses such a date with the error
+  dialog "De brondatum kan niet voor de einddatum van de zaak liggen.", and the user task and the zaak stay open.
 - When the zaak is closed with afleidingswijze 'Eigenschap' and without a brondatum, the vernietigingsdatum stays
   empty. The recordmanager sets the brondatum later with the action 'Brondatum zetten' on the closed zaak, as for a
   zaak that runs on a CMMN case model.
@@ -341,6 +343,52 @@ For example, with the result and the brondatum that a user task form stored in t
 
 Use `execution.getVariable(...)` when the variable may be missing: `${ZK_Brondatum}` fails when the process has no
 variable with that name.
+
+##### Brondatum field in the form
+
+To let the behandelaar fill in the brondatum, add a form.io date field with the attribute `ZAC_TYPE` set to
+`ZAC_brondatum`. ZAC sets up the field itself, so the form needs no validation, logic or JavaScript:
+
+- The label is the 'Definitie' of the eigenschap that the resultaattype names in its datumkenmerk, when the
+  afleidingswijze is 'Eigenschap' and the definitie is filled in Open Zaak. Otherwise the label is 'Zaak archivering
+  brondatum'.
+- The date picker offers no date before today, the einddatum that the zaak gets when the process closes it.
+
+A second attribute tells the field which resultaattype applies. Use one of the two:
+
+| Attribute | Value | When | What ZAC does |
+|---|---|---|---|
+| `ZAC_TOON_BRONDATUM` | the key of the `ZAC_resultaat` field of the same form, e.g. `ZK_Result` | the user chooses the resultaattype in this form | shows the field only while the chosen resultaattype has afleidingswijze 'Eigenschap', and the label follows the choice |
+| `ZAC_RESULTAATTYPE` | a fixed resultaattype omschrijving, e.g. `Opgelegd - Eigenschap`, or `{{ zaak.zaakdata.<key> }}` | the resultaattype is fixed in the process, or an earlier task stored it in a process variable | sets the label; the field is shown as the form says |
+
+Without one of these attributes, the field shows the label 'Zaak archivering brondatum'.
+
+A hidden field sends no brondatum: form.io removes the value of a field that is hidden by a condition. With
+`ZAC_TOON_BRONDATUM`, ZAC sets the condition of the field (`conditional`), so a show/hide condition that the form puts
+on that field is replaced.
+
+For example, with the resultaattype chosen in the same form and stored in `ZK_Result`:
+
+```json
+{
+  "label": "Brondatum",
+  "type": "datetime",
+  "key": "ZK_Brondatum",
+  "input": true,
+  "enableTime": false,
+  "format": "dd-MM-yyyy",
+  "attributes": {
+    "ZAC_TYPE": "ZAC_brondatum",
+    "ZAC_TOON_BRONDATUM": "ZK_Result"
+  }
+}
+```
+
+The example process [Aanvraag Gebiedsverbod](examples/gebiedsverbod/aanvraagGebiedsverbod.bpmn) with its form
+[beoordelenAanvraag](examples/gebiedsverbod/beoordelenAanvraag.json) uses a fixed resultaattype: a gateway sends each
+choice of the select `beoordeling` to its own service task, and only 'Verleend - Eigenschap' passes the brondatum. The
+form shows the brondatum field with its own condition (`beoordeling` is `opgelegdEigenschap`) and
+`"ZAC_RESULTAATTYPE": "Opgelegd - Eigenschap"` for the label.
 
 #### Suspending
 
