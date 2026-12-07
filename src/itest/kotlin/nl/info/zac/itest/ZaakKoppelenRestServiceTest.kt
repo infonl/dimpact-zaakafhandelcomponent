@@ -23,18 +23,27 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.config.RAADPLEGER_1
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringOrder
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringOrderAndExtraneousFields
+import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
+import java.util.UUID
 
 private const val ROWS_DEFAULT = 10
 private const val PAGE_DEFAULT = 0
 
 class ZaakKoppelenRestServiceTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
-    val zaakHelper = ZaakHelper(ZacClient(itestHttpClient))
+    val zacClient = ZacClient(itestHttpClient)
+    val zaakHelper = ZaakHelper(zacClient)
     val logger = KotlinLogging.logger {}
     val now = System.currentTimeMillis()
+
+    fun readGerelateerdeZaken(zaakUuid: UUID) = zacClient.retrieveZaak(zaakUuid, BEHANDELAAR_1).run {
+        logger.info { "Response: $bodyAsString" }
+        code shouldBe HTTP_OK
+        JSONObject(bodyAsString).getJSONArray("gerelateerdeZaken")
+    }
 
     given("Two zaken have been created and indexed and the behandelaar for domain test 1 is logged in") {
         val zaakDescription = "${ZaakKoppelenRestServiceTest::class.simpleName}-listingsearchresults1-$now"
@@ -223,7 +232,7 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
     given("Another two zaken have been created and indexed and the behandelaar for domain test 1 is logged in") {
         val zaakDescription = "${ZaakKoppelenRestServiceTest::class.simpleName}-listingsearchresults1-$now"
         val toBeLinkedZaakDescription = "${ZaakKoppelenRestServiceTest::class.simpleName}-listingsearchresults2-$now"
-        val (_, zaakUuid) = zaakHelper.createZaak(
+        val (zaakIdentification, zaakUuid) = zaakHelper.createZaak(
             zaakDescription = zaakDescription,
             zaaktypeUuid = ZAAKTYPE_CMMN_TEST_2_UUID,
             group = GROUP_BEHANDELAARS_TEST_1,
@@ -282,7 +291,7 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
             }
         }
 
-        `when`("link the first created zaak as hoofdzaak to the 'to be linked' created zaak") {
+        `when`("the 'to be linked' zaak is linked to the first created zaak as gerelateerde zaak") {
             val response = itestHttpClient.performPatchRequest(
                 url = "$ZAC_API_URI/zaken/zaak/koppel",
                 requestBodyAsString = """
@@ -297,6 +306,31 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
 
             then("successfully links the zaken") {
                 response.code shouldBe HTTP_NO_CONTENT
+                readGerelateerdeZaken(teKoppelenZaakUuid).run {
+                    length() shouldBe 1
+                    getJSONObject(0).getString("identificatie") shouldBe zaakIdentification
+                    getJSONObject(0).getString("relatieType") shouldBe "GERELATEERD"
+                }
+            }
+        }
+
+        `when`("the gerelateerde zaak is unlinked") {
+            val response = itestHttpClient.performPatchRequest(
+                url = "$ZAC_API_URI/zaken/zaak/ontkoppel",
+                requestBodyAsString = """
+                    {
+                        "zaakUuid": "$teKoppelenZaakUuid",
+                        "gekoppeldeZaakIdentificatie": "$zaakIdentification",
+                        "relatieType": "GERELATEERD",
+                        "reden": "fakeReason"
+                    }
+                """.trimIndent(),
+                testUser = BEHANDELAAR_1
+            )
+
+            then("the zaak no longer has a gerelateerde zaak") {
+                response.code shouldBe HTTP_NO_CONTENT
+                readGerelateerdeZaken(teKoppelenZaakUuid).length() shouldBe 0
             }
         }
     }
