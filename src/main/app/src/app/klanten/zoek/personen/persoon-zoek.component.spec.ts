@@ -292,6 +292,28 @@ describe(PersoonZoekComponent.name, () => {
   });
 
   describe("the search button", () => {
+    it("is disabled while the form is empty", () => {
+      createComponent();
+
+      expect(
+        screen.getByRole("button", { name: "actie.zoeken" }),
+      ).toBeDisabled();
+    });
+
+    it("is disabled for a BSN that fails the elfproef", async () => {
+      createComponent();
+
+      await user.type(
+        screen.getByRole("textbox", { name: "Bsn" }),
+        "999990409",
+      );
+      fixture.detectChanges();
+
+      expect(
+        screen.getByRole("button", { name: "actie.zoeken" }),
+      ).toBeDisabled();
+    });
+
     it("is disabled while blockSearch is set, even when the form is valid", async () => {
       createComponent();
       fixture.componentRef.setInput("blockSearch", true);
@@ -306,6 +328,43 @@ describe(PersoonZoekComponent.name, () => {
       expect(
         screen.getByRole("button", { name: "actie.zoeken" }),
       ).toBeDisabled();
+    });
+  });
+
+  describe("a search without a persoon to show", () => {
+    function searchReturns(
+      result: Partial<GeneratedType<"RestResultaatRestPersoon">>,
+    ) {
+      jest
+        .spyOn(klantenService, "listPersonen")
+        .mockReturnValue(
+          createQueryOptions(
+            fromPartial<GeneratedType<"RestResultaatRestPersoon">>(result),
+          ) as never,
+        );
+    }
+
+    it("shows the error message of the search", async () => {
+      searchReturns({ resultaten: [], foutmelding: "fakeFoutmelding" });
+      createComponent();
+
+      await searchByBsn();
+
+      expect(screen.getByText("fakeFoutmelding")).toBeInTheDocument();
+      expect(
+        screen.queryByText("msg.geen.gegevens.gevonden"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("says that nothing was found", async () => {
+      searchReturns({ resultaten: [] });
+      createComponent();
+
+      await searchByBsn();
+
+      expect(
+        screen.getByText("msg.geen.gegevens.gevonden"),
+      ).toBeInTheDocument();
     });
   });
 
