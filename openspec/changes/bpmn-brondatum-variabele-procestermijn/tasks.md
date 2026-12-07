@@ -14,11 +14,13 @@
 
 ## 2. Frontend: `ZAC_brondatum` form.io field (PR 2)
 
-- [ ] 2.1 Spike: confirm in the running form that a `logic` property action on `label` with a JSON Logic trigger and
-  `datePicker.minDate` behave as the design expects in @formio/js 5.7.2
+- [ ] 2.1 Confirm in the running form which property of the datetime component (`datePicker.minDate` or
+  `widget.minDate`) blocks dates before today in @formio/js 5.7.2 (showing, hiding and the label were confirmed by the
+  spike branch `spike/PZ-12615-brondatum-verbergen`)
 - [ ] 2.2 Add `BRONDATUM = "ZAC_brondatum"` to `KNOWN_ZAC_FIELDS` and `initializeBrondatumField` in
-  `formio-setup-service.ts`: parse `ZAC_RESULTAATTYPE` (fixed, `{{ data.<key> }}`, `{{ zaak.zaakdata.<key> }}`), read
-  the resultaattypes via the cached `ZacQueryClient` query, and set label and minimum date; set no show/hide rule
+  `formio-setup-service.ts`, starting from the spike: read the resultaattypes with
+  `ZakenService.listResultaattypes`; for `ZAC_TOON_BRONDATUM` set `conditional.json` and the label `logic`; for
+  `ZAC_RESULTAATTYPE` (fixed, `{{ zaak.zaakdata.<key> }}`) set the label only; set the minimum date
 - [ ] 2.3 Spec tests for every scenario of `formio-brondatum-field` (new spec file
   `formio-setup-service.brondatum-field.spec.ts`, like the other field specs)
 - [ ] 2.4 Pass the zaak from `taak-view.component.ts` to `FormioSetupService.createFormioForm`, so that
@@ -34,8 +36,10 @@
 
 ## 4. Documentation and example (PR 2)
 
-- [ ] 4.1 BPMN guide: add `ZAC_brondatum` to the ZAC extensions with the three forms of `ZAC_RESULTAATTYPE`, a JSON
-  fragment with `ZAC_resultaat`; update the 'Brondatum' section (error dialog, warning for other afleidingswijzen)
+- [ ] 4.1 BPMN guide: add `ZAC_brondatum` to the ZAC extensions with `ZAC_TOON_BRONDATUM` (a JSON fragment with
+  `ZAC_resultaat`, and the note that ZAC's show/hide rule replaces a rule of the gemeente on that field) and
+  `ZAC_RESULTAATTYPE` (fixed and zaakdata); update the 'Brondatum' section (error dialog, warning for other
+  afleidingswijzen)
 - [ ] 4.2 Example: the story's 'Aanvraag Gebiedsverbod' (BPMN + form `beoordelenAanvraag`) with a `ZAC_brondatum`
   field and `brondatum` on 'Verleend - Eigenschap', in `docs/manuals/bpmn-guide/examples/` (subtask PZ-13611)
 - [ ] 4.3 Inrichtingsdocumentatie, 'Afhandelwijze brondatum - Eigenschap': BPMN use for a procestermijn 'bekend –

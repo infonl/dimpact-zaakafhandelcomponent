@@ -9,16 +9,20 @@ the zaak at the right moment. The spec follows the story's ACs strictly, except 
 
 ## What Changes
 
-- A new form.io ZAC extension `ZAC_brondatum`: a date field whose label and minimum date ZAC sets itself:
-  - The attribute `ZAC_RESULTAATTYPE` tells the field which resultaattype gives the label: a fixed omschrijving
-    (`"Opgelegd - Eigenschap"`), a field of the same form (`"{{ data.ZK_Result }}"`), or a value from the zaakdata
-    (`"{{ zaak.zaakdata.ZK_Result }}"`).
+- A new form.io ZAC extension `ZAC_brondatum`: a date field whose label, minimum date and showing ZAC sets itself:
+  - Resultaattype chosen in the same form: the attribute `ZAC_TOON_BRONDATUM` names that field (`"ZK_Result"`). ZAC
+    shows the brondatum field only while the chosen resultaattype has afleidingswijze 'Eigenschap', and the label
+    follows the choice. A hidden field sends no brondatum.
+  - Resultaattype fixed in the process: the attribute `ZAC_RESULTAATTYPE` holds a fixed omschrijving
+    (`"Opgelegd - Eigenschap"`) or a value from the zaakdata (`"{{ zaak.zaakdata.ZK_Result }}"`). It gives the label;
+    ZAC does not show or hide the field then.
   - Label: the 'Definitie' of the eigenschap that the resultaattype names as datumkenmerk, else 'Zaak archivering
     brondatum'.
   - The date picker offers no date before today.
-  - ZAC does not show or hide the field: it is shown as the gemeente put it in the form. A brondatum given for
-    another afleidingswijze is ignored and logged (see below).
-  - The gemeente writes no validation, logic or JavaScript.
+  - ZAC uses form.io's documented JSON Logic conditional and Field Logic; the gemeente writes no validation, logic or
+    JavaScript.
+  - Showing and hiding is an addition: the backend still ignores a brondatum for another afleidingswijze and logs a
+    warning (see below).
 - Errors are shown as an error dialog that the backend triggers when the user completes the task, not as form.io
   validation:
   - a brondatum before the einddatum: the existing message "De brondatum kan niet voor de einddatum van de zaak
@@ -38,7 +42,8 @@ the zaak at the right moment. The spec follows the story's ACs strictly, except 
 
 ### New Capabilities
 
-- `formio-brondatum-field`: the `ZAC_brondatum` form.io extension: resultaattype source, label and minimum date.
+- `formio-brondatum-field`: the `ZAC_brondatum` form.io extension: resultaattype source, label, showing and hiding,
+  and minimum date.
 
 ### Modified Capabilities
 

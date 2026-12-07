@@ -3,15 +3,15 @@
 ### Requirement: ZAC sets up a brondatum field in a form.io task form
 
 ZAC SHALL offer the form.io extension `ZAC_brondatum`: a form.io date field with the attribute `ZAC_TYPE` set to
-`ZAC_brondatum`. ZAC SHALL set the label and the minimum date of that field itself, so that the form JSON of the
-gemeente contains no validation, logic or JavaScript for the brondatum. ZAC SHALL NOT change whether the field is
-shown: the field is shown as the gemeente put it in the form. The field stores its value in the ISO notation that
-form.io uses for a date field, which `UpdateZaakJavaDelegate` accepts as brondatum.
+`ZAC_brondatum`. ZAC SHALL set the label, the minimum date and, when the field has `ZAC_TOON_BRONDATUM`, the showing
+and hiding of that field itself, so that the form JSON of the gemeente contains no validation, logic or JavaScript for
+the brondatum. The field stores its value in the ISO notation that form.io uses for a date field, which
+`UpdateZaakJavaDelegate` accepts as brondatum.
 
 #### Scenario: Form with a brondatum field renders
 
 - **WHEN** a user opens a task whose form.io form has a date field with `ZAC_TYPE` `ZAC_brondatum`
-- **THEN** the form shows the date field and does not show the message 'Undefined ZAC_TYPE'
+- **THEN** the form does not show the message 'Undefined ZAC_TYPE'
 
 #### Scenario: Chosen value reaches the delegate
 
@@ -19,27 +19,27 @@ form.io uses for a date field, which `UpdateZaakJavaDelegate` accepts as brondat
   that process variable as `brondatum` to `UpdateZaakJavaDelegate`
 - **THEN** the zaak is closed with the chosen date as brondatum
 
-### Requirement: The brondatum field knows its resultaattype from a fixed value or a variable
+### Requirement: The brondatum field knows its resultaattype
 
-The attribute `ZAC_RESULTAATTYPE` of a `ZAC_brondatum` field SHALL name the resultaattype whose eigenschap gives the
-label, in one of three forms, as the field `resultaattypeOmschrijving` of `UpdateZaakJavaDelegate` can be a fixed
-value or a variable:
+ZAC SHALL take the resultaattype that gives the label of a `ZAC_brondatum` field from one of its attributes, as the
+field `resultaattypeOmschrijving` of `UpdateZaakJavaDelegate` can be a fixed value or a variable:
 
-- a fixed omschrijving of a resultaattype of the zaaktype, for example `Opgelegd - Eigenschap`;
-- `{{ data.<key> }}`: the value of a field of the same form, for example a `ZAC_resultaat` select; the label follows
-  each change of that value;
-- `{{ zaak.zaakdata.<key> }}`: a process variable of the zaak, resolved when the task opens.
+- `ZAC_TOON_BRONDATUM`: the key of a field of the same form in which the user chooses the resultaattype, for example
+  a `ZAC_resultaat` select `ZK_Result`. The field follows each change of that value.
+- `ZAC_RESULTAATTYPE` with a fixed omschrijving of a resultaattype of the zaaktype, for example
+  `Opgelegd - Eigenschap`.
+- `ZAC_RESULTAATTYPE` with `{{ zaak.zaakdata.<key> }}`: a process variable of the zaak, resolved when the task opens.
+
+#### Scenario: Resultaattype chosen in the same form
+
+- **WHEN** a `ZAC_brondatum` field has `ZAC_TOON_BRONDATUM` `ZK_Result` and the user chooses a resultaattype in the
+  field `ZK_Result`
+- **THEN** the field uses the chosen resultaattype for its label, and follows every later change of `ZK_Result`
 
 #### Scenario: Fixed resultaattype
 
 - **WHEN** a `ZAC_brondatum` field has `ZAC_RESULTAATTYPE` `Opgelegd - Eigenschap`
 - **THEN** the field uses the resultaattype 'Opgelegd - Eigenschap' for its label
-
-#### Scenario: Resultaattype chosen in the same form
-
-- **WHEN** a `ZAC_brondatum` field has `ZAC_RESULTAATTYPE` `{{ data.ZK_Result }}` and the user chooses a
-  resultaattype in the field `ZK_Result`
-- **THEN** the field uses the chosen resultaattype for its label, and follows every later change of `ZK_Result`
 
 #### Scenario: Resultaattype from the zaakdata
 
@@ -66,20 +66,53 @@ Open Zaak. In every other case the label SHALL be 'Zaak archivering brondatum'.
 
 #### Scenario: Other afleidingswijze
 
-- **WHEN** the resultaattype has another afleidingswijze than 'Eigenschap'
-- **THEN** the brondatum field is still shown, with the label 'Zaak archivering brondatum'
+- **WHEN** the resultaattype of a field with `ZAC_RESULTAATTYPE` has another afleidingswijze than 'Eigenschap'
+- **THEN** the brondatum field is shown with the label 'Zaak archivering brondatum'
 
 #### Scenario: No resultaattype known
 
-- **WHEN** the field has no `ZAC_RESULTAATTYPE`, its value names no resultaattype of the zaaktype, or the field it
-  names is still empty
-- **THEN** the brondatum field has the label 'Zaak archivering brondatum'
+- **WHEN** the field has neither `ZAC_TOON_BRONDATUM` nor `ZAC_RESULTAATTYPE`, or `ZAC_RESULTAATTYPE` names no
+  resultaattype of the zaaktype
+- **THEN** the brondatum field is shown with the label 'Zaak archivering brondatum'
 
 #### Scenario: Resultaattypes cannot be loaded
 
 - **WHEN** ZAC cannot load the resultaattypes of the zaaktype, for example because Open Zaak is not available
-- **THEN** the form still opens, and the brondatum field has the label 'Zaak archivering brondatum' and the minimum
-  date of today
+- **THEN** the form still opens, and the brondatum field is shown with the label 'Zaak archivering brondatum' and the
+  minimum date of today
+
+### Requirement: The brondatum field is shown only for a chosen resultaattype with afleidingswijze 'Eigenschap'
+
+When a `ZAC_brondatum` field has `ZAC_TOON_BRONDATUM`, ZAC SHALL show the field only while the resultaattype chosen in
+the named field has afleidingswijze 'Eigenschap', and SHALL hide it otherwise. A hidden field SHALL send no brondatum
+when the task is completed. ZAC SHALL do this with form.io's own conditional (`conditional.json`), so it replaces a
+show/hide rule of the gemeente on that field. Without `ZAC_TOON_BRONDATUM`, ZAC SHALL NOT change whether the field is
+shown. The backend rules of `zaak-brondatum` stay the same: a brondatum for another afleidingswijze is ignored and
+logged.
+
+#### Scenario: No resultaattype chosen yet
+
+- **WHEN** the form opens and the field that `ZAC_TOON_BRONDATUM` names is empty
+- **THEN** the brondatum field is hidden
+
+#### Scenario: Resultaattype with 'Eigenschap' chosen
+
+- **WHEN** the user chooses a resultaattype with afleidingswijze 'Eigenschap' in the field that `ZAC_TOON_BRONDATUM`
+  names
+- **THEN** the brondatum field is shown, with the definitie of the eigenschap as label
+
+#### Scenario: Other resultaattype chosen after a brondatum was filled in
+
+- **WHEN** the user chooses a resultaattype with afleidingswijze 'Eigenschap', fills in a brondatum, and then chooses
+  a resultaattype with another afleidingswijze
+- **THEN** the brondatum field is hidden
+- **AND** when the user chooses the resultaattype with 'Eigenschap' again, the brondatum field is empty
+- **AND** completing the task with the other resultaattype sends no brondatum
+
+#### Scenario: Field without ZAC_TOON_BRONDATUM
+
+- **WHEN** a `ZAC_brondatum` field has `ZAC_RESULTAATTYPE` and no `ZAC_TOON_BRONDATUM`
+- **THEN** the brondatum field is shown whatever the resultaattype, unless a show/hide rule of the gemeente hides it
 
 ### Requirement: The brondatum field offers no date before the einddatum
 
