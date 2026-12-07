@@ -40,18 +40,20 @@ describe(BedrijfZoekComponent.name, () => {
     syncEnabled,
     sideNav,
     onBedrijf,
+    result = { resultaten: [fakeBedrijf] },
   }: {
     syncEnabled?: boolean;
     sideNav?: MatSidenav;
     onBedrijf?: (bedrijf: GeneratedType<"RestBedrijf">) => void;
+    result?: Partial<GeneratedType<"RestResultaatRestBedrijf">>;
   } = {}) {
-    listBedrijven = jest.fn().mockReturnValue(
-      createQueryOptions(
-        fromPartial<GeneratedType<"RestResultaatRestBedrijf">>({
-          resultaten: [fakeBedrijf],
-        }),
-      ),
-    );
+    listBedrijven = jest
+      .fn()
+      .mockReturnValue(
+        createQueryOptions(
+          fromPartial<GeneratedType<"RestResultaatRestBedrijf">>(result),
+        ),
+      );
     itemSelected = new Subject();
     notifyItemSelected = jest.fn();
 
@@ -137,6 +139,48 @@ describe(BedrijfZoekComponent.name, () => {
       fixture.detectChanges();
 
       expect(searchButton()).toBeDisabled();
+    });
+  });
+
+  describe("the search button", () => {
+    it("is disabled while the form is empty", async () => {
+      await setup();
+
+      expect(searchButton()).toBeDisabled();
+    });
+
+    it("is disabled for a kvk-nummer that is too short", async () => {
+      await setup();
+
+      await user.type(kvkNummerField(), "1234567");
+      fixture.detectChanges();
+
+      expect(searchButton()).toBeDisabled();
+    });
+  });
+
+  describe("a search without a bedrijf to show", () => {
+    it("shows the error message of the search", async () => {
+      await setup({
+        result: { resultaten: [], foutmelding: "fakeFoutmelding" },
+      });
+
+      await searchByKvkNummer();
+
+      expect(screen.getByText("fakeFoutmelding")).toBeInTheDocument();
+      expect(
+        screen.queryByText("msg.geen.gegevens.gevonden"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("says that nothing was found", async () => {
+      await setup({ result: { resultaten: [] } });
+
+      await searchByKvkNummer();
+
+      expect(
+        screen.getByText("msg.geen.gegevens.gevonden"),
+      ).toBeInTheDocument();
     });
   });
 

@@ -104,7 +104,6 @@ const basisprofielUrl = "/rest/klanten/basisprofiel/12345678";
 describe(BedrijfViewComponent.name, () => {
   const user = userEvent.setup();
 
-  let component: BedrijfViewComponent;
   let fixture: ComponentFixture<BedrijfViewComponent>;
   let httpController: HttpTestingController;
   let foutAfhandelen: jest.SpyInstance;
@@ -171,53 +170,6 @@ describe(BedrijfViewComponent.name, () => {
       .mockReturnValue(EMPTY);
 
     fixture = TestBed.createComponent(BedrijfViewComponent);
-    component = fixture.componentInstance;
-  });
-
-  describe("initialisation", () => {
-    it("populates bedrijf from route resolver data", () => {
-      const bedrijf = makeBedrijf();
-      routeDataSubject.next({ bedrijf });
-      fixture.detectChanges();
-      expect(component["bedrijf"]()).toEqual(bedrijf);
-    });
-
-    it("sets profielOphalenMogelijk to true when bedrijf has vestigingsnummer", () => {
-      routeDataSubject.next({
-        bedrijf: makeBedrijf({ vestigingsnummer: "000011112222" }),
-      });
-      fixture.detectChanges();
-      expect(component["profielOphalenMogelijk"]()).toBe(true);
-    });
-
-    it("sets profielOphalenMogelijk to true when bedrijf is RECHTSPERSOON with kvkNummer", () => {
-      routeDataSubject.next({
-        bedrijf: makeBedrijf({
-          vestigingsnummer: undefined,
-          type: "RECHTSPERSOON",
-          kvkNummer: "12345678",
-        }),
-      });
-      fixture.detectChanges();
-      expect(component["profielOphalenMogelijk"]()).toBe(true);
-    });
-
-    it("sets profielOphalenMogelijk to false when bedrijf has no vestigingsnummer and no kvkNummer", () => {
-      routeDataSubject.next({
-        bedrijf: makeBedrijf({
-          vestigingsnummer: undefined,
-          kvkNummer: undefined,
-        }),
-      });
-      fixture.detectChanges();
-      expect(component["profielOphalenMogelijk"]()).toBe(false);
-    });
-
-    it("sets profielOphalenMogelijk to false when bedrijf is null", () => {
-      routeDataSubject.next({ bedrijf: null });
-      fixture.detectChanges();
-      expect(component["profielOphalenMogelijk"]()).toBe(false);
-    });
   });
 
   describe("bedrijfsgegevens card", () => {
@@ -434,6 +386,13 @@ describe(BedrijfViewComponent.name, () => {
         }),
       });
       fixture.detectChanges();
+      expect(profielOphalenButton()).toBeDisabled();
+    });
+
+    it("is disabled when there is no bedrijf", () => {
+      routeDataSubject.next({ bedrijf: null });
+      fixture.detectChanges();
+
       expect(profielOphalenButton()).toBeDisabled();
     });
 

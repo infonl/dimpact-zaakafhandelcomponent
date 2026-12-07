@@ -100,4 +100,60 @@ describe("mapFormGroupToTaskData", () => {
       datumGevraagd: "2026-01-30T10:15:00.000+01:00",
     });
   });
+
+  it.each([
+    { documentKey: undefined, expected: "fakeUuid1;fakeUuid2" },
+    { documentKey: "titel" as const, expected: "fakeTitel1;fakeTitel2" },
+  ])(
+    "puts the selected documents in the task data as $expected",
+    ({ documentKey, expected }) => {
+      const formGroup = new FormGroup({
+        bijlagen: new FormControl([
+          { uuid: "fakeUuid1", titel: "fakeTitel1" },
+          { uuid: "fakeUuid2", titel: "fakeTitel2" },
+        ]),
+      });
+
+      expect(
+        mapFormGroupToTaskData(formGroup, {
+          mapControlOptions: documentKey && { documentKey },
+        }),
+      ).toEqual({ bijlagen: expected });
+    },
+  );
+
+  it("puts the value of a selected option in the task data", () => {
+    const formGroup = new FormGroup({
+      advies: new FormControl({ key: "fakeKey", value: "fakeValue" }),
+    });
+
+    expect(mapFormGroupToTaskData(formGroup, {})).toEqual({
+      advies: "fakeValue",
+    });
+  });
+
+  it("puts a boolean in the task data as text", () => {
+    const formGroup = new FormGroup({
+      akkoord: new FormControl(true),
+      verzonden: new FormControl(false),
+    });
+
+    expect(mapFormGroupToTaskData(formGroup, {})).toEqual({
+      akkoord: "true",
+      verzonden: "false",
+    });
+  });
+
+  it("leaves the ignored keys out of the task data", () => {
+    const formGroup = new FormGroup({
+      toelichting: new FormControl("fakeToelichting"),
+      taakStuurGegevens: new FormControl("fakeValue"),
+    });
+
+    expect(
+      mapFormGroupToTaskData(formGroup, {
+        ignoreKeys: ["taakStuurGegevens"],
+      }),
+    ).toEqual({ toelichting: "fakeToelichting" });
+  });
 });
