@@ -164,6 +164,23 @@ describe(KlantZakenTabelComponent.name, () => {
     expect(screen.getByRole("row", { name: /ZAAK-003/ })).toBeVisible();
   });
 
+  it("searches only the open zaken at first", async () => {
+    await setup();
+
+    expect(lastSearch().alleenOpenstaandeZaken).toBe(true);
+  });
+
+  it("includes the closed zaken once the user asks to show them", async () => {
+    await setup();
+
+    await user.click(
+      screen.getByRole("switch", { name: "toon-afgeronde-zaken" }),
+    );
+    await respondWith(await nextSearch());
+
+    expect(lastSearch().alleenOpenstaandeZaken).toBe(false);
+  });
+
   it("stays on the page it is showing when the search for the next one fails", async () => {
     await setup({ zaken: [zaak("ZAAK-001")], totaal: 25 });
 

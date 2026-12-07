@@ -6,7 +6,8 @@
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { provideHttpClient, withXhr } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { outputBinding } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
 import { MatExpansionPanelHarness } from "@angular/material/expansion/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { RouterModule } from "@angular/router";
@@ -16,6 +17,7 @@ import {
   queryOptions,
 } from "@tanstack/angular-query-experimental";
 import { within } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { randomUUID } from "crypto";
 import { of, throwError } from "rxjs";
 import { fromPartial } from "src/test-helpers";
@@ -227,139 +229,117 @@ describe(PersoonsgegevensComponent.name, () => {
     });
   });
 
-  describe("allowedToChangeInitiatorBedrijf and allowedToChangeAndSearchInitiatorPersoon", () => {
-    let policyService: PolicyService;
-    let fixture: ComponentFixture<PersoonsgegevensComponent>;
-
-    const zaakWithWijzigenRechten = fromPartial<GeneratedType<"RestZaak">>({
-      zaaktype: {
-        uuid: "test-zaaktype-uuid",
-        zaakafhandelparameters: fromPartial<
-          GeneratedType<"RestZaaktypeConfiguration">
-        >({
-          betrokkeneKoppelingen: fromPartial<
-            GeneratedType<"RestBetrokkeneKoppelingen">
-          >({ isBrpKoppelenEnabled: true, isKvkKoppelenEnabled: false }),
-        }),
-      },
-      initiatorIdentificatie: {
-        temporaryPersonId: "f31b38f2-d336-431f-a045-2ce4240c6c7e",
-      },
-      rechten: {
-        canToevoegenInitiatorPersoon: true,
-        canVerwijderenInitiator: false,
-      },
-    });
+  describe("the actions on the initiator", () => {
+    const user = userEvent.setup();
+    const onDelete = jest.fn();
 
     beforeEach(() => {
-      policyService = TestBed.inject(PolicyService);
-      testQueryClient.setQueryData(
-        policyService.readBrpRechten().queryKey,
-        fromPartial<GeneratedType<"RestBrpRechten">>({
-          canZoeken: true,
+      klantenServiceMock.readPersoon = jest.fn().mockReturnValue(
+        queryOptions({
+          queryKey: ["fakePersoonKey"],
+          queryFn: async () => testPerson,
         }),
       );
-      fixture = TestBed.createComponent(PersoonsgegevensComponent);
-      fixture.componentRef.setInput("zaak", zaakWithWijzigenRechten);
-      fixture.detectChanges();
     });
 
-    it("should return true for allowedToChangeAndSearchInitiatorPersoon when toevoegenInitiatorPersoon and brpZoeken are true", () => {
-      expect(
-        fixture.componentInstance["allowedToChangeAndSearchInitiatorPersoon"](),
-      ).toBe(true);
-    });
-
-    it("should return true for allowedToChangeInitiatorBedrijf when toevoegenInitiatorBedrijf and kvkKoppelen are true and brpZoeken is false", async () => {
+    async function createFixture({
+      rechten = {},
+      koppelingen = { isBrpKoppelenEnabled: true },
+      canZoeken = true,
+    }: {
+      rechten?: Partial<GeneratedType<"RestZaak">["rechten"]>;
+      koppelingen?: Partial<GeneratedType<"RestBetrokkeneKoppelingen">>;
+      canZoeken?: boolean;
+    }) {
       testQueryClient.setQueryData(
-        policyService.readBrpRechten().queryKey,
-        fromPartial<GeneratedType<"RestBrpRechten">>({
-          canZoeken: false,
-        }),
+        TestBed.inject(PolicyService).readBrpRechten().queryKey,
+        fromPartial<GeneratedType<"RestBrpRechten">>({ canZoeken }),
       );
-      fixture.componentRef.setInput("zaak", {
-        ...zaakWithWijzigenRechten,
-        rechten: {
-          ...zaakWithWijzigenRechten.rechten,
-          canToevoegenInitiatorBedrijf: true,
-        },
-        zaaktype: {
-          ...zaakWithWijzigenRechten.zaaktype,
-          zaakafhandelparameters: fromPartial<
-            GeneratedType<"RestZaaktypeConfiguration">
-          >({
-            betrokkeneKoppelingen: fromPartial<
-              GeneratedType<"RestBetrokkeneKoppelingen">
-            >({ isBrpKoppelenEnabled: false, isKvkKoppelenEnabled: true }),
-          }),
-        },
+      const fixture = TestBed.createComponent(PersoonsgegevensComponent, {
+        bindings: [outputBinding("delete", onDelete)],
       });
+      fixture.componentRef.setInput(
+        "zaak",
+        fromPartial<GeneratedType<"RestZaak">>({
+          initiatorIdentificatie: testZaak.initiatorIdentificatie,
+          zaaktype: {
+            uuid: "test-zaaktype-uuid",
+            zaakafhandelparameters: fromPartial<
+              GeneratedType<"RestZaaktypeConfiguration">
+            >({ betrokkeneKoppelingen: fromPartial(koppelingen) }),
+          },
+          rechten,
+        }),
+      );
+      fixture.detectChanges();
       await sleep();
       fixture.detectChanges();
 
-      expect(
-        fixture.componentInstance["allowedToChangeInitiatorBedrijf"](),
-      ).toBe(true);
-    });
+      return fixture.nativeElement as HTMLElement;
+    }
 
-    it("should return false for allowedToChangeAndSearchInitiatorPersoon when toevoegenInitiatorPersoon is false", () => {
-      fixture.componentRef.setInput("zaak", {
-        ...zaakWithWijzigenRechten,
-        rechten: {
-          ...zaakWithWijzigenRechten.rechten,
-          canToevoegenInitiatorPersoon: false,
-        },
-      });
-      fixture.detectChanges();
-
-      expect(
-        fixture.componentInstance["allowedToChangeAndSearchInitiatorPersoon"](),
-      ).toBe(false);
-    });
-
-    it("should return false for both when brpZoeken is false and kvkKoppelen is false", async () => {
-      testQueryClient.setQueryData(
-        policyService.readBrpRechten().queryKey,
-        fromPartial<GeneratedType<"RestBrpRechten">>({
-          canZoeken: false,
-        }),
-      );
-      await sleep();
-      fixture.detectChanges();
-
-      expect(
-        fixture.componentInstance["allowedToChangeInitiatorBedrijf"](),
-      ).toBe(false);
-      expect(
-        fixture.componentInstance["allowedToChangeAndSearchInitiatorPersoon"](),
-      ).toBe(false);
-    });
-
-    describe("wijzigen button", () => {
-      it("should show the button when allowedToChangeAndSearchInitiatorPersoon returns true", () => {
-        expect(
-          within(fixture.nativeElement as HTMLElement).getByTitle(
-            "actie.initiator.wijzigen",
-          ),
-        ).toBeInTheDocument();
+    it("offers to change the initiator to a user who may add and search a persoon", async () => {
+      const panel = await createFixture({
+        rechten: { canToevoegenInitiatorPersoon: true },
       });
 
-      it("should hide the button when both allowedToChangeInitiatorBedrijf and allowedToChangeAndSearchInitiatorPersoon return false", async () => {
-        testQueryClient.setQueryData(
-          policyService.readBrpRechten().queryKey,
-          fromPartial<GeneratedType<"RestBrpRechten">>({
-            canZoeken: false,
-          }),
-        );
-        await sleep();
-        fixture.detectChanges();
+      expect(
+        within(panel).getByTitle("actie.initiator.wijzigen"),
+      ).toBeInTheDocument();
+    });
+
+    it("offers to change the initiator to a user who may add a bedrijf but not search the BRP", async () => {
+      const panel = await createFixture({
+        rechten: { canToevoegenInitiatorBedrijf: true },
+        koppelingen: { isKvkKoppelenEnabled: true },
+        canZoeken: false,
+      });
+
+      expect(
+        within(panel).getByTitle("actie.initiator.wijzigen"),
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      {
+        reason: "may not add a persoon",
+        rechten: { canToevoegenInitiatorPersoon: false },
+        canZoeken: true,
+      },
+      {
+        reason: "may not search the BRP",
+        rechten: { canToevoegenInitiatorPersoon: true },
+        canZoeken: false,
+      },
+    ])(
+      "does not offer to change the initiator to a user who $reason",
+      async ({ rechten, canZoeken }) => {
+        const panel = await createFixture({ rechten, canZoeken });
 
         expect(
-          within(fixture.nativeElement as HTMLElement).queryByTitle(
-            "actie.initiator.wijzigen",
-          ),
+          within(panel).queryByTitle("actie.initiator.wijzigen"),
         ).not.toBeInTheDocument();
+      },
+    );
+
+    it("emits the persoon when a user who may remove the initiator unlinks it", async () => {
+      const panel = await createFixture({
+        rechten: { canVerwijderenInitiator: true },
       });
+
+      await user.click(within(panel).getByTitle("actie.ontkoppelen"));
+
+      expect(onDelete).toHaveBeenCalledWith(testPerson);
+    });
+
+    it("does not offer to unlink the initiator to a user who may not remove it", async () => {
+      const panel = await createFixture({
+        rechten: { canVerwijderenInitiator: false },
+      });
+
+      expect(
+        within(panel).queryByTitle("actie.ontkoppelen"),
+      ).not.toBeInTheDocument();
     });
   });
 });
