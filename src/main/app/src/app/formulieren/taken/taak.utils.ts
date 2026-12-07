@@ -5,15 +5,11 @@
 
 import { AbstractControl, FormGroup } from "@angular/forms";
 import { isPickedDate, toApiDate } from "../../date-time";
-import {
-  DOCUMENT_STRING_SPLITTER,
-  mapDocumentenToString,
-} from "../../documenten/document-utils";
+import { mapDocumentenToString } from "../../documenten/document-utils";
 import { GeneratedType } from "../../shared/utils/generated-types";
 
 type ControlMapOptions = {
   documentKey: keyof GeneratedType<"RestEnkelvoudigInformatieobject">;
-  documentSeparator?: string;
 };
 
 export type OptionValue = {
@@ -23,10 +19,7 @@ export type OptionValue = {
 
 function mapControlToTaskDataValue(
   control: AbstractControl,
-  options: ControlMapOptions = {
-    documentKey: "uuid",
-    documentSeparator: DOCUMENT_STRING_SPLITTER,
-  },
+  options: ControlMapOptions = { documentKey: "uuid" },
 ): string {
   const { value } = control;
   if (value === null || value === undefined) return "";
