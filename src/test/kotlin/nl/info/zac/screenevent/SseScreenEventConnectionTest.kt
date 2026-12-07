@@ -21,27 +21,26 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
 import java.util.logging.Level
 
-private class Stream(sendResult: () -> CompletableFuture<*>) {
-    val httpSession = mockk<HttpSession> {
-        every { getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returns createLoggedInUser()
-    }
-    val sink = FakeSseEventSink(sendResult)
-    val closedConnections = mutableListOf<SseScreenEventConnection>()
-    val sent get() = sink.sent.map { "${it.name ?: "message"}:${it.data}" }
-    val isSinkClosed get() = sink.isClosed
-    val connection = SseScreenEventConnection(
-        sink = sink,
-        sse = FakeSse(),
-        httpSession = httpSession,
-        tabId = "fakeTabId",
-        employee = Employee("fakeUsername"),
-        onClosed = { closedConnections.add(it) }
-    )
-}
-
 class SseScreenEventConnectionTest : BehaviorSpec({
+    given("an open stream whose user changes in the HTTP session") {
+        val firstUser = createLoggedInUser(username = "fakeFirstUsername")
+        val secondUser = createLoggedInUser(username = "fakeSecondUsername")
+        val httpSession = mockk<HttpSession> {
+            every { getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } returnsMany listOf(firstUser, secondUser)
+        }
+        val stream = SseScreenEventConnectionFixture(httpSession) { CompletableFuture.completedFuture(null) }
+
+        `when`("the user is read twice while the session changes in between") {
+            val users = listOf(stream.connection.loggedInUser(), stream.connection.loggedInUser())
+
+            then("each read returns the user of the HTTP session at that moment, so a change in rollen applies") {
+                users shouldBe listOf(firstUser, secondUser)
+            }
+        }
+    }
+
     given("an open stream whose sends are delivered") {
-        val stream = Stream { CompletableFuture.completedFuture(null) }
+        val stream = SseScreenEventConnectionFixture { CompletableFuture.completedFuture(null) }
 
         `when`("a screen event is sent") {
             stream.connection.send("""{"objectType":"ZAAK"}""")
@@ -65,7 +64,7 @@ class SseScreenEventConnectionTest : BehaviorSpec({
     }
 
     given("an open stream whose sends never complete, because the client stopped reading") {
-        val stream = Stream { CompletableFuture<Void>() }
+        val stream = SseScreenEventConnectionFixture { CompletableFuture<Void>() }
 
         `when`("a heartbeat is sent while the previous one is still not delivered") {
             stream.connection.sendHeartbeat()
@@ -80,7 +79,7 @@ class SseScreenEventConnectionTest : BehaviorSpec({
     }
 
     given("an open stream whose client disconnected, so that a send fails with a broken pipe") {
-        val stream = Stream {
+        val stream = SseScreenEventConnectionFixture {
             CompletableFuture.failedFuture<Void>(CompletionException(IOException("fakeBrokenPipe")))
         }
 
@@ -117,7 +116,7 @@ class SseScreenEventConnectionTest : BehaviorSpec({
 
     given("an open stream whose send fails for another reason than a disconnected client") {
         val failure = IllegalArgumentException("fakeUnexpectedFailure")
-        val stream = Stream { CompletableFuture.failedFuture<Void>(CompletionException(failure)) }
+        val stream = SseScreenEventConnectionFixture { CompletableFuture.failedFuture<Void>(CompletionException(failure)) }
 
         `when`("a screen event is sent") {
             val records = LogCapture(SseScreenEventConnection::class).use { logCapture ->
@@ -133,7 +132,7 @@ class SseScreenEventConnectionTest : BehaviorSpec({
     }
 
     given("an open stream whose HTTP session has ended") {
-        val stream = Stream { CompletableFuture.completedFuture(null) }
+        val stream = SseScreenEventConnectionFixture { CompletableFuture.completedFuture(null) }
         every { stream.httpSession.getAttribute(LOGGED_IN_USER_SESSION_ATTRIBUTE) } throws
             IllegalStateException("fakeSessionInvalidated")
 
@@ -153,7 +152,7 @@ class SseScreenEventConnectionTest : BehaviorSpec({
 
     given("an open stream") {
         `when`("it is closed because its user signed out") {
-            val stream = Stream { CompletableFuture.completedFuture(null) }
+            val stream = SseScreenEventConnectionFixture { CompletableFuture.completedFuture(null) }
             stream.connection.close(CloseReason.SIGNED_OUT)
 
             then("it closes without an event, because the reconnect of the client gets a 403 and checks the login") {
@@ -164,7 +163,7 @@ class SseScreenEventConnectionTest : BehaviorSpec({
         }
 
         `when`("it is closed for a resync") {
-            val stream = Stream { CompletableFuture.completedFuture(null) }
+            val stream = SseScreenEventConnectionFixture { CompletableFuture.completedFuture(null) }
             stream.connection.close(CloseReason.RESYNC)
 
             then("it closes without an event, so that the client reconnects and reads everything again") {
