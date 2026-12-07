@@ -12,7 +12,7 @@
 ## 3. Platform
 
 - [x] 3.1 Chart 1.0.419: nginx location `/rest/screen-events` without buffering
-- [x] 3.2 ADR 0028
+- [x] 3.2 ADR 0029
 
 ## 4. Verification
 

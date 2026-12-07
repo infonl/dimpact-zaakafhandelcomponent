@@ -19,7 +19,7 @@ plain HTTP, through the same filters and session as every REST call ([PZ-13666](
 - **BREAKING** for deployments: the `/websocket` endpoint and its nginx location are gone; the chart proxies
   `/rest/screen-events` without buffering. A tab that still runs the old frontend reconnects to `/websocket` in vain
   until it is reloaded.
-- ADR 0028 records the decision.
+- ADR 0029 records the decision.
 
 ## Capabilities
 

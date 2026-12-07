@@ -232,7 +232,7 @@ dot.
 
 The stack serves ZAC over HTTP/1.1, and a browser opens at most six HTTP/1.1 connections per host. Every ZAC tab
 holds one screen event stream, so with six tabs open the REST calls of all tabs wait. Production requires HTTP/2,
-which has no such limit; see [ADR 0028](../solution-architecture/decisions/0028-send-screen-events-as-server-sent-events.md).
+which has no such limit; see [ADR 0029](../solution-architecture/decisions/0029-send-screen-events-as-server-sent-events.md).
 
 ## Memory and arm64
 
