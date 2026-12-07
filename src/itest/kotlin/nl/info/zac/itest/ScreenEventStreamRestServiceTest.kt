@@ -64,7 +64,7 @@ private const val CLIENT_ID_HEADER = "X-ZAC-Client-Id"
 private const val BESLUIT_PUBLICATION_MONTHS = 2L
 private const val BESLUIT_LAST_RESPONSE_MONTHS = 3L
 
-class ScreenEventStreamTest : BehaviorSpec({
+class ScreenEventStreamRestServiceTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
     val zacClient = ZacClient(itestHttpClient)
     val taskHelper = TaskHelper(zacClient)
