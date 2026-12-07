@@ -96,7 +96,7 @@ nl.info.zac.itest.ZaaktypeCmmnConfigurationRestServiceSmartDocumentsTest
 nl.info.zac.itest.bpmn.BpmnSignDocumentRestServiceTest
 nl.info.zac.itest.ConfigurationRestServiceTest
 nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceHistorieTest
-nl.info.zac.itest.IdentityServiceTest
+nl.info.zac.itest.IdentityRestServiceTest
 nl.info.zac.itest.NotificationInformatieobjectDestroyTest
 nl.info.zac.itest.NotificationProductaanvraagBpmnTest
 nl.info.zac.itest.NotificationProductaanvraagIdempotencyTest
