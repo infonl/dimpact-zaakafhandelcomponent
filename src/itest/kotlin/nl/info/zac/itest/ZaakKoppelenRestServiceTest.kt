@@ -20,8 +20,10 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_3_DESCRIPTION
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_3_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
+import nl.info.zac.itest.config.RAADPLEGER_1
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringOrder
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringOrderAndExtraneousFields
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
 
@@ -37,7 +39,7 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
     given("Two zaken have been created and indexed and the behandelaar for domain test 1 is logged in") {
         val zaakDescription = "${ZaakKoppelenRestServiceTest::class.simpleName}-listingsearchresults1-$now"
         val toBeLinkedZaakDescription = "${ZaakKoppelenRestServiceTest::class.simpleName}-listingsearchresults2-$now"
-        val (_, zaakUuid) = zaakHelper.createZaak(
+        val (zaakIdentification, zaakUuid) = zaakHelper.createZaak(
             zaakDescription = zaakDescription,
             zaaktypeUuid = ZAAKTYPE_CMMN_TEST_2_UUID,
             group = GROUP_BEHANDELAARS_TEST_1,
@@ -144,6 +146,42 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
             }
         }
 
+        `when`("the zaak that the search rejected as hoofdzaak is linked as hoofdzaak anyway") {
+            val response = itestHttpClient.performPatchRequest(
+                url = "$ZAC_API_URI/zaken/zaak/koppel",
+                requestBodyAsString = """
+                    {
+                        "zaakUuid": "$zaakUuid",
+                        "teKoppelenZaakUuid": "$teKoppelenZaakUuid",
+                        "relatieType": "HOOFDZAAK"
+                    }
+                """.trimIndent(),
+                testUser = BEHANDELAAR_1
+            )
+
+            then("the link is refused") {
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+
+        `when`("a raadpleger, who may not link zaken, links the zaken") {
+            val response = itestHttpClient.performPatchRequest(
+                url = "$ZAC_API_URI/zaken/zaak/koppel",
+                requestBodyAsString = """
+                    {
+                        "zaakUuid": "$teKoppelenZaakUuid",
+                        "teKoppelenZaakUuid": "$zaakUuid",
+                        "relatieType": "HOOFDZAAK"
+                    }
+                """.trimIndent(),
+                testUser = RAADPLEGER_1
+            )
+
+            then("the link is refused") {
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+
         `when`("link the first created zaak as hoofdzaak to the 'to be linked' created zaak") {
             val response = itestHttpClient.performPatchRequest(
                 url = "$ZAC_API_URI/zaken/zaak/koppel",
@@ -159,6 +197,25 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
 
             then("successfully links the zaken") {
                 response.code shouldBe HTTP_NO_CONTENT
+            }
+        }
+
+        `when`("a raadpleger, who may not link zaken, unlinks the linked zaken") {
+            val response = itestHttpClient.performPatchRequest(
+                url = "$ZAC_API_URI/zaken/zaak/ontkoppel",
+                requestBodyAsString = """
+                    {
+                        "zaakUuid": "$teKoppelenZaakUuid",
+                        "gekoppeldeZaakIdentificatie": "$zaakIdentification",
+                        "relatieType": "HOOFDZAAK",
+                        "reden": "fakeReason"
+                    }
+                """.trimIndent(),
+                testUser = RAADPLEGER_1
+            )
+
+            then("the unlink is refused") {
+                response.code shouldBe HTTP_FORBIDDEN
             }
         }
     }
