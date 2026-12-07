@@ -15,9 +15,12 @@ Handles three types of lines:
       Rendered as a compact header line (timestamp, level, logger, thread),
       followed by the message. Embedded newlines in message strings (e.g. Java
       object toString() dumps) are expanded into real newlines.
-      If an 'exception' field is present, it is rendered as a traditional Java
-      stack trace (ExceptionType: message / at Class.method(File.java:N)) with
-      the full causedBy chain, instead of as a raw JSON object.
+      If a 'stackTrace' field is present (WildFly's `exception-output-type=formatted`),
+      it is printed as the plain text stack trace that it already is.
+      If an 'exception' field is present (the nested JSON of older logs), it is
+      rendered as a traditional Java stack trace (ExceptionType: message /
+      at Class.method(File.java:N)) with the full causedBy chain, instead of as
+      a raw JSON object.
   - JVM GC log lines (e.g. from -Xlog:gc):
       Passed through unchanged.
   - Any other non-JSON lines:
@@ -73,6 +76,16 @@ def format_exception(exc, depth=0):
         out.extend(format_exception(caused_by_exc, depth + 1))
     return out
 
+def format_stack_trace(stack_trace):
+    # jboss-logmanager starts the formatted stack trace with ': ', as it is written to follow the message
+    out = []
+    for line in stack_trace.removeprefix(': ').rstrip('\n').split('\n'):
+        if line.lstrip().startswith('at ') or line.lstrip().startswith('...'):
+            out.append(f'{DIM}{line.replace(chr(9), "    ")}{RESET}')
+        else:
+            out.append(f'{RED}{line.replace(chr(9), "    ")}{RESET}')
+    return out
+
 def render_json(obj):
     ts     = obj.get('timestamp', '')
     level  = obj.get('level', 'INFO')
@@ -95,8 +108,13 @@ def render_json(obj):
         print(f'  {msg}')
 
     # Exception — rendered as a traditional Java stack trace, not JSON
+    stack_trace = obj.get('stackTrace')
     exc = obj.get('exception')
-    if exc:
+    if stack_trace:
+        print()
+        for line in format_stack_trace(stack_trace):
+            print(f'  {line}')
+    elif exc:
         print()
         for line in format_exception(exc):
             print(f'  {line}')
