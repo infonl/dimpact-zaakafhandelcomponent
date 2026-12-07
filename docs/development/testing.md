@@ -1,5 +1,8 @@
 # Testing ZAC
 
+This file tells you how to run each kind of test. [testing-strategy.md](testing-strategy.md) tells you which
+layer a test belongs in.
+
 ## Unit tests
 
 Both backend and frontend unit tests are run as part of the `test` phase in the normal Gradle build.

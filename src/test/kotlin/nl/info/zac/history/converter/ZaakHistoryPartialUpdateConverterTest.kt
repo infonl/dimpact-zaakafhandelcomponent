@@ -4,11 +4,14 @@
  */
 package nl.info.zac.history.converter
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
+import jakarta.json.bind.JsonbException
 import nl.info.client.zgw.model.createZaak
 import nl.info.client.zgw.shared.exception.ZgwValidationErrorException
 import nl.info.client.zgw.shared.model.Bron
@@ -24,6 +27,7 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.util.UUID
 
+@Suppress("LargeClass")
 class ZaakHistoryPartialUpdateConverterTest : BehaviorSpec({
     val zrcClientService = mockk<ZrcClientService>()
     val userName = "fakeUserName"
@@ -188,6 +192,100 @@ class ZaakHistoryPartialUpdateConverterTest : BehaviorSpec({
                     explanation shouldBe "xyz"
                     action shouldBe HistoryAction.GEWIJZIGD
                 }
+            }
+        }
+    }
+
+    given("Audit trail has a partial_update where the zaakgeometrie changed from a Polygon to a Point") {
+        val zrcAuditTrailRegel = createZrcAuditTrailRegel(
+            bron = Bron.ZAKEN_API,
+            actie = "partial_update",
+            actieWeergave = "Almost updated",
+            resultaat = 200,
+            hoofdObject = URI("https://example.com/somePath"),
+            resource = "zaak",
+            resourceUrl = URI("https://example.com/somePath"),
+            toelichting = "",
+            wijzigingen = Wijzigingen()
+        )
+        val oldValues = mapOf(
+            "zaakgeometrie" to mapOf(
+                "type" to "Polygon",
+                "coordinates" to listOf(
+                    listOf(
+                        listOf(BigDecimal("5.1"), BigDecimal("52.1")),
+                        listOf(BigDecimal("5.2"), BigDecimal("52.1")),
+                        listOf(BigDecimal("5.2"), BigDecimal("52.2")),
+                        listOf(BigDecimal("5.1"), BigDecimal("52.1"))
+                    )
+                )
+            )
+        )
+        val newValues = mapOf(
+            "zaakgeometrie" to mapOf(
+                "type" to "Point",
+                "coordinates" to listOf(BigDecimal("5.1"), BigDecimal("52.1"))
+            )
+        )
+
+        `when`("converted to REST historie regel") {
+            val jsonbException = shouldThrow<JsonbException> {
+                zaakHistoryPartialUpdateConverter.convertPartialUpdate(
+                    auditTrailLine = zrcAuditTrailRegel,
+                    historyAction = HistoryAction.GEWIJZIGD,
+                    oldValues = oldValues,
+                    newValues = newValues
+                )
+            }
+
+            then("it fails because the nested Polygon coordinates cannot be read as a Point geometry") {
+                jsonbException.message shouldContain "Incorrect position for processing type: class java.math.BigDecimal"
+            }
+        }
+    }
+
+    given("Audit trail has a partial_update where the zaakgeometrie changed from a GeometryCollection to a Point") {
+        val zrcAuditTrailRegel = createZrcAuditTrailRegel(
+            bron = Bron.ZAKEN_API,
+            actie = "partial_update",
+            actieWeergave = "Almost updated",
+            resultaat = 200,
+            hoofdObject = URI("https://example.com/somePath"),
+            resource = "zaak",
+            resourceUrl = URI("https://example.com/somePath"),
+            toelichting = "",
+            wijzigingen = Wijzigingen()
+        )
+        val oldValues = mapOf(
+            "zaakgeometrie" to mapOf(
+                "type" to "GeometryCollection",
+                "geometries" to listOf(
+                    mapOf(
+                        "type" to "Point",
+                        "coordinates" to listOf(BigDecimal("5.1"), BigDecimal("52.1"))
+                    )
+                )
+            )
+        )
+        val newValues = mapOf(
+            "zaakgeometrie" to mapOf(
+                "type" to "Point",
+                "coordinates" to listOf(BigDecimal("5.1"), BigDecimal("52.1"))
+            )
+        )
+
+        `when`("converted to REST historie regel") {
+            val illegalArgumentException = shouldThrow<IllegalArgumentException> {
+                zaakHistoryPartialUpdateConverter.convertPartialUpdate(
+                    auditTrailLine = zrcAuditTrailRegel,
+                    historyAction = HistoryAction.GEWIJZIGD,
+                    oldValues = oldValues,
+                    newValues = newValues
+                )
+            }
+
+            then("it fails because only a Point geometry is supported") {
+                illegalArgumentException.message shouldBe "Geometry type 'GeometryCollection' is currently not supported."
             }
         }
     }
