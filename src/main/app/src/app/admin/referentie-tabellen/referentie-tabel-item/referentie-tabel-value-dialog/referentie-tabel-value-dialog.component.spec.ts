@@ -18,6 +18,8 @@ import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
+import { render, screen, within } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../../setupJest";
 import { UtilService } from "../../../../core/service/util.service";
@@ -38,12 +40,13 @@ const tabel = fromPartial<GeneratedType<"RestReferenceTable">>({
 });
 
 async function setup(data: ReferentieTabelValueDialogData) {
+  const user = userEvent.setup();
   const dialogRef = fromPartial<
     MatDialogRef<ReferentieTabelValueDialogComponent, boolean>
   >({ close: jest.fn(), disableClose: false });
 
-  await TestBed.configureTestingModule({
-    imports: [ReferentieTabelValueDialogComponent, NoopAnimationsModule],
+  const { fixture } = await render(ReferentieTabelValueDialogComponent, {
+    imports: [NoopAnimationsModule],
     providers: [
       provideTranslateService(),
       provideZonelessChangeDetection(),
@@ -53,73 +56,89 @@ async function setup(data: ReferentieTabelValueDialogData) {
       { provide: MAT_DIALOG_DATA, useValue: data },
       { provide: MatDialogRef, useValue: dialogRef },
     ],
-  }).compileComponents();
+  });
 
-  const fixture = TestBed.createComponent(ReferentieTabelValueDialogComponent);
-  const component = fixture.componentInstance;
   const httpTestingController = TestBed.inject(HttpTestingController);
-  const utilService = TestBed.inject(UtilService);
   const openSnackbar = jest
-    .spyOn(utilService, "openSnackbar")
+    .spyOn(TestBed.inject(UtilService), "openSnackbar")
     .mockImplementation(() => undefined);
 
-  fixture.detectChanges();
-
-  return { fixture, component, httpTestingController, dialogRef, openSnackbar };
+  return { user, fixture, httpTestingController, dialogRef, openSnackbar };
 }
 
+const valueField = () => screen.getByRole("textbox", { name: "Value" });
+const saveButton = () => screen.getByRole("button", { name: "actie.opslaan" });
+
 describe(ReferentieTabelValueDialogComponent.name, () => {
-  it("shows the add title and icon when no value is passed", async () => {
-    const { fixture } = await setup({ tabel });
-    expect(fixture.nativeElement.textContent).toContain(
-      "referentietabel.waarde-toevoegen",
-    );
-    expect(fixture.nativeElement.textContent).toContain("add_circle");
+  it("shows the add title and icon and an empty value when no value is passed", async () => {
+    await setup({ tabel });
+
+    const heading = screen.getByRole("heading", {
+      name: "referentietabel.waarde-toevoegen",
+    });
+    expect(heading).toHaveTextContent("add_circle");
+    expect(valueField()).toHaveValue("");
   });
 
   it("shows the edit title and pre-fills the name when a value is passed", async () => {
-    const { component, fixture } = await setup({
-      tabel,
-      value: tabel.values![0],
-    });
-    expect(fixture.nativeElement.textContent).toContain(
-      "referentietabel.waarde-titel-wijzigen",
-    );
-    expect(component["form"].getRawValue().name).toBe("Waarde A1");
+    await setup({ tabel, value: tabel.values![0] });
+
+    expect(
+      screen.getByRole("heading", {
+        name: "referentietabel.waarde-titel-wijzigen",
+      }),
+    ).toBeVisible();
+    expect(valueField()).toHaveValue("Waarde A1");
   });
 
   it("closes with false on cancel", async () => {
-    const { component, dialogRef } = await setup({ tabel });
-    component["close"]();
+    const { user, dialogRef } = await setup({ tabel });
+
+    await user.click(screen.getByRole("button", { name: "actie.annuleren" }));
+
     expect(dialogRef.close).toHaveBeenCalledWith(false);
   });
 
-  it("does not submit an empty (invalid) form", async () => {
-    const { component, httpTestingController } = await setup({ tabel });
-    component["submit"]();
-    httpTestingController.expectNone("/rest/referentietabellen/1");
+  it("closes with false from the close button in the title bar", async () => {
+    const { user, dialogRef } = await setup({ tabel });
+
+    await user.click(within(screen.getByRole("heading")).getByRole("button"));
+
+    expect(dialogRef.close).toHaveBeenCalledWith(false);
   });
 
-  it("accepts a value of 1000 characters but does not submit a longer one", async () => {
-    const { component, httpTestingController } = await setup({ tabel });
+  it("does not offer to save an empty value", async () => {
+    const { user } = await setup({ tabel });
+    expect(saveButton()).toBeDisabled();
 
-    component["form"].setValue({ name: "a".repeat(1000) });
-    expect(component["form"].valid).toBe(true);
+    await user.type(valueField(), "a");
+    await user.clear(valueField());
 
-    component["form"].setValue({ name: "a".repeat(1001) });
-    expect(component["form"].invalid).toBe(true);
+    expect(saveButton()).toBeDisabled();
+  });
 
-    component["submit"]();
-    httpTestingController.expectNone("/rest/referentietabellen/1");
+  it("does not offer to save an unchanged value", async () => {
+    await setup({ tabel, value: tabel.values![0] });
+
+    expect(saveButton()).toBeDisabled();
+  });
+
+  it("accepts no more than 1000 characters for the value", async () => {
+    const { user } = await setup({ tabel });
+
+    await user.click(valueField());
+    await user.paste("a".repeat(1001));
+
+    expect(valueField()).toHaveValue("a".repeat(1000));
+    expect(saveButton()).toBeEnabled();
   });
 
   it("appends the new value, closes with true and shows a snackbar when adding", async () => {
-    const { component, httpTestingController, dialogRef, openSnackbar } =
+    const { user, httpTestingController, dialogRef, openSnackbar } =
       await setup({ tabel });
-    component["form"].setValue({ name: "Waarde A3" });
-    component["form"].markAsDirty();
+    await user.type(valueField(), "Waarde A3");
 
-    component["submit"]();
+    await user.click(saveButton());
     await new Promise(requestAnimationFrame);
 
     const request = httpTestingController.expectOne(
@@ -146,12 +165,11 @@ describe(ReferentieTabelValueDialogComponent.name, () => {
   });
 
   it("renames the selected value when editing", async () => {
-    const { component, httpTestingController, dialogRef, openSnackbar } =
+    const { user, httpTestingController, dialogRef, openSnackbar } =
       await setup({ tabel, value: tabel.values![0] });
-    component["form"].setValue({ name: "Waarde A1 gewijzigd" });
-    component["form"].markAsDirty();
+    await user.type(valueField(), " gewijzigd");
 
-    component["submit"]();
+    await user.click(saveButton());
     await new Promise(requestAnimationFrame);
 
     const request = httpTestingController.expectOne(
@@ -174,5 +192,25 @@ describe(ReferentieTabelValueDialogComponent.name, () => {
       { value: "Waarde A1 gewijzigd" },
     );
     expect(dialogRef.close).toHaveBeenCalledWith(true);
+  });
+
+  it("cannot be closed from outside while the value is being saved", async () => {
+    const { user, fixture, httpTestingController, dialogRef } = await setup({
+      tabel,
+    });
+    await user.type(valueField(), "Waarde A3");
+
+    await user.click(saveButton());
+    await sleep();
+    fixture.detectChanges();
+
+    expect(dialogRef.disableClose).toBe(true);
+
+    httpTestingController.expectOne("/rest/referentietabellen/1").flush({});
+    await sleep();
+    await sleep();
+    fixture.detectChanges();
+
+    expect(dialogRef.disableClose).toBe(false);
   });
 });

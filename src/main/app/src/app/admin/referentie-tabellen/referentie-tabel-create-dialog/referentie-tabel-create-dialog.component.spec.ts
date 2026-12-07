@@ -18,18 +18,21 @@ import { MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
+import { render, screen, within } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
 import { UtilService } from "../../../core/service/util.service";
 import { ReferentieTabelCreateDialogComponent } from "./referentie-tabel-create-dialog.component";
 
 async function setup() {
+  const user = userEvent.setup();
   const dialogRef = fromPartial<
     MatDialogRef<ReferentieTabelCreateDialogComponent, number>
   >({ close: jest.fn(), disableClose: false });
 
-  await TestBed.configureTestingModule({
-    imports: [ReferentieTabelCreateDialogComponent, NoopAnimationsModule],
+  const { fixture } = await render(ReferentieTabelCreateDialogComponent, {
+    imports: [NoopAnimationsModule],
     providers: [
       provideTranslateService(),
       provideZonelessChangeDetection(),
@@ -38,67 +41,79 @@ async function setup() {
       provideTanStackQuery(testQueryClient),
       { provide: MatDialogRef, useValue: dialogRef },
     ],
-  }).compileComponents();
+  });
 
-  const fixture = TestBed.createComponent(ReferentieTabelCreateDialogComponent);
-  const component = fixture.componentInstance;
   const httpTestingController = TestBed.inject(HttpTestingController);
   const openSnackbar = jest
     .spyOn(TestBed.inject(UtilService), "openSnackbar")
     .mockImplementation(() => undefined);
 
-  fixture.detectChanges();
-
-  return { fixture, component, httpTestingController, dialogRef, openSnackbar };
+  return { user, fixture, httpTestingController, dialogRef, openSnackbar };
 }
+
+const codeField = () => screen.getByRole("textbox", { name: "Tabel" });
+const nameField = () => screen.getByRole("textbox", { name: "Name" });
+const addButton = () => screen.getByRole("button", { name: "actie.toevoegen" });
 
 describe(ReferentieTabelCreateDialogComponent.name, () => {
   it("shows the add title", async () => {
-    const { fixture } = await setup();
-    expect(fixture.nativeElement.textContent).toContain(
-      "referentietabel.toevoegen.titel",
-    );
+    await setup();
+
+    expect(
+      screen.getByRole("heading", { name: "referentietabel.toevoegen.titel" }),
+    ).toBeVisible();
   });
 
   it("closes without a result on cancel", async () => {
-    const { component, dialogRef } = await setup();
-    component["close"]();
+    const { user, dialogRef } = await setup();
+
+    await user.click(screen.getByRole("button", { name: "actie.annuleren" }));
+
     expect(dialogRef.close).toHaveBeenCalledWith();
   });
 
-  it("does not submit an empty (invalid) form", async () => {
-    const { component, httpTestingController } = await setup();
-    component["submit"]();
-    httpTestingController.expectNone("/rest/referentietabellen");
+  it("closes without a result from the close button in the title bar", async () => {
+    const { user, dialogRef } = await setup();
+
+    await user.click(within(screen.getByRole("heading")).getByRole("button"));
+
+    expect(dialogRef.close).toHaveBeenCalledWith();
   });
 
-  it("accepts a code and name of 256 characters but does not submit longer ones", async () => {
-    const { component, httpTestingController } = await setup();
+  it("only offers to add once both the code and the name are filled in", async () => {
+    const { user } = await setup();
+    expect(addButton()).toBeDisabled();
 
-    component["form"].setValue({
-      code: "a".repeat(256),
-      name: "a".repeat(256),
-    });
-    expect(component["form"].valid).toBe(true);
+    await user.type(codeField(), "NEW_CODE");
+    expect(addButton()).toBeDisabled();
 
-    component["form"].setValue({
-      code: "a".repeat(257),
-      name: "a".repeat(257),
-    });
-    expect(component["form"].controls.code.invalid).toBe(true);
-    expect(component["form"].controls.name.invalid).toBe(true);
+    await user.type(nameField(), "New name");
+    expect(addButton()).toBeEnabled();
 
-    component["submit"]();
-    httpTestingController.expectNone("/rest/referentietabellen");
+    await user.clear(codeField());
+    expect(addButton()).toBeDisabled();
   });
 
-  it("creates the table, closes with true and shows a snackbar", async () => {
-    const { component, httpTestingController, dialogRef, openSnackbar } =
+  it("accepts no more than 256 characters for the code and the name", async () => {
+    const { user } = await setup();
+
+    await user.click(codeField());
+    await user.paste("a".repeat(257));
+    await user.click(nameField());
+    await user.paste("b".repeat(257));
+
+    expect(codeField()).toHaveValue("a".repeat(256));
+    expect(nameField()).toHaveValue("b".repeat(256));
+    expect(addButton()).toBeEnabled();
+  });
+
+  it("creates the table, closes with its id and shows a snackbar", async () => {
+    const { user, httpTestingController, dialogRef, openSnackbar } =
       await setup();
-    component["form"].setValue({ code: "NEW_CODE", name: "New name" });
-    component["form"].markAsDirty();
+    await user.type(codeField(), "NEW_CODE");
+    await user.type(nameField(), "New name");
 
-    component["submit"]();
+    await user.click(addButton());
     await new Promise(requestAnimationFrame);
 
     const request = httpTestingController.expectOne("/rest/referentietabellen");
@@ -122,11 +137,11 @@ describe(ReferentieTabelCreateDialogComponent.name, () => {
   });
 
   it("cannot be closed from outside while the table is being created", async () => {
-    const { fixture, component, httpTestingController, dialogRef } =
-      await setup();
-    component["form"].setValue({ code: "NEW_CODE", name: "New name" });
+    const { user, fixture, httpTestingController, dialogRef } = await setup();
+    await user.type(codeField(), "NEW_CODE");
+    await user.type(nameField(), "New name");
 
-    component["submit"]();
+    await user.click(addButton());
     await sleep();
     fixture.detectChanges();
 
