@@ -521,7 +521,7 @@ describe(FormioWrapperComponent.name, () => {
           },
         });
 
-        await formio.findByDisplayValue("fakeNaam1");
+        expect(await formio.findByDisplayValue("fakeNaam1")).toBeEnabled();
 
         await user.click(
           formio.getByRole("button", { name: "Document maken" }),
