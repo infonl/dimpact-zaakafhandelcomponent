@@ -502,6 +502,37 @@ describe(FormioWrapperComponent.name, () => {
       });
     });
 
+    describe("a button that creates a document", () => {
+      it("should hand over a click on it", async () => {
+        const { formio, user, createDocument } = await renderFormioWrapper({
+          form: {
+            ...form,
+            components: [
+              ...form.components,
+              {
+                type: "button",
+                key: "createDocument",
+                label: "Document maken",
+                action: "event",
+                event: "createDocument",
+                input: true,
+              },
+            ],
+          },
+        });
+
+        await formio.findByDisplayValue("fakeNaam1");
+
+        await user.click(
+          formio.getByRole("button", { name: "Document maken" }),
+        );
+
+        expect(createDocument).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "createDocument" }),
+        );
+      });
+    });
+
     describe("a form or zaak that changes", () => {
       it("should rebuild the form for a new form", async () => {
         const { fixture, formio } = await renderOpenForm();
