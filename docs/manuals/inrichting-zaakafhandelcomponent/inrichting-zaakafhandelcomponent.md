@@ -1112,7 +1112,8 @@ Voorbeeldscherm voor de behandelaar:
 
 Bij een BPMN-proces sluit de servicetaak `UpdateZaakJavaDelegate` de zaak af. Heeft het resultaattype de afleidingswijze
 'Eigenschap', geef die taak dan ook een brondatum mee in het veld `brondatum`. ZAC controleert niet of je dat doet:
-zonder brondatum wordt de zaak afgesloten zonder vernietigingsdatum, en moet de recordmanager later 'Brondatum zetten'.
+zonder brondatum wordt de zaak afgesloten zonder vernietigingsdatum, en moet de recordmanager later de actie
+'Brondatum zetten' gebruiken.
 
 Je kunt de brondatum op twee manieren inrichten:
 
@@ -1120,12 +1121,13 @@ Je kunt de brondatum op twee manieren inrichten:
   naast het `ZAC_resultaat`-veld een datumveld met de attributen `ZAC_TYPE` = `ZAC_brondatum` en
   `ZAC_TOON_BRONDATUM` = de key van het `ZAC_resultaat`-veld. ZAC toont het datumveld alleen bij een resultaattype met
   de afleidingswijze 'Eigenschap', met de `Definitie` van de eigenschap als label, en laat geen datum vóór vandaag
-  kiezen.
+  kiezen. Is de `Definitie` leeg, dan is het label 'Zaak archivering brondatum'.
 - **Vast in het BPMN-proces**: het proces bepaalt de brondatum zelf, zonder formulier. Zet de datum direct in het
   veld `brondatum` van de servicetaak, of zet hem eerst in een procesvariabele en geef die variabele mee.
 
 De datum mag niet vóór de einddatum van de zaak (vandaag) liggen. Is de datum ongeldig of te vroeg, dan blijft de
-zaak open en ziet de behandelaar een foutmelding.
+zaak open en ziet de behandelaar een foutmelding. Een brondatum bij een resultaattype met een andere afleidingswijze
+dan 'Eigenschap' gebruikt ZAC niet.
 
 De voorbeelden van het formulierveld en de servicetaak staan in de
 [BPMN-handleiding](../bpmn-guide/README.md#brondatum).
