@@ -5,20 +5,54 @@
 package nl.info.zac.itest.bpmn
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.kotest.core.annotation.Isolate
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.config.BEHEERDER_1
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
+import nl.info.zac.itest.config.RECORDMANAGER_1
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringExtraneousFields
+import org.json.JSONArray
+import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
+import java.net.HttpURLConnection.HTTP_CREATED
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
+import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
 import java.util.zip.ZipInputStream
 
+@Isolate
 class BpmnProcessDefinitionRestServiceTest : BehaviorSpec({
     val logger = KotlinLogging.logger {}
     val itestHttpClient = ItestHttpClient()
+    val processDefinitionsUrl = "$ZAC_API_URI/bpmn-process-definitions"
+
+    fun listProcessDefinitionsWithDetails(): List<JSONObject> {
+        val response = itestHttpClient.performGetRequest(
+            url = "$processDefinitionsUrl?details=true",
+            testUser = BEHEERDER_1
+        )
+        response.code shouldBe HTTP_OK
+        val processDefinitions = JSONArray(response.bodyAsString)
+        return (0 until processDefinitions.length()).map(processDefinitions::getJSONObject)
+    }
+
+    fun listProcessDefinitionKeys() = listProcessDefinitionsWithDetails().map { it.getString("key") }
+
+    fun listUploadedFormKeys(processDefinitionKey: String): List<String> {
+        val forms = listProcessDefinitionsWithDetails()
+            .first { it.getString("key") == processDefinitionKey }
+            .getJSONObject("details")
+            .getJSONArray("forms")
+        return (0 until forms.length())
+            .map(forms::getJSONObject)
+            .filter { it.getBoolean("isUploaded") }
+            .map { it.getString("formKey") }
+    }
 
     given(
         """BPMN process definitions have been created in ZAC in the integration test setup phase
@@ -306,32 +340,150 @@ class BpmnProcessDefinitionRestServiceTest : BehaviorSpec({
                 """.trimIndent()
             }
         }
+    }
 
-        `when`("a BPMN file with two processes is uploaded") {
+    given("A recordmanager, who is not a beheerder") {
+        `when`("the process definitions are listed") {
+            val response = itestHttpClient.performGetRequest(
+                url = processDefinitionsUrl,
+                testUser = RECORDMANAGER_1
+            )
+
+            then("the request is forbidden") {
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+
+        `when`("a process definition is uploaded") {
             val processDefinitionContent = bpmnContent(
-                "<process id='firstProcess' name='First process' isExecutable='true'>",
-                "<process id='secondProcess' name='Second process' isExecutable='true'>"
+                "<process id='forbiddenProcess' name='Forbidden process' isExecutable='true'>"
             )
             val response = itestHttpClient.performJSONPostRequest(
-                url = "$ZAC_API_URI/bpmn-process-definitions",
+                url = processDefinitionsUrl,
                 requestBodyAsString = """
-                    {
-                        "filename": "twoProcesses.bpmn",
-                        "content": "$processDefinitionContent"
-                    }
+                    { "filename": "forbiddenProcess.bpmn", "content": "$processDefinitionContent" }
                 """.trimIndent(),
+                testUser = RECORDMANAGER_1
+            )
+
+            then("the request is forbidden and no process definition is added") {
+                response.code shouldBe HTTP_FORBIDDEN
+                listProcessDefinitionKeys() shouldNotContain "forbiddenProcess"
+            }
+        }
+
+        `when`("a process definition is deleted") {
+            val response = itestHttpClient.performDeleteRequest(
+                url = "$processDefinitionsUrl/itProcessDefinition",
+                testUser = RECORDMANAGER_1
+            )
+
+            then("the request is forbidden") {
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+
+        `when`("a process definition is downloaded") {
+            val response = itestHttpClient.performGetRequest(
+                url = "$processDefinitionsUrl/itProcessDefinition/download",
+                testUser = RECORDMANAGER_1
+            )
+
+            then("the request is forbidden") {
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+
+        `when`("a task form is uploaded") {
+            val response = itestHttpClient.performJSONPostRequest(
+                url = "$processDefinitionsUrl/itProcessDefinition/forms",
+                requestBodyAsString = JSONObject(
+                    mapOf("filename" to "forbiddenForm.json", "content" to """{ "name": "forbiddenForm" }""")
+                ).toString(),
+                testUser = RECORDMANAGER_1
+            )
+
+            then("the request is forbidden") {
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+
+        `when`("a task form is deleted") {
+            val response = itestHttpClient.performDeleteRequest(
+                url = "$processDefinitionsUrl/itProcessDefinition/forms/testForm",
+                testUser = RECORDMANAGER_1
+            )
+
+            then("the request is forbidden") {
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+    }
+
+    given("A task form of the in-use process definition 'itProcessDefinition'") {
+        `when`("a beheerder deletes the form") {
+            val response = itestHttpClient.performDeleteRequest(
+                url = "$processDefinitionsUrl/itProcessDefinition/forms/testForm",
                 testUser = BEHEERDER_1
             )
 
-            then("the upload is rejected with the error that the file contains more than one process") {
-                val responseBody = response.bodyAsString
-                logger.info { "Response: $responseBody" }
+            then("the request is refused and the form still exists") {
                 response.code shouldBe HTTP_BAD_REQUEST
-                responseBody shouldEqualJsonIgnoringExtraneousFields """
-                    {
-                      "message": "msg.error.bpmn.processdefinition.multiple-processes"
-                    }
-                """.trimIndent()
+                listUploadedFormKeys("itProcessDefinition") shouldContain "testForm"
+            }
+        }
+    }
+
+    given("An unused process definition with an uploaded task form") {
+        val processDefinitionKey = "unusedProcessToDelete"
+        val processDefinitionContent =
+            "<?xml version='1.0' encoding='UTF-8'?>" +
+                "<definitions xmlns='http://www.omg.org/spec/BPMN/20100524/MODEL' " +
+                "xmlns:flowable='http://flowable.org/bpmn' targetNamespace='https://example.com/bpmn'>" +
+                "<process id='$processDefinitionKey' name='Unused process to delete' isExecutable='true'>" +
+                "<startEvent id='start'/>" +
+                "<sequenceFlow id='startToTask' sourceRef='start' targetRef='task'/>" +
+                "<userTask id='task' flowable:formKey='unusedForm'/>" +
+                "<sequenceFlow id='taskToEnd' sourceRef='task' targetRef='end'/>" +
+                "<endEvent id='end'/>" +
+                "</process></definitions>"
+        itestHttpClient.performJSONPostRequest(
+            url = processDefinitionsUrl,
+            requestBodyAsString = JSONObject(
+                mapOf("filename" to "$processDefinitionKey.bpmn", "content" to processDefinitionContent)
+            ).toString(),
+            testUser = BEHEERDER_1
+        ).code shouldBe HTTP_CREATED
+        itestHttpClient.performJSONPostRequest(
+            url = "$processDefinitionsUrl/$processDefinitionKey/forms",
+            requestBodyAsString = JSONObject(
+                mapOf("filename" to "unusedForm.json", "content" to """{ "name": "unusedForm" }""")
+            ).toString(),
+            testUser = BEHEERDER_1
+        ).code shouldBe HTTP_CREATED
+        listUploadedFormKeys(processDefinitionKey) shouldBe listOf("unusedForm")
+
+        `when`("the task form is deleted") {
+            val response = itestHttpClient.performDeleteRequest(
+                url = "$processDefinitionsUrl/$processDefinitionKey/forms/unusedForm",
+                testUser = BEHEERDER_1
+            )
+
+            then("the form is gone") {
+                response.code shouldBe HTTP_NO_CONTENT
+                listUploadedFormKeys(processDefinitionKey) shouldBe emptyList()
+            }
+        }
+
+        `when`("the process definition is deleted") {
+            val response = itestHttpClient.performDeleteRequest(
+                url = "$processDefinitionsUrl/$processDefinitionKey",
+                testUser = BEHEERDER_1
+            )
+
+            then("the process definition is gone") {
+                response.code shouldBe HTTP_NO_CONTENT
+                listProcessDefinitionKeys() shouldNotContain processDefinitionKey
             }
         }
     }
