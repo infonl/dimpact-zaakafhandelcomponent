@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2021 Atos
+ * SPDX-FileCopyrightText: 2021 Atos, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
@@ -60,18 +60,18 @@ describe("SessionStorageService", () => {
     expect(naam).toBe("Jaap");
   });
 
-  it("should break the reference", () => {
-    jest.spyOn(JSON, "parse");
-    jest.spyOn(JSON, "stringify");
-    jest.spyOn(sessionStorage, "setItem");
+  it("should return a copy of the default, not the default itself", () => {
+    const defaults = { page: 0 };
 
-    const gebruiker = SessionStorageUtil.getItem("", "Jaap");
+    const item = SessionStorageUtil.getItem("key", defaults);
 
-    expect(JSON.parse).toHaveBeenCalled();
-    expect(JSON.stringify).toHaveBeenCalled();
-    expect(window.sessionStorage.setItem).toHaveBeenCalled();
+    expect(item).toEqual(defaults);
+    expect(item).not.toBe(defaults);
+  });
 
-    expect(gebruiker).toEqual("Jaap");
+  it("should return and store a falsy default when nothing is stored", () => {
+    expect(SessionStorageUtil.getItem("columns", "")).toBe("");
+    expect(SessionStorageUtil.getItem("columns")).toBe("");
   });
 
   // session storage word momenteel niet leeggegooid. Echter, in de afterAll() gebeurt dit wel

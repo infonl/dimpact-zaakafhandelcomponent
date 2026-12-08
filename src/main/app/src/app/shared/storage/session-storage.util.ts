@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2021 Atos
+ * SPDX-FileCopyrightText: 2021 Atos, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
@@ -9,10 +9,11 @@ export type WerklijstZoekParameter =
   `${GeneratedType<"Werklijst">}_ZOEKPARAMETERS`;
 
 export class SessionStorageUtil {
-  static getItem<ANY>(key: string, defaultValue?: ANY): ANY {
+  static getItem<T>(key: string): T | null;
+  static getItem<T>(key: string, defaultValue: T): T;
+  static getItem<T>(key: string, defaultValue?: T): T | null {
     let item = JSON.parse(String(sessionStorage.getItem(key)));
-    if (defaultValue && !item) {
-      // Kopieren om referentie te breken
+    if (item === null && defaultValue !== undefined) {
       item = JSON.parse(JSON.stringify(defaultValue));
       this.setItem(key, item);
     }
