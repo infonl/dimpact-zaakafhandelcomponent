@@ -33,7 +33,6 @@ import {
   getDefaultZoekParameters,
   ZoekParameters,
 } from "../../zoeken/model/zoek-parameters";
-import { ZoekResultaat } from "../../zoeken/model/zoek-resultaat";
 import { ZoekenService } from "../../zoeken/zoeken.service";
 
 @Component({
@@ -105,15 +104,14 @@ export class BagZakenTabelComponent {
   });
 
   protected readonly zoekParameters = this.search.requested;
-  protected readonly zoekResultaat = computed(
-    (): ZoekResultaat<ZaakZoekObject> =>
-      (this.search.data() as ZoekResultaat<ZaakZoekObject> | undefined) ?? {
-        resultaten: [],
-        totaal: 0,
-        filters: {},
-        foutmelding: "",
-      },
-  );
+  protected readonly zoekResultaat = computed(() => {
+    const zoekResultaat = this.search.data();
+    return {
+      resultaten: (zoekResultaat?.resultaten ?? []) as ZaakZoekObject[],
+      totaal: zoekResultaat?.totaal ?? 0,
+      filters: zoekResultaat?.filters ?? {},
+    };
+  });
 
   protected filterChanged(
     veld: string,

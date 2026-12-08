@@ -39,7 +39,6 @@ import {
   hasActiveSearchFilters,
   ZoekParameters,
 } from "../../zoeken/model/zoek-parameters";
-import { ZoekResultaat } from "../../zoeken/model/zoek-resultaat";
 import { ZoekVeld } from "../../zoeken/model/zoek-veld";
 import { ZoekenService } from "../../zoeken/zoeken.service";
 import { KlantenService } from "../klanten.service";
@@ -147,15 +146,14 @@ export class KlantZakenTabelComponent {
   protected readonly actieveFilters = computed(() =>
     hasActiveSearchFilters(this.toZoekParameters(this.search.requested())),
   );
-  protected readonly zoekResultaat = computed(
-    (): ZoekResultaat<ZaakZoekObject> =>
-      (this.search.data() as ZoekResultaat<ZaakZoekObject> | undefined) ?? {
-        resultaten: [],
-        totaal: 0,
-        filters: {},
-        foutmelding: "",
-      },
-  );
+  protected readonly zoekResultaat = computed(() => {
+    const zoekResultaat = this.search.data();
+    return {
+      resultaten: (zoekResultaat?.resultaten ?? []) as ZaakZoekObject[],
+      totaal: zoekResultaat?.totaal ?? 0,
+      filters: zoekResultaat?.filters ?? {},
+    };
+  });
 
   private toZoekParameters({
     zoekParameters,
