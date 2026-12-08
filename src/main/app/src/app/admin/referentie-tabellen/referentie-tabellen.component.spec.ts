@@ -82,7 +82,7 @@ describe(ReferentieTabellenComponent.name, () => {
     await fixture.whenStable();
   }
 
-  async function setup({ seedDetail = false } = {}) {
+  async function setup({ seedDetail = false, seededTabellen = tabellen } = {}) {
     const rendered = await render(ReferentieTabellenComponent, {
       detectChangesOnRender: false,
       imports: [NoopAnimationsModule],
@@ -115,7 +115,7 @@ describe(ReferentieTabellenComponent.name, () => {
 
     testQueryClient.setQueryData(
       service.listReferentieTabellen().queryKey,
-      tabellen,
+      seededTabellen,
     );
     if (seedDetail) {
       testQueryClient.setQueryData(
@@ -142,6 +142,12 @@ describe(ReferentieTabellenComponent.name, () => {
     expect(screen.getByRole("button", { name: "TABEL_B" })).toBeVisible();
     expect(screen.getByText("Tabel A")).toBeVisible();
     expect(screen.getByText("Tabel B")).toBeVisible();
+  });
+
+  it("tells that there is no data when there are no reference tables", async () => {
+    await setup({ seededTabellen: [] });
+
+    expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
   });
 
   it("shows the values of a table once its row is expanded", async () => {
@@ -201,6 +207,35 @@ describe(ReferentieTabellenComponent.name, () => {
       tabellen[0],
       expect.anything(),
     );
+  });
+
+  it("keeps the table when the confirmation is cancelled", async () => {
+    await setup();
+
+    await user.click(
+      screen.getByRole("button", { name: "actie.verwijderen TABEL_A" }),
+    );
+    await sleep();
+
+    expect(dialogOpen).toHaveBeenCalled();
+    expect(deleteReferentieTabelMutation.mutationFn).not.toHaveBeenCalled();
+  });
+
+  it("collapses the expanded table once it is deleted", async () => {
+    await setup({ seedDetail: true });
+    await user.click(screen.getByRole("button", { name: "TABEL_A" }));
+    await flushRendering();
+    expect(screen.getByText("Waarde A1")).toBeVisible();
+    dialogOpen.mockReturnValue(
+      fromPartial<MatDialogRef<unknown>>({ afterClosed: () => of(true) }),
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "actie.verwijderen TABEL_A" }),
+    );
+    await flushRendering();
+
+    expect(screen.queryByText("Waarde A1")).not.toBeInTheDocument();
   });
 
   it("does not offer deletion of a system table", async () => {
