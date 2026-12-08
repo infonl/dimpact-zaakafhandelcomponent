@@ -1110,28 +1110,25 @@ Voorbeeldscherm voor de behandelaar:
 
 **Zaaktype met een BPMN-proces**
 
-Bij een zaaktype met een BPMN-proces vult de behandelaar de brondatum in het formulier van een taak in. Een voorbeeld
-is een gebiedsverbod dat soms voor 1 maand, 6 maanden of 1 jaar wordt opgelegd: bij het resultaat 'Opgelegd' vult de
-behandelaar de einddatum van het gebiedsverbod in, zodat de bewaartermijn pas daarna begint. Bij het resultaat 'Niet
-opgelegd' (afleidingswijze 'Afgehandeld') is geen brondatum nodig.
+Bij een BPMN-proces sluit de servicetaak `UpdateZaakJavaDelegate` de zaak af. Heeft het resultaattype de afleidingswijze
+'Eigenschap', geef die taak dan ook een brondatum mee in het veld `brondatum`. ZAC controleert niet of je dat doet:
+zonder brondatum wordt de zaak afgesloten zonder vernietigingsdatum, en moet de recordmanager later 'Brondatum zetten'.
 
-Zo richt je dit in:
+Je kunt de brondatum op twee manieren inrichten:
 
-- Richt het resultaattype en de eigenschap in Open Zaak in zoals hierboven beschreven. De `Definitie` van de
-  eigenschap wordt ook in het BPMN-formulier het label van het datumveld. Is de definitie leeg, dan is het label
-  'Zaak archivering brondatum'.
-- Zet in het form.io-formulier een datumveld met het attribuut `ZAC_TYPE` = `ZAC_brondatum`, en geef met
-  `ZAC_TOON_BRONDATUM` of `ZAC_RESULTAATTYPE` aan welk resultaattype geldt. ZAC toont dan de juiste tekst en laat
-  geen datum vóór vandaag kiezen. Je hoeft zelf geen controles of logica in het formulier te maken.
-- Geef in het BPMN-proces de ingevulde datum mee aan de taak die de zaak afsluit, in het veld `brondatum` van
-  `UpdateZaakJavaDelegate`.
+- **Via een formulier**: de behandelaar kiest het resultaat en vult de brondatum in. Zet in het form.io-formulier
+  naast het `ZAC_resultaat`-veld een datumveld met de attributen `ZAC_TYPE` = `ZAC_brondatum` en
+  `ZAC_TOON_BRONDATUM` = de key van het `ZAC_resultaat`-veld. ZAC toont het datumveld alleen bij een resultaattype met
+  de afleidingswijze 'Eigenschap', met de `Definitie` van de eigenschap als label, en laat geen datum vóór vandaag
+  kiezen.
+- **Vast in het BPMN-proces**: het proces bepaalt de brondatum zelf, zonder formulier. Zet de datum direct in het
+  veld `brondatum` van de servicetaak, of zet hem eerst in een procesvariabele en geef die variabele mee.
 
-ZAC controleert de brondatum bij het afronden van de taak. Is de datum ongeldig of ligt hij vóór de einddatum van de
-zaak, dan ziet de behandelaar een foutmelding en blijft de zaak open. Een brondatum bij een resultaattype met een
-andere afleidingswijze dan 'Eigenschap' gebruikt ZAC niet.
+De datum mag niet vóór de einddatum van de zaak (vandaag) liggen. Is de datum ongeldig of te vroeg, dan blijft de
+zaak open en ziet de behandelaar een foutmelding.
 
-De technische beschrijving en voorbeelden van het formulierveld en de BPMN-taak staan in de
-[BPMN-handleiding](../bpmn-guide/README.md#brondatum-field-in-the-form).
+De voorbeelden van het formulierveld en de servicetaak staan in de
+[BPMN-handleiding](../bpmn-guide/README.md#brondatum).
 
 #### Afhandelwijze brondatum - Ingangsdatum besluit
 
