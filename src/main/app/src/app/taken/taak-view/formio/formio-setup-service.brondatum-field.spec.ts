@@ -14,7 +14,6 @@ import {
   FormioSetupService,
   KNOWN_ZAC_FIELDS,
   ZAC_FIELD_ATTRIBUTE,
-  ZAC_RESULTAATTYPE_ATTRIBUTE,
   ZAC_TOON_BRONDATUM_ATTRIBUTE,
 } from "./formio-setup-service";
 import {
@@ -102,14 +101,10 @@ describe(FormioSetupService.name, () => {
   // spy implementations in place: without this, one test's mocked resultaattypes feed the next.
   afterEach(() => jest.restoreAllMocks());
 
-  async function setUp(
-    component: ExtendedComponentSchema,
-    zaak?: GeneratedType<"RestZaak">,
-  ) {
+  async function setUp(component: ExtendedComponentSchema) {
     await formioSetupService.createFormioForm(
       { components: [component] } as FormioForm,
       taak,
-      zaak,
     );
   }
 
@@ -127,7 +122,7 @@ describe(FormioSetupService.name, () => {
         expect(component.datePicker.minDate).toBe(toApiDate(today()));
       });
 
-      it("should show the field with the fallback label and read no resultaattypes without a resultaattype attribute", async () => {
+      it("should show the field with the fallback label and read no resultaattypes without ZAC_TOON_BRONDATUM", async () => {
         const querySpy = jest.spyOn(testQueryClient, "query");
         const component = brondatumComponent();
 
@@ -180,62 +175,12 @@ describe(FormioSetupService.name, () => {
         });
       });
 
-      it("should use the definitie of a fixed resultaattype as label and not hide the field", async () => {
-        jest.spyOn(testQueryClient, "query").mockResolvedValue(resultaattypes);
-        const component = brondatumComponent({
-          [ZAC_RESULTAATTYPE_ATTRIBUTE]: "Opgelegd - Eigenschap",
-        });
-
-        await setUp(component);
-
-        expect(component.label).toBe("Einddatum gebiedsverbod");
-        expect(component.conditional).toBeUndefined();
-      });
-
-      it("should use the definitie of the resultaattype in the zaakdata as label", async () => {
-        jest.spyOn(testQueryClient, "query").mockResolvedValue(resultaattypes);
-        const component = brondatumComponent({
-          [ZAC_RESULTAATTYPE_ATTRIBUTE]: "{{ zaak.zaakdata.ZK_Result }}",
-        });
-
-        await setUp(
-          component,
-          fromPartial<GeneratedType<"RestZaak">>({
-            zaakdata: { ZK_Result: "Opgelegd - Eigenschap" },
-          }),
-        );
-
-        expect(component.label).toBe("Einddatum gebiedsverbod");
-      });
-
-      it("should use the fallback label for a fixed resultaattype with another afleidingswijze", async () => {
-        jest.spyOn(testQueryClient, "query").mockResolvedValue(resultaattypes);
-        const component = brondatumComponent({
-          [ZAC_RESULTAATTYPE_ATTRIBUTE]: "Niet opgelegd",
-        });
-
-        await setUp(component);
-
-        expect(component.label).toBe(FALLBACK_LABEL);
-      });
-
-      it("should use the fallback label for a resultaattype that the zaaktype does not have", async () => {
-        jest.spyOn(testQueryClient, "query").mockResolvedValue(resultaattypes);
-        const component = brondatumComponent({
-          [ZAC_RESULTAATTYPE_ATTRIBUTE]: "fakeUnknownResultaattype",
-        });
-
-        await setUp(component);
-
-        expect(component.label).toBe(FALLBACK_LABEL);
-      });
-
       it("should still show the field with the fallback label and minimum date when the resultaattypes cannot be loaded", async () => {
         jest
           .spyOn(testQueryClient, "query")
           .mockRejectedValue(new Error("fakeOpenZaakUnavailable"));
         const component = brondatumComponent({
-          [ZAC_RESULTAATTYPE_ATTRIBUTE]: "Opgelegd - Eigenschap",
+          [ZAC_TOON_BRONDATUM_ATTRIBUTE]: "ZK_Result",
         });
 
         await setUp(component);

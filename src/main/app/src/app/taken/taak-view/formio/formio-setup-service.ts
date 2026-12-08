@@ -42,11 +42,6 @@ export enum KNOWN_ZAC_FIELDS {
 /** The key of the field in which the user chooses the resultaattype that decides whether the brondatum is shown. */
 export const ZAC_TOON_BRONDATUM_ATTRIBUTE = "ZAC_TOON_BRONDATUM";
 
-/** A fixed resultaattype omschrijving, or `{{ zaak.zaakdata.<key> }}`, that gives the label of the brondatum. */
-export const ZAC_RESULTAATTYPE_ATTRIBUTE = "ZAC_RESULTAATTYPE";
-
-const ZAAKDATA_REFERENCE = /^\{\{\s*zaak\.zaakdata\.([\w-]+)\s*\}\}$/;
-
 /** Hides the field's chrome; styled in `formio-wrapper.component.less`. */
 const EMPTY_INPUT_FIELD_CLASS = "zac-empty-input-field";
 
@@ -106,12 +101,10 @@ export class FormioSetupService {
   async createFormioForm(
     formioFormulier: FormioForm,
     taak: GeneratedType<"RestTask">,
-    zaak?: GeneratedType<"RestZaak">,
   ) {
     await this.initializeSpecializedFormioComponents(
       formioFormulier.components,
       taak,
-      zaak,
     );
   }
 
@@ -122,7 +115,6 @@ export class FormioSetupService {
   private async initializeSpecializedFormioComponents(
     components: ExtendedComponentSchema[] | undefined,
     taak: GeneratedType<"RestTask">,
-    zaak?: GeneratedType<"RestZaak">,
     parentZacType?: string,
   ) {
     for (const component of components ?? []) {
@@ -180,7 +172,7 @@ export class FormioSetupService {
               this.initializeZaakResultField(component, taak);
               break;
             case KNOWN_ZAC_FIELDS.BRONDATUM:
-              await this.initializeBrondatumField(component, taak, zaak);
+              await this.initializeBrondatumField(component, taak);
               break;
             case KNOWN_ZAC_FIELDS.STATUS:
               this.initializeZaakStatusField(component, taak);
@@ -194,7 +186,6 @@ export class FormioSetupService {
           await this.initializeSpecializedFormioComponents(
             this.getChildComponents(component),
             taak,
-            zaak,
             zacType,
           );
         },
@@ -660,7 +651,6 @@ export class FormioSetupService {
   private async initializeBrondatumField(
     component: ExtendedComponentSchema,
     taak: GeneratedType<"RestTask">,
-    zaak?: GeneratedType<"RestZaak">,
   ) {
     const fallbackLabel = this.translateService.instant("zaak.brondatum");
     const minDate = toApiDate(today());
@@ -669,45 +659,28 @@ export class FormioSetupService {
 
     const chosenResultaatKey: string | undefined =
       component.attributes?.[ZAC_TOON_BRONDATUM_ATTRIBUTE];
-    const resultaattypeReference: string | undefined =
-      component.attributes?.[ZAC_RESULTAATTYPE_ATTRIBUTE];
-    if (!chosenResultaatKey && !resultaattypeReference) return;
+    if (!chosenResultaatKey) return;
 
     const resultaattypes = await this.queryClient
       .query(this.zakenService.listResultaattypes(taak.zaaktypeUUID!))
-      .catch(() => []);
-    const labelOf = (resultaattype: GeneratedType<"RestResultaattype">) =>
-      (resultaattype.isDatumKenmerkVerplicht &&
-        resultaattype.datumKenmerkOmschrijving) ||
-      fallbackLabel;
+      .catch(() => undefined);
+    if (!resultaattypes) return;
 
-    if (chosenResultaatKey) {
-      this.showBrondatumOnlyForEigenschap(
-        component,
-        chosenResultaatKey,
-        resultaattypes.filter(
-          (resultaattype) => resultaattype.isDatumKenmerkVerplicht,
-        ),
-        labelOf,
-      );
-      return;
-    }
-
-    const resultaattypeNaam = this.resolveResultaattypeReference(
-      resultaattypeReference!,
-      zaak,
+    this.showBrondatumOnlyForEigenschap(
+      component,
+      chosenResultaatKey,
+      resultaattypes.filter(
+        (resultaattype) => resultaattype.isDatumKenmerkVerplicht,
+      ),
+      fallbackLabel,
     );
-    const resultaattype = resultaattypes.find(
-      ({ naam }) => naam === resultaattypeNaam,
-    );
-    if (resultaattype) component.label = labelOf(resultaattype);
   }
 
   private showBrondatumOnlyForEigenschap(
     component: ExtendedComponentSchema,
     chosenResultaatKey: string,
     resultaattypesWithEigenschap: GeneratedType<"RestResultaattype">[],
-    labelOf: (resultaattype: GeneratedType<"RestResultaattype">) => string,
+    fallbackLabel: string,
   ) {
     const chosenResultaattype = { var: `data.${chosenResultaatKey}` };
     component.conditional = {
@@ -729,20 +702,10 @@ export class FormioSetupService {
           name: "label",
           type: "property",
           property: { label: "Label", value: "label", type: "string" },
-          text: labelOf(resultaattype),
+          text: resultaattype.datumKenmerkOmschrijving || fallbackLabel,
         },
       ],
     }));
-  }
-
-  private resolveResultaattypeReference(
-    resultaattypeReference: string,
-    zaak?: GeneratedType<"RestZaak">,
-  ) {
-    const zaakdataKey = ZAAKDATA_REFERENCE.exec(resultaattypeReference)?.[1];
-    if (!zaakdataKey) return resultaattypeReference.trim();
-    const zaakdataValue = zaak?.zaakdata?.[zaakdataKey];
-    return typeof zaakdataValue === "string" ? zaakdataValue : undefined;
   }
 
   private initializeZaakStatusField(
