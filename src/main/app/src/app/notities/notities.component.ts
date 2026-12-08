@@ -6,17 +6,27 @@
 import { CdkTextareaAutosize } from "@angular/cdk/text-field";
 
 import {
+  afterRenderEffect,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from "@angular/core";
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatCardModule } from "@angular/material/card";
 import { MatDividerModule } from "@angular/material/divider";
+import { MatExpansionPanelActionRow } from "@angular/material/expansion";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
@@ -28,20 +38,18 @@ import {
   injectQuery,
 } from "@tanstack/angular-query-experimental";
 import { IdentityService } from "../identity/identity.service";
+import { ZacFormActions } from "../shared/form/form-actions/form-actions.component";
+import { ZacTextarea } from "../shared/form/textarea/textarea";
 import { DatumPipe } from "../shared/pipes/datum.pipe";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { NotitieService } from "./notities.service";
 
-function nieuwsteWijzigingEerst(
+// The database stores tijdstip_laatste_wijziging as a date only, so it cannot order the notities of one day
+function oldestFirst(
   notitie: GeneratedType<"RestNote">,
   andereNotitie: GeneratedType<"RestNote">,
 ) {
-  if (!notitie.tijdstipLaatsteWijziging) return -1;
-  if (!andereNotitie.tijdstipLaatsteWijziging) return 1;
-
-  return andereNotitie.tijdstipLaatsteWijziging.localeCompare(
-    notitie.tijdstipLaatsteWijziging,
-  );
+  return (notitie.id ?? 0) - (andereNotitie.id ?? 0);
 }
 
 @Component({
@@ -58,8 +66,12 @@ function nieuwsteWijzigingEerst(
     MatFormFieldModule,
     MatInputModule,
     CdkTextareaAutosize,
+    ReactiveFormsModule,
     TranslatePipe,
     DatumPipe,
+    MatExpansionPanelActionRow,
+    ZacTextarea,
+    ZacFormActions,
   ],
 })
 export class NotitiesComponent {
@@ -70,7 +82,8 @@ export class NotitiesComponent {
   readonly zaakUuid = input.required<string>();
   readonly notitieRechten = input<GeneratedType<"RestNotitieRechten">>();
 
-  readonly scrollTarget = viewChild<ElementRef>("scrollTarget");
+  private readonly noteBody =
+    viewChild.required<ElementRef<HTMLElement>>("noteBody");
 
   private readonly loggedInUserQuery = injectQuery(() =>
     this.identityService.readLoggedInUser(),
@@ -79,24 +92,45 @@ export class NotitiesComponent {
     this.notitieService.listNotities(this.zaakUuid()),
   );
   protected readonly notities = computed(() =>
-    [...(this.notitiesQuery.data() ?? [])].sort(nieuwsteWijzigingEerst),
+    [...(this.notitiesQuery.data() ?? [])].sort(oldestFirst),
   );
   protected readonly aantalNotitiesSuffix = computed(() => {
     const aantalNotities = this.notities().length;
     return aantalNotities ? ` (${aantalNotities})` : "";
   });
 
-  protected readonly nieuweNotitieTekst = signal("");
+  private readonly idOfNoteToScrollTo = signal<number | null>(null);
+  private readonly scrollToNewNote = afterRenderEffect(() => {
+    const id = this.idOfNoteToScrollTo();
+    if (id === null) return;
+    if (!this.notities().some((notitie) => notitie.id === id)) return;
+
+    this.idOfNoteToScrollTo.set(null);
+    this.scrollToLastNote();
+  });
+
+  private scrollToLastNote() {
+    const noteBody = this.noteBody().nativeElement;
+    noteBody.scrollTo({ top: noteBody.scrollHeight, behavior: "smooth" });
+  }
+
+  protected readonly maxLengteTextArea = 1000;
+  protected readonly form = new FormGroup({
+    tekst: new FormControl("", {
+      nonNullable: true,
+      validators: [
+        Validators.required,
+        Validators.maxLength(this.maxLengteTextArea),
+      ],
+    }),
+  });
   protected readonly bewerkteNotitieTekst = signal("");
 
-  private readonly createNotitieMutation = injectMutation(() => ({
+  protected readonly createNotitieMutation = injectMutation(() => ({
     ...this.notitieService.createNotitie(),
-    onSuccess: () => {
-      this.nieuweNotitieTekst.set("");
-      this.scrollTarget()?.nativeElement.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
+    onSuccess: (notitie) => {
+      this.idOfNoteToScrollTo.set(notitie.id ?? null);
+      this.form.reset();
     },
   }));
   private readonly updateNotitieMutation = injectMutation(() => ({
@@ -108,7 +142,15 @@ export class NotitiesComponent {
   );
 
   protected readonly geselecteerdeNotitieId = signal<number | null>(null);
-  protected readonly maxLengteTextArea = 1000;
+
+  constructor() {
+    effect(() => {
+      const isEditingANote = this.geselecteerdeNotitieId() !== null;
+      untracked(() =>
+        isEditingANote ? this.form.disable() : this.form.enable(),
+      );
+    });
+  }
 
   protected pasNotitieAan(notitie: GeneratedType<"RestNote">) {
     this.bewerkteNotitieTekst.set(notitie.tekst);
@@ -120,15 +162,13 @@ export class NotitiesComponent {
   }
 
   protected maakNotitieAan() {
-    const tekst = this.nieuweNotitieTekst();
     const loggedInUser = this.loggedInUserQuery.data();
     if (!loggedInUser?.username) return;
-    if (tekst.length === 0) return;
-    if (tekst.length > this.maxLengteTextArea) return;
+    if (this.form.invalid) return;
 
     this.createNotitieMutation.mutate({
       zaakUUID: this.zaakUuid(),
-      tekst: tekst,
+      tekst: this.form.getRawValue().tekst,
       gebruikersnaamMedewerker: loggedInUser.username,
     });
   }

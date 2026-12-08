@@ -263,14 +263,14 @@ describe(ZaakViewComponent.name, () => {
       fixture.detectChanges();
     }
 
-    const scrollIntoView = Element.prototype.scrollIntoView;
+    const scrollTo = Element.prototype.scrollTo;
 
     afterEach(() => {
-      Element.prototype.scrollIntoView = scrollIntoView;
+      Element.prototype.scrollTo = scrollTo;
     });
 
     beforeEach(() => {
-      Element.prototype.scrollIntoView = jest.fn();
+      Element.prototype.scrollTo = jest.fn();
       policyService = TestBed.inject(PolicyService);
       notitiesOnServer = [notitie(1), notitie(2)];
 
@@ -363,13 +363,13 @@ describe(ZaakViewComponent.name, () => {
       fixture.detectChanges();
 
       await user.type(
-        await screen().findByRole("textbox", {
-          name: "actie.notitie.aanmaken",
-        }),
+        await screen().findByRole("textbox", { name: "Notitie" }),
         "fakeTekst3",
       );
       fixture.detectChanges();
-      await user.click(screen().getByRole("button", { name: "actie.opslaan" }));
+      await user.click(
+        screen().getByRole("button", { name: "actie.notitie.toevoegen" }),
+      );
       TestBed.inject(HttpTestingController)
         .expectOne("/rest/notities")
         .flush(notitie(3));

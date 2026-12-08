@@ -11,12 +11,14 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen } from "@testing-library/angular";
+import { QueryClient } from "@tanstack/angular-query-experimental";
+import { render, screen, within } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { sleep } from "../../../setupJest";
 import { fromPartial } from "../../test-helpers";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { NotitiesComponent } from "./notities.component";
+import { NotitieService } from "./notities.service";
 
 const loggedInUser = fromPartial<GeneratedType<"RestLoggedInUser">>({
   username: "currentUser",
@@ -147,20 +149,24 @@ describe(NotitiesComponent.name, () => {
       expect(screen.getByText("fakeTekst2")).toBeInTheDocument();
     });
 
-    it("shows the most recently changed notitie first, after the notities without a change time", async () => {
+    it("shows the notities in the order they were added, the newest last, also when they were changed on the same day", async () => {
       await setup({
         notities: [
           notitie({
+            id: 3,
+            tekst: "fakeNieuwsteTekst",
+            tijdstipLaatsteWijziging: "2026-01-01T00:00:00Z",
+          }),
+          notitie({
             id: 1,
             tekst: "fakeOudsteTekst",
-            tijdstipLaatsteWijziging: "2026-01-01T10:00:00Z",
+            tijdstipLaatsteWijziging: "2026-03-01T00:00:00Z",
           }),
           notitie({
             id: 2,
-            tekst: "fakeNieuwsteTekst",
-            tijdstipLaatsteWijziging: "2026-03-01T10:00:00Z",
+            tekst: "fakeMiddelsteTekst",
+            tijdstipLaatsteWijziging: "2026-01-01T00:00:00Z",
           }),
-          notitie({ id: 3, tekst: "fakeTekstZonderTijdstip" }),
         ],
         notitieRechten,
       });
@@ -169,11 +175,7 @@ describe(NotitiesComponent.name, () => {
         screen
           .getAllByText(/^fake.*Tekst/)
           .map((element) => element.textContent?.trim()),
-      ).toEqual([
-        "fakeTekstZonderTijdstip",
-        "fakeNieuwsteTekst",
-        "fakeOudsteTekst",
-      ]);
+      ).toEqual(["fakeOudsteTekst", "fakeMiddelsteTekst", "fakeNieuwsteTekst"]);
     });
 
     it("offers to edit and to delete a notitie the user may edit", async () => {
@@ -202,28 +204,123 @@ describe(NotitiesComponent.name, () => {
     });
 
     describe("adding a notitie", () => {
-      let scrollIntoView: Element["scrollIntoView"] | undefined;
+      const originalScrollTo = Element.prototype.scrollTo;
+      const originalScrollIntoView = Element.prototype.scrollIntoView;
+      let scrollTo: jest.Mock;
+      let scrollIntoView: jest.Mock;
 
       beforeEach(() => {
-        scrollIntoView = Element.prototype.scrollIntoView;
-        Element.prototype.scrollIntoView = jest.fn();
+        scrollTo = jest.fn();
+        scrollIntoView = jest.fn();
+        Element.prototype.scrollTo = scrollTo;
+        Element.prototype.scrollIntoView = scrollIntoView;
       });
 
       afterEach(() => {
-        Element.prototype.scrollIntoView =
-          scrollIntoView as Element["scrollIntoView"];
+        Element.prototype.scrollTo = originalScrollTo;
+        Element.prototype.scrollIntoView = originalScrollIntoView;
+        jest.restoreAllMocks();
       });
 
-      it("disables the send button while the field is empty", async () => {
+      async function typeNotitie(tekst: string) {
+        const user = userEvent.setup();
+        await user.type(
+          screen.getByRole("textbox", { name: "Notitie" }),
+          tekst,
+        );
+        fixture.detectChanges();
+        return user;
+      }
+
+      async function addNotitie(tekst: string) {
+        const user = await typeNotitie(tekst);
+        await user.click(
+          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
+        );
+        await sleep();
+        return httpTestingController.expectOne("/rest/notities");
+      }
+
+      it("offers the button to add a notitie left of the button Annuleren", async () => {
+        await setup({ notitieRechten });
+
+        const toevoegenButton = screen.getByRole("button", {
+          name: "actie.notitie.toevoegen",
+        });
+        const annulerenButton = screen.getByRole("button", {
+          name: "actie.annuleren",
+        });
+        expect(
+          toevoegenButton.compareDocumentPosition(annulerenButton) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(
+          screen.getAllByRole("button", { name: "actie.sluiten" }),
+        ).toHaveLength(1);
+      });
+
+      it("disables the button to add a notitie while the field is empty", async () => {
         await setup({ notitieRechten });
 
         expect(
-          screen.getByRole("button", { name: "actie.opslaan" }),
+          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
         ).toBeDisabled();
       });
 
-      it("adds the notitie to the zaak in the name of the current user, shows it at the top and empties the field", async () => {
-        const user = userEvent.setup();
+      it("disables the button to add a notitie again when the text is cleared", async () => {
+        await setup({ notitieRechten });
+        const user = await typeNotitie("fakeTekst");
+
+        await user.clear(screen.getByRole("textbox", { name: "Notitie" }));
+        fixture.detectChanges();
+
+        expect(
+          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
+        ).toBeDisabled();
+      });
+
+      it("limits the notitie to 1000 characters", async () => {
+        await setup({ notitieRechten });
+
+        expect(
+          screen.getByRole("textbox", { name: "Notitie" }),
+        ).toHaveAttribute("maxlength", "1000");
+      });
+
+      it("disables the button to add a notitie while the field holds only spaces", async () => {
+        await setup({ notitieRechten });
+
+        await typeNotitie("   ");
+
+        expect(
+          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
+        ).toBeDisabled();
+      });
+
+      it("disables the button to add a notitie while the notitie is saved, so it is not added twice", async () => {
+        await setup({ notitieRechten });
+
+        await addNotitie("fakeNieuweTekst");
+        fixture.detectChanges();
+
+        expect(
+          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
+        ).toBeDisabled();
+      });
+
+      it("closes the side panel with Annuleren without saving the text", async () => {
+        await setup({ notitieRechten });
+        const user = await typeNotitie("fakeNietOpgeslagen");
+
+        await user.click(
+          screen.getByRole("button", { name: "actie.annuleren" }),
+        );
+
+        expect(sideNav.close).toHaveBeenCalledTimes(1);
+        httpTestingController.expectNone("/rest/notities");
+      });
+
+      it("adds the notitie to the zaak in the name of the current user, shows it at the bottom and empties the field", async () => {
         await setup({
           notities: [
             notitie({
@@ -235,15 +332,7 @@ describe(NotitiesComponent.name, () => {
           notitieRechten,
         });
 
-        await user.type(
-          screen.getByRole("textbox", { name: "actie.notitie.aanmaken" }),
-          "fakeNieuweTekst",
-        );
-        fixture.detectChanges();
-        await user.click(screen.getByRole("button", { name: "actie.opslaan" }));
-        await sleep();
-
-        const request = httpTestingController.expectOne("/rest/notities");
+        const request = await addNotitie("fakeNieuweTekst");
         expect(request.request.method).toBe("POST");
         expect(request.request.body).toEqual({
           zaakUUID: "fakeZaakUuid",
@@ -260,13 +349,75 @@ describe(NotitiesComponent.name, () => {
           screen
             .getAllByText(/^fake.*Tekst$/)
             .map((element) => element.textContent?.trim()),
-        ).toEqual(["fakeNieuweTekst", "fakeBestaandeTekst"]);
-        expect(
-          screen.getByRole("textbox", { name: "actie.notitie.aanmaken" }),
-        ).toHaveValue("");
+        ).toEqual(["fakeBestaandeTekst", "fakeNieuweTekst"]);
+        expect(screen.getByRole("textbox", { name: "Notitie" })).toHaveValue(
+          "",
+        );
         expect(
           screen.getByRole("heading", { level: 3, name: "notities (2)" }),
         ).toBeInTheDocument();
+      });
+
+      it("scrolls only the notities to the bottom once the new notitie is shown, so it is in view while the heading and the field to add a notitie stay in place", async () => {
+        const notitieHeight = 100;
+        jest
+          .spyOn(Element.prototype, "scrollHeight", "get")
+          .mockImplementation(function (this: HTMLElement) {
+            return (
+              within(this).queryAllByText(/^fake.*Tekst$/).length *
+              notitieHeight
+            );
+          });
+        await setup({
+          notities: [notitie({ id: 1, tekst: "fakeBestaandeTekst" })],
+          notitieRechten,
+        });
+        fixture.autoDetectChanges(true);
+
+        const request = await addNotitie("fakeNieuweTekst");
+        await answerMutation(request, { ...request.request.body, id: 2 });
+
+        const [scrolledElement] = scrollTo.mock.contexts as HTMLElement[];
+        expect(scrollTo).toHaveBeenCalledTimes(1);
+        expect(scrollTo).toHaveBeenCalledWith({
+          top: 2 * notitieHeight,
+          behavior: "smooth",
+        });
+        expect(scrolledElement).toContainElement(
+          screen.getByText("fakeNieuweTekst"),
+        );
+        expect(scrolledElement).not.toContainElement(
+          screen.getByRole("textbox", { name: "Notitie" }),
+        );
+        expect(scrolledElement).not.toContainElement(
+          screen.getByRole("heading", { level: 3 }),
+        );
+        expect(scrollIntoView).not.toHaveBeenCalled();
+      });
+
+      it("does not scroll the notities again when the list reloads after adding a notitie", async () => {
+        await setup({
+          notities: [notitie({ id: 1, tekst: "fakeBestaandeTekst" })],
+          notitieRechten,
+        });
+        const request = await addNotitie("fakeNieuweTekst");
+        await answerMutation(request, { ...request.request.body, id: 2 });
+
+        TestBed.inject(QueryClient).setQueryData(
+          TestBed.inject(NotitieService).listNotities("fakeZaakUuid").queryKey,
+          [
+            notitie({ id: 1, tekst: "fakeBestaandeTekst" }),
+            notitie({
+              id: 2,
+              tekst: "fakeNieuweTekst",
+              tijdstipLaatsteWijziging: "2026-11-26T00:00:00Z",
+            }),
+          ],
+        );
+        await sleep();
+        fixture.detectChanges();
+
+        expect(scrollTo).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -302,12 +453,13 @@ describe(NotitiesComponent.name, () => {
         expect(
           screen.getByRole("textbox", { name: "actie.notitie.wijzigen" }),
         ).toHaveValue("fakeTekst1");
+        expect(screen.getByRole("textbox", { name: "Notitie" })).toBeDisabled();
         expect(
-          screen.getByRole("textbox", { name: "actie.notitie.aanmaken" }),
+          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
         ).toBeDisabled();
       });
 
-      it("saves the new text in the name of the current user and shows it", async () => {
+      it("saves the new text in the name of the current user, shows it and offers adding a notitie again", async () => {
         await editNotitie("fakeGewijzigdeTekst");
 
         const request = httpTestingController.expectOne("/rest/notities");
@@ -323,6 +475,7 @@ describe(NotitiesComponent.name, () => {
         expect(
           screen.queryByRole("textbox", { name: "actie.notitie.wijzigen" }),
         ).not.toBeInTheDocument();
+        expect(screen.getByRole("textbox", { name: "Notitie" })).toBeEnabled();
       });
 
       it("disables saving an empty text", async () => {
@@ -339,22 +492,24 @@ describe(NotitiesComponent.name, () => {
         expect(opslaanButton).toBeDisabled();
       });
 
-      it("keeps the old text and leaves edit mode on cancel", async () => {
+      it("keeps the old text, leaves edit mode and offers adding a notitie again on cancel", async () => {
         const user = await startEditing();
         await user.type(
           screen.getByRole("textbox", { name: "actie.notitie.wijzigen" }),
           "fakeNietOpgeslagen",
         );
 
-        await user.click(
-          screen.getByRole("button", { name: "actie.annuleren" }),
-        );
+        const [annulerenEditButton] = screen.getAllByRole("button", {
+          name: "actie.annuleren",
+        });
+        await user.click(annulerenEditButton);
         fixture.detectChanges();
 
         expect(screen.getByText("fakeTekst1")).toBeInTheDocument();
         expect(
           screen.queryByRole("textbox", { name: "actie.notitie.wijzigen" }),
         ).not.toBeInTheDocument();
+        expect(screen.getByRole("textbox", { name: "Notitie" })).toBeEnabled();
         httpTestingController.expectNone("/rest/notities");
       });
     });
@@ -387,11 +542,20 @@ describe(NotitiesComponent.name, () => {
   describe("for a user who may only read notities", () => {
     const notitieRechten = { canLezen: true, canWijzigen: false };
 
-    it("shows the notities, without offering to add, edit or delete one", async () => {
+    it("shows the notities and the button Sluiten, without offering to add, edit or delete one", async () => {
       await setup({ notities: [notitie()], notitieRechten });
 
       expect(screen.getByText("fakeTekst1")).toBeInTheDocument();
+      expect(
+        screen.getAllByRole("button", { name: "actie.sluiten" }),
+      ).toHaveLength(2);
       expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "actie.notitie.toevoegen" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "actie.annuleren" }),
+      ).not.toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "actie.bewerken" }),
       ).not.toBeInTheDocument();
@@ -410,7 +574,7 @@ describe(NotitiesComponent.name, () => {
       fixture.detectChanges();
 
       expect(
-        screen.getByRole("textbox", { name: "actie.notitie.aanmaken" }),
+        screen.getByRole("textbox", { name: "Notitie" }),
       ).toBeInTheDocument();
     });
   });
