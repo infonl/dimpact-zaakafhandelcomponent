@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.422](https://img.shields.io/badge/Version-1.0.422-informational?style=flat-square) ![AppVersion: 5.13](https://img.shields.io/badge/AppVersion-5.13-informational?style=flat-square)
+![Version: 1.0.423](https://img.shields.io/badge/Version-1.0.423-informational?style=flat-square) ![AppVersion: 5.13](https://img.shields.io/badge/AppVersion-5.13-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -447,7 +447,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | solr-operator.fullnameOverride | string | `"solr-operator"` | set fullname for solr-operator |
 | solr-operator.image.pullPolicy | string | `"IfNotPresent"` | solr-operator imagePullPolicy |
 | solr-operator.image.repository | string | `"apache/solr-operator"` | solr-operator repository |
-| solr-operator.image.tag | string | `"v0.9.1@sha256:4db34508137f185d3cad03c7cf7c2b5d6533fb590822effcde9125cff5a90aa2"` | solr-operator tag |
+| solr-operator.image.tag | string | `"v0.10.0@sha256:e72fb3eeaf6892cbbf480791555740466037d58ecedacfbe3fd96d5c8ef08f62"` | solr-operator tag |
 | solr-operator.metrics.enabled | bool | `true` | enable to have solr-operator metric endpoints |
 | solr-operator.nodeSelector | object | `{}` |  |
 | solr-operator.solr.affinity | object | `{}` | affinity for solr in solrcloud |

@@ -498,7 +498,7 @@ solr-operator:
      # -- solr-operator repository
     repository: apache/solr-operator
      # -- solr-operator tag
-    tag: v0.9.1@sha256:4db34508137f185d3cad03c7cf7c2b5d6533fb590822effcde9125cff5a90aa2
+    tag: v0.10.0@sha256:e72fb3eeaf6892cbbf480791555740466037d58ecedacfbe3fd96d5c8ef08f62
   metrics:
      # -- enable to have solr-operator metric endpoints
     enabled: true
