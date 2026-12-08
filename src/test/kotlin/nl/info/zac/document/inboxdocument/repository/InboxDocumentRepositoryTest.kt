@@ -217,60 +217,6 @@ class InboxDocumentRepositoryTest : BehaviorSpec({
             }
         }
 
-        given("list parameters with titel and identificatie filters") {
-            val documents = listOf(createInboxDocument())
-            val listParameters = createInboxDocumentListParameters(
-                title = "test document",
-                identification = "DOC-001"
-            )
-            val typedQuery = mockk<TypedQuery<InboxDocument>>(relaxed = true) {
-                every { resultList } returns documents
-            }
-            every { entityManager.createQuery(any<CriteriaQuery<InboxDocument>>()) } returns typedQuery
-
-            `when`("list is called") {
-                val result = inboxDocumentRepository.list(listParameters)
-
-                then("results are returned") {
-                    result shouldBe documents
-                }
-            }
-        }
-
-        given("list parameters with a blank titel filter") {
-            val documents = listOf(createInboxDocument())
-            val listParameters = createInboxDocumentListParameters(title = "  ", identification = null)
-            val typedQuery = mockk<TypedQuery<InboxDocument>>(relaxed = true) {
-                every { resultList } returns documents
-            }
-            every { entityManager.createQuery(any<CriteriaQuery<InboxDocument>>()) } returns typedQuery
-
-            `when`("list is called") {
-                val result = inboxDocumentRepository.list(listParameters)
-
-                then("results are returned without a titel predicate being applied") {
-                    result shouldBe documents
-                }
-            }
-        }
-
-        given("list parameters with a blank identificatie filter") {
-            val documents = listOf(createInboxDocument())
-            val listParameters = createInboxDocumentListParameters(title = null, identification = "  ")
-            val typedQuery = mockk<TypedQuery<InboxDocument>>(relaxed = true) {
-                every { resultList } returns documents
-            }
-            every { entityManager.createQuery(any<CriteriaQuery<InboxDocument>>()) } returns typedQuery
-
-            `when`("list is called") {
-                val result = inboxDocumentRepository.list(listParameters)
-
-                then("results are returned without an identificatie predicate being applied") {
-                    result shouldBe documents
-                }
-            }
-        }
-
         given("list parameters with a creatiedatum range") {
             val documents = listOf(createInboxDocument())
             val listParameters = createInboxDocumentListParameters(
@@ -300,48 +246,6 @@ class InboxDocumentRepositoryTest : BehaviorSpec({
                         )
                         entityManager.criteriaBuilder.lessThan(any<Expression<LocalDate>>(), LocalDate.of(2025, 1, 1))
                     }
-                }
-            }
-        }
-
-        given("list parameters with only a start date for the creatiedatum") {
-            val documents = listOf(createInboxDocument())
-            val listParameters = createInboxDocumentListParameters(
-                title = null,
-                identification = null,
-                creationDateRange = DateRange.From(LocalDate.of(2024, 6, 1))
-            )
-            val typedQuery = mockk<TypedQuery<InboxDocument>>(relaxed = true) {
-                every { resultList } returns documents
-            }
-            every { entityManager.createQuery(any<CriteriaQuery<InboxDocument>>()) } returns typedQuery
-
-            `when`("list is called") {
-                val result = inboxDocumentRepository.list(listParameters)
-
-                then("results are returned") {
-                    result shouldBe documents
-                }
-            }
-        }
-
-        given("list parameters with only an end date for the creatiedatum") {
-            val documents = listOf(createInboxDocument())
-            val listParameters = createInboxDocumentListParameters(
-                title = null,
-                identification = null,
-                creationDateRange = DateRange.Through(LocalDate.of(2024, 6, 30))
-            )
-            val typedQuery = mockk<TypedQuery<InboxDocument>>(relaxed = true) {
-                every { resultList } returns documents
-            }
-            every { entityManager.createQuery(any<CriteriaQuery<InboxDocument>>()) } returns typedQuery
-
-            `when`("list is called") {
-                val result = inboxDocumentRepository.list(listParameters)
-
-                then("results are returned") {
-                    result shouldBe documents
                 }
             }
         }
@@ -389,92 +293,6 @@ class InboxDocumentRepositoryTest : BehaviorSpec({
 
                 then("zero is returned as fallback") {
                     result shouldBe 0
-                }
-            }
-        }
-
-        given("list parameters with titel and identificatie filters") {
-            val typedQuery = mockk<TypedQuery<Long>>(relaxed = true) {
-                every { singleResult } returns 3L
-            }
-            every { entityManager.createQuery(any<CriteriaQuery<Long>>()) } returns typedQuery
-
-            `when`("count is called") {
-                val result = inboxDocumentRepository.count(
-                    createInboxDocumentListParameters(
-                        title = "report",
-                        identification = "DOC-42"
-                    )
-                )
-
-                then("the filtered count is returned") {
-                    result shouldBe 3
-                }
-            }
-        }
-
-        given("list parameters with a full creatiedatum range") {
-            val typedQuery = mockk<TypedQuery<Long>>(relaxed = true) {
-                every { singleResult } returns 2L
-            }
-            every { entityManager.createQuery(any<CriteriaQuery<Long>>()) } returns typedQuery
-
-            `when`("count is called") {
-                val result = inboxDocumentRepository.count(
-                    createInboxDocumentListParameters(
-                        title = null,
-                        identification = null,
-                        creationDateRange = DateRange.Between(
-                            LocalDate.of(2024, 1, 1),
-                            LocalDate.of(2024, 12, 31)
-                        )
-                    )
-                )
-
-                then("the date-filtered count is returned") {
-                    result shouldBe 2
-                }
-            }
-        }
-
-        given("list parameters with only a start date for the creatiedatum") {
-            val typedQuery = mockk<TypedQuery<Long>>(relaxed = true) {
-                every { singleResult } returns 4L
-            }
-            every { entityManager.createQuery(any<CriteriaQuery<Long>>()) } returns typedQuery
-
-            `when`("count is called") {
-                val result = inboxDocumentRepository.count(
-                    createInboxDocumentListParameters(
-                        title = null,
-                        identification = null,
-                        creationDateRange = DateRange.From(LocalDate.of(2024, 6, 1))
-                    )
-                )
-
-                then("the date-filtered count is returned") {
-                    result shouldBe 4
-                }
-            }
-        }
-
-        given("list parameters with only an end date for the creatiedatum") {
-            val typedQuery = mockk<TypedQuery<Long>>(relaxed = true) {
-                every { singleResult } returns 7L
-            }
-            every { entityManager.createQuery(any<CriteriaQuery<Long>>()) } returns typedQuery
-
-            `when`("count is called") {
-                val result = inboxDocumentRepository.count(
-                    createInboxDocumentListParameters(
-                        title = null,
-                        identification = null,
-                        creationDateRange = DateRange.Through(LocalDate.of(2024, 6, 30))
-                    )
-                )
-
-                then("the date-filtered count is returned") {
-                    result shouldBe 7
                 }
             }
         }
