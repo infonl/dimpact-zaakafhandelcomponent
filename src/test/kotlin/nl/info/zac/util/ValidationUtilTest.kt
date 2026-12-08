@@ -65,6 +65,7 @@ class ValidationUtilTest : BehaviorSpec({
             nameFn = { "email '${it.email}' is valid: ${it.isValidEmailExpected}" },
             listOf(
                 TestCase(email = "fake.user@example.com", isValidEmailExpected = true),
+                TestCase(email = "fake.user@example", isValidEmailExpected = false),
                 TestCase(email = "not-an-email-address", isValidEmailExpected = false)
             )
         ) { (email, isValidEmailExpected) ->

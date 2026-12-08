@@ -4,6 +4,7 @@
  */
 package nl.info.zac.configuration
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
@@ -17,19 +18,23 @@ import nl.info.zac.authentication.LoggedInUserProvider
 
 class ConfigurationServiceTest : BehaviorSpec({
     val ztcClientService = mockk<ZtcClientService>()
-    val configurationService = ConfigurationService(
+    fun createConfigurationService(
+        bronOrganisatie: String = "123443210",
+        verantwoordelijkeOrganisatie: String = "123443210"
+    ) = ConfigurationService(
         brpConfiguration = mockk<BrpConfigurationProvider>(relaxed = true),
         entityManager = mockk<EntityManager>(),
         ztcClientService = ztcClientService,
-        bronOrganisatie = "123443210",
+        bronOrganisatie = bronOrganisatie,
         catalogusDomein = "fakeCatalogusDomein",
         contextUrl = "https://example.com/zac",
         gemeenteCode = "fakeGemeenteCode",
         gemeenteNaam = "fakeGemeenteNaam",
         gemeenteMail = "fake@example.com",
-        verantwoordelijkeOrganisatie = "123443210",
+        verantwoordelijkeOrganisatie = verantwoordelijkeOrganisatie,
         zgwApiClientMpRestUrl = "https://example.com/zgw"
     )
+    val configurationService = createConfigurationService()
 
     afterEach { checkUnnecessaryStub() }
 
@@ -51,6 +56,36 @@ class ConfigurationServiceTest : BehaviorSpec({
 
                 and("its URL becomes the default catalogus URI") {
                     configurationService.readDefaultCatalogusURI() shouldBe catalogus.url
+                }
+            }
+        }
+
+        given("a bron organisatie RSIN that fails the eleven test") {
+            val configurationServiceWithInvalidRsin = createConfigurationService(bronOrganisatie = "123456789")
+
+            `when`("onStartup is called") {
+                val illegalArgumentException = shouldThrow<IllegalArgumentException> {
+                    configurationServiceWithInvalidRsin.onStartup(Any())
+                }
+
+                then("ZAC refuses to start") {
+                    illegalArgumentException.message shouldBe "Invalid BRON_ORGANISATIE_RSIN '123456789'"
+                }
+            }
+        }
+
+        given("a verantwoordelijke organisatie RSIN that fails the eleven test") {
+            val configurationServiceWithInvalidRsin =
+                createConfigurationService(verantwoordelijkeOrganisatie = "123456789")
+
+            `when`("onStartup is called") {
+                val illegalArgumentException = shouldThrow<IllegalArgumentException> {
+                    configurationServiceWithInvalidRsin.onStartup(Any())
+                }
+
+                then("ZAC refuses to start") {
+                    illegalArgumentException.message shouldBe
+                        "Invalid VERANTWOORDELIJKE_ORGANISATIE_RSIN '123456789'"
                 }
             }
         }

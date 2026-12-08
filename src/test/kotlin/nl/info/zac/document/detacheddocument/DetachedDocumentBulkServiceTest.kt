@@ -215,6 +215,30 @@ class DetachedDocumentBulkServiceTest : BehaviorSpec({
             }
         }
 
+        given("a detached document of which the id is sent twice") {
+            val detachedDocument = createDetachedDocument().apply { id = 71L }
+            val informatieObject = createEnkelvoudigInformatieObject()
+            every { detachedDocumentService.find(71L) } returnsMany listOf(detachedDocument, null)
+            every {
+                drcClientService.readEnkelvoudigInformatieobject(detachedDocument.documentUUID)
+            } returns informatieObject
+            every { zrcClientService.listZaakinformatieobjecten(informatieObject) } returns emptyList()
+            every { drcClientService.deleteEnkelvoudigInformatieobject(detachedDocument.documentUUID) } just runs
+            every { detachedDocumentService.deleteIfExists(71L) } just runs
+
+            `when`("the documents are deleted in bulk") {
+                val result = detachedDocumentBulkService.deleteInBulk(listOf(71L, 71L))
+
+                then("the document is deleted once, reported as processed and not as failed") {
+                    result.processedIds shouldBe listOf(71L)
+                    result.failures shouldBe emptyList()
+                    verify(exactly = 1) {
+                        drcClientService.deleteEnkelvoudigInformatieobject(detachedDocument.documentUUID)
+                    }
+                }
+            }
+        }
+
         given("three detached documents of which Open Zaak refuses to delete the second") {
             val detachedDocuments = (21L..23L).map { createDetachedDocument().apply { id = it } }
             detachedDocuments.forEach { detachedDocument ->
