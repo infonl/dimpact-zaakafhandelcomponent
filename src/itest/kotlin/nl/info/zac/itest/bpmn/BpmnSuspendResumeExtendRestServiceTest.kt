@@ -25,6 +25,7 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_4_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.util.nowInZac
 import org.json.JSONObject
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_OK
 import java.time.LocalDate
 import java.util.UUID
@@ -198,6 +199,55 @@ class BpmnSuspendResumeExtendRestServiceTest : BehaviorSpec({
                         }
                     }
                 }
+            }
+        }
+    }
+
+    given("A BPMN suspend-resume zaak that waits at the extend form and is already extended") {
+        val zaakUuid = zacClient.createZaakAndRetrieve(
+            zaakTypeUUID = ZAAKTYPE_BPMN_TEST_4_UUID,
+            groupId = GROUP_BEHANDELAARS_TEST_1.name,
+            groupName = GROUP_BEHANDELAARS_TEST_1.description,
+            startDate = DATE_TIME_2000_01_01,
+            testUser = BEHANDELAAR_1
+        ).run {
+            code shouldBe HTTP_OK
+            UUID.fromString(JSONObject(bodyAsString).getJSONObject("zaakdata").getString("zaakUUID"))
+        }
+        zacClient.submitFormData(
+            bpmnZaakUuid = zaakUuid,
+            taakData = """{ "suspendDays": $suspendDays }""",
+            testUser = BEHANDELAAR_1
+        )
+        zacClient.submitFormData(
+            bpmnZaakUuid = zaakUuid,
+            taakData = """{ "resumeDate": "${nowInZac()}" }""",
+            testUser = BEHANDELAAR_1
+        )
+        itestHttpClient.performPatchRequest(
+            url = "$ZAC_API_URI/zaken/zaak/$zaakUuid/verlenging",
+            requestBodyAsString = """
+                { "redenVerlenging": "fakeReason", "duurDagen": $extendDays, "shouldTakenVerlengen": false }
+            """.trimIndent(),
+            testUser = BEHANDELAAR_1
+        ).code shouldBe HTTP_OK
+
+        `when`("the extend form is submitted") {
+            val response = zacClient.submitFormDataRaw(
+                bpmnZaakUuid = zaakUuid,
+                taakData = """{ "extendDays": $extendDays, "extendTasks": false }""",
+                testUser = BEHANDELAAR_1
+            )
+
+            then("extending the zaak a second time is forbidden") {
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+
+            and("the due date and fatal date keep the values of the first extension") {
+                retrieveZaak(zaakUuid).shouldHaveDueDateAndFatalDate(
+                    dueDate.plusDays(extendDays),
+                    fatalDate.plusDays(extendDays)
+                )
             }
         }
     }
