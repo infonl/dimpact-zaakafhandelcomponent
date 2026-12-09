@@ -65,7 +65,8 @@ jobs:
       pull-requests: write
     steps:
       - name: Require successful Gradle dependency submission
-        if: needs.gradle-dependency-submission.result != 'success'
+        # the submission is skipped for pull requests from forks
+        if: needs.gradle-dependency-submission.result != 'success' && needs.gradle-dependency-submission.result != 'skipped'
         run: |
           echo "::error::Gradle dependency submission did not succeed"
           exit 1
