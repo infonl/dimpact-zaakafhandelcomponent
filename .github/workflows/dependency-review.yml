@@ -1,0 +1,84 @@
+#
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+#
+# Gate on the dependencies that a pull request adds or changes: they must have no known high or critical
+# vulnerability. The 'License Check' workflow checks their licenses (ADR 0030).
+name: Dependency Review
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  # submits the Gradle dependencies of main, the base that pull requests are compared with
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # every commit on main needs its own snapshot, because pull requests are compared with the snapshot of their base
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  JAVA_VERSION: "25.0.5"
+
+jobs:
+  gradle-dependency-submission:
+    name: Submit Gradle dependencies
+    # GitHub only sees the npm, Maven and GitHub Actions dependencies by itself.
+    # Pull requests from forks get no token that may submit dependencies.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+
+      - name: Submit the dependencies that ZAC ships
+        uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          dependency-graph: generate-and-submit
+          # the same configurations as the 'cyclonedxDirectBom' task in build.gradle.kts
+          dependency-graph-include-configurations: '^(runtimeClasspath|warLib|logFilterRuntimeClasspath)$'
+
+  dependency-review:
+    name: Dependency Review
+    needs: gradle-dependency-submission
+    if: >-
+      !cancelled() && github.event_name != 'push'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # required for the action to post its summary comment on the pull request
+      pull-requests: write
+    steps:
+      - name: Require successful Gradle dependency submission
+        # the submission is skipped for pull requests from forks
+        if: needs.gradle-dependency-submission.result != 'success' && needs.gradle-dependency-submission.result != 'skipped'
+        run: |
+          echo "::error::Gradle dependency submission did not succeed"
+          exit 1
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          config-file: './.github/dependency-review-config.yml'
+          # GitHub processes a submitted dependency graph asynchronously
+          retry-on-snapshot-warnings: true
+          retry-on-snapshot-warnings-timeout: 300
+          comment-summary-in-pr: on-failure

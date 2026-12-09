@@ -1,0 +1,211 @@
+#
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+#
+# Checks the licenses that all dependencies that ZAC ships declare against .github/license-policy.yml
+# (ADR 0030): on pull requests that change dependencies, in the merge queue and every week.
+# Uploads the CycloneDX SBOMs and the license report.
+name: License Check
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  JAVA_VERSION: "25.0.5"
+  REPORT_RETENTION_DAYS: 90
+  ZAC_IMAGE_URL: 'ghcr.io/infonl/zaakafhandelcomponent:latest'
+
+jobs:
+  paths-filter:
+    name: Find dependency changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      dependencies: ${{ steps.paths-filter.outputs.dependencies }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Find changes to the dependencies or to the license check
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: paths-filter
+        with:
+          filters: |
+            dependencies:
+              - 'build.gradle.kts'
+              - 'settings.gradle.kts'
+              - 'gradle/libs.versions.toml'
+              - 'pom.xml'
+              - 'src/main/app/package.json'
+              - 'src/main/app/package-lock.json'
+              - '.github/license-policy.yml'
+              - '.github/workflows/license-check.yml'
+              - 'scripts/github/license-report.py'
+
+  gradle-sbom:
+    name: Backend SBOM
+    needs: paths-filter
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.paths-filter.outputs.dependencies == 'true') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+
+      - name: Generate the CycloneDX SBOM
+        run: ./gradlew cyclonedxDirectBom
+
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-backend
+          path: build/reports/cyclonedx-direct/bom.json
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  npm-sbom:
+    name: Frontend SBOM
+    needs: paths-filter
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.paths-filter.outputs.dependencies == 'true') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: "npm"
+          cache-dependency-path: src/main/app/package-lock.json
+
+      - name: Generate the CycloneDX SBOM without development dependencies
+        working-directory: src/main/app
+        # the tool is installed outside the project, so that it is not listed in the SBOM itself
+        run: |
+          npm ci --ignore-scripts
+          npm install --prefix "${RUNNER_TEMP}/cyclonedx" --no-save --ignore-scripts @cyclonedx/cyclonedx-npm@7.0.1
+          "${RUNNER_TEMP}/cyclonedx/node_modules/.bin/cyclonedx-npm" --omit dev --output-file bom.json
+
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-frontend
+          path: src/main/app/bom.json
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  license-check:
+    name: License Check
+    needs: [paths-filter, gradle-sbom, npm-sbom]
+    # always runs, so that it can be a required check also for pull requests that change no dependencies
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Require successful dependency discovery and SBOM generation
+        if: needs.paths-filter.result == 'failure' || needs.gradle-sbom.result == 'failure' || needs.npm-sbom.result == 'failure'
+        run: |
+          echo "::error::Dependency discovery or SBOM generation failed"
+          exit 1
+
+      - name: Skip when the pull request changes no dependencies
+        id: skip
+        if: needs.gradle-sbom.result == 'skipped' && needs.npm-sbom.result == 'skipped'
+        run: |
+          echo "skip=true" >> "${GITHUB_OUTPUT}"
+          echo "This pull request changes no dependencies." >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Checkout code
+        if: steps.skip.outputs.skip != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the SBOMs
+        if: steps.skip.outputs.skip != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sbom-*
+          path: sboms
+
+      - name: Check the licenses
+        if: steps.skip.outputs.skip != 'true'
+        run: |
+          yq --output-format=json .github/license-policy.yml > policy.json
+          python3 -I scripts/github/license-report.py \
+            --policy policy.json \
+            --sbom "Backend (Gradle)=sboms/sbom-backend/bom.json" \
+            --sbom "Frontend (npm)=sboms/sbom-frontend/bom.json" \
+            --output license-report.md \
+            --summary-output license-report-summary.md \
+            --fail-on-violations
+          # the script writes both reports before it fails
+          EXIT_CODE=$?
+          cat license-report-summary.md >> "${GITHUB_STEP_SUMMARY}"
+          exit "${EXIT_CODE}"
+        shell: bash {0}
+
+      - name: Upload the report
+        if: ${{ !cancelled() && steps.skip.outputs.skip != 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: license-report
+          path: license-report.md
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  docker-image-licenses:
+    name: Docker image licenses
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Pull Docker Image and resolve digest
+        id: image
+        run: |
+          docker pull "${ZAC_IMAGE_URL}"
+          IMAGE_REF=$(docker inspect --format='{{index .RepoDigests 0}}' "${ZAC_IMAGE_URL}")
+          echo "ref=${IMAGE_REF}" >> "${GITHUB_OUTPUT}"
+
+      # The image also holds WildFly and the operating system packages, which ZAC distributes
+      # alongside its own code. Trivy lists their licenses for information; it does not fail on them.
+      - name: List the licenses in the Docker image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.image.outputs.ref }}
+          version: v0.77.0 # trivy version updated by renovate
+          scanners: 'license'
+          format: 'table'
+          output: 'docker-image-licenses.txt'
+          exit-code: '0'
+
+      - name: Upload the license list
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docker-image-licenses
+          path: docker-image-licenses.txt
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}

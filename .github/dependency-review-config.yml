@@ -1,0 +1,18 @@
+#
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+#
+# Configuration of the 'Dependency Review' workflow, which fails a pull request that introduces a
+# dependency with a known high or critical vulnerability.
+
+fail-on-severity: high
+
+# 'unknown' is included because the Gradle dependency graph assigns no scope to its dependencies;
+# only the configurations that ZAC ships are submitted (see dependency-review.yml).
+fail-on-scopes:
+  - runtime
+  - unknown
+
+# The 'License Check' workflow checks the licenses (ADR 0030). The license data of GitHub combines every
+# license found anywhere in the sources of a package, which reports many compatible packages as incompatible.
+license-check: false

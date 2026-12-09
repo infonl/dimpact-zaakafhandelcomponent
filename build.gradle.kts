@@ -9,6 +9,8 @@ import dev.detekt.gradle.Detekt
 import groovy.json.JsonSlurper
 import io.smallrye.openapi.api.OpenApiConfig.DuplicateOperationIdBehavior
 import io.smallrye.openapi.api.OpenApiConfig.OperationIdStrategy
+import org.cyclonedx.gradle.CyclonedxDirectTask
+import org.cyclonedx.model.Component
 import org.gradle.api.plugins.JavaBasePlugin.BUILD_TASK_NAME
 import org.gradle.api.plugins.JavaBasePlugin.DOCUMENTATION_GROUP
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
@@ -35,6 +37,7 @@ plugins {
     alias(libs.plugins.detekt)
     alias(libs.plugins.spotless)
     alias(libs.plugins.owasp.dependencycheck)
+    alias(libs.plugins.cyclonedx)
     alias(libs.plugins.allopen)
     alias(libs.plugins.noarg)
 }
@@ -1141,6 +1144,14 @@ tasks {
     getByName("dependencyCheckAnalyze") {
         // Never cache
     }
+}
+
+// CycloneDX SBOM of the dependencies that ZAC ships, for the 'License Check' workflow (ADR 0030).
+// These are the configurations of the WAR, its WildFly-provided dependencies and the WildFly logging filter module.
+tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
+    projectType = Component.Type.APPLICATION
+    includeConfigs = listOf("runtimeClasspath", "warLib", "logFilterRuntimeClasspath")
+    failOnUnresolvedDependencies = true
 }
 
 // OWASP Dependency Check configuration
