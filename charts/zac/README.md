@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.425](https://img.shields.io/badge/Version-1.0.425-informational?style=flat-square) ![AppVersion: 5.13](https://img.shields.io/badge/AppVersion-5.13-informational?style=flat-square)
+![Version: 1.0.426](https://img.shields.io/badge/Version-1.0.426-informational?style=flat-square) ![AppVersion: 5.13](https://img.shields.io/badge/AppVersion-5.13-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -362,7 +362,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | opa.enabled | bool | `true` |  |
 | opa.image.pullPolicy | string | `"IfNotPresent"` |  |
 | opa.image.repository | string | `"docker.io/openpolicyagent/opa"` |  |
-| opa.image.tag | string | `"1.23.0-static@sha256:5eda3af02ff7b2c5f12bbf893a5bdebfde3adb8d6338e7fcf1f37d90b819e88d"` |  |
+| opa.image.tag | string | `"1.23.1-static@sha256:1a62269dd1d1b02888e92310fa92922a3f075d7cc4738b3d90a50a92424d3c80"` |  |
 | opa.imagePullSecrets | list | `[]` |  |
 | opa.name | string | `"opa"` |  |
 | opa.nodeSelector | object | `{}` |  |
