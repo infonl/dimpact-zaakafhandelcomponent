@@ -353,7 +353,7 @@ jobs:
       - name: Run OPA policy tests
         if: ${{ !cancelled() }}
         # keep this OPA version in sync with the OPA of charts/zac
-        uses: docker://openpolicyagent/opa:1.23.0-static@sha256:5eda3af02ff7b2c5f12bbf893a5bdebfde3adb8d6338e7fcf1f37d90b819e88d
+        uses: docker://openpolicyagent/opa:1.23.1-static@sha256:1a62269dd1d1b02888e92310fa92922a3f075d7cc4738b3d90a50a92424d3c80
         with:
           args: test src/main/resources/policies src/test/resources/policies
 
