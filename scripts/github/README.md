@@ -52,3 +52,15 @@ the first cleanup take several hours; the workflow stops before the job time lim
 The chart tags `zaakafhandelcomponent-*` are always kept; `include-charts` only deletes their releases. Only select
 `include-charts` after the workflow `Helm chart release` ran with `migrate-chart-packages`, see
 [ADR-0013](../../docs/solution-architecture/decisions/0013-publish-the-helm-chart-on-gh-pages-without-github-releases.md).
+
+# License report
+
+[`license-report.py`](license-report.py) checks the licenses in CycloneDX SBOMs against the license policy in
+[`.github/dependency-review-config.yml`](../../.github/dependency-review-config.yml) and writes a Markdown report.
+The `License Report` workflow runs it every week; see ADR 0030. To run it locally:
+```shell
+./gradlew cyclonedxDirectBom
+yq --output-format=json .github/dependency-review-config.yml > policy.json
+python3 scripts/github/license-report.py --policy policy.json \
+  --sbom "Backend (Gradle)=build/reports/cyclonedx-direct/bom.json" --output license-report.md
+```

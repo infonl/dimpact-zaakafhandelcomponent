@@ -39,6 +39,7 @@ and its consequences. See [ADR-0007](0007-record-architecture-decisions-in-git-a
 | [0029](0029-run-only-the-bpmn-elements-delegates-and-expressions-that-zac-supports.md) | Run only the BPMN elements, delegates and expressions that ZAC supports | proposed | An allowlist of BPMN elements, ZAC delegates and expression members, checked at upload; the expression rules also apply in the Flowable process engine. |
 | [0030](0030-log-one-record-per-unit-of-work-with-the-fields-of-its-log-events.md) | Log one record per unit of work with the fields of its log events | proposed | `ZacLogger.withUnitOfWork` writes one `UnitOfWorkCompleted` record per unit of work instead of a record per log event, with an object per event that `ZacJsonFormatter` writes. |
 | [0031](0031-store-a-received-notification-before-handling-it-and-retry-each-handler-on-its-own.md) | Store a received notification before handling it, and retry each handler on its own | proposed | The notification endpoint stores each notification in the ZAC database and answers `204`; a worker runs the handlers, keeps a status per handler and retries only a failed handler. |
+| [0032](0030-check-the-licenses-of-dependencies-in-pull-requests-and-report-them-every-week.md) | Check the licenses of dependencies in pull requests and report them every week | proposed | Dependency review fails a pull request that adds a dependency with a license outside `.github/dependency-review-config.yml`; a weekly workflow reports the licenses of all shipped dependencies from CycloneDX SBOMs. |
 
 ## When to write an ADR
 
