@@ -50,6 +50,16 @@
       [options]="confidentialityNotices"
     >
     </zac-select>
+    @if (0 < mailtemplates().length) {
+      <zac-select
+        [form]="form"
+        key="mailtemplate"
+        label="title.mailtemplate"
+        [options]="mailtemplates()"
+        optionDisplayValue="mailTemplateNaam"
+        [compare]="compareMailtemplate"
+      />
+    }
     <zac-html-editor
       [form]="form"
       key="onderwerp"

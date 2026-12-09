@@ -254,15 +254,56 @@ describe("The configuration of a zaaktype in the admin screen", () => {
     expect(valid).toBe(true);
   });
 
-  it("offers the zaakafzenders, the mailtemplate koppelingen and the automatic confirmation of receipt for a BPMN process definition", () => {
+  it("offers the zaakafzenders, the list of mail templates and the automatic confirmation of receipt for a BPMN process definition", () => {
     const { controls } = toForm(bpmnConfiguration, brpSetup);
 
     expect(controls.mail.enabled).toBe(true);
     expect(controls.mail.controls.zaakAfzenders.enabled).toBe(true);
-    expect(controls.mail.controls.mailtemplateKoppelingen.enabled).toBe(true);
+    expect(controls.mail.controls.mailtemplates.enabled).toBe(true);
     expect(controls.mail.controls.automaticEmailConfirmation.enabled).toBe(
       true,
     );
+  });
+
+  it("offers no mail template per mail kind for a BPMN process definition, because it has no such steps", () => {
+    const { controls } = toForm(bpmnConfiguration, brpSetup);
+
+    expect(controls.mail.controls.mailtemplateKoppelingen.disabled).toBe(true);
+  });
+
+  it("offers a mail template per mail kind and no free list for a CMMN case definition", () => {
+    const { controls } = toForm(cmmnConfiguration, brpSetup);
+
+    expect(controls.mail.controls.mailtemplateKoppelingen.enabled).toBe(true);
+    expect(controls.mail.controls.mailtemplates.disabled).toBe(true);
+  });
+
+  it("stores every mail template of a BPMN process definition, also two of the same mail kind", () => {
+    const mailtemplateKoppelingen = [
+      {
+        mailtemplate: fromPartial<GeneratedType<"RestMailtemplate">>({
+          id: 21,
+          mail: "ZAAK_ALGEMEEN",
+          mailTemplateNaam: "Uitnodiging gesprek",
+        }),
+      },
+      {
+        mailtemplate: fromPartial<GeneratedType<"RestMailtemplate">>({
+          id: 22,
+          mail: "ZAAK_ALGEMEEN",
+          mailTemplateNaam: "Herinnering gesprek",
+        }),
+      },
+    ];
+    const configuration = fromPartial<ZaaktypeConfiguration>({
+      ...bpmnConfiguration,
+      mailtemplateKoppelingen,
+    });
+
+    expect(
+      toRestConfiguration(toForm(configuration, brpSetup), configuration)
+        .mailtemplateKoppelingen,
+    ).toEqual(mailtemplateKoppelingen);
   });
 
   it("demands a default zaakafzender for a BPMN process definition, as for a CMMN case definition", () => {

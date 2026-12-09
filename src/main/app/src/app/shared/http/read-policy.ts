@@ -195,6 +195,9 @@ export const READ_POLICY: ReadPolicyMap = {
   "/rest/klanten/vestigingsprofiel/{vestigingsnummer}": {
     external: EXTERNAL_PERSONS_AND_COMPANIES,
   },
+  "/rest/mailtemplates": {
+    events: ["ZAAKTYPE_CONFIGURATIES", "MAIL_TEMPLATES"],
+  },
   "/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}": {
     events: ["ZAAKTYPE_CONFIGURATIES", "MAIL_TEMPLATES"],
   },

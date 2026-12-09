@@ -541,6 +541,21 @@ To store a Form.io field value as zaakdata, use the `ZAC_process_data` type (see
 }
 ```
 
+#### Mail templates of a BPMN zaaktype
+
+Mail templates are shared: a beheerder creates them once on the mail template admin page, and every zaaktype can use
+them. A zaak of a BPMN zaaktype chooses a mail template in two ways:
+
+- **The behandelaar chooses.** In the mail step of the zaaktype configuration, a beheerder adds mail templates to
+  the list of the zaaktype. The list is free: it has no link to process steps or mail kinds. The 'E-mail versturen'
+  action of a zaak of that zaaktype shows these templates in a dropdown, and fills the subject and the body from the
+  chosen one.
+- **The process chooses.** `SendEmailDelegate` takes the template with the name in its `template` field from all
+  mail templates. The template does not have to be in the list of the zaaktype.
+
+A mail template in the list of a zaaktype cannot be deleted. Also add the templates that a process names in a
+`template` field to the list of its zaaktype, so that nobody deletes a template that the process needs.
+
 ### Send confirmation email (automatische ontvangstbevestiging)
 
 A zaak of a BPMN zaaktype can get its confirmation email in two ways:

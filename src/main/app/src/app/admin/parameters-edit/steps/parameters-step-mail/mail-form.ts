@@ -40,6 +40,7 @@ export type MailForm = FormGroup<{
   mailtemplateKoppelingen: FormRecord<
     FormControl<GeneratedType<"RestMailtemplate"> | null>
   >;
+  mailtemplates: FormArray<FormControl<GeneratedType<"RestMailtemplate">>>;
   zaakAfzenders: FormArray<ZaakAfzenderForm>;
   automaticEmailConfirmation: AutomaticEmailConfirmationForm;
 }>;
@@ -106,6 +107,12 @@ function createAutomaticEmailConfirmationForm(
   return form;
 }
 
+export function createMailtemplateControl(
+  mailtemplate: GeneratedType<"RestMailtemplate">,
+) {
+  return new FormControl(mailtemplate, { nonNullable: true });
+}
+
 export function createMailForm({
   intakeMail,
   afrondenMail,
@@ -146,6 +153,11 @@ export function createMailForm({
       { nonNullable: true, validators: [Validators.required] },
     ),
     mailtemplateKoppelingen: koppelingen,
+    mailtemplates: new FormArray(
+      (mailtemplateKoppelingen ?? []).map(({ mailtemplate }) =>
+        createMailtemplateControl(mailtemplate),
+      ),
+    ),
     zaakAfzenders: new FormArray(
       (zaakAfzenders ?? []).map(createZaakAfzenderForm),
       [hasDefaultAfzender],
@@ -159,7 +171,14 @@ export function createMailForm({
 export function toMailtemplateKoppelingen(
   form: MailForm,
 ): GeneratedType<"RestMailtemplateKoppeling">[] {
-  const { controls } = form.controls.mailtemplateKoppelingen;
+  const { mailtemplateKoppelingen, mailtemplates } = form.controls;
+  if (mailtemplateKoppelingen.disabled) {
+    return mailtemplates
+      .getRawValue()
+      .map((mailtemplate) => ({ mailtemplate }));
+  }
+
+  const { controls } = mailtemplateKoppelingen;
   return getBeschikbareMailtemplateKoppelingen()
     .map((mail) => controls[mail].getRawValue())
     .filter(

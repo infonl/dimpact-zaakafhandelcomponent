@@ -926,6 +926,13 @@ describe(ParametersEditComponent.name, () => {
             mailTemplateNaam: "fakeMailtemplate",
           }),
         },
+        {
+          mailtemplate: fromPartial<GeneratedType<"RestMailtemplate">>({
+            id: 5,
+            mail: "ZAAK_ALGEMEEN",
+            mailTemplateNaam: "fakeMailtemplateOfSameMailKind",
+          }),
+        },
       ],
       automaticEmailConfirmation: {
         isEnabled: true,
