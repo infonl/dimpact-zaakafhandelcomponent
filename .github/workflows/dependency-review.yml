@@ -55,8 +55,7 @@ jobs:
     name: Dependency Review
     needs: gradle-dependency-submission
     if: >-
-      !cancelled() && github.event_name != 'push' &&
-      (needs.gradle-dependency-submission.result == 'success' || needs.gradle-dependency-submission.result == 'skipped')
+      !cancelled() && github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
@@ -64,6 +63,12 @@ jobs:
       # required for the action to post its summary comment on the pull request
       pull-requests: write
     steps:
+      - name: Require successful Gradle dependency submission
+        if: needs.gradle-dependency-submission.result != 'success' && needs.gradle-dependency-submission.result != 'skipped'
+        run: |
+          echo "::error::Gradle dependency submission did not succeed"
+          exit 1
+
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
