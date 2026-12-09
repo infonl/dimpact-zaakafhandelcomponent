@@ -730,6 +730,8 @@ office_converter:
   env:
     CHROMIUM_DISABLE_ROUTES: "true"
     API_ENABLE_BASIC_AUTH: "true"
+    # ZAC only sends documents, so LibreOffice never needs to fetch from an internal address (CVE-2026-5202)
+    LIBREOFFICE_DENY_PRIVATE_IPS: "true"
   resources:
     requests:
       cpu: 100m

@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+
+suite: ZAC office converter
+templates:
+  - templates/config.yaml
+  - templates/secret.yaml
+  - templates/office-converter-deployment.yaml
+values:
+  - ../ci/zac-chart-test-values.yaml
+tests:
+  - it: denies LibreOffice requests to private IP addresses by default, so a document cannot make the office converter fetch from internal services
+    template: templates/office-converter-deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LIBREOFFICE_DENY_PRIVATE_IPS
+            value: "true"
