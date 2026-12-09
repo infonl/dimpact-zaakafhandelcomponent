@@ -13,7 +13,7 @@ This document lists the Docker images and versions that the corresponding versio
 - **brp-api/personen-mock**: 2.7.0-202612090850
 - **gotenberg**: 9.13.0
 - **greenmail/standalone**: 2.1.17
-- **nginx/nginx-unprivileged**: 1.31.10
+- **nginx/nginx-unprivileged**: 1.31.11
 
 ## Common Ground components
 

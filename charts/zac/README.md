@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.428](https://img.shields.io/badge/Version-1.0.428-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.429](https://img.shields.io/badge/Version-1.0.429-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -297,7 +297,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | nginx.existingConfigmap | string | `nil` |  |
 | nginx.image.pullPolicy | string | `"IfNotPresent"` |  |
 | nginx.image.repository | string | `"docker.io/nginx/nginx-unprivileged"` |  |
-| nginx.image.tag | string | `"1.31.10@sha256:7927738224266bab96cffa83e8dd1c97c9a31322195671c3654323dd240a8f77"` |  |
+| nginx.image.tag | string | `"1.31.11@sha256:fee72000710242161c828f0386162e5fe62d9f199f48ca442eaa49e6844c03a3"` |  |
 | nginx.livenessProbe.failureThreshold | int | `3` |  |
 | nginx.livenessProbe.initialDelaySeconds | int | `60` |  |
 | nginx.livenessProbe.periodSeconds | int | `10` |  |
