@@ -1,0 +1,144 @@
+#
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+#
+# Report of the licenses of all dependencies that ZAC ships, checked against
+# .github/dependency-review-config.yml (ADR 0030). Uploads the CycloneDX SBOMs and the report.
+name: License Report
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: "25.0.5"
+  REPORT_RETENTION_DAYS: 90
+  ZAC_IMAGE_URL: 'ghcr.io/infonl/zaakafhandelcomponent:latest'
+
+jobs:
+  gradle-sbom:
+    name: Backend SBOM
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+
+      - name: Generate the CycloneDX SBOM
+        run: ./gradlew cyclonedxDirectBom
+
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-backend
+          path: build/reports/cyclonedx-direct/bom.json
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  npm-sbom:
+    name: Frontend SBOM
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: "npm"
+          cache-dependency-path: src/main/app/package-lock.json
+
+      - name: Generate the CycloneDX SBOM without development dependencies
+        working-directory: src/main/app
+        # the tool is installed outside the project, so that it is not listed in the SBOM itself
+        run: |
+          npm ci --ignore-scripts
+          npm install --prefix "${RUNNER_TEMP}/cyclonedx" --no-save --ignore-scripts @cyclonedx/cyclonedx-npm@7.0.1
+          "${RUNNER_TEMP}/cyclonedx/node_modules/.bin/cyclonedx-npm" --omit dev --output-file bom.json
+
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-frontend
+          path: src/main/app/bom.json
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  report:
+    name: License report
+    needs: [gradle-sbom, npm-sbom]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the SBOMs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sbom-*
+          path: sboms
+
+      - name: Check the licenses
+        run: |
+          yq --output-format=json .github/dependency-review-config.yml > policy.json
+          python3 -I scripts/github/license-report.py \
+            --policy policy.json \
+            --sbom "Backend (Gradle)=sboms/sbom-backend/bom.json" \
+            --sbom "Frontend (npm)=sboms/sbom-frontend/bom.json" \
+            --output license-report.md \
+            --summary-output license-report-summary.md
+          cat license-report-summary.md >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload the report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: license-report
+          path: license-report.md
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}
+
+  docker-image-licenses:
+    name: Docker image licenses
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Pull Docker Image and resolve digest
+        id: image
+        run: |
+          docker pull "${ZAC_IMAGE_URL}"
+          IMAGE_REF=$(docker inspect --format='{{index .RepoDigests 0}}' "${ZAC_IMAGE_URL}")
+          echo "ref=${IMAGE_REF}" >> "${GITHUB_OUTPUT}"
+
+      # The image also holds WildFly and the operating system packages, which ZAC distributes
+      # alongside its own code. Trivy lists their licenses for information; it does not fail on them.
+      - name: List the licenses in the Docker image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.image.outputs.ref }}
+          version: v0.77.0 # trivy version updated by renovate
+          scanners: 'license'
+          format: 'table'
+          output: 'docker-image-licenses.txt'
+          exit-code: '0'
+
+      - name: Upload the license list
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docker-image-licenses
+          path: docker-image-licenses.txt
+          retention-days: ${{ env.REPORT_RETENTION_DAYS }}

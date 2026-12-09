@@ -387,6 +387,17 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "@cyclonedx/cyclonedx-npm@(?<currentValue>[^\\s]+)"
+      ],
+      "depNameTemplate": "@cyclonedx/cyclonedx-npm",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
         "/^pom\\.xml$/"
       ],
       "matchStrings": [
