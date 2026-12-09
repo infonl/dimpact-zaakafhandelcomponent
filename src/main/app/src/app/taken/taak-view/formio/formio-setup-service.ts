@@ -692,6 +692,7 @@ export class FormioSetupService {
         ],
       },
     };
+    component.clearOnHide = true;
     component.logic = resultaattypesWithEigenschap.map((resultaattype) => ({
       name: `brondatum label ${resultaattype.naam}`,
       trigger: {
