@@ -38,8 +38,10 @@
   `ZAC_resultaat`, and the note that ZAC's show/hide rule replaces a rule of the gemeente on that field); update the
   'Brondatum' section (error dialog, warning for other
   afleidingswijzen)
-- [x] 4.2 Example in the BPMN guide, as snippets like the other sections: a form field and a service task for the
-  story's 'Aanvraag Gebiedsverbod' (fixed resultaattype 'Opgelegd - Eigenschap') (subtask PZ-13611)
+- [x] 4.2 Example in the BPMN guide, as snippets like the other sections: a form with a `ZAC_resultaat` field and a
+  `ZAC_brondatum` field with `ZAC_TOON_BRONDATUM`, the matching service task, and a brondatum that the process sets
+  itself (subtask PZ-13611). The team dropped `ZAC_RESULTAATTYPE` on 2026-12-08, so there is no example with a fixed
+  resultaattype, such as the story's 'Aanvraag Gebiedsverbod'
 - [x] 4.3 Inrichtingsdocumentatie, 'Afhandelwijze brondatum - Eigenschap': BPMN use for a procestermijn 'bekend –
   variabele periode', `Definitie` as label, link to the example (subtask PZ-13612)
 
