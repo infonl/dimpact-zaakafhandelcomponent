@@ -51,6 +51,7 @@ jobs:
               - 'build.gradle.kts'
               - 'settings.gradle.kts'
               - 'gradle/libs.versions.toml'
+              - 'pom.xml'
               - 'src/main/app/package.json'
               - 'src/main/app/package-lock.json'
               - '.github/license-policy.yml'
