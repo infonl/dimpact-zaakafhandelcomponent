@@ -85,11 +85,13 @@ def is_expression_allowed(expression, allowed_licenses):
             return result
         if token == ")" or token.upper() in ("AND", "OR", "WITH"):
             raise LicenseExpressionError(f"unexpected '{token}' in '{expression}'")
-        license_id = token
+        # 'X+' means version X or any later version, so either form on the allowlist allows it
+        license_ids = [token[:-1], f"{token[:-1]}-or-later"] if token.endswith("+") else [token]
         if peek() is not None and peek().upper() == "WITH":
             take()
-            license_id = f"{license_id} WITH {take()}"
-        return license_id.lower() in allowed_licenses
+            exception = take()
+            license_ids = [f"{license_id} WITH {exception}" for license_id in license_ids]
+        return any(license_id.lower() in allowed_licenses for license_id in license_ids)
 
     result = parse_or()
     if peek() is not None:
