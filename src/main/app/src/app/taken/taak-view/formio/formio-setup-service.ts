@@ -683,6 +683,7 @@ export class FormioSetupService {
     fallbackLabel: string,
   ) {
     const chosenResultaattype = { var: `data.${chosenResultaatKey}` };
+    component.customConditional = "";
     component.conditional = {
       json: {
         in: [
