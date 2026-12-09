@@ -18,7 +18,6 @@
 Make sure you have helm installed. Add the required repositories as follows:
 ```
 helm repo add opentelemetry https://open-telemetry.github.io/opentelemetry-helm-charts
-helm repo add solr https://solr.apache.org/charts
 ```
 
 If you had already added this repo earlier, run `helm repo update` to retrieve
@@ -106,7 +105,6 @@ The Github workflow runs them in every pull request. To run them locally with He
 
 ```bash
 helm repo add opentelemetry https://open-telemetry.github.io/opentelemetry-helm-charts
-helm repo add solr https://solr.apache.org/charts
 helm plugin install https://github.com/helm-unittest/helm-unittest.git --version v1.3.0 --verify=false
 helm dependency build charts/zac
 helm unittest --strict charts/zac

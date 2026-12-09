@@ -15,8 +15,8 @@ dependencies:
   condition: opentelemetry-collector.enabled
   version: 0.184.3
 - name: solr-operator
-  repository: '@solr'
-  version: 0.9.1
+  repository: oci://ghcr.io/apache/solr-operator/helm
+  version: 0.10.0
   condition: solr-operator.enabled
 maintainers:
 - name: Team Dimpact, INFO
