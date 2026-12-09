@@ -1,0 +1,70 @@
+#
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+#
+# The license policy for the dependencies that ZAC ships, which is licensed under EUPL-1.2-or-later.
+# The 'License Check' workflow checks the licenses that the dependencies declare against this file,
+# on pull requests that change dependencies and every week. See ADR 0030.
+
+# Licenses that are compatible with distributing ZAC under the EUPL-1.2-or-later.
+# Strong copyleft (GPL and AGPL without a linking exception) and licenses that are not open source
+# (SSPL, BUSL, CC-BY-NC, Commons Clause) are deliberately absent.
+allow-licenses:
+  # permissive
+  - "0BSD"
+  - "Apache-2.0"
+  - "BlueOak-1.0.0"
+  - "BSD-2-Clause"
+  - "BSD-3-Clause"
+  - "CC0-1.0"
+  - "ISC"
+  - "MIT"
+  - "MIT-0"
+  - "Python-2.0"
+  - "Unicode-3.0"
+  - "Unicode-DFS-2016"
+  - "Unlicense"
+  - "W3C"
+  - "WTFPL"
+  - "Zlib"
+  # attribution for data, such as browser compatibility tables
+  - "CC-BY-4.0"
+  # weak copyleft, compatible with the EUPL when used as a library
+  - "CDDL-1.0"
+  - "CDDL-1.1"
+  - "EPL-1.0"
+  - "EPL-2.0"
+  - "EUPL-1.1"
+  - "EUPL-1.2"
+  - "LGPL-2.1"
+  - "LGPL-2.1-only"
+  - "LGPL-2.1-or-later"
+  - "LGPL-3.0"
+  - "LGPL-3.0-only"
+  - "LGPL-3.0-or-later"
+  - "MPL-2.0"
+  # GPL with a linking exception, common in Jakarta EE and GlassFish components
+  - "GPL-2.0 WITH Classpath-exception-2.0"
+  - "GPL-2.0-only WITH Classpath-exception-2.0"
+  - "GPL-2.0-or-later WITH Classpath-exception-2.0"
+  # deprecated SPDX identifier of the same license, still used by the CycloneDX Gradle plugin
+  - "GPL-2.0-with-classpath-exception"
+
+# Packages whose license was reviewed by hand and accepted, in purl format, for example
+# "pkg:npm/some-package" for all versions or "pkg:maven/org.example/some-library@1.2.3" for one version.
+# Give the version, so that an update is reviewed again, and add the reviewed license and the reason
+# above every entry.
+allow-dependencies-licenses:
+  # BSD-3-Clause (license header in the sources); the POM names "BSD License", which the CycloneDX
+  # Gradle plugin resolves to BSD-4-Clause
+  - "pkg:maven/net.sourceforge.htmlcleaner/htmlcleaner@2.29"
+  # JDOM license: Apache-1.1 style without the acknowledgment requirement, which has no SPDX identifier
+  - "pkg:maven/org.jdom/jdom2@2.0.6.1"
+  # GPL-2.0-only WITH Classpath-exception-2.0, named in words in the POM; accepted in ADR 0009
+  - "pkg:maven/org.openjdk.jol/jol-core@0.17"
+  # Unlicense (LICENSE file); package.json misspells it as "Unlicence"
+  - "pkg:npm/browser-cookies@1.2.0"
+  # BSD-3-Clause (LICENSE file); package.json says only "BSD"
+  - "pkg:npm/dialog-polyfill@0.5.6"
+  # MIT (LICENCE.txt); package.json has the deprecated "licenses" field instead of "license"
+  - "pkg:npm/jstimezonedetect@1.0.7"

@@ -1146,7 +1146,7 @@ tasks {
     }
 }
 
-// CycloneDX SBOM of the dependencies that ZAC ships, for the 'License Report' workflow (ADR 0030).
+// CycloneDX SBOM of the dependencies that ZAC ships, for the 'License Check' workflow (ADR 0030).
 // These are the configurations of the WAR, its WildFly-provided dependencies and the WildFly logging filter module.
 tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
     projectType = Component.Type.APPLICATION

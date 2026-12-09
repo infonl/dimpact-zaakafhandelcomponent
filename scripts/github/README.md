@@ -56,11 +56,12 @@ The chart tags `zaakafhandelcomponent-*` are always kept; `include-charts` only 
 # License report
 
 [`license-report.py`](license-report.py) checks the licenses in CycloneDX SBOMs against the license policy in
-[`.github/dependency-review-config.yml`](../../.github/dependency-review-config.yml) and writes a Markdown report.
-The `License Report` workflow runs it every week; see ADR 0030. To run it locally:
+[`.github/license-policy.yml`](../../.github/license-policy.yml) and writes a Markdown report.
+The `License Check` workflow runs it on pull requests that change dependencies, in the merge queue and every
+week, and fails on a dependency that needs review; see ADR 0030. To run it locally:
 ```shell
 ./gradlew cyclonedxDirectBom
-yq --output-format=json .github/dependency-review-config.yml > policy.json
+yq --output-format=json .github/license-policy.yml > policy.json
 python3 scripts/github/license-report.py --policy policy.json \
   --sbom "Backend (Gradle)=build/reports/cyclonedx-direct/bom.json" --output license-report.md
 ```
