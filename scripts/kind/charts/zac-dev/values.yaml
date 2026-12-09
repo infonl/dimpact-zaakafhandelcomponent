@@ -73,7 +73,7 @@ postgres:
       owner: selectielijst
 
 redis:
-  image: redis:8.10.4@sha256:61b05b563092d4dcf03353c73d60e7a3b085c2807dff7491579b886e2f1b0b75
+  image: redis:8.10.5@sha256:184618d4c643e37e052b8a9903bf90f183ff31bd0d3e47ca990a33e219362dd0
 
 keycloak:
   image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
