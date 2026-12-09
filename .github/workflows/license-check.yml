@@ -129,10 +129,10 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
-      - name: Require both SBOMs
-        if: needs.gradle-sbom.result == 'failure' || needs.npm-sbom.result == 'failure'
+      - name: Require successful dependency discovery and SBOM generation
+        if: needs.paths-filter.result == 'failure' || needs.gradle-sbom.result == 'failure' || needs.npm-sbom.result == 'failure'
         run: |
-          echo "::error::An SBOM could not be generated"
+          echo "::error::Dependency discovery or SBOM generation failed"
           exit 1
 
       - name: Skip when the pull request changes no dependencies
