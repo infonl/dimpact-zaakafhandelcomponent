@@ -65,7 +65,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Require successful Gradle dependency submission
-        if: needs.gradle-dependency-submission.result != 'success' && needs.gradle-dependency-submission.result != 'skipped'
+        if: needs.gradle-dependency-submission.result != 'success'
         run: |
           echo "::error::Gradle dependency submission did not succeed"
           exit 1
