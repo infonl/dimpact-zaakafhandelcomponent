@@ -19,13 +19,11 @@
   spike branch `spike/PZ-12615-brondatum-verbergen`)
 - [x] 2.2 Add `BRONDATUM = "ZAC_brondatum"` to `KNOWN_ZAC_FIELDS` and `initializeBrondatumField` in
   `formio-setup-service.ts`, starting from the spike: read the resultaattypes with
-  `ZakenService.listResultaattypes`; for `ZAC_TOON_BRONDATUM` set `conditional.json` and the label `logic`; for
-  `ZAC_RESULTAATTYPE` (fixed, `{{ zaak.zaakdata.<key> }}`) set the label only; set the minimum date
+  `ZakenService.listResultaattypes`; for `ZAC_TOON_BRONDATUM` set `conditional.json` and the label `logic`; set the
+  minimum date
 - [x] 2.3 Spec tests for every scenario of `formio-brondatum-field` (new spec file
   `formio-setup-service.brondatum-field.spec.ts`, like the other field specs)
-- [x] 2.4 Pass the zaak from `taak-view.component.ts` to `FormioSetupService.createFormioForm`, so that
-  `{{ zaak.zaakdata.<key> }}` can be resolved; update the callers and their specs
-- [x] 2.5 Check manually that a 400 from completing a form.io task opens the error dialog with the translated
+- [x] 2.4 Check manually that a 400 from completing a form.io task opens the error dialog with the translated
   message (global mutation `onError` → `FoutAfhandelingService`)
 
 ## 3. Integration tests (PR 2)
@@ -37,8 +35,8 @@
 ## 4. Documentation and example (last PR, together with the archive of this change; subtasks PZ-13612 and PZ-13611)
 
 - [x] 4.1 BPMN guide: add `ZAC_brondatum` to the ZAC extensions with `ZAC_TOON_BRONDATUM` (a JSON fragment with
-  `ZAC_resultaat`, and the note that ZAC's show/hide rule replaces a rule of the gemeente on that field) and
-  `ZAC_RESULTAATTYPE` (fixed and zaakdata); update the 'Brondatum' section (error dialog, warning for other
+  `ZAC_resultaat`, and the note that ZAC's show/hide rule replaces a rule of the gemeente on that field); update the
+  'Brondatum' section (error dialog, warning for other
   afleidingswijzen)
 - [x] 4.2 Example in the BPMN guide, as snippets like the other sections: a form field and a service task for the
   story's 'Aanvraag Gebiedsverbod' (fixed resultaattype 'Opgelegd - Eigenschap') (subtask PZ-13611)
