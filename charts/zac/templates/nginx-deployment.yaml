@@ -43,6 +43,12 @@ spec:
             httpGet:
               path: /_health/
               port: http
+            {{- toYaml .Values.nginx.livenessProbe | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /_health/
+              port: http
+            {{- toYaml .Values.nginx.readinessProbe | nindent 12 }}
           ports:
             - name: http
               containerPort: 8080
