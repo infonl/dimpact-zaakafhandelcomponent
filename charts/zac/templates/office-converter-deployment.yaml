@@ -37,6 +37,17 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.office_converter.containerPort }}
+          {{- range $probe := list "livenessProbe" "readinessProbe" }}
+          {{- with index $.Values.office_converter $probe }}
+          {{- if .enabled }}
+          {{ $probe }}:
+            httpGet:
+              path: {{ .path }}
+              port: http
+            {{- toYaml (omit . "enabled" "path") | nindent 12 }}
+          {{- end }}
+          {{- end }}
+          {{- end }}
           env:
             - name: GOTENBERG_API_BASIC_AUTH_USERNAME
               valueFrom:

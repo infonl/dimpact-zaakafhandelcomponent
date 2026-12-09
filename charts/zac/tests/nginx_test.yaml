@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+
+suite: ZAC nginx
+templates:
+  - templates/configmap-nginx.yaml
+  - templates/nginx-deployment.yaml
+values:
+  - ../ci/zac-chart-test-values.yaml
+set:
+  nginx.enabled: true
+tests:
+  - it: keeps a new nginx pod out of the Service until it answers on its health endpoint
+    template: templates/nginx-deployment.yaml
+    set:
+      nginx.readinessProbe.periodSeconds: 3
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet
+          value:
+            path: /_health/
+            port: http
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.periodSeconds
+          value: 3
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.initialDelaySeconds
+          value: 60

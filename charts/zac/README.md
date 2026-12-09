@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.425](https://img.shields.io/badge/Version-1.0.425-informational?style=flat-square) ![AppVersion: 5.13](https://img.shields.io/badge/AppVersion-5.13-informational?style=flat-square)
+![Version: 1.0.426](https://img.shields.io/badge/Version-1.0.426-informational?style=flat-square) ![AppVersion: 5.13](https://img.shields.io/badge/AppVersion-5.13-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -298,18 +298,10 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | nginx.image.pullPolicy | string | `"IfNotPresent"` |  |
 | nginx.image.repository | string | `"docker.io/nginx/nginx-unprivileged"` |  |
 | nginx.image.tag | string | `"1.31.10@sha256:7927738224266bab96cffa83e8dd1c97c9a31322195671c3654323dd240a8f77"` |  |
-| nginx.livenessProbe.failureThreshold | int | `3` |  |
-| nginx.livenessProbe.initialDelaySeconds | int | `60` |  |
-| nginx.livenessProbe.periodSeconds | int | `10` |  |
-| nginx.livenessProbe.successThreshold | int | `1` |  |
-| nginx.livenessProbe.timeoutSeconds | int | `5` |  |
+| nginx.livenessProbe | object | `{"failureThreshold":3,"initialDelaySeconds":60,"periodSeconds":10,"successThreshold":1,"timeoutSeconds":5}` | Timing of the nginx liveness probe on `/_health/` |
 | nginx.podLabels | object | `{}` |  |
 | nginx.proxy_timeout | string | `"1800s"` | Read and send timeout towards ZAC. Uploading or downloading a document of hundreds of megabytes over a slow connection takes far longer than the nginx default of 60s. |
-| nginx.readinessProbe.failureThreshold | int | `3` |  |
-| nginx.readinessProbe.initialDelaySeconds | int | `30` |  |
-| nginx.readinessProbe.periodSeconds | int | `10` |  |
-| nginx.readinessProbe.successThreshold | int | `1` |  |
-| nginx.readinessProbe.timeoutSeconds | int | `5` |  |
+| nginx.readinessProbe | object | `{"failureThreshold":3,"initialDelaySeconds":30,"periodSeconds":10,"successThreshold":1,"timeoutSeconds":5}` | Timing of the nginx readiness probe on `/_health/`. Without it a new nginx pod gets traffic before it listens. |
 | nginx.replicaCount | int | `1` |  |
 | nginx.resources.limits.memory | string | `"128Mi"` |  |
 | nginx.resources.requests.cpu | string | `"10m"` |  |
@@ -337,11 +329,13 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | office_converter.image.repository | string | `"docker.io/gotenberg/gotenberg"` |  |
 | office_converter.image.tag | string | `"9.13.0@sha256:5365650fad7b5e49bdff05b4a07486c64131c889008b0799a578c05132cded1f"` |  |
 | office_converter.imagePullSecrets | list | `[]` |  |
+| office_converter.livenessProbe | object | `{"enabled":true,"failureThreshold":6,"path":"/health","periodSeconds":10,"timeoutSeconds":5}` | Liveness probe of the office converter. Gotenberg answers `/health` without basic authentication. Set `path`, or `enabled: false`, for an image without that endpoint. |
 | office_converter.name | string | `"office-converter"` |  |
 | office_converter.nodeSelector | object | `{}` |  |
 | office_converter.password | string | `""` | Office converter basic authentication password. Required; the office converter rejects unauthenticated requests. |
 | office_converter.podAnnotations | object | `{}` |  |
 | office_converter.podSecurityContext.seccompProfile.type | string | `"RuntimeDefault"` |  |
+| office_converter.readinessProbe | object | `{"enabled":true,"failureThreshold":3,"path":"/health","periodSeconds":10,"timeoutSeconds":5}` | Readiness probe of the office converter, on the same endpoint as the liveness probe. |
 | office_converter.replicas | int | `1` |  |
 | office_converter.resources.limits.memory | string | `"1Gi"` |  |
 | office_converter.resources.requests.cpu | string | `"100m"` |  |

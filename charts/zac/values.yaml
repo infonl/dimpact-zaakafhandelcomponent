@@ -741,6 +741,21 @@ office_converter:
    # -- Container port the office-converter listens on. Gotenberg default is 3000;
    # override to 8080 if using an alternative image (e.g. kontextwork-converter).
   containerPort: 3000
+  # -- Liveness probe of the office converter. Gotenberg answers `/health` without basic authentication.
+  # Set `path`, or `enabled: false`, for an image without that endpoint.
+  livenessProbe:
+    enabled: true
+    path: /health
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 6
+  # -- Readiness probe of the office converter, on the same endpoint as the liveness probe.
+  readinessProbe:
+    enabled: true
+    path: /health
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
   service:
     type: ClusterIP
     port: 80
@@ -844,12 +859,14 @@ nginx:
     targetCPUUtilizationPercentage: 80
      # -- (int) Average memory utilization, as a percentage of `nginx.resources.requests.memory`, that the autoscaler aims for. Not used when empty.
     targetMemoryUtilizationPercentage: null
+  # -- Timing of the nginx liveness probe on `/_health/`
   livenessProbe:
     initialDelaySeconds: 60
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 3
     successThreshold: 1
+  # -- Timing of the nginx readiness probe on `/_health/`. Without it a new nginx pod gets traffic before it listens.
   readinessProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
