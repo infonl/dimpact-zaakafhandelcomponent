@@ -10,7 +10,7 @@ This document lists the Docker images and versions that the corresponding versio
 - **redis**: 8.10.5
 - **solr**: 9.11.0-slim
 - **openpolicyagent/opa**: 1.23.0-static
-- **brp-api/personen-mock**: 2.7.0-202612081011
+- **brp-api/personen-mock**: 2.7.0-202612090850
 - **gotenberg**: 9.13.0
 - **greenmail/standalone**: 2.1.17
 - **nginx/nginx-unprivileged**: 1.31.10
