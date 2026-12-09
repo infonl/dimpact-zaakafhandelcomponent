@@ -122,6 +122,7 @@ class RestBesluitConverterTest : BehaviorSpec({
                     toelichting shouldBe "fakeReason"
                     vervaldatum shouldBe besluit.vervaldatum
                     vervalreden shouldBe besluit.vervalreden
+                    zaakUuid shouldBe besluit.zaak.extractUuid()
                     publicationDate shouldBe besluit.publicatiedatum
                     lastResponseDate shouldBe besluit.uiterlijkeReactiedatum
                     informatieobjecten!! shouldContain restEnkelvoudigInformatieobject
