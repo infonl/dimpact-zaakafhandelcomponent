@@ -5,7 +5,7 @@
 #
 """Check the licenses in CycloneDX SBOMs against the license policy and write a Markdown report.
 
-The policy is the JSON form of `.github/dependency-review-config.yml`; its keys `allow-licenses` and
+The policy is the JSON form of `.github/license-policy.yml`; its keys `allow-licenses` and
 `allow-dependencies-licenses` are used. Usage:
 
     license-report.py --policy policy.json --sbom "Backend (Gradle)=bom.json" --sbom "Frontend (npm)=bom.json" \
@@ -194,7 +194,7 @@ def build_reports(results):
     summary = [
         "## License report",
         "",
-        "Dependencies that ZAC ships, checked against `.github/dependency-review-config.yml`.",
+        "Dependencies that ZAC ships, checked against `.github/license-policy.yml`.",
         "",
         "| SBOM | Dependencies | " + " | ".join(f"{STATUS_ICONS[status]} {status}" for status in STATUS_ORDER) + " |",
         "|---|---|" + "---|" * len(STATUS_ORDER),
@@ -225,7 +225,7 @@ def build_reports(results):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--policy", required=True, help="JSON form of .github/dependency-review-config.yml")
+    parser.add_argument("--policy", required=True, help="JSON form of .github/license-policy.yml")
     parser.add_argument("--sbom", action="append", required=True, metavar="TITLE=PATH", help="CycloneDX JSON SBOM")
     parser.add_argument("--output", required=True, help="Markdown report with all dependencies")
     parser.add_argument("--summary-output", help="Markdown report with only the summary and what needs review")

@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 INFO.nl
 # SPDX-License-Identifier: EUPL-1.2+
 #
-# Gate on the dependencies that a pull request adds or changes: their licenses must be allowed by
-# .github/dependency-review-config.yml (ADR 0030), and they must have no known high or critical vulnerability.
+# Gate on the dependencies that a pull request adds or changes: they must have no known high or critical
+# vulnerability. The 'License Check' workflow checks their licenses (ADR 0030).
 name: Dependency Review
 
 on:
@@ -19,7 +19,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # every commit on main needs its own snapshot, because pull requests are compared with the snapshot of their base
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   JAVA_VERSION: "25.0.5"

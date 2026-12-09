@@ -2,11 +2,9 @@
 # SPDX-FileCopyrightText: 2026 INFO.nl
 # SPDX-License-Identifier: EUPL-1.2+
 #
-# The license policy for the dependencies that ZAC distributes, which are licensed under EUPL-1.2-or-later.
-# Both the 'Dependency Review' workflow (gate on pull requests) and the 'License Report' workflow
-# (report of the whole project) read this file. See ADR 0030.
+# Configuration of the 'Dependency Review' workflow, which fails a pull request that introduces a
+# dependency with a known high or critical vulnerability.
 
-# Fail when a pull request introduces a dependency with a known high or critical vulnerability.
 fail-on-severity: high
 
 # 'unknown' is included because the Gradle dependency graph assigns no scope to its dependencies;
@@ -15,54 +13,6 @@ fail-on-scopes:
   - runtime
   - unknown
 
-# Licenses that are compatible with distributing ZAC under the EUPL-1.2-or-later.
-# Strong copyleft (GPL and AGPL without a linking exception) and licenses that are not open source
-# (SSPL, BUSL, CC-BY-NC, Commons Clause) are deliberately absent.
-allow-licenses:
-  # permissive
-  - "0BSD"
-  - "Apache-2.0"
-  - "BlueOak-1.0.0"
-  - "BSD-2-Clause"
-  - "BSD-3-Clause"
-  - "CC0-1.0"
-  - "ISC"
-  - "MIT"
-  - "MIT-0"
-  - "Python-2.0"
-  - "Unicode-3.0"
-  - "Unicode-DFS-2016"
-  - "Unlicense"
-  - "W3C"
-  - "WTFPL"
-  - "Zlib"
-  # attribution for data, such as browser compatibility tables
-  - "CC-BY-4.0"
-  # weak copyleft, compatible with the EUPL when used as a library
-  - "CDDL-1.0"
-  - "CDDL-1.1"
-  - "EPL-1.0"
-  - "EPL-2.0"
-  - "EUPL-1.1"
-  - "EUPL-1.2"
-  - "LGPL-2.1"
-  - "LGPL-2.1-only"
-  - "LGPL-2.1-or-later"
-  - "LGPL-3.0"
-  - "LGPL-3.0-only"
-  - "LGPL-3.0-or-later"
-  - "MPL-2.0"
-  # GPL with a linking exception, common in Jakarta EE and GlassFish components
-  - "GPL-2.0 WITH Classpath-exception-2.0"
-  - "GPL-2.0-only WITH Classpath-exception-2.0"
-  - "GPL-2.0-or-later WITH Classpath-exception-2.0"
-  # deprecated SPDX identifier of the same license, still used by the CycloneDX Gradle plugin
-  - "GPL-2.0-with-classpath-exception"
-
-# Packages whose license was reviewed by hand and accepted, in purl format, for example
-# "pkg:npm/some-package" for all versions or "pkg:maven/org.example/some-library@1.2.3" for one version.
-# Add a comment with the reason and the reviewed license above every entry, and uncomment the key
-# for the first entry.
-# allow-dependencies-licenses:
-#   # reviewed: MIT, but the package metadata has no license field
-#   - "pkg:npm/some-package"
+# The 'License Check' workflow checks the licenses (ADR 0030). The license data of GitHub combines every
+# license found anywhere in the sources of a package, which reports many compatible packages as incompatible.
+license-check: false
