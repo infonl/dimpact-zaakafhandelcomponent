@@ -334,6 +334,47 @@ class BpmnProcessDefinitionRestServiceTest : BehaviorSpec({
                 """.trimIndent()
             }
         }
+
+        `when`("a BPMN file with a service task that runs a shell command is uploaded") {
+            val processDefinitionContent = "<?xml version='1.0' encoding='UTF-8'?>" +
+                "<definitions xmlns='http://www.omg.org/spec/BPMN/20100524/MODEL' " +
+                "xmlns:flowable='http://flowable.org/bpmn' targetNamespace='https://example.com/bpmn'>" +
+                "<process id='shellProcess' name='Shell process' isExecutable='true'>" +
+                "<startEvent id='start'/>" +
+                "<sequenceFlow id='flow1' sourceRef='start' targetRef='shellTask'/>" +
+                "<serviceTask id='shellTask' flowable:type='shell'>" +
+                "<extensionElements>" +
+                "<flowable:field name='command'><flowable:string>echo</flowable:string></flowable:field>" +
+                "<flowable:field name='arg1'><flowable:string>zac-shell-test</flowable:string></flowable:field>" +
+                "<flowable:field name='outputVariable'><flowable:string>out</flowable:string></flowable:field>" +
+                "</extensionElements>" +
+                "</serviceTask>" +
+                "<sequenceFlow id='flow2' sourceRef='shellTask' targetRef='end'/>" +
+                "<endEvent id='end'/>" +
+                "</process></definitions>"
+            val response = itestHttpClient.performJSONPostRequest(
+                url = "$ZAC_API_URI/bpmn-process-definitions",
+                requestBodyAsString = """
+                    {
+                        "filename": "shellProcess.bpmn",
+                        "content": "$processDefinitionContent"
+                    }
+                """.trimIndent(),
+                testUser = BEHEERDER_1
+            )
+
+            then("the upload is rejected with the element and the reason, so that the shell command cannot run") {
+                val responseBody = response.bodyAsString
+                logger.info { "Response: $responseBody" }
+                response.code shouldBe HTTP_BAD_REQUEST
+                responseBody shouldEqualJsonIgnoringExtraneousFields """
+                    {
+                      "message": "msg.error.bpmn.processdefinition.not-allowed",
+                      "exception": "'shellTask': service task of type 'shell' is not allowed"
+                    }
+                """.trimIndent()
+            }
+        }
     }
 })
 

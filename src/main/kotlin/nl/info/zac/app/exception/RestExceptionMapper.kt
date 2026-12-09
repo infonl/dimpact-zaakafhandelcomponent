@@ -56,6 +56,7 @@ import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.exception.NotSupportedException
 import nl.info.zac.exception.ServerErrorException
 import nl.info.zac.exception.ZacSetupException
+import nl.info.zac.flowable.bpmn.exception.BpmnProcessDefinitionNotAllowedException
 import nl.info.zac.flowable.cmmn.exception.FlowableZgwValidationErrorException
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.exception.PolicyException
@@ -146,6 +147,13 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
                 responseStatus = Response.Status.REQUEST_ENTITY_TOO_LARGE,
                 errorCode = exception.errorCode,
                 exception = exception,
+                logLevel = Level.FINE
+            )
+            is BpmnProcessDefinitionNotAllowedException -> generateResponse(
+                responseStatus = Response.Status.BAD_REQUEST,
+                errorCode = exception.errorCode,
+                exception = exception,
+                exceptionMessage = exception.message,
                 logLevel = Level.FINE
             )
             is InputValidationFailedException -> generateResponse(

@@ -24,6 +24,69 @@ not parse correctly.
 
 The "User tasks" should have a candidate group or user set.
 
+#### Allowed elements and expressions
+
+A BPMN process definition runs inside ZAC, with the rights of ZAC. ZAC therefore only accepts the parts of BPMN
+that it supports. The upload fails, with the element and the reason in the error message, when the process
+definition contains another part.
+
+These elements are allowed:
+
+- start events without an event definition, so no timer, message or signal start events
+- end events without an event definition, or with a terminate event definition
+- user tasks
+- exclusive gateways and parallel gateways
+- sequence flows, with or without a condition, but not a condition with a `language`
+- service tasks with a `flowable:class` that is one of the ZAC delegates in [Supported functionality](#supported-functionality):
+  - `net.atos.zac.flowable.delegate.ExtendZaakDelegate`
+  - `net.atos.zac.flowable.delegate.ResumeZaakDelegate`
+  - `net.atos.zac.flowable.delegate.SendEmailDelegate`
+  - `net.atos.zac.flowable.delegate.SignDocumentDelegate`
+  - `net.atos.zac.flowable.delegate.SuspendZaakDelegate`
+  - `net.atos.zac.flowable.delegate.UpdateZaakAssignmentDelegate`
+  - `net.atos.zac.flowable.delegate.UpdateZaakJavaDelegate`
+  - `nl.info.zac.flowable.bpmn.delegate.SendConfirmationEmailDelegate`
+- execution and task listeners with an `expression`
+
+So these are not allowed: service tasks with a `flowable:type` (such as `shell`, `http`, `mail`, `camel`, `mule` or
+`dmn`), service tasks with a `flowable:delegateExpression` or `flowable:expression`, script tasks, other classes,
+listeners with a class or a delegate expression, process event listeners, multi-instance collection handlers and
+variable aggregations with a class or a delegate expression, and all other BPMN elements, such as
+sub-processes, boundary events and intermediate events.
+
+An expression (`${...}`) may use:
+
+- process variables, such as `${zaakGroep}`, also with a property, such as `${zaak.omschrijving}`
+- operators, such as `${testProcess == 'assignZaak'}`, `${condition ? valueA : valueB}` and
+  `${amount * 1.2 > 1000 ? 'high' : 'low'}`:
+  - arithmetic: `+`, `-`, `*`, `/`, `div`, `%`, `mod`
+  - comparison: `==`, `!=`, `<`, `>`, `<=`, `>=` and `eq`, `ne`, `lt`, `gt`, `le`, `ge`
+  - logic: `&&`, `||`, `!` and `and`, `or`, `not`
+  - other: `empty` and the ternary `a ? b : c`
+- the functions of Flowable and ZAC, such as `${var:get(zaakBehandelaar)}` and `${taken:groep('userTaskId')}`
+- the variable methods and properties of `execution` and `task`, such as
+  `${execution.setVariable('name', value)}` and `${execution.processInstanceBusinessKey}`
+- these methods of a string, such as `${email.toLowerCase().endsWith('@acme.com')}` and
+  `${code.substring(0, 3) == 'ABC'}`:
+  - `toUpperCase()`, `toLowerCase()`, `trim()`, `strip()`, `length()`, `isEmpty()`, `isBlank()`
+  - `contains('x')`, `startsWith('x')`, `endsWith('x')`, `indexOf('x')`, `lastIndexOf('x')`
+  - `equals('x')`, `equalsIgnoreCase('x')`, `compareTo('x')`, `toString()`
+  - `substring(0, 3)`, `charAt(0)`, `replace('a', 'b')`, `replaceAll('regex', 'b')`, `split(',')`, `concat('x')`
+  - `matches('regex')`
+- these methods of a number (such as an `Integer`, `Long`, `Double` or `BigDecimal`): `intValue()`, `longValue()`,
+  `doubleValue()`, `toString()`, `compareTo(other)` and `equals(other)`
+- these methods of a `BigDecimal` only: `setScale(2, 4)` (`4` rounds half up), `add(x)` and `multiply(x)`
+
+An expression may not call any other method, such as `${zaakGroep.getBytes()}`, and may not use `class`,
+`getClass()` or a lambda. At upload ZAC does not know the type of a process variable, so it only checks the name of
+a string or number method. When the process runs, the process engine also checks that the method is called on a
+string or a number: `${list.add('x')}` fails then.
+
+The process engine applies the same expression rules when it runs a process, also for a process definition that was
+uploaded before ZAC checked them. An expression that breaks them fails, with an error in the log. The exception is a
+condition with a `language` in a process definition that was uploaded before the check: Flowable runs it as a
+script, without these rules.
+
 ### Upload
 
 1. Open ZAC

@@ -15,9 +15,11 @@ import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BPMN_PROCESS_DEFINITION_ID_MISSING
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BPMN_PROCESS_DEFINITION_MULTIPLE_PROCESSES
 import nl.info.zac.exception.ErrorCode.ERROR_CODE_BPMN_PROCESS_DEFINITION_NAME_MISSING
+import nl.info.zac.exception.ErrorCode.ERROR_CODE_BPMN_PROCESS_DEFINITION_NOT_ALLOWED
 import nl.info.zac.flowable.bpmn.exception.BpmnProcessDefinitionIdMissingException
 import nl.info.zac.flowable.bpmn.exception.BpmnProcessDefinitionMultipleProcessesException
 import nl.info.zac.flowable.bpmn.exception.BpmnProcessDefinitionNameMissingException
+import nl.info.zac.flowable.bpmn.exception.BpmnProcessDefinitionNotAllowedException
 import org.flowable.engine.HistoryService
 import org.flowable.engine.ProcessEngine
 import org.flowable.engine.RepositoryService
@@ -178,6 +180,29 @@ class BpmnServiceAddProcessDefinitionTest : BehaviorSpec({
 
                 then("the process definition is deployed, because only an executable process needs a name") {
                     result shouldBe deployment
+                }
+            }
+        }
+
+        given("a BPMN file with a service task that runs a shell command") {
+            val processDefinitionContent = """<?xml version="1.0" encoding="UTF-8"?>""" +
+                """<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" """ +
+                """xmlns:flowable="http://flowable.org/bpmn" targetNamespace="https://example.com/bpmn">""" +
+                """<process id="fakeProcessDefinitionKey" name="fakeProcessDefinitionName" isExecutable="true">""" +
+                """<startEvent id="start"/><serviceTask id="shellTask" flowable:type="shell"/>""" +
+                "</process></definitions>"
+
+            `when`("the process definition is added") {
+                val bpmnProcessDefinitionNotAllowedException = shouldThrow<BpmnProcessDefinitionNotAllowedException> {
+                    bpmnService.addProcessDefinition("fakeFilename.bpmn", processDefinitionContent)
+                }
+
+                then("the element and the reason are reported and nothing is deployed") {
+                    bpmnProcessDefinitionNotAllowedException.errorCode shouldBe
+                        ERROR_CODE_BPMN_PROCESS_DEFINITION_NOT_ALLOWED
+                    bpmnProcessDefinitionNotAllowedException.message shouldBe
+                        "'shellTask': service task of type 'shell' is not allowed"
+                    verify(exactly = 0) { repositoryService.createDeployment() }
                 }
             }
         }

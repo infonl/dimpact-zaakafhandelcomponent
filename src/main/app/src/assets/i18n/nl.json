@@ -945,6 +945,7 @@
   "msg.error.bpmn.processdefinition.id-missing": "Uploaden mislukt. Procesdefinitie heeft geen \"id\"",
   "msg.error.bpmn.processdefinition.multiple-processes": "Uploaden mislukt. Procesdefinitie bevat meer dan één proces",
   "msg.error.bpmn.processdefinition.name-missing": "Uploaden mislukt. Procesdefinitie heeft geen \"name\"",
+  "msg.error.bpmn.processdefinition.not-allowed": "Uploaden mislukt. Procesdefinitie bevat onderdelen die ZAC niet ondersteunt",
   "msg.error.case.has.open.subcases": "Deze hoofdzaak heeft open deelzaken en kan niet afgesloten worden.",
   "msg.error.case.has.locked.information.objects": "Deze zaak heeft vergrendelde documenten en kan niet afgesloten worden.",
   "msg.error.case.has.no.communication.channel": "De zaak heeft geen communicatiekanaal.",
