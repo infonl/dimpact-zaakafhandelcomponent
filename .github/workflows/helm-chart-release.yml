@@ -51,7 +51,6 @@ jobs:
       - name: Add repositories
         run: |
           helm repo add opentelemetry https://open-telemetry.github.io/opentelemetry-helm-charts
-          helm repo add solr https://solr.apache.org/charts
 
       - name: Copy the kept chart packages from their GitHub releases
         if: ${{ inputs.migrate-chart-packages }}

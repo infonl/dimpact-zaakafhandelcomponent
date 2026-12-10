@@ -6,7 +6,7 @@
 apiVersion: v2
 name: zaakafhandelcomponent
 description: A Helm chart for installing Zaakafhandelcomponent
-version: 1.0.430
+version: 1.0.431
 appVersion: '5.14'
 icon: https://raw.githubusercontent.com/infonl/dimpact-zaakafhandelcomponent/49f8dee60948282b546ebdfdc5cff6f8bbef0305/docs/manuals/ZAC-gebruikershandleiding/images/pic.svg
 dependencies:
@@ -15,8 +15,8 @@ dependencies:
   condition: opentelemetry-collector.enabled
   version: 0.184.3
 - name: solr-operator
-  repository: '@solr'
-  version: 0.9.1
+  repository: oci://ghcr.io/apache/solr-operator/helm
+  version: 0.10.0
   condition: solr-operator.enabled
 maintainers:
 - name: Team Dimpact, INFO

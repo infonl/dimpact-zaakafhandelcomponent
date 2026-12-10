@@ -49,7 +49,6 @@ jobs:
       - name: Add Helm repositories
         run: |
           helm repo add opentelemetry https://open-telemetry.github.io/opentelemetry-helm-charts
-          helm repo add solr https://solr.apache.org/charts
 
       - name: Resolve Helm chart dependencies
         # the subchart archives and Chart.lock are git-ignored, so without this step

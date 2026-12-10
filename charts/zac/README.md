@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.430](https://img.shields.io/badge/Version-1.0.430-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.431](https://img.shields.io/badge/Version-1.0.431-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -15,14 +15,13 @@ A Helm chart for installing Zaakafhandelcomponent
 | Repository | Name | Version |
 |------------|------|---------|
 | @opentelemetry | opentelemetry-collector | 0.184.3 |
-| @solr | solr-operator | 0.9.1 |
+| oci://ghcr.io/apache/solr-operator/helm | solr-operator | 0.10.0 |
 
 ## Usage
 
 Make sure you have helm installed. Add the required repositories as follows:
 ```
 helm repo add opentelemetry https://open-telemetry.github.io/opentelemetry-helm-charts
-helm repo add solr https://solr.apache.org/charts
 ```
 
 If you had already added this repo earlier, run `helm repo update` to retrieve
@@ -110,7 +109,6 @@ The Github workflow runs them in every pull request. To run them locally with He
 
 ```bash
 helm repo add opentelemetry https://open-telemetry.github.io/opentelemetry-helm-charts
-helm repo add solr https://solr.apache.org/charts
 helm plugin install https://github.com/helm-unittest/helm-unittest.git --version v1.3.0 --verify=false
 helm dependency build charts/zac
 helm unittest --strict charts/zac
@@ -466,16 +464,16 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | solr-operator.solr.jobs.annotations | object | `{}` | annotations for jobs |
 | solr-operator.solr.jobs.nodeSelector | object | `{}` | nodeSelector for jobs |
 | solr-operator.solr.jobs.tolerations | list | `[]` | tolerations for jobs |
-| solr-operator.solr.livenessProbe | object | `{"exec":{"command":["sh","-c","set -- /etc/secrets/*-solrcloud-basic-auth; [ \"$#\" -eq 1 ] && [ -r \"$1/password\" ] || { echo \"expected one *-solrcloud-basic-auth secret in /etc/secrets\" >&2; exit 1; }; scheme=http; [ \"${SOLR_SSL_ENABLED:-false}\" = true ] && scheme=https; printf 'user = \"%s:%s\"\\n' \"$(sed 's/[\\\\\"]/\\\\&/g' \"$1/username\")\" \"$(sed 's/[\\\\\"]/\\\\&/g' \"$1/password\")\" | curl -sfk -o /dev/null --max-time 4 -K - \"$scheme://localhost:${SOLR_PORT:-8983}/solr/admin/info/health\""]},"failureThreshold":6,"periodSeconds":20,"timeoutSeconds":5}` | livenessProbe override for solr in solrcloud: restarts a node whose /solr/admin/info/health fails (500 while the CoreContainer is shut down, 503 without ZooKeeper). failureThreshold 6 x 20s = 120s rides out a ZooKeeper restart. An exec probe with `curl -f`, not httpGet: with basic auth (probesRequireAuth) the Solr Operator turns an httpGet probe into `solr api -get ... | grep -v JAVA_TOOL_OPTIONS`, which passes whenever anything is printed, errors included. The credentials come from the one basic-auth secret the operator mounts under /etc/secrets and go to curl on stdin (`-K -`), not in its argv. Port and scheme follow the operator's SOLR_PORT and SOLR_SSL_ENABLED env. |
+| solr-operator.solr.livenessProbe | object | `{"exec":{"command":["sh","-c","set -- /etc/secrets/*-solrcloud-basic-auth; [ \"$#\" -eq 1 ] && [ -r \"$1/password\" ] || { echo \"expected one *-solrcloud-basic-auth secret in /etc/secrets\" >&2; exit 1; }; scheme=http; [ \"${SOLR_SSL_ENABLED:-false}\" = true ] && scheme=https; printf 'user = \"%s:%s\"\\n' \"$(sed 's/[\\\\\"]/\\\\&/g' \"$1/username\")\" \"$(sed 's/[\\\\\"]/\\\\&/g' \"$1/password\")\" | curl -sfk -o /dev/null --max-time 4 -K - \"$scheme://localhost:${SOLR_PORT:-8983}/solr/admin/info/health\""]},"failureThreshold":6,"periodSeconds":20,"timeoutSeconds":5}` | livenessProbe override for solr in solrcloud: restarts a node whose /solr/admin/info/health fails (500 while the CoreContainer is shut down, 503 without ZooKeeper). failureThreshold 6 x 20s = 120s rides out a ZooKeeper restart. An exec probe with `curl -f`, not httpGet: with basic auth (probesRequireAuth) the Solr Operator turns an httpGet probe into a `solr api` call, which starts a JVM on every probe and, before Solr 10, puts the credentials in its argv. The operator's own liveness probe checks /solr/admin/info/system, which keeps answering without ZooKeeper. The credentials come from the one basic-auth secret the operator mounts under /etc/secrets and go to curl on stdin (`-K -`). Port and scheme follow the operator's SOLR_PORT and SOLR_SSL_ENABLED env. |
 | solr-operator.solr.logLevel | string | `"INFO"` |  |
 | solr-operator.solr.nodeSelector | object | `{}` | nodeSelector for solr in solrcloud |
-| solr-operator.solr.podSecurityContext | object | `{"fsGroup":8983,"fsGroupChangePolicy":"OnRootMismatch","runAsGroup":8983,"runAsNonRoot":true,"runAsUser":8983,"seccompProfile":{"type":"RuntimeDefault"}}` | pod securityContext for solr in solrcloud. The Solr Operator sets no securityContext on its own init containers (cp-solr-xml, setup-zk), so they inherit this one: without it the busybox cp-solr-xml container runs as root. 8983 is the solr image's own user, which owns the existing Solr data. |
-| solr-operator.solr.readinessProbe | object | `{"exec":{"command":["sh","-c","set -- /etc/secrets/*-solrcloud-basic-auth; [ \"$#\" -eq 1 ] && [ -r \"$1/password\" ] || { echo \"expected one *-solrcloud-basic-auth secret in /etc/secrets\" >&2; exit 1; }; scheme=http; [ \"${SOLR_SSL_ENABLED:-false}\" = true ] && scheme=https; printf 'user = \"%s:%s\"\\n' \"$(sed 's/[\\\\\"]/\\\\&/g' \"$1/username\")\" \"$(sed 's/[\\\\\"]/\\\\&/g' \"$1/password\")\" | curl -sfk -o /dev/null --max-time 4 -K - \"$scheme://localhost:${SOLR_PORT:-8983}/solr/admin/info/health\""]},"failureThreshold":6,"periodSeconds":10,"timeoutSeconds":5}` | readinessProbe override for solr in solrcloud: takes a node whose /solr/admin/info/health fails out of the Service. failureThreshold 6 x 10s = 60s rides out a short ZooKeeper restart, so the nodes don't all leave the Service at once. The same exec probe as the livenessProbe, for the same reason: the Solr Operator's own readiness probe has the never-failing `| grep -v` pipeline when probesRequireAuth is set. |
+| solr-operator.solr.podSecurityContext | object | `{"fsGroup":8983,"fsGroupChangePolicy":"OnRootMismatch","runAsGroup":8983,"runAsNonRoot":true,"runAsUser":8983,"seccompProfile":{"type":"RuntimeDefault"}}` | pod securityContext for solr in solrcloud. The Solr Operator sets no securityContext on its own init container (setup-zk), so it inherits this one: without it that container runs as root. 8983 is the solr image's own user, which owns the existing Solr data. |
+| solr-operator.solr.readinessProbe | object | `{"exec":{"command":["sh","-c","set -- /etc/secrets/*-solrcloud-basic-auth; [ \"$#\" -eq 1 ] && [ -r \"$1/password\" ] || { echo \"expected one *-solrcloud-basic-auth secret in /etc/secrets\" >&2; exit 1; }; scheme=http; [ \"${SOLR_SSL_ENABLED:-false}\" = true ] && scheme=https; printf 'user = \"%s:%s\"\\n' \"$(sed 's/[\\\\\"]/\\\\&/g' \"$1/username\")\" \"$(sed 's/[\\\\\"]/\\\\&/g' \"$1/password\")\" | curl -sfk -o /dev/null --max-time 4 -K - \"$scheme://localhost:${SOLR_PORT:-8983}/solr/admin/info/health\""]},"failureThreshold":6,"periodSeconds":10,"timeoutSeconds":5}` | readinessProbe override for solr in solrcloud: takes a node whose /solr/admin/info/health fails out of the Service. failureThreshold 6 x 10s = 60s rides out a short ZooKeeper restart, so the nodes don't all leave the Service at once. The same exec probe as the livenessProbe, for the same reasons. |
 | solr-operator.solr.replicas | int | `3` | replicas for solr in solrcloud, should be an odd number |
 | solr-operator.solr.resources | object | `{}` | resource limits and requests for solr in solrcloud |
 | solr-operator.solr.startupProbe | object | `{}` |  |
 | solr-operator.solr.storage.reclaimPolicy | string | `"Delete"` | solr storage reclaimPolicy |
-| solr-operator.solr.storage.size | string | `"1Gi"` | solr storage size |
+| solr-operator.solr.storage.size | string | `"1Gi"` | solr storage size. Do not raise it on an existing SolrCloud while watchNamespaces is set: the Solr Operator then cannot read the StorageClass to check volume expansion and stops reconciling the SolrCloud, see https://github.com/apache/solr-operator/issues/938 |
 | solr-operator.solr.storage.storageClassName | string | `"managed-csi"` | solr storage storageClassName |
 | solr-operator.solr.tolerations | list | `[]` | tolerations for solr in solrcloud |
 | solr-operator.solr.topologySpreadConstraints | list | `[{"labelSelector":{"matchLabels":{"technology":"solr-cloud"}},"matchLabelKeys":["controller-revision-hash"],"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"DoNotSchedule"}]` | topologySpreadConstraints for solr in solrcloud |
