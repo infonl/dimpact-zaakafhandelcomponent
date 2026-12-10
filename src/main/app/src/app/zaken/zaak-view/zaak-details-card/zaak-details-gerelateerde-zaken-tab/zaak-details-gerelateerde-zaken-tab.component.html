@@ -19,7 +19,9 @@
               [identificatie]="row.identificatie"
               [isZaakspecifiekGeautoriseerd]="row.isZaakspecifiekGeautoriseerd"
             />
-          } @else {
+          } @else if (column === "omschrijving") {
+              <read-more [text]="row.omschrijving" [maxLength]="20" />
+          }@else {
             {{ row[column] | empty | datum }}
           }
         </td>

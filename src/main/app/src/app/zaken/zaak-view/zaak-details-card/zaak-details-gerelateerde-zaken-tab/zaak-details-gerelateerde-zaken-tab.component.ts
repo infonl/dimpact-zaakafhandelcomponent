@@ -26,6 +26,7 @@ import { EmptyPipe } from "../../../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../../../shared/pipes/i18n-key.pipe";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../../../shared/zaak-identificatie/zaak-identificatie.component";
+import {ReadMoreComponent} from "src/app/shared/read-more/read-more.component";
 
 @Component({
   selector: "zac-zaak-details-gerelateerde-zaken-tab",
@@ -54,6 +55,7 @@ import { ZaakIdentificatieComponent } from "../../../../shared/zaak-identificati
     EmptyPipe,
     I18nKeyPipe,
     TranslatePipe,
+    ReadMoreComponent
   ],
 })
 export class ZaakDetailsGerelateerdeZakenTabComponent {
@@ -65,9 +67,10 @@ export class ZaakDetailsGerelateerdeZakenTabComponent {
   protected gerelateerdeZaakColumns = [
     "identificatie",
     "zaaktypeOmschrijving",
+    "omschrijving",
     "statustypeOmschrijving",
     "startdatum",
-    "relatieType",
+    "relatieType"
   ] as const;
 
   protected gerelateerdeZaakColumnsWithAction = [

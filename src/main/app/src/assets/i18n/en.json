@@ -469,6 +469,7 @@
   "gerelateerde.zaak.startdatum": "Start date",
   "gerelateerde.zaak.relatie-type": "Relation type",
   "gerelateerde.zaak.statustype-omschrijving": "Status",
+  "gerelateerde.zaak.omschrijving": "Description",
   "goedkeuren.akkoord": "Approved",
   "goedkeuren.niet-akkoord": "Not approved",
   "goedkeuren.gedeeltelijk-akkoord": "Partially approved",
