@@ -321,8 +321,8 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
                 with(records.single()) {
                     level shouldBe Level.FINE
                     message shouldBe "No audience for screen event, so it is sent to nobody"
-                    mdc["screenEventType"] shouldBe "ZAAK"
-                    mdc["errorType"] shouldBe NotFoundException::class.java.name
+                    fields["screenEventType"] shouldBe "ZAAK"
+                    fields["errorType"] shouldBe NotFoundException::class.java.name
                     thrown shouldBe null
                     containsAnywhere("fakeExceptionMessage") shouldBe false
                 }
@@ -604,7 +604,7 @@ class ScreenEventAudienceResolverTest : BehaviorSpec({
                 with(records.single()) {
                     level shouldBe Level.WARNING
                     message shouldBe "The readers of a zaak before a change of its readers could not be read"
-                    mdc["errorType"] shouldBe ProcessingException::class.java.name
+                    fields["errorType"] shouldBe ProcessingException::class.java.name
                 }
             }
         }

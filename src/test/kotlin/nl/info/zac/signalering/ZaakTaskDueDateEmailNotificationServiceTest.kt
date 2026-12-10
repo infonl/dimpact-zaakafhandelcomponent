@@ -245,12 +245,12 @@ class ZaakTaskDueDateEmailNotificationServiceTest : BehaviorSpec({
             }
 
             then("the zaak notifications are logged as a warning with outcome FAILURE and the error type") {
-                with(records.single { it.mdc["event"] == "DueDateEmailNotificationsCompleted" }) {
+                with(records.single { it.fields["event"] == "DueDateEmailNotificationsCompleted" }) {
                     level shouldBe Level.WARNING
-                    mdc["subjecttype"] shouldBe "ZAAK"
-                    mdc["outcome"] shouldBe "FAILURE"
-                    mdc["errorType"] shouldBe RuntimeException::class.java.name
-                    mdc["durationMs"].shouldNotBeNull()
+                    fields["subjecttype"] shouldBe "ZAAK"
+                    fields["outcome"] shouldBe "FAILURE"
+                    fields["errorType"] shouldBe RuntimeException::class.java.name
+                    fields["durationMs"].shouldNotBeNull()
                 }
             }
         }
@@ -298,11 +298,11 @@ class ZaakTaskDueDateEmailNotificationServiceTest : BehaviorSpec({
             then("the failed task notifications are logged with the one warning that was already sent") {
                 with(
                     records.single {
-                        it.mdc["event"] == "DueDateEmailNotificationsCompleted" && it.mdc["subjecttype"] == "TAAK"
+                        it.fields["event"] == "DueDateEmailNotificationsCompleted" && it.fields["subjecttype"] == "TAAK"
                     }
                 ) {
-                    mdc["outcome"] shouldBe "FAILURE"
-                    mdc["fataledatumWarningCount"] shouldBe "1"
+                    fields["outcome"] shouldBe "FAILURE"
+                    fields["fataledatumWarningCount"] shouldBe 1
                 }
             }
         }

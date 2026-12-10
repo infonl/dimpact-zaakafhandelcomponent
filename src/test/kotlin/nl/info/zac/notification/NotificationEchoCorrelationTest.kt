@@ -192,9 +192,9 @@ class NotificationEchoCorrelationTest : BehaviorSpec({
             then("the match is logged with the action, the resource and the time since the write, but not with the user") {
                 with(records.single()) {
                     message shouldBe "Notification matched a write"
-                    mdc["action"] shouldBe "UPDATE"
-                    mdc["resource"] shouldBe "rollen/$rolUuid"
-                    mdc["durationMs"] shouldBe "3000"
+                    fields["action"] shouldBe "UPDATE"
+                    fields["resource"] shouldBe "rollen/$rolUuid"
+                    fields["durationMs"] shouldBe 3_000L
                     containsAnywhere("fakeUsername") shouldBe false
                 }
             }

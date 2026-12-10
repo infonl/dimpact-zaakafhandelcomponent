@@ -41,9 +41,9 @@ class InMemoryRecordedWriteStoreTest : BehaviorSpec({
             and("its expiry is logged at INFO with its age and the Keycloak user ID of the user, not the username") {
                 with(records.single()) {
                     level shouldBe Level.INFO
-                    mdc["ageMs"] shouldBe "601000"
-                    mdc["resource"] shouldBe "rollen/fakeRolUuid"
-                    mdc["actor"] shouldBe "fakeKeycloakUserId"
+                    fields["ageMs"] shouldBe 601_000L
+                    fields["resource"] shouldBe "rollen/fakeRolUuid"
+                    fields["actor"] shouldBe "fakeKeycloakUserId"
                     containsAnywhere("fakeUsername") shouldBe false
                 }
             }

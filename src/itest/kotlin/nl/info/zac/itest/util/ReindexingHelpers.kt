@@ -43,31 +43,31 @@ private fun String.jsonLogRecords() =
             }
         }
 
-private fun JSONObject.mdcField(name: String): String? = optJSONObject("mdc")?.optString(name, null)
+private fun JSONObject.field(name: String): String? = if (has(name)) get(name).toString() else null
 
-private fun JSONObject.isEvent(event: String) = mdcField("event") == event
+private fun JSONObject.isEvent(event: String) = field("event") == event
 
 private val COUNT = Regex("""\d+""")
 private val COUNT_OR_NULL = Regex("""\d+|null""")
 
-private fun JSONObject.hasCount(name: String) = mdcField(name)?.matches(COUNT) == true
+private fun JSONObject.hasCount(name: String) = field(name)?.matches(COUNT) == true
 
 fun reindexingStarted(zoekObjectType: String) = ExpectedLogRecord("ReindexingStarted for $zoekObjectType") {
     it.isEvent("ReindexingStarted") &&
-        it.mdcField("objectType") == zoekObjectType &&
-        it.mdcField("solrDocumentCount")?.matches(COUNT_OR_NULL) == true
+        it.field("objectType") == zoekObjectType &&
+        it.field("solrDocumentCount")?.matches(COUNT_OR_NULL) == true
 }
 
 fun reindexingFinished(zoekObjectType: String) = ExpectedLogRecord("ReindexingFinished for $zoekObjectType") {
     it.isEvent("ReindexingFinished") &&
-        it.mdcField("objectType") == zoekObjectType &&
+        it.field("objectType") == zoekObjectType &&
         listOf("reindexedCount", "totalCount", "skippedCount", "errorCount", "durationMs").all(it::hasCount) &&
-        it.mdcField("outcome") == "SUCCESS" &&
-        it.mdcField("solrDocumentCount")?.matches(COUNT_OR_NULL) == true
+        it.field("outcome") == "SUCCESS" &&
+        it.field("solrDocumentCount")?.matches(COUNT_OR_NULL) == true
 }
 
-fun completeReindexing(event: String, objectTypes: String) = ExpectedLogRecord("$event for $objectTypes") {
-    it.isEvent(event) && it.mdcField("objectTypes") == objectTypes
+fun completeReindexing(event: String, objectTypes: List<String>) = ExpectedLogRecord("$event for $objectTypes") {
+    it.isEvent(event) && it.optJSONArray("objectTypes")?.toList() == objectTypes
 }
 
 /**

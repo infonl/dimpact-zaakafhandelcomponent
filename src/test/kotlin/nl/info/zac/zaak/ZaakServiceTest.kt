@@ -7,7 +7,7 @@ package nl.info.zac.zaak
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.maps.shouldNotContainKey
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.mockk.Runs
 import io.mockk.checkUnnecessaryStub
@@ -923,12 +923,12 @@ class ZaakServiceTest : BehaviorSpec({
                 }
 
                 and("the batch is logged once with the number of zaken, no failed zaken and its outcome") {
-                    with(records.single { it.mdc["event"] == "ZakenBatchCompleted" }) {
-                        mdc["batchOperation"] shouldBe "ASSIGN"
-                        mdc["zaakCount"] shouldBe "2"
-                        mdc["failedCount"] shouldBe "0"
-                        mdc["outcome"] shouldBe "SUCCESS"
-                        mdc["screenEventResourceId"] shouldBe screenEventResourceId
+                    with(records.single { it.fields["event"] == "ZakenBatchCompleted" }) {
+                        fields["batchOperation"] shouldBe "ASSIGN"
+                        fields["zaakCount"] shouldBe 2
+                        fields["failedCount"] shouldBe 0
+                        fields["outcome"] shouldBe "SUCCESS"
+                        fields["screenEventResourceId"] shouldBe screenEventResourceId
                     }
                 }
             }
@@ -1513,11 +1513,11 @@ class ZaakServiceTest : BehaviorSpec({
                     "the assignee who is not in the group is logged by Keycloak user ID, " +
                         "without the username or the display name"
                 ) {
-                    with(records.single { it.mdc["event"] == "EmployeeNotInGroup" }) {
-                        mdc["assignee"] shouldBe "fakeAssigneeKeycloakUserId"
-                        mdc shouldNotContainKey "employee"
-                        mdc["groupId"] shouldBe group.name
-                        mdc["zaakCount"] shouldBe "2"
+                    with(records.single { it.fields["event"] == "EmployeeNotInGroup" }) {
+                        fields["assignee"] shouldBe "fakeAssigneeKeycloakUserId"
+                        fields.keys shouldNotContain "employee"
+                        fields["groupId"] shouldBe group.name
+                        fields["zaakCount"] shouldBe 2
                         containsAnywhere(user.username) shouldBe false
                         user.displayName?.let { containsAnywhere(it) shouldBe false }
                     }
@@ -1786,12 +1786,12 @@ class ZaakServiceTest : BehaviorSpec({
                 }
 
                 and("the batch is logged once with the number of zaken, no failed zaken and its outcome") {
-                    with(records.single { it.mdc["event"] == "ZakenBatchCompleted" }) {
-                        mdc["batchOperation"] shouldBe "RELEASE"
-                        mdc["zaakCount"] shouldBe "2"
-                        mdc["failedCount"] shouldBe "0"
-                        mdc["outcome"] shouldBe "SUCCESS"
-                        mdc["screenEventResourceId"] shouldBe screenEventResourceId
+                    with(records.single { it.fields["event"] == "ZakenBatchCompleted" }) {
+                        fields["batchOperation"] shouldBe "RELEASE"
+                        fields["zaakCount"] shouldBe 2
+                        fields["failedCount"] shouldBe 0
+                        fields["outcome"] shouldBe "SUCCESS"
+                        fields["screenEventResourceId"] shouldBe screenEventResourceId
                     }
                 }
             }

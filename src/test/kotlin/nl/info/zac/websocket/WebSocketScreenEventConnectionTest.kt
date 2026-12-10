@@ -95,7 +95,7 @@ class WebSocketScreenEventConnectionTest : BehaviorSpec({
             then("the failure is logged once with the session id") {
                 with(records.single()) {
                     message shouldBe "WebSocket send failed, connection closed"
-                    mdc["sessionId"] shouldBe "fakeFailingSessionId"
+                    fields["sessionId"] shouldBe "fakeFailingSessionId"
                 }
             }
         }

@@ -531,7 +531,7 @@ class SignaleringService @Inject constructor(
         if (isEmpty()) {
             emptyList()
         } else {
-            runBlocking(zrcFanoutDispatcher) {
+            runBlocking(zrcFanoutDispatcher + ZacLogger.currentUnitOfWorkContext()) {
                 map { signalering ->
                     async { checkZaakSignalering(signalering, loggedInUser) }
                 }.awaitAll()

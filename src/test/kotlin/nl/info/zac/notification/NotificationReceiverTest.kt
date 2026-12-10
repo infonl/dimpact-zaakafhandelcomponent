@@ -260,9 +260,9 @@ class NotificationReceiverTest : BehaviorSpec({
 
             then("the notificatie is logged with its channel, resource URL and action, and without its kenmerken") {
                 with(records.first { it.message == "Received notification" }) {
-                    mdc["channel"] shouldBe "BESLUITTYPEN"
-                    mdc["resourceUrl"] shouldBe notificatie.resourceUrl.toString()
-                    mdc["action"] shouldBe "UPDATE"
+                    fields["channel"] shouldBe "BESLUITTYPEN"
+                    fields["resourceUrl"] shouldBe notificatie.resourceUrl.toString()
+                    fields["action"] shouldBe "UPDATE"
                     containsAnywhere("naam") shouldBe false
                     containsAnywhere("Jan Jansen") shouldBe false
                 }
