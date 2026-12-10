@@ -11,11 +11,11 @@ import {
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
-import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { lastValueFrom } from "rxjs";
 import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
+import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
 import { injectLastSuccessfulSearch } from "./last-successful-search";
 
 type FakeParams = { page: number; filter?: string };
@@ -26,12 +26,14 @@ const WAARSCHUWING = "msg.zoeken.mislukt.vorige.zoekopdracht";
 
 describe(injectLastSuccessfulSearch.name, () => {
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
+  const reloadPage = jest.fn();
 
   function setup() {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
         { provide: MatDialog, useValue: dialog },
+        { provide: RELOAD_PAGE, useValue: reloadPage },
       ],
     });
     const httpClient = TestBed.inject(HttpClient);
@@ -49,11 +51,8 @@ describe(injectLastSuccessfulSearch.name, () => {
         onRevert,
       }),
     );
-    const navigate = jest
-      .spyOn(TestBed.inject(Router), "navigate")
-      .mockResolvedValue(true);
 
-    return { search, requested, onRevert, navigate };
+    return { search, requested, onRevert };
   }
 
   async function settle() {
@@ -175,8 +174,8 @@ describe(injectLastSuccessfulSearch.name, () => {
         await expireSession(await searchFor(1));
       });
 
-      it("sends the user to the error page, as every other read does", () => {
-        expect(context.navigate).toHaveBeenCalledWith(["/fout"]);
+      it("reloads the page, as every other read does", () => {
+        expect(reloadPage).toHaveBeenCalled();
       });
 
       it("opens no dialog", () => {
