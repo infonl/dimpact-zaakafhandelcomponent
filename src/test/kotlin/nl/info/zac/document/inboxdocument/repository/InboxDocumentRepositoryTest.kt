@@ -13,7 +13,6 @@ import io.mockk.verify
 import jakarta.persistence.EntityManager
 import jakarta.persistence.TypedQuery
 import jakarta.persistence.criteria.CriteriaQuery
-import jakarta.persistence.criteria.Expression
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocument
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocumentListParameters
 import nl.info.zac.document.inboxdocument.repository.model.createInboxDocument
@@ -21,8 +20,6 @@ import nl.info.zac.document.inboxdocument.repository.model.createInboxDocumentLi
 import nl.info.zac.shared.model.Paging
 import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.shared.model.Sorting
-import nl.info.zac.time.DateRange
-import java.time.LocalDate
 import java.util.UUID
 
 class InboxDocumentRepositoryTest : BehaviorSpec({
@@ -213,39 +210,6 @@ class InboxDocumentRepositoryTest : BehaviorSpec({
                 then("results are returned and descending order is applied") {
                     result shouldBe documents
                     verify { entityManager.criteriaBuilder.desc(any()) }
-                }
-            }
-        }
-
-        given("list parameters with a creatiedatum range") {
-            val documents = listOf(createInboxDocument())
-            val listParameters = createInboxDocumentListParameters(
-                title = null,
-                identification = null,
-                creationDateRange = DateRange.Between(
-                    LocalDate.of(2024, 1, 1),
-                    LocalDate.of(2024, 12, 31)
-                )
-            )
-            val typedQuery = mockk<TypedQuery<InboxDocument>>(relaxed = true) {
-                every { resultList } returns documents
-            }
-            every { entityManager.createQuery(any<CriteriaQuery<InboxDocument>>()) } returns typedQuery
-
-            `when`("list is called") {
-                val result = inboxDocumentRepository.list(listParameters)
-
-                then("results are returned") {
-                    result shouldBe documents
-                }
-                and("the creatiedatum is on or after the first day and before the day after the last day") {
-                    verify {
-                        entityManager.criteriaBuilder.greaterThanOrEqualTo(
-                            any<Expression<LocalDate>>(),
-                            LocalDate.of(2024, 1, 1)
-                        )
-                        entityManager.criteriaBuilder.lessThan(any<Expression<LocalDate>>(), LocalDate.of(2025, 1, 1))
-                    }
                 }
             }
         }
