@@ -45,7 +45,6 @@ import { DocumentZoekObject } from "../model/documenten/document-zoek-object";
 import { TaakZoekObject } from "../model/taken/taak-zoek-object";
 import { ZaakZoekObject } from "../model/zaken/zaak-zoek-object";
 import { getDefaultZoekParameters } from "../model/zoek-parameters";
-import { ZoekResultaat } from "../model/zoek-resultaat";
 import { ZoekType } from "../model/zoek-type";
 import { ZoekVeld } from "../model/zoek-veld";
 import { DocumentZoekObjectComponent } from "../zoek-object/document-zoek-object/document-zoek-object.component";
@@ -62,9 +61,10 @@ type Zoekopdracht = {
   trefwoorden: string;
 };
 
-const GEEN_RESULTAAT: ZoekResultaat<
-  GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">
-> = {
+type ZoekResultaat =
+  GeneratedType<"RestZoekResultaatExtendsAbstractRestZoekObject">;
+
+const GEEN_RESULTAAT: ZoekResultaat = {
   resultaten: [],
   totaal: 0,
   filters: {},
@@ -153,11 +153,9 @@ export class ZoekComponent implements AfterViewInit, OnDestroy {
   /** A search without trefwoorden shows no results, rather than the last ones. */
   private readonly zonderTrefwoorden = signal(false);
 
-  protected readonly zoekResultaat = computed(() => {
+  protected readonly zoekResultaat = computed((): ZoekResultaat => {
     if (this.zonderTrefwoorden()) return GEEN_RESULTAAT;
-    return (this.search.data() ?? new ZoekResultaat()) as ZoekResultaat<
-      GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">
-    >;
+    return this.search.data() ?? { filters: {} };
   });
 
   /** A search that has not run yet has no `totaal`. */
@@ -264,9 +262,7 @@ export class ZoekComponent implements AfterViewInit, OnDestroy {
   }
 
   private bepaalContext(
-    zoekResultaat: ZoekResultaat<
-      GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">
-    >,
+    zoekResultaat: ZoekResultaat,
     zoekParameters?: GeneratedType<"RestZoekParameters">,
   ) {
     const heeftType = (type: GeneratedType<"ZoekObjectType">) =>

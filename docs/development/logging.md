@@ -130,6 +130,14 @@ every call, so remove it before you commit; a call never reaches a ZAC environme
 ([ADR-0026](../solution-architecture/decisions/0026-allow-free-text-debug-logging-on-a-developers-machine-only.md)).
 To keep a log record, log a `LogEvent` instead.
 
+`DEBUG` on the root logger also lowers the level of every library. The libraries that then write personal data stay at
+`INFO`, because [configure-wildfly.cli](../../src/main/resources/wildfly/configure-wildfly.cli) sets their level:
+`org.apache.http` (the bodies, headers and bearer tokens of outbound REST calls), `org.wildfly.security.http.oidc`,
+`io.undertow.request` and `org.jboss.resteasy.resteasy_jaxrs.i18n` (the username and the request URL),
+`org.eclipse.angus.mail` (the recipients of a mail) and `org.hibernate.orm` (the content of JPA entities). This list
+holds the libraries that were seen to log personal data, so it is not complete: do not enable `DEBUG` on an
+environment with real data.
+
 Outbound REST calls are not logged: `JsonLoggingFilter`, which logged them, is removed. The OpenTelemetry traces show
 every outbound call with its method, host, status and duration.
 
@@ -142,7 +150,7 @@ record.
 ### One record per unit of work
 
 A unit of work writes one `UnitOfWorkCompleted` record when it ends, also when it fails, instead of a record per log
-event ([ADR-0029](../solution-architecture/decisions/0029-log-one-record-per-unit-of-work-with-the-fields-of-its-log-events.md)).
+event ([ADR-0030](../solution-architecture/decisions/0030-log-one-record-per-unit-of-work-with-the-fields-of-its-log-events.md)).
 These are the units of work:
 
 | Unit of work | `unitOfWorkType` | Context fields |
@@ -378,6 +386,8 @@ treated as personal data on its own.
   **Resolved for PZ-12683:** it logs `ZgwValidationFailed` with the error code and the name and code of each invalid
   parameter, without the exception. The message of `ZgwValidationErrorException` holds no reasons, title or detail
   anymore, so it is safe wherever it ends up; the REST response still has the reasons.
+  A request body that JSON-B cannot read, such as text in a date field, is logged without the exception, which names
+  the rejected value. The message of the exception for an invalid address in `MailAdres` no longer holds the address.
 - [`nl/info/zac/mailtemplates/MailTemplateHelper.kt`](../../src/main/kotlin/nl/info/zac/mailtemplates/MailTemplateHelper.kt) —
   logs an initiator's `geboorte` (BRP date/place of birth) when that person has no name. The surrounding
   code comment notes the BSN is deliberately *not* logged for privacy reasons, but the date/place of
@@ -585,6 +595,10 @@ An exception with personal data in them is logged as a `MaskedThrowable` whose m
 the original, which normally starts with the name of its class, for example
 `java.lang.IllegalStateException: Geen persoon gevonden voor BSN '******896'`; an exception without personal data is
 logged as is.
+
+The filter only masks a BSN or IBAN that stands on its own. It does not mask a BSN with a letter directly before or
+after it (`bsn999993896`), a BSN with separators (`9999.93.896`), an IBAN in lower case or an IBAN with dashes. It does
+mask the nine digits of the nanoseconds of a timestamp, such as `19:20:19.******171`.
 
 The filter recognises a BSN as any number of exactly nine digits, so every other number of nine digits is masked as
 well, such as a RSIN, a size in bytes from 100 MB (for example the maximum file size or a `Content-Length` header), or a

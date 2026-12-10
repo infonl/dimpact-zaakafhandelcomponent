@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.418](https://img.shields.io/badge/Version-1.0.418-informational?style=flat-square) ![AppVersion: 5.13](https://img.shields.io/badge/AppVersion-5.13-informational?style=flat-square)
+![Version: 1.0.430](https://img.shields.io/badge/Version-1.0.430-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -14,7 +14,7 @@ A Helm chart for installing Zaakafhandelcomponent
 
 | Repository | Name | Version |
 |------------|------|---------|
-| @opentelemetry | opentelemetry-collector | 0.184.1 |
+| @opentelemetry | opentelemetry-collector | 0.184.3 |
 | @solr | solr-operator | 0.9.1 |
 
 ## Usage
@@ -200,7 +200,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | gemeente.naam | string | `""` |  |
 | global.curlImage.pullPolicy | string | `"IfNotPresent"` |  |
 | global.curlImage.repository | string | `"docker.io/curlimages/curl"` | curl docker repository used throughout the chart |
-| global.curlImage.tag | string | `"8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93"` | curl docker tag to pull |
+| global.curlImage.tag | string | `"8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c"` | curl docker tag to pull |
 | image.pullPolicy | string | `"IfNotPresent"` |  |
 | image.repository | string | `"ghcr.io/infonl/zaakafhandelcomponent"` |  |
 | image.tag | string | `""` | Overrides the image tag whose default is the chart appVersion. |
@@ -297,7 +297,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | nginx.existingConfigmap | string | `nil` |  |
 | nginx.image.pullPolicy | string | `"IfNotPresent"` |  |
 | nginx.image.repository | string | `"docker.io/nginx/nginx-unprivileged"` |  |
-| nginx.image.tag | string | `"1.31.10@sha256:a3ee8631f59c109deead35eef91f428233151b50ed5ee433057f3a93ca570c2c"` |  |
+| nginx.image.tag | string | `"1.31.11@sha256:fee72000710242161c828f0386162e5fe62d9f199f48ca442eaa49e6844c03a3"` |  |
 | nginx.livenessProbe.failureThreshold | int | `3` |  |
 | nginx.livenessProbe.initialDelaySeconds | int | `60` |  |
 | nginx.livenessProbe.periodSeconds | int | `10` |  |
@@ -332,9 +332,10 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | office_converter.enabled | bool | `true` |  |
 | office_converter.env.API_ENABLE_BASIC_AUTH | string | `"true"` |  |
 | office_converter.env.CHROMIUM_DISABLE_ROUTES | string | `"true"` |  |
+| office_converter.env.LIBREOFFICE_DENY_PRIVATE_IPS | string | `"true"` |  |
 | office_converter.image.pullPolicy | string | `"IfNotPresent"` |  |
 | office_converter.image.repository | string | `"docker.io/gotenberg/gotenberg"` |  |
-| office_converter.image.tag | string | `"9.11.1@sha256:a27a92b9413b850e9facffb9f3b919dde1a5ca58ee595a0986055b2c8fb80867"` |  |
+| office_converter.image.tag | string | `"9.13.0@sha256:5365650fad7b5e49bdff05b4a07486c64131c889008b0799a578c05132cded1f"` |  |
 | office_converter.imagePullSecrets | list | `[]` |  |
 | office_converter.name | string | `"office-converter"` |  |
 | office_converter.nodeSelector | object | `{}` |  |
@@ -361,7 +362,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | opa.enabled | bool | `true` |  |
 | opa.image.pullPolicy | string | `"IfNotPresent"` |  |
 | opa.image.repository | string | `"docker.io/openpolicyagent/opa"` |  |
-| opa.image.tag | string | `"1.23.0-static@sha256:5eda3af02ff7b2c5f12bbf893a5bdebfde3adb8d6338e7fcf1f37d90b819e88d"` |  |
+| opa.image.tag | string | `"1.23.2-static@sha256:b80fa434c2b3bc6ebe218cb5d49dc4569eaf9fa2c17f49240345c87e63983de3"` |  |
 | opa.imagePullSecrets | list | `[]` |  |
 | opa.name | string | `"opa"` |  |
 | opa.nodeSelector | object | `{}` |  |
@@ -447,7 +448,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | solr-operator.fullnameOverride | string | `"solr-operator"` | set fullname for solr-operator |
 | solr-operator.image.pullPolicy | string | `"IfNotPresent"` | solr-operator imagePullPolicy |
 | solr-operator.image.repository | string | `"apache/solr-operator"` | solr-operator repository |
-| solr-operator.image.tag | string | `"v0.9.1@sha256:4db34508137f185d3cad03c7cf7c2b5d6533fb590822effcde9125cff5a90aa2"` | solr-operator tag |
+| solr-operator.image.tag | string | `"v0.10.0@sha256:e72fb3eeaf6892cbbf480791555740466037d58ecedacfbe3fd96d5c8ef08f62"` | solr-operator tag |
 | solr-operator.metrics.enabled | bool | `true` | enable to have solr-operator metric endpoints |
 | solr-operator.nodeSelector | object | `{}` |  |
 | solr-operator.solr.affinity | object | `{}` | affinity for solr in solrcloud |
@@ -459,7 +460,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | solr-operator.solr.enabled | bool | `true` |  |
 | solr-operator.solr.image.pullPolicy | string | `"IfNotPresent"` | solr imagePullPolicy |
 | solr-operator.solr.image.repository | string | `"library/solr"` | solr image repository |
-| solr-operator.solr.image.tag | string | `"9.11.0-slim@sha256:5bd2ca3fb2ac07c284d5e135ab970047de43312b6a8af639a988e7872f392e59"` | solr image tag |
+| solr-operator.solr.image.tag | string | `"9.11.0-slim@sha256:763ed9713f5a7d344c213e9e32c423823eb40406528c57a329b37240321914b5"` | solr image tag |
 | solr-operator.solr.javaMem | string | `"-Xms512m -Xmx768m"` |  |
 | solr-operator.solr.jobs.affinity | object | `{}` | affinity for jobs |
 | solr-operator.solr.jobs.annotations | object | `{}` | annotations for jobs |

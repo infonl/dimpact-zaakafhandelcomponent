@@ -15,7 +15,6 @@ import {
   ZoekParameters,
   getDefaultZoekParameters,
 } from "../../../zoeken/model/zoek-parameters";
-import { ZoekResultaat } from "../../../zoeken/model/zoek-resultaat";
 import { ZoekenService } from "../../../zoeken/zoeken.service";
 import { injectLastSuccessfulSearch } from "../../http/last-successful-search";
 import {
@@ -119,7 +118,7 @@ export abstract class ZoekenDataSource<
     effect(() => {
       const zoekResultaat = this.search.data();
       if (!zoekResultaat) return;
-      untracked(() => this.setData(zoekResultaat as ZoekResultaat<OBJECT>));
+      untracked(() => this.setData(zoekResultaat));
     });
   }
 
@@ -212,10 +211,12 @@ export abstract class ZoekenDataSource<
     );
   }
 
-  private setData(response: ZoekResultaat<OBJECT>) {
-    this.totalItems = response.totaal;
-    this.showRows(response.resultaten);
-    this.beschikbareFilters = response.filters;
+  private setData(
+    response: GeneratedType<"RestZoekResultaatExtendsAbstractRestZoekObject">,
+  ) {
+    this.totalItems = response.totaal ?? 0;
+    this.showRows((response.resultaten ?? []) as OBJECT[]);
+    this.beschikbareFilters = response.filters ?? {};
   }
 
   setViewChilds(paginator: MatPaginator, sort: MatSort) {

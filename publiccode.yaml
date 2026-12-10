@@ -10,8 +10,8 @@ publiccodeYmlVersion: "0.4"
 
 name: Dimpact Zaakafhandelcomponent (ZAC)
 url: "https://github.com/infonl/dimpact-zaakafhandelcomponent.git"
-softwareVersion: "v5.13.0"
-releaseDate: "2026-11-25T17:25:50.000Z"
+softwareVersion: "v5.14.0"
+releaseDate: "2026-12-09T13:02:35.000Z"
 
 categories:
   - business-process-management

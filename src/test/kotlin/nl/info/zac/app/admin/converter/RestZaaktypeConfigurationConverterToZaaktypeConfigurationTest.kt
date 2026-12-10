@@ -1,29 +1,18 @@
 /*
- * SPDX-FileCopyrightText: 2024 INFO.nl
+ * SPDX-FileCopyrightText: 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
 package nl.info.zac.app.admin.converter
 
 import io.kotest.core.spec.style.BehaviorSpec
-import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import jakarta.json.bind.JsonbBuilder
-import nl.info.client.zgw.shared.ZgwApiService
-import nl.info.client.zgw.shared.ZgwApiService.Companion.ROLTYPE_OMSCHRIJVING_ZAAKSPECIFIEK_GEAUTORISEERDE_MEDEWERKER
-import nl.info.client.zgw.util.extractUuid
-import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
-import nl.info.client.zgw.ztc.ZtcClientService
-import nl.info.client.zgw.ztc.model.createEigenschap
 import nl.info.client.zgw.ztc.model.createResultaatType
-import nl.info.client.zgw.ztc.model.createRolType
-import nl.info.client.zgw.ztc.model.createZaakType
-import nl.info.client.zgw.ztc.model.generated.OmschrijvingGeneriekEnum
 import nl.info.zac.admin.ResultaattypeReferenceService
 import nl.info.zac.admin.ZaaktypeConfigurationBeheerService
 import nl.info.zac.admin.model.ProcessEngine
@@ -37,7 +26,6 @@ import nl.info.zac.admin.model.createZaaktypeCompletionParameters
 import nl.info.zac.app.admin.model.RestAutomaticEmailConfirmation
 import nl.info.zac.app.admin.model.RestHumanTaskParameters
 import nl.info.zac.app.admin.model.RestSmartDocuments
-import nl.info.zac.app.admin.model.RestZaakAfzender
 import nl.info.zac.app.admin.model.RestZaaktypeConfiguration
 import nl.info.zac.app.admin.model.createRestProcessDefinition
 import nl.info.zac.app.admin.model.createRestResultaattype
@@ -45,128 +33,31 @@ import nl.info.zac.app.admin.model.createRestZaakbeeindigParameter
 import nl.info.zac.app.admin.model.createRestZaaktypeConfiguration
 import nl.info.zac.app.admin.model.createRestZaaktypeOverzicht
 import nl.info.zac.app.zaak.model.toRestResultaatType
-import nl.info.zac.smartdocuments.SmartDocumentsService
 import nl.info.zac.time.ZacTime
-import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import java.time.ZonedDateTime
 import java.util.UUID
 
-class RestZaakafhandelParametersConverterTest : BehaviorSpec({
+class RestZaaktypeConfigurationConverterToZaaktypeConfigurationTest : BehaviorSpec({
     val processDefinitionConverter = mockk<RestProcessDefinitionConverter>()
     val zaakbeeindigParameterConverter = mockk<RestZaakbeeindigParameterConverter>()
     val restHumanTaskParametersConverter = mockk<RestHumanTaskParametersConverter>()
-    val ztcClientService = mockk<ZtcClientService>()
     val zaaktypeConfigurationBeheerService = mockk<ZaaktypeConfigurationBeheerService>()
-    val smartDocumentsService = mockk<SmartDocumentsService>()
-    val zgwApiService = mockk<ZgwApiService>()
-    val zaakspecifiekeAutorisatieService = ZaakspecifiekeAutorisatieService(
-        zrcClientService = mockk(),
-        ztcClientService = ztcClientService,
-        zgwApiService = zgwApiService,
-        indexingService = mockk(),
-        identityService = mockk(),
-        flowableTaskService = mockk(),
-        taskHistoryService = mockk(),
-        zaakReadershipChanged = mockk()
-    )
-
     val resultaattypeReferenceService = mockk<ResultaattypeReferenceService>()
     val restZaaktypeConfigurationConverter = RestZaaktypeConfigurationConverter(
         processDefinitionConverter = processDefinitionConverter,
         zaakbeeindigParameterConverter = zaakbeeindigParameterConverter,
         humanTaskParametersConverter = restHumanTaskParametersConverter,
-        ztcClientService = ztcClientService,
+        ztcClientService = mockk(),
         resultaattypeReferenceService = resultaattypeReferenceService,
         zaaktypeConfigurationBeheerService = zaaktypeConfigurationBeheerService,
-        smartDocumentsService = smartDocumentsService,
-        zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService
+        smartDocumentsService = mockk(),
+        zaakspecifiekeAutorisatieService = mockk()
     )
 
     val restCaseDefinition = createRestProcessDefinition(key = "fakeCaseKey", naam = "fakeCaseName")
 
     afterEach {
         checkUnnecessaryStub()
-    }
-
-    given("ZaakafhandelParameters CMMN with minimal content") {
-        val zaaktypeCmmnConfiguration = createZaaktypeCmmnConfiguration()
-        val zaakType = createZaakType().apply {
-            beginGeldigheid = ZacTime.today().minusDays(1)
-        }
-        val resultaatType = createResultaatType()
-        val restResultType = resultaatType.toRestResultaatType()
-        val restZaakbeeindigParameter = createRestZaakbeeindigParameter(resultaattype = restResultType)
-
-        every { ztcClientService.readZaaktype(zaaktypeCmmnConfiguration.zaaktypeUuid) } returns zaakType
-        every {
-            resultaattypeReferenceService.findNietOntvankelijkResultaattype(zaaktypeCmmnConfiguration)
-        } returns resultaatType
-        every {
-            zaakbeeindigParameterConverter.convertZaakbeeindigParameters(zaaktypeCmmnConfiguration.getZaakbeeindigParameters())
-        } returns listOf(restZaakbeeindigParameter)
-        every { smartDocumentsService.isEnabled() } returns true
-        every {
-            processDefinitionConverter.toRestProcessDefinition(zaaktypeCmmnConfiguration.processBinding!!, true)
-        } returns restCaseDefinition
-        every {
-            restHumanTaskParametersConverter.convertHumanTaskParametersCollection(any(), emptyList())
-        } returns emptyList()
-        every { ztcClientService.findEigenschap(zaakType.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
-
-        `when`("converted to REST representation") {
-            val restZaakafhandelParameters = restZaaktypeConfigurationConverter.toRestZaaktypeConfiguration(
-                zaaktypeCmmnConfiguration,
-                true
-            )
-
-            then("the created object is correct") {
-                with(restZaakafhandelParameters) {
-                    id shouldBe zaaktypeCmmnConfiguration.id
-                    with(zaaktype) {
-                        uuid shouldBe zaakType.url.extractUuid()
-                        identificatie shouldBe zaakType.identificatie
-                        doel shouldBe zaakType.doel
-                        omschrijving shouldBe zaakType.omschrijving
-                        hasServicenorm shouldBe false
-                        versiedatum shouldBe zaakType.versiedatum
-                        beginGeldigheid shouldBe zaakType.beginGeldigheid
-                        eindeGeldigheid shouldBe zaakType.eindeGeldigheid
-                        vertrouwelijkheidaanduiding?.name shouldBe zaakType.vertrouwelijkheidaanduiding?.name
-                        isNuGeldig shouldBe true
-                    }
-                    processDefinition shouldBe restCaseDefinition
-                    defaultBehandelaarId shouldBe null
-                    defaultGroepId shouldBe null
-                    einddatumGeplandWaarschuwing shouldBe null
-                    uiterlijkeEinddatumAfdoeningWaarschuwing shouldBe null
-                    creatiedatum shouldNotBe null
-                    zaakNietOntvankelijkResultaattype shouldBe restResultType
-                    productaanvraagtype shouldBe null
-                    isValide shouldBe false
-                    isZaakspecifiekAutoriseerbaar shouldBe false
-                    mailtemplateKoppelingen shouldHaveSize 1
-                    zaakbeeindigParameters shouldBe listOf(restZaakbeeindigParameter)
-                    zaakAfzenders shouldBe listOf(
-                        RestZaakAfzender(id = null, mail = "mail@example.com", replyTo = "replyTo@example.com"),
-                        RestZaakAfzender(mail = "GEMEENTE", isSpeciaal = true),
-                        RestZaakAfzender(mail = "MEDEWERKER", isSpeciaal = true)
-                    )
-                    smartDocuments shouldBe RestSmartDocuments(
-                        isEnabledGlobally = true,
-                        isEnabledForZaaktype = false
-                    )
-                }
-            }
-
-            and("it holds the settings of the plan items of the case definition, with the default status mails") {
-                with(restZaakafhandelParameters) {
-                    intakeMail shouldBe ZaakafhandelparametersStatusMailOption.BESCHIKBAAR_UIT
-                    afrondenMail shouldBe ZaakafhandelparametersStatusMailOption.BESCHIKBAAR_UIT
-                    humanTaskParameters shouldBe emptyList()
-                    userEventListenerParameters shouldBe emptyList()
-                }
-            }
-        }
     }
 
     given("RestZaakafhandelParameters CMMN with minimal content") {
@@ -310,210 +201,6 @@ class RestZaakafhandelParametersConverterTest : BehaviorSpec({
                     getAutomaticEmailConfirmation() shouldBe storedEmailParameters
                     zaaktypeBrpParameters shouldBe storedBrpParameters
                 }
-            }
-        }
-    }
-
-    given("ZaakafhandelParameters BPMN with minimal content") {
-        val zaaktypeBpmnConfiguration = createZaaktypeBpmnConfiguration()
-        val restBpmnProcessDefinition = createRestProcessDefinition(processEngine = ProcessEngine.BPMN)
-        val zaakType = createZaakType().apply {
-            beginGeldigheid = ZacTime.today().minusDays(1)
-        }
-        val resultaatType = createResultaatType()
-        val restResultType = resultaatType.toRestResultaatType()
-        val restZaakbeeindigParameter = createRestZaakbeeindigParameter(resultaattype = restResultType)
-
-        every { ztcClientService.readZaaktype(zaaktypeBpmnConfiguration.zaaktypeUuid) } returns zaakType
-        every {
-            resultaattypeReferenceService.findNietOntvankelijkResultaattype(zaaktypeBpmnConfiguration)
-        } returns resultaatType
-        every {
-            zaakbeeindigParameterConverter.convertZaakbeeindigParameters(zaaktypeBpmnConfiguration.getZaakbeeindigParameters())
-        } returns listOf(restZaakbeeindigParameter)
-        every { smartDocumentsService.isEnabled() } returns true
-        every {
-            processDefinitionConverter.toRestProcessDefinition(zaaktypeBpmnConfiguration.processBinding!!, true)
-        } returns restBpmnProcessDefinition
-        every {
-            restHumanTaskParametersConverter.convertHumanTaskParametersCollection(emptySet(), emptyList())
-        } returns emptyList()
-        every { ztcClientService.findEigenschap(zaakType.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
-
-        `when`("converted to REST representation") {
-            val restZaakafhandelParameters = restZaaktypeConfigurationConverter.toRestZaaktypeConfiguration(
-                zaaktypeBpmnConfiguration,
-                true
-            )
-
-            then("it leaves out whether the process definition may change, so that no Open Zaak call is made") {
-                restZaakafhandelParameters.isProcessDefinitionChangeable shouldBe false
-                verify(exactly = 0) { zaaktypeConfigurationBeheerService.isProcessDefinitionChangeable(any()) }
-            }
-
-            then("the created object is correct") {
-                with(restZaakafhandelParameters) {
-                    id shouldBe zaaktypeBpmnConfiguration.id
-                    with(zaaktype) {
-                        uuid shouldBe zaakType.url.extractUuid()
-                        identificatie shouldBe zaakType.identificatie
-                        doel shouldBe zaakType.doel
-                        omschrijving shouldBe zaakType.omschrijving
-                        hasServicenorm shouldBe false
-                        versiedatum shouldBe zaakType.versiedatum
-                        beginGeldigheid shouldBe zaakType.beginGeldigheid
-                        eindeGeldigheid shouldBe zaakType.eindeGeldigheid
-                        vertrouwelijkheidaanduiding?.name shouldBe zaakType.vertrouwelijkheidaanduiding?.name
-                        isNuGeldig shouldBe true
-                    }
-                    defaultGroepId shouldBe null
-                    creatiedatum shouldNotBe null
-                    zaakNietOntvankelijkResultaattype shouldBe restResultType
-                    productaanvraagtype shouldBe null
-                    zaakbeeindigParameters shouldBe listOf(restZaakbeeindigParameter)
-                    isZaakspecifiekAutoriseerbaar shouldBe false
-                    smartDocuments shouldBe RestSmartDocuments(
-                        isEnabledGlobally = true,
-                        isEnabledForZaaktype = false
-                    )
-                    processDefinition shouldBe restBpmnProcessDefinition
-                }
-            }
-
-            and("it has no settings of plan items, as its process definition has no plan items") {
-                with(restZaakafhandelParameters) {
-                    intakeMail shouldBe null
-                    afrondenMail shouldBe null
-                    humanTaskParameters shouldBe emptyList()
-                    userEventListenerParameters shouldBe emptyList()
-                }
-            }
-        }
-    }
-
-    given("a zaaktype that has both the 'ZAAK_GEAUTORISEERD' eigenschap and the zaakspecifiek geautoriseerde medewerker roltype") {
-        val zaaktypeCmmnConfiguration = createZaaktypeCmmnConfiguration()
-        val zaakType = createZaakType()
-        val resultaatType = createResultaatType()
-
-        every { ztcClientService.readZaaktype(zaaktypeCmmnConfiguration.zaaktypeUuid) } returns zaakType
-        every {
-            resultaattypeReferenceService.findNietOntvankelijkResultaattype(zaaktypeCmmnConfiguration)
-        } returns resultaatType
-        every {
-            zaakbeeindigParameterConverter.convertZaakbeeindigParameters(zaaktypeCmmnConfiguration.getZaakbeeindigParameters())
-        } returns emptyList()
-        every { smartDocumentsService.isEnabled() } returns true
-        every {
-            processDefinitionConverter.toRestProcessDefinition(zaaktypeCmmnConfiguration.processBinding!!, true)
-        } returns restCaseDefinition
-        every {
-            restHumanTaskParametersConverter.convertHumanTaskParametersCollection(any(), emptyList())
-        } returns emptyList()
-        every { ztcClientService.findEigenschap(zaakType.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns
-            createEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD)
-        every { zgwApiService.findZaakspecifiekGeautoriseerdeMedewerkerRoltype(zaakType.url) } returns createRolType(
-            omschrijving = ROLTYPE_OMSCHRIJVING_ZAAKSPECIFIEK_GEAUTORISEERDE_MEDEWERKER,
-            omschrijvingGeneriek = OmschrijvingGeneriekEnum.BEHANDELAAR,
-            zaakTypeUri = zaakType.url
-        )
-
-        `when`("converted to REST representation") {
-            val restZaakafhandelParameters = restZaaktypeConfigurationConverter.toRestZaaktypeConfiguration(
-                zaaktypeCmmnConfiguration,
-                true
-            )
-
-            then("the zaaktype configuration is marked as 'zaakspecifiek autoriseerbaar'") {
-                restZaakafhandelParameters.isZaakspecifiekAutoriseerbaar shouldBe true
-            }
-        }
-    }
-
-    given("a zaaktype that has the 'ZAAK_GEAUTORISEERD' eigenschap but no zaakspecifiek geautoriseerde medewerker roltype") {
-        val zaaktypeCmmnConfiguration = createZaaktypeCmmnConfiguration()
-        val zaakType = createZaakType()
-        val resultaatType = createResultaatType()
-
-        every { ztcClientService.readZaaktype(zaaktypeCmmnConfiguration.zaaktypeUuid) } returns zaakType
-        every {
-            resultaattypeReferenceService.findNietOntvankelijkResultaattype(zaaktypeCmmnConfiguration)
-        } returns resultaatType
-        every {
-            zaakbeeindigParameterConverter.convertZaakbeeindigParameters(zaaktypeCmmnConfiguration.getZaakbeeindigParameters())
-        } returns emptyList()
-        every { smartDocumentsService.isEnabled() } returns true
-        every {
-            processDefinitionConverter.toRestProcessDefinition(zaaktypeCmmnConfiguration.processBinding!!, true)
-        } returns restCaseDefinition
-        every {
-            restHumanTaskParametersConverter.convertHumanTaskParametersCollection(any(), emptyList())
-        } returns emptyList()
-        every { ztcClientService.findEigenschap(zaakType.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns
-            createEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD)
-        every { zgwApiService.findZaakspecifiekGeautoriseerdeMedewerkerRoltype(zaakType.url) } returns null
-
-        `when`("converted to REST representation") {
-            val restZaakafhandelParameters = restZaaktypeConfigurationConverter.toRestZaaktypeConfiguration(
-                zaaktypeCmmnConfiguration,
-                true
-            )
-
-            then("the zaaktype configuration is not marked as 'zaakspecifiek autoriseerbaar'") {
-                restZaakafhandelParameters.isZaakspecifiekAutoriseerbaar shouldBe false
-            }
-        }
-    }
-
-    given("a zaaktype CMMN configuration and the zaaktype it belongs to") {
-        val zaaktypeCmmnConfiguration = createZaaktypeCmmnConfiguration()
-        val zaakType = createZaakType()
-        val resultaatType = createResultaatType()
-
-        every {
-            resultaattypeReferenceService.findNietOntvankelijkResultaattype(zaaktypeCmmnConfiguration)
-        } returns resultaatType
-        every {
-            zaakbeeindigParameterConverter.convertZaakbeeindigParameters(zaaktypeCmmnConfiguration.getZaakbeeindigParameters())
-        } returns emptyList()
-        every { smartDocumentsService.isEnabled() } returns true
-        every {
-            processDefinitionConverter.toRestProcessDefinition(zaaktypeCmmnConfiguration.processBinding!!, true)
-        } returns restCaseDefinition
-        every {
-            restHumanTaskParametersConverter.convertHumanTaskParametersCollection(any(), emptyList())
-        } returns emptyList()
-        every { ztcClientService.findEigenschap(zaakType.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
-
-        `when`("converted to REST representation with the zaaktype passed in") {
-            val restZaakafhandelParameters = restZaaktypeConfigurationConverter.toRestZaaktypeConfiguration(
-                zaaktypeCmmnConfiguration,
-                true,
-                zaakType
-            )
-
-            then("the passed zaaktype is used and the zaaktype is not retrieved from the ZTC") {
-                restZaakafhandelParameters.zaaktype.uuid shouldBe zaakType.url.extractUuid()
-                verify(exactly = 0) { ztcClientService.readZaaktype(any<UUID>()) }
-            }
-        }
-    }
-
-    given("a zaaktype configuration that was never saved") {
-        val zaaktypeConfiguration = ZaaktypeConfiguration().apply { zaaktypeUuid = UUID.randomUUID() }
-        val zaakType = createZaakType()
-        every { smartDocumentsService.isEnabled() } returns true
-        every { ztcClientService.findEigenschap(zaakType.url, ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD) } returns null
-
-        `when`("converted to REST representation") {
-            val restZaaktypeConfiguration = restZaaktypeConfigurationConverter.toRestZaaktypeConfiguration(
-                zaaktypeConfiguration,
-                false,
-                zaakType
-            )
-
-            then("it names no process definition") {
-                restZaaktypeConfiguration.processDefinition shouldBe null
             }
         }
     }

@@ -58,6 +58,7 @@ class ProcessEngineLookupImpl : ProcessEngineLookup {
                     add(TaskFunctionsDelegate())
                 }
                 configurators = listOf(
+                    BpmnAllowlistEngineConfigurator(),
                     CmmnEngineConfigurator().apply { cmmnEngineConfiguration = createCmmnEngineConfiguration() }
                 )
             }

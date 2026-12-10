@@ -21,6 +21,7 @@ import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { IdentityService } from "../../identity/identity.service";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { MailtemplateBeheerService } from "../mailtemplate-beheer.service";
 import { ReferentieTabelService } from "../referentie-tabel.service";
 import { SmartDocumentsService } from "../smart-documents.service";
 import { ZaakafhandelParametersService } from "../zaakafhandel-parameters.service";
@@ -142,6 +143,7 @@ const otherCaseDefinitionSteps = [
 const bpmnProcessDefinitionSteps = [
   "gegevens.procesmodel",
   "gegevens.algemeen",
+  "gegevens.mail",
   "gegevens.beeindiging",
   "gegevens.koppelingen",
 ];
@@ -233,6 +235,10 @@ describe(ParametersEditComponent.name, () => {
             }),
             updateZaakafhandelparameters: () => updateZaakafhandelparameters,
             readZaakafhandelparameters: () => readZaakafhandelparameters,
+            listReplyTos: () => ({
+              ...createQueryOptions([]),
+              queryKey: ["replyTos"],
+            }),
             listFormulierDefinities: () => ({
               queryKey: ["formulierDefinities"],
               queryFn: () => formulierDefinitiesResponse,
@@ -264,6 +270,20 @@ describe(ParametersEditComponent.name, () => {
               queryKey: ["referentieTabellen"],
               queryFn: () => referentieTabellenResponse,
             }),
+            listAfzenders: () => ({
+              ...createQueryOptions([]),
+              queryKey: ["afzenders"],
+            }),
+          }),
+        },
+        {
+          provide: MailtemplateBeheerService,
+          useValue: fromPartial<MailtemplateBeheerService>({
+            listKoppelbareMailtemplates: () =>
+              ({
+                ...createQueryOptions([]),
+                queryKey: ["koppelbareMailtemplates"],
+              }) as never,
           }),
         },
         {
@@ -875,14 +895,49 @@ describe(ParametersEditComponent.name, () => {
     );
   });
 
-  it("lets the beheerder save a BPMN zaaktype without a default zaakafzender and keeps its zaakafzenders", async () => {
-    const zaakAfzenders = [
-      { mail: "GEMEENTE", isSpeciaal: true, isDefaultMail: false },
-    ];
+  it("marks the mail step of a BPMN zaaktype without a default zaakafzender as invalid and does not let the beheerder save it", async () => {
+    await setup(
+      fromPartial<ZaaktypeConfiguration>({
+        ...bpmnConfiguration,
+        zaakAfzenders: [
+          { mail: "GEMEENTE", isSpeciaal: true, isDefaultMail: false },
+        ],
+      }),
+    );
+
+    await settle();
+
+    expect(opslaan()).toBeDisabled();
+    const mail = await goToStep("gegevens.mail");
+    expect(within(mail).getByText("validators.required")).toBeVisible();
+  });
+
+  it("stores the mail settings of a BPMN zaaktype on save", async () => {
+    const mailSettings = {
+      zaakAfzenders: [
+        { mail: "GEMEENTE", isSpeciaal: true, isDefaultMail: true },
+        { mail: "fake@example.com", isSpeciaal: false, isDefaultMail: false },
+      ],
+      mailtemplateKoppelingen: [
+        {
+          mailtemplate: fromPartial<GeneratedType<"RestMailtemplate">>({
+            id: 4,
+            mail: "ZAAK_ALGEMEEN",
+            mailTemplateNaam: "fakeMailtemplate",
+          }),
+        },
+      ],
+      automaticEmailConfirmation: {
+        isEnabled: true,
+        templateName: "fakeTemplate",
+        emailSender: "GEMEENTE",
+        emailReply: "fake@example.com",
+      },
+    };
     const { updateZaakafhandelparameters } = await setup(
       fromPartial<ZaaktypeConfiguration>({
         ...bpmnConfiguration,
-        zaakAfzenders,
+        ...mailSettings,
       }),
     );
 
@@ -892,7 +947,13 @@ describe(ParametersEditComponent.name, () => {
     await waitFor(() =>
       expect(updateZaakafhandelparameters.mutationFn).toHaveBeenCalledWith(
         expect.objectContaining({
-          zaakAfzenders: [expect.objectContaining(zaakAfzenders[0])],
+          zaakAfzenders: mailSettings.zaakAfzenders.map((zaakAfzender) =>
+            expect.objectContaining(zaakAfzender),
+          ),
+          mailtemplateKoppelingen: mailSettings.mailtemplateKoppelingen,
+          automaticEmailConfirmation: expect.objectContaining(
+            mailSettings.automaticEmailConfirmation,
+          ),
         }),
         expect.anything(),
       ),

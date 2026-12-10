@@ -522,7 +522,6 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
           mapFormGroupToTaskData(formGroup, {
             mapControlOptions: {
               documentKey: "titel",
-              documentSeparator: ", ",
             },
           }),
           taak,

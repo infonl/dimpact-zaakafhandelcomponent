@@ -131,29 +131,7 @@ describe(KlantZoekComponent.name, () => {
     expect(await persoonTab.isSelected()).toBe(true);
   });
 
-  describe("klantGeselecteerd", () => {
-    it("should emit via @Output klant when a persoon is selected", () => {
-      const emittedValues: GeneratedType<"RestBedrijf" | "RestPersoon">[] = [];
-      component.klant.subscribe((value) => emittedValues.push(value));
-
-      const persoon = makePersoon();
-      component["klantGeselecteerd"](persoon);
-
-      expect(emittedValues).toHaveLength(1);
-      expect(emittedValues[0]).toBe(persoon);
-    });
-
-    it("should emit via @Output klant when a bedrijf is selected", () => {
-      const emittedValues: GeneratedType<"RestBedrijf" | "RestPersoon">[] = [];
-      component.klant.subscribe((value) => emittedValues.push(value));
-
-      const bedrijf = makeBedrijf();
-      component["klantGeselecteerd"](bedrijf);
-
-      expect(emittedValues).toHaveLength(1);
-      expect(emittedValues[0]).toBe(bedrijf);
-    });
-
+  describe("a klant selected in one of the searches", () => {
     it("should forward persoon event from zac-persoon-zoek child to @Output klant", () => {
       const emittedValues: GeneratedType<"RestBedrijf" | "RestPersoon">[] = [];
       component.klant.subscribe((value) => emittedValues.push(value));

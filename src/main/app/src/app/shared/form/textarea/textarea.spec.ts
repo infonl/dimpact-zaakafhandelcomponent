@@ -38,6 +38,7 @@ const makeForm = (
     key="notes"
     [label]="label()"
     [readonly]="readonly()"
+    [appearance]="appearance()"
   />`,
   imports: [ZacTextarea],
 })
@@ -45,6 +46,7 @@ class HostComponent {
   readonly form = signal(makeForm());
   readonly label = signal<string | undefined>(undefined);
   readonly readonly = signal(false);
+  readonly appearance = signal<"fill" | "outline">("fill");
 }
 
 describe(ZacTextarea.name, () => {
@@ -82,6 +84,19 @@ describe(ZacTextarea.name, () => {
     const input = await loader.getHarness(MatInputHarness);
     await input.setValue("new text");
     expect(host.form().controls.notes.value).toBe("new text");
+  });
+
+  it("uses the fill appearance by default", async () => {
+    const formField = await loader.getHarness(MatFormFieldHarness);
+    expect(await formField.getAppearance()).toBe("fill");
+  });
+
+  it("uses the outline appearance when the appearance input asks for it", async () => {
+    host.appearance.set("outline");
+    fixture.detectChanges();
+
+    const formField = await loader.getHarness(MatFormFieldHarness);
+    expect(await formField.getAppearance()).toBe("outline");
   });
 
   it("is readonly when the readonly input is set", async () => {

@@ -15,6 +15,8 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
+import nl.info.client.klant.model.ContactDetails
+import nl.info.client.klant.model.KlantcontactContactDetails
 import nl.info.client.or.`object`.model.createORObject
 import nl.info.client.or.`object`.model.createObjectRecord
 import nl.info.client.zgw.model.createZaak
@@ -25,16 +27,19 @@ import nl.info.zac.flowable.ProcessStartData
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.productaanvraag.model.createBetrokkene
 import nl.info.zac.productaanvraag.model.createProductaanvraagDimpact
+import java.util.UUID
 
 class ProductaanvraagBpmnServiceTest : BehaviorSpec({
     val ztcClientService = mockk<ZtcClientService>()
     val zaakProcessService = mockk<ZaakProcessService>()
     val productaanvraagZaakService = mockk<ProductaanvraagZaakService>()
+    val productaanvraagEmailService = mockk<ProductaanvraagEmailService>()
     val productaanvraagClaimRepository = mockk<ProductaanvraagClaimRepository>()
     val productaanvraagBpmnService = ProductaanvraagBpmnService(
         ztcClientService = ztcClientService,
         zaakProcessService = zaakProcessService,
         productaanvraagZaakService = productaanvraagZaakService,
+        productaanvraagEmailService = productaanvraagEmailService,
         productaanvraagClaimRepository = productaanvraagClaimRepository
     )
 
@@ -57,7 +62,13 @@ class ProductaanvraagBpmnServiceTest : BehaviorSpec({
         )
         val productaanvraagInitiator = ProductaanvraagInitiator(
             betrokkene = createBetrokkene(),
-            klantcontactContactDetails = null
+            klantcontactContactDetails = KlantcontactContactDetails(
+                klantcontactUuid = UUID.randomUUID(),
+                contactDetails = ContactDetails(
+                    emailAddress = "fake@example.com",
+                    telephoneNumber = "fakeTelephoneNumber"
+                )
+            )
         )
 
         given("a zaak can be created, set up from the productaanvraag and have its BPMN process started") {
@@ -87,6 +98,14 @@ class ProductaanvraagBpmnServiceTest : BehaviorSpec({
                 )
             } just runs
             every { productaanvraagClaimRepository.markDone(productaanvraagObject.uuid) } just runs
+            every {
+                productaanvraagEmailService.sendConfirmationOfReceiptEmailFromProductaanvraag(
+                    zaak = zaak,
+                    betrokkene = productaanvraagInitiator.betrokkene,
+                    productaanvraagSpecificEmailAddress = "fake@example.com",
+                    zaaktypeConfiguration = zaaktypeConfiguration
+                )
+            } just runs
 
             `when`("the zaak is created and started") {
                 productaanvraagBpmnService.createAndStartZaak(
@@ -99,8 +118,10 @@ class ProductaanvraagBpmnServiceTest : BehaviorSpec({
                     """
                     the zaak is created, the zaak is set up from the productaanvraag before the BPMN process is
                     started with the default group and behandelaar, so that the process can use the initiator and
-                    the klantcontact of the zaak, and the productaanvraag is marked as done once the process is
-                    started
+                    the klantcontact of the zaak, the productaanvraag is marked as done once the process is
+                    started, and only then the confirmation of receipt is sent to the initiator at the email address
+                    of the productaanvraag, so that ZAC can record the sending on the started process and a failure
+                    while sending does not make ZAC handle the productaanvraag again
                     """
                 ) {
                     verifyOrder {
@@ -124,6 +145,12 @@ class ProductaanvraagBpmnServiceTest : BehaviorSpec({
                             )
                         )
                         productaanvraagClaimRepository.markDone(productaanvraagObject.uuid)
+                        productaanvraagEmailService.sendConfirmationOfReceiptEmailFromProductaanvraag(
+                            zaak = zaak,
+                            betrokkene = productaanvraagInitiator.betrokkene,
+                            productaanvraagSpecificEmailAddress = "fake@example.com",
+                            zaaktypeConfiguration = zaaktypeConfiguration
+                        )
                     }
                 }
             }
@@ -165,10 +192,16 @@ class ProductaanvraagBpmnServiceTest : BehaviorSpec({
                     )
                 }
 
-                then("the productaanvraag is not marked as done") {
+                then("the productaanvraag is not marked as done and no confirmation of receipt is sent") {
                     illegalStateException.message shouldBe "fakeProcessStartFailure"
                     verify(exactly = 0) {
                         productaanvraagClaimRepository.markDone(any())
+                        productaanvraagEmailService.sendConfirmationOfReceiptEmailFromProductaanvraag(
+                            zaak = any(),
+                            betrokkene = any(),
+                            productaanvraagSpecificEmailAddress = any(),
+                            zaaktypeConfiguration = any()
+                        )
                     }
                 }
             }

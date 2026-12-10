@@ -16,7 +16,7 @@ global:
      # -- curl docker repository used throughout the chart
     repository: docker.io/curlimages/curl
      # -- curl docker tag to pull
-    tag: 8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+    tag: 8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
     pullPolicy: IfNotPresent
 
 # -- JVM startup options. Defaults to "-XX:MaxRAMPercentage=75.0 -Xlog:gc::time,uptime", which
@@ -432,7 +432,7 @@ opa:
     annotations: {}
   image:
     repository: docker.io/openpolicyagent/opa
-    tag: "1.23.0-static@sha256:5eda3af02ff7b2c5f12bbf893a5bdebfde3adb8d6338e7fcf1f37d90b819e88d"
+    tag: "1.23.2-static@sha256:b80fa434c2b3bc6ebe218cb5d49dc4569eaf9fa2c17f49240345c87e63983de3"
     pullPolicy: IfNotPresent
    # The settings below will be ignored when running as a sidecar (the zac values will be used instead), except for 'resources' and 'securityContext' which are always applied
   replicas: 1
@@ -498,7 +498,7 @@ solr-operator:
      # -- solr-operator repository
     repository: apache/solr-operator
      # -- solr-operator tag
-    tag: v0.9.1@sha256:4db34508137f185d3cad03c7cf7c2b5d6533fb590822effcde9125cff5a90aa2
+    tag: v0.10.0@sha256:e72fb3eeaf6892cbbf480791555740466037d58ecedacfbe3fd96d5c8ef08f62
   metrics:
      # -- enable to have solr-operator metric endpoints
     enabled: true
@@ -527,7 +527,7 @@ solr-operator:
        # -- solr image repository
       repository: library/solr
        # -- solr image tag
-      tag: 9.11.0-slim@sha256:5bd2ca3fb2ac07c284d5e135ab970047de43312b6a8af639a988e7872f392e59
+      tag: 9.11.0-slim@sha256:763ed9713f5a7d344c213e9e32c423823eb40406528c57a329b37240321914b5
      # -- solr memory settings
     javaMem: -Xms512m -Xmx768m
      # jobs settings
@@ -718,7 +718,7 @@ office_converter:
    # url: ""
   image:
     repository: docker.io/gotenberg/gotenberg
-    tag: "9.11.1@sha256:a27a92b9413b850e9facffb9f3b919dde1a5ca58ee595a0986055b2c8fb80867"
+    tag: "9.13.0@sha256:5365650fad7b5e49bdff05b4a07486c64131c889008b0799a578c05132cded1f"
     pullPolicy: IfNotPresent
   name: "office-converter"
   replicas: 1
@@ -730,6 +730,8 @@ office_converter:
   env:
     CHROMIUM_DISABLE_ROUTES: "true"
     API_ENABLE_BASIC_AUTH: "true"
+    # ZAC only sends documents, so LibreOffice never needs to fetch from an internal address (CVE-2026-5202)
+    LIBREOFFICE_DENY_PRIVATE_IPS: "true"
   resources:
     requests:
       cpu: 100m
@@ -815,7 +817,7 @@ nginx:
   image:
     repository: docker.io/nginx/nginx-unprivileged
     pullPolicy: IfNotPresent
-    tag: 1.31.10@sha256:a3ee8631f59c109deead35eef91f428233151b50ed5ee433057f3a93ca570c2c
+    tag: 1.31.11@sha256:fee72000710242161c828f0386162e5fe62d9f199f48ca442eaa49e6844c03a3
   service:
     type: ClusterIP
     port: 80

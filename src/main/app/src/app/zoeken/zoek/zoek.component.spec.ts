@@ -24,7 +24,6 @@ import { sleep, testQueryClient } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { PolicyService } from "../../policy/policy.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZoekResultaat } from "../model/zoek-resultaat";
 import { ZoekType } from "../model/zoek-type";
 import { ZoekVeld } from "../model/zoek-veld";
 import { ZoekenService } from "../zoeken.service";
@@ -32,11 +31,11 @@ import { ZoekComponent } from "./zoek.component";
 
 const ZOEKEN_URL = "/rest/zoeken/list";
 
-type ZoekObject =
-  GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">;
+type ZoekResultaat =
+  GeneratedType<"RestZoekResultaatExtendsAbstractRestZoekObject">;
 
-const makeZoekResultaat = (fields: Partial<ZoekResultaat<ZoekObject>> = {}) =>
-  fromPartial<ZoekResultaat<ZoekObject>>({
+const makeZoekResultaat = (fields: Partial<ZoekResultaat> = {}) =>
+  fromPartial<ZoekResultaat>({
     resultaten: [],
     totaal: 0,
     filters: {},

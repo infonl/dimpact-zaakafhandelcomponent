@@ -24,8 +24,8 @@ class MailAdresTest : BehaviorSpec({
                 MailAdres("fake email", null)
             }
 
-            then("it should error") {
-                exception.message shouldBe "Email 'fake email' is not valid"
+            then("it should error without the address in the message, so that the address is not logged") {
+                exception.message shouldBe "The email address is not valid"
             }
         }
     }

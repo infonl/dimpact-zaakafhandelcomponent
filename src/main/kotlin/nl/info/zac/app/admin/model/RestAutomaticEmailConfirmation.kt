@@ -34,11 +34,13 @@ fun ZaaktypeEmailParameters.toRestAutomaticEmailConfirmation(): RestAutomaticEma
         emailReply = this@toRestAutomaticEmailConfirmation.emailReply
     }
 
+/**
+ * Ignores the id that the client sends: Hibernate rejects a new object with the id of a stored row.
+ */
 fun RestAutomaticEmailConfirmation.toAutomaticEmailConfirmation(
     zaaktypeConfiguration: ZaaktypeConfiguration
 ): ZaaktypeEmailParameters =
-    ZaaktypeEmailParameters().apply {
-        id = this@toAutomaticEmailConfirmation.id
+    (zaaktypeConfiguration.zaaktypeEmailParameters ?: ZaaktypeEmailParameters()).apply {
         isEnabled = this@toAutomaticEmailConfirmation.isEnabled
         templateName = this@toAutomaticEmailConfirmation.templateName
         emailSender = this@toAutomaticEmailConfirmation.emailSender
