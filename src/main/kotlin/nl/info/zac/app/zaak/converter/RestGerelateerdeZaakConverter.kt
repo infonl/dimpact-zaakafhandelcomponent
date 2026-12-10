@@ -59,6 +59,7 @@ class RestGerelateerdeZaakConverter @Inject constructor(
                     }
                 }
             },
+            omschrijving = takeIf { zaakrechten.canLezen }?.let { gerelateerdeZaak.omschrijving },
             canOntkoppelen = when (relatieType) {
                 RelatieType.GERELATEERD -> fromZaak
                     .toZaakLinkData(fromZaakRechten)
