@@ -7,13 +7,14 @@ package nl.info.zac.itest.bpmn
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.client.ZacClient
 import nl.info.zac.itest.client.createZaakAndRetrieve
 import nl.info.zac.itest.config.BEHANDELAAR_1
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration.DATE_TIME_2000_01_01
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_5_UUID
-import nl.info.zac.itest.config.RAADPLEGER_1
+import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.util.UUID
@@ -22,6 +23,7 @@ import java.util.UUID
  * Tests that BPMN process delegates return HTTP 403 Forbidden when called without the required permissions.
  */
 class BpmnDelegateAuthorisationTest : BehaviorSpec({
+    val itestHttpClient = ItestHttpClient()
     val zacClient = ZacClient()
     val logger = KotlinLogging.logger {}
 
@@ -135,7 +137,7 @@ class BpmnDelegateAuthorisationTest : BehaviorSpec({
             }
         }
 
-        `when`("the 'chooseTestProcess' form is submitted for assignZaak as a raadpleger") {
+        `when`("a behandelaar submits the form for assignZaak, which closes the zaak before it assigns it") {
             val takenResponse = zacClient.submitFormDataRaw(
                 bpmnZaakUuid = bpmnZaakUuid,
                 taakData = """
@@ -143,12 +145,24 @@ class BpmnDelegateAuthorisationTest : BehaviorSpec({
                      "testProcess":"assignZaak"
                    }
                 """.trimIndent(),
-                testUser = RAADPLEGER_1
+                testUser = BEHANDELAAR_1
             )
 
             then("process task returns forbidden") {
                 takenResponse.code shouldBe HttpURLConnection.HTTP_FORBIDDEN
                 logger.info { "Cannot complete task for zaak $zaakIdentificatie because it is forbidden" }
+            }
+
+            and("the zaak is closed and still assigned to the original group") {
+                val zaakResponse = itestHttpClient.performGetRequest(
+                    url = "$ZAC_API_URI/zaken/zaak/$bpmnZaakUuid",
+                    testUser = BEHANDELAAR_1
+                )
+                zaakResponse.code shouldBe HttpURLConnection.HTTP_OK
+                with(JSONObject(zaakResponse.bodyAsString)) {
+                    getBoolean("isOpen") shouldBe false
+                    getJSONObject("groep").getString("id") shouldBe GROUP_BEHANDELAARS_TEST_1.name
+                }
             }
         }
     }

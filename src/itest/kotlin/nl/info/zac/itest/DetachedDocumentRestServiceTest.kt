@@ -22,10 +22,12 @@ import nl.info.zac.itest.config.ItestConfiguration.TEST_PDF_FILE_NAME
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.config.RECORDMANAGER_1
+import nl.info.zac.itest.config.TestUser
 import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
+import java.util.UUID
 
 class DetachedDocumentRestServiceTest : BehaviorSpec({
     val logger = KotlinLogging.logger {}
@@ -33,6 +35,107 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
     val zacClient = ZacClient(itestHttpClient)
     val zaakHelper = ZaakHelper(zacClient)
     val documentHelper = DocumentHelper(zacClient)
+
+    suspend fun detachNewDocument(zaakUuid: UUID, title: String, reason: String, detachingUser: TestUser): UUID {
+        val (documentUuid, _) = documentHelper.uploadDocumentToZaak(
+            zaakUuid = zaakUuid,
+            fileName = TEST_PDF_FILE_NAME,
+            documentTitle = title,
+            authorName = FAKE_AUTHOR_NAME,
+            mediaType = PDF_MEDIA_TYPE,
+            testUser = BEHANDELAAR_1
+        )
+        itestHttpClient.performPutRequest(
+            url = "$ZAC_API_URI/zaken/zaakinformatieobjecten/ontkoppel",
+            requestBodyAsString = JSONObject(
+                mapOf(
+                    "zaakUUID" to zaakUuid.toString(),
+                    "documentUUID" to documentUuid.toString(),
+                    "reden" to reason
+                )
+            ).toString(),
+            testUser = detachingUser
+        ).code shouldBe HTTP_NO_CONTENT
+        return documentUuid
+    }
+
+    fun listDetachedDocumentUuids(filters: Map<String, Any>): List<UUID> {
+        val response = itestHttpClient.performPutRequest(
+            url = "$ZAC_API_URI/ontkoppeldedocumenten",
+            requestBodyAsString = JSONObject(
+                mapOf("page" to 0, "maxResults" to 100, "sort" to "", "order" to "") + filters
+            ).toString(),
+            testUser = COORDINATOR_1
+        )
+        response.code shouldBe HTTP_OK
+        val resultaten = JSONObject(response.bodyAsString).getJSONArray("resultaten")
+        return (0 until resultaten.length())
+            .map { resultaten.getJSONObject(it).getString("documentUUID").let(UUID::fromString) }
+    }
+
+    given("Two documents with their own titel and reden, detached one after the other by two users") {
+        val (_, zaakUuid) = zaakHelper.createZaak(
+            zaaktypeUuid = ZAAKTYPE_CMMN_TEST_2_UUID,
+            testUser = BEHANDELAAR_1
+        )
+        val uniqueToken = UUID.randomUUID().toString()
+        val firstDocumentUuid = detachNewDocument(
+            zaakUuid = zaakUuid,
+            title = "Filter Itest $uniqueToken Eerste",
+            reason = "Reden Eerste $uniqueToken",
+            detachingUser = BEHANDELAAR_1
+        )
+        val secondDocumentUuid = detachNewDocument(
+            zaakUuid = zaakUuid,
+            title = "Filter Itest $uniqueToken Tweede",
+            reason = "Reden Tweede $uniqueToken",
+            detachingUser = COORDINATOR_1
+        )
+        val titleFilter = "titel" to "FILTER itest $uniqueToken"
+
+        `when`("the list is filtered on part of the titel in another case and sorted on ontkoppeldOp ascending") {
+            val documentUuids = listDetachedDocumentUuids(
+                mapOf(titleFilter, "sort" to "ontkoppeldOp", "order" to "asc")
+            )
+
+            then("both documents are listed, the first detached one first") {
+                documentUuids shouldBe listOf(firstDocumentUuid, secondDocumentUuid)
+            }
+        }
+
+        `when`("the list is sorted on ontkoppeldOp descending") {
+            val documentUuids = listDetachedDocumentUuids(
+                mapOf(titleFilter, "sort" to "ontkoppeldOp", "order" to "desc")
+            )
+
+            then("the last detached document is listed first") {
+                documentUuids shouldBe listOf(secondDocumentUuid, firstDocumentUuid)
+            }
+        }
+
+        `when`("the list is filtered on part of the reden in another case") {
+            val documentUuids = listDetachedDocumentUuids(mapOf("reden" to "REDEN tweede $uniqueToken"))
+
+            then("only the document with that reden is listed") {
+                documentUuids shouldBe listOf(secondDocumentUuid)
+            }
+        }
+
+        `when`("the list is filtered on the user who detached the document") {
+            val documentUuids = listDetachedDocumentUuids(
+                mapOf(
+                    titleFilter,
+                    "ontkoppeldDoor" to JSONObject(
+                        mapOf("username" to COORDINATOR_1.username, "naam" to COORDINATOR_1.displayName)
+                    )
+                )
+            )
+
+            then("only the document that this user detached is listed") {
+                documentUuids shouldBe listOf(secondDocumentUuid)
+            }
+        }
+    }
 
     given("A zaak exists with a document attached to it") {
         val (zaakIdentificatie, zaakUuid) = zaakHelper.createZaak(
