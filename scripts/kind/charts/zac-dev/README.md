@@ -17,7 +17,7 @@ The services of the local ZAC development stack on kind that have no upstream He
 | nginx.image | string | `"nginx/nginx-unprivileged:1.31.11@sha256:fee72000710242161c828f0386162e5fe62d9f199f48ca442eaa49e6844c03a3"` |  |
 | officeConverter.image | string | `"gotenberg/gotenberg:9.13.0@sha256:5365650fad7b5e49bdff05b4a07486c64131c889008b0799a578c05132cded1f"` | keep in sync with the office converter of charts/zac |
 | officeConverter.username | string | `"zac"` |  |
-| opa.image | string | `"openpolicyagent/opa:1.23.1-static@sha256:1a62269dd1d1b02888e92310fa92922a3f075d7cc4738b3d90a50a92424d3c80"` | keep in sync with the OPA of charts/zac |
+| opa.image | string | `"openpolicyagent/opa:1.23.2-static@sha256:b80fa434c2b3bc6ebe218cb5d49dc4569eaf9fa2c17f49240345c87e63983de3"` | keep in sync with the OPA of charts/zac |
 | openarchiefbeheer.image | string | `"maykinmedia/open-archiefbeheer:2.0.0@sha256:e5217d748869c62d26393311c3cfdcaacf69d8dde80ca3bc172ff41f3885f0ff"` |  |
 | openforms.image | string | `"openformulieren/open-forms:4.0.10@sha256:3b4985bc2e0934ae6976b269b4f673e4bf590bbafc5ada00fb836262cb100bdf"` |  |
 | openklant.image | string | `"maykinmedia/open-klant:2.19.2@sha256:f85ef0b31610cbf3ef6c09cbe217f113145e11623aa9ba140abd2e4ffb7bddff"` |  |

@@ -432,7 +432,7 @@ opa:
     annotations: {}
   image:
     repository: docker.io/openpolicyagent/opa
-    tag: "1.23.1-static@sha256:1a62269dd1d1b02888e92310fa92922a3f075d7cc4738b3d90a50a92424d3c80"
+    tag: "1.23.2-static@sha256:b80fa434c2b3bc6ebe218cb5d49dc4569eaf9fa2c17f49240345c87e63983de3"
     pullPolicy: IfNotPresent
    # The settings below will be ignored when running as a sidecar (the zac values will be used instead), except for 'resources' and 'securityContext' which are always applied
   replicas: 1
