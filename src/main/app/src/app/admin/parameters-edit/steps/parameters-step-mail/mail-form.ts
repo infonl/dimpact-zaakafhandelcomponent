@@ -159,7 +159,11 @@ export function createMailForm({
 export function toMailtemplateKoppelingen(
   form: MailForm,
 ): GeneratedType<"RestMailtemplateKoppeling">[] {
-  const { controls } = form.controls.mailtemplateKoppelingen;
+  const { controls, disabled } = form.controls.mailtemplateKoppelingen;
+  const hasNoUseForKoppelingen = form.enabled && disabled;
+  if (hasNoUseForKoppelingen) {
+    return [];
+  }
   return getBeschikbareMailtemplateKoppelingen()
     .map((mail) => controls[mail].getRawValue())
     .filter(

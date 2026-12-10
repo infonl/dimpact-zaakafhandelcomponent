@@ -159,35 +159,37 @@
       }
     </mat-card-content>
   </mat-card>
-  <mat-card>
-    <mat-card-header>
-      <mat-card-title>
-        {{ "gegevens.mail.templates" | translate }}
-      </mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <mat-accordion>
-        @for (mail of mailtemplateKoppelingen; track mail) {
-          <mat-expansion-panel class="flex-col">
-            <mat-expansion-panel-header>
-              <mat-panel-title>
-                {{ "mail." + mail | i18nKey | translate }}
-              </mat-panel-title>
-            </mat-expansion-panel-header>
-            <zac-select
-              class="flex-1 w33 w100-md"
-              [form]="form().controls.mailtemplateKoppelingen"
-              [key]="mail"
-              label="title.mailtemplate"
-              [options]="mailtemplatesPerMail()[mail]"
-              optionDisplayValue="mailTemplateNaam"
-              [compare]="compareMailtemplate"
-            ></zac-select>
-          </mat-expansion-panel>
-        }
-      </mat-accordion>
-    </mat-card-content>
-  </mat-card>
+  @if (enabled()?.mailtemplateKoppelingen) {
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>
+          {{ "gegevens.mail.templates" | translate }}
+        </mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-accordion>
+          @for (mail of mailtemplateKoppelingen; track mail) {
+            <mat-expansion-panel class="flex-col">
+              <mat-expansion-panel-header>
+                <mat-panel-title>
+                  {{ "mail." + mail | i18nKey | translate }}
+                </mat-panel-title>
+              </mat-expansion-panel-header>
+              <zac-select
+                class="flex-1 w33 w100-md"
+                [form]="form().controls.mailtemplateKoppelingen"
+                [key]="mail"
+                label="title.mailtemplate"
+                [options]="mailtemplatesPerMail()[mail]"
+                optionDisplayValue="mailTemplateNaam"
+                [compare]="compareMailtemplate"
+              ></zac-select>
+            </mat-expansion-panel>
+          }
+        </mat-accordion>
+      </mat-card-content>
+    </mat-card>
+  }
   <mat-card>
     <mat-card-header class="mb-2">
       <mat-card-title>

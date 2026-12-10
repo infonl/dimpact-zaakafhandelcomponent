@@ -912,7 +912,7 @@ describe(ParametersEditComponent.name, () => {
     expect(within(mail).getByText("validators.required")).toBeVisible();
   });
 
-  it("stores the mail settings of a BPMN zaaktype on save", async () => {
+  it("stores the zaakafzenders and the confirmation of receipt of a BPMN zaaktype on save, and no mailtemplate koppelingen", async () => {
     const mailSettings = {
       zaakAfzenders: [
         { mail: "GEMEENTE", isSpeciaal: true, isDefaultMail: true },
@@ -950,7 +950,7 @@ describe(ParametersEditComponent.name, () => {
           zaakAfzenders: mailSettings.zaakAfzenders.map((zaakAfzender) =>
             expect.objectContaining(zaakAfzender),
           ),
-          mailtemplateKoppelingen: mailSettings.mailtemplateKoppelingen,
+          mailtemplateKoppelingen: [],
           automaticEmailConfirmation: expect.objectContaining(
             mailSettings.automaticEmailConfirmation,
           ),
