@@ -27,7 +27,6 @@ import { getBeschikbareMailtemplateKoppelingen } from "../../../model/mail-utils
 import { ReferentieTabelService } from "../../../referentie-tabel.service";
 import { ZaakafhandelParametersService } from "../../../zaakafhandel-parameters.service";
 import {
-  createMailtemplateControl,
   createZaakAfzenderForm,
   MailForm,
   ZaakAfzenderForm,
@@ -115,19 +114,7 @@ export class ParametersStepMailComponent {
     intakeMail: controls.intakeMail.enabled,
     afrondenMail: controls.afrondenMail.enabled,
     mailtemplateKoppelingen: controls.mailtemplateKoppelingen.enabled,
-    mailtemplates: controls.mailtemplates.enabled,
   }));
-  protected readonly zaaktypeMailtemplates = this.readForm(({ controls }) =>
-    controls.mailtemplates
-      .getRawValue()
-      .sort((a, b) => a.mailTemplateNaam.localeCompare(b.mailTemplateNaam)),
-  );
-  protected readonly addableMailtemplates = computed(() => {
-    const ids = (this.zaaktypeMailtemplates() ?? []).map(({ id }) => id);
-    return (this.mailtemplatesQuery.data() ?? [])
-      .filter(({ id }) => !ids.includes(id))
-      .sort((a, b) => a.mailTemplateNaam.localeCompare(b.mailTemplateNaam));
-  });
   protected readonly isOntvangstbevestigingEnabled = this.readForm(
     ({ controls }) =>
       controls.automaticEmailConfirmation.controls.isEnabled.value,
@@ -197,20 +184,6 @@ export class ParametersStepMailComponent {
     for (const candidate of this.form().controls.zaakAfzenders.controls) {
       candidate.controls.isDefaultMail.setValue(candidate === zaakAfzenderForm);
     }
-  }
-
-  protected addMailtemplate(mailtemplate: GeneratedType<"RestMailtemplate">) {
-    const { mailtemplates } = this.form().controls;
-    mailtemplates.push(createMailtemplateControl(mailtemplate));
-    mailtemplates.markAsDirty();
-  }
-
-  protected removeMailtemplate({ id }: GeneratedType<"RestMailtemplate">) {
-    const { mailtemplates } = this.form().controls;
-    mailtemplates.removeAt(
-      mailtemplates.getRawValue().findIndex((candidate) => candidate.id === id),
-    );
-    mailtemplates.markAsDirty();
   }
 
   protected addZaakAfzender(mail: string) {

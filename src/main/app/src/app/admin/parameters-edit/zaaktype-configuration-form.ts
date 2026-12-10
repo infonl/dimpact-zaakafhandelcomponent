@@ -83,7 +83,6 @@ export function applyProcessDefinition(
     // The group comes before its controls, because enabling the group enables them all.
     [mail, processDefinition !== null],
     [mail.controls.mailtemplateKoppelingen, isCmmn],
-    [mail.controls.mailtemplates, processDefinition?.processEngine === "BPMN"],
     [
       mail.controls.intakeMail,
       isCmmn && hasUserEventListener(processDefinition, "INTAKE_AFRONDEN"),

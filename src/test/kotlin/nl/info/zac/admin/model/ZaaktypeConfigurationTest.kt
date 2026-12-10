@@ -6,8 +6,6 @@ package nl.info.zac.admin.model
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
-import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -240,65 +238,6 @@ class ZaaktypeConfigurationTest : BehaviorSpec({
 
                 then("the parameter is updated") {
                     zaaktypeConfiguration.readZaakbeeindigParameter(1L).resultaattypeOmschrijving shouldBe "fakeUpdatedResultaat"
-                }
-            }
-        }
-    }
-
-    context("mailtemplate koppelingen") {
-        fun createMailTemplateWithId(id: Long, name: String) = createMailTemplate().apply {
-            this.id = id
-            mailTemplateNaam = name
-        }
-
-        given("a configuration and two mail templates of the same mail kind") {
-            val zaaktypeConfiguration = ZaaktypeConfiguration().apply {
-                zaaktypeUuid = UUID.randomUUID()
-            }
-            val invitationMailTemplate = createMailTemplateWithId(id = 1L, name = "fakeInvitation")
-            val reminderMailTemplate = createMailTemplateWithId(id = 2L, name = "fakeReminder")
-
-            `when`("both mail templates are set") {
-                zaaktypeConfiguration.setMailtemplateKoppelingen(
-                    listOf(
-                        createMailtemplateKoppelingen(
-                            id = null,
-                            zaaktypeConfiguration = zaaktypeConfiguration,
-                            mailTemplate = invitationMailTemplate
-                        ),
-                        createMailtemplateKoppelingen(
-                            id = null,
-                            zaaktypeConfiguration = zaaktypeConfiguration,
-                            mailTemplate = reminderMailTemplate
-                        )
-                    )
-                )
-
-                then("both are kept, so that a zaaktype can offer several mail templates of one mail kind") {
-                    zaaktypeConfiguration.getMailtemplateKoppelingen().map { it.mailTemplate } shouldContainExactlyInAnyOrder
-                        listOf(invitationMailTemplate, reminderMailTemplate)
-                }
-            }
-
-            `when`("one mail template is set twice") {
-                zaaktypeConfiguration.setMailtemplateKoppelingen(
-                    listOf(
-                        createMailtemplateKoppelingen(
-                            id = null,
-                            zaaktypeConfiguration = zaaktypeConfiguration,
-                            mailTemplate = invitationMailTemplate
-                        ),
-                        createMailtemplateKoppelingen(
-                            id = null,
-                            zaaktypeConfiguration = zaaktypeConfiguration,
-                            mailTemplate = invitationMailTemplate
-                        )
-                    )
-                )
-
-                then("it is kept once, and the mail template that is no longer set is removed") {
-                    zaaktypeConfiguration.getMailtemplateKoppelingen().map { it.mailTemplate } shouldContainExactly
-                        listOf(invitationMailTemplate)
                 }
             }
         }

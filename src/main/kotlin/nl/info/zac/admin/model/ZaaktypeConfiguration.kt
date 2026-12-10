@@ -218,9 +218,8 @@ class ZaaktypeConfiguration {
     fun setMailtemplateKoppelingen(desired: Collection<ZaaktypeMailtemplateParameters>) {
         val mailtemplateKoppelingen = zaaktypeMailtemplateKoppelingen
             ?: mutableSetOf<ZaaktypeMailtemplateParameters>().also { zaaktypeMailtemplateKoppelingen = it }
-        val desiredByMailTemplate = desired.distinctBy { it.mailTemplate?.id }
-        desiredByMailTemplate.forEach { it.zaaktypeConfiguration = this }
-        mailtemplateKoppelingen.mergeWith(desiredByMailTemplate) { it.mailTemplate?.id }
+        desired.forEach { it.zaaktypeConfiguration = this }
+        mailtemplateKoppelingen.mergeWith(desired) { it.mailTemplate?.mail }
     }
 
     fun getAutomaticEmailConfirmation(): ZaaktypeEmailParameters? = zaaktypeEmailParameters

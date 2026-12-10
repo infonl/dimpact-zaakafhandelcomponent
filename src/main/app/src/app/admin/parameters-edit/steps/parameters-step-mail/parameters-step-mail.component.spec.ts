@@ -26,12 +26,6 @@ const zaakAlgemeenTemplate = fromPartial<GeneratedType<"RestMailtemplate">>({
   mailTemplateNaam: "Zaak algemeen",
 });
 
-const uitnodigingTemplate = fromPartial<GeneratedType<"RestMailtemplate">>({
-  id: 6,
-  mail: "ZAAK_ALGEMEEN",
-  mailTemplateNaam: "Uitnodiging gesprek",
-});
-
 const ontvangstbevestigingTemplate = fromPartial<
   GeneratedType<"RestMailtemplate">
 >({
@@ -49,9 +43,8 @@ describe(ParametersStepMailComponent.name, () => {
       { mail: "test2@example.com", isSpeciaal: false, isDefaultMail: false },
     ],
     settingsNotInUse: (keyof MailForm["controls"])[] = [],
-    mailtemplateKoppelingen: GeneratedType<"RestMailtemplateKoppeling">[] = [],
   ) {
-    const form = createMailForm({ zaakAfzenders, mailtemplateKoppelingen });
+    const form = createMailForm({ zaakAfzenders, mailtemplateKoppelingen: [] });
     settingsNotInUse.forEach((setting) => form.controls[setting].disable());
 
     await render(ParametersStepMailComponent, {
@@ -66,7 +59,6 @@ describe(ParametersStepMailComponent.name, () => {
               ({
                 ...createQueryOptions([
                   zaakAlgemeenTemplate,
-                  uitnodigingTemplate,
                   ontvangstbevestigingTemplate,
                 ]),
                 queryKey: ["koppelbareMailtemplates"],
@@ -122,110 +114,26 @@ describe(ParametersStepMailComponent.name, () => {
     });
   });
 
-  describe("for a BPMN process definition, which has no status mails", () => {
-    const setupForBpmn = (
-      mailtemplateKoppelingen: GeneratedType<"RestMailtemplateKoppeling">[] = [],
-    ) =>
+  describe("for a BPMN process definition, which has no status mails and no mailtemplate koppelingen", () => {
+    const setupForBpmn = () =>
       setup(
         [{ mail: "test@example.com", isSpeciaal: false, isDefaultMail: true }],
         ["intakeMail", "afrondenMail", "mailtemplateKoppelingen"],
-        mailtemplateKoppelingen,
       );
 
-    const mailtemplatesTable = () =>
-      screen.getByRole("table", { name: "gegevens.mail.templates" });
-    const mailtemplateNames = () =>
-      within(mailtemplatesTable())
-        .getAllByRole("row")
-        .slice(1)
-        .map((row) => within(row).getAllByRole("cell")[0].textContent?.trim());
-
-    it("offers the zaakafzenders, the list of mail templates and the automatic confirmation of receipt", async () => {
+    it("offers the zaakafzenders and the automatic confirmation of receipt", async () => {
       await setupForBpmn();
 
       expect(afzenderRow("test@example.com")).toBeVisible();
-      expect(mailtemplatesTable()).toBeVisible();
       expect(ontvangstbevestiging()).toBeVisible();
     });
 
-    it("shows no mail template choice per mail kind, because a BPMN process has no such steps", async () => {
+    it("shows no mailtemplate koppelingen", async () => {
       await setupForBpmn();
 
       expect(
         screen.queryByRole("button", { name: /mail.zaak-algemeen/ }),
       ).not.toBeInTheDocument();
-    });
-
-    it("lists every mail template of the zaaktype by name, also two of the same mail kind", async () => {
-      await setupForBpmn([
-        { mailtemplate: uitnodigingTemplate },
-        { mailtemplate: zaakAlgemeenTemplate },
-      ]);
-
-      expect(mailtemplateNames()).toEqual([
-        "Uitnodiging gesprek",
-        "Zaak algemeen",
-      ]);
-    });
-
-    it("offers only the mail templates that the zaaktype does not have yet", async () => {
-      await setupForBpmn([{ mailtemplate: uitnodigingTemplate }]);
-
-      await user.click(
-        await screen.findByRole("button", {
-          name: "gegevens.mail.templates.toevoegen",
-        }),
-      );
-
-      expect(
-        screen.getAllByRole("menuitem").map((item) => item.textContent?.trim()),
-      ).toEqual(["Ontvangstbevestiging", "Zaak algemeen"]);
-    });
-
-    it("adds a mail template that is offered in the menu", async () => {
-      const form = await setupForBpmn([{ mailtemplate: uitnodigingTemplate }]);
-
-      await user.click(
-        await screen.findByRole("button", {
-          name: "gegevens.mail.templates.toevoegen",
-        }),
-      );
-      await user.click(screen.getByRole("menuitem", { name: "Zaak algemeen" }));
-
-      expect(mailtemplateNames()).toEqual([
-        "Uitnodiging gesprek",
-        "Zaak algemeen",
-      ]);
-      expect(toMailtemplateKoppelingen(form)).toEqual([
-        { mailtemplate: uitnodigingTemplate },
-        { mailtemplate: zaakAlgemeenTemplate },
-      ]);
-    });
-
-    it("removes a mail template from the list", async () => {
-      const form = await setupForBpmn([
-        { mailtemplate: uitnodigingTemplate },
-        { mailtemplate: zaakAlgemeenTemplate },
-      ]);
-
-      await user.click(
-        within(screen.getByRole("row", { name: /Zaak algemeen/ })).getByRole(
-          "button",
-          { name: "gegevens.mail.templates.verwijderen" },
-        ),
-      );
-
-      expect(mailtemplateNames()).toEqual(["Uitnodiging gesprek"]);
-      expect(toMailtemplateKoppelingen(form)).toEqual([
-        { mailtemplate: uitnodigingTemplate },
-      ]);
-    });
-
-    it("accepts a zaaktype without mail templates", async () => {
-      const form = await setupForBpmn();
-
-      expect(form.valid).toBe(true);
-      expect(toMailtemplateKoppelingen(form)).toEqual([]);
     });
 
     it("shows no status mail options", async () => {
@@ -352,17 +260,6 @@ describe(ParametersStepMailComponent.name, () => {
   });
 
   describe("mailtemplate koppelingen", () => {
-    it("shows no free list of mail templates for a CMMN case definition", async () => {
-      await setup(undefined, ["mailtemplates"]);
-
-      expect(
-        screen.queryByRole("table", { name: "gegevens.mail.templates" }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: /mail.zaak-algemeen/ }),
-      ).toBeVisible();
-    });
-
     it("stores the mail template that is chosen for a mail", async () => {
       const form = await setup();
 

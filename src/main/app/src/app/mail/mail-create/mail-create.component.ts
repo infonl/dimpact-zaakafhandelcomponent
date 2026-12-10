@@ -12,7 +12,6 @@ import {
   output,
   signal,
 } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDividerModule } from "@angular/material/divider";
@@ -98,8 +97,6 @@ export class MailCreateComponent implements OnInit {
     vertrouwelijkheidaanduiding: this.formBuilder.control<
       (typeof this.confidentialityNotices)[number] | null | undefined
     >(null, [Validators.required]),
-    mailtemplate:
-      this.formBuilder.control<GeneratedType<"RestMailtemplate"> | null>(null),
     onderwerp: this.formBuilder.control("", [
       Validators.required,
       Validators.maxLength(100),
@@ -129,27 +126,7 @@ export class MailCreateComponent implements OnInit {
     () => this.documentsQuery.data() ?? [],
   );
 
-  private readonly mailtemplatesQuery = injectQuery(() => ({
-    ...this.mailtemplateService.listMailtemplatesOfZaak(this.zaak().uuid),
-    enabled: this.zaak().isProcesGestuurd === true,
-  }));
-  protected readonly mailtemplates = computed(
-    () => this.mailtemplatesQuery.data() ?? [],
-  );
-  protected readonly compareMailtemplate = (
-    a?: GeneratedType<"RestMailtemplate"> | null,
-    b?: GeneratedType<"RestMailtemplate"> | null,
-  ) => a?.id === b?.id;
-
   private readonly queryClient = inject(QueryClient);
-
-  constructor() {
-    this.form.controls.mailtemplate.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((mailtemplate) => {
-        if (mailtemplate) this.applyMailtemplate(mailtemplate);
-      });
-  }
 
   ngOnInit() {
     this.queryClient
@@ -159,26 +136,18 @@ export class MailCreateComponent implements OnInit {
           this.zaak().uuid,
         ),
       )
-      .then((mailtemplate) => {
-        this.applyMailtemplate(mailtemplate);
-        this.form.controls.mailtemplate.setValue(mailtemplate, {
-          emitEvent: false,
+      .then((mailTemplate) => {
+        this.form.patchValue({
+          onderwerp: mailTemplate.onderwerp,
+          body: mailTemplate.body,
         });
+        this.variabelen.set(mailTemplate.variabelen ?? []);
       })
       .catch(() => undefined);
   }
 
-  private applyMailtemplate({
-    onderwerp,
-    body,
-    variabelen,
-  }: GeneratedType<"RestMailtemplate">) {
-    this.form.patchValue({ onderwerp, body });
-    this.variabelen.set(variabelen ?? []);
-  }
-
   onFormSubmit() {
-    const { mailtemplate: _mailtemplate, ...value } = this.form.value;
+    const { value } = this.form;
 
     this.sendMailMutation.mutate({
       ...value,

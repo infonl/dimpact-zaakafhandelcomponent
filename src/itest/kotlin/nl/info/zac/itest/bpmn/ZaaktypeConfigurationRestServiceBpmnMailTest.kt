@@ -24,12 +24,10 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_BPMN_TEST_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection.HTTP_BAD_REQUEST
 import java.net.HttpURLConnection.HTTP_CREATED
 import java.net.HttpURLConnection.HTTP_OK
 
 private const val BPMN_MAILTEMPLATE_NAME = "fakeBpmnZaakAlgemeenMailtemplate"
-private const val BPMN_MAILTEMPLATE_OF_SAME_MAIL_KIND_NAME = "fakeBpmnAnotherZaakAlgemeenMailtemplate"
 private const val BPMN_CHANGED_ONDERWERP = "fakeChangedOnderwerp"
 private const val BPMN_ZAAKAFZENDER = "fakeBpmnAfzender@example.com"
 
@@ -52,11 +50,11 @@ class ZaaktypeConfigurationRestServiceBpmnMailTest : BehaviorSpec({
             testUser = BEHEERDER_1
         )
 
-    fun createZaakAlgemeenMailtemplate(name: String) = itestHttpClient.performJSONPostRequest(
+    val mailtemplate = itestHttpClient.performJSONPostRequest(
         url = "$ZAC_API_URI/beheer/mailtemplates",
         requestBodyAsString = JSONObject(
             mapOf(
-                "mailTemplateNaam" to name,
+                "mailTemplateNaam" to BPMN_MAILTEMPLATE_NAME,
                 "onderwerp" to "fakeOnderwerp",
                 "body" to "<p>fakeBody</p>",
                 "mail" to MAIL_TEMPLATE_ZAAK_ALGEMEEN_MAIL,
@@ -69,18 +67,12 @@ class ZaaktypeConfigurationRestServiceBpmnMailTest : BehaviorSpec({
         JSONObject(it.bodyAsString)
     }
 
-    fun deleteMailtemplate(mailtemplate: JSONObject) = itestHttpClient.performDeleteRequest(
-        url = "$ZAC_API_URI/beheer/mailtemplates/${mailtemplate.getLong("id")}",
-        testUser = BEHEERDER_1
-    )
-
-    val mailtemplate = createZaakAlgemeenMailtemplate(BPMN_MAILTEMPLATE_NAME)
-    val mailtemplateOfSameMailKind = createZaakAlgemeenMailtemplate(BPMN_MAILTEMPLATE_OF_SAME_MAIL_KIND_NAME)
-
     afterSpec {
         storeBpmnTest2Configuration(mailtemplateKoppelingenJson = "[]", zaakAfzendersJson = "[]").code shouldBe HTTP_OK
-        deleteMailtemplate(mailtemplate)
-        deleteMailtemplate(mailtemplateOfSameMailKind)
+        itestHttpClient.performDeleteRequest(
+            url = "$ZAC_API_URI/beheer/mailtemplates/${mailtemplate.getLong("id")}",
+            testUser = BEHEERDER_1
+        )
     }
 
     given(
@@ -150,38 +142,6 @@ class ZaaktypeConfigurationRestServiceBpmnMailTest : BehaviorSpec({
             then("the next request for the mail template of the zaak returns the changed onderwerp") {
                 response.code shouldBe HTTP_OK
                 JSONObject(response.bodyAsString).getString("onderwerp") shouldBe BPMN_CHANGED_ONDERWERP
-            }
-        }
-
-        `when`("a beheerder adds a second mail template of the same mail kind to the zaaktype") {
-            val zaakAfzendersJson = JSONArray()
-                .put(
-                    JSONObject()
-                        .put("mail", BPMN_ZAAKAFZENDER)
-                        .put("isSpeciaal", false)
-                        .put("isDefaultMail", true)
-                ).toString()
-            storeBpmnTest2Configuration(
-                mailtemplateKoppelingenJson = JSONArray()
-                    .put(JSONObject().put("mailtemplate", mailtemplate))
-                    .put(JSONObject().put("mailtemplate", mailtemplateOfSameMailKind))
-                    .toString(),
-                zaakAfzendersJson = zaakAfzendersJson
-            ).code shouldBe HTTP_OK
-            val response = itestHttpClient.performGetRequest(
-                url = "$ZAC_API_URI/mailtemplates?zaakUUID=$zaakUuid",
-                testUser = BEHANDELAAR_1
-            )
-            val deleteResponse = deleteMailtemplate(mailtemplateOfSameMailKind)
-
-            then("a behandelaar gets both mail templates for a zaak of that zaaktype, ordered by name") {
-                response.code shouldBe HTTP_OK
-                JSONArray(response.bodyAsString).map { (it as JSONObject).getString("mailTemplateNaam") } shouldBe
-                    listOf(BPMN_MAILTEMPLATE_OF_SAME_MAIL_KIND_NAME, BPMN_MAILTEMPLATE_NAME)
-            }
-
-            and("the mail template cannot be deleted while it is part of the zaaktype") {
-                deleteResponse.code shouldBe HTTP_BAD_REQUEST
             }
         }
 

@@ -156,13 +156,11 @@ export const bagObjecten = (zaakUuid: OptionalId) =>
 export const mailtemplates = () => [
   read("/rest/beheer/mailtemplates"),
   read("/rest/beheer/mailtemplates/koppelbaar"),
-  read("/rest/mailtemplates"),
   read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
 ];
 
 export const mailtemplateKoppelingen = () => [
   read("/rest/beheer/mailtemplatekoppeling"),
-  read("/rest/mailtemplates"),
   read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
 ];
 
@@ -192,7 +190,6 @@ export const zaaktypeConfiguraties = (zaaktypeUuid: OptionalId) => [
   ),
   // keyed by a zaak or a mailtemplate, which a change of the zaaktype does not name
   read("/rest/beheer/mailtemplatekoppeling"),
-  read("/rest/mailtemplates"),
   read("/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}"),
   read("/rest/zaken/zaak/{uuid}/afzender"),
   read("/rest/zaaktypen"),
