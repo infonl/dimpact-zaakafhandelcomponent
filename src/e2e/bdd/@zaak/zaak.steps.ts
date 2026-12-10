@@ -5,6 +5,7 @@
 
 import { expect } from "@playwright/test";
 import { Given, Then, When } from "../fixtures";
+import { WRITE_TIMEOUT_MILLISECONDS } from "../screens/timeouts";
 import { zaakPage } from "../screens/zaak";
 import type { TestData } from "../support/test-data";
 import { SEED, seededPersoonOrSkip } from "./seed";
@@ -111,7 +112,9 @@ When(
 
 When("I create the zaak", async ({ page, testData }) => {
   await page.getByRole("button", { name: "Aanmaken" }).click();
-  await expect(page).toHaveURL(/\/zaken\/ZAAK-[\d-]+$/);
+  await expect(page).toHaveURL(/\/zaken\/ZAAK-[\d-]+$/, {
+    timeout: WRITE_TIMEOUT_MILLISECONDS,
+  });
   const identificatie = new URL(page.url()).pathname.split("/").pop();
   if (!identificatie) throw new Error(`${page.url()} names no zaak.`);
   testData.rememberZaak({ identificatie });
