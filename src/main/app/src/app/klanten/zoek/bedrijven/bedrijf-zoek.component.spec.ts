@@ -14,8 +14,8 @@ import userEvent from "@testing-library/user-event";
 import { Subject } from "rxjs";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
-import { UtilService } from "../../../core/service/util.service";
-import { GeneratedType } from "../../../shared/utils/generated-types";
+import { UtilService } from "src/app/core/service/util.service";
+import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { KlantenService } from "../../klanten.service";
 import { FormCommunicatieService } from "../form-communicatie-service";
 import { BedrijfZoekComponent } from "./bedrijf-zoek.component";
@@ -94,7 +94,7 @@ describe(BedrijfZoekComponent.name, () => {
   }
 
   function kvkNummerField() {
-    return screen.getByRole("textbox", { name: "Kvknummer" });
+    return screen.getByRole("spinbutton", { name: "Kvknummer" });
   }
 
   function searchButton() {
@@ -139,6 +139,36 @@ describe(BedrijfZoekComponent.name, () => {
       fixture.detectChanges();
 
       expect(searchButton()).toBeDisabled();
+    });
+  });
+
+  describe("the number fields", () => {
+    it.each(["Kvknummer", "Vestigingsnummer", "Rsin"])(
+      "does not accept letters in the %s field",
+      async (name) => {
+        await setup();
+        const field = screen.getByRole("spinbutton", { name });
+
+        await user.type(field, "abc");
+
+        expect(field).toHaveValue(null);
+      },
+    );
+
+    it("searches with the vestigingsnummer including its leading zeros", async () => {
+      await setup();
+
+      await user.type(
+        screen.getByRole("spinbutton", { name: "Vestigingsnummer" }),
+        "000012345678",
+      );
+      fixture.detectChanges();
+      await user.click(searchButton());
+      await sleep();
+
+      expect(listBedrijven).toHaveBeenCalledWith(
+        expect.objectContaining({ vestigingsnummer: "000012345678" }),
+      );
     });
   });
 
@@ -198,7 +228,7 @@ describe(BedrijfZoekComponent.name, () => {
 
       expect(onBedrijf).toHaveBeenCalledWith(fakeBedrijf);
       expect(queryResultRow()).not.toBeInTheDocument();
-      expect(kvkNummerField()).toHaveValue("");
+      expect(kvkNummerField()).toHaveValue(null);
     });
 
     describe("without syncEnabled", () => {
@@ -248,7 +278,7 @@ describe(BedrijfZoekComponent.name, () => {
         fixture.detectChanges();
 
         expect(queryResultRow()).not.toBeInTheDocument();
-        expect(kvkNummerField()).toHaveValue("");
+        expect(kvkNummerField()).toHaveValue(null);
       });
 
       it("keeps its results when it was itself the search form that selected an item", async () => {
