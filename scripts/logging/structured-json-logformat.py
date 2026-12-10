@@ -15,7 +15,7 @@ Handles three types of lines:
       Rendered as a compact header line (timestamp, level, logger, thread),
       followed by the message. Embedded newlines in message strings (e.g. Java
       object toString() dumps) are expanded into real newlines.
-      If a 'stackTrace' field is present (WildFly's `exception-output-type=formatted`),
+      If a 'stackTrace' field is present (`exceptionOutputType=FORMATTED` of the JSON formatter),
       it is printed as the plain text stack trace that it already is.
       If an 'exception' field is present (the nested JSON of older logs), it is
       rendered as a traditional Java stack trace (ExceptionType: message /

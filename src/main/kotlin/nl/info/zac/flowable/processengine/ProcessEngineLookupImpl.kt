@@ -19,6 +19,8 @@ import org.flowable.common.engine.impl.AbstractEngineConfiguration.DB_SCHEMA_UPD
 import org.flowable.common.engine.impl.history.HistoryLevel.AUDIT
 import org.flowable.common.engine.impl.interceptor.EngineConfigurationConstants
 import org.flowable.engine.ProcessEngine
+import org.flowable.engine.impl.cfg.ProcessEngineConfigurationImpl
+import org.flowable.job.service.impl.asyncexecutor.AbstractAsyncExecutor
 import org.flowable.cmmn.engine.impl.cfg.DelegateExpressionFieldInjectionMode as CmmnDelegateExpressionFieldInjectionMode
 import org.flowable.engine.impl.cfg.DelegateExpressionFieldInjectionMode as BpmnDelegateExpressionFieldInjectionMode
 
@@ -27,7 +29,9 @@ class ProcessEngineLookupImpl : ProcessEngineLookup {
         const val DATABASE_SCHEMA = "flowable"
         const val DATA_SOURCE_JNDI_NAME = "java:comp/env/jdbc/FlowableDS"
 
-        private val sharedProcessEngine: ProcessEngine by lazy { createProcessEngineConfiguration().buildProcessEngine() }
+        private val sharedProcessEngine: ProcessEngine by lazy {
+            createProcessEngineConfiguration().buildProcessEngine().also(::runJobsAsUnitsOfWork)
+        }
 
         fun getCmmnEngineConfiguration() =
             sharedProcessEngine.processEngineConfiguration
@@ -54,9 +58,24 @@ class ProcessEngineLookupImpl : ProcessEngineLookup {
                     add(TaskFunctionsDelegate())
                 }
                 configurators = listOf(
+                    BpmnAllowlistEngineConfigurator(),
                     CmmnEngineConfigurator().apply { cmmnEngineConfiguration = createCmmnEngineConfiguration() }
                 )
             }
+
+        /**
+         * Lets the async executors of the BPMN and the CMMN engine run each job as a unit of work. They are only
+         * known once the engines are built, and an executor that both engines share is configured once.
+         */
+        private fun runJobsAsUnitsOfWork(processEngine: ProcessEngine) {
+            val processEngineConfiguration = processEngine.processEngineConfiguration as ProcessEngineConfigurationImpl
+            val cmmnEngineConfiguration = processEngineConfiguration
+                .engineConfigurations[EngineConfigurationConstants.KEY_CMMN_ENGINE_CONFIG] as CmmnEngineConfiguration
+            listOfNotNull(processEngineConfiguration.asyncExecutor, cmmnEngineConfiguration.asyncExecutor)
+                .distinct()
+                .filterIsInstance<AbstractAsyncExecutor>()
+                .forEach { it.jobExecutionObservationProvider = UnitOfWorkJobExecutionObservationProvider() }
+        }
 
         private fun createCmmnEngineConfiguration() =
             CmmnEngineConfiguration().apply {

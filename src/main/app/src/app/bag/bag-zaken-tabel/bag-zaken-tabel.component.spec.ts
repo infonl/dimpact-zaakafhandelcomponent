@@ -21,17 +21,20 @@ import {
 } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
-import { ZoekResultaat } from "../../zoeken/model/zoek-resultaat";
 import { BagZakenTabelComponent } from "./bag-zaken-tabel.component";
 
 const ZOEKEN_URL = "/rest/zoeken/list";
 
+type ZoekResultaat =
+  GeneratedType<"RestZoekResultaatExtendsAbstractRestZoekObject">;
+
 const makeZoekResultaat = (
-  fields: Partial<ZoekResultaat<ZaakZoekObject>> = {},
-): ZoekResultaat<ZaakZoekObject> =>
-  fromPartial<ZoekResultaat<ZaakZoekObject>>({
+  fields: Partial<ZoekResultaat> = {},
+): ZoekResultaat =>
+  fromPartial<ZoekResultaat>({
     totaal: 0,
     resultaten: [],
     filters: {},

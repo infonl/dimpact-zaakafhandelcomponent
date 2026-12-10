@@ -27,6 +27,7 @@ import nl.info.zac.flowable.task.readZaakUUID
 import nl.info.zac.identity.IdentityLookupContext
 import nl.info.zac.identity.IdentityLookupSource
 import nl.info.zac.identity.IdentityService
+import nl.info.zac.log.UnitOfWorkType
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.signalering.SignaleringService
 import nl.info.zac.signalering.log.SignaleringEventHandled
@@ -56,7 +57,11 @@ class SignaleringEventObserver @Inject constructor(
     }
 
     // signaleringen are sent on behalf of ZAC, and this async thread has no user session
-    override fun onFire(@ObservesAsync event: SignaleringEvent<*>) = runAsSystemUser { handle(event) }
+    override fun onFire(@ObservesAsync event: SignaleringEvent<*>) =
+        ZacLogger.withUnitOfWork(UnitOfWorkType.CDI_EVENT) { unitOfWork ->
+            unitOfWork.cdiEventType = SignaleringEvent::class.simpleName
+            runAsSystemUser { handle(event) }
+        }
 
     private fun handle(event: SignaleringEvent<*>) {
         val signalering = buildSignalering(event) ?: run {

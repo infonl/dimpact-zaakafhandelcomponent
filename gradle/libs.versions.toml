@@ -60,6 +60,10 @@ jakarta-jakartaee = "11.0.0"
 # it is not part of a WildFly BOM, so check it in 'modules/system/layers/base/org/jboss/logmanager/main'
 # of the WildFly server when upgrading WildFly
 jboss-logmanager = "2.1.19.Final"
+# the javax.json implementation of the 'internal.javax.json.api.ee8' module of WildFly, which the JSON formatter of
+# 'org.jboss.logmanager' uses; check it in 'modules/system/layers/base/internal/javax/json/api/ee8/main' of the WildFly
+# server when upgrading WildFly
+glassfish-javax-json = "1.1.6"
 # ~Versions of dependencies provided by WildFly.
 
 eclipse-yasson = "3.0.7"
@@ -135,6 +139,7 @@ eclipse-microprofile-health-api = { group = "org.eclipse.microprofile.health", n
 eclipse-microprofile-openapi-api = { group = "org.eclipse.microprofile.openapi", name = "microprofile-openapi-api" }
 smallrye-health = { group = "io.smallrye", name = "smallrye-health", version.ref = "smallrye-health" }
 jboss-logmanager = { group = "org.jboss.logmanager", name = "jboss-logmanager", version.ref = "jboss-logmanager" }
+glassfish-javax-json = { group = "org.glassfish", name = "jakarta.json", version.ref = "glassfish-javax-json" }
 eclipse-microprofile-fault-tolerance-api = { group = "org.eclipse.microprofile.fault-tolerance", name = "microprofile-fault-tolerance-api" }
 hibernate-validator = { group = "org.hibernate.validator", name = "hibernate-validator" }
 jboss-logging = { group = "org.jboss.logging", name = "jboss-logging" }

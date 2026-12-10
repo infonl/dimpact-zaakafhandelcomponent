@@ -106,9 +106,9 @@ class SendEmailDelegateTest : BehaviorSpec({
             then("the mail is logged with the zaak, the template and the recipient masked, and without the sender") {
                 with(records.single()) {
                     message shouldBe "Zaak mail send started"
-                    mdc["zaakIdentificatie"] shouldBe zaak.identificatie
-                    mdc["templateName"] shouldBe templateName
-                    mdc["recipient"] shouldBe REDACTED_VALUE
+                    fields["zaakIdentificatie"] shouldBe zaak.identificatie
+                    fields["templateName"] shouldBe templateName
+                    fields["recipient"] shouldBe REDACTED_VALUE
                     containsAnywhere(toEmail) shouldBe false
                     containsAnywhere(fromEmail) shouldBe false
                 }

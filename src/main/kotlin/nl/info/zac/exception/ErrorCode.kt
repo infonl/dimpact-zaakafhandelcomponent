@@ -52,6 +52,7 @@ enum class ErrorCode(val value: String) {
     ERROR_CODE_BPMN_PROCESS_DEFINITION_ID_MISSING("msg.error.bpmn.processdefinition.id-missing"),
     ERROR_CODE_BPMN_PROCESS_DEFINITION_NAME_MISSING("msg.error.bpmn.processdefinition.name-missing"),
     ERROR_CODE_BPMN_PROCESS_DEFINITION_MULTIPLE_PROCESSES("msg.error.bpmn.processdefinition.multiple-processes"),
+    ERROR_CODE_BPMN_PROCESS_DEFINITION_NOT_ALLOWED("msg.error.bpmn.processdefinition.not-allowed"),
     ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND("msg.error.cmmn.case.definition.not.found"),
     ERROR_CODE_CASE_HAS_LOCKED_INFORMATION_OBJECTS("msg.error.case.has.locked.information.objects"),
     ERROR_CODE_CASE_HAS_NO_COMMUNICATION_CHANNEL("msg.error.case.has.no.communication.channel"),

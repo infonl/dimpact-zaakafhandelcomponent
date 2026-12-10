@@ -13,9 +13,11 @@ import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.admin.model.ProcessEngine.BPMN
 import nl.info.zac.flowable.ZaakVariabelenService
+import nl.info.zac.flowable.bpmn.allowlist.BpmnModelValidator
 import nl.info.zac.flowable.bpmn.exception.BpmnProcessDefinitionIdMissingException
 import nl.info.zac.flowable.bpmn.exception.BpmnProcessDefinitionMultipleProcessesException
 import nl.info.zac.flowable.bpmn.exception.BpmnProcessDefinitionNameMissingException
+import nl.info.zac.flowable.bpmn.exception.BpmnProcessDefinitionNotAllowedException
 import nl.info.zac.flowable.bpmn.exception.BpmnProcessDefinitionNotFoundException
 import nl.info.zac.flowable.bpmn.model.BpmnProcessDefinitionMetadata
 import nl.info.zac.flowable.log.UnparseableModificationDate
@@ -221,6 +223,7 @@ class BpmnService @Inject constructor(
 
     fun addProcessDefinition(filename: String, processDefinitionContent: String): Deployment {
         assertSingleProcessWithIdAndName(processDefinitionContent)
+        assertOnlySupportedParts(processDefinitionContent)
         return repositoryService.createDeployment()
             .addString(filename, processDefinitionContent)
             .name(filename)
@@ -238,6 +241,12 @@ class BpmnService @Inject constructor(
         if (process.isExecutable && process.name.isNullOrBlank()) {
             throw BpmnProcessDefinitionNameMissingException("BPMN process definition with key '${process.id}' has no name")
         }
+    }
+
+    private fun assertOnlySupportedParts(processDefinitionContent: String) {
+        BpmnModelValidator.findViolations(processDefinitionContent)
+            .takeIf { it.isNotEmpty() }
+            ?.let { throw BpmnProcessDefinitionNotAllowedException(it) }
     }
 
     private fun assertAtMostOneProcess(processDefinitionContent: String) {

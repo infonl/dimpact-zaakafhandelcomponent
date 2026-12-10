@@ -513,14 +513,14 @@ class DetachedDocumentBulkServiceTest : BehaviorSpec({
                 }
 
                 and("the failure is logged without the reason or the detail of the validation error") {
-                    records.single { it.message == "Ontkoppeld document kon niet worden verwerkt" }.mdc["detachedDocumentId"] shouldBe
-                        "122"
+                    records.single { it.message == "Ontkoppeld document kon niet worden verwerkt" }.fields["detachedDocumentId"] shouldBe
+                        122L
                     records.forEach { it.containsAnywhere("fakeRejectedValue") shouldBe false }
                 }
 
                 and("the failure is logged with the class of the exception, without the exception and its stack trace") {
                     with(records.single { it.message == "Ontkoppeld document kon niet worden verwerkt" }) {
-                        mdc["errorType"] shouldBe ZgwValidationErrorException::class.java.name
+                        fields["errorType"] shouldBe ZgwValidationErrorException::class.java.name
                         thrown shouldBe null
                     }
                 }

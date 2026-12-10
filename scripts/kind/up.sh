@@ -141,10 +141,9 @@ for release in "${active_releases[@]}"; do
     retry helm pull "$release" --repo "$(stack charts "$release" repository)" --version "$version" --destination "$CHARTS_DIR"
   fi
 done
-if ! ls "$ROOT"/charts/zac/charts/*.tgz > /dev/null 2>&1; then
+if helm dependency list "$ROOT/charts/zac" 2> /dev/null | awk 'NR > 1 && NF && $NF != "ok" { stale = 1 } END { exit !stale }'; then
   helm repo add opentelemetry https://open-telemetry.github.io/opentelemetry-helm-charts > /dev/null 2>&1 || true
-  helm repo add solr https://solr.apache.org/charts > /dev/null 2>&1 || true
-  helm dependency build "$ROOT/charts/zac" > /dev/null
+  helm dependency update "$ROOT/charts/zac" > /dev/null
 fi
 if [ -n "$cluster_pid" ]; then
   wait "$cluster_pid" || fail "kind create cluster failed: $(cat "$WORK_DIR/kind.log")"

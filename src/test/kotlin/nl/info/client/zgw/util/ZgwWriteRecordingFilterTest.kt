@@ -248,8 +248,8 @@ class ZgwWriteRecordingFilterTest : BehaviorSpec({
                 with(records.single()) {
                     level shouldBe Level.WARNING
                     message shouldBe "Could not record the write to a ZGW API for its notification"
-                    mdc["action"] shouldBe "UPDATE"
-                    mdc["resourceUrl"] shouldBe "https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"
+                    fields["action"] shouldBe "UPDATE"
+                    fields["resourceUrl"] shouldBe "https://openzaak.example.com/zaken/api/v1/zaken/fakeZaakUuid"
                     thrown.shouldBeInstanceOf<IllegalStateException>()
                 }
             }

@@ -26,7 +26,6 @@ import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
-import { ZoekResultaat } from "../../zoeken/model/zoek-resultaat";
 import { KlantenService } from "../klanten.service";
 import { KlantZakenTabelComponent } from "./klant-zaken-tabel.component";
 
@@ -89,7 +88,9 @@ describe(KlantZakenTabelComponent.name, () => {
     totaal = zaken.length,
   ) {
     request.flush(
-      fromPartial<ZoekResultaat<ZaakZoekObject>>({
+      fromPartial<
+        GeneratedType<"RestZoekResultaatExtendsAbstractRestZoekObject">
+      >({
         resultaten: zaken,
         totaal,
         filters: {},
@@ -162,6 +163,23 @@ describe(KlantZakenTabelComponent.name, () => {
     expect(screen.getByRole("row", { name: /ZAAK-001/ })).toBeVisible();
     expect(screen.getByRole("row", { name: /ZAAK-002/ })).toBeVisible();
     expect(screen.getByRole("row", { name: /ZAAK-003/ })).toBeVisible();
+  });
+
+  it("searches only the open zaken at first", async () => {
+    await setup();
+
+    expect(lastSearch().alleenOpenstaandeZaken).toBe(true);
+  });
+
+  it("includes the closed zaken once the user asks to show them", async () => {
+    await setup();
+
+    await user.click(
+      screen.getByRole("switch", { name: "toon-afgeronde-zaken" }),
+    );
+    await respondWith(await nextSearch());
+
+    expect(lastSearch().alleenOpenstaandeZaken).toBe(false);
   });
 
   it("stays on the page it is showing when the search for the next one fails", async () => {

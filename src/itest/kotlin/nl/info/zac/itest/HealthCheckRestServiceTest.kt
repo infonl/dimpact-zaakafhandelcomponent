@@ -10,6 +10,7 @@ import io.kotest.assertions.json.shouldEqualSpecifiedJsonIgnoringOrder
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import nl.info.zac.itest.client.ItestHttpClient
+import nl.info.zac.itest.config.BEHANDELAAR_1
 import nl.info.zac.itest.config.BEHEERDER_1
 import nl.info.zac.itest.config.ItestConfiguration.DATE_2023_09_21
 import nl.info.zac.itest.config.ItestConfiguration.DATE_2023_10_01
@@ -26,6 +27,7 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_4_DOEL
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_4_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_OK
 
 class HealthCheckRestServiceTest : BehaviorSpec({
@@ -237,6 +239,22 @@ class HealthCheckRestServiceTest : BehaviorSpec({
 
                 then("the response is a 400 Bad Request") {
                     response.code shouldBe HTTP_BAD_REQUEST
+                }
+            }
+        }
+    }
+
+    given("A behandelaar, who may not manage ZAC") {
+        listOf("referentietabellen", "zaaktypes").forEach { resource ->
+            `when`("the behandelaar reads the $resource inrichtingscheck") {
+                val response = itestHttpClient.performGetRequest(
+                    url = "$ZAC_API_URI/health-check/$resource",
+                    testUser = BEHANDELAAR_1
+                )
+
+                then("the request is refused") {
+                    logger.info { "Response: ${response.bodyAsString}" }
+                    response.code shouldBe HTTP_FORBIDDEN
                 }
             }
         }

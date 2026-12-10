@@ -6,6 +6,7 @@ package nl.info.zac.itest
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
@@ -15,15 +16,22 @@ import nl.info.zac.itest.client.ZaakHelper
 import nl.info.zac.itest.client.ZacClient
 import nl.info.zac.itest.config.BEHANDELAAR_1
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
+import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_2
 import nl.info.zac.itest.config.ItestConfiguration.COMMUNICATIEKANAAL_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration.DATE_TIME_2024_01_01
 import nl.info.zac.itest.config.ItestConfiguration.VERTROUWELIJKHEIDAANDUIDING_OPENBAAR
+import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_1_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_3_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
+import nl.info.zac.itest.config.RAADPLEGER_1
+import nl.info.zac.itest.config.RAADPLEGER_EN_BEHANDELAAR_1
+import nl.info.zac.itest.config.TestGroup
+import nl.info.zac.itest.config.TestUser
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_BAD_REQUEST
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_OK
 import java.util.UUID
 
@@ -33,7 +41,13 @@ class ZaakRestServiceCreateLinkedZaakTest : BehaviorSpec({
     val zacClient = ZacClient(itestHttpClient)
     val zaakHelper = ZaakHelper(zacClient)
 
-    fun createLinkedZaak(zaaktypeUuid: UUID, zaakToLinkToUuid: UUID, relatieType: String): ResponseContent =
+    fun createLinkedZaak(
+        zaaktypeUuid: UUID,
+        zaakToLinkToUuid: UUID,
+        relatieType: String,
+        group: TestGroup = GROUP_BEHANDELAARS_TEST_1,
+        testUser: TestUser = BEHANDELAAR_1
+    ): ResponseContent =
         itestHttpClient.performJSONPostRequest(
             url = "$ZAC_API_URI/zaken/zaak",
             requestBodyAsString = """
@@ -42,8 +56,8 @@ class ZaakRestServiceCreateLinkedZaakTest : BehaviorSpec({
                         "zaaktype": { "uuid": "$zaaktypeUuid" },
                         "startdatum": "$DATE_TIME_2024_01_01",
                         "groep": {
-                            "id": "${GROUP_BEHANDELAARS_TEST_1.name}",
-                            "naam": "${GROUP_BEHANDELAARS_TEST_1.description}"
+                            "id": "${group.name}",
+                            "naam": "${group.description}"
                         },
                         "communicatiekanaal": "$COMMUNICATIEKANAAL_TEST_1",
                         "vertrouwelijkheidaanduiding": "$VERTROUWELIJKHEIDAANDUIDING_OPENBAAR",
@@ -56,7 +70,7 @@ class ZaakRestServiceCreateLinkedZaakTest : BehaviorSpec({
                     }
                 }
             """.trimIndent(),
-            testUser = BEHANDELAAR_1
+            testUser = testUser
         )
 
     fun readGerelateerdeZaken(zaakIdentificatie: String) =
@@ -155,6 +169,64 @@ class ZaakRestServiceCreateLinkedZaakTest : BehaviorSpec({
             then("the request is refused with a validation error") {
                 logger.info { "Response: ${response.bodyAsString}" }
                 response.code shouldBe HTTP_BAD_REQUEST
+            }
+        }
+    }
+
+    given("A raadpleger, who may not start zaken") {
+        `when`("the raadpleger creates a zaak") {
+            val response = zacClient.createZaak(
+                zaakTypeUUID = ZAAKTYPE_CMMN_TEST_2_UUID,
+                groupId = GROUP_BEHANDELAARS_TEST_1.name,
+                groupName = GROUP_BEHANDELAARS_TEST_1.description,
+                startDate = DATE_TIME_2024_01_01,
+                testUser = RAADPLEGER_1
+            )
+
+            then("the creation is refused") {
+                logger.info { "Response: ${response.bodyAsString}" }
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+    }
+
+    given("An open zaak that a user, who may start zaken of another zaaktype, may read but not link") {
+        val (zaakIdentificatie, zaakUuid) = zaakHelper.createZaak(
+            zaaktypeUuid = ZAAKTYPE_CMMN_TEST_2_UUID,
+            testUser = BEHANDELAAR_1
+        )
+
+        `when`("that user creates a zaak of the other zaaktype linked to that zaak") {
+            val response = createLinkedZaak(
+                zaaktypeUuid = ZAAKTYPE_CMMN_TEST_1_UUID,
+                zaakToLinkToUuid = zaakUuid,
+                relatieType = "GERELATEERD",
+                group = GROUP_BEHANDELAARS_TEST_2,
+                testUser = RAADPLEGER_EN_BEHANDELAAR_1
+            )
+
+            then("the creation is refused") {
+                logger.info { "Response: ${response.bodyAsString}" }
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+
+            and("the existing zaak has no gerelateerde zaak") {
+                readGerelateerdeZaken(zaakIdentificatie).shouldBeEmpty()
+            }
+        }
+
+        `when`("that user creates a zaak of the other zaaktype without a link") {
+            val response = zacClient.createZaak(
+                zaakTypeUUID = ZAAKTYPE_CMMN_TEST_1_UUID,
+                groupId = GROUP_BEHANDELAARS_TEST_2.name,
+                groupName = GROUP_BEHANDELAARS_TEST_2.description,
+                startDate = DATE_TIME_2024_01_01,
+                testUser = RAADPLEGER_EN_BEHANDELAAR_1
+            )
+
+            then("the zaak is created") {
+                logger.info { "Response: ${response.bodyAsString}" }
+                response.code shouldBe HTTP_OK
             }
         }
     }

@@ -4,7 +4,7 @@
  */
 package nl.info.zac.log
 
-import org.jboss.logging.MDC
+import nl.info.zac.logfilter.ZacLogRecord
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.logging.Handler
 import java.util.logging.Level
@@ -13,7 +13,7 @@ import java.util.logging.Logger
 import kotlin.reflect.KClass
 
 /**
- * Captures the log records of the logger of [clazz], together with the MDC at the moment each record is written.
+ * Captures the log records of the logger of [clazz], with the fields of each record.
  */
 class LogCapture(clazz: KClass<*>, level: Level = Level.ALL) : AutoCloseable {
     private val logger = Logger.getLogger(clazz.java.name)
@@ -25,7 +25,7 @@ class LogCapture(clazz: KClass<*>, level: Level = Level.ALL) : AutoCloseable {
                 level = logRecord.level,
                 message = logRecord.message,
                 thrown = logRecord.thrown,
-                mdc = MDC.getMap().mapValues { (_, value) -> value.toString() }
+                fields = (logRecord as? ZacLogRecord)?.fields.orEmpty()
             )
             onPublish(logRecord)
         }

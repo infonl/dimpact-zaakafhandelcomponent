@@ -566,9 +566,9 @@ class BrpClientServiceTest : BehaviorSpec({
                     "the surname, the date of birth and the values of the protocollering headers"
             ) {
                 with(logRecords.single { it.message == "PersonenApi.personen()" }) {
-                    mdc["queryType"] shouldBe "RaadpleegMetBurgerservicenummer"
-                    mdc["outcome"] shouldBe "SUCCESS"
-                    mdc.getValue("durationMs").toLong() shouldBeGreaterThanOrEqualTo 0L
+                    fields["queryType"] shouldBe "RaadpleegMetBurgerservicenummer"
+                    fields["outcome"] shouldBe "SUCCESS"
+                    fields.getValue("durationMs") as Long shouldBeGreaterThanOrEqualTo 0L
                 }
                 logRecords.forEach {
                     it.containsAnywhere(bsn) shouldBe false
@@ -600,7 +600,7 @@ class BrpClientServiceTest : BehaviorSpec({
                 "the BRP request is logged with only its query type, because the WildFly logging filter " +
                     "cannot recognise a surname and a date of birth"
             ) {
-                logRecords.single { it.message == "PersonenApi.personen()" }.mdc["queryType"] shouldBe
+                logRecords.single { it.message == "PersonenApi.personen()" }.fields["queryType"] shouldBe
                     "ZoekMetGeslachtsnaamEnGeboortedatum"
                 logRecords.forEach {
                     it.containsAnywhere(surname) shouldBe false
@@ -657,7 +657,7 @@ class BrpClientServiceTest : BehaviorSpec({
             then("a warning that names the header is logged for each header that is not configured") {
                 logRecords
                     .filter { it.message?.startsWith("BRP protocollering is enabled but a header is not configured") == true }
-                    .map { it.mdc["header"] } shouldContainExactly listOf("doelbinding", "verwerkingregister", "originOin")
+                    .map { it.fields["header"] } shouldContainExactly listOf("doelbinding", "verwerkingregister", "originOin")
             }
         }
     }
@@ -690,7 +690,7 @@ class BrpClientServiceTest : BehaviorSpec({
             then("a warning that names the header is logged for each header without a value") {
                 logRecords
                     .filter { it.message?.startsWith("BRP protocollering value could not be determined") == true }
-                    .map { it.mdc["header"] } shouldContainExactly
+                    .map { it.fields["header"] } shouldContainExactly
                     listOf("doelbinding", "verwerkingregister", "user", "originOin")
             }
         }
@@ -709,7 +709,7 @@ class BrpClientServiceTest : BehaviorSpec({
             }
 
             then("the BRP query is logged with outcome FAILURE") {
-                logRecords.single { it.message == "PersonenApi.personen()" }.mdc["outcome"] shouldBe "FAILURE"
+                logRecords.single { it.message == "PersonenApi.personen()" }.fields["outcome"] shouldBe "FAILURE"
             }
         }
     }

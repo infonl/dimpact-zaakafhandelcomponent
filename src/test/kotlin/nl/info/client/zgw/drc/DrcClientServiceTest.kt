@@ -392,7 +392,7 @@ class DrcClientServiceTest : BehaviorSpec({
             }
 
             then("the failed clean-up is logged without the reason or the detail of the validation error") {
-                records.single { it.message == "Failed to delete document" }.mdc["informatieobjectUuid"] shouldBe
+                records.single { it.message == "Failed to delete document" }.fields["informatieobjectUuid"] shouldBe
                     documentUUID.toString()
                 records.forEach { it.containsAnywhere("fakeRejectedValue") shouldBe false }
             }
@@ -434,7 +434,7 @@ class DrcClientServiceTest : BehaviorSpec({
 
                 then("the failed clean-up is logged with the document, and the upload failure is thrown instead") {
                     with(records.single { it.message == "Failed to delete document" }) {
-                        mdc["informatieobjectUuid"] shouldBe documentUUID.toString()
+                        fields["informatieobjectUuid"] shouldBe documentUUID.toString()
                         thrown shouldBe cleanUpException
                     }
                 }

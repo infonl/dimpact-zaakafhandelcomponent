@@ -21,6 +21,7 @@ import nl.info.zac.authentication.runAsSystemUser
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.flowable.util.isOpen
 import nl.info.zac.log.Outcome
+import nl.info.zac.log.UnitOfWorkType
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.search.converter.DocumentZoekObjectConverter
 import nl.info.zac.search.converter.TaakZoekObjectConverter
@@ -89,6 +90,11 @@ class IndexingService @Inject constructor(
     }
     private val coroutineScope = CoroutineScope(SupervisorJob() + dispatcher + exceptionHandler)
 
+    /**
+     * For a launch that runs as a unit of work, whose record already has the failure, so that it is not logged twice.
+     */
+    private val unitOfWorkExceptionHandler = CoroutineExceptionHandler { _, _ -> }
+
     @PreDestroy
     fun shutdown() {
         coroutineScope.cancel()
@@ -138,7 +144,7 @@ class IndexingService @Inject constructor(
         coroutineScope.launch {
             while (isActive) {
                 delay(retryInterval.toMillis())
-                retryFailedIndexingRound()
+                ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) { retryFailedIndexingRound() }
             }
         }
     }
@@ -151,6 +157,7 @@ class IndexingService @Inject constructor(
         try {
             runAsSystemUser { retryFailedIndexing() }
         } catch (runtimeException: RuntimeException) {
+            ZacLogger.currentUnitOfWork()?.caughtFailure = runtimeException
             LOG.warning(SearchIndexRetryRoundFailed, runtimeException)
         }
     }
@@ -503,13 +510,14 @@ class IndexingService @Inject constructor(
     }
 
     /**
-     * Launches [addOrUpdateInformatieobjectenForZaak] in the background on [coroutineScope] and returns
-     * immediately. Any failure that escapes it is logged by [exceptionHandler], the same backstop used
-     * by [reindexAsync]/[reindexAllAsync].
+     * Launches [addOrUpdateInformatieobjectenForZaak] in the background on [coroutineScope] as a unit of work and
+     * returns immediately. A failure that escapes it is in the record of that unit of work.
      */
     fun addOrUpdateInformatieobjectenForZaakAsync(zaakUUID: UUID) {
-        coroutineScope.launch {
-            runAsSystemUser { addOrUpdateInformatieobjectenForZaak(zaakUUID) }
+        coroutineScope.launch(unitOfWorkExceptionHandler) {
+            ZacLogger.withUnitOfWork(UnitOfWorkType.COROUTINE) {
+                runAsSystemUser { addOrUpdateInformatieobjectenForZaak(zaakUUID) }
+            }
         }
     }
 
