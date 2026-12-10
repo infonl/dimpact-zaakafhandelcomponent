@@ -6,23 +6,28 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
-import { Router } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
 import { firstValueFrom } from "rxjs";
 import { ReferentieTabelService } from "../admin/referentie-tabel.service";
 import { UtilService } from "../core/service/util.service";
 import { FoutDetailedDialogComponent } from "./dialog/fout-detailed-dialog.component";
-import { FoutAfhandelingService } from "./fout-afhandeling.service";
+import {
+  FoutAfhandelingService,
+  RELOAD_PAGE,
+} from "./fout-afhandeling.service";
 
 describe("FoutAfhandelingService", () => {
   let service: FoutAfhandelingService;
   const translatedErrorMessage = "fakeTranslatedErrorMessage";
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
+  const reloadPage = jest.fn();
 
   beforeEach(() => {
+    reloadPage.mockClear();
     TestBed.configureTestingModule({
       providers: [
         { provide: MatDialog, useValue: dialog },
+        { provide: RELOAD_PAGE, useValue: reloadPage },
         { provide: UtilService, useValue: { openSnackbarError() {} } },
         {
           provide: TranslateService,
@@ -133,21 +138,16 @@ describe("FoutAfhandelingService", () => {
       url: "https://zac.example.com/rest/identity/loggedInUser",
     });
 
-    it("shows the logged-out error page", async () => {
-      const navigate = jest
-        .spyOn(TestBed.inject(Router), "navigate")
-        .mockResolvedValue(true);
+    it("reloads the page, so that ZAC logs the user in again", async () => {
+      const errorMessage = await firstValueFrom(
+        service.foutAfhandelen(loggedOutError),
+      ).catch((reason) => reason);
 
-      await firstValueFrom(service.foutAfhandelen(loggedOutError), {
-        defaultValue: undefined,
-      });
-
-      expect(navigate).toHaveBeenCalledWith(["/fout"]);
-      expect(service.foutmelding).toBe("dialoog.error.body.loggedout");
+      expect(errorMessage).toBe("User logged out");
+      expect(reloadPage).toHaveBeenCalledTimes(1);
     });
 
     it("leaves the page alone once the user logs out, so that a reload does not cancel the logout", async () => {
-      const navigate = jest.spyOn(TestBed.inject(Router), "navigate");
       service.ignoreLoggedOutErrors();
 
       const errorMessage = await firstValueFrom(
@@ -155,7 +155,7 @@ describe("FoutAfhandelingService", () => {
       ).catch((reason) => reason);
 
       expect(errorMessage).toBe("User logged out");
-      expect(navigate).not.toHaveBeenCalled();
+      expect(reloadPage).not.toHaveBeenCalled();
     });
   });
 
