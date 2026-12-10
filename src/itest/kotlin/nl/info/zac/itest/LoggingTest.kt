@@ -187,10 +187,8 @@ class LoggingTest : BehaviorSpec({
                 eventually(10.seconds) {
                     zacContainerLogs().newLogsSince(logsBeforeAssignment).shouldContainLogRecord(
                         ExpectedLogRecord("EmployeeNotInGroup for ${RECORDMANAGER_2.username}") {
-                            it.optJSONObject("mdc")?.run {
-                                optString("event") == "EmployeeNotInGroup" &&
-                                    optString("assignee") == RECORDMANAGER_2_KEYCLOAK_USER_ID
-                            } == true
+                            it.optString("event") == "EmployeeNotInGroup" &&
+                                it.optString("assignee") == RECORDMANAGER_2_KEYCLOAK_USER_ID
                         }
                     )
                 }
