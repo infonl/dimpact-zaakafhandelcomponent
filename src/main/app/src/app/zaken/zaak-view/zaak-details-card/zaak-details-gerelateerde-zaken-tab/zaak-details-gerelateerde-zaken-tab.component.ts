@@ -20,6 +20,7 @@ import {
 } from "@angular/material/table";
 import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
+import { ReadMoreComponent } from "src/app/shared/read-more/read-more.component";
 import { TypedMatCellDefDirective } from "../../../../shared/directives/typed-mat-cell-def.directive";
 import { DatumPipe } from "../../../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../../../shared/pipes/empty.pipe";
@@ -54,6 +55,7 @@ import { ZaakIdentificatieComponent } from "../../../../shared/zaak-identificati
     EmptyPipe,
     I18nKeyPipe,
     TranslatePipe,
+    ReadMoreComponent,
   ],
 })
 export class ZaakDetailsGerelateerdeZakenTabComponent {
@@ -65,6 +67,7 @@ export class ZaakDetailsGerelateerdeZakenTabComponent {
   protected gerelateerdeZaakColumns = [
     "identificatie",
     "zaaktypeOmschrijving",
+    "omschrijving",
     "statustypeOmschrijving",
     "startdatum",
     "relatieType",

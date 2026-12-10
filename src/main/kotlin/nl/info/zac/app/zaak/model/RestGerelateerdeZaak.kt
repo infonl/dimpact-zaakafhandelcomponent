@@ -30,4 +30,6 @@ data class RestGerelateerdeZaak(
     var rechten: RestZaakRechten? = null,
 
     var canOntkoppelen: Boolean = false,
+
+    var omschrijving: String? = null
 )
