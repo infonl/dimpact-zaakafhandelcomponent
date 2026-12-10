@@ -20,13 +20,13 @@ import {
 } from "@angular/material/table";
 import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
+import { ReadMoreComponent } from "src/app/shared/read-more/read-more.component";
 import { TypedMatCellDefDirective } from "../../../../shared/directives/typed-mat-cell-def.directive";
 import { DatumPipe } from "../../../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../../../shared/pipes/i18n-key.pipe";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../../../shared/zaak-identificatie/zaak-identificatie.component";
-import {ReadMoreComponent} from "src/app/shared/read-more/read-more.component";
 
 @Component({
   selector: "zac-zaak-details-gerelateerde-zaken-tab",
@@ -55,7 +55,7 @@ import {ReadMoreComponent} from "src/app/shared/read-more/read-more.component";
     EmptyPipe,
     I18nKeyPipe,
     TranslatePipe,
-    ReadMoreComponent
+    ReadMoreComponent,
   ],
 })
 export class ZaakDetailsGerelateerdeZakenTabComponent {
@@ -70,7 +70,7 @@ export class ZaakDetailsGerelateerdeZakenTabComponent {
     "omschrijving",
     "statustypeOmschrijving",
     "startdatum",
-    "relatieType"
+    "relatieType",
   ] as const;
 
   protected gerelateerdeZaakColumnsWithAction = [
