@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-const ZAC = "http://127.0.0.1:8080";
+const ZAC_URL = "http://127.0.0.1:8080";
 
 /**
  * ZAC keeps the login in a server-side session and logs the user in when the browser opens a page.
@@ -14,7 +14,7 @@ const ZAC = "http://127.0.0.1:8080";
 async function serveUnlessLoginIsNeeded(request) {
   if (!isPageNavigation(request)) return request.url;
   if (isOidcCallback(request)) return undefined;
-  return (await isLoggedOut(request)) ? undefined : request.url;
+  return (await hasNoZacSession(request)) ? undefined : request.url;
 }
 
 function isPageNavigation(request) {
@@ -24,13 +24,13 @@ function isPageNavigation(request) {
 }
 
 function isOidcCallback(request) {
-  const { searchParams } = new URL(request.url, ZAC);
+  const { searchParams } = new URL(request.url, ZAC_URL);
   return searchParams.has("code") && searchParams.has("state");
 }
 
-async function isLoggedOut(request) {
+async function hasNoZacSession(request) {
   try {
-    const { status } = await fetch(`${ZAC}/rest/identity/loggedInUser`, {
+    const { status } = await fetch(`${ZAC_URL}/rest/identity/loggedInUser`, {
       headers: { cookie: request.headers.cookie ?? "" },
       redirect: "manual",
     });
@@ -42,7 +42,7 @@ async function isLoggedOut(request) {
 }
 
 export default {
-  "/rest": { target: ZAC, secure: false },
-  "/sign-out": { target: ZAC, secure: false },
-  "^/": { target: ZAC, secure: false, bypass: serveUnlessLoginIsNeeded },
+  "/rest": { target: ZAC_URL, secure: false },
+  "/sign-out": { target: ZAC_URL, secure: false },
+  "^/": { target: ZAC_URL, secure: false, bypass: serveUnlessLoginIsNeeded },
 };

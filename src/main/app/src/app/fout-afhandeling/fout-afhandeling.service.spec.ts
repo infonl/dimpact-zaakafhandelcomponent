@@ -8,6 +8,7 @@ import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { TranslateService } from "@ngx-translate/core";
 import { firstValueFrom } from "rxjs";
+import { provideReloadPageStub } from "src/test-helpers";
 import { ReferentieTabelService } from "../admin/referentie-tabel.service";
 import { UtilService } from "../core/service/util.service";
 import { FoutDetailedDialogComponent } from "./dialog/fout-detailed-dialog.component";
@@ -20,14 +21,12 @@ describe("FoutAfhandelingService", () => {
   let service: FoutAfhandelingService;
   const translatedErrorMessage = "fakeTranslatedErrorMessage";
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
-  const reloadPage = jest.fn();
 
   beforeEach(() => {
-    reloadPage.mockClear();
     TestBed.configureTestingModule({
       providers: [
         { provide: MatDialog, useValue: dialog },
-        { provide: RELOAD_PAGE, useValue: reloadPage },
+        provideReloadPageStub(),
         { provide: UtilService, useValue: { openSnackbarError() {} } },
         {
           provide: TranslateService,
@@ -144,7 +143,7 @@ describe("FoutAfhandelingService", () => {
       ).catch((reason) => reason);
 
       expect(errorMessage).toBe("User logged out");
-      expect(reloadPage).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalledTimes(1);
     });
 
     it("leaves the page alone once the user logs out, so that a reload does not cancel the logout", async () => {
@@ -155,7 +154,7 @@ describe("FoutAfhandelingService", () => {
       ).catch((reason) => reason);
 
       expect(errorMessage).toBe("User logged out");
-      expect(reloadPage).not.toHaveBeenCalled();
+      expect(TestBed.inject(RELOAD_PAGE)).not.toHaveBeenCalled();
     });
   });
 

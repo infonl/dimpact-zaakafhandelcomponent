@@ -17,6 +17,7 @@ import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
   fromPartial,
+  provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
 } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
@@ -57,7 +58,6 @@ const zakenResultaat = () =>
 
 describe(ZoekComponent.name, () => {
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
-  const reloadPage = jest.fn();
   let httpTestingController: HttpTestingController;
 
   beforeEach(() => {
@@ -67,7 +67,7 @@ describe(ZoekComponent.name, () => {
         provideTranslateService(),
         provideZoekenServiceWithoutRetries(),
         { provide: MatDialog, useValue: dialog },
-        { provide: RELOAD_PAGE, useValue: reloadPage },
+        provideReloadPageStub(),
       ],
     });
   });
@@ -352,7 +352,7 @@ describe(ZoekComponent.name, () => {
         });
         await settle();
 
-        expect(reloadPage).toHaveBeenCalled();
+        expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
         expect(dialog.open).not.toHaveBeenCalled();
       });
     });

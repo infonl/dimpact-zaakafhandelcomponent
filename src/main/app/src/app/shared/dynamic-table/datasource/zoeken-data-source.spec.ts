@@ -15,6 +15,7 @@ import { MatSort } from "@angular/material/sort";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   fromPartial,
+  provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
 } from "src/test-helpers";
 import { sleep } from "../../../../../setupJest";
@@ -46,7 +47,6 @@ class TestDataSource extends ZoekenDataSource<ZaakZoekObject> {
 
 describe(ZoekenDataSource.name, () => {
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
-  const reloadPage = jest.fn();
   let dataSource: TestDataSource;
   let httpTestingController: HttpTestingController;
 
@@ -57,7 +57,7 @@ describe(ZoekenDataSource.name, () => {
         provideTranslateService(),
         provideZoekenServiceWithoutRetries(),
         { provide: MatDialog, useValue: dialog },
-        { provide: RELOAD_PAGE, useValue: reloadPage },
+        provideReloadPageStub(),
       ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
@@ -353,7 +353,7 @@ describe(ZoekenDataSource.name, () => {
     (await nextSearch()).error(new ProgressEvent("error"), { status: 0 });
     await settle();
 
-    expect(reloadPage).toHaveBeenCalled();
+    expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
     expect(dialog.open).not.toHaveBeenCalled();
   });
 });

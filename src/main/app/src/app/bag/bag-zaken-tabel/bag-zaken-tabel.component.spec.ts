@@ -16,6 +16,7 @@ import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
   fromPartial,
+  provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
 } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
@@ -44,7 +45,6 @@ const makeZoekResultaat = (
 describe(BagZakenTabelComponent.name, () => {
   const user = userEvent.setup();
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
-  const reloadPage = jest.fn();
   let detectChanges: () => void;
   let rerender: (options: {
     inputs: { BagObjectIdentificatie: string };
@@ -98,7 +98,7 @@ describe(BagZakenTabelComponent.name, () => {
         provideNativeDateAdapter(),
         provideZoekenServiceWithoutRetries(),
         { provide: MatDialog, useValue: dialog },
-        { provide: RELOAD_PAGE, useValue: reloadPage },
+        provideReloadPageStub(),
       ],
     });
 
@@ -277,7 +277,7 @@ describe(BagZakenTabelComponent.name, () => {
     (await nextSearch()).error(new ProgressEvent("error"), { status: 0 });
     await settle();
 
-    expect(reloadPage).toHaveBeenCalled();
+    expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
     expect(dialog.open).not.toHaveBeenCalled();
   });
 

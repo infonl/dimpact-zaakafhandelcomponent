@@ -13,6 +13,7 @@ import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { lastValueFrom } from "rxjs";
+import { provideReloadPageStub } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
@@ -26,14 +27,13 @@ const WAARSCHUWING = "msg.zoeken.mislukt.vorige.zoekopdracht";
 
 describe(injectLastSuccessfulSearch.name, () => {
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
-  const reloadPage = jest.fn();
 
   function setup() {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
         { provide: MatDialog, useValue: dialog },
-        { provide: RELOAD_PAGE, useValue: reloadPage },
+        provideReloadPageStub(),
       ],
     });
     const httpClient = TestBed.inject(HttpClient);
@@ -175,7 +175,7 @@ describe(injectLastSuccessfulSearch.name, () => {
       });
 
       it("reloads the page, as every other read does", () => {
-        expect(reloadPage).toHaveBeenCalled();
+        expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
       });
 
       it("opens no dialog", () => {

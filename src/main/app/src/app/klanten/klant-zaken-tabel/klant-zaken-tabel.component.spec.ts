@@ -18,6 +18,7 @@ import userEvent from "@testing-library/user-event";
 import {
   createQueryOptions,
   fromPartial,
+  provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
 } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
@@ -50,7 +51,6 @@ describe(KlantZakenTabelComponent.name, () => {
   const user = userEvent.setup();
   const listRoltypen = jest.fn();
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
-  const reloadPage = jest.fn();
   let detectChanges: () => void;
   let httpTestingController: HttpTestingController;
   let searches: ZoekParameters[];
@@ -137,7 +137,7 @@ describe(KlantZakenTabelComponent.name, () => {
         provideNativeDateAdapter(),
         provideZoekenServiceWithoutRetries(),
         { provide: MatDialog, useValue: dialog },
-        { provide: RELOAD_PAGE, useValue: reloadPage },
+        provideReloadPageStub(),
         {
           provide: KlantenService,
           useValue: fromPartial<KlantenService>({ listRoltypen }),
@@ -240,7 +240,7 @@ describe(KlantZakenTabelComponent.name, () => {
     (await nextSearch()).error(new ProgressEvent("error"), { status: 0 });
     await settle();
 
-    expect(reloadPage).toHaveBeenCalled();
+    expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
     expect(dialog.open).not.toHaveBeenCalled();
   });
 
