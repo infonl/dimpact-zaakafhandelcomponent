@@ -7,8 +7,8 @@
   },
   "scripts": {
     "ng": "ng",
-    "dev": "npm run generate:types:zac-openapi && npm run generate:icon-font -- --all-icons && ng serve --hmr --proxy-config proxy.conf.json",
-    "start": "npm run generate:types:zac-openapi && npm run generate:icon-font -- --all-icons && ng serve --proxy-config proxy.conf.json",
+    "dev": "npm run generate:types:zac-openapi && npm run generate:icon-font -- --all-icons && ng serve --hmr --proxy-config proxy.conf.mjs",
+    "start": "npm run generate:types:zac-openapi && npm run generate:icon-font -- --all-icons && ng serve --proxy-config proxy.conf.mjs",
     "build": "npm run generate:types:zac-openapi && npm run generate:icon-font && ng build --configuration=production --base-href=/ && npm run cache-bust",
     "build:dev": "npm run generate:types:zac-openapi && npm run generate:icon-font && ng build --base-href=/ && npm run cache-bust",
     "cache-bust": "node scripts/cache-busting.js",

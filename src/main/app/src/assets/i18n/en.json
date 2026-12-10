@@ -1184,7 +1184,6 @@
   "dialoog.error.titel.onmogelijk": "The desired action is not possible.",
   "dialoog.error.titel.zoeken.mislukt": "Search failed",
   "dialoog.error.body.fout": "An error has occurred.",
-  "dialoog.error.body.loggedout": "Unfortunately! You have been logged out.",
   "dialoog.error.body.technisch": "A technical error has occurred. Please contact the administrator.",
   "dialoog.error.body.onmogelijk.opgeschort": "The desired action is not possible because the case is currently suspended. The case must first be resumed.",
   " 11 ": ">>--> FOMULIEREN <--<<",

@@ -12,14 +12,15 @@ import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
-import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   fromPartial,
+  provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
 } from "src/test-helpers";
 import { sleep } from "../../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../../fout-afhandeling/dialog/fout-detailed-dialog.component";
+import { RELOAD_PAGE } from "../../../fout-afhandeling/fout-afhandeling.service";
 import { ZaakZoekObject } from "../../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekParameters } from "../../../zoeken/model/zoek-parameters";
 import { ZoekenService } from "../../../zoeken/zoeken.service";
@@ -56,6 +57,7 @@ describe(ZoekenDataSource.name, () => {
         provideTranslateService(),
         provideZoekenServiceWithoutRetries(),
         { provide: MatDialog, useValue: dialog },
+        provideReloadPageStub(),
       ],
     });
     httpTestingController = TestBed.inject(HttpTestingController);
@@ -342,10 +344,7 @@ describe(ZoekenDataSource.name, () => {
     });
   });
 
-  it("sends the user to the error page when a search fails because the session has expired", async () => {
-    const navigate = jest
-      .spyOn(TestBed.inject(Router), "navigate")
-      .mockResolvedValue(true);
+  it("reloads the page when a search fails because the session has expired, so that ZAC logs the user in again", async () => {
     const paginator = fromPartial<MatPaginator>({ pageIndex: 0, pageSize: 25 });
     await respondWith(await showTable(paginator));
 
@@ -354,7 +353,7 @@ describe(ZoekenDataSource.name, () => {
     (await nextSearch()).error(new ProgressEvent("error"), { status: 0 });
     await settle();
 
-    expect(navigate).toHaveBeenCalledWith(["/fout"]);
+    expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
     expect(dialog.open).not.toHaveBeenCalled();
   });
 });

@@ -4,7 +4,7 @@
  */
 
 import { HttpErrorResponse } from "@angular/common/http";
-import { Injectable, inject, isDevMode } from "@angular/core";
+import { Injectable, InjectionToken, inject } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
@@ -49,10 +49,15 @@ export function isLoggedOut(error: HttpErrorResponse) {
   return error.status === 0 && !!error.url?.includes("/rest/");
 }
 
+export const RELOAD_PAGE = new InjectionToken<() => void>("RELOAD_PAGE", {
+  factory: () => () => window.location.reload(),
+});
+
 @Injectable({
   providedIn: "root",
 })
 export class FoutAfhandelingService {
+  private readonly reloadPage = inject(RELOAD_PAGE);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly utilService = inject(UtilService);
@@ -197,14 +202,8 @@ export class FoutAfhandelingService {
       if (this.isLoggingOut) {
         return throwError(() => "User logged out");
       }
-      if (!isDevMode()) {
-        window.location.reload();
-        return throwError(() => "User logged out");
-      }
-      this.foutmelding = "dialoog.error.body.loggedout";
-      this.bericht = "";
-      void this.router.navigate(["/fout"]);
-      return of();
+      this.reloadPage();
+      return throwError(() => "User logged out");
     }
 
     // only show server error texts in case of a server error (500 family of errors)
