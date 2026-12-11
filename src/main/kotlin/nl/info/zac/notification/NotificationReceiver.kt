@@ -208,7 +208,8 @@ class NotificationReceiver @Inject constructor(
         }
 
     private fun handleNotification(notification: Notification) {
-        handleSignaleringen(notification)
+        val write = matchWrite(notification)
+        handleSignaleringen(notification, write?.actorUsername)
         handleProductaanvraag(notification)
         handleIndexing(notification)
         handleInboxDocuments(notification)
@@ -216,8 +217,25 @@ class NotificationReceiver @Inject constructor(
         handleFlowableProcessData(notification)
         handleZaaktype(notification)
         handleBesluittypeAndInformatieobjecttype(notification)
-        handleWebsockets(notification)
+        handleWebsockets(notification, write)
     }
+
+    /**
+     * Matches the notification once, because a match uses up the write, and both the signaleringen and the screen
+     * events need it.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun matchWrite(notification: Notification) =
+        try {
+            notificationEchoCorrelation.matchNotification(
+                resourceUrl = notification.resourceUrl,
+                action = notification.action,
+                creationDateTime = notification.creationDateTime.toInstant()
+            )
+        } catch (exception: RuntimeException) {
+            warning("notification echo", notification, exception)
+            null
+        }
 
     /**
      * Deletes zaak and related task signaleringen as well as 'zaak sent (verzonden)' and 'task sent (verzonden)' records
@@ -315,13 +333,8 @@ class NotificationReceiver @Inject constructor(
         }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun handleWebsockets(notification: Notification) {
+    private fun handleWebsockets(notification: Notification, write: RecordedWrite?) {
         try {
-            val write = notificationEchoCorrelation.matchNotification(
-                resourceUrl = notification.resourceUrl,
-                action = notification.action,
-                creationDateTime = notification.creationDateTime.toInstant()
-            )
             ScreenEventType.getEvents(
                 channel = notification.channel,
                 mainResource = notification.getMainResourceInfo(),
@@ -338,7 +351,7 @@ class NotificationReceiver @Inject constructor(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun handleSignaleringen(notification: Notification) {
+    private fun handleSignaleringen(notification: Notification, actorUsername: String?) {
         try {
             // in case of a 'zaak destroy' notification, remove any existing zaak
             // and task signaleringen for this zaak
@@ -356,9 +369,10 @@ class NotificationReceiver @Inject constructor(
             }
             // send signalering events for this notification
             getSignaleringEvents(
-                notification.channel,
-                notification.getMainResourceInfo(),
-                notification.getResourceInfo()
+                channel = notification.channel,
+                mainResource = notification.getMainResourceInfo(),
+                resource = notification.getResourceInfo(),
+                actorUsername = actorUsername
             ).forEach(eventingService::send)
         } catch (exception: RuntimeException) {
             warning("signaleringen", notification, exception)
