@@ -14,7 +14,7 @@ data class MailAdres(
     @field:JsonbProperty("Name") val name: String?
 ) {
     init {
-        require(isValidEmail(email)) { "Email '$email' is not valid" }
+        require(isValidEmail(email)) { "The email address is not valid" }
     }
 
     fun toAddress(): Address = InternetAddress(email, name)

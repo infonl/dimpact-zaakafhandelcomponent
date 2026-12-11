@@ -1674,7 +1674,7 @@ Staat er bij een document een waarschuwing dat het niet meer bestaat in Open Zaa
 
 Er kan op ieder moment bij een zaak een notitie worden vastgelegd. Een notitie kan handig zijn om bijvoorbeeld een aantekening vast te leggen die tijdens de behandeling kan helpen maar geen informatie bevat over de uiteindelijke uitkomst van de zaak.
 
-De notities open je met de handeling Notities in het menu van de zaak, onder Zaak. Als er notities bij een zaak aanwezig zijn, dan staat het aantal tussen haakjes achter de naam, bijvoorbeeld Notities (2). De notities openen in een paneel aan de rechterkant van het zaakscherm. Met Sluiten of het kruis rechtsboven sluit je het paneel.
+De notities open je met de handeling Notities in het menu van de zaak, onder Zaak. Als er notities bij een zaak aanwezig zijn, dan staat het aantal tussen haakjes achter de naam, bijvoorbeeld Notities (2). De notities openen in een paneel aan de rechterkant van het zaakscherm, de oudste bovenaan en de nieuwste onderaan. Met het kruis rechtsboven sluit je het paneel, of met Annuleren onder het veld Notitie. Wie notities alleen mag inzien, ziet in plaats daarvan de knop Sluiten.
 
 > De raadpleger mag notities alleen inzien, niet aanpassen of verwijderen. Een behandelaar mag notities van andere behandelaren inzien, maar niet aanpassen of verwijderen. 
 
@@ -1686,13 +1686,13 @@ Een nieuwe notitie kan vanuit de Notities functie gestart worden.
 
 1 In een zaak klik je in het menu op Notities
 
-2 Voeg de tekst in de tekst box in
+2 Typ de tekst in het veld Notitie onder de notities
 
 ![Notitie aanmaken](./images/notitie-aanmaken.png)
 
-3 Klik op de verzendknop om de notitie op te slaan
+3 Klik op Voeg notitie toe om de notitie op te slaan
 
-4 De notitie is toegevoegd aan het notitieblok
+4 De notitie staat onderaan de lijst en de lijst scrolt naar de nieuwe notitie
 
 ## Notitie bewerken
 

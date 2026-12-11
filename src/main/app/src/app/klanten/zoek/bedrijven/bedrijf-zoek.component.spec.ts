@@ -12,10 +12,10 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { Subject } from "rxjs";
+import { UtilService } from "src/app/core/service/util.service";
+import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
-import { UtilService } from "../../../core/service/util.service";
-import { GeneratedType } from "../../../shared/utils/generated-types";
 import { KlantenService } from "../../klanten.service";
 import { FormCommunicatieService } from "../form-communicatie-service";
 import { BedrijfZoekComponent } from "./bedrijf-zoek.component";
@@ -40,18 +40,20 @@ describe(BedrijfZoekComponent.name, () => {
     syncEnabled,
     sideNav,
     onBedrijf,
+    result = { resultaten: [fakeBedrijf] },
   }: {
     syncEnabled?: boolean;
     sideNav?: MatSidenav;
     onBedrijf?: (bedrijf: GeneratedType<"RestBedrijf">) => void;
+    result?: Partial<GeneratedType<"RestResultaatRestBedrijf">>;
   } = {}) {
-    listBedrijven = jest.fn().mockReturnValue(
-      createQueryOptions(
-        fromPartial<GeneratedType<"RestResultaatRestBedrijf">>({
-          resultaten: [fakeBedrijf],
-        }),
-      ),
-    );
+    listBedrijven = jest
+      .fn()
+      .mockReturnValue(
+        createQueryOptions(
+          fromPartial<GeneratedType<"RestResultaatRestBedrijf">>(result),
+        ),
+      );
     itemSelected = new Subject();
     notifyItemSelected = jest.fn();
 
@@ -92,7 +94,7 @@ describe(BedrijfZoekComponent.name, () => {
   }
 
   function kvkNummerField() {
-    return screen.getByRole("textbox", { name: "Kvknummer" });
+    return screen.getByRole("spinbutton", { name: "Kvknummer" });
   }
 
   function searchButton() {
@@ -140,6 +142,78 @@ describe(BedrijfZoekComponent.name, () => {
     });
   });
 
+  describe("the number fields", () => {
+    it.each(["Kvknummer", "Vestigingsnummer", "Rsin"])(
+      "does not accept letters in the %s field",
+      async (name) => {
+        await setup();
+        const field = screen.getByRole("spinbutton", { name });
+
+        await user.type(field, "abc");
+
+        expect(field).toHaveValue(null);
+      },
+    );
+
+    it("searches with the vestigingsnummer including its leading zeros", async () => {
+      await setup();
+
+      await user.type(
+        screen.getByRole("spinbutton", { name: "Vestigingsnummer" }),
+        "000012345678",
+      );
+      fixture.detectChanges();
+      await user.click(searchButton());
+      await sleep();
+
+      expect(listBedrijven).toHaveBeenCalledWith(
+        expect.objectContaining({ vestigingsnummer: "000012345678" }),
+      );
+    });
+  });
+
+  describe("the search button", () => {
+    it("is disabled while the form is empty", async () => {
+      await setup();
+
+      expect(searchButton()).toBeDisabled();
+    });
+
+    it("is disabled for a kvk-nummer that is too short", async () => {
+      await setup();
+
+      await user.type(kvkNummerField(), "1234567");
+      fixture.detectChanges();
+
+      expect(searchButton()).toBeDisabled();
+    });
+  });
+
+  describe("a search without a bedrijf to show", () => {
+    it("shows the error message of the search", async () => {
+      await setup({
+        result: { resultaten: [], foutmelding: "fakeFoutmelding" },
+      });
+
+      await searchByKvkNummer();
+
+      expect(screen.getByText("fakeFoutmelding")).toBeInTheDocument();
+      expect(
+        screen.queryByText("msg.geen.gegevens.gevonden"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("says that nothing was found", async () => {
+      await setup({ result: { resultaten: [] } });
+
+      await searchByKvkNummer();
+
+      expect(
+        screen.getByText("msg.geen.gegevens.gevonden"),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe("when the bedrijf can be selected", () => {
     const onBedrijf = jest.fn();
 
@@ -154,7 +228,7 @@ describe(BedrijfZoekComponent.name, () => {
 
       expect(onBedrijf).toHaveBeenCalledWith(fakeBedrijf);
       expect(queryResultRow()).not.toBeInTheDocument();
-      expect(kvkNummerField()).toHaveValue("");
+      expect(kvkNummerField()).toHaveValue(null);
     });
 
     describe("without syncEnabled", () => {
@@ -204,7 +278,7 @@ describe(BedrijfZoekComponent.name, () => {
         fixture.detectChanges();
 
         expect(queryResultRow()).not.toBeInTheDocument();
-        expect(kvkNummerField()).toHaveValue("");
+        expect(kvkNummerField()).toHaveValue(null);
       });
 
       it("keeps its results when it was itself the search form that selected an item", async () => {

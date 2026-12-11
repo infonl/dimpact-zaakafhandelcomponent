@@ -18,8 +18,7 @@
 </mat-toolbar>
 <mat-divider />
 
-<div class="notitie-body">
-  <div #scrollTarget></div>
+<div #noteBody class="notitie-body">
   @for (notitie of notities(); track notitie.id) {
     <mat-card class="notitie" appearance="outlined">
       <mat-card-header>
@@ -109,43 +108,39 @@
       }
     </mat-card>
   }
-
-  @if (notitieRechten()?.canWijzigen) {
-    <mat-form-field appearance="fill" class="full-width nieuwe-notitie">
-      <mat-label>{{ "actie.notitie.aanmaken" | translate }}</mat-label>
-      <textarea
-        cdkAutosizeMaxRows="2"
-        cdkAutosizeMinRows="2"
-        cdkTextareaAutosize
-        matInput
-        [maxLength]="maxLengteTextArea"
-        [disabled]="geselecteerdeNotitieId() !== null"
-        [value]="nieuweNotitieTekst()"
-        (input)="nieuweNotitieTekst.set(tekstVan($event))"
-      ></textarea>
-      <mat-hint align="end">
-        {{ nieuweNotitieTekst().length }}/{{ maxLengteTextArea }}
-      </mat-hint>
-      <button
-        id="notitieOpslaan_button"
-        matSuffix
-        mat-mini-fab
-        color="primary"
-        title="{{ 'actie.opslaan' | translate }}"
-        [disabled]="
-          nieuweNotitieTekst().length === 0 || geselecteerdeNotitieId() !== null
-        "
-        (click)="maakNotitieAan()"
-      >
-        <mat-icon>send</mat-icon>
-      </button>
-    </mat-form-field>
-  }
 </div>
 
 <mat-divider />
-<div class="notitie-acties">
-  <button mat-raised-button (click)="sideNav().close()">
-    {{ "actie.sluiten" | translate }}
-  </button>
-</div>
+@if (notitieRechten()?.canWijzigen) {
+  <form
+    [formGroup]="form"
+    (submit)="maakNotitieAan()"
+    (cancel)="sideNav().close()"
+  >
+    <fieldset>
+      <zac-textarea
+        [form]="form"
+        key="tekst"
+        label="notitie"
+        appearance="outline"
+        minRows="3"
+        maxRows="8"
+      />
+    </fieldset>
+    <fieldset>
+      <mat-action-row>
+        <zac-form-actions
+          [form]="form"
+          [mutation]="createNotitieMutation"
+          submitLabel="actie.notitie.toevoegen"
+        />
+      </mat-action-row>
+    </fieldset>
+  </form>
+} @else {
+  <div class="notitie-acties">
+    <button mat-raised-button (click)="sideNav().close()">
+      {{ "actie.sluiten" | translate }}
+    </button>
+  </div>
+}

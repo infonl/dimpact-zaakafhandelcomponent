@@ -15,6 +15,11 @@ import nl.info.zac.configuration.exception.FileSizeExceededException
 import nl.info.zac.exception.InputValidationFailedException
 import java.io.ByteArrayInputStream
 import java.nio.file.NoSuchFileException
+import kotlin.io.path.Path
+import kotlin.io.path.listDirectoryEntries
+
+private fun listTemporaryUploadFiles() =
+    Path(System.getProperty("java.io.tmpdir")).listDirectoryEntries("zac-document-upload-*").toSet()
 
 class DocumentContentReaderTest : BehaviorSpec({
     val documentContentReader = DocumentContentReader(
@@ -60,12 +65,17 @@ class DocumentContentReaderTest : BehaviorSpec({
         val bytes = ByteArray(BYTES_PER_MB.toInt() * 5)
 
         `when`("it is read") {
+            val temporaryUploadFilesBefore = listTemporaryUploadFiles()
             val fileSizeExceededException = shouldThrow<FileSizeExceededException> {
                 documentContentReader.read(ByteArrayInputStream(bytes))
             }
 
             then("it is refused regardless of what the client claimed the size was") {
                 fileSizeExceededException.message shouldContain "MAX_FILE_SIZE_MB=4"
+            }
+
+            and("no temporary file is left on disk") {
+                listTemporaryUploadFiles() - temporaryUploadFilesBefore shouldBe emptySet()
             }
         }
     }

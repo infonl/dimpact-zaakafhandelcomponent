@@ -171,9 +171,9 @@ class SuspendZaakDelegateTest : BehaviorSpec({
             and("the denial is logged with the zaak and the Keycloak user ID of the employee, and not the username") {
                 with(records.single()) {
                     message shouldBe "Policy denied"
-                    mdc["action"] shouldBe "suspendZaak"
-                    mdc["zaakIdentificatie"] shouldBe zaak.identificatie
-                    mdc["employee"] shouldBe "fakeKeycloakUserId"
+                    fields["action"] shouldBe "suspendZaak"
+                    fields["zaakIdentificatie"] shouldBe zaak.identificatie
+                    fields["employee"] shouldBe "fakeKeycloakUserId"
                     containsAnywhere(loggedInUser.username) shouldBe false
                 }
             }

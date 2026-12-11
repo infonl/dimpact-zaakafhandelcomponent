@@ -683,6 +683,7 @@ export class FormioSetupService {
     fallbackLabel: string,
   ) {
     const chosenResultaattype = { var: `data.${chosenResultaatKey}` };
+    component.customConditional = "";
     component.conditional = {
       json: {
         in: [
@@ -691,6 +692,7 @@ export class FormioSetupService {
         ],
       },
     };
+    component.clearOnHide = true;
     component.logic = resultaattypesWithEigenschap.map((resultaattype) => ({
       name: `brondatum label ${resultaattype.naam}`,
       trigger: {

@@ -12,21 +12,21 @@ import { TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatDialog } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
-import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
   createQueryOptions,
   fromPartial,
+  provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
 } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
+import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
-import { ZoekResultaat } from "../../zoeken/model/zoek-resultaat";
 import { KlantenService } from "../klanten.service";
 import { KlantZakenTabelComponent } from "./klant-zaken-tabel.component";
 
@@ -89,7 +89,9 @@ describe(KlantZakenTabelComponent.name, () => {
     totaal = zaken.length,
   ) {
     request.flush(
-      fromPartial<ZoekResultaat<ZaakZoekObject>>({
+      fromPartial<
+        GeneratedType<"RestZoekResultaatExtendsAbstractRestZoekObject">
+      >({
         resultaten: zaken,
         totaal,
         filters: {},
@@ -135,6 +137,7 @@ describe(KlantZakenTabelComponent.name, () => {
         provideNativeDateAdapter(),
         provideZoekenServiceWithoutRetries(),
         { provide: MatDialog, useValue: dialog },
+        provideReloadPageStub(),
         {
           provide: KlantenService,
           useValue: fromPartial<KlantenService>({ listRoltypen }),
@@ -162,6 +165,23 @@ describe(KlantZakenTabelComponent.name, () => {
     expect(screen.getByRole("row", { name: /ZAAK-001/ })).toBeVisible();
     expect(screen.getByRole("row", { name: /ZAAK-002/ })).toBeVisible();
     expect(screen.getByRole("row", { name: /ZAAK-003/ })).toBeVisible();
+  });
+
+  it("searches only the open zaken at first", async () => {
+    await setup();
+
+    expect(lastSearch().alleenOpenstaandeZaken).toBe(true);
+  });
+
+  it("includes the closed zaken once the user asks to show them", async () => {
+    await setup();
+
+    await user.click(
+      screen.getByRole("switch", { name: "toon-afgeronde-zaken" }),
+    );
+    await respondWith(await nextSearch());
+
+    expect(lastSearch().alleenOpenstaandeZaken).toBe(false);
   });
 
   it("stays on the page it is showing when the search for the next one fails", async () => {
@@ -213,17 +233,14 @@ describe(KlantZakenTabelComponent.name, () => {
     });
   });
 
-  it("sends the user to the error page when a search fails because the session has expired", async () => {
+  it("reloads the page when a search fails because the session has expired, so that ZAC logs the user in again", async () => {
     await setup({ zaken: [zaak("ZAAK-001")], totaal: 25 });
-    const navigate = jest
-      .spyOn(TestBed.inject(Router), "navigate")
-      .mockResolvedValue(true);
 
     await user.click(screen.getByRole("button", { name: "Next page" }));
     (await nextSearch()).error(new ProgressEvent("error"), { status: 0 });
     await settle();
 
-    expect(navigate).toHaveBeenCalledWith(["/fout"]);
+    expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
     expect(dialog.open).not.toHaveBeenCalled();
   });
 

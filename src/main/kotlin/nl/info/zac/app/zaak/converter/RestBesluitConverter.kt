@@ -48,7 +48,8 @@ class RestBesluitConverter @Inject constructor(
                 ),
             informatieobjecten = restInformatieobjectConverter.convertInformatieobjectenToREST(
                 listBesluitInformationObjects(besluit)
-            )
+            ),
+            zaakUuid = besluit.zaak.extractUuid()
         )
 
     fun convertToBesluit(zaak: Zaak, besluitToevoegenGegevens: RestBesluitCreateData) =

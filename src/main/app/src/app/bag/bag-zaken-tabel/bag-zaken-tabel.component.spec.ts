@@ -11,27 +11,31 @@ import { TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatDialog } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
-import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
   fromPartial,
+  provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
 } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
+import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
-import { ZoekResultaat } from "../../zoeken/model/zoek-resultaat";
 import { BagZakenTabelComponent } from "./bag-zaken-tabel.component";
 
 const ZOEKEN_URL = "/rest/zoeken/list";
 
+type ZoekResultaat =
+  GeneratedType<"RestZoekResultaatExtendsAbstractRestZoekObject">;
+
 const makeZoekResultaat = (
-  fields: Partial<ZoekResultaat<ZaakZoekObject>> = {},
-): ZoekResultaat<ZaakZoekObject> =>
-  fromPartial<ZoekResultaat<ZaakZoekObject>>({
+  fields: Partial<ZoekResultaat> = {},
+): ZoekResultaat =>
+  fromPartial<ZoekResultaat>({
     totaal: 0,
     resultaten: [],
     filters: {},
@@ -94,6 +98,7 @@ describe(BagZakenTabelComponent.name, () => {
         provideNativeDateAdapter(),
         provideZoekenServiceWithoutRetries(),
         { provide: MatDialog, useValue: dialog },
+        provideReloadPageStub(),
       ],
     });
 
@@ -265,17 +270,14 @@ describe(BagZakenTabelComponent.name, () => {
     });
   });
 
-  it("sends the user to the error page when a search fails because the session has expired", async () => {
+  it("reloads the page when a search fails because the session has expired, so that ZAC logs the user in again", async () => {
     await setup(twentyFiveZaken());
-    const navigate = jest
-      .spyOn(TestBed.inject(Router), "navigate")
-      .mockResolvedValue(true);
 
     await user.click(screen.getByRole("button", { name: "Next page" }));
     (await nextSearch()).error(new ProgressEvent("error"), { status: 0 });
     await settle();
 
-    expect(navigate).toHaveBeenCalledWith(["/fout"]);
+    expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
     expect(dialog.open).not.toHaveBeenCalled();
   });
 

@@ -10,17 +10,17 @@ import java.lang.reflect.Modifier
 const val REDACTED_VALUE = "*****"
 const val UNKNOWN_EMPLOYEE = "unknown"
 
-private const val NULL_VALUE = "null"
-
 object LogEventRenderer {
     /**
-     * The fields of [logEvent] as name and value, in declaration order. A [Redacted] field is written as
-     * [REDACTED_VALUE], and an [Employee] as the result of [renderEmployee].
+     * The fields of [logEvent] as name and value, in declaration order, with the JSON type of the value: a number or a
+     * boolean as it is, `null` as `null`, a collection as a list, a map as a map with text keys, and any other value as
+     * text. A [Redacted] field is written as [REDACTED_VALUE], or `null`, and an [Employee] as the result of
+     * [renderEmployee].
      */
-    fun fields(logEvent: LogEvent, renderEmployee: (Employee) -> String = { UNKNOWN_EMPLOYEE }): Map<String, String> =
+    fun fields(logEvent: LogEvent, renderEmployee: (Employee) -> String = { UNKNOWN_EMPLOYEE }): Map<String, Any?> =
         logEvent.javaClass.eventFields().associate { field ->
             field.name to if (field.isAnnotationPresent(Redacted::class.java)) {
-                field.get(logEvent)?.let { REDACTED_VALUE } ?: NULL_VALUE
+                field.get(logEvent)?.let { REDACTED_VALUE }
             } else {
                 field.get(logEvent).renderValue(renderEmployee)
             }
@@ -45,14 +45,14 @@ object LogEventRenderer {
             }
             .onEach { it.isAccessible = true }
 
-    private fun Any?.renderValue(renderEmployee: (Employee) -> String): String =
+    private fun Any?.renderValue(renderEmployee: (Employee) -> String): Any? =
         when (this) {
-            null -> NULL_VALUE
+            null, is Number, is Boolean, is String -> this
             is Employee -> renderEmployee(this)
             is Enum<*> -> name
-            is Collection<*> -> joinToString(prefix = "[", postfix = "]") { it.renderValue(renderEmployee) }
-            is Map<*, *> -> entries.joinToString(prefix = "{", postfix = "}") {
-                "${it.key.renderValue(renderEmployee)}=${it.value.renderValue(renderEmployee)}"
+            is Collection<*> -> map { it.renderValue(renderEmployee) }
+            is Map<*, *> -> entries.associate { (key, value) ->
+                key.renderValue(renderEmployee).toString() to value.renderValue(renderEmployee)
             }
             else -> toString()
         }

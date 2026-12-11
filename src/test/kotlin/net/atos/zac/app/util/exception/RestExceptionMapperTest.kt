@@ -9,6 +9,7 @@ import io.kotest.matchers.maps.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import jakarta.json.bind.JsonbException
 import jakarta.persistence.OptimisticLockException
 import jakarta.persistence.PersistenceException
 import jakarta.transaction.RollbackException
@@ -64,6 +65,7 @@ import java.io.IOException
 import java.lang.reflect.InvocationTargetException
 import java.net.UnknownHostException
 import java.sql.SQLException
+import java.time.format.DateTimeParseException
 import java.util.UUID
 import java.util.logging.Level
 
@@ -73,11 +75,11 @@ class RestExceptionMapperTest : BehaviorSpec({
 
     val logCapture = LogCapture(RestExceptionMapper::class)
 
-    fun shouldHaveLoggedLast(level: Level, throwable: Throwable?, vararg fields: Pair<String, String>) =
+    fun shouldHaveLoggedLast(level: Level, throwable: Throwable?, vararg expectedFields: Pair<String, Any?>) =
         with(logCapture.records.last()) {
             this.level shouldBe level
             thrown shouldBe throwable
-            mdc shouldContainAll fields.toMap()
+            fields shouldContainAll expectedFields.toMap()
         }
 
     afterSpec {
@@ -126,7 +128,7 @@ class RestExceptionMapperTest : BehaviorSpec({
                 }
 
                 and("it should log a fallback message naming the response status, at the level FINE") {
-                    shouldHaveLoggedLast(Level.FINE, null, "errorType" to exception.javaClass.name, "httpStatus" to "404")
+                    shouldHaveLoggedLast(Level.FINE, null, "errorType" to exception.javaClass.name, "httpStatus" to 404)
                 }
             }
         }
@@ -140,8 +142,32 @@ class RestExceptionMapperTest : BehaviorSpec({
                 then("the KVK number is nowhere in the log record, which has only the error type") {
                     with(logCapture.records.last()) {
                         containsAnywhere("12345678") shouldBe false
-                        mdc["errorType"] shouldBe RechtspersoonNotFoundException::class.java.name
+                        fields["errorType"] shouldBe RechtspersoonNotFoundException::class.java.name
                     }
+                }
+            }
+        }
+
+        given("A request body with a value that JSON-B cannot read") {
+            val rejectedValue = "Hendrika Janse"
+            val exception = ProcessingException(
+                "RESTEASY008200: JSON Binding deserialization error",
+                JsonbException(
+                    "Unable to deserialize property 'startdatum'",
+                    DateTimeParseException("Text '$rejectedValue' could not be parsed at index 0", rejectedValue, 0)
+                )
+            )
+
+            `when`("the exception is mapped to a response") {
+                val response = restExceptionMapper.toResponse(exception)
+
+                then("it should return the generic server error code and the exception message") {
+                    checkResponse(response, "msg.error.server.generic", exception.message)
+                }
+
+                and("it logs the error type without the exception, so that the rejected value is not logged") {
+                    shouldHaveLoggedLast(Level.SEVERE, null, "errorType" to exception.javaClass.name)
+                    logCapture.records.last().containsAnywhere(rejectedValue) shouldBe false
                 }
             }
         }
@@ -329,7 +355,7 @@ class RestExceptionMapperTest : BehaviorSpec({
                         null,
                         "event" to "ZgwValidationFailed",
                         "errorCode" to "fakeCode",
-                        "invalidParams" to "[fakeFieldName1:fakeCode1, fakeFieldName2:fakeCode2]"
+                        "invalidParams" to listOf("fakeFieldName1:fakeCode1", "fakeFieldName2:fakeCode2")
                     )
                     logCapture.records.last().containsAnywhere("fakeReason") shouldBe false
                     logCapture.records.last().containsAnywhere("fakeDetail") shouldBe false
@@ -370,7 +396,7 @@ class RestExceptionMapperTest : BehaviorSpec({
                     )
                 }
                 and("it should log the error code of the root cause at FINE, without the exception") {
-                    shouldHaveLoggedLast(Level.FINE, null, "errorCode" to "fakeCode", "invalidParams" to "[]")
+                    shouldHaveLoggedLast(Level.FINE, null, "errorCode" to "fakeCode", "invalidParams" to emptyList<String>())
                     logCapture.records.last().containsAnywhere("fakeDetail") shouldBe false
                 }
             }
@@ -599,7 +625,7 @@ class RestExceptionMapperTest : BehaviorSpec({
                     shouldHaveLoggedLast(
                         Level.FINE,
                         null,
-                        "httpStatus" to "400",
+                        "httpStatus" to 400,
                         "errorCode" to ERROR_CODE_CMMN_CASE_DEFINITION_NOT_FOUND.value,
                         "errorType" to exception.javaClass.name
                     )
@@ -838,7 +864,7 @@ class RestExceptionMapperTest : BehaviorSpec({
                     shouldHaveLoggedLast(
                         Level.FINE,
                         null,
-                        "httpStatus" to "409",
+                        "httpStatus" to 409,
                         "errorCode" to "msg.error.concurrent.update",
                         "errorType" to OptimisticLockException::class.java.name
                     )
@@ -873,7 +899,7 @@ class RestExceptionMapperTest : BehaviorSpec({
                     shouldHaveLoggedLast(
                         Level.FINE,
                         null,
-                        "httpStatus" to "409",
+                        "httpStatus" to 409,
                         "errorCode" to "msg.error.concurrent.update",
                         "errorType" to RollbackException::class.java.name
                     )
@@ -927,7 +953,7 @@ class RestExceptionMapperTest : BehaviorSpec({
                     shouldHaveLoggedLast(
                         Level.FINE,
                         null,
-                        "httpStatus" to "409",
+                        "httpStatus" to 409,
                         "errorCode" to "msg.error.concurrent.update",
                         "errorType" to RollbackException::class.java.name
                     )

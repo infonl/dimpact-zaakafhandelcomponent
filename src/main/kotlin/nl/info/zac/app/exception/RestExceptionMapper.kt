@@ -6,6 +6,7 @@ package nl.info.zac.app.exception
 
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.ObjectMapper
+import jakarta.json.bind.JsonbException
 import jakarta.persistence.OptimisticLockException
 import jakarta.ws.rs.ProcessingException
 import jakarta.ws.rs.WebApplicationException
@@ -55,6 +56,7 @@ import nl.info.zac.exception.InputValidationFailedException
 import nl.info.zac.exception.NotSupportedException
 import nl.info.zac.exception.ServerErrorException
 import nl.info.zac.exception.ZacSetupException
+import nl.info.zac.flowable.bpmn.exception.BpmnProcessDefinitionNotAllowedException
 import nl.info.zac.flowable.cmmn.exception.FlowableZgwValidationErrorException
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.policy.exception.PolicyException
@@ -145,6 +147,13 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
                 responseStatus = Response.Status.REQUEST_ENTITY_TOO_LARGE,
                 errorCode = exception.errorCode,
                 exception = exception,
+                logLevel = Level.FINE
+            )
+            is BpmnProcessDefinitionNotAllowedException -> generateResponse(
+                responseStatus = Response.Status.BAD_REQUEST,
+                errorCode = exception.errorCode,
+                exception = exception,
+                exceptionMessage = exception.message,
                 logLevel = Level.FINE
             )
             is InputValidationFailedException -> generateResponse(
@@ -341,18 +350,20 @@ class RestExceptionMapper : ExceptionMapper<Exception> {
     /**
      * Logs a client error (4xx) without its exception, only with its class name as `errorType`, because the message
      * of such an exception can hold the personal data of the request, such as a KVK number. A server error (5xx) is
-     * logged with its exception, for the stack trace.
+     * logged with its exception, for the stack trace, unless JSON-B could not read a JSON body: its exception names
+     * the value that it could not read, which is data of the request or of the response of another system.
      */
     private fun logMappedException(level: Level, httpStatus: Int, errorCode: String?, exception: Exception) {
         val isServerError = Response.Status.Family.familyOf(httpStatus) == Response.Status.Family.SERVER_ERROR
+        val isLoggedWithException = isServerError && !exception.isOrIsCausedBy<JsonbException>()
         LOG.log(
             level,
             ExceptionMappedToResponse(
                 httpStatus = httpStatus,
                 errorCode = errorCode,
-                errorType = exception.javaClass.name.takeUnless { isServerError }
+                errorType = exception.javaClass.name.takeUnless { isLoggedWithException }
             ),
-            exception.takeIf { isServerError }
+            exception.takeIf { isLoggedWithException }
         )
     }
 

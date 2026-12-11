@@ -34,6 +34,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
+import java.net.HttpURLConnection.HTTP_UNAUTHORIZED
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlin.time.Duration.Companion.seconds
@@ -43,6 +44,19 @@ class SignaleringAdminRestServiceTest : BehaviorSpec({
     val logger = KotlinLogging.logger {}
     val itestHttpClient = ItestHttpClient()
     val zacClient = ZacClient()
+
+    given("A caller without an API key") {
+        `when`("the old signaleringen are deleted") {
+            val response = itestHttpClient.performDeleteRequest(
+                url = "$ZAC_API_URI/internal/signaleringen/delete-old",
+                headers = Headers.headersOf("Content-Type", "application/json")
+            )
+
+            then("the request is refused") {
+                response.code shouldBe HTTP_UNAUTHORIZED
+            }
+        }
+    }
 
     given(
         """

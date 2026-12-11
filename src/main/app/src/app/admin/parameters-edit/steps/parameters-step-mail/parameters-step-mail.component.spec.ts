@@ -114,21 +114,26 @@ describe(ParametersStepMailComponent.name, () => {
     });
   });
 
-  describe("for a BPMN process definition, which has no status mails", () => {
+  describe("for a BPMN process definition, which has no status mails and no mailtemplate koppelingen", () => {
     const setupForBpmn = () =>
       setup(
         [{ mail: "test@example.com", isSpeciaal: false, isDefaultMail: true }],
-        ["intakeMail", "afrondenMail"],
+        ["intakeMail", "afrondenMail", "mailtemplateKoppelingen"],
       );
 
-    it("offers the zaakafzenders, the mailtemplate koppelingen and the automatic confirmation of receipt", async () => {
+    it("offers the zaakafzenders and the automatic confirmation of receipt", async () => {
       await setupForBpmn();
 
       expect(afzenderRow("test@example.com")).toBeVisible();
-      expect(
-        screen.getByRole("button", { name: /mail.zaak-algemeen/ }),
-      ).toBeVisible();
       expect(ontvangstbevestiging()).toBeVisible();
+    });
+
+    it("shows no mailtemplate koppelingen", async () => {
+      await setupForBpmn();
+
+      expect(
+        screen.queryByRole("button", { name: /mail.zaak-algemeen/ }),
+      ).not.toBeInTheDocument();
     });
 
     it("shows no status mail options", async () => {

@@ -262,10 +262,10 @@ class IndexingAdminRestServiceTest : BehaviorSpec({
                 eventually(60.seconds) {
                     val newLogs = zacContainerLogs().newLogsSince(logsBeforeReindex)
                     newLogs.shouldContainLogRecord(
-                        completeReindexing("CompleteReindexingStarted", "[ZAAK, TAAK, DOCUMENT]")
+                        completeReindexing("CompleteReindexingStarted", listOf("ZAAK", "TAAK", "DOCUMENT"))
                     )
                     newLogs.shouldContainLogRecord(
-                        completeReindexing("CompleteReindexingFinished", "[ZAAK, TAAK, DOCUMENT]")
+                        completeReindexing("CompleteReindexingFinished", listOf("ZAAK", "TAAK", "DOCUMENT"))
                     )
                     listOf("ZAAK", "TAAK", "DOCUMENT").forEach { zoekObjectType ->
                         newLogs.shouldContainLogRecord(reindexingStarted(zoekObjectType))

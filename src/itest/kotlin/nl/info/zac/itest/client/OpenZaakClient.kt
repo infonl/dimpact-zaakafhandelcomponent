@@ -24,6 +24,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.URLDecoder
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.Base64
@@ -208,7 +209,8 @@ class OpenZaakClient(
         fileName: String,
         title: String = DOCUMENT_FILE_TITLE,
         informatieobjectTypeUUID: UUID = UUID.fromString(INFORMATIE_OBJECT_TYPE_BIJLAGE_UUID),
-        vertrouwelijkheidaanduiding: String = "zaakvertrouwelijk"
+        vertrouwelijkheidaanduiding: String = "zaakvertrouwelijk",
+        creatiedatum: LocalDate = todayInUtc()
     ): ResponseContent {
         val informatieobjecttypeUrl = getInformatieobjecttypeUrl(informatieobjectTypeUUID)
         val resource = Thread.currentThread().contextClassLoader.getResource(fileName)
@@ -218,7 +220,7 @@ class OpenZaakClient(
         val requestBody = JSONObject(
             mapOf(
                 "bronorganisatie" to BRON_ORGANISATIE,
-                "creatiedatum" to todayInUtc().toString(),
+                "creatiedatum" to creatiedatum.toString(),
                 "titel" to title,
                 "auteur" to FAKE_AUTHOR_NAME,
                 "taal" to "dut",

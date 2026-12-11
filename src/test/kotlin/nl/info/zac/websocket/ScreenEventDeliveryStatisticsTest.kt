@@ -49,9 +49,9 @@ class ScreenEventDeliveryStatisticsTest : BehaviorSpec({
             then("one summary is logged with the counts per type and the total time") {
                 with(records.single()) {
                     message shouldBe "Routed screen event delivery since start"
-                    mdc["eventsPerType"] shouldBe "{TAAK=2}"
-                    mdc["messagesPerType"] shouldBe "{TAAK=3}"
-                    mdc["durationMs"] shouldBe "7"
+                    fields["eventsPerType"] shouldBe mapOf("TAAK" to 2L)
+                    fields["messagesPerType"] shouldBe mapOf("TAAK" to 3L)
+                    fields["durationMs"] shouldBe 7L
                 }
             }
         }

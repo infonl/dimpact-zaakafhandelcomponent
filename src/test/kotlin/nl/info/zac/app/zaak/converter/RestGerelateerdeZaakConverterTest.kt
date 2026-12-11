@@ -84,6 +84,10 @@ class RestGerelateerdeZaakConverterTest : BehaviorSpec({
                 then("the result has the startdatum of the gerelateerde zaak") {
                     result.startdatum shouldBe zaak.startdatum
                 }
+
+                then("the result has the omschrijving of the gerelateerde zaak") {
+                    result.omschrijving shouldBe zaak.omschrijving
+                }
             }
         }
     }

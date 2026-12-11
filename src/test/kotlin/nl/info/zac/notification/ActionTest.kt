@@ -41,7 +41,7 @@ class ActionTest : BehaviorSpec({
                 with(records.single()) {
                     level shouldBe Level.WARNING
                     message shouldBe "Unknown action"
-                    mdc["code"] shouldBe "fakeUnknownAction"
+                    fields["code"] shouldBe "fakeUnknownAction"
                 }
             }
         }

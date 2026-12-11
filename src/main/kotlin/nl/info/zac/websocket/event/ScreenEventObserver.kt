@@ -9,6 +9,7 @@ import jakarta.enterprise.event.ObservesAsync
 import jakarta.inject.Inject
 import jakarta.inject.Named
 import nl.info.zac.event.AbstractEventObserver
+import nl.info.zac.log.UnitOfWorkType
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
@@ -31,13 +32,16 @@ class ScreenEventObserver @Inject constructor(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    override fun onFire(@ObservesAsync event: ScreenEvent) {
-        try {
-            // Not the object ID: for some screen events, such as SIGNALERINGEN, it is a username
-            LOG.fine (ScreenEventReceived(opcode = event.opcode.toString(), screenEventType = event.objectType.toString()))
-            routedScreenEventDelivery.deliver(event)
-        } catch (throwable: Throwable) {
-            LOG.warning(ScreenEventHandlingFailed, throwable)
+    override fun onFire(@ObservesAsync event: ScreenEvent) =
+        ZacLogger.withUnitOfWork(UnitOfWorkType.CDI_EVENT) { unitOfWork ->
+            unitOfWork.cdiEventType = ScreenEvent::class.simpleName
+            try {
+                // Not the object ID: for some screen events, such as SIGNALERINGEN, it is a username
+                LOG.fine(ScreenEventReceived(opcode = event.opcode.toString(), screenEventType = event.objectType.toString()))
+                routedScreenEventDelivery.deliver(event)
+            } catch (throwable: Throwable) {
+                unitOfWork.caughtFailure = throwable
+                LOG.warning(ScreenEventHandlingFailed, throwable)
+            }
         }
-    }
 }

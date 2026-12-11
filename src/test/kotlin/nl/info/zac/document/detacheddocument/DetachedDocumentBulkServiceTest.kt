@@ -215,6 +215,30 @@ class DetachedDocumentBulkServiceTest : BehaviorSpec({
             }
         }
 
+        given("a detached document of which the id is sent twice") {
+            val detachedDocument = createDetachedDocument().apply { id = 71L }
+            val informatieObject = createEnkelvoudigInformatieObject()
+            every { detachedDocumentService.find(71L) } returnsMany listOf(detachedDocument, null)
+            every {
+                drcClientService.readEnkelvoudigInformatieobject(detachedDocument.documentUUID)
+            } returns informatieObject
+            every { zrcClientService.listZaakinformatieobjecten(informatieObject) } returns emptyList()
+            every { drcClientService.deleteEnkelvoudigInformatieobject(detachedDocument.documentUUID) } just runs
+            every { detachedDocumentService.deleteIfExists(71L) } just runs
+
+            `when`("the documents are deleted in bulk") {
+                val result = detachedDocumentBulkService.deleteInBulk(listOf(71L, 71L))
+
+                then("the document is deleted once, reported as processed and not as failed") {
+                    result.processedIds shouldBe listOf(71L)
+                    result.failures shouldBe emptyList()
+                    verify(exactly = 1) {
+                        drcClientService.deleteEnkelvoudigInformatieobject(detachedDocument.documentUUID)
+                    }
+                }
+            }
+        }
+
         given("three detached documents of which Open Zaak refuses to delete the second") {
             val detachedDocuments = (21L..23L).map { createDetachedDocument().apply { id = it } }
             detachedDocuments.forEach { detachedDocument ->
@@ -513,14 +537,14 @@ class DetachedDocumentBulkServiceTest : BehaviorSpec({
                 }
 
                 and("the failure is logged without the reason or the detail of the validation error") {
-                    records.single { it.message == "Ontkoppeld document kon niet worden verwerkt" }.mdc["detachedDocumentId"] shouldBe
-                        "122"
+                    records.single { it.message == "Ontkoppeld document kon niet worden verwerkt" }.fields["detachedDocumentId"] shouldBe
+                        122L
                     records.forEach { it.containsAnywhere("fakeRejectedValue") shouldBe false }
                 }
 
                 and("the failure is logged with the class of the exception, without the exception and its stack trace") {
                     with(records.single { it.message == "Ontkoppeld document kon niet worden verwerkt" }) {
-                        mdc["errorType"] shouldBe ZgwValidationErrorException::class.java.name
+                        fields["errorType"] shouldBe ZgwValidationErrorException::class.java.name
                         thrown shouldBe null
                     }
                 }

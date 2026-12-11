@@ -321,8 +321,8 @@ class KlantClientServiceTest : BehaviorSpec({
                 }
 
                 and("the missing KVK identificator is logged without the KVK number, which can identify a person") {
-                    with(records.single { it.mdc["event"] == "VestigingPartijWithoutKvkIdentificator" }) {
-                        mdc["vestigingsnummer"] shouldBe vestigingsnummer
+                    with(records.single { it.fields["event"] == "VestigingPartijWithoutKvkIdentificator" }) {
+                        fields["vestigingsnummer"] shouldBe vestigingsnummer
                         containsAnywhere(kvkNummer) shouldBe false
                     }
                 }

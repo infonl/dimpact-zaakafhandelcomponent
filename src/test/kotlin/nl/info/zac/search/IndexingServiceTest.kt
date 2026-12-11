@@ -45,6 +45,7 @@ import nl.info.zac.authentication.LoggedInUserProvider
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.log.CapturedLogText
 import nl.info.zac.log.captureLogTexts
+import nl.info.zac.log.captureUnitOfWorkRecords
 import nl.info.zac.search.converter.DocumentZoekObjectConverter
 import nl.info.zac.search.converter.TaakZoekObjectConverter
 import nl.info.zac.search.converter.ZaakZoekObjectConverter
@@ -76,6 +77,7 @@ import java.net.URI
 import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.logging.Level
 
 private data class TestContext(
     val solrClient: Http2SolrClient,
@@ -1871,16 +1873,24 @@ class IndexingServiceTest : BehaviorSpec({
             RuntimeException("fake unexpected failure")
 
         `when`("addOrUpdateInformatieobjectenForZaakAsync is called and the coroutine dispatcher is advanced") {
-            val logRecords = captureReindexLogTexts {
-                ctx.indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaak.uuid)
-                ctx.testDispatcher.scheduler.advanceUntilIdle()
+            lateinit var reindexLogTexts: List<CapturedLogText>
+            val unitOfWorkRecords = captureUnitOfWorkRecords(IndexingService::class) {
+                reindexLogTexts = captureReindexLogTexts {
+                    ctx.indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaak.uuid)
+                    ctx.testDispatcher.scheduler.advanceUntilIdle()
+                }
             }
 
-            then("the failure is logged by the same backstop used by reindexAsync, instead of crashing the coroutine") {
-                logRecords.any {
-                    it.message == "Unexpected failure while reindexing" &&
-                        it.thrown?.message == "fake unexpected failure"
-                } shouldBe true
+            then(
+                "the failure is logged once, in the failed record of the unit of work, and not again by the " +
+                    "backstop of reindexAsync"
+            ) {
+                with(unitOfWorkRecords.single()) {
+                    level shouldBe Level.SEVERE
+                    fields["outcome"] shouldBe "FAILURE"
+                    thrown?.message shouldBe "fake unexpected failure"
+                }
+                reindexLogTexts shouldBe emptyList()
             }
         }
     }

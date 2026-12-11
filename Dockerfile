@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: EUPL-1.2+
 #
 
-FROM eclipse-temurin:25.0.5.1_2-jre-ubi10-minimal@sha256:df06175c274696ba2a0a61d82532a310dcde7b0d43c361467460f281e941cc86 AS runtime
+FROM eclipse-temurin:25.0.5.1_2-jre-ubi10-minimal@sha256:c45dfd851f8f65f3e5841f5113989d9e25402c6c20fa5e983396bea7feff0bdb AS runtime
 ARG branchName
 ARG commitHash
 ARG versionNumber

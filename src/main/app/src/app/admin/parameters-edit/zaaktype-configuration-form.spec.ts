@@ -18,6 +18,16 @@ const resultaattype = fromPartial<GeneratedType<"RestResultaattype">>({
   naam: "Afgehandeld",
 });
 
+const mailtemplateKoppelingen = [
+  {
+    mailtemplate: fromPartial<GeneratedType<"RestMailtemplate">>({
+      id: 4,
+      mail: "ZAAK_ALGEMEEN",
+      mailTemplateNaam: "fakeMailtemplate",
+    }),
+  },
+];
+
 const sharedSettings = {
   id: 12,
   zaaktype: fromPartial<GeneratedType<"RestZaaktypeOverzicht">>({
@@ -35,15 +45,6 @@ const sharedSettings = {
       id: 7,
       zaakbeeindigReden: { id: "fakeRedenId", naam: "Reden" },
       resultaattype,
-    },
-  ],
-  mailtemplateKoppelingen: [
-    {
-      mailtemplate: fromPartial<GeneratedType<"RestMailtemplate">>({
-        id: 4,
-        mail: "ZAAK_ALGEMEEN",
-        mailTemplateNaam: "fakeMailtemplate",
-      }),
     },
   ],
   zaakAfzenders: [
@@ -93,6 +94,7 @@ const bpmnProcessDefinition = fromPartial<
 
 const cmmnConfiguration = fromPartial<ZaaktypeConfiguration>({
   ...sharedSettings,
+  mailtemplateKoppelingen,
   processDefinition: caseDefinition,
   intakeMail: "BESCHIKBAAR_AAN",
   afrondenMail: "NIET_BESCHIKBAAR",
@@ -121,6 +123,7 @@ const cmmnConfiguration = fromPartial<ZaaktypeConfiguration>({
 
 const bpmnConfiguration = fromPartial<ZaaktypeConfiguration>({
   ...sharedSettings,
+  mailtemplateKoppelingen,
   processDefinition: bpmnProcessDefinition,
 });
 
@@ -219,6 +222,7 @@ describe("The configuration of a zaaktype in the admin screen", () => {
       expect.objectContaining({
         intakeMail: "BESCHIKBAAR_AAN",
         afrondenMail: "NIET_BESCHIKBAAR",
+        mailtemplateKoppelingen,
         humanTaskParameters: [
           expect.objectContaining({
             planItemDefinition: { id: "fakeTaskId", naam: "Taak" },
@@ -254,12 +258,12 @@ describe("The configuration of a zaaktype in the admin screen", () => {
     expect(valid).toBe(true);
   });
 
-  it("offers the zaakafzenders, the mailtemplate koppelingen and the automatic confirmation of receipt for a BPMN process definition", () => {
+  it("offers the zaakafzenders and the automatic confirmation of receipt for a BPMN process definition, and no mailtemplate koppelingen", () => {
     const { controls } = toForm(bpmnConfiguration, brpSetup);
 
     expect(controls.mail.enabled).toBe(true);
     expect(controls.mail.controls.zaakAfzenders.enabled).toBe(true);
-    expect(controls.mail.controls.mailtemplateKoppelingen.enabled).toBe(true);
+    expect(controls.mail.controls.mailtemplateKoppelingen.disabled).toBe(true);
     expect(controls.mail.controls.automaticEmailConfirmation.enabled).toBe(
       true,
     );
@@ -280,7 +284,7 @@ describe("The configuration of a zaaktype in the admin screen", () => {
     expect(form.valid).toBe(false);
   });
 
-  it("stores the mail settings of a BPMN process definition", () => {
+  it("stores the zaakafzenders and the confirmation of receipt of a BPMN process definition, and no mailtemplate koppelingen, so that a koppeling that the screen does not show never keeps a mail template from being deleted", () => {
     const configuration = fromPartial<ZaaktypeConfiguration>({
       ...bpmnConfiguration,
       automaticEmailConfirmation: cmmnConfiguration.automaticEmailConfirmation,
@@ -289,7 +293,7 @@ describe("The configuration of a zaaktype in the admin screen", () => {
 
     expect(toRestConfiguration(form, configuration)).toEqual(
       expect.objectContaining({
-        mailtemplateKoppelingen: sharedSettings.mailtemplateKoppelingen,
+        mailtemplateKoppelingen: [],
         zaakAfzenders: sharedSettings.zaakAfzenders,
         automaticEmailConfirmation: expect.objectContaining({
           isEnabled: true,

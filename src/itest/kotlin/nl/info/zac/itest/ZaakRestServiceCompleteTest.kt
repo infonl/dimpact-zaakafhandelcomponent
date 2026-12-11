@@ -16,6 +16,7 @@ import io.kotest.matchers.string.shouldStartWith
 import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.client.ZacClient
 import nl.info.zac.itest.client.createZaakAndRetrieve
+import nl.info.zac.itest.config.BEHANDELAAR_1
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration.ACTIE_INTAKE_AFRONDEN
 import nl.info.zac.itest.config.ItestConfiguration.ACTIE_ZAAK_AFHANDELEN
@@ -23,10 +24,12 @@ import nl.info.zac.itest.config.ItestConfiguration.DATE_TIME_2000_01_01
 import nl.info.zac.itest.config.ItestConfiguration.GREENMAIL_API_URI
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
+import nl.info.zac.itest.config.RAADPLEGER_1
 import nl.info.zac.itest.config.RECORDMANAGER_1
 import nl.info.zac.itest.util.sleepForOpenZaakUniqueConstraint
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
 import java.util.UUID
@@ -144,6 +147,29 @@ class ZaakRestServiceCompleteTest : BehaviorSpec({
             }
         }
 
+        `when`("a behandelaar, who may not re-open zaken, re-opens the closed zaak") {
+            val response = itestHttpClient.performPatchRequest(
+                url = "$ZAC_API_URI/zaken/zaak/$zaakUUID/heropenen",
+                requestBodyAsString = """
+                    { "reden": "fakeReason" }
+                """.trimIndent(),
+                testUser = BEHANDELAAR_1
+            )
+
+            then("the re-opening is refused") {
+                logger.info { "Response: ${response.bodyAsString}" }
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+
+            and("the zaak stays closed and keeps its result") {
+                zacClient.retrieveZaak(zaakUUID, RECORDMANAGER_1).run {
+                    code shouldBe HTTP_OK
+                    bodyAsString.shouldContainJsonKeyValue("isOpen", false)
+                    bodyAsString.shouldContainJsonKey("resultaat")
+                }
+            }
+        }
+
         `when`("the closed zaak is re-opened") {
             // wait for OpenZaak to accept this request
             sleepForOpenZaakUniqueConstraint(1)
@@ -170,6 +196,32 @@ class ZaakRestServiceCompleteTest : BehaviorSpec({
                         shouldContainJsonKeyValue("isOpen", true)
                         shouldNotContainJsonKey("resultaat")
                     }
+                }
+            }
+        }
+
+        `when`("a raadpleger, who may not handle zaken, closes the re-opened zaak") {
+            val response = itestHttpClient.performPatchRequest(
+                url = "$ZAC_API_URI/zaken/zaak/$zaakUUID/afsluiten",
+                requestBodyAsString = """
+                    {
+                        "reden": "fakeReason",
+                        "resultaattypeUuid": "$resultaatTypeUuid"
+                    }
+                """.trimIndent(),
+                testUser = RAADPLEGER_1
+            )
+
+            then("the closing is refused") {
+                logger.info { "Response: ${response.bodyAsString}" }
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+
+            and("the zaak stays open without a result") {
+                zacClient.retrieveZaak(zaakUUID, RECORDMANAGER_1).run {
+                    code shouldBe HTTP_OK
+                    bodyAsString.shouldContainJsonKeyValue("isOpen", true)
+                    bodyAsString.shouldNotContainJsonKey("resultaat")
                 }
             }
         }

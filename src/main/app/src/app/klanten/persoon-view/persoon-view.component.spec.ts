@@ -86,20 +86,12 @@ const configureTestBed = (
 
 describe(PersoonViewComponent.name, () => {
   describe("with a full persoon", () => {
-    let component: PersoonViewComponent;
     let fixture: ComponentFixture<PersoonViewComponent>;
 
     beforeEach(async () => {
       await configureTestBed();
       fixture = TestBed.createComponent(PersoonViewComponent);
-      component = fixture.componentInstance;
       fixture.detectChanges();
-    });
-
-    describe("initialisation", () => {
-      it("loads persoon from route resolver data", () => {
-        expect(component["persoon"]()).toEqual(makePersoon());
-      });
     });
 
     describe("persoonsgegevens card", () => {
@@ -125,6 +117,17 @@ describe(PersoonViewComponent.name, () => {
       it("passes bsn value to burgerservicenummer static-text", () => {
         expect(screen.getByText("burgerservicenummer")).toBeInTheDocument();
         expect(screen.getByText("123456789")).toBeInTheDocument();
+      });
+
+      it("shows the other values of the persoon", () => {
+        for (const value of [
+          "01/15/1990",
+          "Amsterdam",
+          "0612345678",
+          "jan.devries@example.com",
+        ]) {
+          expect(screen.getByText(value)).toBeInTheDocument();
+        }
       });
     });
 

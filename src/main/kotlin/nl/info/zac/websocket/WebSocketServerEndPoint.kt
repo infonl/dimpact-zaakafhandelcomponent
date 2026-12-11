@@ -17,6 +17,7 @@ import jakarta.websocket.Session
 import jakarta.websocket.server.ServerEndpoint
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.LOGGED_IN_USER_SESSION_ATTRIBUTE
 import nl.info.zac.authentication.getLoggedInUser
+import nl.info.zac.log.UnitOfWorkType
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.websocket.WebsocketHandshakeInterceptor.Companion.HTTP_SESSION
 import nl.info.zac.websocket.log.WebSocketClosed
@@ -71,9 +72,10 @@ class WebSocketServerEndPoint @Inject constructor(
      * reconnecting until it is reloaded.
      */
     @OnMessage
-    fun ignoreMessage(@Suppress("UNUSED_PARAMETER") message: String, session: Session) {
-        LOG.fine(WebSocketSessionEvent.WebSocketMessageIgnored(employee = session.employee(), sessionId = session.id))
-    }
+    fun ignoreMessage(@Suppress("UNUSED_PARAMETER") message: String, session: Session) =
+        ZacLogger.withUnitOfWork(UnitOfWorkType.WEBSOCKET_MESSAGE) {
+            LOG.fine(WebSocketSessionEvent.WebSocketMessageIgnored(employee = session.employee(), sessionId = session.id))
+        }
 
     @OnError
     fun log(session: Session, exception: Throwable) {

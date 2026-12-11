@@ -107,7 +107,7 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "proxyConfig": "src/proxy.conf.json",
+            "proxyConfig": "proxy.conf.mjs",
             "buildTarget": "app:build"
           },
           "configurations": {

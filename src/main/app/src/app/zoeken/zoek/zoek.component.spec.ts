@@ -12,19 +12,19 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { MatSidenav } from "@angular/material/sidenav";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
-import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
   fromPartial,
+  provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
 } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
+import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
 import { PolicyService } from "../../policy/policy.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZoekResultaat } from "../model/zoek-resultaat";
 import { ZoekType } from "../model/zoek-type";
 import { ZoekVeld } from "../model/zoek-veld";
 import { ZoekenService } from "../zoeken.service";
@@ -32,11 +32,11 @@ import { ZoekComponent } from "./zoek.component";
 
 const ZOEKEN_URL = "/rest/zoeken/list";
 
-type ZoekObject =
-  GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">;
+type ZoekResultaat =
+  GeneratedType<"RestZoekResultaatExtendsAbstractRestZoekObject">;
 
-const makeZoekResultaat = (fields: Partial<ZoekResultaat<ZoekObject>> = {}) =>
-  fromPartial<ZoekResultaat<ZoekObject>>({
+const makeZoekResultaat = (fields: Partial<ZoekResultaat> = {}) =>
+  fromPartial<ZoekResultaat>({
     resultaten: [],
     totaal: 0,
     filters: {},
@@ -67,6 +67,7 @@ describe(ZoekComponent.name, () => {
         provideTranslateService(),
         provideZoekenServiceWithoutRetries(),
         { provide: MatDialog, useValue: dialog },
+        provideReloadPageStub(),
       ],
     });
   });
@@ -345,17 +346,13 @@ describe(ZoekComponent.name, () => {
         expect(screen.getByText("1 – 10 of 25")).toBeVisible();
       });
 
-      it("sends the user to the error page when the session has expired", async () => {
-        const navigate = jest
-          .spyOn(TestBed.inject(Router), "navigate")
-          .mockResolvedValue(true);
-
+      it("reloads the page when the session has expired, so that ZAC logs the user in again", async () => {
         (await searchFor("fakeTrefwoord")).error(new ProgressEvent("error"), {
           status: 0,
         });
         await settle();
 
-        expect(navigate).toHaveBeenCalledWith(["/fout"]);
+        expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
         expect(dialog.open).not.toHaveBeenCalled();
       });
     });

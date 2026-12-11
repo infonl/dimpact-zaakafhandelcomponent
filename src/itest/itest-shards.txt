@@ -47,9 +47,11 @@ nl.info.zac.itest.ZaaktypeConfigurationRestServicePagingTest
 [shard 2]
 
 # specs annotated with @Isolate
+nl.info.zac.itest.bpmn.BpmnProcessDefinitionRestServiceTest
 nl.info.zac.itest.IndexingAdminRestServiceTest
 nl.info.zac.itest.KlantRestServiceTest
 nl.info.zac.itest.SignaleringRestServiceRolDestroyTest
+nl.info.zac.itest.SignaleringRestServiceTaakSignaleringenTest
 nl.info.zac.itest.SignaleringRestServiceZaakspecifiekAutorisatieTest
 nl.info.zac.itest.TaskRestServiceTaakAfgerondSignaleringTest
 
@@ -57,7 +59,6 @@ nl.info.zac.itest.TaskRestServiceTaakAfgerondSignaleringTest
 nl.info.zac.itest.AanvullendeInformatieTaskCompleteTest
 nl.info.zac.itest.AppContainerTest
 nl.info.zac.itest.BagRestServiceTest
-nl.info.zac.itest.bpmn.BpmnProcessDefinitionRestServiceTest
 nl.info.zac.itest.bpmn.BpmnSuspendResumeExtendRestServiceTest
 nl.info.zac.itest.bpmn.BpmnZaakBrondatumArchiveTest
 nl.info.zac.itest.bpmn.BpmnZaakRestServiceTest
@@ -65,6 +66,7 @@ nl.info.zac.itest.bpmn.BpmnZaakspecifiekAutorisatieTest
 nl.info.zac.itest.bpmn.ZaakRestServiceBpmnWarningTest
 nl.info.zac.itest.CsvRestServiceTest
 nl.info.zac.itest.DocumentCreationRestServiceTest
+nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceMoveTest
 nl.info.zac.itest.GebruikersvoorkeurenRestServiceTest
 nl.info.zac.itest.HealthCheckRestServiceTest
 nl.info.zac.itest.LargeDocumentUploadTest
@@ -96,12 +98,13 @@ nl.info.zac.itest.ZaaktypeCmmnConfigurationRestServiceSmartDocumentsTest
 nl.info.zac.itest.bpmn.BpmnSignDocumentRestServiceTest
 nl.info.zac.itest.ConfigurationRestServiceTest
 nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceHistorieTest
-nl.info.zac.itest.IdentityServiceTest
+nl.info.zac.itest.IdentityRestServiceTest
 nl.info.zac.itest.NotificationInformatieobjectDestroyTest
 nl.info.zac.itest.NotificationProductaanvraagBpmnTest
 nl.info.zac.itest.NotificationProductaanvraagIdempotencyTest
 nl.info.zac.itest.PlanItemsRestServiceTest
 nl.info.zac.itest.SearchRestServiceTest
+nl.info.zac.itest.SignaleringRestServiceGroupInstellingenAuthorisationTest
 nl.info.zac.itest.TaskRestServiceCompleteTest
 nl.info.zac.itest.TaskRestServiceGoedkeurenTest
 nl.info.zac.itest.TaskRestServiceTaakbehandelaarZaakspecifiekAutorisatieTest

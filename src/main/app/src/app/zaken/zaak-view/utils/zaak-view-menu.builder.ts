@@ -135,7 +135,7 @@ function zaakMenuItems(
   const menu: MenuItem[] = [];
   const open = () => handlers.openSideAction();
 
-  if (zaak.rechten.canBehandelen && !zaak.isProcesGestuurd) {
+  if (zaak.rechten.canBehandelen) {
     if (
       zaak.rechten.canVersturenOntvangstbevestiging &&
       !zaak.isOntvangstbevestigingVerstuurd
@@ -187,8 +187,7 @@ function zaakMenuItems(
     zaak.isOpen &&
     zaak.rechten.canBehandelen &&
     !zaak.isInIntakeFase &&
-    zaak.isBesluittypeAanwezig &&
-    !zaak.isProcesGestuurd
+    zaak.isBesluittypeAanwezig
   ) {
     menu.push(new ButtonMenuItem("actie.besluit.vastleggen", open, "gavel"));
   }

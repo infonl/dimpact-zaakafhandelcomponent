@@ -1121,7 +1121,10 @@ Je kunt de brondatum op twee manieren inrichten:
   naast het `ZAC_resultaat`-veld een datumveld met de attributen `ZAC_TYPE` = `ZAC_brondatum` en
   `ZAC_TOON_BRONDATUM` = de key van het `ZAC_resultaat`-veld. ZAC toont het datumveld alleen bij een resultaattype met
   de afleidingswijze 'Eigenschap', met de `Definitie` van de eigenschap als label, en laat geen datum vóór vandaag
-  kiezen. Is de `Definitie` leeg, dan is het label 'Zaak archivering brondatum'.
+  kiezen. Is de `Definitie` leeg, dan is het label 'Zaak archivering brondatum'. In plaats van een
+  `ZAC_resultaat`-veld mag `ZAC_TOON_BRONDATUM` ook een gewone keuzelijst of een veld uit een eerdere taak noemen,
+  zolang de waarde de omschrijving van het resultaattype is, precies zoals in het zaaktype (bijvoorbeeld
+  `Opgelegd - Eigenschap`). Een code zoals `opgelegdEigenschap` herkent ZAC niet: het datumveld blijft dan verborgen.
 - **Vast in het BPMN-proces**: het proces bepaalt de brondatum zelf, zonder formulier. Zet de datum direct in het
   veld `brondatum` van de servicetaak, of zet hem eerst in een procesvariabele en geef die variabele mee.
 

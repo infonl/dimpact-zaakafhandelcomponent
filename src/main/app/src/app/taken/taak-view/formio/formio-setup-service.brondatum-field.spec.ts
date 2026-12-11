@@ -169,10 +169,22 @@ describe(FormioSetupService.name, () => {
         it("should hide the field for a resultaattype with another afleidingswijze", () => {
           expect(isShownFor(component, "Niet opgelegd")).toBe(false);
         });
+      });
 
-        it("should leave clearOnHide to form.io, so that a hidden field sends no brondatum", () => {
-          expect(component.clearOnHide).toBeUndefined();
-        });
+      it("should replace the form's own clearOnHide and custom conditional, so that a hidden field sends no brondatum", async () => {
+        jest.spyOn(testQueryClient, "query").mockResolvedValue(resultaattypes);
+        const component = {
+          ...brondatumComponent({
+            [ZAC_TOON_BRONDATUM_ATTRIBUTE]: "ZK_Result",
+          }),
+          clearOnHide: false,
+          customConditional: "show = true;",
+        };
+
+        await setUp(component);
+
+        expect(component.clearOnHide).toBe(true);
+        expect(component.customConditional).toBe("");
       });
 
       it("should still show the field with the fallback label and minimum date when the resultaattypes cannot be loaded", async () => {

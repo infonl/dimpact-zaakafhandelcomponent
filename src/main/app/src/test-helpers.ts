@@ -34,6 +34,7 @@ import { sleep, testQueryClient } from "../setupJest";
 import { ScreenEventSync } from "./app/core/websocket/screen-event-sync";
 import { WebsocketService } from "./app/core/websocket/websocket.service";
 import { provideZacDateAdapter } from "./app/date-time";
+import { RELOAD_PAGE } from "./app/fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "./app/shared/utils/generated-types";
 import { ZoekenService } from "./app/zoeken/zoeken.service";
 
@@ -149,6 +150,10 @@ export function provideZoekenServiceWithoutRetries(): Provider {
       return zoekenService;
     },
   };
+}
+
+export function provideReloadPageStub(): Provider {
+  return { provide: RELOAD_PAGE, useFactory: () => jest.fn() };
 }
 
 type ZoekParameters = GeneratedType<"RestZoekParameters">;
