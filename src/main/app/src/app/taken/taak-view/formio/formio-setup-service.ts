@@ -42,6 +42,9 @@ export enum KNOWN_ZAC_FIELDS {
 /** The key of the field in which the user chooses the resultaattype that decides whether the brondatum is shown. */
 export const ZAC_TOON_BRONDATUM_ATTRIBUTE = "ZAC_TOON_BRONDATUM";
 
+/** The omschrijving of the resultaattype that the process sets, which gives the label of the brondatum. */
+export const ZAC_RESULTAATTYPE_ATTRIBUTE = "ZAC_RESULTAATTYPE";
+
 /** Hides the field's chrome; styled in `formio-wrapper.component.less`. */
 const EMPTY_INPUT_FIELD_CLASS = "zac-empty-input-field";
 
@@ -659,21 +662,33 @@ export class FormioSetupService {
 
     const chosenResultaatKey: string | undefined =
       component.attributes?.[ZAC_TOON_BRONDATUM_ATTRIBUTE];
-    if (!chosenResultaatKey) return;
+    const fixedResultaattypeOmschrijving: string | undefined =
+      component.attributes?.[ZAC_RESULTAATTYPE_ATTRIBUTE];
+    if (!chosenResultaatKey && !fixedResultaattypeOmschrijving) return;
 
     const resultaattypes = await this.queryClient
       .query(this.zakenService.listResultaattypes(taak.zaaktypeUUID!))
       .catch(() => undefined);
     if (!resultaattypes) return;
 
-    this.showBrondatumOnlyForEigenschap(
-      component,
-      chosenResultaatKey,
-      resultaattypes.filter(
-        (resultaattype) => resultaattype.isDatumKenmerkVerplicht,
-      ),
-      fallbackLabel,
+    const resultaattypesWithEigenschap = resultaattypes.filter(
+      (resultaattype) => resultaattype.isDatumKenmerkVerplicht,
     );
+    if (chosenResultaatKey) {
+      this.showBrondatumOnlyForEigenschap(
+        component,
+        chosenResultaatKey,
+        resultaattypesWithEigenschap,
+        fallbackLabel,
+      );
+      return;
+    }
+
+    const fixedResultaattype = resultaattypesWithEigenschap.find(
+      ({ naam }) => naam === fixedResultaattypeOmschrijving!.trim(),
+    );
+    component.label =
+      fixedResultaattype?.datumKenmerkOmschrijving || fallbackLabel;
   }
 
   private showBrondatumOnlyForEigenschap(

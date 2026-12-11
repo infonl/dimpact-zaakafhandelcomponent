@@ -14,6 +14,7 @@ import {
   FormioSetupService,
   KNOWN_ZAC_FIELDS,
   ZAC_FIELD_ATTRIBUTE,
+  ZAC_RESULTAATTYPE_ATTRIBUTE,
   ZAC_TOON_BRONDATUM_ATTRIBUTE,
 } from "./formio-setup-service";
 import {
@@ -185,6 +186,66 @@ describe(FormioSetupService.name, () => {
 
         expect(component.clearOnHide).toBe(true);
         expect(component.customConditional).toBe("");
+      });
+
+      describe("with a resultaattype fixed in the process", () => {
+        beforeEach(() => {
+          jest
+            .spyOn(testQueryClient, "query")
+            .mockResolvedValue(resultaattypes);
+        });
+
+        it("should show the field with the definitie as label for a resultaattype with 'Eigenschap'", async () => {
+          const component = brondatumComponent({
+            [ZAC_RESULTAATTYPE_ATTRIBUTE]: "Opgelegd - Eigenschap",
+          });
+
+          await setUp(component);
+
+          expect(component.label).toBe("Einddatum gebiedsverbod");
+        });
+
+        it("should leave showing and hiding to the form, so that a show/hide rule of the gemeente stays", async () => {
+          const gemeenteConditional = {
+            show: true,
+            when: "beoordeling",
+            eq: "positief",
+          };
+          const component = {
+            ...brondatumComponent({
+              [ZAC_RESULTAATTYPE_ATTRIBUTE]: "Opgelegd - Eigenschap",
+            }),
+            conditional: gemeenteConditional,
+          };
+
+          await setUp(component);
+
+          expect(component.conditional).toEqual(gemeenteConditional);
+          expect(component.logic).toBeUndefined();
+        });
+
+        it.each([
+          [
+            "has 'Eigenschap' without a definitie",
+            "Opgelegd - Eigenschap zonder definitie",
+          ],
+          ["has another afleidingswijze", "Niet opgelegd"],
+          [
+            "is not a resultaattype of the zaaktype",
+            "fakeUnknownResultaattype",
+          ],
+        ])(
+          "should show the fallback label when the resultaattype %s",
+          async (_, fixedResultaattype) => {
+            const component = brondatumComponent({
+              [ZAC_RESULTAATTYPE_ATTRIBUTE]: fixedResultaattype,
+            });
+
+            await setUp(component);
+
+            expect(component.label).toBe(FALLBACK_LABEL);
+          },
+        );
       });
 
       it("should still show the field with the fallback label and minimum date when the resultaattypes cannot be loaded", async () => {

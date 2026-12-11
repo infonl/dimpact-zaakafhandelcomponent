@@ -19,8 +19,8 @@
   spike branch `spike/PZ-12615-brondatum-verbergen`)
 - [x] 2.2 Add `BRONDATUM = "ZAC_brondatum"` to `KNOWN_ZAC_FIELDS` and `initializeBrondatumField` in
   `formio-setup-service.ts`, starting from the spike: read the resultaattypes with
-  `ZakenService.listResultaattypes`; for `ZAC_TOON_BRONDATUM` set `conditional.json` and the label `logic`; set the
-  minimum date
+  `ZakenService.listResultaattypes`; for `ZAC_TOON_BRONDATUM` set `conditional.json` and the label `logic`; for
+  `ZAC_RESULTAATTYPE` (fixed omschrijving) set the label only; set the minimum date
 - [x] 2.3 Spec tests for every scenario of `formio-brondatum-field` (new spec file
   `formio-setup-service.brondatum-field.spec.ts`, like the other field specs)
 - [x] 2.4 Check manually that a 400 from completing a form.io task opens the error dialog with the translated
