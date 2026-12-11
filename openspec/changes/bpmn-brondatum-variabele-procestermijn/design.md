@@ -37,7 +37,7 @@ Story-to-spec coverage:
 | BPMN: 'Eigenschap' tested and described in inrichtingsdocumentatie | tasks 3 and 4 |
 | BPMN: only a date on/after the einddatum can be chosen | `formio-brondatum-field` minimum date + backend guard |
 | BPMN: label = definitie, else 'Zaak archivering brondatum' | `formio-brondatum-field` label requirement |
-| Achtergrond: positief → einddatum + periode + bewaartermijn; negatief → einddatum + bewaartermijn | existing `zaak-brondatum` requirements; example process |
+| Achtergrond: positief → einddatum + periode + bewaartermijn; negatief → einddatum + bewaartermijn | existing `zaak-brondatum` requirements; example in the BPMN guide |
 | Testscenario 'Opgelegd - Hoofdzaak' | Works already; out of scope |
 | (No AC) Show the field only for a chosen resultaattype with 'Eigenschap' | `formio-brondatum-field` show/hide requirement; team decision 2026-12-07 |
 
@@ -99,8 +99,9 @@ Story-to-spec coverage:
 6. **Minimum date set by ZAC** on the datetime component (`datePicker.minDate`) to today. form.io builds the calendar
    widget from it (`DateTime.js`) and its rule `validateMinimumDate` refuses a typed date before it.
 
-7. **Example in the BPMN guide:** a JSON fragment of a `ZAC_brondatum` field with `ZAC_TOON_BRONDATUM` that names
-   the `ZAC_resultaat` field of the form.
+7. **Examples as snippets in the BPMN guide**, like the other sections of the guide: a JSON fragment of a
+   `ZAC_brondatum` field with `ZAC_TOON_BRONDATUM` that names the `ZAC_resultaat` field of the form. No separate
+   example files.
 
 ## Risks / Trade-offs
 
@@ -119,5 +120,5 @@ Story-to-spec coverage:
 No data migration. Existing forms keep working; `ZAC_brondatum` is opt-in. Rollback is a code revert.
 
 Pull requests: PR 1 this OpenSpec change (subtask PZ-13616); PR 2 the implementation (subtask PZ-13610); the last PR
-the BPMN guide, the inrichtingsdocumentatie and the example (subtasks PZ-13612 and PZ-13611) together with the archive
+the BPMN guide with its examples and the inrichtingsdocumentatie (subtasks PZ-13612 and PZ-13611) together with the archive
 of this change. The number of files of PR 2 is reported before the PR is made.

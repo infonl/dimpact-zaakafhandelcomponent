@@ -34,13 +34,13 @@
 
 ## 4. Documentation and example (last PR, together with the archive of this change; subtasks PZ-13612 and PZ-13611)
 
-- [ ] 4.1 BPMN guide: add `ZAC_brondatum` to the ZAC extensions with `ZAC_TOON_BRONDATUM` (a JSON fragment with
+- [x] 4.1 BPMN guide: add `ZAC_brondatum` to the ZAC extensions with `ZAC_TOON_BRONDATUM` (a JSON fragment with
   `ZAC_resultaat`, and the note that ZAC's show/hide rule replaces a rule of the gemeente on that field); update the
   'Brondatum' section (error dialog, warning for other
   afleidingswijzen)
-- [ ] 4.2 Example: the story's 'Aanvraag Gebiedsverbod' (BPMN + form `beoordelenAanvraag`) with a `ZAC_brondatum`
-  field and `brondatum` on 'Verleend - Eigenschap', in `docs/manuals/bpmn-guide/examples/` (subtask PZ-13611)
-- [ ] 4.3 Inrichtingsdocumentatie, 'Afhandelwijze brondatum - Eigenschap': BPMN use for a procestermijn 'bekend –
+- [x] 4.2 Example in the BPMN guide, as snippets like the other sections: a form field and a service task for the
+  story's 'Aanvraag Gebiedsverbod' (fixed resultaattype 'Opgelegd - Eigenschap') (subtask PZ-13611)
+- [x] 4.3 Inrichtingsdocumentatie, 'Afhandelwijze brondatum - Eigenschap': BPMN use for a procestermijn 'bekend –
   variabele periode', `Definitie` as label, link to the example (subtask PZ-13612)
 
 ## 5. Verification (PR 2)
@@ -50,4 +50,4 @@
 - [x] 5.2 Run the affected itests locally
 - [x] 5.3 Manual test on the local stack with the example process: positief resultaat with a period, negatief
   resultaat, a date before today, a label with and without definitie, and the dynamic variant with `ZAC_resultaat`
-- [ ] 5.4 Report the number of files of PR 2 before the PR is made
+- [x] 5.4 Report the number of files of PR 2 before the PR is made
