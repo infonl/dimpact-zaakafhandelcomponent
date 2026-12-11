@@ -9,6 +9,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import org.jboss.logmanager.ExtLogRecord
+import org.jboss.logmanager.formatters.StructuredFormatter.ExceptionOutputType
 import org.json.JSONObject
 import java.util.logging.Level
 
@@ -88,6 +89,33 @@ class ZacJsonFormatterTest : BehaviorSpec({
 
                 then("the text is escaped, so that the line stays valid JSON with the same text") {
                     json.getString("errorType") shouldBe "fake \"quoted\" \\ text\nnext line"
+                }
+            }
+        }
+
+        given("a log record of ZAC with an exception that has a cause, and the formatted exception output type") {
+            val formattedExceptionJsonFormatter = ZacJsonFormatter().apply {
+                setMetaData("service=zac")
+                setExceptionOutputType(ExceptionOutputType.FORMATTED)
+            }
+            val zacLogRecord = createZacLogRecord(mapOf("event" to "UnitOfWorkCompleted")).apply {
+                thrown = IllegalStateException("fakeMessage", IllegalArgumentException("fakeCauseMessage"))
+            }
+
+            `when`("it is formatted") {
+                val json = JSONObject(formattedExceptionJsonFormatter.format(zacLogRecord))
+
+                then(
+                    "the stack trace is one plain text field with a line per frame and the cause, " +
+                        "next to the fields of the record and without nested exception objects"
+                ) {
+                    with(json.getString("stackTrace")) {
+                        this shouldContain "java.lang.IllegalStateException: fakeMessage\n\tat "
+                        this shouldContain "\nCaused by: java.lang.IllegalArgumentException: fakeCauseMessage\n"
+                        this shouldContain "\tat nl.info.zac.logfilter.ZacJsonFormatterTest"
+                    }
+                    json.has("exception") shouldBe false
+                    json.getString("event") shouldBe "UnitOfWorkCompleted"
                 }
             }
         }
