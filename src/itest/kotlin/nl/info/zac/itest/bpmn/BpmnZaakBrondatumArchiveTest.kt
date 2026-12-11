@@ -208,6 +208,31 @@ class BpmnZaakBrondatumArchiveTest : BehaviorSpec({
         }
     }
 
+    given("A fifth BPMN zaak of a zaaktype with a resultaattype with afleidingswijze 'Eigenschap'") {
+        val zaakUuid = createBpmnZaak()
+
+        `when`("the process closes the zaak with that resultaattype and a brondatum that is not an ISO date") {
+            val response = submitCloseZaakForm(
+                zaakUuid,
+                ZAAKTYPE_BPMN_TEST_6_RESULTAATTYPE_EIGENSCHAP_OMSCHRIJVING,
+                "\"${todayInZac().plusMonths(BRONDATUM_MONTHS_IN_FUTURE).format(DateTimeFormatter.BASIC_ISO_DATE)}\""
+            )
+
+            then("closing the zaak is refused because the brondatum is not a valid date") {
+                response.code shouldBe HTTP_BAD_REQUEST
+                response.bodyAsString shouldContain "msg.error.brondatum.invalid"
+            }
+
+            and("the zaak stays open without a resultaat and without a brondatum") {
+                retrieveZaak(zaakUuid).run {
+                    shouldContainJsonKeyValue("isOpen", true)
+                    shouldNotContainJsonKey("resultaat")
+                    shouldNotContainJsonKey("startdatumBewaartermijn")
+                }
+            }
+        }
+    }
+
     given("A BPMN zaak of a zaaktype with a resultaattype with afleidingswijze 'Afgehandeld'") {
         val zaakUuid = createBpmnZaak()
 

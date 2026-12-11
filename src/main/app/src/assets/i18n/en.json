@@ -970,6 +970,7 @@
   "msg.error.zaak.cannot.be.suspended.again": "The case cannot be suspended because it was suspended before. A case can be suspended only one time.",
   "msg.error.afleidingwijze.brondatum.not.supported": "Setting of the brondatum is not supported for this afleidingswijze brondatum.",
   "msg.error.brondatum.cannot.be.before.end.date": "The brondatum cannot be before the end date of the zaak.",
+  "msg.error.brondatum.invalid": "The brondatum is not a valid date.",
   "msg.error.zaaktype.not.zaakspecifiek-autoriseerbaar": "This zaaktype is not zaakspecifiek autoriseerbaar. The zaak can therefore not be made zaakspecifiek geautoriseerd.",
   "msg.error.zaak.without.behandelaar.cannot.be.marked": "The zaak has no behandelaar. Assign the zaak to a behandelaar first and then make it zaakspecifiek geautoriseerd.",
   "msg.error.zaakspecifieke.autorisatie.not.allowed": "You may not make this zaak zaakspecifiek geautoriseerd. Only the zaak's behandelaar or an employee who is zaakspecifiek geautoriseerd for this zaaktype may do so.",

@@ -970,6 +970,7 @@
   "msg.error.zaak.cannot.be.suspended.again": "De zaak kan niet opgeschort worden, omdat de zaak al eerder opgeschort is. Een zaak kan maar één keer opgeschort worden.",
   "msg.error.afleidingwijze.brondatum.not.supported": "Het zetten van de brondatum wordt niet ondersteund voor deze afleidingswijze brondatum.",
   "msg.error.brondatum.cannot.be.before.end.date": "De brondatum kan niet voor de einddatum van de zaak liggen.",
+  "msg.error.brondatum.invalid": "De brondatum is geen geldige datum.",
   "msg.error.zaaktype.not.zaakspecifiek-autoriseerbaar": "Dit zaaktype is niet zaakspecifiek autoriseerbaar. De zaak kan daarom niet zaakspecifiek geautoriseerd worden.",
   "msg.error.zaak.without.behandelaar.cannot.be.marked": "De zaak heeft geen behandelaar. Ken de zaak eerst toe aan een behandelaar en maak de zaak daarna zaakspecifiek geautoriseerd.",
   "msg.error.zaakspecifieke.autorisatie.not.allowed": "Je mag deze zaak niet zaakspecifiek geautoriseerd maken. Alleen de behandelaar van de zaak of een medewerker die zaakspecifiek geautoriseerd is voor dit zaaktype mag dat.",

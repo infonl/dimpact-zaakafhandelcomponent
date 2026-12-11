@@ -10,6 +10,7 @@ import { QueryClient } from "@tanstack/angular-query-experimental";
 import { ReferentieTabelService } from "../../../admin/referentie-tabel.service";
 import { SmartDocumentsService } from "../../../admin/smart-documents.service";
 import { UtilService } from "../../../core/service/util.service";
+import { toApiDate, today } from "../../../date-time";
 import type { FormioCustomEvent } from "../../../formulieren/formio-wrapper/formio-wrapper.component";
 import { InformatieObjectenService } from "../../../informatie-objecten/informatie-objecten.service";
 import { ZacQueryClient } from "../../../shared/http/zac-query-client";
@@ -35,7 +36,11 @@ export enum KNOWN_ZAC_FIELDS {
   STATUS = "ZAC_status",
   PROCESS_DATA = "ZAC_process_data",
   VERTROUWELIJKHEIDAANDUIDING = "ZAC_vertrouwelijkheidaanduiding",
+  BRONDATUM = "ZAC_brondatum",
 }
+
+/** The key of the field in which the user chooses the resultaattype that decides whether the brondatum is shown. */
+export const ZAC_TOON_BRONDATUM_ATTRIBUTE = "ZAC_TOON_BRONDATUM";
 
 /** Hides the field's chrome; styled in `formio-wrapper.component.less`. */
 const EMPTY_INPUT_FIELD_CLASS = "zac-empty-input-field";
@@ -165,6 +170,9 @@ export class FormioSetupService {
               break;
             case KNOWN_ZAC_FIELDS.RESULTAAT:
               this.initializeZaakResultField(component, taak);
+              break;
+            case KNOWN_ZAC_FIELDS.BRONDATUM:
+              await this.initializeBrondatumField(component, taak);
               break;
             case KNOWN_ZAC_FIELDS.STATUS:
               this.initializeZaakStatusField(component, taak);
@@ -634,6 +642,72 @@ export class FormioSetupService {
           }),
         ),
     };
+  }
+
+  /**
+   * Uses form.io's documented JSON Logic conditional (`conditional.json`) and Field Logic
+   * (`logic` with a `json` trigger and a `property` action), so the gemeente's form JSON holds no logic.
+   */
+  private async initializeBrondatumField(
+    component: ExtendedComponentSchema,
+    taak: GeneratedType<"RestTask">,
+  ) {
+    const fallbackLabel = this.translateService.instant("zaak.brondatum");
+    const minDate = toApiDate(today());
+    component.label = fallbackLabel;
+    component.datePicker = { ...component.datePicker, minDate };
+
+    const chosenResultaatKey: string | undefined =
+      component.attributes?.[ZAC_TOON_BRONDATUM_ATTRIBUTE];
+    if (!chosenResultaatKey) return;
+
+    const resultaattypes = await this.queryClient
+      .query(this.zakenService.listResultaattypes(taak.zaaktypeUUID!))
+      .catch(() => undefined);
+    if (!resultaattypes) return;
+
+    this.showBrondatumOnlyForEigenschap(
+      component,
+      chosenResultaatKey,
+      resultaattypes.filter(
+        (resultaattype) => resultaattype.isDatumKenmerkVerplicht,
+      ),
+      fallbackLabel,
+    );
+  }
+
+  private showBrondatumOnlyForEigenschap(
+    component: ExtendedComponentSchema,
+    chosenResultaatKey: string,
+    resultaattypesWithEigenschap: GeneratedType<"RestResultaattype">[],
+    fallbackLabel: string,
+  ) {
+    const chosenResultaattype = { var: `data.${chosenResultaatKey}` };
+    component.customConditional = "";
+    component.conditional = {
+      json: {
+        in: [
+          chosenResultaattype,
+          resultaattypesWithEigenschap.map(({ naam }) => naam),
+        ],
+      },
+    };
+    component.clearOnHide = true;
+    component.logic = resultaattypesWithEigenschap.map((resultaattype) => ({
+      name: `brondatum label ${resultaattype.naam}`,
+      trigger: {
+        type: "json",
+        json: { "==": [chosenResultaattype, resultaattype.naam] },
+      },
+      actions: [
+        {
+          name: "label",
+          type: "property",
+          property: { label: "Label", value: "label", type: "string" },
+          text: resultaattype.datumKenmerkOmschrijving || fallbackLabel,
+        },
+      ],
+    }));
   }
 
   private initializeZaakStatusField(
