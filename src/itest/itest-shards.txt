@@ -13,6 +13,7 @@
 
 # specs annotated with @Isolate
 nl.info.zac.itest.MailtemplateBeheerRestServiceProtectionTest
+nl.info.zac.itest.SignaleringRestServiceSelfAssignmentTest
 nl.info.zac.itest.ZaakRestServiceTest
 nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnProcessDefinitionTest
 

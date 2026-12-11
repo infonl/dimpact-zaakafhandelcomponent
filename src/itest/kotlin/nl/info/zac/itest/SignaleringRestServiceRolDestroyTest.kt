@@ -15,6 +15,7 @@ import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.client.OpenZaakClient
 import nl.info.zac.itest.client.ZacClient
 import nl.info.zac.itest.client.createZaakAndRetrieve
+import nl.info.zac.itest.config.BEHANDELAAR_1
 import nl.info.zac.itest.config.BEHANDELAAR_1_EN_BRP_ZOEKER_2
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration
@@ -70,7 +71,7 @@ class SignaleringRestServiceRolDestroyTest : BehaviorSpec({
     fun readLatestSignalering() =
         itestHttpClient.performGetRequest(url = "$ZAC_API_URI/signaleringen/latest", testUser = behandelaar)
 
-    given("a behandelaar with a ZAAK_OP_NAAM signalering for a zaak assigned to them") {
+    given("a behandelaar with a ZAAK_OP_NAAM signalering for a zaak that another behandelaar assigned to them") {
         itestHttpClient.performPutRequest(
             url = "$ZAC_API_URI/signaleringen/instellingen",
             headers = Headers.headersOf("Content-Type", "application/json"),
@@ -84,7 +85,7 @@ class SignaleringRestServiceRolDestroyTest : BehaviorSpec({
             groupName = GROUP_BEHANDELAARS_TEST_1.description,
             behandelaarId = behandelaar.username,
             startDate = DATE_TIME_2024_01_31,
-            testUser = behandelaar
+            testUser = BEHANDELAAR_1
         ).run {
             code shouldBe HTTP_OK
             bodyAsString.let(::JSONObject).getString("uuid").let(UUID::fromString)

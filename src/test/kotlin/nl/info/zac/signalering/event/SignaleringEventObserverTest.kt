@@ -260,7 +260,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
             val signaleringEventByBehandelaar = SignaleringEvent(
                 SignaleringType.Type.ZAAK_OP_NAAM,
                 SignaleringEventId(rolUri, null),
-                user
+                user.username
             )
             every { zrcClientService.readRol(rolUri) } returns rolMedewerker
             every { zrcClientService.readZaak(zaak.url) } returns zaak
@@ -514,7 +514,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
             val signaleringEvent = SignaleringEvent(
                 SignaleringType.Type.TAAK_OP_NAAM,
                 SignaleringEventId(task.id, null),
-                createUser()
+                createUser().username
             )
             every { flowableTaskService.readOpenTask(task.id) } returns task
 
@@ -539,7 +539,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
         val signaleringEvent = SignaleringEvent(
             SignaleringType.Type.TAAK_AFGEROND,
             SignaleringEventId(task.id, null),
-            completer
+            completer.username
         )
         val behandelaarRolType = createBehandelaarRolType(zaakTypeUri = zaak.zaaktype)
 
