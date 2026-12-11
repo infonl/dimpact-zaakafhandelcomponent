@@ -54,9 +54,8 @@ Story-to-spec coverage:
 
 - No 'YYYYMMDD' input notation.
 - No form.io validation messages at the field.
-- No showing or hiding by ZAC for a fixed resultaattype (`ZAC_RESULTAATTYPE`): the resultaat is known when the
-  process is designed, so the gemeente decides there.
-- No resultaattype from the zaakdata: the story's example fixes the resultaattype per service task.
+- No support for a resultaattype that is fixed in the process: the resultaat is known when the process is designed,
+  so the gemeente decides there whether the form needs a brondatum.
 - No `required` set by ZAC: the gemeente may tick 'required' in its form, as CMMN leaves the field optional.
 - No change to CMMN (also no warning in the shared `processBrondatumProcedure`), to 'Brondatum zetten', or to other
   afleidingswijzen.
@@ -79,13 +78,10 @@ Story-to-spec coverage:
    `brondatumArchiefprocedure.afleidingswijze` is not `EIGENSCHAP`, it logs `BrondatumAfleidingswijzeNotSupported` at
    warning level. CMMN keeps its behaviour.
 
-4. **One attribute per situation**, mirroring `resultaattypeOmschrijving` of the delegate:
-   - chosen in the same form → `ZAC_TOON_BRONDATUM` with the key of the `ZAC_resultaat` field (`"ZK_Result"`): label
-     and showing follow the choice;
-   - fixed in the process → `ZAC_RESULTAATTYPE` with the omschrijving (`"Opgelegd - Eigenschap"`): the label only.
-   *Alternative:* `ZAC_RESULTAATTYPE` also with a zaakdata reference — not built: the story's example does not need
-   it, and the 2026-12-08 decision to drop the fixed resultaattype was reversed because that example requires the
-   definitie as label.
+4. **Only a resultaattype chosen in the form.** `ZAC_TOON_BRONDATUM` holds the key of the `ZAC_resultaat` field of
+   the same form (`"ZK_Result"`): label and showing follow the choice. *Alternative:* an attribute for a resultaattype
+   that is fixed in the process (a fixed omschrijving or a zaakdata value) — rejected (team decision 2026-12-08): the
+   process designer already knows the resultaattype and decides whether a brondatum is needed.
 
 5. **Label and showing through form.io's documented logic, built by ZAC at setup.** The setup service reads the
    resultaattypes with `ZakenService.listResultaattypes` (the shared `ZacQueryClient` query, so the cache is shared
@@ -95,8 +91,6 @@ Story-to-spec coverage:
      `{"==": [{"var": "data.<key>"}, "<naam>"]}` per such resultaattype and a `property` action that sets `label`
      to its `datumKenmerkOmschrijving`; the default label is the fallback. form.io's default `clearOnHide` removes
      the value of the hidden field, so no brondatum is sent.
-   - `ZAC_RESULTAATTYPE`: `label` set directly to the `datumKenmerkOmschrijving` of that resultaattype when
-     `isDatumKenmerkVerplicht`, else the fallback; no `conditional`, so a show/hide rule of the gemeente stays.
    `conditional.json` and Field Logic (`logic`) are documented in the form.io Components JSON Schema and Field Logic
    Schema; JSON Logic objects add no JavaScript string, in line with `formio-javascript-guidance`. A spike on the
    local stack (BPMN test zaaktype 6) confirmed: hidden without a choice, shown with the definitie as label for
@@ -106,7 +100,7 @@ Story-to-spec coverage:
    widget from it (`DateTime.js`) and its rule `validateMinimumDate` refuses a typed date before it.
 
 7. **Example in the BPMN guide:** a JSON fragment of a `ZAC_brondatum` field with `ZAC_TOON_BRONDATUM` that names
-   the `ZAC_resultaat` field of the form, and the story's 'Aanvraag Gebiedsverbod' with `ZAC_RESULTAATTYPE`.
+   the `ZAC_resultaat` field of the form.
 
 ## Risks / Trade-offs
 

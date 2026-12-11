@@ -13,9 +13,8 @@ the zaak at the right moment. The spec follows the story's ACs strictly, except 
   - Resultaattype chosen in the same form: the attribute `ZAC_TOON_BRONDATUM` names that field (`"ZK_Result"`). ZAC
     shows the brondatum field only while the chosen resultaattype has afleidingswijze 'Eigenschap', and the label
     follows the choice. A hidden field sends no brondatum.
-  - Resultaattype fixed in the process, as in the story's 'Aanvraag Gebiedsverbod': the attribute
-    `ZAC_RESULTAATTYPE` holds its omschrijving (`"Opgelegd - Eigenschap"`). It gives the label; ZAC does not show or
-    hide the field then.
+  - Resultaattype fixed in the process: not supported. The process designer knows the resultaattype and decides
+    whether the form needs a brondatum; the field then has the label 'Zaak archivering brondatum'.
   - Label: the 'Definitie' of the eigenschap that the resultaattype names as datumkenmerk, else 'Zaak archivering
     brondatum'.
   - The date picker offers no date before today.

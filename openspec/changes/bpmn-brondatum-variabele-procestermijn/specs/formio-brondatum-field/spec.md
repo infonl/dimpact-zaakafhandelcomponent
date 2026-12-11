@@ -19,26 +19,18 @@ the brondatum. The field stores its value in the ISO notation that form.io uses 
   that process variable as `brondatum` to `UpdateZaakJavaDelegate`
 - **THEN** the zaak is closed with the chosen date as brondatum
 
-### Requirement: The brondatum field knows its resultaattype
+### Requirement: The brondatum field follows the resultaattype chosen in the form
 
-ZAC SHALL take the resultaattype that gives the label of a `ZAC_brondatum` field from one of its attributes, as the
-field `resultaattypeOmschrijving` of `UpdateZaakJavaDelegate` can be chosen or fixed:
-
-- `ZAC_TOON_BRONDATUM`: the key of a `ZAC_resultaat` field of the same form in which the user chooses the
-  resultaattype, for example `ZK_Result`. The field follows each change of that value.
-- `ZAC_RESULTAATTYPE`: the omschrijving of a resultaattype that the process fixes, for example
-  `Opgelegd - Eigenschap`.
+ZAC SHALL take the resultaattype that gives the label of a `ZAC_brondatum` field from the attribute
+`ZAC_TOON_BRONDATUM`: the key of a `ZAC_resultaat` field of the same form in which the user chooses the
+resultaattype, for example `ZK_Result`. The field follows each change of that value. A process with a fixed
+resultaattype is out of scope: the process designer decides there whether a brondatum is needed.
 
 #### Scenario: Resultaattype chosen in the same form
 
 - **WHEN** a `ZAC_brondatum` field has `ZAC_TOON_BRONDATUM` `ZK_Result` and the user chooses a resultaattype in the
   field `ZK_Result`
 - **THEN** the field uses the chosen resultaattype for its label, and follows every later change of `ZK_Result`
-
-#### Scenario: Resultaattype fixed in the process
-
-- **WHEN** a `ZAC_brondatum` field has `ZAC_RESULTAATTYPE` `Opgelegd - Eigenschap`
-- **THEN** the field uses the resultaattype 'Opgelegd - Eigenschap' for its label
 
 ### Requirement: The label of the brondatum field is the definitie of the eigenschap
 
@@ -57,15 +49,9 @@ Open Zaak. In every other case the label SHALL be 'Zaak archivering brondatum'.
 - **WHEN** the resultaattype has afleidingswijze 'Eigenschap' and its eigenschap has an empty definitie
 - **THEN** the brondatum field has the label 'Zaak archivering brondatum'
 
-#### Scenario: Other afleidingswijze
-
-- **WHEN** the resultaattype of a field with `ZAC_RESULTAATTYPE` has another afleidingswijze than 'Eigenschap'
-- **THEN** the brondatum field is shown with the label 'Zaak archivering brondatum'
-
 #### Scenario: No resultaattype known
 
-- **WHEN** the field has neither `ZAC_TOON_BRONDATUM` nor `ZAC_RESULTAATTYPE`, or `ZAC_RESULTAATTYPE` names no
-  resultaattype of the zaaktype
+- **WHEN** the field has no `ZAC_TOON_BRONDATUM`
 - **THEN** the brondatum field is shown with the label 'Zaak archivering brondatum'
 
 #### Scenario: Resultaattypes cannot be loaded
