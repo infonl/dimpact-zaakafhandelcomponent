@@ -38,14 +38,16 @@
   `ZAC_resultaat`, and the note that ZAC's show/hide rule replaces a rule of the gemeente on that field); update the
   'Brondatum' section (error dialog, warning for other
   afleidingswijzen)
-- [x] 4.2 Example in the BPMN guide, as snippets like the other sections: a form field and a service task for the
-  story's 'Aanvraag Gebiedsverbod' (fixed resultaattype 'Opgelegd - Eigenschap') (subtask PZ-13611)
+- [x] 4.2 Example in the BPMN guide, as snippets like the other sections: a form with a `ZAC_resultaat` field and a
+  `ZAC_brondatum` field with `ZAC_TOON_BRONDATUM`, the matching service task, and a brondatum that the process sets
+  itself (subtask PZ-13611). The team dropped `ZAC_RESULTAATTYPE` on 2026-12-08, so there is no example with a fixed
+  resultaattype, such as the story's 'Aanvraag Gebiedsverbod'
 - [x] 4.3 Inrichtingsdocumentatie, 'Afhandelwijze brondatum - Eigenschap': BPMN use for a procestermijn 'bekend –
   variabele periode', `Definitie` as label, link to the example (subtask PZ-13612)
 
 ## 5. Verification (PR 2)
 
-- [ ] 5.1 `./gradlew spotlessApply detektApply detekt`, the unit tests, `npm run lint` / `npm run test` and
+- [x] 5.1 `./gradlew spotlessApply detektApply detekt`, the unit tests, `npm run lint` / `npm run test` and
   `openspec validate bpmn-brondatum-variabele-procestermijn --strict` green
 - [x] 5.2 Run the affected itests locally
 - [x] 5.3 Manual test on the local stack with the example process: positief resultaat with a period, negatief

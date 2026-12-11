@@ -23,7 +23,10 @@ with these fields and is already used by the form.io `ZAC_resultaat` field.
 
 The story's example process 'Aanvraag Gebiedsverbod' (form `beoordelenAanvraag`) has no `ZAC_resultaat` field: a
 plain select `beoordeling` drives a gateway to one `UpdateZaakJavaDelegate` per resultaattype with a fixed
-`resultaattypeOmschrijving`. So both a fixed and a chosen resultaattype must work.
+`resultaattypeOmschrijving`. The team decided (2026-12-08) that ZAC builds no support for such a fixed
+resultaattype: a form with a brondatum field lets the behandelaar choose the resultaattype with `ZAC_resultaat`, and
+the attribute `ZAC_RESULTAATTYPE` is dropped. A process with a fixed resultaattype can still pass a brondatum to
+`UpdateZaakJavaDelegate`, but ZAC does not show or hide the field for it.
 
 Story-to-spec coverage:
 

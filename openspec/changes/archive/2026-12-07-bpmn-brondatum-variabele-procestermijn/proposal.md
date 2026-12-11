@@ -34,8 +34,8 @@ the zaak at the right moment. The spec follows the story's ACs strictly, except 
 - When `UpdateZaakJavaDelegate` gets a brondatum and the afleidingswijze of the resultaattype is not 'Eigenschap',
   it logs a warning (typed `LogEvent`) and still closes the zaak without the brondatum. CMMN is not changed.
 - The BPMN guide documents `ZAC_brondatum`; the inrichtingsdocumentatie describes afleidingswijze 'Eigenschap' for a
-  procestermijn with a variable period; the BPMN guide shows the story's 'Aanvraag Gebiedsverbod' as an example
-  snippet with a brondatum field.
+  procestermijn with a variable period; the BPMN guide shows example snippets of a form
+  with a `ZAC_resultaat` and a brondatum field, and of a brondatum that the process sets itself.
 
 ## Capabilities
 
