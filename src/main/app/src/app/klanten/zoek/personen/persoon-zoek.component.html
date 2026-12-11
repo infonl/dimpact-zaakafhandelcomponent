@@ -6,7 +6,7 @@
 <form [formGroup]="formGroup" (submit)="zoekPersonen()">
   <fieldset class="py-3">
     <section class="row">
-      <zac-input class="col-6" [form]="formGroup" key="bsn" />
+      <zac-input class="col-6" [form]="formGroup" type="number" key="bsn" />
       <zac-date class="col-6" [form]="formGroup" key="geboortedatum" />
     </section>
     <section class="row">

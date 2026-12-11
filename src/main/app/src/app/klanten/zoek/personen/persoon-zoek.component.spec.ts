@@ -22,13 +22,13 @@ import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { Subject } from "rxjs";
+import { ConfiguratieService } from "src/app/configuratie/configuratie.service";
+import { UtilService } from "src/app/core/service/util.service";
+import { toPickedDate } from "src/app/date-time";
 import { PolicyService } from "src/app/policy/policy.service";
+import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
-import { ConfiguratieService } from "../../../configuratie/configuratie.service";
-import { UtilService } from "../../../core/service/util.service";
-import { toPickedDate } from "../../../date-time";
-import { GeneratedType } from "../../../shared/utils/generated-types";
 import { KlantenService } from "../../klanten.service";
 import { FormCommunicatieService } from "../form-communicatie-service";
 import { PersoonZoekComponent } from "./persoon-zoek.component";
@@ -134,7 +134,7 @@ describe(PersoonZoekComponent.name, () => {
   }
 
   async function searchByBsn(bsn = "999990408") {
-    await user.type(screen.getByRole("textbox", { name: "Bsn" }), bsn);
+    await user.type(screen.getByRole("spinbutton", { name: "Bsn" }), bsn);
     fixture.detectChanges();
     await user.click(screen.getByRole("button", { name: "actie.zoeken" }));
     await sleep();
@@ -291,6 +291,28 @@ describe(PersoonZoekComponent.name, () => {
     });
   });
 
+  describe("the bsn field", () => {
+    it("does not accept letters", async () => {
+      createComponent();
+      const bsnField = screen.getByRole("spinbutton", { name: "Bsn" });
+
+      await user.type(bsnField, "abc");
+
+      expect(bsnField).toHaveValue(null);
+    });
+
+    it("searches with the bsn including its leading zero", async () => {
+      createComponent();
+
+      await searchByBsn("012345672");
+
+      expect(klantenService.listPersonen).toHaveBeenCalledWith(
+        expect.objectContaining({ bsn: "012345672" }),
+        "",
+      );
+    });
+  });
+
   describe("the search button", () => {
     it("is disabled while the form is empty", () => {
       createComponent();
@@ -304,7 +326,7 @@ describe(PersoonZoekComponent.name, () => {
       createComponent();
 
       await user.type(
-        screen.getByRole("textbox", { name: "Bsn" }),
+        screen.getByRole("spinbutton", { name: "Bsn" }),
         "999990409",
       );
       fixture.detectChanges();
@@ -320,7 +342,7 @@ describe(PersoonZoekComponent.name, () => {
       fixture.detectChanges();
 
       await user.type(
-        screen.getByRole("textbox", { name: "Bsn" }),
+        screen.getByRole("spinbutton", { name: "Bsn" }),
         "999990408",
       );
       fixture.detectChanges();
@@ -392,7 +414,7 @@ describe(PersoonZoekComponent.name, () => {
 
       expect(onPersoon).toHaveBeenCalledWith(fakePersoon);
       expect(queryResultRow()).not.toBeInTheDocument();
-      expect(screen.getByRole("textbox", { name: "Bsn" })).toHaveValue("");
+      expect(screen.getByRole("spinbutton", { name: "Bsn" })).toHaveValue(null);
     });
 
     describe("without syncEnabled", () => {
@@ -440,7 +462,9 @@ describe(PersoonZoekComponent.name, () => {
         fixture.detectChanges();
 
         expect(queryResultRow()).not.toBeInTheDocument();
-        expect(screen.getByRole("textbox", { name: "Bsn" })).toHaveValue("");
+        expect(screen.getByRole("spinbutton", { name: "Bsn" })).toHaveValue(
+          null,
+        );
       });
 
       it("keeps its results when it was itself the search form that selected an item", async () => {
