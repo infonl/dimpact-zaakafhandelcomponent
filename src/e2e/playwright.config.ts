@@ -46,7 +46,8 @@ export default defineConfig({
           video: "on",
         }
       : {
-          trace: ENV.runsInCi ? "on-first-retry" : "on",
+          // A flaky scenario fails only in its first attempt, so that attempt needs the trace.
+          trace: ENV.runsInCi ? "retain-on-failure" : "on",
           screenshot: "only-on-failure",
           video: "retain-on-failure",
         }),

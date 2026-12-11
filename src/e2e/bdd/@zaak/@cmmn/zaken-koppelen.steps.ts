@@ -6,6 +6,7 @@
 import { expect, type Page } from "@playwright/test";
 import { Then, When } from "../../fixtures";
 import { confirmDialog, findDialog } from "../../screens/dialog";
+import { WRITE_TIMEOUT_MILLISECONDS } from "../../screens/timeouts";
 import { zaakPage } from "../../screens/zaak";
 import { SEED } from "../seed";
 
@@ -70,7 +71,7 @@ async function closeZaak(page: Page, identificatie: string) {
   const zaakpagina = zaakPage(page);
   await zaakpagina.open(identificatie);
   const dialog = await zaakpagina.afhandelen(SEED.resultaat);
-  await expect(dialog).toBeHidden();
+  await expect(dialog).toBeHidden({ timeout: WRITE_TIMEOUT_MILLISECONDS });
   await zaakpagina.expectGegeven("Status", "Afgerond");
 }
 
