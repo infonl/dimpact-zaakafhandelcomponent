@@ -73,15 +73,53 @@ class SignaleringEventUtilTest : BehaviorSpec({
             }
         }
 
+        given("a notification about a zaakinformatieobject that a user created in ZAC") {
+            val resourceInfo = Notification.ResourceInfo(Resource.ZAAKINFORMATIEOBJECT, zaakInformatieobjectUri, Action.CREATE)
+
+            `when`("the events are requested with that user") {
+                val signaleringEvents = getSignaleringEvents(
+                    channel = Channel.ZAKEN,
+                    mainResource = zaakResourceInfo,
+                    resource = resourceInfo,
+                    actorUsername = "fakeActorUsername"
+                )
+
+                then("the zaak document toegevoegd event has no actor, so that the behandelaar is still signalled") {
+                    signaleringEvents.map { it.objectType to it.actor } shouldContainExactly listOf(
+                        SignaleringType.Type.ZAAK_DOCUMENT_TOEGEVOEGD to null
+                    )
+                }
+            }
+        }
+
         given("a notification about a created rol on the zaken channel") {
             val resourceInfo = Notification.ResourceInfo(Resource.ROL, rolUri, Action.CREATE)
 
             `when`("the events are requested") {
                 val signaleringEvents = getSignaleringEvents(Channel.ZAKEN, zaakResourceInfo, resourceInfo)
 
-                then("a zaak op naam event for the rol without detail is returned") {
-                    signaleringEvents.map { it.objectType to it.objectId } shouldContainExactly listOf(
-                        SignaleringType.Type.ZAAK_OP_NAAM to SignaleringEventId(rolUri, null)
+                then("a zaak op naam event for the rol without detail and without actor is returned") {
+                    signaleringEvents.map { Triple(it.objectType, it.objectId, it.actor) } shouldContainExactly listOf(
+                        Triple(SignaleringType.Type.ZAAK_OP_NAAM, SignaleringEventId(rolUri, null), null)
+                    )
+                }
+            }
+        }
+
+        given("a notification about a rol that a user created in ZAC") {
+            val resourceInfo = Notification.ResourceInfo(Resource.ROL, rolUri, Action.CREATE)
+
+            `when`("the events are requested with that user") {
+                val signaleringEvents = getSignaleringEvents(
+                    channel = Channel.ZAKEN,
+                    mainResource = zaakResourceInfo,
+                    resource = resourceInfo,
+                    actorUsername = "fakeActorUsername"
+                )
+
+                then("the zaak op naam event has that user as actor, so that the user is not signalled about it") {
+                    signaleringEvents.map { it.objectType to it.actor } shouldContainExactly listOf(
+                        SignaleringType.Type.ZAAK_OP_NAAM to "fakeActorUsername"
                     )
                 }
             }

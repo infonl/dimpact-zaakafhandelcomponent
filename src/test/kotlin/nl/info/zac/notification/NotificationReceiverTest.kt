@@ -6,6 +6,7 @@ package nl.info.zac.notification
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.mockk.Runs
 import io.mockk.checkUnnecessaryStub
@@ -37,7 +38,9 @@ import nl.info.zac.log.LogCapture
 import nl.info.zac.productaanvraag.ProductaanvraagService
 import nl.info.zac.search.IndexingService
 import nl.info.zac.signalering.SignaleringService
+import nl.info.zac.signalering.event.SignaleringEvent
 import nl.info.zac.signalering.model.SignaleringSubject
+import nl.info.zac.signalering.model.SignaleringType
 import nl.info.zac.signalering.model.SignaleringVerzondenZoekParameters
 import nl.info.zac.signalering.model.SignaleringZoekParameters
 import nl.info.zac.task.TaskService
@@ -525,6 +528,92 @@ class NotificationReceiverTest : BehaviorSpec({
         }
     }
 
+    given("a rol notification that echoes the behandelaar rol that a user created through ZAC") {
+        val zaakUUID = UUID.randomUUID()
+        val zaakUri = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
+        val rolUri = URI("https://example.com/zaken/api/v1/rollen/${UUID.randomUUID()}")
+        val notificatie = createNotificatie(
+            channel = Channel.ZAKEN,
+            resource = Resource.ROL,
+            resourceUrl = rolUri,
+            mainResourceUrl = zaakUri,
+            action = Action.CREATE
+        )
+        val recordedWrite = mockk<RecordedWrite>()
+        val signaleringEvents = mutableListOf<SignaleringEvent<*>>()
+        val screenEvents = mutableListOf<ScreenEvent>()
+        every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+        every { httpSessionInstance.get() } returns httpSession
+        every {
+            notificationEchoCorrelation.matchNotification(rolUri, Action.CREATE, notificatie.creationDateTime.toInstant())
+        } returns recordedWrite
+        every { recordedWrite.actorUsername } returns "fakeUsername"
+        every { recordedWrite.originTabId } returns "fakeTabId"
+        every { recordedWrite.isSentDirectly(any()) } returns false
+        every { zrcClientService.listZaakeigenschappen(zaakUUID) } returns emptyList()
+        every { indexingService.addOrUpdateZaak(zaakUUID, false) } returns true
+        every { eventingService.send(capture(signaleringEvents)) } just Runs
+        every { eventingService.send(capture(screenEvents)) } just Runs
+
+        `when`("the notification is received") {
+            notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+
+            then("the zaak op naam signalering event names the user who created the rol") {
+                signaleringEvents.map { it.objectType to it.actor } shouldBe
+                    listOf(SignaleringType.Type.ZAAK_OP_NAAM to "fakeUsername")
+            }
+
+            and("the screen events name that user too, because the notification is matched only once") {
+                screenEvents.shouldNotBeEmpty()
+                screenEvents.map { it.actorUsername }.distinct() shouldBe listOf("fakeUsername")
+                verify(exactly = 1) { notificationEchoCorrelation.matchNotification(any(), any(), any()) }
+            }
+        }
+    }
+
+    given("a rol notification for which matching the write of ZAC fails") {
+        val zaakUUID = UUID.randomUUID()
+        val zaakUri = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
+        val rolUri = URI("https://example.com/zaken/api/v1/rollen/${UUID.randomUUID()}")
+        val notificatie = createNotificatie(
+            channel = Channel.ZAKEN,
+            resource = Resource.ROL,
+            resourceUrl = rolUri,
+            mainResourceUrl = zaakUri,
+            action = Action.CREATE
+        )
+        val signaleringEvents = mutableListOf<SignaleringEvent<*>>()
+        val screenEvents = mutableListOf<ScreenEvent>()
+        every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+        every { httpSessionInstance.get() } returns httpSession
+        every {
+            notificationEchoCorrelation.matchNotification(rolUri, Action.CREATE, notificatie.creationDateTime.toInstant())
+        } throws IllegalStateException("fakeError")
+        every { zrcClientService.listZaakeigenschappen(zaakUUID) } returns emptyList()
+        every { indexingService.addOrUpdateZaak(zaakUUID, false) } returns true
+        every { eventingService.send(capture(signaleringEvents)) } just Runs
+        every { eventingService.send(capture(screenEvents)) } just Runs
+
+        `when`("the notification is received") {
+            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+
+            then("the notification is still handled and the zaak is reindexed") {
+                response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                verify(exactly = 1) { indexingService.addOrUpdateZaak(zaakUUID, false) }
+            }
+
+            and("the zaak op naam signalering event has no actor, so that the behandelaar is still signalled") {
+                signaleringEvents.map { it.objectType to it.actor } shouldBe
+                    listOf(SignaleringType.Type.ZAAK_OP_NAAM to null)
+            }
+
+            and("the screen events are still sent, without actor") {
+                screenEvents.shouldNotBeEmpty()
+                screenEvents.map { it.actorUsername }.distinct() shouldBe listOf(null)
+            }
+        }
+    }
+
     given("a zaak notification that echoes a change for which ZAC already sent the zaak event itself") {
         val zaakUUID = UUID.randomUUID()
         val zaakUri = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
@@ -541,6 +630,7 @@ class NotificationReceiverTest : BehaviorSpec({
         every {
             notificationEchoCorrelation.matchNotification(zaakUri, Action.UPDATE, notificatie.creationDateTime.toInstant())
         } returns recordedWrite
+        every { recordedWrite.actorUsername } returns "fakeUsername"
         every { recordedWrite.isSentDirectly(ScreenEventType.ZAAK.updated(zaakUUID)) } returns true
         every { indexingService.addOrUpdateZaak(zaakUUID, true) } returns true
 
