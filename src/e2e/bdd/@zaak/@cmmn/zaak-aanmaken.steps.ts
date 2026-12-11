@@ -25,7 +25,7 @@ When(
   async ({ page }, bsn: string, naam: string) => {
     await openInitiatorPanel(page);
     const personen = page.getByRole("tabpanel", { name: "Persoon" });
-    await personen.getByRole("textbox", { name: "BSN" }).fill(bsn);
+    await personen.getByRole("spinbutton", { name: "BSN" }).fill(bsn);
     await personen.getByRole("button", { name: "Zoeken" }).click();
     await personen
       .getByRole("row", { name: naam })
@@ -41,7 +41,7 @@ When(
     await page.getByRole("tab", { name: "Bedrijf" }).click();
     const bedrijven = page.getByRole("tabpanel", { name: "Bedrijf" });
     await bedrijven
-      .getByRole("textbox", { name: "KvK-nummer" })
+      .getByRole("spinbutton", { name: "KvK-nummer" })
       .fill(kvkNummer);
     // The KVK test double of the kind stack only answers a search for a rechtspersoon.
     await bedrijven.getByRole("combobox", { name: "Type" }).click();
