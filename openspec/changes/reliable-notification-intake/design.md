@@ -1,0 +1,316 @@
+# Design
+
+## Context
+
+See proposal.md (Why). The current state that shapes the approach:
+
+- **Endpoint.** `NotificationReceiver` (`POST /rest/notificaties`) reads the body itself. It answers `403` without a
+  body, `400` without a body, and `204` for unknown codes. It runs nine handlers synchronously. Each handler catches
+  `RuntimeException` and logs it, except the productaanvraag handler, which throws.
+- **Duplicates.** `InMemoryReceivedNotificationStore` recognises a delivery for 1 minute, in one pod. A delivery that
+  arrives while the first is still being handled gets `503`.
+- **Background work.** ZAC has no EJB timers. Background loops are `@ApplicationScoped` beans with a JDK scheduled
+  executor (`PoliciesDeployer`, `SearchIndexChangeNotifier`) or a coroutine (`ZtcCacheRefresher`). They run as the
+  system user (`runAsSystemUser`) and log per unit of work (ADR 0030). Their threads have no JTA context, so database
+  work goes through `@Transactional` repositories.
+- **Locking.** Nothing uses row locks yet. `ProductaanvraagClaimRepository` uses an atomic
+  `INSERT … ON CONFLICT … DO UPDATE` in `REQUIRES_NEW`.
+- **Open Notificaties** (researched in its source, 1.17 in kind, 1.18 latest):
+  - It counts any 2xx as success and retries 7 times over about 24 hours.
+  - A classic notification has **no id**, and an admin resend posts the same body.
+  - A CloudEvent is sent in structured mode only:
+    - `id` is a UUID that stays the same across retries, but is new on an admin resend.
+    - `type` is `nl.overheid.<kanaal>.<resource>.<actie>`.
+    - `subject` is only the **UUID** of the resource, not its URL.
+    - `data` is `kenmerken` plus `hoofdObject`, and `time` has seconds precision.
+  - Open Notificaties rejects a publish without `source` when a CloudEvents abonnement matches. Open Zaak (≥ 1.27)
+    and Objecten (≥ 4.0) send `source` only when `NOTIFICATIONS_SOURCE` is set.
+- **VNG consumer OAS** (`gemma-zaken/api-specificatie/nrc/consumer-api/openapi.yaml`, `1.0.0-rc1`):
+  - Every response, including `204`, declares the header `API-version`.
+  - Errors are `application/problem+json`, with the schemas `Fout` and `ValidatieFout`.
+- **Open Inwoner** uses the same store-then-process pattern (`NotificationRecord` with a status). It has no automatic
+  retry; retries are manual.
+- **Replicas.** ZAC runs one replica (`replicaCount: 1`), but the design must not depend on that.
+
+## Goals / Non-Goals
+
+**Goals:**
+- No notification is lost because of a handler error, a timeout or a ZAC restart.
+- Each handler is idempotent and is retried on its own.
+- The endpoint contract follows the VNG consumer OAS. Classic notifications and CloudEvents reach the handlers as the
+  same change event.
+- Beheer can see notifications that failed for good and offer them again.
+
+**Non-Goals:**
+- Periodic reconciliation with Open Zaak (the "polling backup" of the standard). It is a later story of the spike.
+- A UI for failed notifications. Beheer uses the logs, the internal endpoint and the script.
+- Changing which abonnementen production environments use. That is a choice for each environment, explained in the
+  werkinstructie.
+- Ordering guarantees per zaak beyond what is described below.
+
+## Decisions
+
+### 1. Store first, answer 204, handle in a worker (inbox table)
+
+The endpoint validates the delivery, stores it and answers `204`. A worker in ZAC handles it.
+
+Alternatives:
+- **Answer 5xx on a handler failure, so Open Notificaties retries.** Every handler would run again on each retry,
+  retries stop after about 24 hours without a trace, and a retry depends on the Open Notificaties configuration.
+- **Flowable async jobs.** This couples notification handling to the process engine, which is one of the systems
+  that a notification keeps in sync.
+- **A message broker.** This is new infrastructure for one consumer.
+
+The pattern is the one of Open Inwoner, with automatic retries per handler added. An ADR (0031) records it. It
+complements ADR 0008: notifications remain the source of the other effects of ZAC's own writes. ADR 0008 stays as it
+is.
+
+### 2. Tables
+
+Two tables, created by `V110__ontvangen_notificatie.sql`. Names follow the Dutch table names of the schema.
+
+`ontvangen_notificatie`:
+- **Identity:**
+  - `id` (sequence).
+  - `bron` and `bericht_id`, with `UNIQUE (bron, bericht_id)`.
+- **The change event:** `kanaal`, `hoofd_object`, `resource`, `resource_url`, `actie`, `aanmaakdatum` and
+  `kenmerken` (`jsonb`).
+- **Processing state:**
+  - `status`: `TE_VERWERKEN`, `VERWERKT` or `MISLUKT`.
+  - `pogingen`, `ontvangen_op`, `volgende_poging_op`, `laatste_poging_op` and `vergrendeld_tot`.
+- **Indexes:** `(status, volgende_poging_op)` and `(ontvangen_op)`.
+
+`ontvangen_notificatie_handler`:
+- Primary key `(ontvangen_notificatie_id, handler)`, with `ON DELETE CASCADE` to the notification.
+- Columns `status` (`TE_VERWERKEN`, `GESLAAGD`, `MISLUKT`), `pogingen` and `laatste_poging_op`.
+- A row is added when a handler declares that it applies to the change event. Handlers that do not apply get no row,
+  so the table only shows real work.
+
+Alternative: one `jsonb` column with the status per handler. A separate table is easier to query for beheer and in
+itests (`ItestKindStack.queryZacDatabase`).
+
+### 3. Identity of a delivery and the 2-day window
+
+- **CloudEvent:** `bron` = `source`, `bericht_id` = `id`, as the NL GOV profile prescribes ("source + id is unique";
+  consumers may treat equal pairs as duplicates).
+- **Classic notification:** it has no id. `bron` is the fixed value `urn:zac:notificaties:klassiek`. `bericht_id` is
+  the SHA-256 hex of `kanaal`, `hoofdObject`, `resource`, `resourceUrl`, `actie` and `aanmaakdatum` (normalised to an
+  `Instant`). An admin resend posts the same body, so it is recognised. This is a stronger key than the current
+  in-memory identity, which leaves out `hoofdObject` and `resource`.
+- **Storing** is one native statement in `REQUIRES_NEW`:
+  `INSERT … ON CONFLICT (bron, bericht_id) DO UPDATE SET status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op =
+  now() … WHERE ontvangen_notificatie.status = 'MISLUKT'`.
+  - A delivery of a notification that ZAC already has is a no-op.
+  - A delivery of one that failed for good schedules it again: its `MISLUKT` handler rows are reset to
+    `TE_VERWERKEN`. This is how replay works.
+- **The window.** Every handled notification is kept for 2 days, because Open Notificaties retries for up to about
+  24 hours. A delivery within that window is therefore recognised (product owner decision). The in-memory store and
+  its `503` answer are removed.
+
+### 4. The worker
+
+- **Loop.** `NotificationProcessor` is an `@ApplicationScoped` bean with a single-thread scheduled executor, as in
+  `PoliciesDeployer`. It polls every 5 seconds. The endpoint also wakes it as soon as a notification is stored, so
+  normal latency is well under a second, comparable to today. The worker starts after the ZTC caches and the
+  configuration are ready.
+- **Claiming a batch** is one native statement in `REQUIRES_NEW`:
+  ```sql
+  UPDATE ontvangen_notificatie SET vergrendeld_tot = now() + interval '5 minutes'
+  WHERE id IN (SELECT id FROM ontvangen_notificatie
+               WHERE status = 'TE_VERWERKEN' AND volgende_poging_op <= now()
+                 AND (vergrendeld_tot IS NULL OR vergrendeld_tot < now())
+               ORDER BY id LIMIT :batchSize FOR UPDATE SKIP LOCKED)
+  RETURNING id
+  ```
+  The row lock lasts only for this short transaction. The lease (`vergrendeld_tot`) keeps other instances away while
+  the handlers run, and expires if the instance dies. One long transaction around the handlers was rejected: the
+  handlers write to the ZAC database in their own transactions, and an external call would hold a database lock
+  for its whole duration.
+- **Running the handlers.** For each claimed notification, as the system user and as one unit of work
+  (`UnitOfWorkType.NOTIFICATION`):
+  - Run every handler row that is not `GESLAAGD`, in a fixed order. Catch every `Exception`.
+  - Record the result per handler in `REQUIRES_NEW`.
+  - Then set `VERWERKT` when all handlers succeeded, `MISLUKT` when a failed handler reached the maximum, or else
+    `volgende_poging_op = now() + backoff`. In each case clear the lease.
+- **Backoff:** `min(30 s · 2^(attempt − 1), 1 h)`, with a default maximum of 10 attempts, which is about 4.5 hours in
+  total. The maximum is configurable through `NOTIFICATION_PROCESSING_MAX_ATTEMPTS`.
+- **Order.** Notifications are claimed in order of `id`. A notification that waits for a retry does not block later
+  ones. The handlers read the current state from the ZGW APIs, which are information-poor, so a handler that is
+  retried after a later change still works on the current state.
+
+### 5. Handlers as separate classes on a change event
+
+`NotificationReceiver` is split up:
+- `ChangeEvent` is a data class with kanaal, main resource URL, resource, resource URL, actie, creation time and
+  kenmerken.
+- Interface `ChangeEventHandler` has a `name` (stored as `handler`), `appliesTo(event)`, `handle(event)` and
+  `runsAfter: Set<String>`.
+- There are nine implementations, one per current `handleXxx`, discovered with `Instance<ChangeEventHandler>`.
+
+`handle` throws on failure instead of logging and swallowing. `runsAfter` expresses the zaak-delete order: Flowable
+process data runs after signaleringen and indexing, because both list the taken of the zaak from Flowable. A handler
+whose prerequisite has not succeeded is postponed in that attempt, which does not count as a failure.
+
+The adapters for the classic notification and the CloudEvent each produce a `ChangeEvent`. Nothing below the
+adapters sees the transport.
+
+### 6. Endpoint contract (consumer OAS)
+
+- **Vendored spec.** The VNG consumer OAS goes in `src/main/resources/api-specs/notificaties/consumer-openapi.yaml`,
+  with a header that names its source and version. A `generateNotificatiesConsumerModels` task generates `Notificatie`,
+  `Fout`, `ValidatieFout` and `FieldValidationError` into `nl.info.client.notificaties.model.generated`, as the other
+  specs do (models only).
+- **Reading the body.** The endpoint keeps reading the body with `jakarta.json`, so that it can name each invalid
+  field in `invalid-params`. It then fills the generated `Notificatie`. JSON-B binding would fail on the first error
+  without naming the field.
+- **aanmaakdatum** is parsed by a lenient parser. It accepts ISO 8601 date-times with an offset or `Z`, 0 to 9
+  fraction digits, and extended or basic offsets. The REST-wide `ZonedDateTimeAdapter` is not changed. The dead
+  `@JsonbDateFormat` goes away together with the old model.
+- **Content types.** The resource has no `@Consumes`, so that a wrong content type reaches the method and gets a
+  `415` with a `Fout` body instead of the plain RESTEasy `415`.
+- **Error bodies.** The resource builds its own `application/problem+json` bodies and catches every exception, so it
+  never goes through `RestExceptionMapper`, whose `{"message": …}` format stays for the rest of the API.
+- **API-version.** A `@NameBinding` `ContainerResponseFilter` adds `API-version: 1.0.0` to every response of this
+  resource, including the ones RESTEasy creates. `1.0.0` is the version that Open Notificaties uses for its consumer
+  spec. VNG only published `1.0.0-rc1`, and the header value is the API version, not the document version.
+- **Authorization.** The `Authorization` header stays compared with `OPEN_NOTIFICATIONS_API_SECRET_KEY`, because Open
+  Notificaties sends `abonnement.auth` as it is. A mismatch answers `403` with a `Fout`, as the OAS allows.
+
+### 7. CloudEvents
+
+- **Modes.** Structured mode (`Content-Type` starting with `application/cloudevents+json`) and binary mode (a
+  `ce-specversion` header) are both accepted, as the CloudEvents HTTP binding asks of a receiver. Batch mode is
+  answered with `415`.
+- **Mapping:**
+  - `type` `nl.overheid.<kanaal>.<resource>.<actie>` → the codes.
+  - `data.hoofdObject` → main resource URL.
+  - `time` → creation time.
+  - The other `data` string fields → kenmerken.
+- **Resource URL:**
+  1. `dataref`, when present. Open Zaak's own CloudEvents set it.
+  2. Else `data.resourceUrl`, when present, for producers that add it.
+  3. Else it is derived from `subject`, the resource type and the base URL of that API in the ZAC configuration
+     (for example `<zrc>/statussen/<subject>`). Nested resources (`zaakeigenschap`, `zaakbesluit`) use the
+     `hoofdObject` as their parent.
+  A CloudEvent whose resource URL cannot be derived is answered with `400` and the field `subject`.
+- **Echo matching.** Open Notificaties sends `time` in seconds. Echo matching (ADR 0008) compares `aanmaakdatum`
+  with the write, so it is changed to accept a difference of less than one second.
+- **Scope.** Open Zaak's native CloudEvent types (`nl.overheid.zaken.zaak-gemuteerd` and similar) are experimental and
+  not on the abonnement. They get `204` and are logged as an unknown type.
+
+### 8. Idempotent handlers (PZ-13566)
+
+- **Inbox documents.** `InboxDocumentService.create` returns without inserting when an inbox document or an
+  ontkoppeld document already exists for the UUID. The existing unique constraints stay as the last guard. A
+  constraint violation from a race is caught as "already exists".
+- **Signalering e-mails.** `SignaleringEvent` carries the creation time of the change.
+  - Before mailing, the observer inserts a row in a new table `signalering_mail_verzonden`. The key is a hash of
+    signaleringtype, target, subject, detail and the creation time truncated to the second, and the insert uses
+    `ON CONFLICT DO NOTHING`. It mails only when it inserted the row.
+  - Truncating the time to the second makes the classic and the CloudEvent twin of the same change one key. A real
+    second assignment of the same zaak has another creation time, so it does mail.
+  - When sending fails, the row is deleted again.
+  - The rows are removed after 2 days by the retention job of the worker.
+  - Alternatives:
+    - Reusing `signalering_verzonden` would mix in the due-date job's own semantics.
+    - Mailing only when the dashboard signalering is new does not work for users who get e-mail only.
+- **Zaak delete.**
+  - The indexing handler lists the taken before it removes the zaak from Solr.
+  - It throws when removing the zaak or its taken fails.
+  - `runsAfter` keeps the Flowable handler from running before indexing has succeeded.
+- **Zaakinformatieobject destroy.** The indexing handler searches Solr for documents with `informatieobject_zaakUuid`
+  = the UUID of the main resource. It reindexes each of them, or removes it from the index when the converter gives
+  `null`, which means the document is no longer linked.
+- **Productaanvraag.**
+  - A new `ProductaanvraagClaimRepository.release(uuid)` deletes an `IN_PROGRESS` claim.
+  - `handleProductaanvraag` releases the claim in a `catch` and rethrows. The handler is then retried.
+  - A missing object is logged and counts as success.
+  - The `…WithoutFailing` wrapper no longer swallows errors that a retry can solve.
+- **Unknown codes** keep answering `204`. Tests are added for an unknown kanaal and an unknown actie.
+
+### 9. Nightly due-date job
+
+- **Transactions.** `ZaakTaskDueDateEmailNotificationService` gets `@Transactional(SUPPORTS)` at class level, as the
+  project rule asks. `createSignaleringVerzonden` commits per item.
+- **Errors.** The work per zaak and per taak runs in a `try`: a `NotFoundException` from Open Zaak is "skipped", any
+  other exception is "failed". The job goes on.
+- **Logging.** The completion log event gets counts for sent, skipped and failed.
+
+### 10. Configuration
+
+| Env var | Helm value | Default |
+|---|---|---|
+| `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` | `notifications.processing.maxAttempts` | `10` |
+| `NOTIFICATION_FAILED_RETENTION_DAYS` | `notifications.processing.failedRetentionDays` | `14`, never less than 2 |
+
+Both go in `.env.example`, `charts/zac/values.yaml`, `templates/config.yaml`, a helm unittest and the chart README.
+
+### 11. Replay
+
+- **Internal endpoint.** `GET /rest/internal/notificaties/mislukt` uses the internal endpoints API key, like
+  `internal/signaleringen`. It returns the failed notifications as classic notifications, with `failedHandlers` and
+  `lastAttempt`.
+- **Script.** `scripts/notificaties/replay_notifications.py` uses Python stdlib only, in the style of
+  `scripts/test-data/zac_client.py`.
+  - Input: `--from-zac`, which reads the internal endpoint, or `--file`, which reads a JSON array, for example an
+    export from Open Notificaties.
+  - It posts each notification to `/rest/notificaties` and reports the status per notification.
+  - It stops on the first `403`.
+  - Options: `--dry-run` and `--delay`.
+  - The secrets come from env vars only.
+  - It has unit tests (`test_replay_notifications.py`, `unittest` with a local `http.server`), and it is run once
+    against kind.
+- **Werkinstructie.** `docs/manuals/notificaties-guide/README.md` explains:
+  - how to find failed notifications (log event, internal endpoint);
+  - when to use the Open Notificaties admin resend instead (deliveries that never reached ZAC);
+  - how to run the script;
+  - the `NOTIFICATIONS_SOURCE` requirement for CloudEvents.
+
+### 12. Integration tests with a real Open Notificaties
+
+- **Itest profile.** The `itest` kind profile enables `opennotificaties`, with the Open Zaak and Objecten workers.
+  `NOTIFICATIONS_SOURCE` is set on Open Zaak and Objecten.
+- **Abonnementen:**
+  - The classic abonnement keeps its 7 kanalen.
+  - A second abonnement, with `send_cloudevents: true` for kanaal `zaken`, proves the CloudEvents chain and that a
+    classic and a CloudEvent twin of one change give one effect.
+- **Helpers.** Where Open Zaak or Objecten notify a change by themselves, helpers stop posting hand-made notifications
+  and wait for the effect, polling with a timeout.
+- **New itests:**
+  - the chain;
+  - a handler failure that is retried (Solr stopped, then started);
+  - a duplicate delivery;
+  - the endpoint contract: `API-version`, problem+json, `415`, CloudEvents in binary mode.
+
+## Risks / Trade-offs
+
+- **Up to about 5 seconds of extra latency** before screen events and the index follow a change made outside ZAC, if
+  the wake-up is missed. → The endpoint wakes the worker. ZAC's own writes already send their screen events directly
+  (ADR 0008).
+- **The inbox table grows when ZAC is down for a long time or a handler keeps failing.** → Failed notifications are
+  bounded by the retention period. Handled ones stay 2 days, at a few thousand rows a day per municipality. The
+  retention job deletes in batches.
+- **A failing handler may block a zaak-delete handler through `runsAfter` for hours.** → The worker logs this with
+  the handler. The notification ends as `MISLUKT` and can be replayed.
+- **CloudEvent resource URLs are derived from the ZAC configuration** and may differ from what Open Zaak uses
+  externally. → Prefer `dataref` and `data.resourceUrl`. Most handlers use only the UUID. The derivation is
+  unit-tested for every resource.
+- **Itests with a real Open Notificaties are slower and depend on its delivery timing.** → Kind sets the delivery
+  interval of Open Notificaties low. Tests wait on the observable effect, not on a fixed sleep. The itest shards are
+  rebalanced if needed.
+- **Behaviour change for Open Notificaties:** ZAC no longer answers `503` or `500` for a handler problem. This is
+  intended: the retry is now ZAC's.
+
+## Migration Plan
+
+1. Deploy. Flyway creates the tables, and the worker starts. No data migration is needed. Notifications that are in
+   flight during the deploy are retried by Open Notificaties as before.
+2. Optional, per environment: set `NOTIFICATIONS_SOURCE` on Open Zaak and Objecten, then switch the ZAC abonnement to
+   `send_cloudevents`. The werkinstructie describes this.
+3. Rollback: the previous ZAC version ignores the new tables. Notifications that were stored but not yet handled are
+   lost on a rollback. Beheer can list them from the table before rolling back and replay them afterwards.
+
+## Open Questions
+
+- Which `bron` URN the itest kind stack sets for Open Zaak and Objecten. A fixed value such as
+  `urn:nld:oin:00000000000000000000:systeem:openzaak-kind` is enough. The real OIN is a choice for each environment.
