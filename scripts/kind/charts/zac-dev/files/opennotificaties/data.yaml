@@ -108,6 +108,26 @@ notifications_kanalen_config:
 notifications_abonnementen_config_enable: true
 notifications_abonnementen_config:
   items:
+{{- if .Values.profiles.itest }}
+    # The integration tests post most notifications to ZAC themselves. Open Notificaties only sends ZAC the zaken of
+    # bronorganisatie 100000009, which only the itests of the notification chain use, once as a classic notification
+    # and once as a CloudEvent, so that ZAC receives both twins of each change.
+    - uuid: fb4e3474-18c8-474b-94ae-980850ea4a7f
+      callback_url: {{ include "zac-dev.zacUrl" . }}/rest/notificaties
+      auth: openNotificatiesApiSecretKey
+      kanalen:
+        - naam: zaken
+          filters:
+            bronorganisatie: "100000009"
+    - uuid: 5d1c3c0e-8f4a-4f43-9d0e-6a3d8f3b2c71
+      callback_url: {{ include "zac-dev.zacUrl" . }}/rest/notificaties
+      auth: openNotificatiesApiSecretKey
+      send_cloudevents: true
+      kanalen:
+        - naam: zaken
+          filters:
+            bronorganisatie: "100000009"
+{{- else }}
     - uuid: fb4e3474-18c8-474b-94ae-980850ea4a7f
       callback_url: {{ include "zac-dev.zacUrl" . }}/rest/notificaties
       auth: openNotificatiesApiSecretKey
@@ -119,5 +139,4 @@ notifications_abonnementen_config:
         - naam: informatieobjecttypen
         - naam: besluiten
         - naam: objecten
-
-
+{{- end }}

@@ -54,9 +54,7 @@ def environment_name(port_name):
 def effective_profiles(profiles):
     active = {profile for profile in profiles.split(",") if profile}
     if active & {"itest", "openformulieren"}:
-        active.add("objecten")
-    if "openformulieren" in active:
-        active.add("opennotificaties")
+        active.update({"objecten", "opennotificaties"})
     return active
 
 

@@ -111,14 +111,15 @@ Each group is one layer of the review stack, in this order. A group lands its ow
 
 ## 9. Real Open Notificaties in the itests (PZ-13570)
 
-- [ ] 9.1 Enable `opennotificaties` in the `itest` kind profile with the Open Zaak and Objecten workers. Set
-  `NOTIFICATIONS_SOURCE` on Open Zaak and Objecten, and add a second abonnement with `send_cloudevents` for
-  kanaal `zaken`. Verify that `./start-kind.sh` and the itest stack come up and that the ZAC logs show both
-  abonnement types arriving.
-- [ ] 9.2 Change the itest helpers to wait for the effect of real notifications where Open Zaak or Objecten notify
-  by themselves. Keep hand-made posts only for contract tests. Verify with the full `./gradlew itest`.
-- [ ] 9.3 Add chain itests: a zaak change reaches ZAC as a classic notification and as a CloudEvent, one of the two is
-  stored as `TWEELING`, and the change has one effect (one e-mail, one index update).
+- [x] 9.1 Enable `opennotificaties` in the `itest` kind profile with the Open Zaak and Objecten workers. Set
+  `NOTIFICATIONS_SOURCE` on Open Zaak and Objecten. In the itest stack, ZAC has two abonnementen on kanaal `zaken`,
+  one classic and one with `send_cloudevents`, both filtered on bronorganisatie `100000009`. Only the chain itests
+  use that bronorganisatie.
+- [x] 9.2 Keep the hand-made posts of the other itests. Open Notificaties sends ZAC only the zaken of the chain
+  itests, so the timing of the rest of the suite does not change. A suite that waits for real notifications
+  everywhere is a possible follow-up.
+- [x] 9.3 Add chain itests (`NotificationChainTest`): a zaak that is created and deleted in Open Zaak reaches ZAC as
+  a classic notification and as a CloudEvent. One of the two is stored as `TWEELING`, and each handler runs once.
 
 ## 10. Handling failed notifications again and werkinstructie (PZ-13570)
 

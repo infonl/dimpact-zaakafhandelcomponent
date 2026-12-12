@@ -303,13 +303,14 @@ A UI page on top of these endpoints is a possible follow-up story.
 ### 12. Integration tests with a real Open Notificaties
 
 - **Itest profile.** The `itest` kind profile enables `opennotificaties`, with the Open Zaak and Objecten workers.
-  `NOTIFICATIONS_SOURCE` is set on Open Zaak and Objecten.
-- **Abonnementen:**
-  - The classic abonnement keeps its 7 kanalen.
-  - A second abonnement, with `send_cloudevents: true` for kanaal `zaken`, proves the CloudEvents chain and that a
-    classic and a CloudEvent twin of one change give one effect.
-- **Helpers.** Where Open Zaak or Objecten notify a change by themselves, helpers stop posting hand-made notifications
-  and wait for the effect, polling with a timeout.
+  `NOTIFICATIONS_SOURCE` is set on Open Zaak and Objecten. Open Notificaties refuses a notification without a source
+  as soon as one abonnement wants CloudEvents.
+- **Abonnementen.** The itest stack has two ZAC abonnementen on kanaal `zaken`, one classic and one with
+  `send_cloudevents: true`. Both are filtered on bronorganisatie `100000009`, which only the chain itests use. The
+  development stack keeps the classic abonnement on all 7 kanalen.
+- **Helpers.** The other itests keep posting their notifications themselves. If ZAC received every change of the
+  suite, the timing of each itest that writes to Open Zaak would change. That is a possible follow-up, not part of
+  this change.
 - **New itests:**
   - the chain;
   - a handler failure that is retried (Solr stopped, then started);

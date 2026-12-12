@@ -87,7 +87,7 @@ Whether Open Object runs: with -o, and with the integration test services and Op
 Whether Open Notificaties runs: with -n, and with Open Formulieren that needs it.
 */}}
 {{- define "zac-dev.opennotificaties" -}}
-{{- if or .Values.profiles.opennotificaties .Values.profiles.openformulieren }}true{{ end }}
+{{- if or .Values.profiles.opennotificaties .Values.profiles.openformulieren .Values.profiles.itest }}true{{ end }}
 {{- end }}
 
 {{/*
