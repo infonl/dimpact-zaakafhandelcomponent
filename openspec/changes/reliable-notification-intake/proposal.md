@@ -14,7 +14,7 @@ which Open Notificaties can send per abonnement, and which VNG takes into ZGW Ne
 This change covers three stories that build on each other:
 [PZ-13566](https://dimpact.atlassian.net/browse/PZ-13566) (idempotent handlers),
 [PZ-13568](https://dimpact.atlassian.net/browse/PZ-13568) (store first, then process, with retries) and
-[PZ-13570](https://dimpact.atlassian.net/browse/PZ-13570) (VNG consumer OAS, CloudEvents and a replay script).
+[PZ-13570](https://dimpact.atlassian.net/browse/PZ-13570) (VNG consumer OAS, CloudEvents and handling missed notifications again).
 
 ## What Changes
 
@@ -45,10 +45,11 @@ This change covers three stories that build on each other:
   - Every response carries an `API-version` header. Error responses are `application/problem+json` (`Fout`,
     `ValidatieFout`), also for a body that cannot be read.
   - The endpoint also accepts NL GOV CloudEvents in structured and binary mode. Duplicates are recognised by `source`
-    plus `id`.
+    plus `id`. A classic notification and its CloudEvent twin of the same change are handled once.
   - The integration tests run against a real Open Notificaties in the kind stack.
-- **Replay.** A tested script offers missed or failed notifications to ZAC again. A werkinstructie for beheer explains
-  how to find them and how to replay them.
+- **Handling again.** A beheerder can list the notifications that failed for good and have them handled again through
+  the normal worker, through admin endpoints under `/rest/admin/notificaties`. A werkinstructie explains this, and
+  explains the Open Notificaties admin resend for notifications that never reached ZAC.
 - **ADR.** A new ADR records the inbox table and how it relates to ADR 0008.
 
 ## Capabilities
@@ -58,7 +59,7 @@ This change covers three stories that build on each other:
   both classic notifications and CloudEvents, authentication, error responses, recognising duplicates, and storing
   before answering.
 - `notification-processing`: how ZAC handles a stored notification. This covers the worker, the status per handler,
-  retries with backoff, one instance per notification, retention, the logging of failures, replay, and what each
+  retries with backoff, one instance per notification, retention, the logging of failures, handling failed notifications again, and what each
   handler must do so that it can handle the same change event twice.
 - `due-date-email-job`: the nightly job that e-mails about the due dates of zaken and taken, and how it deals with
   zaken that no longer exist.
@@ -79,7 +80,7 @@ This change covers three stories that build on each other:
   - `POST /rest/notificaties` answers `204` after storing, always sends `API-version`, and returns
     `application/problem+json` on errors.
   - It also accepts `application/cloudevents+json` and binary-mode CloudEvents.
-  - New internal endpoint `GET /rest/internal/notificaties/mislukt` for the replay script.
+  - New beheerder endpoints `GET /rest/admin/notificaties/mislukt` and `POST …/opnieuw-verwerken`.
 - **Configuration:** new env vars with Helm values for the retention of failed notifications and the maximum number
   of attempts.
 - **Operations:** before an abonnement switches to CloudEvents, Open Zaak and Objecten must have
@@ -90,5 +91,5 @@ This change covers three stories that build on each other:
   ZAC, and Open Zaak and Objecten send a `source`. Itests that posted a hand-made notification for a change that Open
   Zaak or Objecten notifies by itself now wait for the real notification. Hand-made notifications stay only for tests
   of the endpoint contract and for changes that no producer in the stack notifies.
-- **Scripts and docs:** `scripts/notificaties/` (replay script with tests), a werkinstructie in `docs/manuals/`, a
-  new ADR, and `scripts/test-data` if a payload changes.
+- **Docs:** a werkinstructie in `docs/manuals/notificaties-guide/`, a new ADR, and `scripts/test-data` if a payload
+  changes.

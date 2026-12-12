@@ -55,7 +55,8 @@ Each group is one layer of the review stack, in this order. A group lands its ow
 
 ## 6. Inbox table and worker (PZ-13568)
 
-- [ ] 6.1 Add Flyway `V11x__ontvangen_notificatie.sql` with both tables and indexes, and the JPA-free
+- [ ] 6.1 Add Flyway `V110__ontvangen_notificatie.sql` with both tables and indexes, including the twin columns
+  (`vorm`, `wijzigingssleutel`, `tweeling_van`) that layer 8 uses, and the JPA-free
   `ReceivedNotificationRepository` with native statements: store-if-absent (reset on `MISLUKT`), claim batch with
   `FOR UPDATE SKIP LOCKED` and a lease, record a handler result, finish, and remove expired rows. Verify with an
   itest against the real database through the worker (rows and states queried with `queryZacDatabase`).
@@ -97,7 +98,11 @@ Each group is one layer of the review stack, in this order. A group lands its ow
   `type`/`data`/`time`, and deriving the resource URL from `dataref`, from `data.resourceUrl`, or from `subject` plus
   the configured base URL for each resource. The identity is `source` + `id`. Verify with unit tests for each
   resource type, both modes, missing attributes and an unknown type.
-- [ ] 8.2 Let echo matching accept a difference in creation time below one second. Verify with
+- [ ] 8.2 Pair a classic notification with its CloudEvent twin: `vorm`, `wijzigingssleutel` and `tweeling_van`
+  (the columns are already in the migration of 6.1), an advisory lock per key, and one-to-one
+  pairing with status `TWEELING`. Verify with repository itests for each order, for two changes in one second, for
+  the redelivery of a twin, and for two resources in the same second.
+- [ ] 8.3 Let echo matching accept a difference in creation time below one second. Verify with
   `NotificationEchoCorrelationTest`.
 
 ## 9. Real Open Notificaties in the itests (PZ-13570)
@@ -108,19 +113,18 @@ Each group is one layer of the review stack, in this order. A group lands its ow
   abonnement types arriving.
 - [ ] 9.2 Change the itest helpers to wait for the effect of real notifications where Open Zaak or Objecten notify
   by themselves. Keep hand-made posts only for contract tests. Verify with the full `./gradlew itest`.
-- [ ] 9.3 Add chain itests: a zaak change reaches ZAC as a classic notification and as a CloudEvent, and has one
-  effect (one e-mail, one index update).
+- [ ] 9.3 Add chain itests: a zaak change reaches ZAC as a classic notification and as a CloudEvent, one of the two is
+  stored as `TWEELING`, and the change has one effect (one e-mail, one index update).
 
-## 10. Replay and werkinstructie (PZ-13570)
+## 10. Handling failed notifications again and werkinstructie (PZ-13570)
 
-- [ ] 10.1 Add `GET /rest/internal/notificaties/mislukt` (internal API key). Verify with a unit test and an itest.
-- [ ] 10.2 Add `scripts/notificaties/replay_notifications.py` (`--from-zac`, `--file`, `--dry-run`, `--delay`, stop
-  on `403`, secrets from env vars) with `test_replay_notifications.py`. Verify with
-  `python3 -m unittest scripts/notificaties/test_replay_notifications.py` and one run against kind that replays a
-  notification that failed for good.
-- [ ] 10.3 Write `docs/manuals/notificaties-guide/README.md`: finding failed notifications, the internal endpoint, the
-  script, the Open Notificaties admin resend, and `NOTIFICATIONS_SOURCE` before switching to CloudEvents. Verify
-  that each documented command runs as written against kind.
+- [ ] 10.1 Add `NotificatieAdminRestService` under `/rest/admin/notificaties` (beheerder, `beheren` right):
+  `GET /mislukt` paged, `POST /{id}/opnieuw-verwerken` (`404`, `409`), `POST /mislukt/opnieuw-verwerken`. The
+  reset goes through the repository and wakes the worker. Verify with unit tests, and with an itest in which a
+  handler fails for good, a beheerder lists it and has it handled again, and only the failed handler runs.
+- [ ] 10.2 Write `docs/manuals/notificaties-guide/README.md`: the log event, the admin endpoints with example calls,
+  the Open Notificaties resend for notifications that never reached ZAC, the configuration, and `NOTIFICATIONS_SOURCE`
+  before switching to CloudEvents. Verify that each documented call works as written against kind.
 
 ## 11. Integration check
 

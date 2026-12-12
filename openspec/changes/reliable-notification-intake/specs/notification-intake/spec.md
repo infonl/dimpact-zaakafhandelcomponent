@@ -152,9 +152,33 @@ ZAC SHALL identify a CloudEvent by `source` plus `id`, and a classic notificatio
 - **THEN** ZAC stores and handles it as a new notification
 
 #### Scenario: A delivery of a notification that failed for good
-- **WHEN** a notification that failed for good is delivered again, by Open Notificaties or by the replay script
+- **WHEN** Open Notificaties delivers a notification again that failed for good
 - **THEN** ZAC answers `204` and schedules the handlers that failed again, with a fresh number of attempts
 
-#### Scenario: The same change as a classic notification and as a CloudEvent
-- **WHEN** ZAC receives the same change both as a classic notification and as a CloudEvent
-- **THEN** ZAC stores and handles both, which is harmless because every handler is idempotent
+### Requirement: A classic notification and its CloudEvent twin are handled once
+ZAC SHALL treat a classic notification and a CloudEvent as twins when kanaal, resource, actie, resource UUID and main
+resource UUID are equal and their creation times are equal when cut to the whole second. It SHALL handle only the
+first of two twins, and pair each delivery with at most one twin, so that different changes are never merged.
+
+#### Scenario: Classic notification first, CloudEvent later
+- **WHEN** ZAC receives a classic notification of a zaak update with `aanmaakdatum` `2026-12-12T10:00:00.123456Z`,
+  and then a CloudEvent of the same zaak update with `time` `2026-12-12T10:00:00Z`
+- **THEN** ZAC answers `204` to both, handles the classic notification and does not handle the CloudEvent
+
+#### Scenario: CloudEvent first, classic notification later
+- **WHEN** ZAC receives the CloudEvent first and the classic notification of the same change after it
+- **THEN** ZAC handles the CloudEvent and does not handle the classic notification
+
+#### Scenario: Two changes in the same second
+- **WHEN** a zaak is updated twice within one second, and ZAC receives both changes as classic notifications and as
+  CloudEvents
+- **THEN** ZAC handles two of the four deliveries, one for each change, and recognises the other two as their twins
+
+#### Scenario: Redelivery of a twin
+- **WHEN** Open Notificaties delivers again a CloudEvent that ZAC recognised as a twin
+- **THEN** ZAC answers `204` and handles nothing
+
+#### Scenario: Same kind of change of another resource
+- **WHEN** a classic notification and a CloudEvent have the same kanaal, resource, actie and second, but name
+  different resources
+- **THEN** ZAC handles both

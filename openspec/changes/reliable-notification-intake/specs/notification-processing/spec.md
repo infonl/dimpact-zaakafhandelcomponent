@@ -3,7 +3,7 @@
 ## Purpose
 
 Defines how ZAC handles a notification that it has stored. It covers running each handler, retrying only the
-handlers that failed, processing in a cluster, retention, reporting to beheer and replay. It also defines what each
+handlers that failed, processing in a cluster, retention, reporting to beheer and handling failed notifications again. It also defines what each
 handler must do so that a change event can be handled more than once without harm.
 
 ## ADDED Requirements
@@ -100,28 +100,41 @@ good when the configured retention period has passed since its last attempt. Tha
 - **WHEN** beheer sets the retention of failed notifications to 1 day
 - **THEN** ZAC keeps notifications that failed for good for 2 days
 
-### Requirement: Beheer can list notifications that failed for good and offer them again
-ZAC SHALL list the stored notifications that failed for good, as classic notifications, on
-`GET /rest/internal/notificaties/mislukt`, protected by the internal endpoints API key. A tested script SHALL offer
-the notifications of such a list, or of a file, to `POST /rest/notificaties` again. A werkinstructie SHALL explain
-both.
+### Requirement: A beheerder can list notifications that failed for good
+ZAC SHALL list the stored notifications that failed for good, newest first and paged, on
+`GET /rest/admin/notificaties/mislukt`. Only a user with the beheerder role SHALL be allowed to call it. Each entry
+SHALL show the change, the failed handlers, the number of attempts and the time of the last attempt.
 
 #### Scenario: Listing failed notifications
-- **WHEN** beheer calls `GET /rest/internal/notificaties/mislukt` with the internal endpoints API key
-- **THEN** ZAC returns the notifications that failed for good, with their failed handlers and last attempt time
+- **WHEN** a beheerder calls `GET /rest/admin/notificaties/mislukt?page=0&rows=25`
+- **THEN** ZAC returns at most 25 notifications that failed for good and the total number of them
 
-#### Scenario: Replaying failed notifications
-- **WHEN** beheer runs the replay script against the list of failed notifications
-- **THEN** each notification is posted to ZAC again, ZAC schedules its failed handlers again, and the script reports
-  the response per notification
+#### Scenario: User without the beheerder role
+- **WHEN** a user without the beheerder role calls an endpoint under `/rest/admin/notificaties`
+- **THEN** ZAC answers `403` and changes nothing
 
-#### Scenario: Dry run
-- **WHEN** beheer runs the replay script with `--dry-run`
-- **THEN** the script reports what it would post and posts nothing
+### Requirement: A beheerder can have failed notifications handled again
+A beheerder SHALL be able to have one notification, or all notifications, that failed for good handled again. ZAC
+SHALL then run their failed handlers again through the normal worker, with a fresh number of attempts, without the
+notification being posted again. The werkinstructie SHALL explain this.
 
-#### Scenario: Wrong secret
-- **WHEN** ZAC answers `403` to the first notification that the script posts
-- **THEN** the script stops and reports that the secret is wrong
+#### Scenario: One notification
+- **WHEN** a beheerder calls `POST /rest/admin/notificaties/{id}/opnieuw-verwerken` for a notification that failed
+  for good
+- **THEN** ZAC answers `204` and the worker runs the handlers of that notification that failed, and not the ones that
+  succeeded
+
+#### Scenario: All failed notifications
+- **WHEN** a beheerder calls `POST /rest/admin/notificaties/mislukt/opnieuw-verwerken`
+- **THEN** ZAC schedules every notification that failed for good again and answers with the number it scheduled
+
+#### Scenario: Notification that did not fail
+- **WHEN** a beheerder asks to handle a notification again that is waiting or was handled
+- **THEN** ZAC answers `409` and changes nothing
+
+#### Scenario: Notification that no longer exists
+- **WHEN** a beheerder asks to handle a notification again that was removed after its retention period
+- **THEN** ZAC answers `404`
 
 ### Requirement: Handlers work on a change event, independent of the transport
 ZAC SHALL turn every classic notification and every CloudEvent into one internal change event. The change event has

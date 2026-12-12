@@ -43,7 +43,7 @@ See proposal.md (Why). The current state that shapes the approach:
 
 **Non-Goals:**
 - Periodic reconciliation with Open Zaak (the "polling backup" of the standard). It is a later story of the spike.
-- A UI for failed notifications. Beheer uses the logs, the internal endpoint and the script.
+- A UI for failed notifications. Beheer uses the logs and the admin endpoints.
 - Changing which abonnementen production environments use. That is a choice for each environment, explained in the
   werkinstructie.
 - Ordering guarantees per zaak beyond what is described below.
@@ -73,10 +73,13 @@ Two tables, created by `V110__ontvangen_notificatie.sql`. Names follow the Dutch
 - **Identity:**
   - `id` (sequence).
   - `bron` and `bericht_id`, with `UNIQUE (bron, bericht_id)`.
+  - `vorm` (`KLASSIEK` or `CLOUDEVENT`), `wijzigingssleutel` (indexed) and `tweeling_van` (nullable reference to the
+    row this delivery is the twin of). See decision 3.
 - **The change event:** `kanaal`, `hoofd_object`, `resource`, `resource_url`, `actie`, `aanmaakdatum` and
   `kenmerken` (`jsonb`).
 - **Processing state:**
-  - `status`: `TE_VERWERKEN`, `VERWERKT` or `MISLUKT`.
+  - `status`: `TE_VERWERKEN`, `VERWERKT`, `MISLUKT` or `TWEELING`. A twin is stored without handler rows, only so
+    that its own redeliveries are recognised.
   - `pogingen`, `ontvangen_op`, `volgende_poging_op`, `laatste_poging_op` and `vergrendeld_tot`.
 - **Indexes:** `(status, volgende_poging_op)` and `(ontvangen_op)`.
 
@@ -102,7 +105,25 @@ itests (`ItestKindStack.queryZacDatabase`).
   now() … WHERE ontvangen_notificatie.status = 'MISLUKT'`.
   - A delivery of a notification that ZAC already has is a no-op.
   - A delivery of one that failed for good schedules it again: its `MISLUKT` handler rows are reset to
-    `TE_VERWERKEN`. This is how replay works.
+    `TE_VERWERKEN`. The admin endpoint of decision 11 uses the same reset.
+- **Classic and CloudEvent twins.** Open Notificaties turns one published notification into a classic notification for
+  one abonnement and a CloudEvent for another. The two share no id. A classic notification carries `aanmaakdatum` in
+  microseconds, while the CloudEvent carries the same moment as `time`, cut to whole seconds, and the resource only as
+  the UUID in `subject`. So ZAC computes for both forms a `wijzigingssleutel`: the SHA-256 hex of kanaal, resource,
+  actie, resource UUID, main resource UUID and the creation time cut to the second. UUIDs are used instead of URLs
+  because the CloudEvent URL is derived (decision 7).
+  - In the transaction that stores a new delivery, ZAC first takes `pg_advisory_xact_lock` on the hash of the key. So
+    two deliveries of the same change that arrive at the same time are paired, not both handled.
+  - It then looks for the oldest row with the same key, the **other** `vorm`, no `tweeling_van`, and no twin pointing
+    at it. When it finds one, the new delivery is stored as `TWEELING` with `tweeling_van` set to that row, and it is
+    not handled.
+  - Each row is paired at most once. When a zaak changes twice in one second, the four deliveries form two pairs, so
+    both changes are still handled. Which classic notification pairs with which CloudEvent does not matter: both
+    carry the same codes and resource, and every handler reads the current state from the ZGW APIs.
+  - Wrongly not pairing only costs an idempotent second run. Wrongly pairing two different changes is prevented by the
+    one-to-one rule and by the resource UUID in the key.
+  - Two CloudEvents, or two classic notifications, are never paired by this key. Within one form, only the identity of
+    a delivery counts. An admin resend of a CloudEvent gets a new `id` and is handled again, which is harmless.
 - **The window.** Every handled notification is kept for 2 days, because Open Notificaties retries for up to about
   24 hours. A delivery within that window is therefore recognised (product owner decision). The in-memory store and
   its `503` answer are removed.
@@ -245,26 +266,33 @@ adapters sees the transport.
 
 Both go in `.env.example`, `charts/zac/values.yaml`, `templates/config.yaml`, a helm unittest and the chart README.
 
-### 11. Replay
+### 11. Handling failed notifications again
 
-- **Internal endpoint.** `GET /rest/internal/notificaties/mislukt` uses the internal endpoints API key, like
-  `internal/signaleringen`. It returns the failed notifications as classic notifications, with `failedHandlers` and
-  `lastAttempt`.
-- **Script.** `scripts/notificaties/replay_notifications.py` uses Python stdlib only, in the style of
-  `scripts/test-data/zac_client.py`.
-  - Input: `--from-zac`, which reads the internal endpoint, or `--file`, which reads a JSON array, for example an
-    export from Open Notificaties.
-  - It posts each notification to `/rest/notificaties` and reports the status per notification.
-  - It stops on the first `403`.
-  - Options: `--dry-run` and `--delay`.
-  - The secrets come from env vars only.
-  - It has unit tests (`test_replay_notifications.py`, `unittest` with a local `http.server`), and it is run once
-    against kind.
-- **Werkinstructie.** `docs/manuals/notificaties-guide/README.md` explains:
-  - how to find failed notifications (log event, internal endpoint);
-  - when to use the Open Notificaties admin resend instead (deliveries that never reached ZAC);
-  - how to run the script;
-  - the `NOTIFICATIONS_SOURCE` requirement for CloudEvents.
+`NotificatieAdminRestService` sits under `/rest/admin/notificaties`. The servlet filter already lets only beheerders
+call `/rest/admin/`, and the service also checks the `beheren` right of the overige rechten, like the other admin
+services. It offers:
+- `GET /mislukt?page&rows`: a paged list (ADR 0019) of notifications with status `MISLUKT`, newest first. Each entry
+  has the change, the failed handlers with their attempts, and `laatstePoging`.
+- `POST /{id}/opnieuw-verwerken`: resets one `MISLUKT` notification. It answers `404` when the notification does not
+  exist and `409` when it is not `MISLUKT`.
+- `POST /mislukt/opnieuw-verwerken`: resets all of them in one statement and answers with the count.
+
+A reset sets the status of the notification and of its `MISLUKT` handler rows to `TE_VERWERKEN`, sets `pogingen` to 0
+and `volgende_poging_op` to now, and wakes the worker. From there the notification follows the normal path. Handlers
+that already succeeded do not run again.
+
+There is no script and no re-posting. Re-posting would go through the duplicate check, and it needs the notification
+secret on a beheer machine. Notifications that never reached ZAC are offered again with the resend action in the
+admin of Open Notificaties. The duplicate check makes that safe.
+
+The werkinstructie `docs/manuals/notificaties-guide/README.md` explains:
+- the `SEVERE` log event;
+- the two admin endpoints, with an example call;
+- when to use the Open Notificaties resend instead;
+- the configuration;
+- `NOTIFICATIONS_SOURCE` before switching to CloudEvents.
+
+A UI page on top of these endpoints is a possible follow-up story.
 
 ### 12. Integration tests with a real Open Notificaties
 
@@ -291,7 +319,7 @@ Both go in `.env.example`, `charts/zac/values.yaml`, `templates/config.yaml`, a 
   bounded by the retention period. Handled ones stay 2 days, at a few thousand rows a day per municipality. The
   retention job deletes in batches.
 - **A failing handler may block a zaak-delete handler through `runsAfter` for hours.** → The worker logs this with
-  the handler. The notification ends as `MISLUKT` and can be replayed.
+  the handler. The notification ends as `MISLUKT` and a beheerder can have it handled again.
 - **CloudEvent resource URLs are derived from the ZAC configuration** and may differ from what Open Zaak uses
   externally. → Prefer `dataref` and `data.resourceUrl`. Most handlers use only the UUID. The derivation is
   unit-tested for every resource.
@@ -308,7 +336,7 @@ Both go in `.env.example`, `charts/zac/values.yaml`, `templates/config.yaml`, a 
 2. Optional, per environment: set `NOTIFICATIONS_SOURCE` on Open Zaak and Objecten, then switch the ZAC abonnement to
    `send_cloudevents`. The werkinstructie describes this.
 3. Rollback: the previous ZAC version ignores the new tables. Notifications that were stored but not yet handled are
-   lost on a rollback. Beheer can list them from the table before rolling back and replay them afterwards.
+   lost on a rollback. Beheer can list them before rolling back and have Open Notificaties resend them afterwards.
 
 ## Open Questions
 
