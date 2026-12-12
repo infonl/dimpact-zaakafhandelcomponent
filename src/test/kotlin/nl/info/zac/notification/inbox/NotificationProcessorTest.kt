@@ -11,6 +11,11 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import nl.info.zac.authentication.LoggedInUser
+import nl.info.zac.authentication.LoggedInUserProvider.Companion.FUNCTIONEEL_GEBRUIKER
+import nl.info.zac.authentication.LoggedInUserProvider.Companion.PRODUCTAANVRAAG_GEBRUIKER
+import nl.info.zac.authentication.loggedInUserInScopeOrNull
+import nl.info.zac.authentication.runAsLoggedInUser
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.ChangeEvent
 import nl.info.zac.notification.Channel
@@ -101,6 +106,26 @@ class NotificationProcessorTest : BehaviorSpec({
 
             then("the handled notification is not processed again") {
                 indexingHandler.handledChangeEvents.size shouldBe 1
+            }
+        }
+    }
+
+    given("A stored notification whose handler runs part of its work as another user") {
+        stubHandlers()
+        storeZaakDeleted()
+
+        `when`("the due notifications are processed") {
+            notificationProcessor.processDue()
+
+            then(
+                "the handler runs as the functionele gebruiker, the part it runs as the productaanvraag user runs " +
+                    "as that user, and the functionele gebruiker applies again after that part"
+            ) {
+                indexingHandler.usersInScope shouldBe listOf(
+                    FUNCTIONEEL_GEBRUIKER,
+                    PRODUCTAANVRAAG_GEBRUIKER,
+                    FUNCTIONEEL_GEBRUIKER
+                )
             }
         }
     }
@@ -254,6 +279,7 @@ private class FakeChangeEventHandler(
 ) : ChangeEventHandler {
     val handledChangeEvents = mutableListOf<ChangeEvent>()
     var failuresLeft = 0
+    var usersInScope = listOf<LoggedInUser?>()
 
     override fun appliesTo(changeEvent: ChangeEvent) = true
 
@@ -263,5 +289,10 @@ private class FakeChangeEventHandler(
             throw IndexingException("fakeSolrFailure")
         }
         handledChangeEvents += changeEvent
+        usersInScope = listOf(
+            loggedInUserInScopeOrNull(),
+            runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) { loggedInUserInScopeOrNull() },
+            loggedInUserInScopeOrNull()
+        )
     }
 }

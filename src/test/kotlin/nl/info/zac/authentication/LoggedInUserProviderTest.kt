@@ -89,6 +89,23 @@ class LoggedInUserProviderTest : BehaviorSpec({
             }
         }
 
+        given("work run as one user, with part of it run as another user") {
+            val outerUser = createLoggedInUser(username = "fakeOuterUsername")
+            val innerUser = createLoggedInUser(username = "fakeInnerUsername")
+            every { httpSessionInstance.get() } returns null
+
+            `when`("getLoggedInUser is called after the inner part") {
+                val userAfterInnerPart = runAsLoggedInUser(outerUser) {
+                    runAsLoggedInUser(innerUser) { loggedInUserProvider.getLoggedInUser() }
+                    loggedInUserProvider.getLoggedInUser()
+                }
+
+                then("the user of the outer work applies again") {
+                    userAfterInnerPart shouldBe outerUser
+                }
+            }
+        }
+
         given("a session user and work explicitly run as another user") {
             val sessionUser = createLoggedInUser(username = "fakeSessionUsername")
             val explicitUser = createLoggedInUser(username = "fakeExplicitUsername")
