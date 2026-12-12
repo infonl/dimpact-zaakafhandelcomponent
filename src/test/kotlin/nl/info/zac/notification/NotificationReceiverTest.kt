@@ -15,8 +15,6 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
-import jakarta.enterprise.inject.Instance
-import jakarta.servlet.http.HttpSession
 import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.ServiceUnavailableException
 import jakarta.ws.rs.core.HttpHeaders
@@ -35,6 +33,7 @@ import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.log.LogCapture
 import nl.info.zac.notification.handler.BesluittypeAndInformatieobjecttypeChangeEventHandler
+import nl.info.zac.notification.handler.ChangeEventHandlerName
 import nl.info.zac.notification.handler.ChangeEventHandlers
 import nl.info.zac.notification.handler.DetachedDocumentChangeEventHandler
 import nl.info.zac.notification.handler.FlowableProcessDataChangeEventHandler
@@ -44,6 +43,10 @@ import nl.info.zac.notification.handler.ProductaanvraagChangeEventHandler
 import nl.info.zac.notification.handler.ScreenEventChangeEventHandler
 import nl.info.zac.notification.handler.SignaleringenChangeEventHandler
 import nl.info.zac.notification.handler.ZaaktypeChangeEventHandler
+import nl.info.zac.notification.inbox.HandlerStatus
+import nl.info.zac.notification.inbox.InMemoryReceivedNotificationRepository
+import nl.info.zac.notification.inbox.NotificationProcessor
+import nl.info.zac.notification.inbox.ReceivedNotificationStatus
 import nl.info.zac.productaanvraag.ProductaanvraagService
 import nl.info.zac.search.IndexingService
 import nl.info.zac.signalering.SignaleringService
@@ -73,16 +76,7 @@ class NotificationReceiverTest : BehaviorSpec({
     val taskService = mockk<TaskService>()
     val zrcClientService = mockk<ZrcClientService>()
     val httpHeaders = mockk<HttpHeaders>()
-    val httpSession = mockk<HttpSession>(relaxed = true)
-    val httpSessionInstance = mockk<Instance<HttpSession>>()
     val notificationEchoCorrelation = mockk<NotificationEchoCorrelation>(relaxed = true)
-    val alwaysFirstReceipt = object : ReceivedNotificationStore {
-        override fun register(notification: Notification) = NotificationReceipt.FIRST
-
-        override fun markHandled(notification: Notification) = Unit
-
-        override fun forget(notification: Notification) = Unit
-    }
     val brcClientService = mockk<BrcClientService>()
     val changeEventHandlers = ChangeEventHandlers(
         signaleringenChangeEventHandler = SignaleringenChangeEventHandler(signaleringService, taskService, eventingService),
@@ -97,12 +91,29 @@ class NotificationReceiverTest : BehaviorSpec({
         screenEventChangeEventHandler =
         ScreenEventChangeEventHandler(eventingService, notificationEchoCorrelation, brcClientService)
     )
+    val receivedNotificationRepository = InMemoryReceivedNotificationRepository()
+    val notificationProcessor = NotificationProcessor(
+        receivedNotificationRepository = receivedNotificationRepository,
+        changeEventHandlers = changeEventHandlers,
+        signaleringMailVerzondenRepository = mockk(),
+        maxAttempts = 10,
+        failedRetentionDays = 14
+    )
     val notificationReceiver = NotificationReceiver(
         changeEventHandlers = changeEventHandlers,
-        secret = SECRET,
-        httpSession = httpSessionInstance,
-        receivedNotificationStore = alwaysFirstReceipt
+        receivedNotificationRepository = receivedNotificationRepository,
+        notificationProcessor = notificationProcessor,
+        secret = SECRET
     )
+
+    /**
+     * Receives the notification and then handles what is due, as the worker does right after it is woken up.
+     */
+    fun receive(headers: HttpHeaders, notification: Notification) =
+        notificationReceiver.notificatieReceive(headers, notification).also { notificationProcessor.processDue() }
+
+    fun receive(headers: HttpHeaders, body: String) =
+        notificationReceiver.notificatieReceive(headers, body).also { notificationProcessor.processDue() }
 
     afterEach {
         checkUnnecessaryStub()
@@ -121,11 +132,10 @@ class NotificationReceiverTest : BehaviorSpec({
             properties = mutableMapOf("objectType" to "https://example.com/fakeproducttype/$productTypeUUID")
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { productaanvraagService.handleProductaanvraag(productaanvraagObjectUUID) } just runs
 
         `when`("notificatieReceive is called") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 "the 'functional user' is added to the HTTP sessionm the productaanvraag service is invoked " +
@@ -149,12 +159,11 @@ class NotificationReceiverTest : BehaviorSpec({
             resourceUrl = zaaktypeUri
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUri) } just runs
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the zaaktype create notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 """the zaaktype configuration is updated, after that the ZAAKTYPE_CONFIGURATIES screen event is sent,
@@ -176,10 +185,9 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.DELETE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
 
         `when`("notificatieReceive is called with the zaaktype destroy notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 "no zaaktype configuration is updated, no screen event is sent and a 'no content' response is returned"
@@ -203,13 +211,12 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.UPDATE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every {
             zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUri)
         } throws ServiceUnavailableException("fakeOpenZaakUnavailable")
 
         `when`("notificatieReceive is called with the zaaktype update notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then("no screen event is sent and a 'no content' response is returned") {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
@@ -228,12 +235,11 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.UPDATE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { ztcClientService.invalidateBesluittype(notificatie.resourceUrl, isDeleted = false) } just runs
         every { eventingService.send(any<ScreenEvent>()) } just runs
 
         `when`("notificatieReceive is called with the besluittype update notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 """only that besluittype is removed from the ZTC caches, so that a changed einde geldigheid is not
@@ -259,13 +265,12 @@ class NotificationReceiverTest : BehaviorSpec({
             properties = mutableMapOf("naam" to "Jan Jansen")
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { ztcClientService.invalidateBesluittype(notificatie.resourceUrl, isDeleted = false) } just runs
         every { eventingService.send(any<ScreenEvent>()) } just runs
 
         `when`("notificatieReceive is called with the notificatie") {
             val records = LogCapture(NotificationReceiver::class).use { logCapture ->
-                notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+                receive(httpHeaders, notificatie)
                 logCapture.records
             }
 
@@ -289,12 +294,11 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.DELETE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { ztcClientService.invalidateInformatieobjecttype(notificatie.resourceUrl) } just runs
         every { eventingService.send(any<ScreenEvent>()) } just runs
 
         `when`("notificatieReceive is called with the informatieobjecttype delete notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 """only that informatieobjecttype is removed from the ZTC caches, so that the deleted
@@ -323,12 +327,11 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.UPDATE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUri) } just runs
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the zaaktype update notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 """the zaaktype configuration is updated, after that the ZAAKTYPE_CONFIGURATIES screen event is sent,
@@ -355,7 +358,7 @@ class NotificationReceiverTest : BehaviorSpec({
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns null
 
         `when`("notificatieReceive is called with the zaaktype update notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 "a 'forbidden' response is returned"
@@ -386,7 +389,6 @@ class NotificationReceiverTest : BehaviorSpec({
         val signaleringZoekParametersSlot = mutableListOf<SignaleringZoekParameters>()
         val signaleringVerzondenZoekParameters = mutableListOf<SignaleringVerzondenZoekParameters>()
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { zaakProcessService.deleteInAllEngines(zaakUUID) } just Runs
         every { indexingService.removeZaak(zaakUUID) } just Runs
         every { indexingService.removeTaak(taskId) } just Runs
@@ -396,7 +398,7 @@ class NotificationReceiverTest : BehaviorSpec({
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the zaak destroy notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 """
@@ -447,7 +449,6 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.CREATE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { zrcClientService.listZaakeigenschappen(zaakUUID) } returns listOf(
             createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, waarde = "true")
         )
@@ -457,7 +458,7 @@ class NotificationReceiverTest : BehaviorSpec({
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the rol notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then("the taken and documenten are reindexed too, so their authorisation data is not stale") {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
@@ -480,13 +481,12 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.CREATE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { zrcClientService.listZaakeigenschappen(zaakUUID) } returns emptyList()
         every { indexingService.addOrUpdateZaak(zaakUUID, false) } returns true
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the rol notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then("only the zaak is reindexed") {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
@@ -510,7 +510,6 @@ class NotificationReceiverTest : BehaviorSpec({
         )
         val screenEvents = mutableListOf<ScreenEvent>()
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         val recordedWrite = mockk<RecordedWrite>()
         every {
             notificationEchoCorrelation.matchNotification(zaakUri, Action.UPDATE, notificatie.creationDateTime.toInstant())
@@ -522,7 +521,7 @@ class NotificationReceiverTest : BehaviorSpec({
         every { eventingService.send(capture(screenEvents)) } just Runs
 
         `when`("the notification is received") {
-            notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            receive(httpHeaders, notificatie)
 
             then("its screen event names the user who made the change, not the functionele gebruiker") {
                 screenEvents.filter { it.objectType == ScreenEventType.ZAAK }.map { it.actorUsername } shouldBe
@@ -548,7 +547,6 @@ class NotificationReceiverTest : BehaviorSpec({
         )
         val recordedWrite = mockk<RecordedWrite>()
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every {
             notificationEchoCorrelation.matchNotification(zaakUri, Action.UPDATE, notificatie.creationDateTime.toInstant())
         } returns recordedWrite
@@ -556,7 +554,7 @@ class NotificationReceiverTest : BehaviorSpec({
         every { indexingService.addOrUpdateZaak(zaakUUID, true) } returns true
 
         `when`("the notification is received") {
-            notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            receive(httpHeaders, notificatie)
 
             then("the zaak is still reindexed") {
                 verify(exactly = 1) { indexingService.addOrUpdateZaak(zaakUUID, true) }
@@ -573,7 +571,7 @@ class NotificationReceiverTest : BehaviorSpec({
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(httpHeaders, "fakeNotJson")
+                val response = receive(httpHeaders, "fakeNotJson")
 
                 then("it is refused with 400 and no details of the exception") {
                     response.status shouldBe Response.Status.BAD_REQUEST.statusCode
@@ -586,7 +584,7 @@ class NotificationReceiverTest : BehaviorSpec({
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
+                val response = receive(
                     httpHeaders,
                     """
                         {
@@ -611,7 +609,7 @@ class NotificationReceiverTest : BehaviorSpec({
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
+                val response = receive(
                     httpHeaders,
                     """
                         {
@@ -644,7 +642,7 @@ class NotificationReceiverTest : BehaviorSpec({
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
+                val response = receive(
                     httpHeaders,
                     """
                         {
@@ -673,7 +671,7 @@ class NotificationReceiverTest : BehaviorSpec({
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
+                val response = receive(
                     httpHeaders,
                     """
                         {
@@ -700,12 +698,11 @@ class NotificationReceiverTest : BehaviorSpec({
         given("a zaak update body whose aanmaakdatum has no fraction digits") {
             val zaakUUID = UUID.randomUUID()
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-            every { httpSessionInstance.get() } returns httpSession
             every { indexingService.addOrUpdateZaak(zaakUUID, true) } returns true
             every { eventingService.send(any<ScreenEvent>()) } just Runs
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
+                val response = receive(
                     httpHeaders,
                     """
                         {
@@ -731,7 +728,7 @@ class NotificationReceiverTest : BehaviorSpec({
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
+                val response = receive(
                     httpHeaders,
                     """
                         {
@@ -756,7 +753,7 @@ class NotificationReceiverTest : BehaviorSpec({
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
+                val response = receive(
                     httpHeaders,
                     """
                         {
@@ -780,7 +777,7 @@ class NotificationReceiverTest : BehaviorSpec({
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns null
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(httpHeaders, "fakeNotJson")
+                val response = receive(httpHeaders, "fakeNotJson")
 
                 then("it is refused with 403 before the body is read") {
                     response.status shouldBe Response.Status.FORBIDDEN.statusCode
@@ -791,12 +788,11 @@ class NotificationReceiverTest : BehaviorSpec({
         given("a valid zaak update body") {
             val zaakUUID = UUID.randomUUID()
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-            every { httpSessionInstance.get() } returns httpSession
             every { indexingService.addOrUpdateZaak(zaakUUID, true) } returns true
             every { eventingService.send(any<ScreenEvent>()) } just Runs
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
+                val response = receive(
                     httpHeaders,
                     """
                         {
@@ -829,19 +825,12 @@ class NotificationReceiverTest : BehaviorSpec({
             mainResourceUrl = zaakUri,
             action = Action.UPDATE
         )
-        val deduplicatingNotificationReceiver = NotificationReceiver(
-            changeEventHandlers = changeEventHandlers,
-            secret = SECRET,
-            httpSession = httpSessionInstance,
-            receivedNotificationStore = InMemoryReceivedNotificationStore()
-        )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { indexingService.addOrUpdateZaak(zaakUUID, true) } returns true
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("both deliveries are received") {
-            val responses = List(2) { deduplicatingNotificationReceiver.notificatieReceive(httpHeaders, notificatie.copy()) }
+            val responses = List(2) { receive(httpHeaders, notificatie.copy()) }
 
             then("both are answered with 204, so that Open Notificaties stops delivering it") {
                 responses.map { it.status } shouldBe List(2) { Response.Status.NO_CONTENT.statusCode }
@@ -853,47 +842,43 @@ class NotificationReceiverTest : BehaviorSpec({
         }
     }
 
-    given("a productaanvraag notification that Open Notificaties delivers again while the first delivery is handled") {
+    given("a productaanvraag notification whose handling fails the first time") {
         val productaanvraagObjectUUID = UUID.randomUUID()
         val notificatie = createNotificatie(
             resourceUrl = URI("https://example.com/fakeproductaanvraag/$productaanvraagObjectUUID")
         )
-        val deduplicatingNotificationReceiver = NotificationReceiver(
-            changeEventHandlers = changeEventHandlers,
-            secret = SECRET,
-            httpSession = httpSessionInstance,
-            receivedNotificationStore = InMemoryReceivedNotificationStore()
-        )
-        val responsesDuringFirstDelivery = mutableListOf<Response>()
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
-        every { productaanvraagService.handleProductaanvraag(productaanvraagObjectUUID) } answers {
-            responsesDuringFirstDelivery.add(
-                deduplicatingNotificationReceiver.notificatieReceive(httpHeaders, notificatie.copy())
-            )
-            error("fakeExceptionMessage")
-        } andThen Unit
+        every {
+            productaanvraagService.handleProductaanvraag(productaanvraagObjectUUID)
+        } throws IllegalStateException("fakeExceptionMessage") andThen Unit
 
-        `when`("the first delivery fails after the second delivery arrived") {
-            val illegalStateException = shouldThrow<IllegalStateException> {
-                deduplicatingNotificationReceiver.notificatieReceive(httpHeaders, notificatie)
+        `when`("it is received, and Open Notificaties delivers it again before it is handled again") {
+            val responses = listOf(receive(httpHeaders, notificatie), receive(httpHeaders, notificatie.copy()))
+
+            then("both deliveries are acknowledged, because ZAC stored the notification and tries it again itself") {
+                responses.map { it.status } shouldBe List(2) { Response.Status.NO_CONTENT.statusCode }
             }
 
-            then("the first delivery fails, so that Open Notificaties delivers it again") {
-                illegalStateException.message shouldBe "fakeExceptionMessage"
-            }
-
-            and("the second delivery is answered with 503 instead of being acknowledged as handled") {
-                responsesDuringFirstDelivery.map { it.status } shouldBe listOf(Response.Status.SERVICE_UNAVAILABLE.statusCode)
+            and("it is still to be handled, after a delay, and the second delivery is not stored again") {
+                with(receivedNotificationRepository.notifications.single { it.changeEvent.resourceUrl == notificatie.resourceUrl }) {
+                    status shouldBe ReceivedNotificationStatus.TE_VERWERKEN
+                    handlers.single { it.name == ChangeEventHandlerName.PRODUCTAANVRAAG }.status shouldBe
+                        HandlerStatus.MISLUKT
+                }
+                verify(exactly = 1) { productaanvraagService.handleProductaanvraag(productaanvraagObjectUUID) }
             }
         }
 
-        `when`("Open Notificaties delivers it once more") {
-            val response = deduplicatingNotificationReceiver.notificatieReceive(httpHeaders, notificatie.copy())
+        `when`("the delay has passed") {
+            receive(httpHeaders, notificatie)
+            receivedNotificationRepository.now = receivedNotificationRepository.now.plus(NotificationProcessor.retryDelay(1))
+            notificationProcessor.processDue()
 
-            then("it is handled and acknowledged, so that the notification is not lost") {
-                response.status shouldBe Response.Status.NO_CONTENT.statusCode
+            then("only the failed productaanvraag handler runs again, and the notification is handled") {
                 verify(exactly = 2) { productaanvraagService.handleProductaanvraag(productaanvraagObjectUUID) }
+                receivedNotificationRepository.notifications
+                    .single { it.changeEvent.resourceUrl == notificatie.resourceUrl }
+                    .status shouldBe ReceivedNotificationStatus.VERWERKT
             }
         }
     }
@@ -908,14 +893,13 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.DELETE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUUID) } returns 1
         every { zrcClientService.listZaakeigenschappen(zaakUUID) } returns emptyList()
         every { indexingService.addOrUpdateZaak(zaakUUID, false) } returns true
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the rol destroy notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then("the zaak signaleringen of users who are no longer behandelaar of the zaak are deleted") {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
@@ -933,7 +917,6 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.DELETE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every {
             signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUUID)
         } throws NotFoundException("fakeNotFound")
@@ -942,7 +925,7 @@ class NotificationReceiverTest : BehaviorSpec({
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the rol destroy notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then("no signaleringen are deleted and the rest of the notification is still handled") {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
@@ -963,7 +946,6 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.UPDATE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every {
             zrcClientService.readZaakeigenschap(zaakUUID, zaakeigenschapUUID)
         } returns createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, uuid = zaakeigenschapUUID)
@@ -972,7 +954,7 @@ class NotificationReceiverTest : BehaviorSpec({
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the zaakeigenschap update notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 "the zaak and its taken are reindexed in Solr, and the zaak's documenten are reindexed " +
@@ -999,14 +981,13 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.UPDATE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every {
             zrcClientService.readZaakeigenschap(zaakUUID, zaakeigenschapUUID)
         } returns createZaakEigenschap(naam = "SOME_OTHER_EIGENSCHAP", uuid = zaakeigenschapUUID)
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the zaakeigenschap update notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then("neither the zaak nor its documenten are reindexed in Solr") {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
@@ -1031,13 +1012,12 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.DELETE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { indexingService.addOrUpdateZaakWithTaken(zaakUUID) } just Runs
         every { indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID) } just Runs
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the zaakeigenschap destroy notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 "the zaak and its taken are reindexed in Solr, and the zaak's documenten are reindexed " +
@@ -1070,7 +1050,6 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.UPDATE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every {
             zrcClientService.readZaakeigenschap(zaakUUID, zaakeigenschapUUID)
         } throws NotFoundException()
@@ -1079,7 +1058,7 @@ class NotificationReceiverTest : BehaviorSpec({
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the zaakeigenschap update notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 "the zaak and its taken are reindexed in Solr, and the zaak's documenten are reindexed " +
@@ -1109,7 +1088,6 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.UPDATE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every {
             zrcClientService.readZaakeigenschap(zaakUUID, zaakeigenschapUUID)
         } throws ServiceUnavailableException()
@@ -1118,7 +1096,7 @@ class NotificationReceiverTest : BehaviorSpec({
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("notificatieReceive is called with the zaakeigenschap update notificatie") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 "the zaak and its taken are reindexed in Solr defensively, and the zaak's documenten are " +
@@ -1142,12 +1120,11 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.CREATE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { indexingService.addOrUpdateInformatieobject(informatieobjectUUID) } just Runs
         every { inboxDocumentService.create(informatieobjectUUID) } returns mockk<InboxDocument>()
 
         `when`("the notification is handled") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 "an inbox document is created, the informatieobject is added to the search index, and no screen event is sent"
@@ -1174,14 +1151,13 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.DELETE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { indexingService.removeInformatieobject(informatieobjectUUID) } just Runs
         every { inboxDocumentService.deleteIfExists(informatieobjectUUID) } just Runs
         every { detachedDocumentService.deleteIfExists(informatieobjectUUID) } just Runs
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("the notification is handled") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 "the informatieobject is removed from the search index, its inbox document and detached " +
@@ -1210,14 +1186,13 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.DELETE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { indexingService.removeInformatieobject(informatieobjectUUID) } just Runs
         every { inboxDocumentService.deleteIfExists(informatieobjectUUID) } throws ServiceUnavailableException()
         every { detachedDocumentService.deleteIfExists(informatieobjectUUID) } just Runs
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("the notification is handled") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 "the exception is swallowed and the detached document is still deleted if it exists"
@@ -1243,14 +1218,13 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.DELETE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
         every { indexingService.removeInformatieobject(informatieobjectUUID) } just Runs
         every { inboxDocumentService.deleteIfExists(informatieobjectUUID) } just Runs
         every { detachedDocumentService.deleteIfExists(informatieobjectUUID) } throws ServiceUnavailableException()
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
         `when`("the notification is handled") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then(
                 "the exception is swallowed and a 'no content' response is still returned, " +
@@ -1277,10 +1251,9 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.DELETE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
 
         `when`("the notification is handled") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then("neither the inbox document nor the detached document is deleted") {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
@@ -1300,10 +1273,9 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.DELETE
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
 
         `when`("the notification is handled") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notificatie)
+            val response = receive(httpHeaders, notificatie)
 
             then("neither the inbox document nor the detached document is deleted") {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode
@@ -1322,10 +1294,9 @@ class NotificationReceiverTest : BehaviorSpec({
         )
 
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
-        every { httpSessionInstance.get() } returns httpSession
 
         `when`("the notification is handled") {
-            val response = notificationReceiver.notificatieReceive(httpHeaders, notification)
+            val response = receive(httpHeaders, notification)
 
             then("a response is returned") {
                 response.status shouldBe Response.Status.NO_CONTENT.statusCode

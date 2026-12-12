@@ -55,19 +55,19 @@ Each group is one layer of the review stack, in this order. A group lands its ow
 
 ## 6. Inbox table and worker (PZ-13568)
 
-- [ ] 6.1 Add Flyway `V111__ontvangen_notificatie.sql` with both tables and indexes, including the twin columns
+- [x] 6.1 Add Flyway `V111__ontvangen_notificatie.sql` with both tables and indexes, including the twin columns
   (`vorm`, `wijzigingssleutel`, `tweeling_van`) that layer 8 uses, and the JPA-free
   `ReceivedNotificationRepository` with native statements: store-if-absent (reset on `MISLUKT`), claim batch with
   `FOR UPDATE SKIP LOCKED` and a lease, record a handler result, finish, and remove expired rows. Verify with an
   itest against the real database through the worker (rows and states queried with `queryZacDatabase`).
-- [ ] 6.2 Add the classic identity (`urn:zac:notificaties:klassiek` + SHA-256) and make the receiver store and answer
+- [x] 6.2 Add the classic identity (`urn:zac:notificaties:klassiek` + SHA-256) and make the receiver store and answer
   `204`. Remove `InMemoryReceivedNotificationStore`, `ReceivedNotificationStore`, `NotificationIdentity` and the
   `503` path. Verify with unit tests for the identity and the receiver.
-- [ ] 6.3 Add `NotificationProcessor`: a scheduled loop of 5 seconds plus a wake-up from the receiver, run as the
+- [x] 6.3 Add `NotificationProcessor`: a scheduled loop of 5 seconds plus a wake-up from the receiver, run as the
   system user per unit of work, with `runsAfter`, backoff `min(30 s · 2^(n−1), 1 h)`, the maximum number of
   attempts, a lease of 5 minutes, and a `SEVERE` log event when a notification fails for good. Verify with unit
   tests for the backoff, the maximum, `runsAfter`, a retry of only the failed handler, and lease expiry.
-- [ ] 6.4 Retention job in the same loop, hourly: remove `VERWERKT` notifications after 2 days, `MISLUKT` ones after
+- [x] 6.4 Retention job in the same loop, hourly: remove `VERWERKT` notifications after 2 days, `MISLUKT` ones after
   `max(NOTIFICATION_FAILED_RETENTION_DAYS, 2)` days, and `signalering_mail_verzonden` rows after 2 days. Verify with
   unit tests and the itest of 6.1.
 - [ ] 6.5 Configuration: `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` and `NOTIFICATION_FAILED_RETENTION_DAYS` in
@@ -75,7 +75,9 @@ Each group is one layer of the review stack, in this order. A group lands its ow
   with `helm unittest --strict charts/zac`.
 - [ ] 6.6 Itests: a duplicate delivery is handled once, a handler that fails while Solr is stopped is retried after
   Solr starts, and a restart of ZAC handles stored notifications. Update the itests that expected `503` or
-  synchronous handling.
+  synchronous handling. Done: `NotificationInboxTest` (duplicate stored once, failed handler recorded and scheduled
+  again) and `awaitNotificationsHandled` in the itests that asserted synchronously. Open: the Solr-stopped retry, the
+  restart case, and running the itests.
 - [ ] 6.7 Update `docs/solution-architecture` where notification handling is described, and set ADR 0031 to
   `accepted` if the team agrees.
 

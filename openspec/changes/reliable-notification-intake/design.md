@@ -164,9 +164,10 @@ itests (`ItestKindStack.queryZacDatabase`).
 `NotificationReceiver` is split up:
 - `ChangeEvent` is a data class with kanaal, main resource URL, resource, resource URL, actie, creation time and
   kenmerken.
-- Interface `ChangeEventHandler` has a `name` (stored as `handler`), `appliesTo(event)`, `handle(event)` and
-  `runsAfter: Set<String>`.
-- There are nine implementations, one per current `handleXxx`, discovered with `Instance<ChangeEventHandler>`.
+- Interface `ChangeEventHandler` has a `name` of enum `ChangeEventHandlerName` (stored as its fixed `code` in
+  `handler`), `appliesTo(event)`, `handle(event)` and `runsAfter: Set<ChangeEventHandlerName>`.
+- There are nine implementations, one per current `handleXxx`. `ChangeEventHandlers` lists them explicitly in the
+  order they run, so that the order is visible in one place and a reviewer sees a new handler.
 
 `handle` throws on failure instead of logging and swallowing. `runsAfter` expresses the zaak-delete order: Flowable
 process data runs after signaleringen and indexing, because both list the taken of the zaak from Flowable. A handler

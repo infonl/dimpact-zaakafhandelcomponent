@@ -160,6 +160,7 @@ These are the units of work:
 | A Flowable job | `FLOWABLE_JOB` | `jobHandlerType` |
 | An asynchronous CDI event of the screen events or the signaleringen | `CDI_EVENT` | `cdiEventType` |
 | Retrying failed indexing, indexing the documents of a zaak, refreshing the ZTC caches | `COROUTINE` | |
+| One attempt to handle a received notification from Open Notificaties | `NOTIFICATION` | the received notification, its handlers and their results (`NotificationProcessed`) |
 
 Every record also has `outcome`, `durationMs`, `zacVersion`, `events`, and `requestId`, `employee` and `traceId` when
 they are known. A field without a value is written as `null`.

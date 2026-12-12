@@ -8,14 +8,17 @@ import nl.info.zac.log.LogEvent
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.Channel
 import nl.info.zac.notification.Resource
+import nl.info.zac.notification.inbox.StoreOutcome
 import java.net.URI
 import java.time.ZonedDateTime
 
+@Suppress("LongParameterList")
 class NotificationReceived(
     val channel: Channel,
     val mainResourceUrl: URI,
     val resource: Resource,
     val resourceUrl: URI,
     val action: Action,
-    val creationDateTime: ZonedDateTime
+    val creationDateTime: ZonedDateTime,
+    val storeOutcome: StoreOutcome
 ) : LogEvent("Received notification")

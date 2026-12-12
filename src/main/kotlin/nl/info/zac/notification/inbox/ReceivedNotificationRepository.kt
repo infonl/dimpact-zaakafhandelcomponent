@@ -1,0 +1,277 @@
+/*
+ * SPDX-FileCopyrightText: 2026 INFO.nl
+ * SPDX-License-Identifier: EUPL-1.2+
+ */
+package nl.info.zac.notification.inbox
+
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
+import jakarta.json.Json
+import jakarta.json.JsonString
+import jakarta.persistence.EntityManager
+import jakarta.persistence.Tuple
+import jakarta.transaction.Transactional
+import jakarta.transaction.Transactional.TxType.REQUIRED
+import jakarta.transaction.Transactional.TxType.REQUIRES_NEW
+import jakarta.transaction.Transactional.TxType.SUPPORTS
+import nl.info.zac.database.flyway.FlywayIntegrator.Companion.SCHEMA
+import nl.info.zac.notification.Action
+import nl.info.zac.notification.ChangeEvent
+import nl.info.zac.notification.Channel
+import nl.info.zac.notification.Resource
+import nl.info.zac.notification.handler.ChangeEventHandlerName
+import nl.info.zac.util.AllOpen
+import nl.info.zac.util.NoArgConstructor
+import java.io.StringReader
+import java.net.URI
+import java.time.Duration
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+
+/**
+ * Stores the received notifications and the state of their handlers. Every statement is a native one, because each
+ * step is an insert or update that must be atomic among ZAC instances, which JPA cannot express. Each write commits
+ * in its own transaction, so that a failing handler never rolls back the record of another step.
+ */
+@ApplicationScoped
+@Transactional(SUPPORTS)
+@NoArgConstructor
+@AllOpen
+@Suppress("TooManyFunctions")
+class ReceivedNotificationRepository @Inject constructor(
+    private val entityManager: EntityManager
+) {
+    companion object {
+        private const val TABLE = "$SCHEMA.ontvangen_notificatie"
+        private const val HANDLER_TABLE = "$SCHEMA.ontvangen_notificatie_handler"
+        private const val LAST_ERROR_MAX_LENGTH = 1000
+
+        /**
+         * Inserts a new delivery, or schedules again one that failed for good; a delivery that is handled or that
+         * will be is left as it is, and then the statement returns no row. `xmax = 0` holds for an inserted row.
+         */
+        private const val STORE_QUERY = """
+            INSERT INTO $TABLE (bron, bericht_id, vorm, wijzigingssleutel, kanaal, hoofd_object, resource, resource_url,
+                                actie, aanmaakdatum, kenmerken, status)
+            VALUES (:source, :messageId, :form, :changeKey, :channel, :mainResourceUrl, :resource, :resourceUrl,
+                    :action, :creationDateTime, CAST(:properties AS JSONB), :status)
+            ON CONFLICT (bron, bericht_id) DO UPDATE
+            SET status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op = now(), vergrendeld_tot = NULL
+            WHERE ontvangen_notificatie.status = 'MISLUKT'
+            RETURNING id_ontvangen_notificatie, xmax = 0
+        """
+
+        private const val CLAIM_QUERY = """
+            UPDATE $TABLE SET vergrendeld_tot = now() + make_interval(secs => :leaseSeconds)
+            WHERE id_ontvangen_notificatie IN (
+                SELECT id_ontvangen_notificatie FROM $TABLE
+                WHERE status = 'TE_VERWERKEN' AND volgende_poging_op <= now()
+                  AND (vergrendeld_tot IS NULL OR vergrendeld_tot < now())
+                ORDER BY id_ontvangen_notificatie
+                LIMIT :batchSize
+                FOR UPDATE SKIP LOCKED
+            )
+            RETURNING id_ontvangen_notificatie
+        """
+    }
+
+    @Transactional(REQUIRES_NEW)
+    fun store(
+        identity: DeliveryIdentity,
+        changeEvent: ChangeEvent,
+        handlers: List<ChangeEventHandlerName>
+    ): StoreOutcome {
+        val row = entityManager.createNativeQuery(STORE_QUERY)
+            .setParameter("source", identity.source)
+            .setParameter("messageId", identity.messageId)
+            .setParameter("form", identity.form.name)
+            .setParameter("changeKey", changeEvent.changeKey())
+            .setParameter("channel", changeEvent.channel.name)
+            .setParameter("mainResourceUrl", changeEvent.mainResourceUrl.toString())
+            .setParameter("resource", changeEvent.resource.name)
+            .setParameter("resourceUrl", changeEvent.resourceUrl.toString())
+            .setParameter("action", changeEvent.action.name)
+            .setParameter("creationDateTime", changeEvent.creationDateTime.toOffsetDateTime())
+            .setParameter("properties", changeEvent.properties.toJson())
+            .setParameter(
+                "status",
+                if (handlers.isEmpty()) ReceivedNotificationStatus.VERWERKT.name else ReceivedNotificationStatus.TE_VERWERKEN.name
+            )
+            .resultList
+            .singleOrNull() as Array<*>?
+            ?: return StoreOutcome.ALREADY_RECEIVED
+        val id = (row[0] as Number).toLong()
+        val isInserted = row[1] as Boolean
+        return when {
+            !isInserted -> {
+                resetFailedHandlers(id)
+                StoreOutcome.SCHEDULED_AGAIN
+            }
+            handlers.isEmpty() -> StoreOutcome.STORED_WITHOUT_HANDLERS
+            else -> {
+                handlers.forEach { insertHandler(id, it) }
+                StoreOutcome.STORED
+            }
+        }
+    }
+
+    /**
+     * Claims the notifications that are due, with a lease, so that no other ZAC instance handles them while this one
+     * does. The lease expires when this instance stops before it finishes them.
+     */
+    @Transactional(REQUIRES_NEW)
+    fun claimDue(batchSize: Int, lease: Duration): List<Long> =
+        entityManager.createNativeQuery(CLAIM_QUERY)
+            .setParameter("leaseSeconds", lease.seconds.toDouble())
+            .setParameter("batchSize", batchSize)
+            .resultList
+            .map { (it as Number).toLong() }
+            .sorted()
+
+    fun find(id: Long): ReceivedNotification? =
+        entityManager.createNativeQuery(
+            """
+            SELECT id_ontvangen_notificatie, kanaal, hoofd_object, resource, resource_url, actie, aanmaakdatum,
+                   CAST(kenmerken AS TEXT) AS kenmerken, vorm, status, pogingen, ontvangen_op, laatste_poging_op
+            FROM $TABLE WHERE id_ontvangen_notificatie = :id
+            """,
+            Tuple::class.java
+        )
+            .setParameter("id", id)
+            .resultList
+            .singleOrNull()
+            ?.let { toReceivedNotification(it as Tuple, listHandlers(id)) }
+
+    @Transactional(REQUIRES_NEW)
+    fun recordHandlerResult(id: Long, handler: ChangeEventHandlerName, error: Throwable?) {
+        entityManager.createNativeQuery(
+            """
+            UPDATE $HANDLER_TABLE
+            SET status = :status, pogingen = pogingen + 1, laatste_poging_op = now(), laatste_fout = :lastError
+            WHERE id_ontvangen_notificatie = :id AND handler = :handler
+            """
+        )
+            .setParameter("status", if (error == null) HandlerStatus.GESLAAGD.name else HandlerStatus.MISLUKT.name)
+            .setParameter("lastError", error?.let { it::class.qualifiedName?.take(LAST_ERROR_MAX_LENGTH) })
+            .setParameter("id", id)
+            .setParameter("handler", handler.code)
+            .executeUpdate()
+    }
+
+    /**
+     * Ends an attempt: sets the [status] of the notification, counts the attempt, releases the lease and, for a
+     * notification that is still to be handled, schedules the next attempt after [retryDelay].
+     */
+    @Transactional(REQUIRES_NEW)
+    fun finishAttempt(id: Long, status: ReceivedNotificationStatus, retryDelay: Duration = Duration.ZERO) {
+        entityManager.createNativeQuery(
+            """
+            UPDATE $TABLE
+            SET status = :status, pogingen = pogingen + 1, laatste_poging_op = now(),
+                volgende_poging_op = now() + make_interval(secs => :retryDelaySeconds), vergrendeld_tot = NULL
+            WHERE id_ontvangen_notificatie = :id
+            """
+        )
+            .setParameter("status", status.name)
+            .setParameter("retryDelaySeconds", retryDelay.seconds.toDouble())
+            .setParameter("id", id)
+            .executeUpdate()
+    }
+
+    /**
+     * Removes the notifications that were received longer than [handledRetention] ago and are no longer to be
+     * handled, except the failed ones, which stay for [failedRetention] so that a beheerder can handle them again.
+     */
+    @Transactional(REQUIRED)
+    fun removeExpired(handledRetention: Duration, failedRetention: Duration): Int =
+        entityManager.createNativeQuery(
+            """
+            DELETE FROM $TABLE
+            WHERE (status IN ('VERWERKT', 'TWEELING') AND ontvangen_op < now() - make_interval(secs => :handledSeconds))
+               OR (status = 'MISLUKT' AND ontvangen_op < now() - make_interval(secs => :failedSeconds))
+            """
+        )
+            .setParameter("handledSeconds", handledRetention.seconds.toDouble())
+            .setParameter("failedSeconds", failedRetention.seconds.toDouble())
+            .executeUpdate()
+
+    private fun insertHandler(id: Long, handler: ChangeEventHandlerName) {
+        entityManager.createNativeQuery(
+            "INSERT INTO $HANDLER_TABLE (id_ontvangen_notificatie, handler, status) VALUES (:id, :handler, 'TE_VERWERKEN')"
+        )
+            .setParameter("id", id)
+            .setParameter("handler", handler.code)
+            .executeUpdate()
+    }
+
+    private fun resetFailedHandlers(id: Long) {
+        entityManager.createNativeQuery(
+            """
+            UPDATE $HANDLER_TABLE SET status = 'TE_VERWERKEN', pogingen = 0
+            WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT'
+            """
+        )
+            .setParameter("id", id)
+            .executeUpdate()
+    }
+
+    private fun listHandlers(id: Long): List<HandlerState> =
+        entityManager.createNativeQuery(
+            """
+            SELECT handler, status, pogingen, laatste_fout FROM $HANDLER_TABLE
+            WHERE id_ontvangen_notificatie = :id
+            """
+        )
+            .setParameter("id", id)
+            .resultList
+            .map { it as Array<*> }
+            .map {
+                HandlerState(
+                    name = ChangeEventHandlerName.fromCode(it[0] as String),
+                    status = HandlerStatus.valueOf(it[1] as String),
+                    attempts = (it[2] as Number).toInt(),
+                    lastError = it[3] as String?
+                )
+            }
+
+    private fun toReceivedNotification(row: Tuple, handlers: List<HandlerState>) = ReceivedNotification(
+        id = (row["id_ontvangen_notificatie"] as Number).toLong(),
+        changeEvent = ChangeEvent(
+            channel = Channel.valueOf(row["kanaal"] as String),
+            mainResourceUrl = URI(row["hoofd_object"] as String),
+            resource = Resource.valueOf(row["resource"] as String),
+            resourceUrl = URI(row["resource_url"] as String),
+            action = Action.valueOf(row["actie"] as String),
+            creationDateTime = row["aanmaakdatum"].toZonedDateTime(),
+            properties = (row["kenmerken"] as String).toProperties()
+        ),
+        form = NotificationForm.valueOf(row["vorm"] as String),
+        status = ReceivedNotificationStatus.valueOf(row["status"] as String),
+        attempts = (row["pogingen"] as Number).toInt(),
+        receivedAt = row["ontvangen_op"].toZonedDateTime(),
+        lastAttemptAt = row["laatste_poging_op"]?.toZonedDateTime(),
+        handlers = handlers
+    )
+}
+
+private fun Map<String, String>.toJson() =
+    Json.createObjectBuilder().apply { forEach { (key, value) -> add(key, value) } }.build().toString()
+
+private fun String.toProperties(): Map<String, String> =
+    Json.createReader(StringReader(this)).use { reader ->
+        reader.readObject().mapNotNull { (key, value) -> (value as? JsonString)?.let { key to it.string } }.toMap()
+    }
+
+/**
+ * Hibernate gives a `TIMESTAMP WITH TIME ZONE` of a native query as an [java.time.Instant] or an [OffsetDateTime],
+ * depending on its configuration.
+ */
+private fun Any?.toZonedDateTime(): ZonedDateTime =
+    when (this) {
+        is OffsetDateTime -> toZonedDateTime()
+        is java.time.Instant -> atZone(ZoneOffset.UTC)
+        is java.sql.Timestamp -> toInstant().atZone(ZoneOffset.UTC)
+        is ZonedDateTime -> this
+        else -> error("Unexpected timestamp type ${this?.let { it::class.qualifiedName }}")
+    }
