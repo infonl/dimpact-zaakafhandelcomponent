@@ -108,10 +108,11 @@ notifications_kanalen_config:
 notifications_abonnementen_config_enable: true
 notifications_abonnementen_config:
   items:
-{{- if .Values.profiles.itest }}
+{{- if and .Values.profiles.itest (not .Values.profiles.opennotificaties) }}
     # The integration tests post most notifications to ZAC themselves. Open Notificaties only sends ZAC the zaken of
     # bronorganisatie 100000009, which only the itests of the notification chain use, once as a classic notification
-    # and once as a CloudEvent, so that ZAC receives both twins of each change.
+    # and once as a CloudEvent, so that ZAC receives both twins of each change. A stack that asks for Open
+    # Notificaties itself, such as the one of the E2E tests, gets the abonnement of all kanalen instead.
     - uuid: fb4e3474-18c8-474b-94ae-980850ea4a7f
       callback_url: {{ include "zac-dev.zacUrl" . }}/rest/notificaties
       auth: openNotificatiesApiSecretKey
