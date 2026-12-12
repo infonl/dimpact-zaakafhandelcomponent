@@ -26,12 +26,12 @@ Each group is one layer of the review stack, in this order. A group lands its ow
 
 ## 4. Robust nightly due-date job (PZ-13566)
 
-- [ ] 4.1 Make `ZaakTaskDueDateEmailNotificationService` `@Transactional(SUPPORTS)` at class level. Run each zaak and
+- [x] 4.1 Make `ZaakTaskDueDateEmailNotificationService` `@Transactional(SUPPORTS)` at class level. Run each zaak and
   taak in a `try`: `NotFoundException` means skipped, any other exception means failed, and the job goes on. Add
   sent, skipped and failed counts to the completion log event. Verify by updating
   `ZaakTaskDueDateEmailNotificationServiceTest`: a deleted zaak is skipped, a failing item does not stop the job,
   and the counts are logged.
-- [ ] 4.2 Add an itest: a zaak deleted in Open Zaak but still in Solr does not stop the job, and the other e-mails
+- [x] 4.2 Add an itest: a zaak deleted in Open Zaak but still in Solr does not stop the job, and the other e-mails
   arrive in GreenMail.
 
 ## 5. Change event and handler classes (PZ-13568, refactor)

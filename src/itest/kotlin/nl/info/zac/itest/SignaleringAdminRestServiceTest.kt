@@ -20,6 +20,7 @@ import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration.DATE_2024_01_01
 import nl.info.zac.itest.config.ItestConfiguration.DATE_TIME_2024_01_01
 import nl.info.zac.itest.config.ItestConfiguration.GREENMAIL_API_URI
+import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_EXTERNAL_URI
 import nl.info.zac.itest.config.ItestConfiguration.TEST_AANVULLENDE_INFORMATIE_EMAIL
 import nl.info.zac.itest.config.ItestConfiguration.TEST_AANVULLENDE_INFORMATIE_MAIL_BODY
 import nl.info.zac.itest.config.ItestConfiguration.TEST_GEMEENTE_EMAIL_ADDRESS
@@ -45,37 +46,7 @@ class SignaleringAdminRestServiceTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
     val zacClient = ZacClient()
 
-    given("A caller without an API key") {
-        `when`("the old signaleringen are deleted") {
-            val response = itestHttpClient.performDeleteRequest(
-                url = "$ZAC_API_URI/internal/signaleringen/delete-old",
-                headers = Headers.headersOf("Content-Type", "application/json")
-            )
-
-            then("the request is refused") {
-                response.code shouldBe HTTP_UNAUTHORIZED
-            }
-        }
-    }
-
-    given(
-        """
-            A user who has 'taak verlopen email notificaties' turned on 
-            and a zaak with a task that is assigned and that has a fatal/due date within one day from the zaak start date,
-            and a behandelaar is logged in
-            """
-    ) {
-        val response = itestHttpClient.performPutRequest(
-            url = "$ZAC_API_URI/signaleringen/instellingen",
-            headers = Headers.headersOf(
-                "Content-Type",
-                "application/json"
-            ),
-            requestBodyAsString = """{ "isMailEnabled": true, "subjecttype": "TAAK", "type": "TAAK_VERLOPEN" }""",
-            testUser = BEHANDELAAR_1
-        )
-        response.code shouldBe HTTP_OK
-
+    fun createZaakWithOverdueTaskAssignedToBehandelaar(): Pair<UUID, String> {
         lateinit var zaakUuid: UUID
         lateinit var zaakIdentification: String
         zacClient.createZaakAndRetrieve(
@@ -131,6 +102,46 @@ class SignaleringAdminRestServiceTest : BehaviorSpec({
         val doHumanTaskPlanItemResponseBody = doHumanTaskPlanItemResponse.bodyAsString
         logger.info { "Start task response: $doHumanTaskPlanItemResponseBody" }
         doHumanTaskPlanItemResponse.code shouldBe HTTP_NO_CONTENT
+        return zaakUuid to zaakIdentification
+    }
+
+    given("A caller without an API key") {
+        `when`("the old signaleringen are deleted") {
+            val response = itestHttpClient.performDeleteRequest(
+                url = "$ZAC_API_URI/internal/signaleringen/delete-old",
+                headers = Headers.headersOf("Content-Type", "application/json")
+            )
+
+            then("the request is refused") {
+                response.code shouldBe HTTP_UNAUTHORIZED
+            }
+        }
+    }
+
+    given(
+        """
+            A user who has 'taak verlopen email notificaties' turned on 
+            and a zaak with a task that is assigned and that has a fatal/due date within one day from the zaak start date,
+            and a behandelaar is logged in,
+            and a second such zaak that was deleted in Open Zaak while its task is still open in ZAC
+            """
+    ) {
+        val response = itestHttpClient.performPutRequest(
+            url = "$ZAC_API_URI/signaleringen/instellingen",
+            headers = Headers.headersOf(
+                "Content-Type",
+                "application/json"
+            ),
+            requestBodyAsString = """{ "isMailEnabled": true, "subjecttype": "TAAK", "type": "TAAK_VERLOPEN" }""",
+            testUser = BEHANDELAAR_1
+        )
+        response.code shouldBe HTTP_OK
+
+        val (_, zaakIdentification) = createZaakWithOverdueTaskAssignedToBehandelaar()
+        val (deletedZaakUuid, _) = createZaakWithOverdueTaskAssignedToBehandelaar()
+        itestHttpClient.performZgwApiDeleteRequest(
+            url = "$OPEN_ZAAK_EXTERNAL_URI/zaken/api/v1/zaken/$deletedZaakUuid"
+        ).code shouldBe HTTP_NO_CONTENT
 
         `when`("The internal endpoint to send signaleringen is called with a valid API key") {
             val sendSignaleringenResponse = itestHttpClient.performGetRequest(
@@ -141,7 +152,7 @@ class SignaleringAdminRestServiceTest : BehaviorSpec({
                 ).toHeaders()
             )
 
-            then("the response should be 'ok' and a task signalering email should be sent") {
+            then("the response should be 'ok' and the task signalering email of the zaak that exists should be sent") {
                 sendSignaleringenResponse.code shouldBe HTTP_OK
                 val sendSignaleringenResponseBody = sendSignaleringenResponse.bodyAsString
                 logger.info { "Response: $sendSignaleringenResponseBody" }
