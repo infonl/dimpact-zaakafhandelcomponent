@@ -36,6 +36,7 @@ nl.info.zac.itest.NotificationInformatieobjectDestroyTest
 nl.info.zac.itest.NotificationTest
 nl.info.zac.itest.NotificationZaakinformatieobjectDestroyTest
 nl.info.zac.itest.SearchRestServiceTest
+nl.info.zac.itest.SecurityHeadersTest
 nl.info.zac.itest.StaticCacheFilterTest
 nl.info.zac.itest.TaskRestServiceCompleteTest
 nl.info.zac.itest.TaskRestServiceTaakbehandelaarZaakspecifiekAutorisatieTest

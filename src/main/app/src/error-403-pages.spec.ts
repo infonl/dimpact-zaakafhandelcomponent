@@ -31,7 +31,12 @@ describe.each([
     // A script element has no role, so Testing Library cannot query it.
     // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access
     for (const script of page.querySelectorAll("script")) {
-      new Function(script.textContent ?? "")();
+      const source = script.getAttribute("src");
+      new Function(
+        source
+          ? readFileSync(join(__dirname, source), "utf-8")
+          : (script.textContent ?? ""),
+      )();
     }
   }
 
