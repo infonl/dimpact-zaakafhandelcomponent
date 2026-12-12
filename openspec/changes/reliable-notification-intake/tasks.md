@@ -73,13 +73,14 @@ Each group is one layer of the review stack, in this order. A group lands its ow
 - [x] 6.5 Configuration: `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` and `NOTIFICATION_FAILED_RETENTION_DAYS` in
   `.env.example`, `charts/zac/values.yaml`, `templates/config.yaml`, a helm unittest and the chart README. Verify
   with `helm unittest --strict charts/zac`.
-- [ ] 6.6 Itests: a duplicate delivery is handled once, a handler that fails while Solr is stopped is retried after
+- [x] 6.6 Itests: a duplicate delivery is handled once, a handler that fails while Solr is stopped is retried after
   Solr starts, and a restart of ZAC handles stored notifications. Update the itests that expected `503` or
-  synchronous handling. Done: `NotificationInboxTest` (duplicate stored once, failed handler recorded and scheduled
-  again) and `awaitNotificationsHandled` in the itests that asserted synchronously. Open: the Solr-stopped retry, the
-  restart case, and running the itests.
+  synchronous handling. `NotificationInboxTest` covers the duplicate delivery and a failed handler,
+  `NotificationRecoveryTest` stops Solr and covers a notification that a stopped ZAC had claimed: its lease has
+  expired, as after a restart. The test does not restart the ZAC pod, because a restart loses the JaCoCo coverage of
+  the run and takes minutes; the worker reads only the database, so the row is all that a restart leaves.
 - [ ] 6.7 Update `docs/solution-architecture` where notification handling is described, and set ADR 0031 to
-  `accepted` if the team agrees.
+  `accepted` if the team agrees. Done: the solution architecture. Open: the team's decision on ADR 0031.
 
 ## 7. Consumer OAS contract (PZ-13570)
 
