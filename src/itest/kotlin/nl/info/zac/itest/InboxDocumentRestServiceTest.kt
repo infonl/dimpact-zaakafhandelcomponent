@@ -5,6 +5,7 @@
 package nl.info.zac.itest
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.kotest.assertions.nondeterministic.continually
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -164,6 +165,25 @@ class InboxDocumentRestServiceTest : BehaviorSpec({
 
             then("the request is forbidden") {
                 listResponse.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+    }
+
+    given("a document is created directly in Open Zaak and its create notification reaches ZAC twice") {
+        val uniqueTitle = "inbox-doc-twice-itest-${UUID.randomUUID()}"
+        val documentUuid = createDocumentInOpenZaak(uniqueTitle).documentUuid()
+
+        `when`("ZAC receives the create notification of that document a second time") {
+            documentHelper.sendEnkelvoudigInformatieobjectCreateNotification(documentUuid)
+            documentHelper.sendEnkelvoudigInformatieobjectCreateNotification(documentUuid)
+
+            then("both notifications are acknowledged and the inbox holds one inbox document for it") {
+                eventually(10.seconds) {
+                    listInboxDocumentUuids(mapOf("titel" to uniqueTitle)) shouldBe listOf(documentUuid)
+                }
+                continually(3.seconds) {
+                    listInboxDocumentUuids(mapOf("titel" to uniqueTitle)) shouldBe listOf(documentUuid)
+                }
             }
         }
     }

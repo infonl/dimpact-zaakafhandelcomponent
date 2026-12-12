@@ -19,6 +19,8 @@ import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.drc.model.createEnkelvoudigInformatieObject
 import nl.info.client.zgw.model.createZaakInformatieobjectForReads
 import nl.info.client.zgw.zrc.ZrcClientService
+import nl.info.zac.document.detacheddocument.repository.DetachedDocumentRepository
+import nl.info.zac.document.detacheddocument.repository.model.createDetachedDocument
 import nl.info.zac.document.inboxdocument.repository.InboxDocumentRepository
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocument
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocumentListParameters
@@ -33,12 +35,19 @@ import java.util.UUID
 
 class InboxDocumentServiceTest : BehaviorSpec({
     val inboxDocumentRepository = mockk<InboxDocumentRepository>()
+    val detachedDocumentRepository = mockk<DetachedDocumentRepository>()
     val drcClientService = mockk<DrcClientService>()
     val zrcClientService = mockk<ZrcClientService>()
 
     val eventingService = mockk<EventingService>(relaxed = true)
 
-    val inboxDocumentService = InboxDocumentService(inboxDocumentRepository, zrcClientService, drcClientService, eventingService)
+    val inboxDocumentService = InboxDocumentService(
+        inboxDocumentRepository,
+        detachedDocumentRepository,
+        zrcClientService,
+        drcClientService,
+        eventingService
+    )
 
     afterEach {
         checkUnnecessaryStub()
@@ -60,15 +69,17 @@ class InboxDocumentServiceTest : BehaviorSpec({
                 setBestandsnaam(bestandsnaam)
             }
 
+            every { inboxDocumentRepository.find(uuid) } returns null
+            every { detachedDocumentRepository.find(uuid) } returns null
             every { drcClientService.readEnkelvoudigInformatieobject(uuid) } returns enkelvoudigInformatieObject
             every { zrcClientService.listZaakinformatieobjecten(enkelvoudigInformatieObject) } returns emptyList()
-            every { inboxDocumentRepository.save(capture(inboxDocumentSlot)) } just Runs
+            every { inboxDocumentRepository.saveIfAbsent(capture(inboxDocumentSlot)) } returns true
 
             `when`("the Inbox Document Service creates a Document from the EnkelvoudigInformatieObject's UUID") {
                 val result = inboxDocumentService.create(uuid)
 
                 then("the repository saves the Inbox Document with the correct properties") {
-                    verify(exactly = 1) { inboxDocumentRepository.save(inboxDocumentSlot.captured) }
+                    verify(exactly = 1) { inboxDocumentRepository.saveIfAbsent(inboxDocumentSlot.captured) }
                     with(inboxDocumentSlot.captured) {
                         this.enkelvoudiginformatieobjectUUID shouldBe uuid
                         this.enkelvoudiginformatieobjectID shouldBe identificatie
@@ -95,6 +106,8 @@ class InboxDocumentServiceTest : BehaviorSpec({
                 setTitel("fakeLinkedDocument")
             }
 
+            every { inboxDocumentRepository.find(linkedUuid) } returns null
+            every { detachedDocumentRepository.find(linkedUuid) } returns null
             every {
                 drcClientService.readEnkelvoudigInformatieobject(linkedUuid)
             } returns linkedEnkelvoudigInformatieObject
@@ -107,9 +120,63 @@ class InboxDocumentServiceTest : BehaviorSpec({
 
                 then("no inbox document is created so that a linked document never ends up in the inbox") {
                     verify(exactly = 0) {
-                        inboxDocumentRepository.save(match { it.enkelvoudiginformatieobjectUUID == linkedUuid })
+                        inboxDocumentRepository.saveIfAbsent(any())
                     }
                     result shouldBe null
+                }
+            }
+        }
+        given("an informatieobject that already has an inbox document") {
+            val uuid = UUID.randomUUID()
+            every { inboxDocumentRepository.find(uuid) } returns createInboxDocument()
+
+            `when`("the Inbox Document Service creates a Document from the informatieobject's UUID again") {
+                val result = inboxDocumentService.create(uuid)
+
+                then("nothing is read or saved and no screen event is sent, so a second 'document created' is harmless") {
+                    result shouldBe null
+                    verify(exactly = 0) {
+                        drcClientService.readEnkelvoudigInformatieobject(any<UUID>())
+                        inboxDocumentRepository.saveIfAbsent(any())
+                        eventingService.sendAfterCommit(any())
+                    }
+                }
+            }
+        }
+
+        given("an informatieobject that was detached from its zaak before its 'created' notification is handled") {
+            val uuid = UUID.randomUUID()
+            every { inboxDocumentRepository.find(uuid) } returns null
+            every { detachedDocumentRepository.find(uuid) } returns createDetachedDocument()
+
+            `when`("the Inbox Document Service creates a Document from the informatieobject's UUID") {
+                val result = inboxDocumentService.create(uuid)
+
+                then("no inbox document is created, so that an ontkoppeld document never also appears in the inbox") {
+                    result shouldBe null
+                    verify(exactly = 0) { inboxDocumentRepository.saveIfAbsent(any()) }
+                }
+            }
+        }
+
+        given("an inbox document for the informatieobject that another instance inserts at the same moment") {
+            val uuid = UUID.randomUUID()
+            val enkelvoudigInformatieObject = createEnkelvoudigInformatieObject().apply {
+                setIdentificatie("DOC-789")
+                setTitel("fakeConcurrentDocument")
+            }
+            every { inboxDocumentRepository.find(uuid) } returns null
+            every { detachedDocumentRepository.find(uuid) } returns null
+            every { drcClientService.readEnkelvoudigInformatieobject(uuid) } returns enkelvoudigInformatieObject
+            every { zrcClientService.listZaakinformatieobjecten(enkelvoudigInformatieObject) } returns emptyList()
+            every { inboxDocumentRepository.saveIfAbsent(any()) } returns false
+
+            `when`("the Inbox Document Service creates a Document from the informatieobject's UUID") {
+                val result = inboxDocumentService.create(uuid)
+
+                then("it reports that it created nothing and sends no screen event, instead of failing") {
+                    result shouldBe null
+                    verify(exactly = 0) { eventingService.sendAfterCommit(any()) }
                 }
             }
         }

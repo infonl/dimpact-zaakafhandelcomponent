@@ -12,9 +12,9 @@ lands its own tests and documentation.
 
 ## 2. Idempotent inbox and detached documents (PZ-13566)
 
-- [ ] 2.1 `InboxDocumentService.create` skips a UUID that already has an inbox document or an ontkoppeld document, and
+- [x] 2.1 `InboxDocumentService.create` skips a UUID that already has an inbox document or an ontkoppeld document, and
   treats a unique-constraint race as "exists". Verify with unit tests for both skips and the race.
-- [ ] 2.2 Add an itest: a second `enkelvoudiginformatieobject create` gives `204` and one inbox document, and a late
+- [x] 2.2 Add an itest: a second `enkelvoudiginformatieobject create` gives `204` and one inbox document, and a late
   create of a detached document creates no inbox document. Verify with `./gradlew itest` on that class.
 
 ## 3. Notification parsing and unknown codes (PZ-13566)
