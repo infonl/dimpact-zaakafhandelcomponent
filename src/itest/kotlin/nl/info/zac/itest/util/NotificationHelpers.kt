@@ -5,6 +5,7 @@
 package nl.info.zac.itest.util
 
 import io.kotest.assertions.nondeterministic.eventually
+import io.kotest.assertions.nondeterministic.eventuallyConfig
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import kotlin.time.Duration
@@ -22,3 +23,13 @@ suspend fun awaitNotificationsHandled(resourceUrl: String, timeout: Duration = 3
         statuses.shouldNotBeEmpty()
         (statuses - setOf("VERWERKT", "TWEELING")).shouldBeEmpty()
     }
+
+/**
+ * For a test that sends a notification again until its effect shows, such as a screen event on a websocket that may
+ * still be opening. ZAC stores and handles every notification it receives, so a resend on every attempt of a tight
+ * loop floods its queue and delays the notifications of the other tests.
+ */
+val resendNotificationEveryFewSeconds = eventuallyConfig {
+    duration = 30.seconds
+    interval = 3.seconds
+}
