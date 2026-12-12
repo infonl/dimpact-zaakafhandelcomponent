@@ -67,7 +67,7 @@ is.
 
 ### 2. Tables
 
-Two tables, created by `V110__ontvangen_notificatie.sql`. Names follow the Dutch table names of the schema.
+Two tables, created by `V111__ontvangen_notificatie.sql`. Names follow the Dutch table names of the schema.
 
 `ontvangen_notificatie`:
 - **Identity:**
@@ -180,9 +180,10 @@ itests (`ItestKindStack.queryZacDatabase`).
 `NotificationReceiver` is split up:
 - `ChangeEvent` is a data class with kanaal, main resource URL, resource, resource URL, actie, creation time and
   kenmerken.
-- Interface `ChangeEventHandler` has a `name` (stored as `handler`), `appliesTo(event)`, `handle(event)` and
-  `runsAfter: Set<String>`.
-- There are nine implementations, one per current `handleXxx`, discovered with `Instance<ChangeEventHandler>`.
+- Interface `ChangeEventHandler` has a `name` of enum `ChangeEventHandlerName` (stored as its fixed `code` in
+  `handler`), `appliesTo(event)`, `handle(event)` and `runsAfter: Set<ChangeEventHandlerName>`.
+- There are nine implementations, one per current `handleXxx`. `ChangeEventHandlers` lists them explicitly in the
+  order they run, so that the order is visible in one place and a reviewer sees a new handler.
 
 `handle` throws on failure instead of logging and swallowing. A `404` for the handler's own resource, for example a
 document deleted before its `create` notification is handled, is not a failure: a retry cannot help. The handler logs
@@ -240,7 +241,8 @@ adapters sees the transport.
   configured, is answered with `204` and a warning in the log, as a classic notification that ZAC cannot handle.
 - **time** is optional in CloudEvents 1.0. Without it, the creation time is the time of receipt (see decision 3).
 - **Echo matching.** Open Notificaties sends `time` in seconds. Echo matching (ADR 0008) compares `aanmaakdatum`
-  with the write, so it is changed to accept a difference of less than one second.
+  with the time of the write within a tolerance of 5 seconds, which already covers a time cut to the second. A test
+  proves this; the code does not change.
 - **Scope.** Open Zaak's native CloudEvent types (`nl.overheid.zaken.zaak-gemuteerd` and similar) are experimental and
   not on the abonnement. They get `204` and are logged as an unknown type.
 
@@ -249,12 +251,17 @@ adapters sees the transport.
 - **Inbox documents.** `InboxDocumentService.create` returns without inserting when an inbox document or an
   ontkoppeld document already exists for the UUID. The existing unique constraints stay as the last guard. A
   constraint violation from a race is caught as "already exists".
-- **Signalering e-mails.** `SignaleringEvent` carries the creation time of the change.
-  - Before mailing, the observer inserts a row in a new table `signalering_mail_verzonden`. The key is a hash of
-    signaleringtype, target, subject, detail and the creation time truncated to the second, and the insert uses
-    `ON CONFLICT DO NOTHING`. It mails only when it inserted the row.
-  - Truncating the time to the second makes the classic and the CloudEvent twin of the same change one key. A real
-    second assignment of the same zaak has another creation time, so it does mail.
+- **Signalering e-mails.** Only a change in another system causes the signaleringtypes `ZAAK_OP_NAAM` and
+  `ZAAK_DOCUMENT_TOEGEVOEGD`, and each such change creates a resource with its own URL: a rol or a
+  zaakinformatieobject.
+  - Before mailing one of those, the observer inserts a row in a new table `signalering_mail_verzonden`
+    (`V110__signalering_mail_verzonden.sql`). The key is a SHA-256 of signaleringtype, target type, target and the
+    resource and detail URLs of the signalering event, and the insert uses `ON CONFLICT DO NOTHING`. It mails only
+    when it inserted the row.
+  - The classic notification and the CloudEvent twin of one change carry the same resource URL, so they have one key.
+    A real second assignment of the same user to the same zaak creates a new rol, so it does mail.
+  - Keying on the creation time cut to the second was considered. The URL of the created resource identifies the
+    change without that precision limit, and `SignaleringEvent` needs no extra field.
   - When sending fails, the row is deleted again.
   - The rows are removed after 2 days by the retention job of the worker.
   - Alternatives:
@@ -333,13 +340,14 @@ A UI page on top of these endpoints is a possible follow-up story.
 ### 12. Integration tests with a real Open Notificaties
 
 - **Itest profile.** The `itest` kind profile enables `opennotificaties`, with the Open Zaak and Objecten workers.
-  `NOTIFICATIONS_SOURCE` is set on Open Zaak and Objecten.
-- **Abonnementen:**
-  - The classic abonnement keeps its 7 kanalen.
-  - A second abonnement, with `send_cloudevents: true` for kanaal `zaken`, proves the CloudEvents chain and that a
-    classic and a CloudEvent twin of one change give one effect.
-- **Helpers.** Where Open Zaak or Objecten notify a change by themselves, helpers stop posting hand-made notifications
-  and wait for the effect, polling with a timeout.
+  `NOTIFICATIONS_SOURCE` is set on Open Zaak and Objecten. Open Notificaties refuses a notification without a source
+  as soon as one abonnement wants CloudEvents.
+- **Abonnementen.** The itest stack has two ZAC abonnementen on kanaal `zaken`, one classic and one with
+  `send_cloudevents: true`. Both are filtered on bronorganisatie `100000009`, which only the chain itests use. The
+  development stack keeps the classic abonnement on all 7 kanalen.
+- **Helpers.** The other itests keep posting their notifications themselves. If ZAC received every change of the
+  suite, the timing of each itest that writes to Open Zaak would change. That is a possible follow-up, not part of
+  this change.
 - **New itests:**
   - the chain;
   - a handler failure that is retried (Solr stopped, then started);
