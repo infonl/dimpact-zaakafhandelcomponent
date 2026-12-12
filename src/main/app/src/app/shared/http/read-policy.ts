@@ -55,6 +55,7 @@ export const READ_POLICY: ReadPolicyMap = {
   },
   "/rest/admin/cmmn/logtasksmissingscopeid": { notCached: NOT_READ_HERE },
   "/rest/admin/cmmn/logzaaktypeuuid": { notCached: NOT_READ_HERE },
+  "/rest/admin/notificaties/mislukt": { notCached: NOT_READ_HERE },
   "/rest/admin/util": { notCached: NOT_READ_HERE },
   "/rest/admin/util/cache": { notCached: NOT_READ_HERE },
   "/rest/admin/util/cache/clear": { notCached: NOT_READ_HERE },

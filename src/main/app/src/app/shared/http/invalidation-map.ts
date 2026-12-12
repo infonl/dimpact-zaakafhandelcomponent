@@ -474,6 +474,12 @@ export const INVALIDATION_MAP: InvalidationMap = {
   "POST /rest/mail/send/{zaakUuid}": mailByPath,
 
   "POST /rest/notificaties": { none: NOT_CALLED_HERE },
+  "POST /rest/admin/notificaties/mislukt/opnieuw-verwerken": {
+    none: NOT_CALLED_HERE,
+  },
+  "POST /rest/admin/notificaties/{id}/opnieuw-verwerken": {
+    none: NOT_CALLED_HERE,
+  },
 
   "POST /rest/notities": { none: RESPONSE_IS_CACHED },
   "PATCH /rest/notities": { none: RESPONSE_IS_CACHED },

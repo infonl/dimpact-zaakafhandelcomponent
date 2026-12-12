@@ -31,6 +31,7 @@ nl.info.zac.itest.MailRestServiceTest
 nl.info.zac.itest.NotificationTest
 nl.info.zac.itest.NotificationChainTest
 nl.info.zac.itest.NotificationInboxTest
+nl.info.zac.itest.NotificatieAdminRestServiceTest
 nl.info.zac.itest.SearchRestServiceLeesrechtTest
 nl.info.zac.itest.StaticCacheFilterTest
 nl.info.zac.itest.TaskRestServiceTest
