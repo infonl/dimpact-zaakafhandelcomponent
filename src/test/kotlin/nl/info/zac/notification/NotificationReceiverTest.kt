@@ -7,6 +7,8 @@ package nl.info.zac.notification
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.mockk.Runs
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
@@ -112,8 +114,10 @@ class NotificationReceiverTest : BehaviorSpec({
     fun receive(headers: HttpHeaders, notification: Notification) =
         notificationReceiver.notificatieReceive(headers, notification).also { notificationProcessor.processDue() }
 
-    fun receive(headers: HttpHeaders, body: String) =
-        notificationReceiver.notificatieReceive(headers, body).also { notificationProcessor.processDue() }
+    fun receive(headers: HttpHeaders, body: String): Response {
+        every { headers.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns "application/json"
+        return notificationReceiver.notificatieReceive(headers, body).also { notificationProcessor.processDue() }
+    }
 
     afterEach {
         checkUnnecessaryStub()
@@ -573,9 +577,10 @@ class NotificationReceiverTest : BehaviorSpec({
             `when`("it is received") {
                 val response = receive(httpHeaders, "fakeNotJson")
 
-                then("it is refused with 400 and no details of the exception") {
+                then("it is refused with 400 and a problem that names no details of the exception") {
                     response.status shouldBe Response.Status.BAD_REQUEST.statusCode
-                    response.entity shouldBe null
+                    response.entity.toString() shouldContain "\"name\":\"nonFieldErrors\""
+                    response.entity.toString() shouldNotContain "fakeNotJson"
                 }
             }
         }

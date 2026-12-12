@@ -84,16 +84,17 @@ Each group is one layer of the review stack, in this order. A group lands its ow
 
 ## 7. Consumer OAS contract (PZ-13570)
 
-- [ ] 7.1 Vendor the VNG consumer OAS in `src/main/resources/api-specs/notificaties/` with its source and version, and
+- [x] 7.1 Vendor the VNG consumer OAS in `src/main/resources/api-specs/notificaties/` with its source and version, and
   add a models-only generate task, wired into `generateJavaClients`. Verify that `./gradlew generateJavaClients`
   generates `Notificatie`, `Fout` and `ValidatieFout`.
-- [ ] 7.2 The receiver fills the generated `Notificatie` and answers errors as `application/problem+json`
+- [x] 7.2 The receiver fills the generated `Notificatie` and answers errors as `application/problem+json`
   (`ValidatieFout` with `invalid-params` per field, `Fout` for `403`, `415` and `500`). Remove `@Consumes`. Verify
   with unit tests per error case, including "body is not JSON".
-- [ ] 7.3 Add a name-bound response filter for `API-version: 1.0.0` on every response of the resource. Verify with a
+- [x] 7.3 Add a name-bound response filter for `API-version: 1.0.0` on every response of the resource. Verify with a
   unit test of the filter and an itest that checks the header on `204`, `400` and `403`.
-- [ ] 7.4 Update `scripts/test-data` and `scripts/productaanvraag/notify.sh` if a payload or response changed, and run
-  them against kind.
+- [x] 7.4 Update `scripts/test-data` and `scripts/productaanvraag/notify.sh` if a payload or response changed, and run
+  them against kind. No change needed: both send `application/json` with a valid body and expect `204`, which is
+  unchanged.
 
 ## 8. CloudEvents (PZ-13570)
 
