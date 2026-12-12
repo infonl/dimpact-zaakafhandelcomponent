@@ -70,7 +70,7 @@ Each group is one layer of the review stack, in this order. A group lands its ow
 - [x] 6.4 Retention job in the same loop, hourly: remove `VERWERKT` notifications after 2 days, `MISLUKT` ones after
   `max(NOTIFICATION_FAILED_RETENTION_DAYS, 2)` days, and `signalering_mail_verzonden` rows after 2 days. Verify with
   unit tests and the itest of 6.1.
-- [ ] 6.5 Configuration: `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` and `NOTIFICATION_FAILED_RETENTION_DAYS` in
+- [x] 6.5 Configuration: `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` and `NOTIFICATION_FAILED_RETENTION_DAYS` in
   `.env.example`, `charts/zac/values.yaml`, `templates/config.yaml`, a helm unittest and the chart README. Verify
   with `helm unittest --strict charts/zac`.
 - [ ] 6.6 Itests: a duplicate delivery is handled once, a handler that fails while Solr is stopped is retried after

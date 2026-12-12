@@ -181,6 +181,14 @@ smartDocuments:
    # -- [OPTIONAL] Normal attended wizard flow started with user; when set to false no user added to the request and a special no_auth SmartDocuments URL is used
   wizardAuthEnabled: true
 
+# Handling of received notifications
+notifications:
+  processing:
+    # -- Number of times ZAC tries to handle a received notification before it marks the notification as failed for good. A beheerder can then have it handled again through the admin endpoints.
+    maxAttempts: 10
+    # -- Number of days ZAC keeps a notification that failed for good, so that a beheerder can have it handled again. ZAC keeps it for at least 2 days.
+    failedRetentionDays: 14
+
 # Productaanvraag handling configuration
 productaanvraag:
   # -- Number of minutes after which a productaanvraag claim that was never completed (for example because ZAC was restarted) may be picked up again by a redelivered notification.
