@@ -25,18 +25,14 @@ describe.each([
   );
   const fetchMock = jest.fn();
 
-  function renderErrorPage() {
+  async function renderErrorPage() {
     const page = new DOMParser().parseFromString(errorPageHtml, "text/html");
     document.body.innerHTML = page.body.innerHTML;
     // A script element has no role, so Testing Library cannot query it.
     // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access
-    for (const script of page.querySelectorAll("script")) {
-      const source = script.getAttribute("src");
-      new Function(
-        source
-          ? readFileSync(join(__dirname, source), "utf-8")
-          : (script.textContent ?? ""),
-      )();
+    for (const script of page.querySelectorAll("script[src]")) {
+      const source = join(__dirname, script.getAttribute("src") ?? "");
+      await jest.isolateModulesAsync(() => import(source));
     }
   }
 
@@ -56,10 +52,10 @@ describe.each([
     fetchMock.mockReset();
   });
 
-  it("requests the server error texts", () => {
+  it("requests the server error texts", async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => [] });
 
-    renderErrorPage();
+    await renderErrorPage();
 
     expect(fetchMock).toHaveBeenCalledWith(
       "/rest/referentietabellen/server-error-text",
@@ -73,7 +69,7 @@ describe.each([
       json: async () => ["fakeServerErrorText1", "fakeServerErrorText2"],
     });
 
-    renderErrorPage();
+    await renderErrorPage();
 
     expect(await screen.findByText("fakeServerErrorText1")).toBeVisible();
     expect(screen.getByText("fakeServerErrorText2")).toBeVisible();
@@ -85,7 +81,7 @@ describe.each([
       json: async () => ['<img src="x" alt="fakeImage">'],
     });
 
-    renderErrorPage();
+    await renderErrorPage();
 
     expect(
       await screen.findByText('<img src="x" alt="fakeImage">'),
@@ -96,7 +92,7 @@ describe.each([
   it("shows only its own message when the server error texts are forbidden", async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 403 });
 
-    renderErrorPage();
+    await renderErrorPage();
     await flushPromises();
 
     expect(paragraphTexts()).toEqual([message]);
@@ -105,7 +101,7 @@ describe.each([
   it("shows only its own message when reading the server error texts fails", async () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
 
-    renderErrorPage();
+    await renderErrorPage();
     await flushPromises();
 
     expect(paragraphTexts()).toEqual([message]);
@@ -117,7 +113,7 @@ describe.each([
       json: async () => ["fakeServerErrorText"],
     });
 
-    renderErrorPage();
+    await renderErrorPage();
 
     await waitFor(() =>
       expect(paragraphTexts()).toEqual([message, "fakeServerErrorText"]),

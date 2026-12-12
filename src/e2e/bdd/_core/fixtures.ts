@@ -20,7 +20,11 @@ import { skipWhenBlocked } from "./tags";
 
 declare global {
   interface Window {
-    reportContentSecurityPolicyViolation(violation: string): Promise<void>;
+    reportContentSecurityPolicyViolation(
+      directive: string,
+      blockedUri: string,
+      documentUri: string,
+    ): Promise<void>;
   }
 }
 
@@ -44,26 +48,40 @@ export const coreTest = base.extend<{
     async ({ context }, use) => {
       const violations: string[] = [];
       if (ENV.zacUrl) {
+        const zacOrigin = new URL(ENV.zacUrl).origin;
+        // After sign-out the websocket service asks ZAC whether the user is still logged in. ZAC redirects that
+        // request to the login page of Keycloak, and the service relies on the browser blocking that redirect to
+        // detect the sign-out (see reconnectIfLoggedIn in websocket.service.ts). The browser reports the URL
+        // before the redirect.
+        const signOutProbe = `${zacOrigin}/rest/identity/loggedInUser`;
+        let signedOut = false;
+        context.on("request", (request) => {
+          if (request.url() === `${zacOrigin}/sign-out`) signedOut = true;
+        });
         await context.exposeFunction(
           "reportContentSecurityPolicyViolation",
-          (violation: string) => violations.push(violation),
-        );
-        await context.addInitScript((zacOrigin: string) => {
-          if (window.location.origin !== zacOrigin) return;
-          document.addEventListener("securitypolicyviolation", (event) => {
-            // A request to ZAC itself is only blocked when ZAC redirects it to the login page of another origin; the
-            // browser then reports the URL before the redirect. The websocket service relies on that blocked
-            // redirect to detect that the user signed out (see reconnectIfLoggedIn in websocket.service.ts).
+          (directive: string, blockedUri: string, documentUri: string) => {
             if (
-              event.effectiveDirective === "connect-src" &&
-              event.blockedURI.startsWith(`${zacOrigin}/`)
+              signedOut &&
+              directive === "connect-src" &&
+              blockedUri === signOutProbe
             )
               return;
+            violations.push(
+              `${directive} blocked ${blockedUri || "inline code"} on ${documentUri}`,
+            );
+          },
+        );
+        await context.addInitScript((origin: string) => {
+          if (window.location.origin !== origin) return;
+          document.addEventListener("securitypolicyviolation", (event) => {
             void window.reportContentSecurityPolicyViolation(
-              `${event.effectiveDirective} blocked ${event.blockedURI || "inline code"} on ${event.documentURI}`,
+              event.effectiveDirective,
+              event.blockedURI,
+              event.documentURI,
             );
           });
-        }, new URL(ENV.zacUrl).origin);
+        }, zacOrigin);
       }
       await use();
       expect(
