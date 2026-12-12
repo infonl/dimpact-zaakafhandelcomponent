@@ -1,11 +1,12 @@
 # Tasks
 
-Each group is one layer of the review stack, in this order. A group lands its own tests and documentation.
+The groups land in the layers of the review stack in this order; one layer can hold more than one group. A group
+lands its own tests and documentation.
 
 ## 1. Design (layer 1: OpenSpec change and ADR)
 
 - [x] 1.1 Add ADR 0031 "Store a received notification before handling it, and retry each handler on its own" from
-  `decisions/template.md`, with a row in the README index. Verify with `/opt/homebrew/bin/python3
+  `decisions/template.md`, with a row in the README index. Verify with `python3
   scripts/adr/check-adrs.py --base origin/main`.
 - [x] 1.2 Validate this change with `openspec validate reliable-notification-intake --strict`.
 

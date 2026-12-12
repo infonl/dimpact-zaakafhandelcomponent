@@ -65,6 +65,9 @@ for their other effects, now through the worker.
   request.
 * Bad, because every handler must be idempotent, which ZAC now tests with a test per handler that handles the same
   change event twice.
+* Bad, because one worker handles one notification at a time. A burst of notifications, such as a bulk import, delays
+  the inbox, signaleringen and screen events of the notifications after it for every user. ZAC runs one replica, so no
+  second instance shares the work.
 * Bad, because ZAC no longer answers `500` or `503` to Open Notificaties for a problem in a handler, so the delivery log
   of Open Notificaties no longer shows such a problem. The logs of ZAC show it instead.
 
@@ -72,7 +75,8 @@ for their other effects, now through the worker.
 
 The integration tests check that a duplicate delivery is handled once and that a handler that failed is retried. Each
 handler class has a unit test that handles the same change event twice. That a new handler gets such a test is not
-checked automatically.
+checked automatically. A rule such as ArchUnit could only check that a test class exists for each handler, not that a
+test in it handles the same change event twice, so the review of a new handler checks it.
 
 ## Pros and Cons of the Options
 
