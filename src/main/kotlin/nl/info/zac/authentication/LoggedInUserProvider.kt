@@ -185,11 +185,16 @@ fun CoroutineDispatcher.launchAsLoggedInUser(
  * Runs [block] as [loggedInUser], for work that has no user session of its own.
  */
 fun <T> runAsLoggedInUser(loggedInUser: LoggedInUser, block: () -> T): T {
+    val enclosingUser = LoggedInUserProvider.asyncContextUser.get()
     LoggedInUserProvider.asyncContextUser.set(loggedInUser)
     return try {
         block()
     } finally {
-        LoggedInUserProvider.asyncContextUser.remove()
+        if (enclosingUser == null) {
+            LoggedInUserProvider.asyncContextUser.remove()
+        } else {
+            LoggedInUserProvider.asyncContextUser.set(enclosingUser)
+        }
     }
 }
 
