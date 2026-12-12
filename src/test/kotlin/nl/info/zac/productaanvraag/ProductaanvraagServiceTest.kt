@@ -4,6 +4,7 @@
  */
 package nl.info.zac.productaanvraag
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
@@ -20,7 +21,9 @@ import jakarta.servlet.http.HttpSession
 import nl.info.client.or.`object`.ObjectsClientService
 import nl.info.client.or.`object`.model.createORObject
 import nl.info.client.or.`object`.model.createObjectRecord
+import nl.info.client.or.shared.exception.ORErrorException
 import nl.info.client.or.shared.exception.ORRuntimeException
+import nl.info.client.or.shared.model.ORError
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.admin.model.createZaaktypeBpmnConfiguration
 import nl.info.zac.admin.model.createZaaktypeCmmnConfiguration
@@ -36,6 +39,7 @@ import java.net.URI
 import java.time.LocalDate
 import java.util.UUID
 
+@Suppress("LargeClass")
 class ProductaanvraagServiceTest : BehaviorSpec({
     val objectsClientService = mockk<ObjectsClientService>()
     val zaaktypeConfigurationService = mockk<ZaaktypeConfigurationService>()
@@ -328,20 +332,25 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                     productaanvraagObject = productaanvraagObject
                 )
             } throws IllegalStateException("fakeZaakCreationFailure")
+            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
 
             `when`("the productaanvraag is handled") {
-                productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
+                shouldThrow<RuntimeException> {
+                    productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
+                }
 
                 then(
                     """
-                    the failure does not reach the caller, no inbox productaanvraag is created, and the
-                    productaanvraag is not marked as done
+                    the failure reaches the caller, so that the handling is tried again, no inbox productaanvraag is
+                    created, and the claim is released at once instead of marked as done, so that the next try can
+                    claim it
                     """
                 ) {
                     verify(exactly = 0) {
                         inboxProductaanvraagService.create(any())
                         productaanvraagClaimRepository.markDone(any())
                     }
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
                 }
             }
         }
@@ -363,24 +372,29 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                 )
             )
             every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
             } returns emptyList()
 
             `when`("the productaanvraag is handled") {
-                productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
+                shouldThrow<RuntimeException> {
+                    productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
+                }
 
                 then(
                     """
-                    the failure does not reach the caller, no inbox productaanvraag is created, and the
-                    productaanvraag is not marked as done
+                    the failure reaches the caller, so that the handling is tried again, no inbox productaanvraag is
+                    created, and the claim is released at once instead of marked as done, so that the next try can
+                    claim it
                     """
                 ) {
                     verify(exactly = 0) {
                         inboxProductaanvraagService.create(any())
                         productaanvraagClaimRepository.markDone(any())
                     }
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
                 }
             }
         }
@@ -573,11 +587,18 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             )
             every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
+            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
 
             `when`("the object is handled") {
                 productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
 
-                then("the object is not handled as a productaanvraag, so no zaak and no inbox productaanvraag are created") {
+                then(
+                    """
+                    the object is not handled as a productaanvraag, so no zaak and no inbox productaanvraag are
+                    created, and the claim is released
+                    """
+                ) {
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
                     verify(exactly = 0) {
                         zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(any())
                         productaanvraagCmmnService.createAndStartZaak(any(), any(), any())
@@ -588,19 +609,22 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             }
         }
 
-        given("a productaanvraag object that cannot be read from the objects client service") {
+        given("a productaanvraag object that cannot be read because the Objects API fails") {
             clearAllMocks()
             val productaanvraagObjectUuid = UUID.randomUUID()
             every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
             every { objectsClientService.readObject(productaanvraagObjectUuid) } throws ORRuntimeException("Failed")
+            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
 
             `when`("the productaanvraag is handled") {
-                productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
+                shouldThrow<ORRuntimeException> {
+                    productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
+                }
 
                 then(
                     """
-                    no exception is thrown, no zaak and no inbox productaanvraag are created, and the claim is not
-                    marked as done, so that the claim timeout reclaims it and the productaanvraag is retried
+                    the failure reaches the caller, so that the handling is tried again, no zaak and no inbox
+                    productaanvraag are created, and the claim is released at once
                     """
                 ) {
                     verify(exactly = 0) {
@@ -609,6 +633,36 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                         inboxProductaanvraagService.create(any())
                         productaanvraagClaimRepository.markDone(any())
                     }
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
+                }
+            }
+        }
+
+        given("a productaanvraag object that does not exist in the Objects API") {
+            clearAllMocks()
+            val productaanvraagObjectUuid = UUID.randomUUID()
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every {
+                objectsClientService.readObject(productaanvraagObjectUuid)
+            } throws ORErrorException(ORError().apply { status = 404 }, httpStatus = 404)
+            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
+
+            `when`("the productaanvraag is handled") {
+                productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
+
+                then(
+                    """
+                    the handling ends without a failure, because trying again cannot help, nothing is created, and the
+                    claim is released
+                    """
+                ) {
+                    verify(exactly = 0) {
+                        productaanvraagCmmnService.createAndStartZaak(any(), any(), any())
+                        productaanvraagBpmnService.createAndStartZaak(any(), any(), any())
+                        inboxProductaanvraagService.create(any())
+                        productaanvraagClaimRepository.markDone(any())
+                    }
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
                 }
             }
         }
@@ -661,19 +715,20 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                 userWhileHandlingProductaanvraag = loggedInUserProvider.getLoggedInUser()
                 error("fakeProductaanvraagHandlingFailure")
             }
+            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
 
             `when`("the productaanvraag is handled") {
-                productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
+                shouldThrow<IllegalStateException> {
+                    productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
+                }
                 val userAfterHandlingProductaanvraag = loggedInUserProvider.getLoggedInUser()
 
                 then("the zaaktype lookup that decides how to create the zaak runs as the productaanvraag user") {
                     userWhileHandlingProductaanvraag shouldBe LoggedInUserProvider.PRODUCTAANVRAAG_GEBRUIKER
                 }
 
-                and("a failure while handling does not reach the notification endpoint that triggered it") {
-                    verify(exactly = 1) {
-                        zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
-                    }
+                and("a failure while handling releases the claim") {
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
                 }
 
                 and("the session is left as the notification endpoint set it") {

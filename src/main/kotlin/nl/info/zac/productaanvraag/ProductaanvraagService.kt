@@ -8,13 +8,10 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import jakarta.json.bind.JsonbBuilder
 import jakarta.json.bind.JsonbConfig
-import jakarta.ws.rs.ProcessingException
-import jakarta.ws.rs.WebApplicationException
+import jakarta.ws.rs.core.Response
 import nl.info.client.or.`object`.ObjectsClientService
 import nl.info.client.or.objects.model.generated.ModelObject
 import nl.info.client.or.shared.exception.ORErrorException
-import nl.info.client.or.shared.exception.ORRuntimeException
-import nl.info.client.or.shared.exception.ORValidationErrorException
 import nl.info.client.zgw.util.extractUuid
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.admin.log.ProductaanvraagtypeEvent
@@ -63,16 +60,29 @@ class ProductaanvraagService @Inject constructor(
         private val LOG = ZacLogger.getLogger(ProductaanvraagService::class)
     }
 
+    /**
+     * Handles a productaanvraag at most once. When the handling fails, the claim is released and the failure is
+     * thrown, so that the handling is tried again; a productaanvraag object that does not exist is not tried again.
+     */
+    @Suppress("TooGenericExceptionCaught")
     fun handleProductaanvraag(productaanvraagObjectUUID: UUID) {
         val isClaimed = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
         LOG.info(
             ProductaanvraagReceived(productaanvraagObjectUuid = productaanvraagObjectUUID, isHandlingSkipped = !isClaimed)
         )
         if (!isClaimed) return
-        runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
-            readProductaanvraagObject(productaanvraagObjectUUID)
-                ?.takeIf(::isProductaanvraagDimpact)
-                ?.let { handleProductaanvraagDimpactWithoutFailing(productaanvraagObjectUUID, it) }
+        try {
+            runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
+                val productaanvraagObject = readProductaanvraagObject(productaanvraagObjectUUID)
+                if (productaanvraagObject == null || !isProductaanvraagDimpact(productaanvraagObject)) {
+                    productaanvraagClaimRepository.release(productaanvraagObjectUUID)
+                } else {
+                    handleProductaanvraagDimpact(productaanvraagObjectUUID, productaanvraagObject)
+                }
+            }
+        } catch (runtimeException: RuntimeException) {
+            productaanvraagClaimRepository.release(productaanvraagObjectUUID)
+            throw runtimeException
         }
     }
 
@@ -100,24 +110,13 @@ class ProductaanvraagService @Inject constructor(
         try {
             objectsClientService.readObject(productaanvraagObjectUUID)
         } catch (orErrorException: ORErrorException) {
-            logUnreadableProductaanvraagObject(productaanvraagObjectUUID, orErrorException)
-        } catch (orValidationErrorException: ORValidationErrorException) {
-            logUnreadableProductaanvraagObject(productaanvraagObjectUUID, orValidationErrorException)
-        } catch (orRuntimeException: ORRuntimeException) {
-            logUnreadableProductaanvraagObject(productaanvraagObjectUUID, orRuntimeException)
-        } catch (webApplicationException: WebApplicationException) {
-            logUnreadableProductaanvraagObject(productaanvraagObjectUUID, webApplicationException)
-        } catch (processingException: ProcessingException) {
-            logUnreadableProductaanvraagObject(productaanvraagObjectUUID, processingException)
+            if (orErrorException.httpStatus != Response.Status.NOT_FOUND.statusCode) throw orErrorException
+            LOG.warning(
+                ProductaanvraagObjectEvent.ProductaanvraagObjectUnreadable(productaanvraagObjectUuid = productaanvraagObjectUUID),
+                orErrorException
+            )
+            null
         }
-
-    private fun logUnreadableProductaanvraagObject(productaanvraagObjectUUID: UUID, exception: RuntimeException): Nothing? {
-        LOG.warning(
-            ProductaanvraagObjectEvent.ProductaanvraagObjectUnreadable(productaanvraagObjectUuid = productaanvraagObjectUUID),
-            exception
-        )
-        return null
-    }
 
     /**
      * Checks if the required attributes defined by the 'Productaanvraag Dimpact' JSON schema are present.
@@ -131,17 +130,19 @@ class ProductaanvraagService @Inject constructor(
                 it.containsKey(PRODUCTAANVRAAG_FORMULIER_VELD_AANVRAAGGEGEVENS)
         }
 
-    private fun handleProductaanvraagDimpactWithoutFailing(productaanvraagObjectUUID: UUID, productaanvraagObject: ModelObject) {
+    @Suppress("TooGenericExceptionCaught")
+    private fun handleProductaanvraagDimpact(productaanvraagObjectUUID: UUID, productaanvraagObject: ModelObject) {
         LOG.info(
             ProductaanvraagObjectEvent.ProductaanvraagDimpactHandlingStarted(productaanvraagObjectUuid = productaanvraagObjectUUID)
         )
         try {
             handleProductaanvraagDimpact(productaanvraagObject)
-        } catch (@Suppress("TooGenericExceptionCaught") runtimeException: RuntimeException) {
+        } catch (runtimeException: RuntimeException) {
             LOG.warning(
                 ProductaanvraagObjectEvent.ProductaanvraagDimpactHandlingFailed(productaanvraagObjectUuid = productaanvraagObjectUUID),
                 runtimeException
             )
+            throw runtimeException
         }
     }
 

@@ -162,6 +162,10 @@ already handled. Each handler SHALL have a test that handles the same change eve
 - **WHEN** ZAC handles a `rol` `create` of a behandelaar twice, for a user who gets signaleringen by e-mail
 - **THEN** ZAC sends that user one e-mail
 
+#### Scenario: Signalering e-mail for a new assignment
+- **WHEN** a user who gets signaleringen by e-mail becomes behandelaar of a zaak, stops being it, and becomes it again
+- **THEN** ZAC sends that user an e-mail for each time, because each assignment creates its own rol
+
 #### Scenario: Zaak deleted twice
 - **WHEN** ZAC handles a zaak `destroy` twice
 - **THEN** the second time finds nothing to remove and succeeds

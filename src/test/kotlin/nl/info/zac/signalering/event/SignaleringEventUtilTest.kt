@@ -16,6 +16,7 @@ import nl.info.zac.notification.Action
 import nl.info.zac.notification.Channel
 import nl.info.zac.notification.Notification
 import nl.info.zac.notification.Resource
+import nl.info.zac.notification.ResourceInfo
 import nl.info.zac.signalering.model.SignaleringType
 import java.net.URI
 
@@ -23,7 +24,7 @@ class SignaleringEventUtilTest : BehaviorSpec({
     val zaakUri = URI("https://example.com/zaken/api/v1/zaken/fakeZaakUuid")
     val zaakInformatieobjectUri = URI("https://example.com/zaken/api/v1/zaakinformatieobjecten/fakeUuid")
     val rolUri = URI("https://example.com/zaken/api/v1/rollen/fakeRolUuid")
-    val zaakResourceInfo = Notification.ResourceInfo(Resource.ZAAK, zaakUri, Action.UPDATE)
+    val zaakResourceInfo = ResourceInfo(Resource.ZAAK, zaakUri, Action.UPDATE)
 
     context("Creating a signalering event") {
         given("a zaak and an actor") {
@@ -60,7 +61,7 @@ class SignaleringEventUtilTest : BehaviorSpec({
 
     context("Mapping a notification to signalering events") {
         given("a notification about a created zaakinformatieobject on the zaken channel") {
-            val resourceInfo = Notification.ResourceInfo(Resource.ZAAKINFORMATIEOBJECT, zaakInformatieobjectUri, Action.CREATE)
+            val resourceInfo = ResourceInfo(Resource.ZAAKINFORMATIEOBJECT, zaakInformatieobjectUri, Action.CREATE)
 
             `when`("the events are requested") {
                 val signaleringEvents = getSignaleringEvents(Channel.ZAKEN, zaakResourceInfo, resourceInfo)
@@ -74,7 +75,7 @@ class SignaleringEventUtilTest : BehaviorSpec({
         }
 
         given("a notification about a created rol on the zaken channel") {
-            val resourceInfo = Notification.ResourceInfo(Resource.ROL, rolUri, Action.CREATE)
+            val resourceInfo = ResourceInfo(Resource.ROL, rolUri, Action.CREATE)
 
             `when`("the events are requested") {
                 val signaleringEvents = getSignaleringEvents(Channel.ZAKEN, zaakResourceInfo, resourceInfo)
@@ -88,7 +89,7 @@ class SignaleringEventUtilTest : BehaviorSpec({
         }
 
         given("a notification about a deleted rol on the zaken channel") {
-            val resourceInfo = Notification.ResourceInfo(Resource.ROL, rolUri, Action.DELETE)
+            val resourceInfo = ResourceInfo(Resource.ROL, rolUri, Action.DELETE)
 
             `when`("the events are requested") {
                 val signaleringEvents = getSignaleringEvents(Channel.ZAKEN, zaakResourceInfo, resourceInfo)
@@ -100,7 +101,7 @@ class SignaleringEventUtilTest : BehaviorSpec({
         }
 
         given("a notification about a created zaak on the zaken channel") {
-            val resourceInfo = Notification.ResourceInfo(Resource.ZAAK, zaakUri, Action.CREATE)
+            val resourceInfo = ResourceInfo(Resource.ZAAK, zaakUri, Action.CREATE)
 
             `when`("the events are requested") {
                 val signaleringEvents = getSignaleringEvents(Channel.ZAKEN, zaakResourceInfo, resourceInfo)
@@ -112,7 +113,7 @@ class SignaleringEventUtilTest : BehaviorSpec({
         }
 
         given("a notification about a created rol on another channel than zaken") {
-            val resourceInfo = Notification.ResourceInfo(Resource.ROL, rolUri, Action.CREATE)
+            val resourceInfo = ResourceInfo(Resource.ROL, rolUri, Action.CREATE)
 
             `when`("the events are requested") {
                 val signaleringEvents = getSignaleringEvents(Channel.OBJECTEN, zaakResourceInfo, resourceInfo)

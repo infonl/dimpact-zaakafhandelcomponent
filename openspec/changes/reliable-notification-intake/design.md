@@ -67,7 +67,7 @@ is.
 
 ### 2. Tables
 
-Two tables, created by `V110__ontvangen_notificatie.sql`. Names follow the Dutch table names of the schema.
+Two tables, created by `V111__ontvangen_notificatie.sql`. Names follow the Dutch table names of the schema.
 
 `ontvangen_notificatie`:
 - **Identity:**
@@ -224,12 +224,16 @@ adapters sees the transport.
 - **Inbox documents.** `InboxDocumentService.create` returns without inserting when an inbox document or an
   ontkoppeld document already exists for the UUID. The existing unique constraints stay as the last guard. A
   constraint violation from a race is caught as "already exists".
-- **Signalering e-mails.** `SignaleringEvent` carries the creation time of the change.
-  - Before mailing, the observer inserts a row in a new table `signalering_mail_verzonden`. The key is a hash of
-    signaleringtype, target, subject, detail and the creation time truncated to the second, and the insert uses
-    `ON CONFLICT DO NOTHING`. It mails only when it inserted the row.
-  - Truncating the time to the second makes the classic and the CloudEvent twin of the same change one key. A real
-    second assignment of the same zaak has another creation time, so it does mail.
+- **Signalering e-mails.** Only a change in another system causes the signaleringtypes `ZAAK_OP_NAAM` and
+  `ZAAK_DOCUMENT_TOEGEVOEGD`, and each such change creates a resource with its own URL: a rol or a
+  zaakinformatieobject.
+  - Before mailing one of those, the observer inserts a row in a new table `signalering_mail_verzonden`. The key is a
+    SHA-256 of signaleringtype, target type, target and the resource and detail URLs of the signalering event, and the
+    insert uses `ON CONFLICT DO NOTHING`. It mails only when it inserted the row.
+  - The classic notification and the CloudEvent twin of one change carry the same resource URL, so they have one key.
+    A real second assignment of the same user to the same zaak creates a new rol, so it does mail.
+  - An earlier draft keyed on the creation time cut to the second. The URL of the created resource identifies the
+    change without that precision limit, and `SignaleringEvent` needs no extra field.
   - When sending fails, the row is deleted again.
   - The rows are removed after 2 days by the retention job of the worker.
   - Alternatives:

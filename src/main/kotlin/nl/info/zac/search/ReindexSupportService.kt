@@ -41,6 +41,7 @@ import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.readZaakAutorisatieGegevens
 import org.apache.solr.client.solrj.SolrClient
 import org.apache.solr.client.solrj.SolrQuery
+import org.apache.solr.client.solrj.util.ClientUtils
 import org.apache.solr.common.params.CursorMarkParams
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -309,6 +310,18 @@ class ReindexSupportService @Inject constructor(
             solrClient.deleteById(idsToBeDeleted)
         }
     }
+
+    internal fun listDocumentIdsIndexedForZaak(zaakUUID: UUID): List<String> =
+        runTranslatingToIndexingException {
+            solrClient.query(
+                SolrQuery("*:*").apply {
+                    setFields("id")
+                    addFilterQuery("type:${ZoekObjectType.DOCUMENT}")
+                    addFilterQuery("informatieobject_zaakUuid:${ClientUtils.escapeQueryChars(zaakUUID.toString())}")
+                    rows = SOLR_MAX_RESULTS
+                }
+            ).results.map { it.getFieldValue("id").toString() }
+        }
 
     internal fun removeFromSolrIndex(id: String) {
         runTranslatingToIndexingException {

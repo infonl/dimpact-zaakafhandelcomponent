@@ -16,9 +16,11 @@ import io.mockk.checkUnnecessaryStub
 import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
 import jakarta.enterprise.inject.Instance
+import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.ProcessingException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -67,6 +69,7 @@ import org.apache.solr.client.solrj.impl.Http2SolrClient
 import org.apache.solr.client.solrj.response.QueryResponse
 import org.apache.solr.client.solrj.response.SolrPingResponse
 import org.apache.solr.client.solrj.response.UpdateResponse
+import org.apache.solr.client.solrj.util.ClientUtils
 import org.apache.solr.common.SolrDocument
 import org.apache.solr.common.SolrDocumentList
 import org.apache.solr.common.params.CursorMarkParams
@@ -197,6 +200,49 @@ private fun TestContext.stubZaakGeautoriseerdeMedewerkersLookup(
 class IndexingServiceTest : BehaviorSpec({
     afterEach {
         checkUnnecessaryStub()
+    }
+
+    given("A zaak whose link to a document was deleted, with three documents that the index links to the zaak") {
+        val ctx = setupContext()
+        val zaakUUID = UUID.randomUUID()
+        val stillLinkedDocumentZoekObject = createDocumentZoekObject(uuidAsString = "fakeStillLinkedDocumentId")
+        val solrDocuments = SolrDocumentList().apply {
+            listOf("fakeStillLinkedDocumentId", "fakeDetachedDocumentId", "fakeDeletedDocumentId").forEach {
+                add(SolrDocument(mutableMapOf<String, Any>("id" to it)))
+            }
+        }
+        val solrQuery = slot<SolrQuery>()
+        every { ctx.solrClient.query(capture(solrQuery)) } returns mockk<QueryResponse> {
+            every { results } returns solrDocuments
+        }
+        every { ctx.documentZoekObjectConverter.convert("fakeStillLinkedDocumentId") } returns stillLinkedDocumentZoekObject
+        every { ctx.documentZoekObjectConverter.convert("fakeDetachedDocumentId") } returns null
+        every { ctx.documentZoekObjectConverter.convert("fakeDeletedDocumentId") } throws NotFoundException()
+        every { ctx.solrClient.addBeans(listOf(stillLinkedDocumentZoekObject)) } returns UpdateResponse()
+        every { ctx.solrClient.deleteById(any<String>()) } returns UpdateResponse()
+
+        `when`("the documents indexed for the zaak are refreshed") {
+            ctx.indexingService.refreshInformatieobjectenIndexedForZaak(zaakUUID)
+
+            then("only the documents of the zaak are looked up in the index") {
+                solrQuery.captured.filterQueries.toList() shouldContainExactlyInAnyOrder listOf(
+                    "type:DOCUMENT",
+                    "informatieobject_zaakUuid:${ClientUtils.escapeQueryChars(zaakUUID.toString())}"
+                )
+            }
+
+            and("the document that is still linked is reindexed") {
+                verify(exactly = 1) { ctx.solrClient.addBeans(listOf(stillLinkedDocumentZoekObject)) }
+            }
+
+            and("the documents that are no longer linked or no longer exist are removed from the index") {
+                verify(exactly = 1) {
+                    ctx.solrClient.deleteById("fakeDetachedDocumentId")
+                    ctx.solrClient.deleteById("fakeDeletedDocumentId")
+                }
+                verify(exactly = 0) { ctx.solrClient.deleteById("fakeStillLinkedDocumentId") }
+            }
+        }
     }
 
     given("Two zaken") {

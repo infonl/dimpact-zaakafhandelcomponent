@@ -73,6 +73,7 @@ nl.info.zac.itest.LargeDocumentUploadTest
 nl.info.zac.itest.LoggingTest
 nl.info.zac.itest.NoteServiceTest
 nl.info.zac.itest.NotificationZaakUpdateWebSocketListenerTest
+nl.info.zac.itest.NotificationZaakinformatieobjectDestroyTest
 nl.info.zac.itest.SearchRestServiceZaakspecifiekAutorisatieTest
 nl.info.zac.itest.WebSocketServerEndPointTest
 nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeAfgehandeldArchiveTest

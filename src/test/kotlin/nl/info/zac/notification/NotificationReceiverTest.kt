@@ -34,6 +34,16 @@ import nl.info.zac.document.inboxdocument.repository.model.InboxDocument
 import nl.info.zac.event.EventingService
 import nl.info.zac.flowable.ZaakProcessService
 import nl.info.zac.log.LogCapture
+import nl.info.zac.notification.handler.BesluittypeAndInformatieobjecttypeChangeEventHandler
+import nl.info.zac.notification.handler.ChangeEventHandlers
+import nl.info.zac.notification.handler.DetachedDocumentChangeEventHandler
+import nl.info.zac.notification.handler.FlowableProcessDataChangeEventHandler
+import nl.info.zac.notification.handler.InboxDocumentChangeEventHandler
+import nl.info.zac.notification.handler.IndexingChangeEventHandler
+import nl.info.zac.notification.handler.ProductaanvraagChangeEventHandler
+import nl.info.zac.notification.handler.ScreenEventChangeEventHandler
+import nl.info.zac.notification.handler.SignaleringenChangeEventHandler
+import nl.info.zac.notification.handler.ZaaktypeChangeEventHandler
 import nl.info.zac.productaanvraag.ProductaanvraagService
 import nl.info.zac.search.IndexingService
 import nl.info.zac.signalering.SignaleringService
@@ -74,22 +84,23 @@ class NotificationReceiverTest : BehaviorSpec({
         override fun forget(notification: Notification) = Unit
     }
     val brcClientService = mockk<BrcClientService>()
+    val changeEventHandlers = ChangeEventHandlers(
+        signaleringenChangeEventHandler = SignaleringenChangeEventHandler(signaleringService, taskService, eventingService),
+        productaanvraagChangeEventHandler = ProductaanvraagChangeEventHandler(productaanvraagService),
+        indexingChangeEventHandler = IndexingChangeEventHandler(indexingService, taskService, zrcClientService),
+        inboxDocumentChangeEventHandler = InboxDocumentChangeEventHandler(inboxDocumentService),
+        detachedDocumentChangeEventHandler = DetachedDocumentChangeEventHandler(detachedDocumentService),
+        flowableProcessDataChangeEventHandler = FlowableProcessDataChangeEventHandler(zaakProcessService),
+        zaaktypeChangeEventHandler = ZaaktypeChangeEventHandler(zaaktypeConfigurationBeheerService, eventingService),
+        besluittypeAndInformatieobjecttypeChangeEventHandler =
+        BesluittypeAndInformatieobjecttypeChangeEventHandler(ztcClientService, eventingService),
+        screenEventChangeEventHandler =
+        ScreenEventChangeEventHandler(eventingService, notificationEchoCorrelation, brcClientService)
+    )
     val notificationReceiver = NotificationReceiver(
-        eventingService = eventingService,
-        productaanvraagService = productaanvraagService,
-        indexingService = indexingService,
-        inboxDocumentService = inboxDocumentService,
-        detachedDocumentService = detachedDocumentService,
-        zaaktypeConfigurationBeheerService = zaaktypeConfigurationBeheerService,
-        zaakProcessService = zaakProcessService,
-        signaleringService = signaleringService,
-        taskService = taskService,
-        zrcClientService = zrcClientService,
-        ztcClientService = ztcClientService,
-        brcClientService = brcClientService,
+        changeEventHandlers = changeEventHandlers,
         secret = SECRET,
         httpSession = httpSessionInstance,
-        notificationEchoCorrelation = notificationEchoCorrelation,
         receivedNotificationStore = alwaysFirstReceipt
     )
 
@@ -819,21 +830,9 @@ class NotificationReceiverTest : BehaviorSpec({
             action = Action.UPDATE
         )
         val deduplicatingNotificationReceiver = NotificationReceiver(
-            eventingService = eventingService,
-            productaanvraagService = productaanvraagService,
-            indexingService = indexingService,
-            inboxDocumentService = inboxDocumentService,
-            detachedDocumentService = detachedDocumentService,
-            zaaktypeConfigurationBeheerService = zaaktypeConfigurationBeheerService,
-            zaakProcessService = zaakProcessService,
-            signaleringService = signaleringService,
-            taskService = taskService,
-            zrcClientService = zrcClientService,
-            ztcClientService = ztcClientService,
-        brcClientService = brcClientService,
+            changeEventHandlers = changeEventHandlers,
             secret = SECRET,
             httpSession = httpSessionInstance,
-            notificationEchoCorrelation = notificationEchoCorrelation,
             receivedNotificationStore = InMemoryReceivedNotificationStore()
         )
         every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
@@ -860,21 +859,9 @@ class NotificationReceiverTest : BehaviorSpec({
             resourceUrl = URI("https://example.com/fakeproductaanvraag/$productaanvraagObjectUUID")
         )
         val deduplicatingNotificationReceiver = NotificationReceiver(
-            eventingService = eventingService,
-            productaanvraagService = productaanvraagService,
-            indexingService = indexingService,
-            inboxDocumentService = inboxDocumentService,
-            detachedDocumentService = detachedDocumentService,
-            zaaktypeConfigurationBeheerService = zaaktypeConfigurationBeheerService,
-            zaakProcessService = zaakProcessService,
-            signaleringService = signaleringService,
-            taskService = taskService,
-            zrcClientService = zrcClientService,
-            ztcClientService = ztcClientService,
-            brcClientService = brcClientService,
+            changeEventHandlers = changeEventHandlers,
             secret = SECRET,
             httpSession = httpSessionInstance,
-            notificationEchoCorrelation = notificationEchoCorrelation,
             receivedNotificationStore = InMemoryReceivedNotificationStore()
         )
         val responsesDuringFirstDelivery = mutableListOf<Response>()

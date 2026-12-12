@@ -46,32 +46,13 @@ data class Notification(
         listOf<Any?>(channel, mainResourceUrl, resource, resourceUrl, action, creationDateTime).none { it == null }
 
     @JsonbTransient
-    fun getResourceInfo() = ResourceInfo(
-        this.resource,
-        this.resourceUrl,
-        this.action
+    fun toChangeEvent() = ChangeEvent(
+        channel = channel,
+        mainResourceUrl = mainResourceUrl,
+        resource = resource,
+        resourceUrl = resourceUrl,
+        action = action,
+        creationDateTime = creationDateTime,
+        properties = properties.orEmpty()
     )
-
-    @JsonbTransient
-    fun getMainResourceType() = channel.resourceType
-
-    @JsonbTransient
-    fun getMainResourceInfo() = ResourceInfo(
-        getMainResourceType(),
-        this.mainResourceUrl,
-        if (getMainResourceType() == this.resource && this.mainResourceUrl == this.resourceUrl) {
-            this.action
-        } else {
-            Action.UPDATE
-        }
-    )
-
-    /**
-     * Use this for the actually modified resource
-     *
-     * @param type   the type of resource
-     * @param url    the identification of the resource
-     * @param action the type of modification
-     */
-    data class ResourceInfo(val type: Resource, val url: URI, val action: Action)
 }

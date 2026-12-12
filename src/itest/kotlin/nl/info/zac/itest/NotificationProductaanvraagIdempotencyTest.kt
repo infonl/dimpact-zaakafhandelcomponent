@@ -157,22 +157,15 @@ class NotificationProductaanvraagIdempotencyTest : BehaviorSpec({
             itestHttpClient.sendProductaanvraagCreateNotification(productaanvraagObjectUUID)
                 .code shouldBe HTTP_NO_CONTENT
 
-            then("the claim is taken over, so that handling starts again without manual intervention") {
-                eventually(10.seconds) {
-                    selectFromClaim(
-                        productaanvraagObjectUUID,
-                        columns = "gestart_op > now() - interval '1 minute'"
-                    ) shouldBe listOf("t")
-                }
-            }
-
-            And(
+            then(
                 """
-                    the claim is left unreleased because this productaanvraag object does not exist in Objecten,
-                    so that it can be taken over once more after the staleness period
+                    the claim is taken over, so that handling starts again without manual intervention, and is released
+                    at once because this productaanvraag object does not exist in Objecten, so that no claim is left
                 """.trimIndent()
             ) {
-                readClaimStatus(productaanvraagObjectUUID) shouldBe listOf("IN_PROGRESS")
+                eventually(10.seconds) {
+                    readClaimStatus(productaanvraagObjectUUID) shouldBe emptyList()
+                }
             }
         }
     }

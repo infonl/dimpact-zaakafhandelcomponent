@@ -7,6 +7,7 @@ package nl.info.zac.search
 import jakarta.annotation.PreDestroy
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
+import jakarta.ws.rs.NotFoundException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -557,6 +558,27 @@ class IndexingService @Inject constructor(
                     ),
                     performCommit = false
                 )
+            }
+        }
+
+    /**
+     * Reindexes the documents that the index links to the zaak, and removes those that are no longer linked to a zaak
+     * or no longer exist. Used when a link between a zaak and a document was deleted, because the deleted link
+     * cannot be read to find its document.
+     */
+    fun refreshInformatieobjectenIndexedForZaak(zaakUUID: UUID) =
+        reindexSupportService.listDocumentIdsIndexedForZaak(zaakUUID).forEach { informatieobjectId ->
+            val zoekObject = try {
+                documentZoekObjectConverter.convert(informatieobjectId)
+            } catch (_: NotFoundException) {
+                null
+            }
+            if (zoekObject == null) {
+                remove(ZoekObjectType.DOCUMENT, informatieobjectId)
+            } else {
+                retryLaterOnFailure(ZoekObjectType.DOCUMENT, informatieobjectId) {
+                    addToSolrIndexAndNotify(listOf(zoekObject), performCommit = false)
+                }
             }
         }
 
