@@ -42,6 +42,28 @@ data-source add \
 /subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=read-timeout,value=0)
 /subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=write-timeout,value=0)
 
+# Security headers on every response, also on the responses that Undertow writes itself, such as the redirect to
+# the login page and error pages. A reverse proxy in front of ZAC must not add them again: see ADR-0035.
+# Framing is allowed for ZAC itself, because the document viewer shows a PDF preview of ZAC in an <object>.
+/subsystem=undertow/configuration=filter/response-header=content-security-policy:add(header-name="Content-Security-Policy",header-value="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://service.pdok.nl; font-src 'self' data:; connect-src 'self' https://api.pdok.nl https://service.pdok.nl; object-src 'self'; frame-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'")
+/subsystem=undertow/configuration=filter/response-header=x-frame-options:add(header-name="X-Frame-Options",header-value="SAMEORIGIN")
+/subsystem=undertow/configuration=filter/response-header=x-content-type-options:add(header-name="X-Content-Type-Options",header-value="nosniff")
+/subsystem=undertow/configuration=filter/response-header=referrer-policy:add(header-name="Referrer-Policy",header-value="same-origin")
+/subsystem=undertow/configuration=filter/response-header=strict-transport-security:add(header-name="Strict-Transport-Security",header-value="max-age=31536000")
+/subsystem=undertow/configuration=filter/response-header=permissions-policy:add(header-name="Permissions-Policy",header-value="autoplay=(), camera=(), geolocation=(), microphone=(), payment=(), usb=()")
+/subsystem=undertow/configuration=filter/response-header=x-xss-protection:add(header-name="X-XSS-Protection",header-value="0")
+/subsystem=undertow/configuration=filter/response-header=cross-origin-opener-policy:add(header-name="Cross-Origin-Opener-Policy",header-value="same-origin")
+/subsystem=undertow/configuration=filter/response-header=cross-origin-resource-policy:add(header-name="Cross-Origin-Resource-Policy",header-value="same-origin")
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=content-security-policy:add
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=x-frame-options:add
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=x-content-type-options:add
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=referrer-policy:add
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=strict-transport-security:add
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=permissions-policy:add
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=x-xss-protection:add
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=cross-origin-opener-policy:add
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=cross-origin-resource-policy:add
+
 # Deliver screen events on a managed executor of their own with a bounded queue (see ScreenEventDeliveryExecutorProducer),
 # so that a slow Open Zaak or OPA cannot fill the heap with waiting screen events. Beyond the queue it adds threads up to
 # max-threads; when those are busy too, a screen event is not sent and ZAC logs that.

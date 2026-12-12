@@ -87,12 +87,13 @@ class StaticCacheFilterTest : BehaviorSpec({
     }
 
     given("a REST API path") {
-        `when`("the health endpoint is requested") {
+        `when`("the endpoint of the logged-in user is requested") {
             val response = itestHttpClient.performGetRequest(
-                "$ZAC_BASE_URI/rest/health",
+                "$ZAC_BASE_URI/rest/identity/loggedInUser",
                 testUser = BEHEERDER_1
             )
-            then("Cache-Control is not set to immutable") {
+            then("the response is 200 and Cache-Control is not set to immutable") {
+                response.code shouldBe HTTP_OK
                 response.headers["Cache-Control"]?.shouldNotContain("immutable")
             }
         }
