@@ -13,6 +13,7 @@ import jakarta.persistence.criteria.Root
 import jakarta.transaction.Transactional
 import jakarta.transaction.Transactional.TxType.REQUIRED
 import jakarta.transaction.Transactional.TxType.SUPPORTS
+import nl.info.zac.database.flyway.FlywayIntegrator.Companion.SCHEMA
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocument
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocumentListParameters
 import nl.info.zac.shared.model.SorteerRichting
@@ -32,6 +33,29 @@ class InboxDocumentRepository @Inject constructor(
 ) {
     @Transactional(REQUIRED)
     fun save(inboxDocument: InboxDocument) = entityManager.persist(inboxDocument)
+
+    /**
+     * Inserts [inboxDocument] unless an inbox document for its informatieobject exists, and tells whether it did.
+     * A native statement, because a unique-constraint violation of [save] only shows at commit and then rolls back the
+     * whole transaction.
+     */
+    @Transactional(REQUIRED)
+    fun saveIfAbsent(inboxDocument: InboxDocument) =
+        entityManager.createNativeQuery(
+            """
+            INSERT INTO $SCHEMA.inbox_document
+                (id_inbox_document, uuid_enkelvoudiginformatieobject, id_enkelvoudiginformatieobject, creatiedatum,
+                 titel, bestandsnaam)
+            VALUES (nextval('$SCHEMA.sq_inbox_document'), :uuid, :identificatie, :creatiedatum, :titel, :bestandsnaam)
+            ON CONFLICT (uuid_enkelvoudiginformatieobject) DO NOTHING
+            """.trimIndent()
+        )
+            .setParameter("uuid", inboxDocument.enkelvoudiginformatieobjectUUID)
+            .setParameter("identificatie", inboxDocument.enkelvoudiginformatieobjectID)
+            .setParameter("creatiedatum", inboxDocument.creatiedatum)
+            .setParameter("titel", inboxDocument.titel)
+            .setParameter("bestandsnaam", inboxDocument.bestandsnaam)
+            .executeUpdate() > 0
 
     fun find(id: Long): InboxDocument? = entityManager.find(InboxDocument::class.java, id)
 
