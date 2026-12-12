@@ -49,6 +49,7 @@ only option that adds the headers to every response of ZAC in every installation
 | `X-XSS-Protection`                    | `0`                                                                      |
 | `Cross-Origin-Opener-Policy`          | `same-origin`                                                            |
 | `Cross-Origin-Resource-Policy`        | `same-origin`                                                            |
+| `X-Permitted-Cross-Domain-Policies`   | `none`                                                                   |
 
 * ZAC may be framed by ZAC itself (`SAMEORIGIN`, `frame-ancestors 'self'`), because the document viewer shows the
   PDF preview of ZAC in an `<object>`.
@@ -62,6 +63,8 @@ only option that adds the headers to every response of ZAC in every installation
   of a municipality, which is the decision of the owner of that domain, in the layer that terminates TLS for it.
 * `X-XSS-Protection: 0` turns off the XSS filter of older browsers, which could itself be abused. `Permissions-Policy`
   replaces the outdated `Feature-Policy`, which ZAC no longer sends.
+* `X-Permitted-Cross-Domain-Policies: none` forbids Flash and PDF clients to load data of ZAC through a cross-domain
+  policy file.
 
 The nginx of the Helm chart no longer adds security headers. A reverse proxy or ingress in front of ZAC must not add
 these headers again: a browser that receives two Content Security Policies enforces both, and treats two

@@ -54,6 +54,7 @@ data-source add \
 /subsystem=undertow/configuration=filter/response-header=x-xss-protection:add(header-name="X-XSS-Protection",header-value="0")
 /subsystem=undertow/configuration=filter/response-header=cross-origin-opener-policy:add(header-name="Cross-Origin-Opener-Policy",header-value="same-origin")
 /subsystem=undertow/configuration=filter/response-header=cross-origin-resource-policy:add(header-name="Cross-Origin-Resource-Policy",header-value="same-origin")
+/subsystem=undertow/configuration=filter/response-header=x-permitted-cross-domain-policies:add(header-name="X-Permitted-Cross-Domain-Policies",header-value="none")
 /subsystem=undertow/server=default-server/host=default-host/filter-ref=content-security-policy:add
 /subsystem=undertow/server=default-server/host=default-host/filter-ref=x-frame-options:add
 /subsystem=undertow/server=default-server/host=default-host/filter-ref=x-content-type-options:add
@@ -63,6 +64,7 @@ data-source add \
 /subsystem=undertow/server=default-server/host=default-host/filter-ref=x-xss-protection:add
 /subsystem=undertow/server=default-server/host=default-host/filter-ref=cross-origin-opener-policy:add
 /subsystem=undertow/server=default-server/host=default-host/filter-ref=cross-origin-resource-policy:add
+/subsystem=undertow/server=default-server/host=default-host/filter-ref=x-permitted-cross-domain-policies:add
 
 # Deliver screen events on a managed executor of their own with a bounded queue (see ScreenEventDeliveryExecutorProducer),
 # so that a slow Open Zaak or OPA cannot fill the heap with waiting screen events. Beyond the queue it adds threads up to

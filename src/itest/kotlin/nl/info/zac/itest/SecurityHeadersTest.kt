@@ -26,7 +26,8 @@ private val SECURITY_HEADERS = mapOf(
     "Permissions-Policy" to "autoplay=(), camera=(), geolocation=(), microphone=(), payment=(), usb=()",
     "X-XSS-Protection" to "0",
     "Cross-Origin-Opener-Policy" to "same-origin",
-    "Cross-Origin-Resource-Policy" to "same-origin"
+    "Cross-Origin-Resource-Policy" to "same-origin",
+    "X-Permitted-Cross-Domain-Policies" to "none"
 )
 
 private fun Headers.shouldContainEachSecurityHeaderOnce() = assertSoftly {
