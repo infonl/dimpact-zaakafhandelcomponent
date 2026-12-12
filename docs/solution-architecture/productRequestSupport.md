@@ -26,7 +26,7 @@ On submitting this form Open Formulieren creates a product request using the fol
 2. ZAC has a subscription to these Product Request notifications, which means that Open Notifications forwards the notification to ZAC.
 After receiving the notification of creating a new Product Request, the following happens in ZAC:
    1. ZAC claims the Product Request (see [Handling redelivered notifications](#handling-redelivered-notifications) below).
-      If the claim is rejected, handling stops here and ZAC responds successfully without creating a zaak.
+      If the claim is rejected, handling stops here without creating a zaak.
    2. The Product Request is retrieved from Objecten.
    3. Based on the type of Product Request, the zaaktype is determined, and a zaak is created in Open Zaak.
       Note that this entails multiple requests to Open Zaak to create the related zaak data like zaakrollen and such.
@@ -95,17 +95,19 @@ sequenceDiagram
 
 ## Handling redelivered notifications
 
-Open Notifications guarantees at-least-once delivery: when ZAC does not acknowledge a notification before the delivery
-timeout elapses, the exact same notification is sent again. Without a guard, that second delivery would create a second
-zaak, a second CMMN case or BPMN process and a second confirmation email for the same Product Request.
+Open Notifications guarantees at-least-once delivery, and ZAC stores each notification before it handles it
+([ADR 0031](decisions/0031-store-a-received-notification-before-handling-it-and-retry-each-handler-on-its-own.md)).
+ZAC recognises a second delivery of the same notification and does not store it again. Still, the productaanvraag
+handler can run more than once for one Product Request: when it is retried after a failure, or when the Product Request
+arrives in two notifications. Without a guard, that would create a second zaak, a second CMMN case or BPMN process and a
+second confirmation email for the same Product Request.
 
 To prevent this, ZAC keeps a claim per Product Request object in its own database, in the
 `verwerkte_productaanvraag` table:
 
 1. Before doing any work, ZAC claims the Product Request object UUID. The claim is a single atomic upsert, so of two
    notifications arriving at the same time - whether on the same ZAC instance or on two different ones - only one can
-   win the claim. The loser stops immediately and ZAC still responds successfully, so Open Notifications stops
-   redelivering.
+   win the claim. The loser stops immediately and counts as handled.
 2. The claim is set to `DONE` as soon as the zaak has been created and its CMMN case or BPMN process has been started,
    and for Product Requests without a zaaktype mapping as soon as the inbox product request has been registered.
    Setting up the zaak - document pairing, role assignment, linking stakeholders and contact details - runs at a
@@ -121,8 +123,10 @@ To prevent this, ZAC keeps a claim per Product Request object in its own databas
      the claim is set to `DONE`. ZAC sends its own confirmation email last: it records the sending on the process
      instance, which exists only once the process has started, and if sending is interrupted, ZAC does not handle the
      Product Request again.
-3. A claim that was taken but never set to `DONE`, for example because ZAC was restarted halfway through, is reclaimed
-   by a later notification once it is older than `PRODUCTAANVRAAG_CLAIM_TIMEOUT_MINUTES` (10 minutes by default,
+3. When the handling fails, ZAC releases the claim, so that the next attempt of the worker starts over. A missing
+   Product Request object counts as handled.
+4. A claim that was taken but never set to `DONE`, for example because ZAC was restarted halfway through, is reclaimed
+   by a later attempt once it is older than `PRODUCTAANVRAAG_CLAIM_TIMEOUT_MINUTES` (10 minutes by default,
    configurable through the ZAC Helm chart). Handling then simply starts over, without manual intervention.
    If the handling was interrupted after the zaak had been created, starting over creates a new zaak, and the earlier
    zaak stays without a case or process.

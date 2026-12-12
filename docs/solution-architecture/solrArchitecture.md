@@ -17,7 +17,9 @@ The standard flow for Solr indexing in ZAC is as follows:
 1. ZAC either receives a specific notification from Open Notifications for data
 which is part of the Solr index (e.g. a new zaak is created) or ZAC internally identified that certain
 data in the Solr index is stale and needs to be re-indexed (e.g. a task is created).
-2. ZAC indexes the relevant data in Solr.
+2. ZAC indexes the relevant data in Solr. For a notification, ZAC first stores it and a worker indexes the data within
+seconds. When Solr is not available, the worker tries the indexing again later
+([ADR 0031](decisions/0031-store-a-received-notification-before-handling-it-and-retry-each-handler-on-its-own.md)).
 
 This is illustrated in the following sequence diagram showing the example of a new zaak being created:
 
@@ -30,7 +32,8 @@ sequenceDiagram
     end
 
     OpenNotificaties->>+ZAC: New zaak created
-    ZAC->>+Solr: Index zaak data
+    ZAC-->>-OpenNotificaties: 204, after storing the notification
+    ZAC->>+Solr: Index zaak data (worker)
 ```
 
 ## Reindexing

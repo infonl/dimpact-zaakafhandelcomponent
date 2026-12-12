@@ -104,8 +104,10 @@ ZAC is cloud-agnostic and can be deployed on any Kubernetes cluster, regardless 
 ZAC currently cannot scale horizontally. This means that there can only be one instance of ZAC running on any given environment.
 
 Should the need arise for horizontal scalability for ZAC in the future, some things that will need to be tackled to achieve this include:
-- Integration with the `Open Notificaties` component.
-  Care must be taken that a specific notification event for ZAC is only handled once within a ZAC cluster.
+- Realtime screen events and the attribution of notification echoes to the user who made the change, which work per
+  instance. Received notifications are already handled once among instances: ZAC stores them in its database and an
+  instance claims a notification with a lease before it handles it
+  ([ADR 0031](decisions/0031-store-a-received-notification-before-handling-it-and-retry-each-handler-on-its-own.md)).
 - Session management. ZAC uses HTTP sessions to keep track of logged-in users.
   Either sticky sessions will need to be used at the load balancer level, or session data will need to be stored in a shared session store (e.g. Redis).
 - Locking.
