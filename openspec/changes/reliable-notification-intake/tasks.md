@@ -4,10 +4,10 @@ Each group is one layer of the review stack, in this order. A group lands its ow
 
 ## 1. Design (layer 1: OpenSpec change and ADR)
 
-- [ ] 1.1 Add ADR 0031 "Store a received notification before handling it, and retry each handler on its own" from
+- [x] 1.1 Add ADR 0031 "Store a received notification before handling it, and retry each handler on its own" from
   `decisions/template.md`, with a row in the README index. Verify with `/opt/homebrew/bin/python3
   scripts/adr/check-adrs.py --base origin/main`.
-- [ ] 1.2 Validate this change with `openspec validate reliable-notification-intake --strict`.
+- [x] 1.2 Validate this change with `openspec validate reliable-notification-intake --strict`.
 
 ## 2. Idempotent inbox and detached documents (PZ-13566)
 
