@@ -122,8 +122,9 @@ class SignaleringAdminRestServiceTest : BehaviorSpec({
         """
             A user who has 'taak verlopen email notificaties' turned on 
             and a zaak with a task that is assigned and that has a fatal/due date within one day from the zaak start date,
-            and a behandelaar is logged in,
-            and a second such zaak that was deleted in Open Zaak while its task is still open in ZAC
+            that was deleted in Open Zaak while its task is still open in ZAC,
+            and a second such zaak that was created after it and still exists,
+            and a behandelaar is logged in
             """
     ) {
         val response = itestHttpClient.performPutRequest(
@@ -137,8 +138,8 @@ class SignaleringAdminRestServiceTest : BehaviorSpec({
         )
         response.code shouldBe HTTP_OK
 
-        val (_, zaakIdentification) = createZaakWithOverdueTaskAssignedToBehandelaar()
         val (deletedZaakUuid, _) = createZaakWithOverdueTaskAssignedToBehandelaar()
+        val (_, zaakIdentification) = createZaakWithOverdueTaskAssignedToBehandelaar()
         itestHttpClient.performZgwApiDeleteRequest(
             url = "$OPEN_ZAAK_EXTERNAL_URI/zaken/api/v1/zaken/$deletedZaakUuid"
         ).code shouldBe HTTP_NO_CONTENT
