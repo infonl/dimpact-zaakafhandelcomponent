@@ -216,7 +216,8 @@ adapters sees the transport.
      `hoofdObject` as their parent.
   A CloudEvent whose resource URL cannot be derived is answered with `400` and the field `subject`.
 - **Echo matching.** Open Notificaties sends `time` in seconds. Echo matching (ADR 0008) compares `aanmaakdatum`
-  with the write, so it is changed to accept a difference of less than one second.
+  with the time of the write within a tolerance of 5 seconds, which already covers a time cut to the second. A test
+  proves this; the code does not change.
 - **Scope.** Open Zaak's native CloudEvent types (`nl.overheid.zaken.zaak-gemuteerd` and similar) are experimental and
   not on the abonnement. They get `204` and are logged as an unknown type.
 

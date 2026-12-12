@@ -1,0 +1,241 @@
+/*
+ * SPDX-FileCopyrightText: 2026 INFO.nl
+ * SPDX-License-Identifier: EUPL-1.2+
+ */
+package nl.info.zac.notification.intake
+
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
+import jakarta.json.Json
+import jakarta.json.JsonObject
+import jakarta.json.JsonString
+import jakarta.json.JsonValue
+import jakarta.ws.rs.core.HttpHeaders
+import nl.info.zac.configuration.ConfigurationService.Companion.ENV_VAR_ZGW_API_CLIENT_MP_REST_URL
+import nl.info.zac.log.ZacLogger
+import nl.info.zac.notification.Action
+import nl.info.zac.notification.ChangeEvent
+import nl.info.zac.notification.Channel
+import nl.info.zac.notification.Resource
+import nl.info.zac.notification.inbox.DeliveryIdentity
+import nl.info.zac.notification.inbox.NotificationForm
+import nl.info.zac.notification.log.UnknownCloudEventType
+import nl.info.zac.util.AllOpen
+import nl.info.zac.util.NoArgConstructor
+import org.eclipse.microprofile.config.inject.ConfigProperty
+import java.net.URI
+import java.time.ZonedDateTime
+import java.util.Optional
+
+/**
+ * Reads an NL GOV CloudEvent of specversion 1.0 into a [ChangeEvent], in structured mode (the whole event is the
+ * JSON body) and in binary mode (the attributes are `ce-` headers and the body is the data).
+ *
+ * Open Notificaties puts only the UUID of the resource in `subject`, so the resource URL is the `dataref`, else
+ * `data.resourceUrl`, else it is derived from the subject and the base URL of the API of that resource in the
+ * configuration of ZAC.
+ */
+@ApplicationScoped
+@NoArgConstructor
+@AllOpen
+class CloudEventReader @Inject constructor(
+    @ConfigProperty(name = ENV_VAR_ZGW_API_CLIENT_MP_REST_URL)
+    private val zgwApiBaseUrl: String,
+
+    @ConfigProperty(name = "OBJECTS_API_CLIENT_MP_REST_URL")
+    private val objectsApiBaseUrl: Optional<String>
+) {
+    companion object {
+        private val LOG = ZacLogger.getLogger(CloudEventReader::class)
+
+        private const val SPEC_VERSION = "1.0"
+        private const val TYPE_PREFIX = "nl.overheid."
+        private const val TYPE_CODE_COUNT = 3
+        private const val BINARY_ATTRIBUTE_HEADER_PREFIX = "ce-"
+        private val BINARY_ATTRIBUTES = listOf("specversion", "id", "source", "type", "subject", "time", "dataref")
+        private val DATA_FIELDS_THAT_ARE_NO_KENMERKEN = setOf("hoofdObject", "resourceUrl")
+
+        private val ZGW_RESOURCE_PATHS = mapOf(
+            Resource.ZAAK to "zaken/api/v1/zaken",
+            Resource.STATUS to "zaken/api/v1/statussen",
+            Resource.ROL to "zaken/api/v1/rollen",
+            Resource.RESULTAAT to "zaken/api/v1/resultaten",
+            Resource.ZAAKOBJECT to "zaken/api/v1/zaakobjecten",
+            Resource.ZAAKINFORMATIEOBJECT to "zaken/api/v1/zaakinformatieobjecten",
+            Resource.KLANTCONTACT to "zaken/api/v1/klantcontacten",
+            Resource.INFORMATIEOBJECT to "documenten/api/v1/enkelvoudiginformatieobjecten",
+            Resource.GEBRUIKSRECHTEN to "documenten/api/v1/gebruiksrechten",
+            Resource.BESLUIT to "besluiten/api/v1/besluiten",
+            Resource.BESLUITINFORMATIEOBJECT to "besluiten/api/v1/besluitinformatieobjecten",
+            Resource.ZAAKTYPE to "catalogi/api/v1/zaaktypen",
+            Resource.BESLUITTYPE to "catalogi/api/v1/besluittypen",
+            Resource.INFORMATIEOBJECTTYPE to "catalogi/api/v1/informatieobjecttypen"
+        )
+
+        /**
+         * Resources that the Zaken API nests under their zaak, the main resource.
+         */
+        private val NESTED_RESOURCE_PATHS = mapOf(
+            Resource.ZAAKEIGENSCHAP to "zaakeigenschappen",
+            Resource.ZAAKBESLUIT to "besluiten"
+        )
+        private const val OBJECTS_PATH = "api/v2/objects"
+    }
+
+    fun isBinary(headers: HttpHeaders) = headers.getHeaderString(BINARY_ATTRIBUTE_HEADER_PREFIX + "specversion") != null
+
+    fun readStructured(event: JsonObject): NotificationReadResult = read(event)
+
+    /**
+     * Turns the `ce-` headers and the body into the structured form, so that both modes are read the same way.
+     */
+    fun readBinary(headers: HttpHeaders, data: JsonObject?): NotificationReadResult {
+        val event = Json.createObjectBuilder()
+        BINARY_ATTRIBUTES.forEach { attribute ->
+            headers.getHeaderString(BINARY_ATTRIBUTE_HEADER_PREFIX + attribute)?.let { event.add(attribute, it) }
+        }
+        data?.let { event.add("data", it) }
+        return read(event.build())
+    }
+
+    private fun read(event: JsonObject): NotificationReadResult {
+        val attributeReader = JsonFieldReader(event)
+        val data = dataObject(event, attributeReader)
+        val dataReader = JsonFieldReader(data, namePrefix = "data.")
+        val attributes = CloudEventAttributes.read(attributeReader, dataReader, data)
+        return if (attributes == null) {
+            NotificationReadResult.Invalid(attributeReader.invalidParams + dataReader.invalidParams)
+        } else {
+            toReadResult(attributes)
+        }
+    }
+
+    private fun toReadResult(attributes: CloudEventAttributes): NotificationReadResult {
+        val codes = TypeCodes.of(attributes.type)
+        return when {
+            codes == null -> NotificationReadResult.UnknownCode.also { LOG.warning(UnknownCloudEventType(attributes.type)) }
+            codes.channel == Channel.TEST -> NotificationReadResult.TestNotification
+            else -> toChangeEvent(codes, attributes)
+                ?.let { NotificationReadResult.Valid(attributes.identity(), it) }
+                ?: NotificationReadResult.Invalid(
+                    listOf(InvalidParam("subject", InvalidParamCode.INVALID, "The resource URL cannot be derived."))
+                )
+        }
+    }
+
+    private fun dataObject(event: JsonObject, attributeReader: JsonFieldReader): JsonObject =
+        when (val data = event["data"]) {
+            null, JsonValue.NULL -> JsonValue.EMPTY_JSON_OBJECT
+            is JsonObject -> data
+            else -> JsonValue.EMPTY_JSON_OBJECT.also { attributeReader.invalid("data", "Expected a JSON object.") }
+        }
+
+    /**
+     * A change of the main resource itself may leave out `hoofdObject`; then it is the resource.
+     */
+    private fun toChangeEvent(codes: TypeCodes, attributes: CloudEventAttributes): ChangeEvent? {
+        val resourceUrl = attributes.dataRef
+            ?: attributes.dataResourceUrl
+            ?: attributes.subject?.let { deriveResourceUrl(codes.resource, it, attributes.mainResourceUrl) }
+        val mainResourceUrl = attributes.mainResourceUrl
+            ?: resourceUrl.takeIf { codes.resource == codes.channel.resourceType }
+        return if (resourceUrl != null && mainResourceUrl != null) {
+            ChangeEvent(
+                channel = codes.channel,
+                mainResourceUrl = mainResourceUrl,
+                resource = codes.resource,
+                resourceUrl = resourceUrl,
+                action = codes.action,
+                creationDateTime = attributes.time,
+                properties = attributes.kenmerken
+            )
+        } else {
+            null
+        }
+    }
+
+    private fun deriveResourceUrl(resource: Resource, subject: String, mainResourceUrl: URI?): URI? =
+        when (resource) {
+            in NESTED_RESOURCE_PATHS -> mainResourceUrl?.let {
+                URI("${it.toString().trimEnd('/')}/${NESTED_RESOURCE_PATHS[resource]}/$subject")
+            }
+            Resource.OBJECT -> objectsApiBaseUrl.orElse(null)?.let { URI("${it.withTrailingSlash()}$OBJECTS_PATH/$subject") }
+            else -> ZGW_RESOURCE_PATHS[resource]?.let { URI("${zgwApiBaseUrl.withTrailingSlash()}$it/$subject") }
+        }
+
+    private fun String.withTrailingSlash() = if (endsWith('/')) this else "$this/"
+
+    @Suppress("LongParameterList")
+    private class CloudEventAttributes(
+        val id: String,
+        val source: String,
+        val type: String,
+        val subject: String?,
+        val time: ZonedDateTime,
+        val dataRef: URI?,
+        val mainResourceUrl: URI?,
+        val dataResourceUrl: URI?,
+        val kenmerken: Map<String, String>
+    ) {
+        fun identity() = DeliveryIdentity(source = source, messageId = id, form = NotificationForm.CLOUDEVENT)
+
+        companion object {
+            /**
+             * Reads the attributes, or gives `null` when one is missing or not valid; the readers then hold why.
+             */
+            fun read(attributeReader: JsonFieldReader, dataReader: JsonFieldReader, data: JsonObject): CloudEventAttributes? {
+                val specVersion = attributeReader.requiredString("specversion")
+                val id = attributeReader.requiredString("id")
+                val source = attributeReader.requiredString("source")
+                val type = attributeReader.requiredString("type")
+                val subject = attributeReader.optionalString("subject")
+                val time = attributeReader.requiredDateTime("time")
+                val dataRef = attributeReader.optionalUri("dataref")
+                val mainResourceUrl = dataReader.optionalUri("hoofdObject")
+                val dataResourceUrl = dataReader.optionalUri("resourceUrl")
+                if (specVersion != null && specVersion != SPEC_VERSION) {
+                    attributeReader.invalid("specversion", "Only CloudEvents of specversion $SPEC_VERSION are supported.")
+                }
+                val hasInvalidParams = attributeReader.invalidParams.isNotEmpty() || dataReader.invalidParams.isNotEmpty()
+                return when {
+                    hasInvalidParams || id == null || source == null -> null
+                    type == null || time == null -> null
+                    else -> CloudEventAttributes(
+                        id = id,
+                        source = source,
+                        type = type,
+                        subject = subject,
+                        time = time,
+                        dataRef = dataRef,
+                        mainResourceUrl = mainResourceUrl,
+                        dataResourceUrl = dataResourceUrl,
+                        kenmerken = data.filterValues { it is JsonString }.mapValues { (it.value as JsonString).string } -
+                            DATA_FIELDS_THAT_ARE_NO_KENMERKEN
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * The codes in a type `nl.overheid.<kanaal>.<resource>.<actie>`. The adapters of the codes log each code that ZAC
+     * does not know.
+     */
+    private data class TypeCodes(val channel: Channel, val resource: Resource, val action: Action) {
+        companion object {
+            fun of(type: String): TypeCodes? {
+                val codes = type.takeIf { it.startsWith(TYPE_PREFIX) }?.removePrefix(TYPE_PREFIX)?.split('.')
+                    ?.takeIf { it.size == TYPE_CODE_COUNT }
+                    ?: return null
+                val channel = Channel.Adapter().adaptFromJson(codes[0])
+                val resource = Resource.Adapter().adaptFromJson(codes[1])
+                val action = Action.Adapter().adaptFromJson(codes[2])
+                return if (channel != null && resource != null && action != null) {
+                    TypeCodes(channel, resource, action)
+                } else {
+                    null
+                }
+            }
+        }
+    }
+}

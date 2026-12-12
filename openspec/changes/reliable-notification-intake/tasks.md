@@ -98,16 +98,16 @@ Each group is one layer of the review stack, in this order. A group lands its ow
 
 ## 8. CloudEvents (PZ-13570)
 
-- [ ] 8.1 Add the CloudEvent reader for structured and binary mode (batch mode answers `415`), mapping
+- [x] 8.1 Add the CloudEvent reader for structured and binary mode (batch mode answers `415`), mapping
   `type`/`data`/`time`, and deriving the resource URL from `dataref`, from `data.resourceUrl`, or from `subject` plus
   the configured base URL for each resource. The identity is `source` + `id`. Verify with unit tests for each
   resource type, both modes, missing attributes and an unknown type.
-- [ ] 8.2 Pair a classic notification with its CloudEvent twin: `vorm`, `wijzigingssleutel` and `tweeling_van`
+- [x] 8.2 Pair a classic notification with its CloudEvent twin: `vorm`, `wijzigingssleutel` and `tweeling_van`
   (the columns are already in the migration of 6.1), an advisory lock per key, and one-to-one
   pairing with status `TWEELING`. Verify with repository itests for each order, for two changes in one second, for
   the redelivery of a twin, and for two resources in the same second.
-- [ ] 8.3 Let echo matching accept a difference in creation time below one second. Verify with
-  `NotificationEchoCorrelationTest`.
+- [x] 8.3 Let echo matching accept a difference in creation time below one second. Verify with
+  `NotificationEchoCorrelationTest`. The tolerance of 5 seconds already covers it, so only a test is added.
 
 ## 9. Real Open Notificaties in the itests (PZ-13570)
 

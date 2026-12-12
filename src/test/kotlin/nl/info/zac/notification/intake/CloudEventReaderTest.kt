@@ -1,0 +1,239 @@
+/*
+ * SPDX-FileCopyrightText: 2026 INFO.nl
+ * SPDX-License-Identifier: EUPL-1.2+
+ */
+package nl.info.zac.notification.intake
+
+import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.datatest.withData
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.mockk.every
+import io.mockk.mockk
+import jakarta.json.Json
+import jakarta.json.JsonObject
+import jakarta.ws.rs.core.HttpHeaders
+import nl.info.zac.notification.Action
+import nl.info.zac.notification.Channel
+import nl.info.zac.notification.Resource
+import nl.info.zac.notification.inbox.DeliveryIdentity
+import nl.info.zac.notification.inbox.NotificationForm
+import java.io.StringReader
+import java.net.URI
+import java.time.ZonedDateTime
+import java.util.UUID
+
+class CloudEventReaderTest : BehaviorSpec({
+    val cloudEventReader = createCloudEventReader()
+    val zaakUuid = UUID.randomUUID()
+    val zaakUrl = "${ZGW_API_BASE_URL}zaken/api/v1/zaken/$zaakUuid"
+
+    fun json(text: String): JsonObject = Json.createReader(StringReader(text)).use { it.readObject() }
+
+    fun event(type: String, subject: String, data: String = """{ "hoofdObject": "$zaakUrl" }""", extra: String = "") =
+        json(
+            """
+            {
+                "specversion": "1.0",
+                "id": "fakeEventId",
+                "source": "urn:nld:oin:00000000000000000000:systeem:fakeOpenZaak",
+                "type": "$type",
+                "subject": "$subject",
+                "time": "2026-12-12T10:00:00Z",
+                $extra
+                "datacontenttype": "application/json",
+                "data": $data
+            }
+            """.trimIndent()
+        )
+
+    fun NotificationReadResult.changeEvent() = this.shouldBeInstanceOf<NotificationReadResult.Valid>().changeEvent
+
+    context("the resource URL of each resource type is derived from the subject") {
+        val resourceUuid = UUID.randomUUID()
+        withData(
+            nameFn = { "${it.first} gives ${it.second}" },
+            "nl.overheid.zaken.zaak.update" to "${ZGW_API_BASE_URL}zaken/api/v1/zaken/$resourceUuid",
+            "nl.overheid.zaken.status.create" to "${ZGW_API_BASE_URL}zaken/api/v1/statussen/$resourceUuid",
+            "nl.overheid.zaken.rol.create" to "${ZGW_API_BASE_URL}zaken/api/v1/rollen/$resourceUuid",
+            "nl.overheid.zaken.resultaat.create" to "${ZGW_API_BASE_URL}zaken/api/v1/resultaten/$resourceUuid",
+            "nl.overheid.zaken.zaakobject.create" to "${ZGW_API_BASE_URL}zaken/api/v1/zaakobjecten/$resourceUuid",
+            "nl.overheid.zaken.zaakinformatieobject.create" to
+                "${ZGW_API_BASE_URL}zaken/api/v1/zaakinformatieobjecten/$resourceUuid",
+            "nl.overheid.zaken.klantcontact.create" to "${ZGW_API_BASE_URL}zaken/api/v1/klantcontacten/$resourceUuid",
+            "nl.overheid.zaken.zaakeigenschap.create" to "$zaakUrl/zaakeigenschappen/$resourceUuid",
+            "nl.overheid.zaken.zaakbesluit.create" to "$zaakUrl/besluiten/$resourceUuid",
+            "nl.overheid.documenten.enkelvoudiginformatieobject.create" to
+                "${ZGW_API_BASE_URL}documenten/api/v1/enkelvoudiginformatieobjecten/$resourceUuid",
+            "nl.overheid.documenten.gebruiksrechten.create" to
+                "${ZGW_API_BASE_URL}documenten/api/v1/gebruiksrechten/$resourceUuid",
+            "nl.overheid.besluiten.besluit.create" to "${ZGW_API_BASE_URL}besluiten/api/v1/besluiten/$resourceUuid",
+            "nl.overheid.besluiten.besluitinformatieobject.create" to
+                "${ZGW_API_BASE_URL}besluiten/api/v1/besluitinformatieobjecten/$resourceUuid",
+            "nl.overheid.zaaktypen.zaaktype.update" to "${ZGW_API_BASE_URL}catalogi/api/v1/zaaktypen/$resourceUuid",
+            "nl.overheid.besluittypen.besluittype.update" to
+                "${ZGW_API_BASE_URL}catalogi/api/v1/besluittypen/$resourceUuid",
+            "nl.overheid.informatieobjecttypen.informatieobjecttype.update" to
+                "${ZGW_API_BASE_URL}catalogi/api/v1/informatieobjecttypen/$resourceUuid",
+            "nl.overheid.objecten.object.create" to "$OBJECTS_API_BASE_URL/api/v2/objects/$resourceUuid"
+        ) { (type, expectedResourceUrl) ->
+            cloudEventReader.readStructured(event(type, resourceUuid.toString()))
+                .changeEvent().resourceUrl shouldBe URI(expectedResourceUrl)
+        }
+    }
+
+    given("a structured CloudEvent of a status that Open Notificaties sends") {
+        val statusUuid = UUID.randomUUID()
+        val cloudEvent = event(
+            type = "nl.overheid.zaken.status.create",
+            subject = statusUuid.toString(),
+            data = """{ "hoofdObject": "$zaakUrl", "bronorganisatie": "123443210", "vertrouwelijkheidaanduiding": "openbaar" }"""
+        )
+
+        `when`("it is read") {
+            val result = cloudEventReader.readStructured(cloudEvent)
+
+            then("it is the change event of that status of that zaak, identified by source and id") {
+                result.shouldBeInstanceOf<NotificationReadResult.Valid>()
+                result.identity shouldBe DeliveryIdentity(
+                    source = "urn:nld:oin:00000000000000000000:systeem:fakeOpenZaak",
+                    messageId = "fakeEventId",
+                    form = NotificationForm.CLOUDEVENT
+                )
+                with(result.changeEvent) {
+                    channel shouldBe Channel.ZAKEN
+                    resource shouldBe Resource.STATUS
+                    action shouldBe Action.CREATE
+                    mainResourceUrl shouldBe URI(zaakUrl)
+                    resourceUrl shouldBe URI("${ZGW_API_BASE_URL}zaken/api/v1/statussen/$statusUuid")
+                    creationDateTime.toInstant() shouldBe ZonedDateTime.parse("2026-12-12T10:00:00Z").toInstant()
+                    properties shouldBe mapOf("bronorganisatie" to "123443210", "vertrouwelijkheidaanduiding" to "openbaar")
+                }
+            }
+        }
+    }
+
+    given("a CloudEvent with a dataref") {
+        val cloudEvent = event(
+            type = "nl.overheid.zaken.status.create",
+            subject = UUID.randomUUID().toString(),
+            extra = """"dataref": "https://fakeopenzaak.example.com/statussen/fakeStatus","""
+        )
+
+        `when`("it is read") {
+            then("the dataref is the resource URL instead of a URL derived from the subject") {
+                cloudEventReader.readStructured(cloudEvent).changeEvent().resourceUrl shouldBe
+                    URI("https://fakeopenzaak.example.com/statussen/fakeStatus")
+            }
+        }
+    }
+
+    given("a CloudEvent whose data has a resourceUrl") {
+        val cloudEvent = event(
+            type = "nl.overheid.zaken.status.create",
+            subject = UUID.randomUUID().toString(),
+            data = """{ "hoofdObject": "$zaakUrl", "resourceUrl": "https://fakeproducer.example.com/fakeStatus" }"""
+        )
+
+        `when`("it is read") {
+            then("data.resourceUrl is the resource URL, and it is not a kenmerk") {
+                val changeEvent = cloudEventReader.readStructured(cloudEvent).changeEvent()
+                changeEvent.resourceUrl shouldBe URI("https://fakeproducer.example.com/fakeStatus")
+                changeEvent.properties shouldBe emptyMap()
+            }
+        }
+    }
+
+    given("a CloudEvent of a zaak without hoofdObject") {
+        val cloudEvent = event(type = "nl.overheid.zaken.zaak.update", subject = zaakUuid.toString(), data = "{}")
+
+        `when`("it is read") {
+            then("the zaak itself is the main resource") {
+                cloudEventReader.readStructured(cloudEvent).changeEvent().mainResourceUrl shouldBe URI(zaakUrl)
+            }
+        }
+    }
+
+    given("a CloudEvent of a status without hoofdObject") {
+        val cloudEvent = event(type = "nl.overheid.zaken.status.create", subject = UUID.randomUUID().toString(), data = "{}")
+
+        `when`("it is read") {
+            then("it is invalid, because the zaak of the status is not known") {
+                cloudEventReader.readStructured(cloudEvent)
+                    .shouldBeInstanceOf<NotificationReadResult.Invalid>()
+                    .invalidParams.map { it.name } shouldBe listOf("subject")
+            }
+        }
+    }
+
+    given("a binary CloudEvent") {
+        val documentUuid = UUID.randomUUID()
+        val documentUrl = "${ZGW_API_BASE_URL}documenten/api/v1/enkelvoudiginformatieobjecten/$documentUuid"
+        val headers = mockk<HttpHeaders> {
+            every { getHeaderString(any()) } returns null
+            every { getHeaderString("ce-specversion") } returns "1.0"
+            every { getHeaderString("ce-id") } returns "fakeEventId"
+            every { getHeaderString("ce-source") } returns "urn:nld:oin:00000000000000000000:systeem:fakeOpenZaak"
+            every { getHeaderString("ce-type") } returns "nl.overheid.documenten.enkelvoudiginformatieobject.create"
+            every { getHeaderString("ce-subject") } returns documentUuid.toString()
+            every { getHeaderString("ce-time") } returns "2026-12-12T10:00:00Z"
+        }
+        val structured = event(
+            type = "nl.overheid.documenten.enkelvoudiginformatieobject.create",
+            subject = documentUuid.toString(),
+            data = """{ "hoofdObject": "$documentUrl" }"""
+        )
+
+        `when`("it is read") {
+            val result = cloudEventReader.readBinary(headers, json("""{ "hoofdObject": "$documentUrl" }"""))
+
+            then("it is the same as the same event in structured mode") {
+                cloudEventReader.isBinary(headers) shouldBe true
+                result shouldBe cloudEventReader.readStructured(structured)
+            }
+        }
+    }
+
+    given("a CloudEvent without id, source, specversion and type") {
+        val cloudEvent = json("""{ "subject": "fakeSubject", "time": "2026-12-12T10:00:00Z" }""")
+
+        `when`("it is read") {
+            then("each missing attribute is named with code required") {
+                cloudEventReader.readStructured(cloudEvent)
+                    .shouldBeInstanceOf<NotificationReadResult.Invalid>()
+                    .invalidParams.map { it.name to it.code } shouldContainExactlyInAnyOrder listOf(
+                    "specversion" to InvalidParamCode.REQUIRED,
+                    "id" to InvalidParamCode.REQUIRED,
+                    "source" to InvalidParamCode.REQUIRED,
+                    "type" to InvalidParamCode.REQUIRED
+                )
+            }
+        }
+    }
+
+    given("a CloudEvent of specversion 0.3") {
+        val cloudEvent = json(
+            event("nl.overheid.zaken.zaak.update", zaakUuid.toString()).toString().replace("\"1.0\"", "\"0.3\"")
+        )
+
+        `when`("it is read") {
+            then("specversion is invalid") {
+                cloudEventReader.readStructured(cloudEvent)
+                    .shouldBeInstanceOf<NotificationReadResult.Invalid>()
+                    .invalidParams.map { it.name } shouldBe listOf("specversion")
+            }
+        }
+    }
+
+    context("a CloudEvent type that ZAC does not know is acknowledged and not handled") {
+        withData(
+            "nl.overheid.zaken.zaak-gemuteerd",
+            "nl.overheid.verzoeken.verzoek.create",
+            "nl.overheid.zaken.zaak.archive",
+            "com.example.zaak.update"
+        ) { type ->
+            cloudEventReader.readStructured(event(type, zaakUuid.toString())) shouldBe NotificationReadResult.UnknownCode
+        }
+    }
+})

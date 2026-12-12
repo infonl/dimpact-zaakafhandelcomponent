@@ -63,6 +63,24 @@ class NotificationEchoCorrelationTest : BehaviorSpec({
         }
     }
 
+    given("a write at 0.9 seconds past the second, whose notification arrives as a CloudEvent") {
+        val correlation = correlationAt(start)
+        correlation.recordWrite(
+            resourceUrl = internalRolUrl,
+            action = Action.UPDATE,
+            actorUsername = "fakeUsername",
+            writtenAt = start.plusMillis(900)
+        )
+
+        `when`("the CloudEvent has its time cut to the whole second, as Open Notificaties sends it") {
+            val write = correlation.matchNotification(externalRolUrl, Action.UPDATE, start)
+
+            then("the notification still gets that user as actor") {
+                write?.actorUsername shouldBe "fakeUsername"
+            }
+        }
+    }
+
     given("a write to Open Zaak, whose clock runs 30 seconds ahead of the clock of ZAC") {
         val correlation = correlationAt(start)
         val openZaakTime = start.plusSeconds(30)

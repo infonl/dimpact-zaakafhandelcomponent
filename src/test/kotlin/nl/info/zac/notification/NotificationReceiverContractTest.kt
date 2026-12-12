@@ -22,6 +22,7 @@ import nl.info.zac.notification.inbox.InMemoryReceivedNotificationRepository
 import nl.info.zac.notification.inbox.NotificationProcessor
 import nl.info.zac.notification.inbox.ReceivedNotificationRepository
 import nl.info.zac.notification.intake.PROBLEM_JSON
+import nl.info.zac.notification.intake.createCloudEventReader
 import java.io.StringReader
 import java.util.UUID
 
@@ -43,6 +44,7 @@ class NotificationReceiverContractTest : BehaviorSpec({
         mockk<HttpHeaders> {
             every { getHeaderString(HttpHeaders.AUTHORIZATION) } returns authorization
             every { getHeaderString(HttpHeaders.CONTENT_TYPE) } returns contentType
+            every { getHeaderString("ce-specversion") } returns null
         }
 
     fun changeEventHandlers() = mockk<ChangeEventHandlers>(relaxed = true)
@@ -54,6 +56,7 @@ class NotificationReceiverContractTest : BehaviorSpec({
         changeEventHandlers = changeEventHandlers,
         receivedNotificationRepository = repository,
         notificationProcessor = mockk<NotificationProcessor>(relaxed = true),
+        cloudEventReader = createCloudEventReader(),
         secret = SECRET
     )
 

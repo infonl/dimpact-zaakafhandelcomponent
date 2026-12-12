@@ -49,6 +49,7 @@ import nl.info.zac.notification.inbox.HandlerStatus
 import nl.info.zac.notification.inbox.InMemoryReceivedNotificationRepository
 import nl.info.zac.notification.inbox.NotificationProcessor
 import nl.info.zac.notification.inbox.ReceivedNotificationStatus
+import nl.info.zac.notification.intake.createCloudEventReader
 import nl.info.zac.productaanvraag.ProductaanvraagService
 import nl.info.zac.search.IndexingService
 import nl.info.zac.signalering.SignaleringService
@@ -105,6 +106,7 @@ class NotificationReceiverTest : BehaviorSpec({
         changeEventHandlers = changeEventHandlers,
         receivedNotificationRepository = receivedNotificationRepository,
         notificationProcessor = notificationProcessor,
+        cloudEventReader = createCloudEventReader(),
         secret = SECRET
     )
 
@@ -116,6 +118,7 @@ class NotificationReceiverTest : BehaviorSpec({
 
     fun receive(headers: HttpHeaders, body: String): Response {
         every { headers.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns "application/json"
+        every { headers.getHeaderString("ce-specversion") } returns null
         return notificationReceiver.notificatieReceive(headers, body).also { notificationProcessor.processDue() }
     }
 

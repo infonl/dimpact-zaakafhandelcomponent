@@ -20,7 +20,8 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         val identity: DeliveryIdentity,
         var notification: ReceivedNotification,
         var nextAttemptAt: Instant,
-        var leaseUntil: Instant? = null
+        var leaseUntil: Instant? = null,
+        val twinOf: Long? = null
     )
 
     var now: Instant = Instant.parse("2026-01-01T12:00:00Z")
@@ -29,6 +30,8 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
     val notifications: List<ReceivedNotification> get() = rows.map { it.notification }
 
     fun nextAttemptAt(id: Long) = rows.single { it.notification.id == id }.nextAttemptAt
+
+    fun twinOf(id: Long) = rows.single { it.notification.id == id }.twinOf
 
     override fun store(
         identity: DeliveryIdentity,
@@ -48,22 +51,41 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         changeEvent: ChangeEvent,
         handlers: List<ChangeEventHandlerName>
     ): StoreOutcome {
+        val twinOf = findUnpairedTwin(changeEvent.changeKey(), identity.form)
+        val status = when {
+            twinOf != null -> ReceivedNotificationStatus.TWEELING
+            handlers.isEmpty() -> ReceivedNotificationStatus.VERWERKT
+            else -> ReceivedNotificationStatus.TE_VERWERKEN
+        }
         rows += Row(
             identity = identity,
             notification = ReceivedNotification(
                 id = rows.size + 1L,
                 changeEvent = changeEvent,
                 form = identity.form,
-                status = if (handlers.isEmpty()) ReceivedNotificationStatus.VERWERKT else ReceivedNotificationStatus.TE_VERWERKEN,
+                status = status,
                 attempts = 0,
                 receivedAt = now.atZone(ZoneOffset.UTC),
                 lastAttemptAt = null,
-                handlers = handlers.map { HandlerState(it, HandlerStatus.TE_VERWERKEN, 0) }
+                handlers = if (twinOf == null) handlers.map { HandlerState(it, HandlerStatus.TE_VERWERKEN, 0) } else emptyList()
             ),
-            nextAttemptAt = now
+            nextAttemptAt = now,
+            twinOf = twinOf
         )
-        return if (handlers.isEmpty()) StoreOutcome.STORED_WITHOUT_HANDLERS else StoreOutcome.STORED
+        return when (status) {
+            ReceivedNotificationStatus.TWEELING -> StoreOutcome.TWIN
+            ReceivedNotificationStatus.VERWERKT -> StoreOutcome.STORED_WITHOUT_HANDLERS
+            else -> StoreOutcome.STORED
+        }
     }
+
+    private fun findUnpairedTwin(changeKey: String, form: NotificationForm): Long? =
+        rows.firstOrNull { candidate ->
+            candidate.notification.changeEvent.changeKey() == changeKey &&
+                candidate.identity.form != form &&
+                candidate.twinOf == null &&
+                rows.none { it.twinOf == candidate.notification.id }
+        }?.notification?.id
 
     private fun scheduleAgain(row: Row): StoreOutcome {
         row.notification = row.notification.copy(
