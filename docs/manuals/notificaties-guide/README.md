@@ -1,0 +1,134 @@
+# Notifications guide
+
+ZAC receives notifications from Open Notificaties on `POST /rest/notificaties`. This guide tells a beheerder how ZAC
+handles them, how to find a notification that failed, and how to have it handled again.
+
+## How ZAC handles a notification
+
+1. ZAC checks the `Authorization` header and the body, stores the notification in its database and answers `204`.
+   Open Notificaties then considers the notification delivered.
+2. A worker in ZAC handles the stored notification within a few seconds. Each kind of ZAC data that the notification
+   changes has its own handler, for example the search index, the signaleringen or the productaanvragen.
+3. When a handler fails, the worker tries only that handler again later. The wait doubles from 30 seconds to at most
+   1 hour per attempt.
+4. After the maximum number of attempts (10 by default, about 4.5 hours) the notification **failed for good**. ZAC
+   logs this and keeps the notification, so that a beheerder can have it handled again.
+
+ZAC recognises a notification that Open Notificaties delivers again, and does not handle it twice. When ZAC receives
+the same change as a classic notification and as a CloudEvent, it handles it once.
+
+ZAC keeps a handled notification for 2 days and a notification that failed for good for 14 days by default.
+
+## Find a notification that failed for good
+
+ZAC logs a `SEVERE` log event `Received notification failed for good`. It has these fields:
+
+| Field | Meaning |
+|---|---|
+| `receivedNotificationId` | The id of the notification, for the admin endpoints below |
+| `channel`, `resource`, `action` | The kanaal, resource and actie of the notification |
+| `resourceUrl` | The resource that changed |
+| `attempts` | The number of attempts |
+| `failedHandlers` | The handlers that failed, such as `indexing` |
+
+Find the cause in the log events of the same unit of work (`NOTIFICATION`) before you have the notification handled
+again. For example, a handler fails while Solr or Open Zaak is not available.
+
+## Have a failed notification handled again
+
+The admin endpoints are under `/rest/admin/notificaties`. Only a user with the role `beheerder` can call them. They
+need the access token of that user from Keycloak:
+
+```bash
+ZAC_URL=https://zac.example.com
+TOKEN=$(curl --silent \
+  --data client_id=zaakafhandelcomponent \
+  --data client_secret="$ZAC_CLIENT_SECRET" \
+  --data grant_type=password \
+  --data username="$BEHEERDER_USERNAME" \
+  --data password="$BEHEERDER_PASSWORD" \
+  https://keycloak.example.com/realms/zaakafhandelcomponent/protocol/openid-connect/token | jq -r .access_token)
+```
+
+Use the client and realm of your environment. When the ZAC client does not allow the password grant, get a token
+in another way that your Keycloak allows.
+
+### List the failed notifications
+
+```bash
+curl --header "Authorization: Bearer $TOKEN" "$ZAC_URL/rest/admin/notificaties/mislukt?page=0&rows=25"
+```
+
+The answer lists the newest failures first, with the failed handlers and their attempts:
+
+```json
+{
+  "totaal": 1,
+  "resultaten": [
+    {
+      "id": 4711,
+      "vorm": "KLASSIEK",
+      "kanaal": "ZAKEN",
+      "resource": "ZAAK",
+      "actie": "UPDATE",
+      "hoofdObject": "https://openzaak.example.com/zaken/api/v1/zaken/0d9a5ef4-…",
+      "resourceUrl": "https://openzaak.example.com/zaken/api/v1/zaken/0d9a5ef4-…",
+      "aanmaakdatum": "2026-12-12T10:00:00.123456Z",
+      "ontvangenOp": "2026-12-12T10:00:00.400Z",
+      "laatstePoging": "2026-12-12T14:31:12.000Z",
+      "pogingen": 10,
+      "mislukteHandlers": [{ "naam": "indexing", "pogingen": 10, "laatsteFout": "…SolrServerException" }]
+    }
+  ],
+  "foutmelding": ""
+}
+```
+
+### Have one notification handled again
+
+```bash
+curl --request POST --header "Authorization: Bearer $TOKEN" \
+  "$ZAC_URL/rest/admin/notificaties/4711/opnieuw-verwerken"
+```
+
+| Answer | Meaning |
+|---|---|
+| `204` | ZAC handles the notification again, with a fresh number of attempts. Only the handlers that failed run again. |
+| `404` | ZAC has no notification with this id, for example because it was removed after the retention period. |
+| `409` | The notification did not fail for good: ZAC handled it already or will handle it. |
+
+### Have all failed notifications handled again
+
+```bash
+curl --request POST --header "Authorization: Bearer $TOKEN" \
+  "$ZAC_URL/rest/admin/notificaties/mislukt/opnieuw-verwerken"
+```
+
+The answer gives the number of notifications that ZAC handles again, for example `{"aantal": 3}`.
+
+## A notification that never reached ZAC
+
+When ZAC was not reachable for longer than Open Notificaties retries (about 24 hours), ZAC has no record of the
+notification. Offer it again with the resend action of the notification in the admin of Open Notificaties. ZAC
+recognises a notification that it received before, so a resend is safe.
+
+## Configuration
+
+| Environment variable | Helm value | Default | Meaning |
+|---|---|---|---|
+| `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` | `notifications.processing.maxAttempts` | `10` | Attempts before a notification failed for good |
+| `NOTIFICATION_FAILED_RETENTION_DAYS` | `notifications.processing.failedRetentionDays` | `14` | Days that ZAC keeps a notification that failed for good, at least 2 |
+
+## Switching to CloudEvents
+
+ZAC accepts NL GOV CloudEvents next to classic notifications. Before you change the abonnement of ZAC in Open
+Notificaties to `send_cloudevents`:
+
+1. Set `NOTIFICATIONS_SOURCE` on Open Zaak and on Objecten, for example to
+   `urn:nld:oin:<OIN of the organisation>:systeem:openzaak`. Open Notificaties refuses to publish a notification
+   without a source when a CloudEvents abonnement matches it.
+2. Check that ZAC uses the same base URL for the ZGW APIs (`ZGW_API_CLIENT_MP_REST_URL`) and for the Objects API
+   (`objectenApi.url`) as Open Zaak and Objecten: a CloudEvent names the resource only by its UUID, and ZAC derives
+   the URL from these settings.
+
+During the switch, ZAC may receive a change as a classic notification and as a CloudEvent. It handles it once.

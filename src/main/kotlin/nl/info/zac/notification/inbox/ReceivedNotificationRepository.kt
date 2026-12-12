@@ -87,6 +87,12 @@ class ReceivedNotificationRepository @Inject constructor(
             LIMIT 1
         """
 
+        private const val SELECT_NOTIFICATION = """
+            SELECT id_ontvangen_notificatie, kanaal, hoofd_object, resource, resource_url, actie, aanmaakdatum,
+                   CAST(kenmerken AS TEXT) AS kenmerken, vorm, status, pogingen, ontvangen_op, laatste_poging_op
+            FROM $TABLE
+        """
+
         private const val CLAIM_QUERY = """
             UPDATE $TABLE SET vergrendeld_tot = now() + make_interval(secs => :leaseSeconds)
             WHERE id_ontvangen_notificatie IN (
@@ -193,17 +199,78 @@ class ReceivedNotificationRepository @Inject constructor(
 
     fun find(id: Long): ReceivedNotification? =
         entityManager.createNativeQuery(
-            """
-            SELECT id_ontvangen_notificatie, kanaal, hoofd_object, resource, resource_url, actie, aanmaakdatum,
-                   CAST(kenmerken AS TEXT) AS kenmerken, vorm, status, pogingen, ontvangen_op, laatste_poging_op
-            FROM $TABLE WHERE id_ontvangen_notificatie = :id
-            """,
+            "$SELECT_NOTIFICATION WHERE id_ontvangen_notificatie = :id",
             Tuple::class.java
         )
             .setParameter("id", id)
             .resultList
             .singleOrNull()
             ?.let { toReceivedNotification(it as Tuple, listHandlers(id)) }
+
+    /**
+     * The notifications that failed for good, the last attempt first.
+     */
+    fun listFailed(offset: Int, limit: Int): List<ReceivedNotification> =
+        entityManager.createNativeQuery(
+            """
+            $SELECT_NOTIFICATION WHERE status = 'MISLUKT'
+            ORDER BY laatste_poging_op DESC NULLS LAST, id_ontvangen_notificatie DESC
+            OFFSET :offset LIMIT :limit
+            """,
+            Tuple::class.java
+        )
+            .setParameter("offset", offset)
+            .setParameter("limit", limit)
+            .resultList
+            .map { it as Tuple }
+            .map { toReceivedNotification(it, listHandlers((it["id_ontvangen_notificatie"] as Number).toLong())) }
+
+    fun countFailed(): Long =
+        (entityManager.createNativeQuery("SELECT count(*) FROM $TABLE WHERE status = 'MISLUKT'").singleResult as Number)
+            .toLong()
+
+    /**
+     * Schedules a notification that failed for good again, with a fresh number of attempts; only its failed handlers
+     * run again.
+     */
+    @Transactional(REQUIRES_NEW)
+    fun scheduleFailedAgain(id: Long): ScheduleAgainOutcome {
+        val isScheduled = entityManager.createNativeQuery(
+            """
+            UPDATE $TABLE
+            SET status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op = now(), vergrendeld_tot = NULL
+            WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT'
+            """
+        )
+            .setParameter("id", id)
+            .executeUpdate() == 1
+        return when {
+            isScheduled -> ScheduleAgainOutcome.SCHEDULED_AGAIN.also { resetFailedHandlers(id) }
+            find(id) == null -> ScheduleAgainOutcome.NOT_FOUND
+            else -> ScheduleAgainOutcome.NOT_FAILED
+        }
+    }
+
+    /**
+     * Schedules every notification that failed for good again, as [scheduleFailedAgain] does for one.
+     */
+    @Transactional(REQUIRES_NEW)
+    fun scheduleAllFailedAgain(): Int {
+        entityManager.createNativeQuery(
+            """
+            UPDATE $HANDLER_TABLE SET status = 'TE_VERWERKEN', pogingen = 0
+            WHERE status = 'MISLUKT'
+              AND id_ontvangen_notificatie IN (SELECT id_ontvangen_notificatie FROM $TABLE WHERE status = 'MISLUKT')
+            """
+        ).executeUpdate()
+        return entityManager.createNativeQuery(
+            """
+            UPDATE $TABLE
+            SET status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op = now(), vergrendeld_tot = NULL
+            WHERE status = 'MISLUKT'
+            """
+        ).executeUpdate()
+    }
 
     @Transactional(REQUIRES_NEW)
     fun recordHandlerResult(id: Long, handler: ChangeEventHandlerName, error: Throwable?) {

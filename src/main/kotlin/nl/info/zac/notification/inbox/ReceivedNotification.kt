@@ -65,3 +65,13 @@ enum class StoreOutcome {
      */
     SCHEDULED_AGAIN
 }
+
+enum class ScheduleAgainOutcome {
+    SCHEDULED_AGAIN,
+    NOT_FOUND,
+
+    /**
+     * The notification exists but did not fail for good, so it is handled already or will be.
+     */
+    NOT_FAILED
+}

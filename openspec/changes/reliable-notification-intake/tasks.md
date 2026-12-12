@@ -123,13 +123,14 @@ Each group is one layer of the review stack, in this order. A group lands its ow
 
 ## 10. Handling failed notifications again and werkinstructie (PZ-13570)
 
-- [ ] 10.1 Add `NotificatieAdminRestService` under `/rest/admin/notificaties` (beheerder, `beheren` right):
+- [x] 10.1 Add `NotificatieAdminRestService` under `/rest/admin/notificaties` (beheerder, `beheren` right):
   `GET /mislukt` paged, `POST /{id}/opnieuw-verwerken` (`404`, `409`), `POST /mislukt/opnieuw-verwerken`. The
   reset goes through the repository and wakes the worker. Verify with unit tests, and with an itest in which a
   handler fails for good, a beheerder lists it and has it handled again, and only the failed handler runs.
 - [ ] 10.2 Write `docs/manuals/notificaties-guide/README.md`: the log event, the admin endpoints with example calls,
   the Open Notificaties resend for notifications that never reached ZAC, the configuration, and `NOTIFICATIONS_SOURCE`
-  before switching to CloudEvents. Verify that each documented call works as written against kind.
+  before switching to CloudEvents. Verify that each documented call works as written against kind. Done: the guide.
+  Open: running the documented calls against kind.
 
 ## 11. Integration check
 
