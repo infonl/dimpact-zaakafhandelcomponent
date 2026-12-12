@@ -9,7 +9,8 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.context.Initialized
 import jakarta.enterprise.event.Observes
 import jakarta.inject.Inject
-import nl.info.zac.authentication.runAsSystemUser
+import nl.info.zac.authentication.LoggedInUserProvider.Companion.FUNCTIONEEL_GEBRUIKER
+import nl.info.zac.authentication.runAsLoggedInUser
 import nl.info.zac.log.UnitOfWorkType
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.notification.handler.ChangeEventHandlerName
@@ -127,7 +128,7 @@ class NotificationProcessor @Inject constructor(
 
     fun process(id: Long) =
         ZacLogger.withUnitOfWork(UnitOfWorkType.NOTIFICATION) {
-            runAsSystemUser { receivedNotificationRepository.find(id)?.let(::runHandlers) }
+            runAsLoggedInUser(FUNCTIONEEL_GEBRUIKER) { receivedNotificationRepository.find(id)?.let(::runHandlers) }
         }
 
     /**

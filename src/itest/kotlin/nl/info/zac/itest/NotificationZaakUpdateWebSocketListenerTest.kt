@@ -23,6 +23,7 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_3_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.config.RAADPLEGER_1
 import nl.info.zac.itest.util.WebSocketTestListener
+import nl.info.zac.itest.util.resendNotificationEveryFewSeconds
 import okhttp3.Headers
 import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
@@ -30,7 +31,6 @@ import java.net.HttpURLConnection.HTTP_OK
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.util.UUID
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * This test tests the handling of zaak-update notifications, which should result in messages being sent to a
@@ -64,7 +64,7 @@ class NotificationZaakUpdateWebSocketListenerTest : BehaviorSpec({
         )
         `when`("""a notification is sent to ZAC that the zaak in question has been updated""") {
             // wait a bit because it takes some time before the new websocket has been successfully created in ZAC
-            eventually(30.seconds) {
+            eventually(resendNotificationEveryFewSeconds) {
                 val response = itestHttpClient.performJSONPostRequest(
                     url = "$ZAC_API_URI/notificaties",
                     headers = Headers.headersOf(
@@ -112,7 +112,7 @@ class NotificationZaakUpdateWebSocketListenerTest : BehaviorSpec({
         )
         `when`("""a notification is sent to ZAC that a zaak-rol has been created""") {
             // wait a bit because it takes some time before the new websocket has been successfully created in ZAC
-            eventually(30.seconds) {
+            eventually(resendNotificationEveryFewSeconds) {
                 val response = itestHttpClient.performJSONPostRequest(
                     url = "$ZAC_API_URI/notificaties",
                     headers = Headers.headersOf(
