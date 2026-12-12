@@ -7,6 +7,8 @@ package nl.info.zac.signalering
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import jakarta.transaction.Transactional
+import jakarta.transaction.Transactional.TxType.SUPPORTS
+import jakarta.ws.rs.NotFoundException
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.model.generated.Zaak
 import nl.info.client.zgw.ztc.ZtcClientService
@@ -25,6 +27,8 @@ import nl.info.zac.search.model.FilterWaarde
 import nl.info.zac.search.model.ZoekParameters
 import nl.info.zac.search.model.zoekobject.ZaakZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
+import nl.info.zac.signalering.log.DueDateEmailNotificationFailed
+import nl.info.zac.signalering.log.DueDateEmailNotificationSkipped
 import nl.info.zac.signalering.log.DueDateEmailNotificationsCompleted
 import nl.info.zac.signalering.model.Signalering
 import nl.info.zac.signalering.model.SignaleringDetail
@@ -42,8 +46,12 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 
+/**
+ * Each e-mail and its 'signalering verzonden' record are written in a transaction of their own, so that a failure for
+ * one zaak or taak neither stops the job nor undoes the records of the e-mails that were already sent.
+ */
 @ApplicationScoped
-@Transactional
+@Transactional(SUPPORTS)
 @Suppress("TooManyFunctions")
 @NoArgConstructor
 @AllOpen
@@ -120,7 +128,7 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
         var errorType: String? = null
         try {
             send(signaleringVerzendInfo)
-            outcome = Outcome.SUCCESS
+            outcome = if (signaleringVerzendInfo.mislukt == 0) Outcome.SUCCESS else Outcome.FAILURE
         } catch (runtimeException: RuntimeException) {
             errorType = runtimeException.javaClass.name
             throw runtimeException
@@ -132,6 +140,8 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
                     streefdatumWarningCount = signaleringVerzendInfo.streefdatumVerzonden
                         .takeIf { subjecttype == SignaleringSubject.ZAAK },
                     fataledatumWarningCount = signaleringVerzendInfo.fataledatumVerzonden,
+                    skippedCount = signaleringVerzendInfo.overgeslagen,
+                    failedCount = signaleringVerzendInfo.mislukt,
                     outcome = outcome,
                     durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime),
                     errorType = errorType
@@ -158,8 +168,7 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
                 }
             }
             .forEach {
-                verzendZaakSignalering(it)
-                signaleringVerzendInfo.streefdatumVerzonden++
+                if (verzendZaakSignalering(it, signaleringVerzendInfo)) signaleringVerzendInfo.streefdatumVerzonden++
             }
 
     /**
@@ -180,8 +189,7 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
                 }
             }
             .forEach {
-                verzendZaakSignalering(it)
-                signaleringVerzendInfo.fataledatumVerzonden++
+                if (verzendZaakSignalering(it, signaleringVerzendInfo)) signaleringVerzendInfo.fataledatumVerzonden++
             }
 
     private fun hasZaakSignaleringTarget(zaakZoekObject: ZaakZoekObject, detail: SignaleringDetail): Boolean =
@@ -224,9 +232,33 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
         }
     }
 
-    private fun verzendZaakSignalering(signalering: Signalering) {
-        signaleringService.sendSignalering(signalering)
-        signaleringService.createSignaleringVerzonden(signalering)
+    private fun verzendZaakSignalering(signalering: Signalering, signaleringVerzendInfo: SignaleringVerzendInfo) =
+        sendItem(signaleringVerzendInfo, SignaleringSubject.ZAAK, signalering.subject) {
+            signaleringService.sendSignalering(signalering)
+            signaleringService.createSignaleringVerzonden(signalering)
+        }
+
+    /**
+     * Runs [send] for one item and tells whether it succeeded. A zaak that no longer exists is skipped and any other
+     * failure is counted, so that the job goes on with the next item.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun sendItem(
+        signaleringVerzendInfo: SignaleringVerzendInfo,
+        subjecttype: SignaleringSubject,
+        subjectId: String,
+        send: () -> Unit
+    ) = try {
+        send()
+        true
+    } catch (notFoundException: NotFoundException) {
+        signaleringVerzendInfo.overgeslagen++
+        LOG.info(DueDateEmailNotificationSkipped(subjecttype = subjecttype, subjectId = subjectId), notFoundException)
+        false
+    } catch (runtimeException: RuntimeException) {
+        signaleringVerzendInfo.mislukt++
+        LOG.warning(DueDateEmailNotificationFailed(subjecttype = subjecttype, subjectId = subjectId), runtimeException)
+        false
     }
 
     /**
@@ -314,8 +346,7 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
             .filter(::hasTaskSignaleringTarget)
             .map { buildTaskSignalering(it.assignee, it) }
             .forEach {
-                sendTaskSignalering(it)
-                signaleringVerzendInfo.fataledatumVerzonden++
+                if (sendTaskSignalering(it, signaleringVerzendInfo)) signaleringVerzendInfo.fataledatumVerzonden++
             }
 
     private fun hasTaskSignaleringTarget(task: Task): Boolean =
@@ -337,10 +368,11 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
             setDetailFromSignaleringDetail(SignaleringDetail.STREEFDATUM)
         }
 
-    private fun sendTaskSignalering(signalering: Signalering) {
-        signaleringService.sendSignalering(signalering)
-        signaleringService.createSignaleringVerzonden(signalering)
-    }
+    private fun sendTaskSignalering(signalering: Signalering, signaleringVerzendInfo: SignaleringVerzendInfo) =
+        sendItem(signaleringVerzendInfo, SignaleringSubject.TAAK, signalering.subject) {
+            signaleringService.sendSignalering(signalering)
+            signaleringService.createSignaleringVerzonden(signalering)
+        }
 
     /**
      * Make sure already sent task email notifications will get sent again (in cases where the due date has changed)
