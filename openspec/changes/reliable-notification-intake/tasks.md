@@ -19,10 +19,10 @@ lands its own tests and documentation.
 
 ## 3. Notification parsing and unknown codes (PZ-13566)
 
-- [ ] 3.1 Add a lenient ISO 8601 date-time parser for `aanmaakdatum` and use it in the notification reader. Remove the
+- [x] 3.1 Add a lenient ISO 8601 date-time parser for `aanmaakdatum` and use it in the notification reader. Remove the
   `@JsonbDateFormat`. Verify with parameterised unit tests: 0, 3, 6 and 9 fraction digits, `Z`, `+01:00`, `+0100`,
   and rejection of a value without an offset.
-- [ ] 3.2 Add receiver tests for an unknown kanaal and an unknown actie (`204`, warning logged, no handler called).
+- [x] 3.2 Add receiver tests for an unknown kanaal and an unknown actie (`204`, warning logged, no handler called).
   Verify with `./gradlew test --tests "*NotificationReceiverTest"`.
 
 ## 4. Robust nightly due-date job (PZ-13566)

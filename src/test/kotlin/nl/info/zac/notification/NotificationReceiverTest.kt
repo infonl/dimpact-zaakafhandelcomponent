@@ -628,6 +628,119 @@ class NotificationReceiverTest : BehaviorSpec({
             }
         }
 
+        given("a well-formed body on a kanaal that ZAC does not know") {
+            val zaakUUID = UUID.randomUUID()
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    """
+                        {
+                            "kanaal": "verzoeken",
+                            "hoofdObject": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "resource": "zaak",
+                            "resourceUrl": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "actie": "create",
+                            "aanmaakdatum": "2026-12-12T10:00:00Z"
+                        }
+                    """.trimIndent()
+                )
+
+                then("it is acknowledged with 204 and not handled, so that an unknown kanaal is ignored") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                    verify(exactly = 0) {
+                        indexingService.addOrUpdateZaak(any(), any())
+                        eventingService.send(any<ScreenEvent>())
+                    }
+                }
+            }
+        }
+
+        given("a well-formed body with an actie that ZAC does not know") {
+            val zaakUUID = UUID.randomUUID()
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    """
+                        {
+                            "kanaal": "zaken",
+                            "hoofdObject": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "resource": "zaak",
+                            "resourceUrl": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "actie": "archive",
+                            "aanmaakdatum": "2026-12-12T10:00:00Z"
+                        }
+                    """.trimIndent()
+                )
+
+                then("it is acknowledged with 204 and not handled, so that an unknown actie is ignored") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                    verify(exactly = 0) {
+                        indexingService.addOrUpdateZaak(any(), any())
+                        eventingService.send(any<ScreenEvent>())
+                    }
+                }
+            }
+        }
+
+        given("a zaak update body whose aanmaakdatum has no fraction digits") {
+            val zaakUUID = UUID.randomUUID()
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+            every { httpSessionInstance.get() } returns httpSession
+            every { indexingService.addOrUpdateZaak(zaakUUID, true) } returns true
+            every { eventingService.send(any<ScreenEvent>()) } just Runs
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    """
+                        {
+                            "kanaal": "zaken",
+                            "hoofdObject": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "resource": "zaak",
+                            "resourceUrl": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "actie": "update",
+                            "aanmaakdatum": "2026-12-12T10:00:00Z"
+                        }
+                    """.trimIndent()
+                )
+
+                then("it is handled, because any ISO 8601 date-time with an offset is accepted") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                    verify(exactly = 1) { indexingService.addOrUpdateZaak(zaakUUID, true) }
+                }
+            }
+        }
+
+        given("a zaak update body whose aanmaakdatum has no offset") {
+            val zaakUUID = UUID.randomUUID()
+            every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    """
+                        {
+                            "kanaal": "zaken",
+                            "hoofdObject": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "resource": "zaak",
+                            "resourceUrl": "https://example.com/zaken/api/v1/zaken/$zaakUUID",
+                            "actie": "update",
+                            "aanmaakdatum": "2026-12-12T10:00:00"
+                        }
+                    """.trimIndent()
+                )
+
+                then("it is refused with 400, because a date-time without an offset names no moment in time") {
+                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                    verify(exactly = 0) { indexingService.addOrUpdateZaak(any(), any()) }
+                }
+            }
+        }
+
         given("a body with a JSON null hoofdObject") {
             every { httpHeaders.getHeaderString(eq(HttpHeaders.AUTHORIZATION)) } returns SECRET
 
