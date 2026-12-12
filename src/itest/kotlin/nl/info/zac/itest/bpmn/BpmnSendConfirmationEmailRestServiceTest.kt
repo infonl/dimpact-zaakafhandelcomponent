@@ -27,6 +27,7 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAK_PRODUCTAANVRAAG_SEND_CON
 import nl.info.zac.itest.config.ItestConfiguration.ZAAK_PRODUCTAANVRAAG_SEND_CONFIRMATION_EMAIL_UITERLIJKE_EINDDATUM_AFDOENING
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.config.RAADPLEGER_1
+import nl.info.zac.itest.util.awaitNotificationsHandled
 import okhttp3.Headers
 import org.json.JSONArray
 import org.json.JSONObject
@@ -77,6 +78,7 @@ class BpmnSendConfirmationEmailRestServiceTest : BehaviorSpec({
                     )
                 ).toString()
             )
+            awaitNotificationsHandled("$OBJECTS_BASE_URI/$OBJECT_PRODUCTAANVRAAG_SEND_CONFIRMATION_EMAIL_UUID")
 
             then("the response is 'no content' and a zaak is created with the BPMN zaaktype") {
                 response.code shouldBe HTTP_NO_CONTENT
