@@ -32,14 +32,6 @@ data class RestMisluktNotificatie(
     var mislukteHandlers: List<RestMisluktNotificatieHandler>
 )
 
-@NoArgConstructor
-@AllOpen
-data class RestMisluktNotificatieHandler(
-    var naam: String,
-    var pogingen: Int,
-    var laatsteFout: String?
-)
-
 fun ReceivedNotification.toRestMisluktNotificatie() = RestMisluktNotificatie(
     id = id,
     vorm = form.name,
