@@ -15,6 +15,7 @@ import nl.info.zac.itest.client.ItestHttpClient
 import nl.info.zac.itest.config.ItestConfiguration.NOTIFICATION_CHAIN_BRONORGANISATIE
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_EXTERNAL_URI
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_3_UUID
+import nl.info.zac.itest.util.HandlerRun
 import nl.info.zac.itest.util.queryZacDatabase
 import nl.info.zac.itest.util.todayInUtc
 import okhttp3.Headers
@@ -26,8 +27,6 @@ import kotlin.time.Duration.Companion.minutes
 
 private const val TABLE = "zaakafhandelcomponent.ontvangen_notificatie"
 private const val HANDLER_TABLE = "zaakafhandelcomponent.ontvangen_notificatie_handler"
-
-private data class HandlerRun(val form: String, val handler: String, val status: String, val attempts: Int)
 
 /**
  * The zaak of this spec is indexed while it exists, so it runs isolated from the specs that count search results.

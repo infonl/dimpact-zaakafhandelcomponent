@@ -385,46 +385,56 @@ class NotificationProcessorTest : BehaviorSpec({
         }
     }
 
-    given("A stored notification whose handler throws an error instead of an exception") {
+    given("A stored notification whose handler keeps throwing an error instead of an exception") {
         stubHandlers()
         storeZaakDeleted()
-        indexingHandler.failuresLeft = 1
+        indexingHandler.failuresLeft = Int.MAX_VALUE
         indexingHandler.failure = NotImplementedError("fakeError")
+
+        `when`("it is processed the maximum number of times") {
+            repeat(maxAttempts) {
+                notificationProcessor.processDue()
+                repository.now = repository.now.plus(Duration.ofHours(1))
+            }
+
+            then("each error is recorded as a failed attempt of the handler, with the class name of the error") {
+                with(stored().handlers.single { it.name == ChangeEventHandlerName.INDEXING }) {
+                    status shouldBe HandlerStatus.MISLUKT
+                    attempts shouldBe maxAttempts
+                    lastError shouldBe NotImplementedError::class.qualifiedName
+                }
+            }
+
+            and("the notification failed for good, instead of being claimed again after every lease") {
+                stored().status shouldBe ReceivedNotificationStatus.MISLUKT
+                repository.claimNext(NotificationProcessor.LEASE) shouldBe null
+            }
+        }
+    }
+
+    given("A stored notification whose read fails in the database") {
+        storeZaakDeleted()
+        repository.databaseFailureIds += stored().id
 
         `when`("the due notifications are processed") {
             notificationProcessor.processDue()
 
-            then("the error does not escape, so that the scheduled rounds of the worker go on") {
+            then("it is not marked as failed for good and its attempt is not counted, because the lease retries it") {
                 stored().status shouldBe ReceivedNotificationStatus.TE_VERWERKEN
+                stored().attempts shouldBe 0
+            }
+        }
+
+        `when`("the due notifications are processed again after the lease expired") {
+            stubHandlers()
+            notificationProcessor.processDue()
+            repository.now = repository.now.plus(NotificationProcessor.LEASE).plusSeconds(1)
+            notificationProcessor.processDue()
+
+            then("it is handled") {
+                stored().status shouldBe ReceivedNotificationStatus.VERWERKT
             }
         }
     }
 })
 
-/**
- * Records the change events it handled; it fails [failuresLeft] times first.
- */
-private class FakeChangeEventHandler(
-    override val name: ChangeEventHandlerName,
-    override val runsAfter: Set<ChangeEventHandlerName> = emptySet()
-) : ChangeEventHandler {
-    val handledChangeEvents = mutableListOf<ChangeEvent>()
-    var failuresLeft = 0
-    var failure: Throwable = IndexingException("fakeSolrFailure")
-    var usersInScope = listOf<LoggedInUser?>()
-
-    override fun appliesTo(changeEvent: ChangeEvent) = true
-
-    override fun handle(changeEvent: ChangeEvent) {
-        if (failuresLeft > 0) {
-            failuresLeft--
-            throw failure
-        }
-        handledChangeEvents += changeEvent
-        usersInScope = listOf(
-            loggedInUserInScopeOrNull(),
-            runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) { loggedInUserInScopeOrNull() },
-            loggedInUserInScopeOrNull()
-        )
-    }
-}

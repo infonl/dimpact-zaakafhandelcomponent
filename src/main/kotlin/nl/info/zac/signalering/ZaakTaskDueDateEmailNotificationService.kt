@@ -27,8 +27,8 @@ import nl.info.zac.search.model.FilterWaarde
 import nl.info.zac.search.model.ZoekParameters
 import nl.info.zac.search.model.zoekobject.ZaakZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
-import nl.info.zac.signalering.log.DueDateEmailNotificationFailed
-import nl.info.zac.signalering.log.DueDateEmailNotificationSkipped
+import nl.info.zac.signalering.log.DueDateEmailNotificationEvent.DueDateEmailNotificationFailed
+import nl.info.zac.signalering.log.DueDateEmailNotificationEvent.DueDateEmailNotificationSkipped
 import nl.info.zac.signalering.log.DueDateEmailNotificationsCompleted
 import nl.info.zac.signalering.model.Signalering
 import nl.info.zac.signalering.model.SignaleringDetail

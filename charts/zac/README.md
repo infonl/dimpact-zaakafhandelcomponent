@@ -322,8 +322,8 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | nginx.topologySpreadConstraints | list | `[]` |  |
 | nginx.useXForwardedHost | bool | `false` |  |
 | nodeSelector | object | `{}` | set node selector parameters |
-| notifications.processing.failedRetentionDays | int | `14` | Number of days ZAC keeps a notification that failed for good, so that a beheerder can have it handled again. ZAC keeps it for at least 2 days. |
-| notifications.processing.maxAttempts | int | `10` | Number of times ZAC tries to handle a received notification before it marks the notification as failed for good. A beheerder can then have it handled again through the admin endpoints. |
+| notifications.processing.failedRetentionDays | int | `14` | Number of days ZAC keeps a notification that failed for good, counted from its last attempt, so that a beheerder can have it handled again. ZAC keeps it for at least 2 days. |
+| notifications.processing.maxAttempts | int | `10` | Number of times ZAC tries each handler of a received notification. When a handler has failed this many times, ZAC marks the notification as failed for good. A beheerder can then have it handled again through the admin endpoints. |
 | notificationsSecretKey | string | `""` | API key for the ZGW Notificaties Consumer API integration; also needs to be configured in Open Notificaties |
 | objectenApi.token | string | `""` |  |
 | objectenApi.url | string | `""` |  |

@@ -17,6 +17,8 @@ import io.mockk.verify
 import io.mockk.verifyOrder
 import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.ServiceUnavailableException
+import nl.info.client.zgw.drc.DrcClientService
+import nl.info.client.zgw.model.createZaak
 import nl.info.client.zgw.model.createZaakEigenschap
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
@@ -38,7 +40,13 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
     val indexingService = mockk<IndexingService>()
     val taskService = mockk<TaskService>()
     val zrcClientService = mockk<ZrcClientService>()
-    val indexingChangeEventHandler = IndexingChangeEventHandler(indexingService, taskService, zrcClientService)
+    val drcClientService = mockk<DrcClientService>()
+    val indexingChangeEventHandler = IndexingChangeEventHandler(
+        indexingService,
+        taskService,
+        zrcClientService,
+        drcClientService
+    )
 
     val zaakUUID = UUID.randomUUID()
     val zaakUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
@@ -388,12 +396,33 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             mainResourceUrl = zaakUrl
         )
         every { indexingService.addOrUpdateZaak(zaakUUID, false) } throws NotFoundException("fakeNotFound")
+        every { zrcClientService.readZaak(zaakUUID) } throws NotFoundException("fakeZaakNotFound")
 
         `when`("it is handled") {
             indexingChangeEventHandler.handle(changeEvent)
 
             then("it succeeds without reindexing anything else, because a retry cannot help") {
                 verify(exactly = 0) { indexingService.addOrUpdateTakenForZaak(any()) }
+            }
+        }
+    }
+
+    given("A change event that creates a status on a zaak that exists, while a resource read for the zaak is not found") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.STATUS,
+            action = Action.CREATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/statussen/${UUID.randomUUID()}"),
+            mainResourceUrl = zaakUrl
+        )
+        every { indexingService.addOrUpdateZaak(zaakUUID, false) } throws NotFoundException("fakeStatustypeNotFound")
+        every { zrcClientService.readZaak(zaakUUID) } returns createZaak()
+
+        `when`("it is handled") {
+            val exception = shouldThrow<NotFoundException> { indexingChangeEventHandler.handle(changeEvent) }
+
+            then("it fails, so that it is retried, because the zaak that is indexed still exists") {
+                exception.message shouldBe "fakeStatustypeNotFound"
             }
         }
     }
@@ -410,6 +439,9 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
         every {
             indexingService.addOrUpdateInformatieobjectByZaakinformatieobject(zaakinformatieobjectUUID)
         } throws NotFoundException("fakeNotFound")
+        every {
+            zrcClientService.readZaakinformatieobject(zaakinformatieobjectUUID)
+        } throws NotFoundException("fakeZaakinformatieobjectNotFound")
 
         `when`("it is handled") {
             indexingChangeEventHandler.handle(changeEvent)

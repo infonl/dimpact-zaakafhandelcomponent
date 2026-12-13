@@ -54,7 +54,8 @@ field. An error body SHALL NOT contain a stack trace, an exception message or th
 
 #### Scenario: Field is too long
 - **WHEN** a client posts a notification whose `kanaal` is longer than 50 characters, whose `resource` or `actie` is
-  longer than 100 characters, or with a `kenmerken` value that is empty or longer than 1000 characters
+  longer than 100 characters, whose `hoofdObject` or `resourceUrl` is longer than 1000 characters, or with a
+  `kenmerken` value that is empty or longer than 1000 characters
 - **THEN** ZAC answers `400` with an `invalid-params` entry for that field
 - **AND** the notification is not stored
 
@@ -139,6 +140,16 @@ ZAC SHALL accept a CloudEvent of specversion `1.0` on `POST /rest/notificaties`,
 - **WHEN** a CloudEvent has no `id`, `source`, `specversion` or `type`
 - **THEN** ZAC answers `400` with an `invalid-params` entry for each missing attribute
 
+#### Scenario: CloudEvent attribute is too long
+- **WHEN** a CloudEvent has an `id`, `source` or `dataref`, or a resource URL derived from its `subject`, that is longer
+  than 1000 characters
+- **THEN** ZAC answers `400` with an `invalid-params` entry for that attribute
+- **AND** the CloudEvent is not stored
+
+#### Scenario: CloudEvent kenmerk with a number or boolean value
+- **WHEN** a CloudEvent has a `data` field with a JSON number or boolean value
+- **THEN** ZAC keeps that field as a kenmerk with the string form of the value, as for a classic notification
+
 #### Scenario: CloudEvent without a time
 - **WHEN** a CloudEvent has no `time`, which CloudEvents 1.0 makes optional
 - **THEN** ZAC accepts it and uses the moment it received the CloudEvent as the creation time
@@ -202,6 +213,12 @@ first of two twins, and pair each delivery with at most one twin, so that differ
 #### Scenario: Redelivery of a twin
 - **WHEN** Open Notificaties delivers again a CloudEvent that ZAC recognised as a twin
 - **THEN** ZAC answers `204` and handles nothing
+
+#### Scenario: Redelivery of a twin whose original failed for good
+- **WHEN** Open Notificaties delivers again a CloudEvent that ZAC recognised as a twin, and the notification it is the
+  twin of failed for good
+- **THEN** ZAC answers `204` and schedules the handlers of that notification that failed again, as for a delivery of
+  the notification that failed for good
 
 #### Scenario: Same kind of change of another resource
 - **WHEN** a classic notification and a CloudEvent have the same kanaal, resource, actie and second, but name

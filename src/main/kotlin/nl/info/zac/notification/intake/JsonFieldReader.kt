@@ -29,17 +29,17 @@ class JsonFieldReader(private val json: JsonObject, private val namePrefix: Stri
         else -> invalid(name, "Not a valid string.")
     }
 
-    fun optionalString(name: String): String? = when (val value = json[name]) {
+    fun optionalString(name: String, maxLength: Int = Int.MAX_VALUE): String? = when (val value = json[name]) {
         null, JsonValue.NULL -> null
-        is JsonString -> value.string.ifBlank { invalid(name, "This field may not be blank.") }
+        is JsonString -> value.string.withinLength(name, maxLength)
         else -> invalid(name, "Not a valid string.")
     }
 
-    fun requiredUri(name: String): URI? =
-        requiredString(name)?.let { it.toAbsoluteUriOrNull() ?: invalid(name, INVALID_URL) }
+    fun requiredUri(name: String, maxLength: Int = Int.MAX_VALUE): URI? =
+        requiredString(name, maxLength)?.let { it.toAbsoluteUriOrNull() ?: invalid(name, INVALID_URL) }
 
-    fun optionalUri(name: String): URI? =
-        optionalString(name)?.let { it.toAbsoluteUriOrNull() ?: invalid(name, INVALID_URL) }
+    fun optionalUri(name: String, maxLength: Int = Int.MAX_VALUE): URI? =
+        optionalString(name, maxLength)?.let { it.toAbsoluteUriOrNull() ?: invalid(name, INVALID_URL) }
 
     fun requiredDateTime(name: String): ZonedDateTime? =
         requiredString(name)?.let { it.toDateTimeOrNull() ?: invalid(name, INVALID_DATE_TIME) }
@@ -88,7 +88,10 @@ class JsonFieldReader(private val json: JsonObject, private val namePrefix: Stri
 private const val INVALID_URL = "Enter a valid URL."
 private const val INVALID_DATE_TIME = "Datetime has wrong format. Use an ISO 8601 date-time with an offset."
 
-private fun JsonValue.toScalarText(): String? = when (this) {
+/**
+ * The text of a string, number or boolean value, or `null` for an object, an array or `null`.
+ */
+internal fun JsonValue.toScalarText(): String? = when (this) {
     is JsonString -> string
     is JsonNumber, JsonValue.TRUE, JsonValue.FALSE -> toString()
     else -> null

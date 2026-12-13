@@ -17,6 +17,8 @@ import io.mockk.verify
 import io.mockk.verifyOrder
 import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.ServiceUnavailableException
+import nl.info.client.zgw.ztc.ZtcClientService
+import nl.info.client.zgw.ztc.model.createZaakType
 import nl.info.zac.admin.ZaaktypeConfigurationBeheerService
 import nl.info.zac.event.EventingService
 import nl.info.zac.notification.Action
@@ -34,7 +36,12 @@ class ZaaktypeChangeEventHandlerTest : BehaviorSpec({
 
     val zaaktypeConfigurationBeheerService = mockk<ZaaktypeConfigurationBeheerService>()
     val eventingService = mockk<EventingService>()
-    val zaaktypeChangeEventHandler = ZaaktypeChangeEventHandler(zaaktypeConfigurationBeheerService, eventingService)
+    val ztcClientService = mockk<ZtcClientService>()
+    val zaaktypeChangeEventHandler = ZaaktypeChangeEventHandler(
+        zaaktypeConfigurationBeheerService,
+        eventingService,
+        ztcClientService
+    )
     val zaaktypeUrl = URI("https://example.com/catalogi/api/v1/zaaktypen/fakeZaaktypeUuid")
 
     given("A change event that creates a zaaktype") {
@@ -137,11 +144,34 @@ class ZaaktypeChangeEventHandlerTest : BehaviorSpec({
         every {
             zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUrl)
         } throws NotFoundException("fakeNotFound")
+        every { ztcClientService.readZaaktype(zaaktypeUrl) } throws NotFoundException("fakeZaaktypeNotFound")
 
         `when`("it is handled") {
             zaaktypeChangeEventHandler.handle(changeEvent)
 
             then("it succeeds without a screen event, because a retry cannot help") {
+                verify(exactly = 0) { eventingService.send(any<ScreenEvent>()) }
+            }
+        }
+    }
+
+    given("A change event that updates a zaaktype that exists, while a resultaattype of it is not found") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAAKTYPEN,
+            resource = Resource.ZAAKTYPE,
+            action = Action.UPDATE,
+            resourceUrl = zaaktypeUrl
+        )
+        every {
+            zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUrl)
+        } throws NotFoundException("fakeResultaattypeNotFound")
+        every { ztcClientService.readZaaktype(zaaktypeUrl) } returns createZaakType()
+
+        `when`("it is handled") {
+            val exception = shouldThrow<NotFoundException> { zaaktypeChangeEventHandler.handle(changeEvent) }
+
+            then("it fails, so that it is retried, and no screen event is sent") {
+                exception.message shouldBe "fakeResultaattypeNotFound"
                 verify(exactly = 0) { eventingService.send(any<ScreenEvent>()) }
             }
         }
