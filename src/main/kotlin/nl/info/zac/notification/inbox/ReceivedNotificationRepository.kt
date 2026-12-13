@@ -48,6 +48,11 @@ class ReceivedNotificationRepository @Inject constructor(
         private const val LAST_ERROR_MAX_LENGTH = 1000
 
         /**
+         * Keeps the number of bind parameters of one statement far below the PostgreSQL limit of 32767.
+         */
+        private const val RESET_FAILED_HANDLERS_CHUNK_SIZE = 1000
+
+        /**
          * The columns of a notification that make it due at once, with a fresh number of attempts.
          */
         private const val SCHEDULE_AGAIN =
@@ -254,11 +259,7 @@ class ReceivedNotificationRepository @Inject constructor(
     @Transactional(REQUIRES_NEW)
     fun scheduleFailedAgain(id: Long): ScheduleAgainOutcome {
         val isScheduled = entityManager.createNativeQuery(
-            """
-            UPDATE $TABLE
-            SET status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op = now(), vergrendeld_tot = NULL
-            WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT'
-            """
+            "UPDATE $TABLE SET $SCHEDULE_AGAIN WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT'"
         )
             .setParameter("id", id)
             .executeUpdate() == 1
@@ -274,20 +275,13 @@ class ReceivedNotificationRepository @Inject constructor(
      */
     @Transactional(REQUIRES_NEW)
     fun scheduleAllFailedAgain(): Int {
-        entityManager.createNativeQuery(
-            """
-            UPDATE $HANDLER_TABLE SET status = 'TE_VERWERKEN', pogingen = 0
-            WHERE status = 'MISLUKT'
-              AND id_ontvangen_notificatie IN (SELECT id_ontvangen_notificatie FROM $TABLE WHERE status = 'MISLUKT')
-            """
-        ).executeUpdate()
-        return entityManager.createNativeQuery(
-            """
-            UPDATE $TABLE
-            SET status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op = now(), vergrendeld_tot = NULL
-            WHERE status = 'MISLUKT'
-            """
-        ).executeUpdate()
+        val scheduledIds = entityManager.createNativeQuery(
+            "UPDATE $TABLE SET $SCHEDULE_AGAIN WHERE status = 'MISLUKT' RETURNING id_ontvangen_notificatie"
+        )
+            .resultList
+            .map { (it as Number).toLong() }
+        scheduledIds.chunked(RESET_FAILED_HANDLERS_CHUNK_SIZE).forEach(::resetFailedHandlers)
+        return scheduledIds.size
     }
 
     @Transactional(REQUIRES_NEW)
@@ -353,14 +347,16 @@ class ReceivedNotificationRepository @Inject constructor(
             .executeUpdate()
     }
 
-    private fun resetFailedHandlers(id: Long) {
+    private fun resetFailedHandlers(id: Long) = resetFailedHandlers(listOf(id))
+
+    private fun resetFailedHandlers(ids: List<Long>) {
         entityManager.createNativeQuery(
             """
             UPDATE $HANDLER_TABLE SET status = 'TE_VERWERKEN', pogingen = 0
-            WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT'
+            WHERE id_ontvangen_notificatie IN (:ids) AND status = 'MISLUKT'
             """
         )
-            .setParameter("id", id)
+            .setParameter("ids", ids)
             .executeUpdate()
     }
 
