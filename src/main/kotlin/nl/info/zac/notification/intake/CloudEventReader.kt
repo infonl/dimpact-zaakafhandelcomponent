@@ -8,7 +8,6 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import jakarta.json.Json
 import jakarta.json.JsonObject
-import jakarta.json.JsonString
 import jakarta.json.JsonValue
 import jakarta.ws.rs.core.HttpHeaders
 import nl.info.zac.configuration.ConfigurationService.Companion.ENV_VAR_ZGW_API_CLIENT_MP_REST_URL
@@ -21,8 +20,8 @@ import nl.info.zac.notification.inbox.DeliveryIdentity
 import nl.info.zac.notification.inbox.NotificationForm
 import nl.info.zac.notification.inbox.changeKey
 import nl.info.zac.notification.inbox.unpairedChangeKey
-import nl.info.zac.notification.log.CloudEventResourceUrlNotDerived
-import nl.info.zac.notification.log.UnknownCloudEventType
+import nl.info.zac.notification.log.IgnoredCloudEventEvent.CloudEventOfUnknownTypeIgnored
+import nl.info.zac.notification.log.IgnoredCloudEventEvent.CloudEventWithoutResourceUrlIgnored
 import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
@@ -58,6 +57,7 @@ class CloudEventReader @Inject constructor(
         private const val BINARY_ATTRIBUTE_HEADER_PREFIX = "ce-"
         private val BINARY_ATTRIBUTES = listOf("specversion", "id", "source", "type", "subject", "time", "dataref")
         private val DATA_FIELDS_THAT_ARE_NO_KENMERKEN = setOf("hoofdObject", "resourceUrl")
+        private const val STORED_VALUE_MAX_LENGTH = 1000
 
         private val ZGW_RESOURCE_PATHS = mapOf(
             Resource.ZAAK to "zaken/api/v1/zaken",
@@ -117,17 +117,36 @@ class CloudEventReader @Inject constructor(
     private fun toReadResult(attributes: CloudEventAttributes): NotificationReadResult {
         val codes = TypeCodes.of(attributes.type)
         return when {
-            codes == null -> NotificationReadResult.NotHandled.also { LOG.warning(UnknownCloudEventType(attributes.type)) }
+            codes == null -> NotificationReadResult.NotHandled.also { LOG.warning(CloudEventOfUnknownTypeIgnored(attributes.type)) }
             codes.channel == Channel.TEST -> NotificationReadResult.TestNotification
             attributes.mainResourceUrl == null && codes.resource != codes.channel.resourceType ->
                 NotificationReadResult.Invalid(
                     listOf(InvalidParam("data.hoofdObject", InvalidParamCode.REQUIRED, "This field is required."))
                 )
-            else -> resourceUrl(codes, attributes)
-                ?.let { toValid(codes, attributes, it) }
-                ?: NotificationReadResult.NotHandled.also { LOG.warning(CloudEventResourceUrlNotDerived(attributes.type)) }
+            else -> when (val resourceUrl = resourceUrl(codes, attributes)) {
+                null -> NotificationReadResult.NotHandled.also { LOG.warning(CloudEventWithoutResourceUrlIgnored(attributes.type)) }
+                else -> if (resourceUrl.toString().length > STORED_VALUE_MAX_LENGTH) {
+                    derivedResourceUrlTooLong()
+                } else {
+                    toValid(codes, attributes, resourceUrl)
+                }
+            }
         }
     }
+
+    /**
+     * The `dataref` and `data.resourceUrl` are limited when they are read, so a resource URL that is too long was
+     * derived from the `subject`.
+     */
+    private fun derivedResourceUrlTooLong() = NotificationReadResult.Invalid(
+        listOf(
+            InvalidParam(
+                "subject",
+                InvalidParamCode.INVALID,
+                "The resource URL derived from this field has more than $STORED_VALUE_MAX_LENGTH characters."
+            )
+        )
+    )
 
     private fun resourceUrl(codes: TypeCodes, attributes: CloudEventAttributes): URI? =
         attributes.dataRef
@@ -194,14 +213,14 @@ class CloudEventReader @Inject constructor(
              */
             fun read(attributeReader: JsonFieldReader, dataReader: JsonFieldReader, data: JsonObject): CloudEventAttributes? {
                 val specVersion = attributeReader.requiredString("specversion")
-                val id = attributeReader.requiredString("id")
-                val source = attributeReader.requiredString("source")
+                val id = attributeReader.requiredString("id", maxLength = STORED_VALUE_MAX_LENGTH)
+                val source = attributeReader.requiredString("source", maxLength = STORED_VALUE_MAX_LENGTH)
                 val type = attributeReader.requiredString("type")
                 val subject = attributeReader.optionalString("subject")
                 val time = attributeReader.optionalDateTime("time")
-                val dataRef = attributeReader.optionalUri("dataref")
-                val mainResourceUrl = dataReader.optionalUri("hoofdObject")
-                val dataResourceUrl = dataReader.optionalUri("resourceUrl")
+                val dataRef = attributeReader.optionalUri("dataref", maxLength = STORED_VALUE_MAX_LENGTH)
+                val mainResourceUrl = dataReader.optionalUri("hoofdObject", maxLength = STORED_VALUE_MAX_LENGTH)
+                val dataResourceUrl = dataReader.optionalUri("resourceUrl", maxLength = STORED_VALUE_MAX_LENGTH)
                 if (specVersion != null && specVersion != SPEC_VERSION) {
                     attributeReader.invalid("specversion", "Only CloudEvents of specversion $SPEC_VERSION are supported.")
                 }
@@ -217,7 +236,7 @@ class CloudEventReader @Inject constructor(
                         dataRef = dataRef,
                         mainResourceUrl = mainResourceUrl,
                         dataResourceUrl = dataResourceUrl,
-                        kenmerken = data.filterValues { it is JsonString }.mapValues { (it.value as JsonString).string } -
+                        kenmerken = data.mapNotNull { (name, value) -> value.toScalarText()?.let { name to it } }.toMap() -
                             DATA_FIELDS_THAT_ARE_NO_KENMERKEN
                     )
                 }

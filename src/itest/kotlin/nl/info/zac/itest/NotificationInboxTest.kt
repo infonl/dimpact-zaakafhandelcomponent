@@ -232,6 +232,43 @@ class NotificationInboxTest : BehaviorSpec({
         }
     }
 
+    given("A classic notification that a zaak was destroyed with its CloudEvent twin, after which the notification failed for good") {
+        val zaakUuid = UUID.randomUUID()
+        val aanmaakdatum = ZonedDateTime.now(ZoneId.of("UTC"))
+        val cloudEventId = UUID.randomUUID().toString()
+        sendNotification(zaakDestroyBody(zaakUuid, aanmaakdatum))
+        sendCloudEvent(zaakUuid, cloudEventId, aanmaakdatum)
+        awaitDeliveriesHandled(zaakUuid)
+        queryZacDatabase(
+            "UPDATE $TABLE SET status = 'MISLUKT', pogingen = 10 WHERE vorm = 'KLASSIEK' AND resource_url LIKE '%/$zaakUuid'"
+        )
+        queryZacDatabase(
+            "UPDATE $HANDLER_TABLE SET status = 'MISLUKT', pogingen = 5 WHERE handler = 'indexing' AND " +
+                "id_ontvangen_notificatie IN (SELECT id_ontvangen_notificatie FROM $TABLE WHERE resource_url LIKE '%/$zaakUuid')"
+        )
+
+        `when`("Open Notificaties delivers the CloudEvent once more") {
+            val response = sendCloudEvent(zaakUuid, cloudEventId, aanmaakdatum)
+            awaitDeliveriesHandled(zaakUuid)
+
+            then(
+                "it is acknowledged and not stored again, and ZAC handles the classic notification again with a " +
+                    "fresh number of attempts, as for a first delivery of the twin"
+            ) {
+                response.code shouldBe HTTP_NO_CONTENT
+                readFormsAndStatuses(zaakUuid) shouldBe listOf(listOf("KLASSIEK", "VERWERKT"), listOf("CLOUDEVENT", "TWEELING"))
+                queryZacDatabase(
+                    "SELECT pogingen FROM $TABLE WHERE vorm = 'KLASSIEK' AND resource_url LIKE '%/$zaakUuid'"
+                ).map { it.trim() } shouldBe listOf("1")
+                queryZacDatabase(
+                    "SELECT handler.status, handler.pogingen FROM $HANDLER_TABLE handler JOIN $TABLE notification " +
+                        "USING (id_ontvangen_notificatie) WHERE handler.handler = 'indexing' AND " +
+                        "notification.resource_url LIKE '%/$zaakUuid'"
+                ).map { line -> line.split("|").map { it.trim() } } shouldBe listOf(listOf("GESLAAGD", "1"))
+            }
+        }
+    }
+
     given("Two changes of a zaak in the same second, each delivered as a classic notification and as a CloudEvent") {
         val zaakUuid = UUID.randomUUID()
         val secondStart = ZonedDateTime.now(ZoneId.of("UTC")).truncatedTo(ChronoUnit.SECONDS)

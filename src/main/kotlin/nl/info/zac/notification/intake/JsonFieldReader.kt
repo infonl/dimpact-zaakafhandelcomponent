@@ -88,7 +88,10 @@ class JsonFieldReader(private val json: JsonObject, private val namePrefix: Stri
 private const val INVALID_URL = "Enter a valid URL."
 private const val INVALID_DATE_TIME = "Datetime has wrong format. Use an ISO 8601 date-time with an offset."
 
-private fun JsonValue.toScalarText(): String? = when (this) {
+/**
+ * The text of a string, number or boolean value, or `null` for an object, an array or `null`.
+ */
+internal fun JsonValue.toScalarText(): String? = when (this) {
     is JsonString -> string
     is JsonNumber, JsonValue.TRUE, JsonValue.FALSE -> toString()
     else -> null

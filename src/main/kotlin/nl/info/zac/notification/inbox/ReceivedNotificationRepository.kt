@@ -116,7 +116,7 @@ class ReceivedNotificationRepository @Inject constructor(
     ): StoreOutcome {
         entityManager.createNativeQuery(LOCK_CHANGE_KEY_QUERY).setParameter("changeKey", changeKey).singleResult
         val row = insertOrScheduleAgain(identity, changeEvent, changeKey, handlers)
-            ?: return StoreOutcome.ALREADY_RECEIVED
+            ?: return scheduleOriginalAgainWhenTwin(identity)
         val id = (row[0] as Number).toLong()
         val isInserted = row[1] as Boolean
         val twinOf = if (isInserted) findUnpairedTwin(id, changeKey, identity.form) else null
@@ -177,6 +177,26 @@ class ReceivedNotificationRepository @Inject constructor(
             .setParameter("twinOf", twinOf)
             .setParameter("id", id)
             .executeUpdate()
+    }
+
+    /**
+     * A delivery that was received before and stored as a twin is, like the twin itself, a new delivery of the change
+     * of its original.
+     */
+    private fun scheduleOriginalAgainWhenTwin(identity: DeliveryIdentity): StoreOutcome {
+        val twinOf = entityManager.createNativeQuery(
+            "SELECT tweeling_van FROM $TABLE WHERE bron = :source AND bericht_id = :messageId AND status = 'TWEELING'"
+        )
+            .setParameter("source", identity.source)
+            .setParameter("messageId", identity.messageId)
+            .resultList
+            .singleOrNull()
+            ?.let { (it as Number).toLong() }
+        return if (twinOf != null && scheduleAgainWhenFailed(twinOf)) {
+            StoreOutcome.SCHEDULED_AGAIN
+        } else {
+            StoreOutcome.ALREADY_RECEIVED
+        }
     }
 
     /**

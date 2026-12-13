@@ -191,7 +191,7 @@ class CloudEventReaderTest : BehaviorSpec({
             }
 
             then("it is not handled, and a warning names its type, as for a classic notification that ZAC cannot handle") {
-                with(records.single { it.message == "CloudEvent resource URL not derived" }) {
+                with(records.single { it.fields["event"] == "CloudEventWithoutResourceUrlIgnored" }) {
                     level shouldBe Level.WARNING
                     fields["type"] shouldBe "nl.overheid.autorisaties.applicatie.create"
                 }
@@ -211,6 +211,83 @@ class CloudEventReaderTest : BehaviorSpec({
 
             then("it is not handled, because its resource URL cannot be derived") {
                 result shouldBe NotificationReadResult.NotHandled
+            }
+        }
+    }
+
+    fun urlOfLength(length: Int) = "https://example.com/".let { it + "u".repeat(length - it.length) }
+
+    fun eventWithAttributesOfLength(length: Int) = json(
+        event(
+            type = "nl.overheid.zaken.status.create",
+            subject = UUID.randomUUID().toString(),
+            data = """{ "hoofdObject": "${urlOfLength(length)}", "resourceUrl": "${urlOfLength(length)}" }""",
+            extra = """"dataref": "${urlOfLength(length)}","""
+        ).toString()
+            .replace("\"fakeEventId\"", "\"${"i".repeat(length)}\"")
+            .replace("\"urn:nld:oin:00000000000000000000:systeem:fakeOpenZaak\"", "\"${"s".repeat(length)}\"")
+    )
+
+    given("a CloudEvent whose id, source, dataref, data.hoofdObject and data.resourceUrl are longer than 1000 characters") {
+        `when`("it is read") {
+            val result = cloudEventReader.readStructured(eventWithAttributesOfLength(1001))
+
+            then("each of them is named with code invalid, so that it is refused instead of failing to be stored") {
+                result.shouldBeInstanceOf<NotificationReadResult.Invalid>()
+                    .invalidParams.map { it.name to it.code } shouldContainExactlyInAnyOrder listOf(
+                        "id" to InvalidParamCode.INVALID,
+                        "source" to InvalidParamCode.INVALID,
+                        "dataref" to InvalidParamCode.INVALID,
+                        "data.hoofdObject" to InvalidParamCode.INVALID,
+                        "data.resourceUrl" to InvalidParamCode.INVALID
+                    )
+            }
+        }
+    }
+
+    given("a CloudEvent whose id, source, dataref, data.hoofdObject and data.resourceUrl have 1000 characters") {
+        `when`("it is read") {
+            val result = cloudEventReader.readStructured(eventWithAttributesOfLength(1000))
+
+            then("it is valid") {
+                result.shouldBeInstanceOf<NotificationReadResult.Valid>()
+            }
+        }
+    }
+
+    given("a CloudEvent whose subject gives a resource URL that is longer than 1000 characters") {
+        val longestSubject = "s".repeat(1000 - "${ZGW_API_BASE_URL}zaken/api/v1/statussen/".length)
+
+        `when`("it is read with a subject one character longer than the longest that fits") {
+            val result = cloudEventReader.readStructured(event("nl.overheid.zaken.status.create", "${longestSubject}s"))
+
+            then("the subject is named with code invalid") {
+                result.shouldBeInstanceOf<NotificationReadResult.Invalid>()
+                    .invalidParams.map { it.name to it.code } shouldBe listOf("subject" to InvalidParamCode.INVALID)
+            }
+        }
+
+        `when`("it is read with the longest subject that fits") {
+            val result = cloudEventReader.readStructured(event("nl.overheid.zaken.status.create", longestSubject))
+
+            then("it is valid, with a resource URL of 1000 characters") {
+                result.changeEvent().resourceUrl.toString().length shouldBe 1000
+            }
+        }
+    }
+
+    given("a CloudEvent whose data has a number, a boolean and an object") {
+        val cloudEvent = event(
+            type = "nl.overheid.zaken.zaak.update",
+            subject = zaakUuid.toString(),
+            data = """{ "hoofdObject": "$zaakUrl", "bronorganisatie": 123443210, "fakeFlag": true, "fakeObject": {} }"""
+        )
+
+        `when`("it is read") {
+            val changeEvent = cloudEventReader.readStructured(cloudEvent).changeEvent()
+
+            then("the number and the boolean are kenmerken as their JSON text, and the object is left out") {
+                changeEvent.properties shouldBe mapOf("bronorganisatie" to "123443210", "fakeFlag" to "true")
             }
         }
     }
@@ -341,6 +418,22 @@ class CloudEventReaderTest : BehaviorSpec({
             "com.example.zaak.update"
         ) { type ->
             cloudEventReader.readStructured(event(type, zaakUuid.toString())) shouldBe NotificationReadResult.NotHandled
+        }
+    }
+
+    given("a CloudEvent of a type that ZAC does not know") {
+        `when`("it is read") {
+            val records = LogCapture(CloudEventReader::class).use { logCapture ->
+                cloudEventReader.readStructured(event("com.example.zaak.update", zaakUuid.toString()))
+                logCapture.records
+            }
+
+            then("a warning names its type") {
+                with(records.single { it.fields["event"] == "CloudEventOfUnknownTypeIgnored" }) {
+                    level shouldBe Level.WARNING
+                    fields["type"] shouldBe "com.example.zaak.update"
+                }
+            }
         }
     }
 })
