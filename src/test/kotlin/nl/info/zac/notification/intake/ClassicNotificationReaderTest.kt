@@ -140,7 +140,7 @@ class ClassicNotificationReaderTest : BehaviorSpec({
                 "resourceUrl": "$zaakUrl",
                 "actie": "",
                 "aanmaakdatum": "2026-12-12T10:00:00",
-                "kenmerken": { "fakeKenmerk": 1 }
+                "kenmerken": { "fakeKenmerk": { "fakeNested": "fakeValue" } }
             }
         """.trimIndent()
 
@@ -157,6 +157,78 @@ class ClassicNotificationReaderTest : BehaviorSpec({
                 )
                 (readResult as NotificationReadResult.Invalid).invalidParams
                     .none { it.reason.contains("fakeNotAUri") } shouldBe true
+            }
+        }
+    }
+
+    given("a notification whose kanaal, resource and actie are longer than the consumer OAS allows") {
+        `when`("it is read") {
+            val readResult = ClassicNotificationReader.read(
+                json(
+                    zaakNotificationBody(
+                        kanaal = "\"${"k".repeat(51)}\"",
+                        resource = "\"${"r".repeat(101)}\"",
+                        actie = "\"${"a".repeat(101)}\""
+                    )
+                )
+            )
+
+            then("each of them is named with code invalid, so that it is refused instead of failing to be stored") {
+                readResult.invalidParamNamesAndCodes() shouldContainExactlyInAnyOrder listOf(
+                    "kanaal" to "invalid",
+                    "resource" to "invalid",
+                    "actie" to "invalid"
+                )
+            }
+        }
+    }
+
+    given("a notification whose kanaal, resource and actie have the longest length that the consumer OAS allows") {
+        `when`("it is read") {
+            val readResult = ClassicNotificationReader.read(
+                json(
+                    zaakNotificationBody(
+                        kanaal = "\"${"k".repeat(50)}\"",
+                        resource = "\"${"r".repeat(100)}\"",
+                        actie = "\"${"a".repeat(100)}\""
+                    )
+                )
+            )
+
+            then("it is valid, with codes that ZAC does not know") {
+                readResult shouldBe NotificationReadResult.UnknownCode
+            }
+        }
+    }
+
+    given("a notification with a kenmerk value that is empty or longer than 1000 characters") {
+        `when`("it is read") {
+            val readResult = ClassicNotificationReader.read(
+                json(zaakNotificationBody(kenmerken = "{ \"fakeEmpty\": \"\", \"fakeLong\": \"${"v".repeat(1001)}\" }"))
+            )
+
+            then("kenmerken is named with code invalid") {
+                readResult.invalidParamNamesAndCodes() shouldBe listOf("kenmerken" to "invalid")
+            }
+        }
+    }
+
+    given("a notification with kenmerken whose values are a number and booleans") {
+        `when`("it is read") {
+            val readResult = ClassicNotificationReader.read(
+                json(
+                    zaakNotificationBody(
+                        kenmerken = "{ \"fakeNumber\": 12.5, \"fakeTrue\": true, \"fakeFalse\": false }"
+                    )
+                )
+            )
+
+            then("it is valid, with each value as its JSON text, as Open Notificaties passes on what the producer sent") {
+                readResult.shouldBeInstanceOf<NotificationReadResult.Valid>().changeEvent.properties shouldBe mapOf(
+                    "fakeNumber" to "12.5",
+                    "fakeTrue" to "true",
+                    "fakeFalse" to "false"
+                )
             }
         }
     }

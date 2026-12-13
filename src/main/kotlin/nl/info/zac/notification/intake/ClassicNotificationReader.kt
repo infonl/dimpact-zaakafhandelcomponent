@@ -18,17 +18,20 @@ import nl.info.zac.notification.inbox.deliveryIdentity
  */
 object ClassicNotificationReader {
     private const val TEST_CHANNEL_CODE = "test"
+    private const val KANAAL_MAX_LENGTH = 50
+    private const val CODE_MAX_LENGTH = 100
+    private const val KENMERK_MAX_LENGTH = 1000
 
     fun read(json: JsonObject): NotificationReadResult {
         val fields = JsonFieldReader(json)
         val notificatie = Notificatie()
-            .kanaal(fields.requiredString("kanaal"))
+            .kanaal(fields.requiredString("kanaal", maxLength = KANAAL_MAX_LENGTH))
             .hoofdObject(fields.requiredUri("hoofdObject"))
-            .resource(fields.requiredString("resource"))
+            .resource(fields.requiredString("resource", maxLength = CODE_MAX_LENGTH))
             .resourceUrl(fields.requiredUri("resourceUrl"))
-            .actie(fields.requiredString("actie"))
+            .actie(fields.requiredString("actie", maxLength = CODE_MAX_LENGTH))
             .aanmaakdatum(fields.requiredDateTime("aanmaakdatum")?.toOffsetDateTime())
-            .kenmerken(fields.stringMap("kenmerken"))
+            .kenmerken(fields.stringMap("kenmerken", maxValueLength = KENMERK_MAX_LENGTH))
         return when {
             fields.invalidParams.isNotEmpty() -> NotificationReadResult.Invalid(fields.invalidParams)
             notificatie.kanaal == TEST_CHANNEL_CODE -> NotificationReadResult.TestNotification
