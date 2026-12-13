@@ -141,9 +141,21 @@ ZAC SHALL accept a CloudEvent of specversion `1.0` on `POST /rest/notificaties`,
 - **THEN** ZAC answers `400` with an `invalid-params` entry for each missing attribute
 
 #### Scenario: CloudEvent attribute is too long
-- **WHEN** a CloudEvent has an `id`, `source` or `dataref`, or a resource URL derived from its `subject`, that is longer
-  than 1000 characters
-- **THEN** ZAC answers `400` with an `invalid-params` entry for that attribute
+- **WHEN** a CloudEvent has an `id`, `source`, `dataref`, `data.hoofdObject` or `data.resourceUrl`, or a resource URL
+  derived from its `subject`, that is longer than 1000 characters
+- **THEN** ZAC answers `400` with an `invalid-params` entry for that attribute, `subject` for a derived resource URL
+- **AND** the CloudEvent is not stored
+
+#### Scenario: CloudEvent kenmerk value is empty or too long
+- **WHEN** a CloudEvent has a `data` field that ZAC keeps as a kenmerk, with a value that is empty or longer than 1000
+  characters
+- **THEN** ZAC answers `400` with an `invalid-params` entry for that field, as for a classic notification
+- **AND** the CloudEvent is not stored
+
+#### Scenario: CloudEvent subject that cannot be part of a URL
+- **WHEN** ZAC derives the resource URL of a CloudEvent from its `subject`, and the `subject` cannot be a segment of a
+  URI path, for example `a b`
+- **THEN** ZAC answers `400` with an `invalid-params` entry for `subject`
 - **AND** the CloudEvent is not stored
 
 #### Scenario: CloudEvent kenmerk with a number or boolean value
