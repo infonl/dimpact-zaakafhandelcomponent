@@ -58,7 +58,7 @@ lands its own tests and documentation.
 ## 6. Inbox table and worker (PZ-13568)
 
 - [ ] 6.1 Add Flyway `V111__ontvangen_notificatie.sql` with both tables and indexes, including the twin columns
-  (`vorm`, `wijzigingssleutel`, `tweeling_van`) that layer 8 uses, and the JPA-free
+  (`vorm`, `wijzigingssleutel`, `tweeling_van`) that group 8 uses, and the JPA-free
   `ReceivedNotificationRepository` with native statements: store-if-absent (reset on `MISLUKT`), claim one notification
   with `FOR UPDATE SKIP LOCKED` and a lease, record a handler result, finish, and remove expired rows. Verify with an
   itest against the real database through the worker (rows and states queried with `queryZacDatabase`).
