@@ -18,6 +18,7 @@ import io.mockk.verifyOrder
 import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.ServiceUnavailableException
 import nl.info.client.zgw.drc.DrcClientService
+import nl.info.client.zgw.drc.model.createEnkelvoudigInformatieObject
 import nl.info.client.zgw.model.createZaak
 import nl.info.client.zgw.model.createZaakEigenschap
 import nl.info.client.zgw.zrc.ZrcClientService
@@ -450,6 +451,73 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
                 verify(exactly = 1) {
                     indexingService.addOrUpdateInformatieobjectByZaakinformatieobject(zaakinformatieobjectUUID)
                 }
+            }
+        }
+    }
+
+    given("A change event that updates a document that exists, while a resource read for the document is not found") {
+        val documentUUID = UUID.randomUUID()
+        val changeEvent = createChangeEvent(
+            channel = Channel.INFORMATIEOBJECTEN,
+            resource = Resource.INFORMATIEOBJECT,
+            action = Action.UPDATE,
+            resourceUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUUID")
+        )
+        every {
+            indexingService.addOrUpdateInformatieobject(documentUUID)
+        } throws NotFoundException("fakeInformatieobjecttypeNotFound")
+        every {
+            drcClientService.readEnkelvoudigInformatieobject(documentUUID)
+        } returns createEnkelvoudigInformatieObject()
+
+        `when`("it is handled") {
+            val exception = shouldThrow<NotFoundException> { indexingChangeEventHandler.handle(changeEvent) }
+
+            then("it fails, so that it is retried, because the document that is indexed still exists") {
+                exception.message shouldBe "fakeInformatieobjecttypeNotFound"
+            }
+        }
+    }
+
+    given("A change event that updates a document that was deleted before it is handled") {
+        val documentUUID = UUID.randomUUID()
+        val changeEvent = createChangeEvent(
+            channel = Channel.INFORMATIEOBJECTEN,
+            resource = Resource.INFORMATIEOBJECT,
+            action = Action.UPDATE,
+            resourceUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUUID")
+        )
+        every { indexingService.addOrUpdateInformatieobject(documentUUID) } throws NotFoundException("fakeNotFound")
+        every {
+            drcClientService.readEnkelvoudigInformatieobject(documentUUID)
+        } throws NotFoundException("fakeDocumentNotFound")
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("it succeeds, because a retry cannot help") {
+                verify(exactly = 1) { drcClientService.readEnkelvoudigInformatieobject(documentUUID) }
+            }
+        }
+    }
+
+    given("A change event whose handling is not found, while reading the zaak to check whether it is gone fails too") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.STATUS,
+            action = Action.CREATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/statussen/${UUID.randomUUID()}"),
+            mainResourceUrl = zaakUrl
+        )
+        every { indexingService.addOrUpdateZaak(zaakUUID, false) } throws NotFoundException("fakeStatustypeNotFound")
+        every { zrcClientService.readZaak(zaakUUID) } throws ServiceUnavailableException("fakeZrcUnavailable")
+
+        `when`("it is handled") {
+            val exception = shouldThrow<NotFoundException> { indexingChangeEventHandler.handle(changeEvent) }
+
+            then("it fails with the not found error, which carries the failed read of the zaak as suppressed") {
+                exception.message shouldBe "fakeStatustypeNotFound"
+                exception.suppressed.single().message shouldBe "fakeZrcUnavailable"
             }
         }
     }
