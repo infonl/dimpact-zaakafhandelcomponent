@@ -84,16 +84,29 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
     given("a user without the right to beheren") {
         every { policyService.readOverigeRechten() } returns createOverigeRechten(beheren = false)
 
-        `when`("the failed notifications are listed or handled again") {
-            then("each is refused and nothing is read or changed") {
-                shouldThrow<PolicyException> { notificatieAdminRestService.listFailed(RestMisluktNotificatieListParameters()) }
-                shouldThrow<PolicyException> { notificatieAdminRestService.handleFailedAgain(42) }
-                shouldThrow<PolicyException> { notificatieAdminRestService.handleAllFailedAgain() }
-                verify(exactly = 0) {
-                    receivedNotificationRepository.listFailed(any(), any())
-                    receivedNotificationRepository.scheduleFailedAgain(any())
-                    receivedNotificationRepository.scheduleAllFailedAgain()
-                }
+        `when`("the failed notifications are listed") {
+            shouldThrow<PolicyException> {
+                notificatieAdminRestService.listFailed(RestMisluktNotificatieListParameters())
+            }
+
+            then("it is refused and nothing is read") {
+                verify(exactly = 0) { receivedNotificationRepository.listFailed(any(), any()) }
+            }
+        }
+
+        `when`("a failed notification is handled again") {
+            shouldThrow<PolicyException> { notificatieAdminRestService.handleFailedAgain(42) }
+
+            then("it is refused and nothing is changed") {
+                verify(exactly = 0) { receivedNotificationRepository.scheduleFailedAgain(any()) }
+            }
+        }
+
+        `when`("all failed notifications are handled again") {
+            shouldThrow<PolicyException> { notificatieAdminRestService.handleAllFailedAgain() }
+
+            then("it is refused and nothing is changed") {
+                verify(exactly = 0) { receivedNotificationRepository.scheduleAllFailedAgain() }
             }
         }
     }

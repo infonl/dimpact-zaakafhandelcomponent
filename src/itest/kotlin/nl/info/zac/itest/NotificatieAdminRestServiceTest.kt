@@ -31,10 +31,6 @@ import kotlin.time.Duration.Companion.seconds
 private const val TABLE = "zaakafhandelcomponent.ontvangen_notificatie"
 private const val HANDLER_TABLE = "zaakafhandelcomponent.ontvangen_notificatie_handler"
 
-/**
- * A handler fails for good only after hours of retries, so the test lets the notification reach its maximum number of
- * attempts by setting its status in the database, as the worker does when the last attempt fails.
- */
 class NotificatieAdminRestServiceTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
     val zaaktypeUrl = "$OPEN_ZAAK_BASE_URI/catalogi/api/v1/zaaktypen/${UUID.randomUUID()}"
@@ -56,7 +52,10 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
     fun postEmpty(url: String, testUser: TestUser) =
         itestHttpClient.performPostRequest(url = url, requestBody = "".toRequestBody(null), testUser = testUser)
 
-    given("A zaaktype create notification whose zaaktype handler failed for good, because the zaaktype does not exist") {
+    given(
+        "A zaaktype create notification whose zaaktype handler failed because the zaaktype does not exist, and that " +
+            "is set to failed for good in the database as the worker sets it after the last of hours of attempts"
+    ) {
         itestHttpClient.performJSONPostRequest(
             url = "$ZAC_API_URI/notificaties",
             headers = Headers.headersOf(
@@ -78,7 +77,12 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
         ).code shouldBe HTTP_NO_CONTENT
         eventually(30.seconds) {
             readHandlers().single { it[0] == "zaaktype" }[1] shouldBe "MISLUKT"
+            readNotification() shouldBe listOf("TE_VERWERKEN", "1")
         }
+        queryZacDatabase(
+            "UPDATE $HANDLER_TABLE SET pogingen = 10 " +
+                "WHERE id_ontvangen_notificatie = ${notificationId()} AND handler = 'zaaktype'"
+        )
         queryZacDatabase(
             "UPDATE $TABLE SET status = 'MISLUKT', pogingen = 10 WHERE id_ontvangen_notificatie = ${notificationId()}"
         )
@@ -92,6 +96,23 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
 
             then("it is refused, because only a beheerder may") {
                 response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+
+        `when`("a behandelaar has it handled again") {
+            val response = postEmpty("$ZAC_API_URI/admin/notificaties/${notificationId()}/opnieuw-verwerken", BEHANDELAAR_1)
+
+            then("it is refused, because only a beheerder may") {
+                response.code shouldBe HTTP_FORBIDDEN
+            }
+        }
+
+        `when`("a behandelaar has all failed notifications handled again") {
+            val response = postEmpty("$ZAC_API_URI/admin/notificaties/mislukt/opnieuw-verwerken", BEHANDELAAR_1)
+
+            then("it is refused, because only a beheerder may") {
+                response.code shouldBe HTTP_FORBIDDEN
+                readNotification() shouldBe listOf("MISLUKT", "10")
             }
         }
 
@@ -122,7 +143,10 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
         `when`("a beheerder has it handled again") {
             val response = postEmpty("$ZAC_API_URI/admin/notificaties/${notificationId()}/opnieuw-verwerken", BEHEERDER_1)
 
-            then("it is accepted, and the worker runs only the failed handler again, with a fresh number of attempts") {
+            then(
+                "it is accepted, and the worker runs only the failed handler again, with a fresh number of attempts " +
+                    "for the notification and for that handler"
+            ) {
                 response.code shouldBe HTTP_NO_CONTENT
                 eventually(30.seconds) {
                     readNotification() shouldBe listOf("TE_VERWERKEN", "1")
