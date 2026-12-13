@@ -8,21 +8,28 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.datatest.withData
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
 import io.mockk.mockk
 import jakarta.json.Json
 import jakarta.json.JsonObject
 import jakarta.ws.rs.core.HttpHeaders
+import nl.info.zac.log.LogCapture
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.Channel
 import nl.info.zac.notification.Resource
 import nl.info.zac.notification.inbox.DeliveryIdentity
 import nl.info.zac.notification.inbox.NotificationForm
+import nl.info.zac.notification.inbox.changeKey
+import nl.info.zac.notification.inbox.unpairedChangeKey
+import nl.info.zac.time.ZacTime
 import java.io.StringReader
 import java.net.URI
 import java.time.ZonedDateTime
+import java.util.Optional
 import java.util.UUID
+import java.util.logging.Level
 
 class CloudEventReaderTest : BehaviorSpec({
     val cloudEventReader = createCloudEventReader()
@@ -159,10 +166,110 @@ class CloudEventReaderTest : BehaviorSpec({
         val cloudEvent = event(type = "nl.overheid.zaken.status.create", subject = UUID.randomUUID().toString(), data = "{}")
 
         `when`("it is read") {
+            val result = cloudEventReader.readStructured(cloudEvent)
+
             then("it is invalid, because the zaak of the status is not known") {
-                cloudEventReader.readStructured(cloudEvent)
-                    .shouldBeInstanceOf<NotificationReadResult.Invalid>()
-                    .invalidParams.map { it.name } shouldBe listOf("subject")
+                result.shouldBeInstanceOf<NotificationReadResult.Invalid>()
+                    .invalidParams.map { it.name to it.code } shouldBe listOf("data.hoofdObject" to InvalidParamCode.REQUIRED)
+            }
+        }
+    }
+
+    given("a CloudEvent of an applicatie, a resource whose URL ZAC cannot derive from the subject") {
+        val cloudEvent = event(
+            type = "nl.overheid.autorisaties.applicatie.create",
+            subject = UUID.randomUUID().toString(),
+            data = "{}"
+        )
+
+        `when`("it is read") {
+            val records = LogCapture(CloudEventReader::class).use { logCapture ->
+                cloudEventReader.readStructured(cloudEvent).also { result ->
+                    result shouldBe NotificationReadResult.NotHandled
+                }
+                logCapture.records
+            }
+
+            then("it is not handled, and a warning names its type, as for a classic notification that ZAC cannot handle") {
+                with(records.single { it.message == "CloudEvent resource URL not derived" }) {
+                    level shouldBe Level.WARNING
+                    fields["type"] shouldBe "nl.overheid.autorisaties.applicatie.create"
+                }
+            }
+        }
+    }
+
+    given("a CloudEvent of an object, while no Objects API is configured") {
+        val cloudEventReaderWithoutObjectsApi = CloudEventReader(
+            zgwApiBaseUrl = ZGW_API_BASE_URL,
+            objectsApiBaseUrl = Optional.empty()
+        )
+        val cloudEvent = event(type = "nl.overheid.objecten.object.create", subject = UUID.randomUUID().toString(), data = "{}")
+
+        `when`("it is read") {
+            val result = cloudEventReaderWithoutObjectsApi.readStructured(cloudEvent)
+
+            then("it is not handled, because its resource URL cannot be derived") {
+                result shouldBe NotificationReadResult.NotHandled
+            }
+        }
+    }
+
+    given("a CloudEvent without time, which CloudEvents 1.0 makes optional") {
+        val cloudEvent = json(
+            event("nl.overheid.zaken.zaak.update", zaakUuid.toString()).toString()
+                .replace("\"time\":\"2026-12-12T10:00:00Z\",", "")
+        )
+
+        `when`("it is read") {
+            val receivedFrom = ZacTime.now()
+            val result = cloudEventReader.readStructured(cloudEvent).shouldBeInstanceOf<NotificationReadResult.Valid>()
+
+            then("its creation time is the time of receipt") {
+                result.changeEvent.creationDateTime.isBefore(receivedFrom) shouldBe false
+                result.changeEvent.creationDateTime.isAfter(ZacTime.now()) shouldBe false
+            }
+
+            and("its change key is one that no other delivery has, so that it is never paired as a twin") {
+                result.changeKey shouldBe result.identity.unpairedChangeKey()
+                result.changeKey shouldNotBe result.changeEvent.changeKey()
+            }
+        }
+    }
+
+    given("a classic notification of a zaak update and the CloudEvent that Open Notificaties makes of it") {
+        val classicNotification = json(
+            """
+            {
+                "kanaal": "zaken",
+                "hoofdObject": "$zaakUrl",
+                "resource": "zaak",
+                "resourceUrl": "$zaakUrl",
+                "actie": "update",
+                "aanmaakdatum": "2026-12-12T10:00:00.123456Z",
+                "kenmerken": { "bronorganisatie": "123443210" }
+            }
+            """.trimIndent()
+        )
+        val cloudEvent = event(
+            type = "nl.overheid.zaken.zaak.update",
+            subject = zaakUuid.toString(),
+            data = """{ "hoofdObject": "$zaakUrl", "bronorganisatie": "123443210" }"""
+        )
+
+        `when`("both are read") {
+            val classicResult = ClassicNotificationReader.read(classicNotification)
+                .shouldBeInstanceOf<NotificationReadResult.Valid>()
+            val cloudEventResult = cloudEventReader.readStructured(cloudEvent)
+                .shouldBeInstanceOf<NotificationReadResult.Valid>()
+
+            then("they have the same change key, so that they pair as twins") {
+                cloudEventResult.changeKey shouldBe classicResult.changeKey
+            }
+
+            and("they give the same change event apart from the creation time, so that the same handlers apply") {
+                cloudEventResult.changeEvent.copy(creationDateTime = classicResult.changeEvent.creationDateTime) shouldBe
+                    classicResult.changeEvent
             }
         }
     }
@@ -233,7 +340,7 @@ class CloudEventReaderTest : BehaviorSpec({
             "nl.overheid.zaken.zaak.archive",
             "com.example.zaak.update"
         ) { type ->
-            cloudEventReader.readStructured(event(type, zaakUuid.toString())) shouldBe NotificationReadResult.UnknownCode
+            cloudEventReader.readStructured(event(type, zaakUuid.toString())) shouldBe NotificationReadResult.NotHandled
         }
     }
 })

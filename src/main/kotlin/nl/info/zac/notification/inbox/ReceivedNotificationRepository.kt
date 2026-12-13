@@ -107,18 +107,13 @@ class ReceivedNotificationRepository @Inject constructor(
         """
     }
 
-    /**
-     * Stores a delivery. A delivery that ZAC received before is not stored again, unless it failed for good; then it
-     * is scheduled again. A new delivery of a change that ZAC already received in the other form is stored as the
-     * twin of that delivery and is not handled.
-     */
     @Transactional(REQUIRES_NEW)
     fun store(
         identity: DeliveryIdentity,
         changeEvent: ChangeEvent,
+        changeKey: String,
         handlers: List<ChangeEventHandlerName>
     ): StoreOutcome {
-        val changeKey = changeEvent.changeKey()
         entityManager.createNativeQuery(LOCK_CHANGE_KEY_QUERY).setParameter("changeKey", changeKey).singleResult
         val row = insertOrScheduleAgain(identity, changeEvent, changeKey, handlers)
             ?: return StoreOutcome.ALREADY_RECEIVED

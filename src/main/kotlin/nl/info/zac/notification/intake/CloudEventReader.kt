@@ -19,7 +19,11 @@ import nl.info.zac.notification.Channel
 import nl.info.zac.notification.Resource
 import nl.info.zac.notification.inbox.DeliveryIdentity
 import nl.info.zac.notification.inbox.NotificationForm
+import nl.info.zac.notification.inbox.changeKey
+import nl.info.zac.notification.inbox.unpairedChangeKey
+import nl.info.zac.notification.log.CloudEventResourceUrlNotDerived
 import nl.info.zac.notification.log.UnknownCloudEventType
+import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import org.eclipse.microprofile.config.inject.ConfigProperty
@@ -113,14 +117,43 @@ class CloudEventReader @Inject constructor(
     private fun toReadResult(attributes: CloudEventAttributes): NotificationReadResult {
         val codes = TypeCodes.of(attributes.type)
         return when {
-            codes == null -> NotificationReadResult.UnknownCode.also { LOG.warning(UnknownCloudEventType(attributes.type)) }
+            codes == null -> NotificationReadResult.NotHandled.also { LOG.warning(UnknownCloudEventType(attributes.type)) }
             codes.channel == Channel.TEST -> NotificationReadResult.TestNotification
-            else -> toChangeEvent(codes, attributes)
-                ?.let { NotificationReadResult.Valid(attributes.identity(), it) }
-                ?: NotificationReadResult.Invalid(
-                    listOf(InvalidParam("subject", InvalidParamCode.INVALID, "The resource URL cannot be derived."))
+            attributes.mainResourceUrl == null && codes.resource != codes.channel.resourceType ->
+                NotificationReadResult.Invalid(
+                    listOf(InvalidParam("data.hoofdObject", InvalidParamCode.REQUIRED, "This field is required."))
                 )
+            else -> resourceUrl(codes, attributes)
+                ?.let { toValid(codes, attributes, it) }
+                ?: NotificationReadResult.NotHandled.also { LOG.warning(CloudEventResourceUrlNotDerived(attributes.type)) }
         }
+    }
+
+    private fun resourceUrl(codes: TypeCodes, attributes: CloudEventAttributes): URI? =
+        attributes.dataRef
+            ?: attributes.dataResourceUrl
+            ?: attributes.subject?.let { deriveResourceUrl(codes.resource, it, attributes.mainResourceUrl) }
+
+    /**
+     * A change of the main resource itself may leave out `hoofdObject`; then it is the resource. A CloudEvent without
+     * `time` gets the time of receipt, which is not the time of the change, so it is never paired as a twin.
+     */
+    private fun toValid(codes: TypeCodes, attributes: CloudEventAttributes, resourceUrl: URI): NotificationReadResult.Valid {
+        val identity = attributes.identity()
+        val changeEvent = ChangeEvent(
+            channel = codes.channel,
+            mainResourceUrl = attributes.mainResourceUrl ?: resourceUrl,
+            resource = codes.resource,
+            resourceUrl = resourceUrl,
+            action = codes.action,
+            creationDateTime = attributes.time ?: ZacTime.now(),
+            properties = attributes.kenmerken
+        )
+        return NotificationReadResult.Valid(
+            identity = identity,
+            changeEvent = changeEvent,
+            changeKey = if (attributes.time == null) identity.unpairedChangeKey() else changeEvent.changeKey()
+        )
     }
 
     private fun dataObject(event: JsonObject, attributeReader: JsonFieldReader): JsonObject =
@@ -129,30 +162,6 @@ class CloudEventReader @Inject constructor(
             is JsonObject -> data
             else -> JsonValue.EMPTY_JSON_OBJECT.also { attributeReader.invalid("data", "Expected a JSON object.") }
         }
-
-    /**
-     * A change of the main resource itself may leave out `hoofdObject`; then it is the resource.
-     */
-    private fun toChangeEvent(codes: TypeCodes, attributes: CloudEventAttributes): ChangeEvent? {
-        val resourceUrl = attributes.dataRef
-            ?: attributes.dataResourceUrl
-            ?: attributes.subject?.let { deriveResourceUrl(codes.resource, it, attributes.mainResourceUrl) }
-        val mainResourceUrl = attributes.mainResourceUrl
-            ?: resourceUrl.takeIf { codes.resource == codes.channel.resourceType }
-        return if (resourceUrl != null && mainResourceUrl != null) {
-            ChangeEvent(
-                channel = codes.channel,
-                mainResourceUrl = mainResourceUrl,
-                resource = codes.resource,
-                resourceUrl = resourceUrl,
-                action = codes.action,
-                creationDateTime = attributes.time,
-                properties = attributes.kenmerken
-            )
-        } else {
-            null
-        }
-    }
 
     private fun deriveResourceUrl(resource: Resource, subject: String, mainResourceUrl: URI?): URI? =
         when (resource) {
@@ -171,7 +180,7 @@ class CloudEventReader @Inject constructor(
         val source: String,
         val type: String,
         val subject: String?,
-        val time: ZonedDateTime,
+        val time: ZonedDateTime?,
         val dataRef: URI?,
         val mainResourceUrl: URI?,
         val dataResourceUrl: URI?,
@@ -189,7 +198,7 @@ class CloudEventReader @Inject constructor(
                 val source = attributeReader.requiredString("source")
                 val type = attributeReader.requiredString("type")
                 val subject = attributeReader.optionalString("subject")
-                val time = attributeReader.requiredDateTime("time")
+                val time = attributeReader.optionalDateTime("time")
                 val dataRef = attributeReader.optionalUri("dataref")
                 val mainResourceUrl = dataReader.optionalUri("hoofdObject")
                 val dataResourceUrl = dataReader.optionalUri("resourceUrl")
@@ -198,8 +207,7 @@ class CloudEventReader @Inject constructor(
                 }
                 val hasInvalidParams = attributeReader.invalidParams.isNotEmpty() || dataReader.invalidParams.isNotEmpty()
                 return when {
-                    hasInvalidParams || id == null || source == null -> null
-                    type == null || time == null -> null
+                    hasInvalidParams || id == null || source == null || type == null -> null
                     else -> CloudEventAttributes(
                         id = id,
                         source = source,

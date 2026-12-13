@@ -17,7 +17,6 @@ import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.notification.handler.ChangeEventHandlers
-import nl.info.zac.notification.inbox.DeliveryIdentity
 import nl.info.zac.notification.inbox.NotificationForm
 import nl.info.zac.notification.inbox.NotificationProcessor
 import nl.info.zac.notification.inbox.ReceivedNotificationRepository
@@ -98,21 +97,23 @@ class NotificationReceiver @Inject constructor(
         }
 
     private fun respondTo(readResult: NotificationReadResult): Response = when (readResult) {
-        is NotificationReadResult.Valid -> accept(readResult.identity, readResult.changeEvent)
+        is NotificationReadResult.Valid -> accept(readResult)
         is NotificationReadResult.Invalid -> reject(readResult.invalidParams)
-        NotificationReadResult.UnknownCode -> Response.noContent().build()
+        NotificationReadResult.NotHandled -> Response.noContent().build()
         NotificationReadResult.TestNotification -> Response.noContent().build().also {
             LOG.info(TestNotificationReceived)
         }
     }
 
-    private fun accept(identity: DeliveryIdentity, changeEvent: ChangeEvent): Response {
+    private fun accept(notification: NotificationReadResult.Valid): Response {
+        val changeEvent = notification.changeEvent
         val storeOutcome = receivedNotificationRepository.store(
-            identity = identity,
+            identity = notification.identity,
             changeEvent = changeEvent,
+            changeKey = notification.changeKey,
             handlers = changeEventHandlers.applyingTo(changeEvent).map { it.name }
         )
-        LOG.info(changeEvent.toNotificationReceived(identity.form, storeOutcome))
+        LOG.info(changeEvent.toNotificationReceived(notification.identity.form, storeOutcome))
         if (storeOutcome == StoreOutcome.STORED || storeOutcome == StoreOutcome.SCHEDULED_AGAIN) {
             notificationProcessor.wakeUp()
         }

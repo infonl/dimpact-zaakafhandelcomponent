@@ -196,7 +196,7 @@ class ClassicNotificationReaderTest : BehaviorSpec({
             )
 
             then("it is valid, with codes that ZAC does not know") {
-                readResult shouldBe NotificationReadResult.UnknownCode
+                readResult shouldBe NotificationReadResult.NotHandled
             }
         }
     }
@@ -259,7 +259,7 @@ class ClassicNotificationReaderTest : BehaviorSpec({
             val readResult = ClassicNotificationReader.read(json(zaakNotificationBody(resource = "\"zaakcontactmoment\"")))
 
             then("it has an unknown code, so that it is acknowledged and ignored") {
-                readResult shouldBe NotificationReadResult.UnknownCode
+                readResult shouldBe NotificationReadResult.NotHandled
             }
         }
     }
@@ -269,7 +269,7 @@ class ClassicNotificationReaderTest : BehaviorSpec({
             val readResult = ClassicNotificationReader.read(json(zaakNotificationBody(kanaal = "\"verzoeken\"")))
 
             then("it has an unknown code") {
-                readResult shouldBe NotificationReadResult.UnknownCode
+                readResult shouldBe NotificationReadResult.NotHandled
             }
         }
     }
@@ -279,7 +279,7 @@ class ClassicNotificationReaderTest : BehaviorSpec({
             val readResult = ClassicNotificationReader.read(json(zaakNotificationBody(actie = "\"archive\"")))
 
             then("it has an unknown code") {
-                readResult shouldBe NotificationReadResult.UnknownCode
+                readResult shouldBe NotificationReadResult.NotHandled
             }
         }
     }

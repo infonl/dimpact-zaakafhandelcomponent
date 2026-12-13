@@ -23,4 +23,10 @@ fun ChangeEvent.changeKey() = sha256Hex(
     creationDateTime.toInstant().truncatedTo(ChronoUnit.SECONDS).toString()
 )
 
+/**
+ * A change key that no other delivery has, for a delivery whose time of change is not known: it is never paired as a
+ * twin.
+ */
+fun DeliveryIdentity.unpairedChangeKey() = sha256Hex("unpaired", source, messageId)
+
 private fun URI.lastPathSegment() = path.orEmpty().trimEnd('/').substringAfterLast('/')

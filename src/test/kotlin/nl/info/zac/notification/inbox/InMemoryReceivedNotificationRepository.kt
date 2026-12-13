@@ -39,6 +39,7 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
     override fun store(
         identity: DeliveryIdentity,
         changeEvent: ChangeEvent,
+        changeKey: String,
         handlers: List<ChangeEventHandlerName>
     ): StoreOutcome {
         val existing = rows.singleOrNull { it.identity == identity }

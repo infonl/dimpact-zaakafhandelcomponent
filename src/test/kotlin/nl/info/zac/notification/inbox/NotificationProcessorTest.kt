@@ -69,9 +69,10 @@ class NotificationProcessorTest : BehaviorSpec({
         ChangeEventHandlerName.SCREEN_EVENTS
     )
     fun storeZaakDeleted() = repository.store(
-        DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeMessageId", NotificationForm.KLASSIEK),
-        zaakDeleted,
-        handlersOfZaakDeleted
+        identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeMessageId", NotificationForm.KLASSIEK),
+        changeEvent = zaakDeleted,
+        changeKey = zaakDeleted.changeKey(),
+        handlers = handlersOfZaakDeleted
     )
     fun stored() = repository.notifications.single()
     fun handlerStatus(name: ChangeEventHandlerName) = stored().handlers.single { it.name == name }.status
@@ -232,9 +233,10 @@ class NotificationProcessorTest : BehaviorSpec({
         stubHandlers()
         storeZaakDeleted()
         repository.store(
-            DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
-            zaakDeleted,
-            emptyList()
+            identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
+            changeEvent = zaakDeleted,
+            changeKey = zaakDeleted.changeKey(),
+            handlers = emptyList()
         )
         indexingHandler.failuresLeft = Int.MAX_VALUE
         repeat(maxAttempts) {
@@ -259,9 +261,10 @@ class NotificationProcessorTest : BehaviorSpec({
         indexingHandler.failuresLeft = Int.MAX_VALUE
         repeat(maxAttempts) { notificationProcessor.processDue().also { repository.now = repository.now.plusSeconds(3600) } }
         repository.store(
-            DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
-            zaakDeleted,
-            emptyList()
+            identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
+            changeEvent = zaakDeleted,
+            changeKey = zaakDeleted.changeKey(),
+            handlers = emptyList()
         )
         repository.now = repository.now.plus(Duration.ofDays(1))
         every { signaleringMailVerzondenRepository.removeOlderThan(NotificationProcessor.HANDLED_RETENTION) } returns 0
@@ -355,9 +358,10 @@ class NotificationProcessorTest : BehaviorSpec({
         stubHandlers()
         storeZaakDeleted()
         repository.store(
-            DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
-            zaakDeleted,
-            listOf(ChangeEventHandlerName.SCREEN_EVENTS)
+            identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
+            changeEvent = zaakDeleted,
+            changeKey = zaakDeleted.changeKey(),
+            handlers = listOf(ChangeEventHandlerName.SCREEN_EVENTS)
         )
         val unreadableId = repository.notifications.first().id
         repository.unreadableIds += unreadableId
