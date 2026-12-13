@@ -182,6 +182,7 @@ class ProductaanvraagBpmnServiceTest : BehaviorSpec({
                     processStartData = any()
                 )
             } throws IllegalStateException("fakeProcessStartFailure")
+            every { productaanvraagClaimRepository.markDone(productaanvraagObject.uuid) } just runs
 
             `when`("the zaak is created and started") {
                 val illegalStateException = shouldThrow<IllegalStateException> {
@@ -192,15 +193,75 @@ class ProductaanvraagBpmnServiceTest : BehaviorSpec({
                     )
                 }
 
-                then("the productaanvraag is not marked as done and no confirmation of receipt is sent") {
+                then(
+                    """
+                    the failure reaches the caller, and the productaanvraag is still marked as done, because its zaak
+                    exists and handling it again would create a second zaak
+                    """
+                ) {
                     illegalStateException.message shouldBe "fakeProcessStartFailure"
+                    verify(exactly = 1) { productaanvraagClaimRepository.markDone(productaanvraagObject.uuid) }
+                }
+
+                and("no confirmation of receipt is sent") {
                     verify(exactly = 0) {
-                        productaanvraagClaimRepository.markDone(any())
                         productaanvraagEmailService.sendConfirmationOfReceiptEmailFromProductaanvraag(
                             zaak = any(),
                             betrokkene = any(),
                             productaanvraagSpecificEmailAddress = any(),
                             zaaktypeConfiguration = any()
+                        )
+                    }
+                }
+            }
+        }
+
+        given("a zaak that cannot be set up from the productaanvraag") {
+            clearAllMocks()
+            every { ztcClientService.readZaaktype(zaaktypeConfiguration.zaaktypeUuid) } returns zaaktype
+            every {
+                productaanvraagZaakService.createZaak(zaaktype, productaanvraagDimpact, productaanvraagObject)
+            } returns zaak
+            every {
+                productaanvraagZaakService.findValidDefaultBehandelaarId(zaaktypeConfiguration, zaak)
+            } returns "fakeBehandelaarId"
+            every {
+                productaanvraagZaakService.setUpZaakFromProductaanvraag(
+                    zaak = zaak,
+                    zaaktypeConfiguration = zaaktypeConfiguration,
+                    behandelaarId = "fakeBehandelaarId",
+                    productaanvraagDimpact = productaanvraagDimpact,
+                    productaanvraagObject = productaanvraagObject
+                )
+            } throws IllegalStateException("fakeSetUpFailure")
+            every { productaanvraagClaimRepository.markDone(productaanvraagObject.uuid) } just runs
+
+            `when`("the zaak is created and started") {
+                val illegalStateException = shouldThrow<IllegalStateException> {
+                    productaanvraagBpmnService.createAndStartZaak(
+                        zaaktypeConfiguration = zaaktypeConfiguration,
+                        productaanvraagDimpact = productaanvraagDimpact,
+                        productaanvraagObject = productaanvraagObject
+                    )
+                }
+
+                then(
+                    """
+                    the failure reaches the caller, and the productaanvraag is still marked as done, because its zaak
+                    exists and handling it again would create a second zaak
+                    """
+                ) {
+                    illegalStateException.message shouldBe "fakeSetUpFailure"
+                    verify(exactly = 1) { productaanvraagClaimRepository.markDone(productaanvraagObject.uuid) }
+                }
+
+                and("the BPMN process is not started") {
+                    verify(exactly = 0) {
+                        zaakProcessService.start(
+                            zaaktypeConfiguration = any(),
+                            zaak = any(),
+                            zaaktype = any(),
+                            processStartData = any()
                         )
                     }
                 }

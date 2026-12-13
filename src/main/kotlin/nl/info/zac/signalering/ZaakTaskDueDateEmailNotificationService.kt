@@ -238,10 +238,6 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
             signaleringService.createSignaleringVerzonden(signalering)
         }
 
-    /**
-     * Runs [send] for one item and tells whether it succeeded. A zaak that no longer exists is skipped and any other
-     * failure is counted, so that the job goes on with the next item.
-     */
     @Suppress("TooGenericExceptionCaught")
     private fun sendItem(
         signaleringVerzendInfo: SignaleringVerzendInfo,

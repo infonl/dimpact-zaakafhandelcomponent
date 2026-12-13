@@ -131,7 +131,14 @@ To prevent this, ZAC keeps a claim per Product Request object in its own databas
    If the handling was interrupted after the zaak had been created, starting over creates a new zaak, and the earlier
    zaak stays without a case or process.
 
-When handling fails with an error instead of being interrupted, ZAC logs the error and still acknowledges the
-notification, so Open Notifications does not redeliver it. The claim then stays unfinished until another notification
-for the same Product Request object arrives.
+When handling fails with an error instead of being interrupted, ZAC logs the error and answers the notification with
+an error, so Open Notifications delivers it again:
+- When the error happens before the zaak is created, ZAC releases the claim at once, so that the next delivery claims
+  the Product Request again and creates the zaak.
+- When the error happens after the zaak is created - while starting the case or process, or while setting up a BPMN
+  zaak - ZAC still sets the claim to `DONE`, because handling the Product Request again would create a second zaak.
+  The next delivery finds the claim done and does nothing. The zaak then stays without a case or process, or without
+  part of its set-up, and the logged error tells which.
+- A Product Request object that does not exist, or that is not a Product Request Dimpact, has its claim released and
+  is acknowledged, because a later delivery cannot change that.
 

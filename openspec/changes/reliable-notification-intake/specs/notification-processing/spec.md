@@ -20,6 +20,11 @@ handling a newly stored notification within 5 seconds when no earlier notificati
 - **WHEN** ZAC stops while notifications are stored but not yet handled, and starts again
 - **THEN** ZAC handles those notifications after it starts
 
+#### Scenario: A stored notification cannot be read
+- **WHEN** the worker cannot read a stored notification, for example because a value in its row is not valid
+- **THEN** ZAC marks that notification as failed for good, logs a `SEVERE` event for it, and goes on with the other
+  stored notifications
+
 ### Requirement: ZAC keeps a status per handler
 ZAC SHALL record for each stored notification, per handler, whether that handler succeeded, failed or still has to
 run, with its number of attempts and the time of the last attempt.
@@ -31,6 +36,8 @@ run, with its number of attempts and the time of the last attempt.
 ### Requirement: Only a failed handler is retried, with backoff and a maximum
 ZAC SHALL retry only the handlers that failed for a notification. The delay SHALL double after each attempt, starting
 at 30 seconds and capped at 1 hour. A handler SHALL fail for good after the configured maximum number of attempts.
+A handler that finds that its own resource no longer exists (`404`) SHALL count as succeeded and SHALL log a warning,
+because a retry cannot help.
 
 #### Scenario: A handler fails and then succeeds
 - **WHEN** the indexing handler fails because Solr is down, and Solr is up again 2 minutes later
@@ -40,6 +47,11 @@ at 30 seconds and capped at 1 hour. A handler SHALL fail for good after the conf
 #### Scenario: A handler keeps failing
 - **WHEN** a handler fails as many times as the maximum number of attempts allows
 - **THEN** ZAC marks the notification as failed for good and does not retry it on its own
+
+#### Scenario: Resource deleted before handling
+- **WHEN** a document is deleted in Open Zaak before ZAC handles its `create` notification, so the inbox document
+  handler gets a `404` for it
+- **THEN** the handler skips the document and counts as succeeded, ZAC logs a warning, and the handler is not retried
 
 #### Scenario: Maximum number of attempts is configurable
 - **WHEN** beheer sets `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` (Helm value

@@ -36,27 +36,33 @@ class ProductaanvraagBpmnService @Inject constructor(
         // send a confirmation of receipt email itself. So ZAC sets up the zaak before it starts the process, and marks
         // the productaanvraag as done only after that. ZAC sends its own confirmation of receipt last, because it
         // records the sending on the process instance, and a failure while sending must not make ZAC handle the
-        // productaanvraag again. See docs/solution-architecture/productRequestSupport.md.
-        val behandelaarId = productaanvraagZaakService.findValidDefaultBehandelaarId(zaaktypeConfiguration, zaak)
-        val productaanvraagInitiator = productaanvraagZaakService.setUpZaakFromProductaanvraag(
-            zaak = zaak,
-            zaaktypeConfiguration = zaaktypeConfiguration,
-            behandelaarId = behandelaarId,
-            productaanvraagDimpact = productaanvraagDimpact,
-            productaanvraagObject = productaanvraagObject
-        )
-        zaakProcessService.start(
-            zaaktypeConfiguration = zaaktypeConfiguration,
-            zaak = zaak,
-            zaaktype = zaaktype,
-            processStartData = ProcessStartData(
-                zaakData = productaanvraagObject.extractAanvraaggegevens(),
-                groupId = zaaktypeConfiguration.groepID,
+        // productaanvraag again. Once the zaak exists, the productaanvraag is marked as done also when setting up the
+        // zaak or starting the process fails, because a retry would create a second zaak.
+        // See docs/solution-architecture/productRequestSupport.md.
+        val productaanvraagInitiator = try {
+            val behandelaarId = productaanvraagZaakService.findValidDefaultBehandelaarId(zaaktypeConfiguration, zaak)
+            productaanvraagZaakService.setUpZaakFromProductaanvraag(
+                zaak = zaak,
+                zaaktypeConfiguration = zaaktypeConfiguration,
                 behandelaarId = behandelaarId,
-                communicatiekanaal = zaak.communicatiekanaalNaam
-            )
-        )
-        productaanvraagClaimRepository.markDone(productaanvraagObject.uuid)
+                productaanvraagDimpact = productaanvraagDimpact,
+                productaanvraagObject = productaanvraagObject
+            ).also {
+                zaakProcessService.start(
+                    zaaktypeConfiguration = zaaktypeConfiguration,
+                    zaak = zaak,
+                    zaaktype = zaaktype,
+                    processStartData = ProcessStartData(
+                        zaakData = productaanvraagObject.extractAanvraaggegevens(),
+                        groupId = zaaktypeConfiguration.groepID,
+                        behandelaarId = behandelaarId,
+                        communicatiekanaal = zaak.communicatiekanaalNaam
+                    )
+                )
+            }
+        } finally {
+            productaanvraagClaimRepository.markDone(productaanvraagObject.uuid)
+        }
         productaanvraagEmailService.sendConfirmationOfReceiptEmailFromProductaanvraag(
             zaak = zaak,
             betrokkene = productaanvraagInitiator.betrokkene,

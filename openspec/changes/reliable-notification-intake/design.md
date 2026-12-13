@@ -122,6 +122,12 @@ itests (`ItestKindStack.queryZacDatabase`).
     carry the same codes and resource, and every handler reads the current state from the ZGW APIs.
   - Wrongly not pairing only costs an idempotent second run. Wrongly pairing two different changes is prevented by the
     one-to-one rule and by the resource UUID in the key.
+  - When the row found has failed for good (`MISLUKT`), the new delivery is treated as a delivery of that row: its
+    failed handlers are scheduled again, as above. Storing a `TWEELING` there would leave a change that is never
+    handled.
+  - A CloudEvent without `time` (optional in CloudEvents 1.0) gets the time of receipt as its creation time. It
+    is never paired as a twin, because the time of receipt is not the time of the change. An idempotent second run is
+    cheaper than a wrong pair.
   - Two CloudEvents, or two classic notifications, are never paired by this key. Within one form, only the identity of
     a delivery counts. An admin resend of a CloudEvent gets a new `id` and is handled again, which is harmless.
 - **The window.** Every handled notification is kept for 2 days, because Open Notificaties retries for up to about
@@ -134,15 +140,18 @@ itests (`ItestKindStack.queryZacDatabase`).
   `PoliciesDeployer`. It polls every 5 seconds. The endpoint also wakes it as soon as a notification is stored, so
   normal latency is well under a second, comparable to today. The worker starts after the ZTC caches and the
   configuration are ready.
-- **Claiming a batch** is one native statement in `REQUIRES_NEW`:
+- **Claiming a notification** is one native statement in `REQUIRES_NEW`:
   ```sql
   UPDATE ontvangen_notificatie SET vergrendeld_tot = now() + interval '5 minutes'
   WHERE id IN (SELECT id FROM ontvangen_notificatie
                WHERE status = 'TE_VERWERKEN' AND volgende_poging_op <= now()
                  AND (vergrendeld_tot IS NULL OR vergrendeld_tot < now())
-               ORDER BY id LIMIT :batchSize FOR UPDATE SKIP LOCKED)
+               ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
   RETURNING id
   ```
+  The worker claims one notification at a time and claims the next one when it is done, until none is due. A lease
+  taken for a batch would run out for the last notifications of a slow batch while they still wait, and another
+  instance could then claim them.
   The row lock lasts only for this short transaction. The lease (`vergrendeld_tot`) keeps other instances away while
   the handlers run, and expires if the instance dies. One long transaction around the handlers was rejected: the
   handlers write to the ZAC database in their own transactions, and an external call would hold a database lock
@@ -151,10 +160,17 @@ itests (`ItestKindStack.queryZacDatabase`).
   (`UnitOfWorkType.NOTIFICATION`):
   - Run every handler row that is not `GESLAAGD`, in a fixed order. Catch every `Exception`.
   - Record the result per handler in `REQUIRES_NEW`.
-  - Then set `VERWERKT` when all handlers succeeded, `MISLUKT` when a failed handler reached the maximum, or else
-    `volgende_poging_op = now() + backoff`. In each case clear the lease.
-- **Backoff:** `min(30 s · 2^(attempt − 1), 1 h)`, with a default maximum of 10 attempts, which is about 4.5 hours in
-  total. The maximum is configurable through `NOTIFICATION_PROCESSING_MAX_ATTEMPTS`.
+  - Then set `VERWERKT` when all handlers succeeded, `MISLUKT` when a failed handler reached the maximum number of its
+    own attempts, or else `volgende_poging_op = now() + backoff`. In each case clear the lease. A handler that
+    `runsAfter` postponed has not had an attempt, so it gets the full number of attempts after its prerequisites
+    succeed.
+- **Errors outside the handlers.** A notification whose row the worker cannot read is set to `MISLUKT` with a
+  `SEVERE` log event, so that it is listed and removed like any failed notification instead of being claimed again
+  forever, and the worker goes on with the next one. The scheduled run catches every `Throwable`, because an error that
+  escapes it stops the fixed-delay schedule for good.
+- **Backoff:** `min(30 s · 2^(attempt − 1), 1 h)`, with a default maximum of 10 attempts. The 9 delays between them
+  add up to 30 s · (2^7 − 1) + 2 · 1 h, about 3 hours in total. The maximum is configurable through
+  `NOTIFICATION_PROCESSING_MAX_ATTEMPTS`.
 - **Order.** Notifications are claimed in order of `id`. A notification that waits for a retry does not block later
   ones. The handlers read the current state from the ZGW APIs, which are information-poor, so a handler that is
   retried after a later change still works on the current state.
@@ -169,7 +185,9 @@ itests (`ItestKindStack.queryZacDatabase`).
 - There are nine implementations, one per current `handleXxx`. `ChangeEventHandlers` lists them explicitly in the
   order they run, so that the order is visible in one place and a reviewer sees a new handler.
 
-`handle` throws on failure instead of logging and swallowing. `runsAfter` expresses the zaak-delete order: Flowable
+`handle` throws on failure instead of logging and swallowing. A `404` for the handler's own resource, for example a
+document deleted before its `create` notification is handled, is not a failure: a retry cannot help. The handler logs
+a warning and returns, so it counts as succeeded. `runsAfter` expresses the zaak-delete order: Flowable
 process data runs after signaleringen and indexing, because both list the taken of the zaak from Flowable. A handler
 whose prerequisite has not succeeded is postponed in that attempt, which does not count as a failure.
 
@@ -185,6 +203,11 @@ adapters sees the transport.
 - **Reading the body.** The endpoint keeps reading the body with `jakarta.json`, so that it can name each invalid
   field in `invalid-params`. It then fills the generated `Notificatie`. JSON-B binding would fail on the first error
   without naming the field.
+- **Lengths.** The OAS limits `kanaal` to 50 characters, `resource` and `actie` to 100, and each `kenmerken` value to
+  1 to 1000. A value outside these limits is answered with `400` and the field in `invalid-params`, before it reaches
+  the database.
+- **Kenmerken** values that are a JSON number or boolean are accepted as their string form. Open Notificaties passes
+  on what the producer sent, and refusing it would make Open Notificaties drop the notification.
 - **aanmaakdatum** is parsed by a lenient parser. It accepts ISO 8601 date-times with an offset or `Z`, 0 to 9
   fraction digits, and extended or basic offsets. The REST-wide `ZonedDateTimeAdapter` is not changed. The dead
   `@JsonbDateFormat` goes away together with the old model.
@@ -214,9 +237,12 @@ adapters sees the transport.
   3. Else it is derived from `subject`, the resource type and the base URL of that API in the ZAC configuration
      (for example `<zrc>/statussen/<subject>`). Nested resources (`zaakeigenschap`, `zaakbesluit`) use the
      `hoofdObject` as their parent.
-  A CloudEvent whose resource URL cannot be derived is answered with `400` and the field `subject`.
+  A CloudEvent whose resource URL cannot be derived, for example an `objecten` event when no Objects API is
+  configured, is answered with `204` and a warning in the log, as a classic notification that ZAC cannot handle.
+- **time** is optional in CloudEvents 1.0. Without it, the creation time is the time of receipt (see decision 3).
 - **Echo matching.** Open Notificaties sends `time` in seconds. Echo matching (ADR 0008) compares `aanmaakdatum`
-  with the write, so it is changed to accept a difference of less than one second.
+  with the time of the write within a tolerance of 5 seconds, which already covers a time cut to the second. A test
+  proves this; the code does not change.
 - **Scope.** Open Zaak's native CloudEvent types (`nl.overheid.zaken.zaak-gemuteerd` and similar) are experimental and
   not on the abonnement. They get `204` and are logged as an unknown type.
 
@@ -228,12 +254,13 @@ adapters sees the transport.
 - **Signalering e-mails.** Only a change in another system causes the signaleringtypes `ZAAK_OP_NAAM` and
   `ZAAK_DOCUMENT_TOEGEVOEGD`, and each such change creates a resource with its own URL: a rol or a
   zaakinformatieobject.
-  - Before mailing one of those, the observer inserts a row in a new table `signalering_mail_verzonden`. The key is a
-    SHA-256 of signaleringtype, target type, target and the resource and detail URLs of the signalering event, and the
-    insert uses `ON CONFLICT DO NOTHING`. It mails only when it inserted the row.
+  - Before mailing one of those, the observer inserts a row in a new table `signalering_mail_verzonden`
+    (`V110__signalering_mail_verzonden.sql`). The key is a SHA-256 of signaleringtype, target type, target and the
+    resource and detail URLs of the signalering event, and the insert uses `ON CONFLICT DO NOTHING`. It mails only
+    when it inserted the row.
   - The classic notification and the CloudEvent twin of one change carry the same resource URL, so they have one key.
     A real second assignment of the same user to the same zaak creates a new rol, so it does mail.
-  - An earlier draft keyed on the creation time cut to the second. The URL of the created resource identifies the
+  - Keying on the creation time cut to the second was considered. The URL of the created resource identifies the
     change without that precision limit, and `SignaleringEvent` needs no extra field.
   - When sending fails, the row is deleted again.
   - The rows are removed after 2 days by the retention job of the worker.
@@ -249,7 +276,15 @@ adapters sees the transport.
   `null`, which means the document is no longer linked.
 - **Productaanvraag.**
   - A new `ProductaanvraagClaimRepository.release(uuid)` deletes an `IN_PROGRESS` claim.
-  - `handleProductaanvraag` releases the claim in a `catch` and rethrows. The handler is then retried.
+  - When handling fails before the zaak is created, `handleProductaanvraag` releases the claim and rethrows. The
+    handler is then retried.
+  - Once `createZaak` has returned, the zaak exists in Open Zaak. The steps after it run in a `try` with a `finally`
+    that marks the claim as done. An error is still thrown, so the attempt fails and is logged, but the retry finds
+    the claim done and creates no second zaak. When ZAC stops in the middle, the claim stays `IN_PROGRESS` and is
+    reclaimed after the staleness period.
+  - A claim that another handling holds and that is not stale makes the handler throw, so that the worker retries it
+    with backoff. Counting it as succeeded would lose a handling that a restart interrupted: the lease of 5 minutes
+    ends before the claim of 10 minutes is stale. A claim that is done counts as succeeded.
   - A missing object is logged and counts as success.
   - The `…WithoutFailing` wrapper no longer swallows errors that a retry can solve.
 - **Unknown codes** keep answering `204`. Tests are added for an unknown kanaal and an unknown actie.
@@ -270,6 +305,9 @@ adapters sees the transport.
 | `NOTIFICATION_FAILED_RETENTION_DAYS` | `notifications.processing.failedRetentionDays` | `14`, never less than 2 |
 
 Both go in `.env.example`, `charts/zac/values.yaml`, `templates/config.yaml`, a helm unittest and the chart README.
+
+The retention of a failed notification counts from its last attempt (`laatste_poging_op`), not from its receipt, so a
+notification that a beheerder had handled again and that failed again stays for the whole period.
 
 ### 11. Handling failed notifications again
 
@@ -302,13 +340,14 @@ A UI page on top of these endpoints is a possible follow-up story.
 ### 12. Integration tests with a real Open Notificaties
 
 - **Itest profile.** The `itest` kind profile enables `opennotificaties`, with the Open Zaak and Objecten workers.
-  `NOTIFICATIONS_SOURCE` is set on Open Zaak and Objecten.
-- **Abonnementen:**
-  - The classic abonnement keeps its 7 kanalen.
-  - A second abonnement, with `send_cloudevents: true` for kanaal `zaken`, proves the CloudEvents chain and that a
-    classic and a CloudEvent twin of one change give one effect.
-- **Helpers.** Where Open Zaak or Objecten notify a change by themselves, helpers stop posting hand-made notifications
-  and wait for the effect, polling with a timeout.
+  `NOTIFICATIONS_SOURCE` is set on Open Zaak and Objecten. Open Notificaties refuses a notification without a source
+  as soon as one abonnement wants CloudEvents.
+- **Abonnementen.** The itest stack has two ZAC abonnementen on kanaal `zaken`, one classic and one with
+  `send_cloudevents: true`. Both are filtered on bronorganisatie `100000009`, which only the chain itests use. The
+  development stack keeps the classic abonnement on all 7 kanalen.
+- **Helpers.** The other itests keep posting their notifications themselves. If ZAC received every change of the
+  suite, the timing of each itest that writes to Open Zaak would change. That is a possible follow-up, not part of
+  this change.
 - **New itests:**
   - the chain;
   - a handler failure that is retried (Solr stopped, then started);
@@ -323,6 +362,10 @@ A UI page on top of these endpoints is a possible follow-up story.
 - **The inbox table grows when ZAC is down for a long time or a handler keeps failing.** → Failed notifications are
   bounded by the retention period. Handled ones stay 2 days, at a few thousand rows a day per municipality. The
   retention job deletes in batches.
+- **One worker handles one notification at a time.** A burst, such as a bulk import or a published catalogus, delays
+  the inbox, signaleringen and screen events of later notifications for everyone. → Accepted: ZAC runs one replica,
+  and a delay is better than a lost or doubled effect. Parallel handling is left out until a burst proves to be a
+  problem.
 - **A failing handler may block a zaak-delete handler through `runsAfter` for hours.** → The worker logs this with
   the handler. The notification ends as `MISLUKT` and a beheerder can have it handled again.
 - **CloudEvent resource URLs are derived from the ZAC configuration** and may differ from what Open Zaak uses

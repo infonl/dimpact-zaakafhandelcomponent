@@ -7,6 +7,7 @@ package nl.info.zac.productaanvraag
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.mockk.checkUnnecessaryStub
 import io.mockk.clearAllMocks
 import io.mockk.every
@@ -315,7 +316,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             }
         }
 
-        given("a productaanvraag for which creating and starting the zaak fails") {
+        given("a productaanvraag for which creating its zaak fails") {
             clearAllMocks()
             val productaanvraagObjectUuid = UUID.randomUUID()
             val productaanvraagObject = createProductaanvraagObject(productaanvraagObjectUuid)
@@ -335,7 +336,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
 
             `when`("the productaanvraag is handled") {
-                shouldThrow<RuntimeException> {
+                val exception = shouldThrow<IllegalStateException> {
                     productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
                 }
 
@@ -346,6 +347,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                     claim it
                     """
                 ) {
+                    exception.message shouldBe "fakeZaakCreationFailure"
                     verify(exactly = 0) {
                         inboxProductaanvraagService.create(any())
                         productaanvraagClaimRepository.markDone(any())
@@ -379,7 +381,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             } returns emptyList()
 
             `when`("the productaanvraag is handled") {
-                shouldThrow<RuntimeException> {
+                val exception = shouldThrow<IllegalArgumentException> {
                     productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
                 }
 
@@ -390,6 +392,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                     claim it
                     """
                 ) {
+                    exception.message shouldStartWith "Productaanvraag has 1 betrokkene(n) but none with role"
                     verify(exactly = 0) {
                         inboxProductaanvraagService.create(any())
                         productaanvraagClaimRepository.markDone(any())
@@ -617,7 +620,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
 
             `when`("the productaanvraag is handled") {
-                shouldThrow<ORRuntimeException> {
+                val exception = shouldThrow<ORRuntimeException> {
                     productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
                 }
 
@@ -627,6 +630,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                     productaanvraag are created, and the claim is released at once
                     """
                 ) {
+                    exception.message shouldBe "Failed"
                     verify(exactly = 0) {
                         productaanvraagCmmnService.createAndStartZaak(any(), any(), any())
                         productaanvraagBpmnService.createAndStartZaak(any(), any(), any())
@@ -718,12 +722,13 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
 
             `when`("the productaanvraag is handled") {
-                shouldThrow<IllegalStateException> {
+                val exception = shouldThrow<IllegalStateException> {
                     productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
                 }
                 val userAfterHandlingProductaanvraag = loggedInUserProvider.getLoggedInUser()
 
                 then("the zaaktype lookup that decides how to create the zaak runs as the productaanvraag user") {
+                    exception.message shouldBe "fakeProductaanvraagHandlingFailure"
                     userWhileHandlingProductaanvraag shouldBe LoggedInUserProvider.PRODUCTAANVRAAG_GEBRUIKER
                 }
 
