@@ -9,21 +9,10 @@ import jakarta.ws.rs.core.Response
 import nl.info.client.notificaties.model.generated.FieldValidationError
 import nl.info.client.notificaties.model.generated.Fout
 import nl.info.client.notificaties.model.generated.ValidatieFout
+import nl.info.zac.util.MediaTypes
 import java.util.UUID
 
-const val PROBLEM_JSON = "application/problem+json"
 const val NON_FIELD_ERRORS = "nonFieldErrors"
-
-/**
- * The codes of an entry in `invalid-params`, as Open Notificaties and the other ZGW APIs use them.
- */
-enum class InvalidParamCode(val code: String) {
-    REQUIRED("required"),
-    INVALID("invalid"),
-    PARSE_ERROR("parse_error")
-}
-
-data class InvalidParam(val name: String, val code: InvalidParamCode, val reason: String)
 
 /**
  * Builds the error responses of the consumer OAS of the Notificaties API: a `Fout`, or for a `400` a
@@ -77,7 +66,7 @@ object NotificationProblems {
             .let { response(status, JSONB.toJson(it)) }
 
     private fun response(status: Response.Status, body: String): Response =
-        Response.status(status).type(PROBLEM_JSON).entity(body).build()
+        Response.status(status).type(MediaTypes.MEDIA_TYPE_PROBLEM_JSON).entity(body).build()
 
     private fun newInstance() = "urn:uuid:${UUID.randomUUID()}"
 }

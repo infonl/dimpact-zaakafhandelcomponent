@@ -21,7 +21,7 @@ import nl.info.zac.notification.handler.ChangeEventHandlers
 import nl.info.zac.notification.inbox.InMemoryReceivedNotificationRepository
 import nl.info.zac.notification.inbox.NotificationProcessor
 import nl.info.zac.notification.inbox.ReceivedNotificationRepository
-import nl.info.zac.notification.intake.PROBLEM_JSON
+import nl.info.zac.util.MediaTypes
 import java.io.StringReader
 import java.util.UUID
 
@@ -89,7 +89,7 @@ class NotificationReceiverContractTest : BehaviorSpec({
 
             then("it is refused with 403 and a Fout, without reading the body, and nothing is stored") {
                 response.status shouldBe Response.Status.FORBIDDEN.statusCode
-                response.mediaType.toString() shouldBe PROBLEM_JSON
+                response.mediaType.toString() shouldBe MediaTypes.MEDIA_TYPE_PROBLEM_JSON
                 response.problem().getString("code") shouldBe "permission_denied"
                 response.problem().getInt("status") shouldBe 403
                 response.problem().getString("instance") shouldStartWith "urn:uuid:"
@@ -114,7 +114,7 @@ class NotificationReceiverContractTest : BehaviorSpec({
 
             then("it is refused with 415 and a Fout") {
                 response.status shouldBe Response.Status.UNSUPPORTED_MEDIA_TYPE.statusCode
-                response.mediaType.toString() shouldBe PROBLEM_JSON
+                response.mediaType.toString() shouldBe MediaTypes.MEDIA_TYPE_PROBLEM_JSON
                 response.problem().getString("code") shouldBe "unsupported_media_type"
             }
         }
@@ -134,7 +134,7 @@ class NotificationReceiverContractTest : BehaviorSpec({
 
             then("it is refused with 400 and one invalid param nonFieldErrors") {
                 response.status shouldBe Response.Status.BAD_REQUEST.statusCode
-                response.mediaType.toString() shouldBe PROBLEM_JSON
+                response.mediaType.toString() shouldBe MediaTypes.MEDIA_TYPE_PROBLEM_JSON
                 response.invalidParams() shouldBe listOf("nonFieldErrors" to "parse_error")
             }
         }
@@ -241,7 +241,7 @@ class NotificationReceiverContractTest : BehaviorSpec({
 
             then("it is answered with 500 and a Fout without the exception message, so that it is delivered again") {
                 response.status shouldBe Response.Status.INTERNAL_SERVER_ERROR.statusCode
-                response.mediaType.toString() shouldBe PROBLEM_JSON
+                response.mediaType.toString() shouldBe MediaTypes.MEDIA_TYPE_PROBLEM_JSON
                 response.problem().getString("code") shouldBe "error"
                 response.entity as String shouldNotContain "fakeDatabaseDown"
                 verify(exactly = 1) { repository.store(any(), any(), any()) }
