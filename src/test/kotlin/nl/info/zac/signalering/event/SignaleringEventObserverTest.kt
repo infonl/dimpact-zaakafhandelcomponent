@@ -302,10 +302,11 @@ class SignaleringEventObserverTest : BehaviorSpec({
             every { signaleringService.sendSignalering(any()) } throws RuntimeException("fakeMailFailure") andThen Unit
 
             `when`("the event is handled, and handled again after the failure") {
-                shouldThrow<RuntimeException> { signaleringEventObserver.onFire(signaleringEvent) }
+                val exception = shouldThrow<RuntimeException> { signaleringEventObserver.onFire(signaleringEvent) }
                 signaleringEventObserver.onFire(signaleringEvent)
 
                 then("the e-mail is sent the second time, because a failed e-mail is not recorded as sent") {
+                    exception.message shouldBe "fakeMailFailure"
                     verify(exactly = 2) { signaleringService.sendSignalering(any()) }
                     recordedKeys.size shouldBe 1
                 }

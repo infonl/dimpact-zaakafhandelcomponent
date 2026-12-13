@@ -90,8 +90,7 @@ This change covers three stories that build on each other:
   classic subscribers.
 - **Build:** a vendored consumer OAS in `src/main/resources/api-specs/notificaties/` and a generate task for it.
 - **Kind and itests:** Open Notificaties runs in the itest profile with a classic and a CloudEvents abonnement for
-  ZAC, and Open Zaak and Objecten send a `source`. Itests that posted a hand-made notification for a change that Open
-  Zaak or Objecten notifies by itself now wait for the real notification. Hand-made notifications stay only for tests
-  of the endpoint contract and for changes that no producer in the stack notifies.
+  ZAC, and Open Zaak and Objecten send a `source`. The other itests keep posting their own notifications; only
+  `NotificationChainTest` uses the notifications of the real Open Notificaties.
 - **Docs:** a werkinstructie in `docs/manuals/notificaties-guide/`, a new ADR, and `scripts/test-data` if a payload
   changes.
