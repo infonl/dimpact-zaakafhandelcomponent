@@ -15,7 +15,8 @@ import java.time.ZonedDateTime
 
 /**
  * A received notification that failed for good, with the handlers that failed. A notification that this version of ZAC
- * cannot read is not [isLeesbaar]; its codes are then shown as stored.
+ * cannot read is not [isLeesbaar]; its codes are then shown as stored, and [mislukteHandlers] holds every stored handler
+ * with its stored status, because the worker sets only the notification to failed when it cannot read it.
  */
 @NoArgConstructor
 @AllOpen
@@ -57,7 +58,12 @@ private fun ReceivedNotification.toRestMisluktNotificatie() = RestMisluktNotific
     laatstePoging = lastAttemptAt,
     pogingen = attempts,
     mislukteHandlers = handlers.filter { it.status == HandlerStatus.MISLUKT }.map {
-        RestMisluktNotificatieHandler(naam = it.name.code, pogingen = it.attempts, laatsteFout = it.lastError)
+        RestMisluktNotificatieHandler(
+            naam = it.name.code,
+            status = it.status.name,
+            pogingen = it.attempts,
+            laatsteFout = it.lastError
+        )
     },
     isLeesbaar = true
 )
@@ -74,8 +80,8 @@ private fun FailedNotification.Unreadable.toRestMisluktNotificatie() = RestMislu
     ontvangenOp = receivedAt,
     laatstePoging = lastAttemptAt,
     pogingen = attempts,
-    mislukteHandlers = failedHandlers.map {
-        RestMisluktNotificatieHandler(naam = it.code, pogingen = it.attempts, laatsteFout = it.lastError)
+    mislukteHandlers = handlers.map {
+        RestMisluktNotificatieHandler(naam = it.code, status = it.status, pogingen = it.attempts, laatsteFout = it.lastError)
     },
     isLeesbaar = false
 )

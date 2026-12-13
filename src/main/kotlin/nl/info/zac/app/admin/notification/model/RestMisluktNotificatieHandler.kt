@@ -11,6 +11,7 @@ import nl.info.zac.util.NoArgConstructor
 @AllOpen
 data class RestMisluktNotificatieHandler(
     var naam: String,
+    var status: String,
     var pogingen: Int,
     var laatsteFout: String?
 )

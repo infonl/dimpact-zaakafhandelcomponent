@@ -64,11 +64,14 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
     }
 
     /**
-     * Sends a zaaktype create notification, waits until ZAC handled it, and then sets it and its [failedHandler] to
-     * failed for good in the database, as the worker sets them when that handler failed as many times as allowed.
-     * A handler cannot be made to fail on purpose in the itest environment, so the failure is set directly.
+     * A handler cannot be made to fail on purpose in the itest environment, so the state that the worker leaves is set
+     * in the database directly.
      */
-    suspend fun createFailedNotification(failedHandler: String = "zaaktype"): String {
+    suspend fun createFailedNotification(
+        handlerCode: String = "zaaktype",
+        handlerStatus: String = "MISLUKT",
+        handlerAttempts: Int = MAX_ATTEMPTS
+    ): String {
         val zaaktypeUrl = "$OPEN_ZAAK_BASE_URI/catalogi/api/v1/zaaktypen/${UUID.randomUUID()}"
         itestHttpClient.performJSONPostRequest(
             url = "$ZAC_API_URI/notificaties",
@@ -94,7 +97,8 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
         }
         val id = notificationId(zaaktypeUrl)
         queryZacDatabase(
-            "UPDATE $HANDLER_TABLE SET status = 'MISLUKT', pogingen = $MAX_ATTEMPTS, handler = '$failedHandler' " +
+            "UPDATE $HANDLER_TABLE SET status = '$handlerStatus', handler = '$handlerCode', " +
+                "pogingen = $handlerAttempts " +
                 "WHERE id_ontvangen_notificatie = $id AND handler = 'zaaktype'"
         )
         queryZacDatabase(
@@ -211,17 +215,26 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
         }
     }
 
-    given("A notification that failed for good, whose failed handler has a code that ZAC does not know") {
-        val zaaktypeUrl = createFailedNotification(failedHandler = "fakeRemovedHandler")
+    given(
+        "A notification that the worker set to failed for good because one of its handlers has a code that ZAC does " +
+            "not know, while that handler is still to be handled"
+    ) {
+        val zaaktypeUrl = createFailedNotification(
+            handlerCode = "fakeRemovedHandler",
+            handlerStatus = "TE_VERWERKEN",
+            handlerAttempts = 0
+        )
 
         `when`("a beheerder lists the failed notifications") {
             val failedNotifications = listFailedAsBeheerder()
 
-            then("the list holds it, marked as not readable, with the handler code as stored") {
+            then("the list holds it, marked as not readable, with the handler code and status as stored") {
                 val notification = failedNotifications.single { it.getString("resourceUrl") == zaaktypeUrl }
                 notification.getBoolean("isLeesbaar") shouldBe false
-                notification.getJSONArray("mislukteHandlers").getJSONObject(0).getString("naam") shouldBe
-                    "fakeRemovedHandler"
+                with(notification.getJSONArray("mislukteHandlers").getJSONObject(0)) {
+                    getString("naam") shouldBe "fakeRemovedHandler"
+                    getString("status") shouldBe "TE_VERWERKEN"
+                }
             }
         }
 

@@ -92,7 +92,9 @@ The answer lists the newest failures first, with the failed handlers and their a
       "ontvangenOp": "2026-12-12T10:00:00.400Z",
       "laatstePoging": "2026-12-12T14:31:12.000Z",
       "pogingen": 10,
-      "mislukteHandlers": [{ "naam": "indexing", "pogingen": 10, "laatsteFout": "…SolrServerException" }],
+      "mislukteHandlers": [
+        { "naam": "indexing", "status": "MISLUKT", "pogingen": 10, "laatsteFout": "…SolrServerException" }
+      ],
       "isLeesbaar": true
     }
   ],
@@ -101,8 +103,9 @@ The answer lists the newest failures first, with the failed handlers and their a
 ```
 
 A notification with `"isLeesbaar": false` holds a value that this version of ZAC cannot read, for example the code of
-a handler that a later release of ZAC removed. The list shows its values and handler codes as stored. ZAC cannot
-handle it again, and removes it after the retention period like any other notification that failed for good.
+a handler that a later release of ZAC removed. The list shows its values as stored, and in `mislukteHandlers` every
+handler of it with its code and status as stored, so a handler code that ZAC does not know shows why it cannot be read.
+ZAC cannot handle it again, and removes it after the retention period like any other notification that failed for good.
 
 ### Have one notification handled again
 
@@ -125,7 +128,8 @@ curl --request POST --header "Authorization: Bearer $TOKEN" \
 ```
 
 The answer gives the number of notifications that ZAC handles again, for example `{"aantal": 3}`. A notification that
-cannot be read is counted too, and fails for good again at once.
+cannot be read is counted too, and fails for good again at once. Its retention still counts from its first failure, so
+handling all notifications again does not keep it longer.
 
 ## A notification that never reached ZAC
 

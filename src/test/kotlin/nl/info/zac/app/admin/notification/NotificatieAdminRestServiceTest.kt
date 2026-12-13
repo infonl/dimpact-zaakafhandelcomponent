@@ -78,7 +78,14 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
                     resourceUrl shouldBe changeEvent.resourceUrl
                     pogingen shouldBe 10
                     laatstePoging shouldBe ZonedDateTime.parse("2026-12-12T14:30:00Z")
-                    mislukteHandlers shouldBe listOf(RestMisluktNotificatieHandler("indexing", 10, "fakeExceptionClass"))
+                    mislukteHandlers shouldBe listOf(
+                        RestMisluktNotificatieHandler(
+                            naam = "indexing",
+                            status = "MISLUKT",
+                            pogingen = 10,
+                            laatsteFout = "fakeExceptionClass"
+                        )
+                    )
                     isLeesbaar shouldBe true
                 }
             }
@@ -100,7 +107,20 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
                 receivedAt = ZonedDateTime.parse("2026-12-12T10:00:01Z"),
                 lastAttemptAt = ZonedDateTime.parse("2026-12-12T10:00:02Z"),
                 attempts = 1,
-                failedHandlers = listOf(FailedNotification.StoredFailedHandler("fakeRemovedHandler", 0, null))
+                handlers = listOf(
+                    FailedNotification.StoredHandler(
+                        code = "fakeRemovedHandler",
+                        status = "TE_VERWERKEN",
+                        attempts = 0,
+                        lastError = null
+                    ),
+                    FailedNotification.StoredHandler(
+                        code = "indexing",
+                        status = "GESLAAGD",
+                        attempts = 1,
+                        lastError = null
+                    )
+                )
             )
         )
         every { receivedNotificationRepository.countFailed() } returns 1
@@ -108,14 +128,27 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
         `when`("the failed notifications are listed") {
             val result = notificatieAdminRestService.listFailed(RestMisluktNotificatieListParameters())
 
-            then("it is listed as not readable, with its values and handler code as stored") {
+            then("it is listed as not readable, with its values as stored and every stored handler with its status") {
                 with(result.results.single()) {
                     id shouldBe 45
                     isLeesbaar shouldBe false
                     kanaal shouldBe "ZAKEN"
                     pogingen shouldBe 1
                     laatstePoging shouldBe ZonedDateTime.parse("2026-12-12T10:00:02Z")
-                    mislukteHandlers shouldBe listOf(RestMisluktNotificatieHandler("fakeRemovedHandler", 0, null))
+                    mislukteHandlers shouldBe listOf(
+                        RestMisluktNotificatieHandler(
+                            naam = "fakeRemovedHandler",
+                            status = "TE_VERWERKEN",
+                            pogingen = 0,
+                            laatsteFout = null
+                        ),
+                        RestMisluktNotificatieHandler(
+                            naam = "indexing",
+                            status = "GESLAAGD",
+                            pogingen = 1,
+                            laatsteFout = null
+                        )
+                    )
                 }
             }
         }

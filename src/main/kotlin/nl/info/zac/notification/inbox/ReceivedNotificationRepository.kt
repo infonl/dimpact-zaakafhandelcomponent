@@ -289,26 +289,27 @@ class ReceivedNotificationRepository @Inject constructor(
                 receivedAt = row["ontvangen_op"].toZonedDateTime(),
                 lastAttemptAt = row["laatste_poging_op"]?.toZonedDateTime(),
                 attempts = (row["pogingen"] as Number).toInt(),
-                failedHandlers = listStoredFailedHandlers(id)
+                handlers = listStoredHandlers(id)
             )
         }
     }
 
-    private fun listStoredFailedHandlers(id: Long): List<FailedNotification.StoredFailedHandler> =
+    private fun listStoredHandlers(id: Long): List<FailedNotification.StoredHandler> =
         entityManager.createNativeQuery(
             """
-            SELECT handler, pogingen, laatste_fout FROM $HANDLER_TABLE
-            WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT' ORDER BY handler
+            SELECT handler, status, pogingen, laatste_fout FROM $HANDLER_TABLE
+            WHERE id_ontvangen_notificatie = :id ORDER BY handler
             """
         )
             .setParameter("id", id)
             .resultList
             .map { it as Array<*> }
             .map {
-                FailedNotification.StoredFailedHandler(
+                FailedNotification.StoredHandler(
                     code = it[0] as String,
-                    attempts = (it[1] as Number).toInt(),
-                    lastError = it[2] as String?
+                    status = it[1] as String,
+                    attempts = (it[2] as Number).toInt(),
+                    lastError = it[3] as String?
                 )
             }
 

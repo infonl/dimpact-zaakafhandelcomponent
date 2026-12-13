@@ -14,7 +14,8 @@ sealed interface FailedNotification {
 
     /**
      * A notification whose row holds a value that this version of ZAC cannot map, with its values as stored, so that
-     * beheer can still see it.
+     * beheer can still see it. It has every stored handler, whatever its status, because the worker sets only the
+     * notification to failed when it cannot map it.
      */
     @Suppress("LongParameterList")
     class Unreadable(
@@ -29,11 +30,11 @@ sealed interface FailedNotification {
         val receivedAt: ZonedDateTime,
         val lastAttemptAt: ZonedDateTime?,
         val attempts: Int,
-        val failedHandlers: List<StoredFailedHandler>
+        val handlers: List<StoredHandler>
     ) : FailedNotification
 
     /**
-     * A failed handler with its code as stored, which may be a code that this version of ZAC no longer knows.
+     * A handler with its code and status as stored, which may be values that this version of ZAC no longer knows.
      */
-    data class StoredFailedHandler(val code: String, val attempts: Int, val lastError: String?)
+    data class StoredHandler(val code: String, val status: String, val attempts: Int, val lastError: String?)
 }
