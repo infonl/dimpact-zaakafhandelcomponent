@@ -39,11 +39,12 @@ class ChangeKeyTest : BehaviorSpec({
             }
         }
 
-        `when`("the change key of a change one second later is compared") {
-            val later = classic.copy(creationDateTime = creationDateTime.plusSeconds(1))
+        `when`("the change keys of the change and of a change one second later are computed") {
+            val classicChangeKey = classic.changeKey()
+            val laterChangeKey = classic.copy(creationDateTime = creationDateTime.plusSeconds(1)).changeKey()
 
-            then("it differs") {
-                later.changeKey() shouldNotBe classic.changeKey()
+            then("they differ") {
+                laterChangeKey shouldNotBe classicChangeKey
             }
         }
     }

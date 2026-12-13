@@ -99,6 +99,11 @@ that stops while handling a notification SHALL NOT block it: another instance SH
 - **WHEN** a ZAC instance stops while it handles a notification
 - **THEN** another instance handles the handlers of that notification that had not succeeded, after the lease ends
 
+#### Scenario: ZAC stops while notifications are due
+- **WHEN** ZAC stops while its worker handles a notification and more notifications are due
+- **THEN** the worker claims no further notification
+- **AND** a handler run that ends because ZAC stops does not count as an attempt of that handler
+
 ### Requirement: Beheer sees notifications that failed for good in the logs
 ZAC SHALL log a `SEVERE` event when a notification fails for good. The event SHALL name the notification, the failed
 handlers and the number of attempts, and SHALL contain no personal data. Each failed attempt SHALL be logged as a
@@ -125,6 +130,11 @@ good when the configured retention period has passed since its last attempt. Tha
 - **WHEN** a notification that ZAC cannot map failed for good longer ago than the retention of failed notifications
 - **THEN** ZAC removes it
 
+#### Scenario: Unreadable failed notification that was handled again
+- **WHEN** a beheerder has all failed notifications handled again, and a notification that ZAC cannot map fails for
+  good again at once
+- **THEN** its retention still counts from its first failure, so that ZAC removes it in time
+
 #### Scenario: Retention is configurable
 - **WHEN** beheer sets `NOTIFICATION_FAILED_RETENTION_DAYS` (Helm value `notifications.processing.failedRetentionDays`)
   to 30
@@ -145,7 +155,8 @@ SHALL show the change, the failed handlers, the number of attempts and the time 
 
 #### Scenario: A failed notification cannot be read
 - **WHEN** the list holds a notification that ZAC cannot map, and a beheerder lists the failed notifications
-- **THEN** ZAC lists that notification with what it can read, marked as unreadable, and lists the others as usual
+- **THEN** ZAC lists that notification with what it can read, marked as unreadable, with every stored handler and its
+  stored status, and lists the others as usual
 
 #### Scenario: User without the beheerder role
 - **WHEN** a user without the beheerder role calls an endpoint under `/rest/admin/notificaties`
@@ -177,6 +188,11 @@ notification being posted again. The werkinstructie SHALL explain this.
 #### Scenario: Notification that cannot be read
 - **WHEN** a beheerder asks to handle a notification again that failed for good and that ZAC cannot map
 - **THEN** ZAC answers `409` and changes nothing, because handling it again would fail at once
+
+#### Scenario: All failed notifications, one of them cannot be read
+- **WHEN** a beheerder calls `POST /rest/admin/notificaties/mislukt/opnieuw-verwerken` and a notification that failed
+  for good cannot be mapped
+- **THEN** ZAC schedules that notification too, and the worker marks it as failed for good again at once
 
 ### Requirement: Handlers work on a change event, independent of the transport
 ZAC SHALL turn every classic notification and every CloudEvent into one internal change event. The change event has

@@ -436,5 +436,83 @@ class NotificationProcessorTest : BehaviorSpec({
             }
         }
     }
-})
 
+    given("Two stored notifications, while ZAC stops and interrupts the handler of the first one") {
+        stubHandlers()
+        storeZaakDeleted()
+        repository.store(
+            identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
+            changeEvent = zaakDeleted,
+            changeKey = zaakDeleted.changeKey(),
+            handlers = listOf(ChangeEventHandlerName.SCREEN_EVENTS)
+        )
+        indexingHandler.failuresLeft = 1
+        indexingHandler.failure = IllegalStateException("fakeInterruptedSolrCall", InterruptedException())
+
+        `when`("the due notifications are processed") {
+            notificationProcessor.processDue()
+            val isInterrupted = Thread.interrupted()
+
+            then("the interrupt is kept, so that the executor can stop the worker") {
+                isInterrupted shouldBe true
+            }
+
+            and("the interrupted handler has no failed attempt, and the notification keeps its lease") {
+                with(repository.notifications.first()) {
+                    status shouldBe ReceivedNotificationStatus.TE_VERWERKEN
+                    attempts shouldBe 0
+                    handlers.single { it.name == ChangeEventHandlerName.INDEXING }.attempts shouldBe 0
+                }
+                repository.claimNext(NotificationProcessor.LEASE) shouldBe repository.notifications.last().id
+            }
+
+            and("the worker claimed no further notification") {
+                screenEventHandler.handledChangeEvents.shouldBeEmpty()
+                repository.notifications.last().status shouldBe ReceivedNotificationStatus.TE_VERWERKEN
+            }
+        }
+
+        `when`("the due notifications are processed again after the lease expired") {
+            notificationProcessor.processDue()
+            Thread.interrupted()
+            repository.now = repository.now.plus(NotificationProcessor.LEASE).plusSeconds(1)
+            notificationProcessor.processDue()
+
+            then("both are handled") {
+                repository.notifications.map { it.status } shouldBe listOf(
+                    ReceivedNotificationStatus.VERWERKT,
+                    ReceivedNotificationStatus.VERWERKT
+                )
+            }
+        }
+    }
+
+    given("A notification that cannot be read, that failed for good and was delivered again one day later") {
+        storeZaakDeleted()
+        repository.unreadableIds += stored().id
+        notificationProcessor.processDue()
+        val firstFailureAt = stored().lastAttemptAt
+        repository.now = repository.now.plus(Duration.ofDays(1))
+        storeZaakDeleted()
+
+        `when`("the due notifications are processed") {
+            notificationProcessor.processDue()
+
+            then("it failed for good again, with the time of its first failure as its last attempt") {
+                stored().status shouldBe ReceivedNotificationStatus.MISLUKT
+                stored().lastAttemptAt shouldBe firstFailureAt
+            }
+        }
+
+        `when`("the expired notifications are removed once the retention has passed since its first failure") {
+            notificationProcessor.processDue()
+            repository.now = repository.now.plus(Duration.ofDays(1)).plusSeconds(1)
+            every { signaleringMailVerzondenRepository.removeOlderThan(NotificationProcessor.HANDLED_RETENTION) } returns 0
+            notificationProcessor.removeExpired()
+
+            then("it is removed, because handling it again does not extend its retention") {
+                repository.notifications.shouldBeEmpty()
+            }
+        }
+    }
+})

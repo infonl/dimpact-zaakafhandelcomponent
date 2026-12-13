@@ -385,6 +385,24 @@ class ReceivedNotificationRepository @Inject constructor(
     }
 
     /**
+     * Marks a notification that cannot be read as failed for good and releases its lease. It keeps the time of its
+     * first failure as its last attempt, so that handling it again, which fails at once, does not extend its retention.
+     */
+    @Transactional(REQUIRES_NEW)
+    fun failUnreadable(id: Long) {
+        entityManager.createNativeQuery(
+            """
+            UPDATE $TABLE
+            SET status = 'MISLUKT', pogingen = pogingen + 1, laatste_poging_op = COALESCE(laatste_poging_op, now()),
+                vergrendeld_tot = NULL
+            WHERE id_ontvangen_notificatie = :id
+            """
+        )
+            .setParameter("id", id)
+            .executeUpdate()
+    }
+
+    /**
      * Removes the notifications that were received longer than [handledRetention] ago and are no longer to be
      * handled, except the failed ones, which stay for [failedRetention] after their last attempt so that a beheerder
      * can handle them again.
