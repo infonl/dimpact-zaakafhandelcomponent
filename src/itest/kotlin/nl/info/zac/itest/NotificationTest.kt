@@ -20,9 +20,6 @@ import java.net.HttpURLConnection.HTTP_UNSUPPORTED_TYPE
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/**
- * Tests the contract of the notification endpoint: the consumer OAS of the Notificaties API.
- */
 class NotificationTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
 

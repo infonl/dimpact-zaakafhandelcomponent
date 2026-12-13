@@ -18,11 +18,16 @@ class ChangeEventHandlersTest : BehaviorSpec({
     val changeEventHandlers = ChangeEventHandlers(
         signaleringenChangeEventHandler = SignaleringenChangeEventHandler(mockk(), mockk(), mockk()),
         productaanvraagChangeEventHandler = ProductaanvraagChangeEventHandler(mockk()),
-        indexingChangeEventHandler = IndexingChangeEventHandler(mockk(), mockk(), mockk()),
+        indexingChangeEventHandler = IndexingChangeEventHandler(
+            indexingService = mockk(),
+            taskService = mockk(),
+            zrcClientService = mockk(),
+            drcClientService = mockk()
+        ),
         inboxDocumentChangeEventHandler = InboxDocumentChangeEventHandler(mockk()),
         detachedDocumentChangeEventHandler = DetachedDocumentChangeEventHandler(mockk()),
         flowableProcessDataChangeEventHandler = FlowableProcessDataChangeEventHandler(mockk()),
-        zaaktypeChangeEventHandler = ZaaktypeChangeEventHandler(mockk(), mockk()),
+        zaaktypeChangeEventHandler = ZaaktypeChangeEventHandler(mockk(), mockk(), mockk()),
         besluittypeAndInformatieobjecttypeChangeEventHandler =
         BesluittypeAndInformatieobjecttypeChangeEventHandler(mockk(), mockk()),
         screenEventChangeEventHandler = ScreenEventChangeEventHandler(mockk(), mockk(), mockk())

@@ -21,9 +21,14 @@ handling a newly stored notification within 5 seconds when no earlier notificati
 - **THEN** ZAC handles those notifications after it starts
 
 #### Scenario: A stored notification cannot be read
-- **WHEN** the worker cannot read a stored notification, for example because a value in its row is not valid
+- **WHEN** the worker cannot map a stored notification, for example because its row holds a handler code or a value
+  that this version of ZAC does not know
 - **THEN** ZAC marks that notification as failed for good, logs a `SEVERE` event for it, and goes on with the other
   stored notifications
+
+#### Scenario: The database fails while the worker reads a notification
+- **WHEN** the database gives an error while the worker reads a stored notification
+- **THEN** ZAC does not mark the notification as failed, and the worker claims it again when its lease has expired
 
 ### Requirement: ZAC keeps a status per handler
 ZAC SHALL record for each stored notification, per handler, whether that handler succeeded, failed or still has to
@@ -36,8 +41,7 @@ run, with its number of attempts and the time of the last attempt.
 ### Requirement: Only a failed handler is retried, with backoff and a maximum
 ZAC SHALL retry only the handlers that failed for a notification. The delay SHALL double after each attempt, starting
 at 30 seconds and capped at 1 hour. A handler SHALL fail for good after the configured maximum number of attempts.
-A handler that finds that its own resource no longer exists (`404`) SHALL count as succeeded and SHALL log a warning,
-because a retry cannot help.
+A handler that throws an `Error` SHALL count as a failed attempt, as for an exception.
 
 #### Scenario: A handler fails and then succeeds
 - **WHEN** the indexing handler fails because Solr is down, and Solr is up again 2 minutes later
@@ -48,15 +52,29 @@ because a retry cannot help.
 - **WHEN** a handler fails as many times as the maximum number of attempts allows
 - **THEN** ZAC marks the notification as failed for good and does not retry it on its own
 
-#### Scenario: Resource deleted before handling
-- **WHEN** a document is deleted in Open Zaak before ZAC handles its `create` notification, so the inbox document
-  handler gets a `404` for it
-- **THEN** the handler skips the document and counts as succeeded, ZAC logs a warning, and the handler is not retried
+#### Scenario: A handler throws an Error
+- **WHEN** a handler throws an `Error`, such as a `NoClassDefFoundError`
+- **THEN** ZAC records a failed attempt for that handler, with the class name of the error
+- **AND** the notification fails for good when that handler reaches the maximum number of attempts
 
 #### Scenario: Maximum number of attempts is configurable
 - **WHEN** beheer sets `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` (Helm value
   `notifications.processing.maxAttempts`) to 5
 - **THEN** a handler fails for good after 5 attempts instead of the default 10
+
+### Requirement: A handler skips its own resource when it no longer exists
+A handler that finds that its own resource no longer exists (`404`) SHALL count as succeeded and SHALL log a warning,
+because a retry cannot help. This SHALL apply only to the resource that the handler works on: a `404` for another
+resource that the handler reads SHALL count as a failed attempt.
+
+#### Scenario: Resource deleted before handling
+- **WHEN** a document is deleted in Open Zaak before ZAC handles its `create` notification, so the inbox document
+  handler gets a `404` for it
+- **THEN** the handler skips the document and counts as succeeded, ZAC logs a warning, and the handler is not retried
+
+#### Scenario: Another resource is missing
+- **WHEN** the indexing handler reindexes a zaak that exists, and a resource that it reads for that zaak gives a `404`
+- **THEN** the attempt of the indexing handler fails and is retried
 
 ### Requirement: A failed handler does not stop the other handlers
 ZAC SHALL run every handler of a notification once per attempt, also when an earlier handler fails. It SHALL run the
@@ -103,6 +121,10 @@ good when the configured retention period has passed since its last attempt. Tha
 - **WHEN** a notification failed for good 5 days ago and the retention of failed notifications is 14 days
 - **THEN** ZAC keeps it, so that beheer can still offer it again
 
+#### Scenario: Unreadable failed notification
+- **WHEN** a notification that ZAC cannot map failed for good longer ago than the retention of failed notifications
+- **THEN** ZAC removes it
+
 #### Scenario: Retention is configurable
 - **WHEN** beheer sets `NOTIFICATION_FAILED_RETENTION_DAYS` (Helm value `notifications.processing.failedRetentionDays`)
   to 30
@@ -120,6 +142,10 @@ SHALL show the change, the failed handlers, the number of attempts and the time 
 #### Scenario: Listing failed notifications
 - **WHEN** a beheerder calls `GET /rest/admin/notificaties/mislukt?page=0&rows=25`
 - **THEN** ZAC returns at most 25 notifications that failed for good and the total number of them
+
+#### Scenario: A failed notification cannot be read
+- **WHEN** the list holds a notification that ZAC cannot map, and a beheerder lists the failed notifications
+- **THEN** ZAC lists that notification with what it can read, marked as unreadable, and lists the others as usual
 
 #### Scenario: User without the beheerder role
 - **WHEN** a user without the beheerder role calls an endpoint under `/rest/admin/notificaties`

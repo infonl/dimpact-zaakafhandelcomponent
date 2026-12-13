@@ -6,6 +6,7 @@ package nl.info.zac.notification.handler
 
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
+import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
@@ -31,7 +32,8 @@ import java.util.UUID
 class IndexingChangeEventHandler @Inject constructor(
     private val indexingService: IndexingService,
     private val taskService: TaskService,
-    private val zrcClientService: ZrcClientService
+    private val zrcClientService: ZrcClientService,
+    private val drcClientService: DrcClientService
 ) : ChangeEventHandler {
     companion object {
         private val LOG = ZacLogger.getLogger(IndexingChangeEventHandler::class)
@@ -55,13 +57,29 @@ class IndexingChangeEventHandler @Inject constructor(
             else -> false
         }
 
-    override fun handle(changeEvent: ChangeEvent) = skipWhenResourceIsGone(changeEvent) {
-        when (changeEvent.channel) {
-            Channel.ZAKEN -> handleZaakResource(changeEvent)
-            Channel.INFORMATIEOBJECTEN -> handleInformatieobject(changeEvent)
-            else -> {}
+    override fun handle(changeEvent: ChangeEvent) =
+        skipWhenResourceIsGone(changeEvent, isResourceGone = { isIndexedResourceGone(changeEvent) }) {
+            when (changeEvent.channel) {
+                Channel.ZAKEN -> handleZaakResource(changeEvent)
+                Channel.INFORMATIEOBJECTEN -> handleInformatieobject(changeEvent)
+                else -> {}
+            }
         }
-    }
+
+    /**
+     * Reindexing reads more than the resource it indexes, so a `404` may be for a related resource, which can be back
+     * at a later attempt. Only when the resource that is indexed is gone too, a retry cannot help.
+     */
+    private fun isIndexedResourceGone(changeEvent: ChangeEvent) =
+        isNotFound {
+            when {
+                changeEvent.channel == Channel.INFORMATIEOBJECTEN ->
+                    drcClientService.readEnkelvoudigInformatieobject(changeEvent.resourceUrl.extractUuid())
+                changeEvent.resource == Resource.ZAAKINFORMATIEOBJECT && changeEvent.action == Action.CREATE ->
+                    zrcClientService.readZaakinformatieobject(changeEvent.resourceUrl.extractUuid())
+                else -> zrcClientService.readZaak(changeEvent.mainResourceUrl.extractUuid())
+            }
+        }
 
     private fun handleZaakResource(changeEvent: ChangeEvent) {
         val zaakUUID = changeEvent.mainResourceUrl.extractUuid()
