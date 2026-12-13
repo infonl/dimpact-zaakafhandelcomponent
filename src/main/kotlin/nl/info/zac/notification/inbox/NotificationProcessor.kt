@@ -281,5 +281,4 @@ class NotificationProcessor @Inject constructor(
     private fun isStoppedBy(throwable: Throwable) =
         Thread.currentThread().isInterrupted ||
             isStopping && generateSequence(throwable) { it.cause }.any { it is InterruptedException }
-
 }
