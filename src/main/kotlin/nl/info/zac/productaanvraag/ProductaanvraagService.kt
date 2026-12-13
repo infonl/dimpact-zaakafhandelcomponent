@@ -60,17 +60,13 @@ class ProductaanvraagService @Inject constructor(
         private val LOG = ZacLogger.getLogger(ProductaanvraagService::class)
     }
 
-    /**
-     * Handles a productaanvraag at most once. When the handling fails, the claim is released and the failure is
-     * thrown, so that the handling is tried again; a productaanvraag object that does not exist is not tried again.
-     */
-    @Suppress("TooGenericExceptionCaught")
     fun handleProductaanvraag(productaanvraagObjectUUID: UUID) {
         val isClaimed = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
         LOG.info(
             ProductaanvraagReceived(productaanvraagObjectUuid = productaanvraagObjectUUID, isHandlingSkipped = !isClaimed)
         )
         if (!isClaimed) return
+        var isHandled = false
         try {
             runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
                 val productaanvraagObject = readProductaanvraagObject(productaanvraagObjectUUID)
@@ -80,9 +76,9 @@ class ProductaanvraagService @Inject constructor(
                     handleProductaanvraagDimpact(productaanvraagObjectUUID, productaanvraagObject)
                 }
             }
-        } catch (runtimeException: RuntimeException) {
-            productaanvraagClaimRepository.release(productaanvraagObjectUUID)
-            throw runtimeException
+            isHandled = true
+        } finally {
+            if (!isHandled) productaanvraagClaimRepository.release(productaanvraagObjectUUID)
         }
     }
 
