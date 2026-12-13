@@ -13,52 +13,58 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import nl.info.client.zgw.ztc.ZtcClientService
-import nl.info.zac.admin.ZaaktypeConfigurationBeheerService
 import nl.info.zac.event.EventingService
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.Channel
 import nl.info.zac.notification.Resource
 import nl.info.zac.notification.createChangeEvent
+import nl.info.zac.websocket.event.FixedScreenEventResourceId
 import nl.info.zac.websocket.event.ScreenEvent
+import nl.info.zac.websocket.event.ScreenEventType
 import java.net.URI
 
-class CatalogueChangeEventHandlerTest : BehaviorSpec({
+class BesluittypeAndInformatieobjecttypeChangeEventHandlerTest : BehaviorSpec({
     isolationMode = IsolationMode.InstancePerTest
     afterEach { checkUnnecessaryStub() }
 
-    val zaaktypeConfigurationBeheerService = mockk<ZaaktypeConfigurationBeheerService>()
     val ztcClientService = mockk<ZtcClientService>()
     val eventingService = mockk<EventingService>()
-    val zaaktypeChangeEventHandler = ZaaktypeChangeEventHandler(zaaktypeConfigurationBeheerService, eventingService)
     val besluittypeAndInformatieobjecttypeChangeEventHandler =
         BesluittypeAndInformatieobjecttypeChangeEventHandler(ztcClientService, eventingService)
+    val besluittypeUrl = URI("https://example.com/catalogi/api/v1/besluittypen/fakeBesluittypeUuid")
+    val informatieobjecttypeUrl = URI("https://example.com/catalogi/api/v1/informatieobjecttypen/fakeUuid")
 
-    given("A change event that updates a zaaktype") {
-        val zaaktypeUrl = URI("https://example.com/catalogi/api/v1/zaaktypen/fakeZaaktypeUuid")
+    given("A change event that updates a besluittype") {
         val changeEvent = createChangeEvent(
-            channel = Channel.ZAAKTYPEN,
-            resource = Resource.ZAAKTYPE,
+            channel = Channel.BESLUITTYPEN,
+            resource = Resource.BESLUITTYPE,
             action = Action.UPDATE,
-            resourceUrl = zaaktypeUrl
+            resourceUrl = besluittypeUrl
         )
-        every { zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUrl) } just Runs
+        every { ztcClientService.invalidateBesluittype(besluittypeUrl, isDeleted = false) } just Runs
         every { eventingService.send(any<ScreenEvent>()) } just Runs
 
-        `when`("it is handled twice") {
-            zaaktypeChangeEventHandler.handle(changeEvent)
-            zaaktypeChangeEventHandler.handle(changeEvent)
+        `when`("it is handled") {
+            besluittypeAndInformatieobjecttypeChangeEventHandler.handle(changeEvent)
 
-            then("the zaaktype configuration is brought in line with the zaaktype, which is the same twice") {
-                verify(exactly = 2) {
-                    zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUrl)
+            then(
+                """
+                only that besluittype is removed from the ZTC caches, so that a changed einde geldigheid is not kept in
+                the cache, and the screens that show zaaktype configurations are told to read them again
+                """
+            ) {
+                verify(exactly = 1) {
+                    ztcClientService.invalidateBesluittype(besluittypeUrl, isDeleted = false)
                     eventingService.send(any<ScreenEvent>())
+                    eventingService.send(
+                        ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES)
+                    )
                 }
             }
         }
     }
 
     given("A change event that deletes a besluittype") {
-        val besluittypeUrl = URI("https://example.com/catalogi/api/v1/besluittypen/fakeBesluittypeUuid")
         val changeEvent = createChangeEvent(
             channel = Channel.BESLUITTYPEN,
             resource = Resource.BESLUITTYPE,
@@ -79,7 +85,6 @@ class CatalogueChangeEventHandlerTest : BehaviorSpec({
     }
 
     given("A change event that updates an informatieobjecttype") {
-        val informatieobjecttypeUrl = URI("https://example.com/catalogi/api/v1/informatieobjecttypen/fakeUuid")
         val changeEvent = createChangeEvent(
             channel = Channel.INFORMATIEOBJECTTYPEN,
             resource = Resource.INFORMATIEOBJECTTYPE,
@@ -95,6 +100,35 @@ class CatalogueChangeEventHandlerTest : BehaviorSpec({
 
             then("the informatieobjecttype is removed from the cache, which is the same twice") {
                 verify(exactly = 2) { ztcClientService.invalidateInformatieobjecttype(informatieobjecttypeUrl) }
+            }
+        }
+    }
+
+    given("A change event that deletes an informatieobjecttype") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.INFORMATIEOBJECTTYPEN,
+            resource = Resource.INFORMATIEOBJECTTYPE,
+            action = Action.DELETE,
+            resourceUrl = informatieobjecttypeUrl
+        )
+        every { ztcClientService.invalidateInformatieobjecttype(informatieobjecttypeUrl) } just Runs
+        every { eventingService.send(any<ScreenEvent>()) } just Runs
+
+        `when`("it is handled") {
+            besluittypeAndInformatieobjecttypeChangeEventHandler.handle(changeEvent)
+
+            then(
+                """
+                only that informatieobjecttype is removed from the ZTC caches, so that the deleted informatieobjecttype
+                is not kept in the cache, and the screens that show zaaktype configurations are told to read them again
+                """
+            ) {
+                verify(exactly = 1) {
+                    ztcClientService.invalidateInformatieobjecttype(informatieobjecttypeUrl)
+                    eventingService.send(
+                        ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES)
+                    )
+                }
             }
         }
     }

@@ -43,7 +43,7 @@ class ProductaanvraagChangeEventHandlerTest : BehaviorSpec({
             productaanvraagChangeEventHandler.handle(changeEvent)
             productaanvraagChangeEventHandler.handle(changeEvent)
 
-            then("the productaanvraag service gets the object both times, and its claim creates the zaak once") {
+            then("the productaanvraag service gets the object both times, and its claim decides whether a zaak is created") {
                 productaanvraagChangeEventHandler.appliesTo(changeEvent) shouldBe true
                 verify(exactly = 2) { productaanvraagService.handleProductaanvraag(objectUUID) }
             }

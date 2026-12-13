@@ -25,6 +25,8 @@ import nl.info.zac.notification.intake.PROBLEM_JSON
 import java.io.StringReader
 import java.util.UUID
 
+private const val SECRET = "fakeSecret"
+
 class NotificationReceiverContractTest : BehaviorSpec({
     val zaakUuid = UUID.randomUUID()
     val validBody = """

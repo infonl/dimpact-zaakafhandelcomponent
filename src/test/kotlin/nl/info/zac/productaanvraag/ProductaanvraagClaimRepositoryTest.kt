@@ -35,10 +35,10 @@ class ProductaanvraagClaimRepositoryTest : BehaviorSpec({
             every { query.executeUpdate() } returns 1
 
             `when`("the productaanvraag is claimed") {
-                val isClaimed = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+                val claim = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
 
                 then("the claim succeeds using the configured staleness period") {
-                    isClaimed shouldBe true
+                    claim shouldBe ProductaanvraagClaim.CLAIMED
                     sqlStatement.captured shouldContain "ON CONFLICT"
                     verify(exactly = 1) {
                         query.setParameter("claimTimeoutMinutes", 42)
@@ -47,16 +47,47 @@ class ProductaanvraagClaimRepositoryTest : BehaviorSpec({
             }
         }
 
-        given("a productaanvraag that is already being handled or has already been handled") {
+        given("a productaanvraag that has already been handled") {
             every { entityManager.createNativeQuery(any<String>()) } returns query
             every { query.setParameter(any<String>(), any()) } returns query
             every { query.executeUpdate() } returns 0
+            every { query.resultList } returns listOf("DONE")
 
             `when`("the productaanvraag is claimed") {
-                val isClaimed = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+                val claim = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
 
-                then("the claim is rejected") {
-                    isClaimed shouldBe false
+                then("the claim is rejected because the productaanvraag is done") {
+                    claim shouldBe ProductaanvraagClaim.DONE
+                }
+            }
+        }
+
+        given("a productaanvraag that another handling claimed and whose claim is not stale") {
+            every { entityManager.createNativeQuery(any<String>()) } returns query
+            every { query.setParameter(any<String>(), any()) } returns query
+            every { query.executeUpdate() } returns 0
+            every { query.resultList } returns listOf("IN_PROGRESS")
+
+            `when`("the productaanvraag is claimed") {
+                val claim = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+
+                then("the claim is rejected because the other handling holds it") {
+                    claim shouldBe ProductaanvraagClaim.HELD
+                }
+            }
+        }
+
+        given("a productaanvraag whose claim another handling released between the claim and the status check") {
+            every { entityManager.createNativeQuery(any<String>()) } returns query
+            every { query.setParameter(any<String>(), any()) } returns query
+            every { query.executeUpdate() } returns 0
+            every { query.resultList } returns emptyList<Any>()
+
+            `when`("the productaanvraag is claimed") {
+                val claim = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+
+                then("the claim counts as held, so that the caller tries again") {
+                    claim shouldBe ProductaanvraagClaim.HELD
                 }
             }
         }

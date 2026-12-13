@@ -222,6 +222,7 @@ class ProductaanvraagCmmnServiceTest : BehaviorSpec({
                     processStartData = any()
                 )
             } throws IllegalStateException("fakeCaseStartFailure")
+            every { productaanvraagClaimRepository.markDone(productaanvraagObject.uuid) } just runs
 
             `when`("the zaak is created and started") {
                 val illegalStateException = shouldThrow<IllegalStateException> {
@@ -234,13 +235,16 @@ class ProductaanvraagCmmnServiceTest : BehaviorSpec({
 
                 then(
                     """
-                    the productaanvraag is not marked as done, the zaak is not set up from the productaanvraag and no
-                    confirmation of receipt is sent
+                    the failure reaches the caller, and the productaanvraag is still marked as done, because its zaak
+                    exists and handling it again would create a second zaak
                     """
                 ) {
                     illegalStateException.message shouldBe "fakeCaseStartFailure"
+                    verify(exactly = 1) { productaanvraagClaimRepository.markDone(productaanvraagObject.uuid) }
+                }
+
+                and("the zaak is not set up from the productaanvraag and no confirmation of receipt is sent") {
                     verify(exactly = 0) {
-                        productaanvraagClaimRepository.markDone(any())
                         productaanvraagZaakService.setUpZaakFromProductaanvraag(
                             zaak = any(),
                             zaaktypeConfiguration = any(),

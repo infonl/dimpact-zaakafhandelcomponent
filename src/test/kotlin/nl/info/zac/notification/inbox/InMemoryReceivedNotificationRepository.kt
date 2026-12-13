@@ -28,6 +28,11 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
 
     val notifications: List<ReceivedNotification> get() = rows.map { it.notification }
 
+    /**
+     * The ids of the notifications whose row cannot be read, as when it holds a code that ZAC no longer knows.
+     */
+    val unreadableIds = mutableSetOf<Long>()
+
     fun nextAttemptAt(id: Long) = rows.single { it.notification.id == id }.nextAttemptAt
 
     override fun store(
@@ -78,17 +83,20 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         return StoreOutcome.SCHEDULED_AGAIN
     }
 
-    override fun claimDue(batchSize: Int, lease: Duration): List<Long> =
-        rows.filter {
+    override fun claimNext(lease: Duration): Long? =
+        rows.firstOrNull {
             it.notification.status == ReceivedNotificationStatus.TE_VERWERKEN &&
                 !it.nextAttemptAt.isAfter(now) &&
                 (it.leaseUntil == null || it.leaseUntil!!.isBefore(now))
         }
-            .take(batchSize)
-            .onEach { it.leaseUntil = now.plus(lease) }
-            .map { it.notification.id }
+            ?.apply { leaseUntil = now.plus(lease) }
+            ?.notification
+            ?.id
 
-    override fun find(id: Long): ReceivedNotification? = rows.singleOrNull { it.notification.id == id }?.notification
+    override fun find(id: Long): ReceivedNotification? {
+        check(id !in unreadableIds) { "fakeUnreadableRow" }
+        return rows.singleOrNull { it.notification.id == id }?.notification
+    }
 
     override fun recordHandlerResult(id: Long, handler: ChangeEventHandlerName, error: Throwable?) {
         val row = rows.single { it.notification.id == id }
@@ -123,7 +131,8 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
             val age = Duration.between(it.notification.receivedAt.toInstant(), now)
             when (it.notification.status) {
                 ReceivedNotificationStatus.VERWERKT, ReceivedNotificationStatus.TWEELING -> age > handledRetention
-                ReceivedNotificationStatus.MISLUKT -> age > failedRetention
+                ReceivedNotificationStatus.MISLUKT ->
+                    Duration.between(it.notification.lastAttemptAt!!.toInstant(), now) > failedRetention
                 ReceivedNotificationStatus.TE_VERWERKEN -> false
             }
         }

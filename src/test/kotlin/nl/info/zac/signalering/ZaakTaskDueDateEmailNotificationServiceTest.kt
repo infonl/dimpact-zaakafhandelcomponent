@@ -257,6 +257,80 @@ class ZaakTaskDueDateEmailNotificationServiceTest : BehaviorSpec({
         }
     }
 
+    given("two open zaken approaching their target date, of which the first was deleted but is still in the search index") {
+        val defaultCatalogusURI = URI("https://example.com/catalogi/fakeCatalogus")
+        val zaaktypeUuid = UUID.randomUUID()
+        val zaaktype = createZaakType(uri = URI("https://example.com/zaaktypes/$zaaktypeUuid"))
+        val deletedZaakUuid = UUID.randomUUID()
+        val existingZaakUuid = UUID.randomUUID()
+        val zaakVerlopendSignaleringType = SignaleringType().apply {
+            type = SignaleringType.Type.ZAAK_VERLOPEND
+            subjecttype = SignaleringSubject.ZAAK
+        }
+        val deletedZaakSignalering = createSignalering(type = zaakVerlopendSignaleringType, zaak = createZaak())
+        val existingZaakSignalering = createSignalering(type = zaakVerlopendSignaleringType, zaak = createZaak())
+        every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogusURI
+        every { ztcClientService.listZaaktypen(defaultCatalogusURI) } returns listOf(zaaktype)
+        every {
+            zaaktypeConfigurationService.findConfiguration(zaaktypeUuid)
+        } returns createZaaktypeCmmnConfiguration(zaaktypeUUID = zaaktypeUuid, einddatumGeplandWaarschuwing = 1)
+        every { searchService.search(any()) } returns createZoekResultaatForZaakZoekObjecten(
+            items = listOf(deletedZaakUuid, existingZaakUuid).map {
+                createZaakZoekObject(uuidAsString = it.toString(), behandelaarGebruikersnaam = "fakeBehandelaar")
+            }
+        )
+        every {
+            signaleringService.readInstellingenUser(SignaleringType.Type.ZAAK_VERLOPEND, "fakeBehandelaar")
+        } returns createSignaleringInstellingen(
+            type = zaakVerlopendSignaleringType,
+            ownerType = SignaleringTarget.USER,
+            ownerId = "fakeBehandelaar"
+        )
+        every { signaleringService.findSignaleringVerzonden(any()) } returns null
+        every {
+            signaleringService.signaleringInstance(SignaleringType.Type.ZAAK_VERLOPEND)
+        } returnsMany listOf(deletedZaakSignalering, existingZaakSignalering)
+        every { signaleringService.sendSignalering(deletedZaakSignalering) } throws NotFoundException()
+        every { signaleringService.sendSignalering(existingZaakSignalering) } just runs
+        every { signaleringService.createSignaleringVerzonden(existingZaakSignalering) } returns mockk()
+        every { signaleringService.deleteSignaleringVerzonden(any()) } returns true
+        every { flowableTaskService.listOpenTasksDueNow() } returns emptyList()
+        every { flowableTaskService.listOpenTasksDueLater() } returns emptyList()
+
+        `when`("the send due date email notifications method is called") {
+            val records = LogCapture(ZaakTaskDueDateEmailNotificationService::class).use { logCapture ->
+                zaakTaskDueDateEmailNotificationService.sendDueDateEmailNotifications()
+                logCapture.records
+            }
+
+            then("the deleted zaak is skipped and the job still sends and records the e-mail of the other zaak") {
+                verify(exactly = 1) {
+                    signaleringService.sendSignalering(existingZaakSignalering)
+                    signaleringService.createSignaleringVerzonden(existingZaakSignalering)
+                }
+                verify(exactly = 0) {
+                    signaleringService.createSignaleringVerzonden(deletedZaakSignalering)
+                }
+            }
+
+            and("the deleted zaak is reported as skipped and the run succeeds with one e-mail and one skipped zaak") {
+                records.single { it.fields["event"] == "DueDateEmailNotificationSkipped" }
+                    .fields["subjectId"] shouldBe deletedZaakUuid.toString()
+                with(
+                    records.single {
+                        it.fields["event"] == "DueDateEmailNotificationsCompleted" && it.fields["subjecttype"] == "ZAAK"
+                    }
+                ) {
+                    level shouldBe Level.INFO
+                    fields["outcome"] shouldBe "SUCCESS"
+                    fields["streefdatumWarningCount"] shouldBe 1
+                    fields["skippedCount"] shouldBe 1
+                    fields["failedCount"] shouldBe 0
+                }
+            }
+        }
+    }
+
     given("three open tasks that are due now, of which the zaak of the second was deleted and the mail of the third fails") {
         val defaultCatalogusURI = URI("https://example.com/catalogi/fakeCatalogus")
         val tasks = listOf("fakeFirstTaskId", "fakeSecondTaskId", "fakeThirdTaskId").map { taskId ->

@@ -26,7 +26,8 @@ On submitting this form Open Formulieren creates a product request using the fol
 2. ZAC has a subscription to these Product Request notifications, which means that Open Notifications forwards the notification to ZAC.
 After receiving the notification of creating a new Product Request, the following happens in ZAC:
    1. ZAC claims the Product Request (see [Handling redelivered notifications](#handling-redelivered-notifications) below).
-      If the claim is rejected, handling stops here without creating a zaak.
+      If the claim is rejected, handling stops here without creating a zaak. When another handling still holds the
+      claim, the attempt fails, so that the worker tries it again later.
    2. The Product Request is retrieved from Objecten.
    3. Based on the type of Product Request, the zaaktype is determined, and a zaak is created in Open Zaak.
       Note that this entails multiple requests to Open Zaak to create the related zaak data like zaakrollen and such.
@@ -107,7 +108,8 @@ To prevent this, ZAC keeps a claim per Product Request object in its own databas
 
 1. Before doing any work, ZAC claims the Product Request object UUID. The claim is a single atomic upsert, so of two
    notifications arriving at the same time - whether on the same ZAC instance or on two different ones - only one can
-   win the claim. The loser stops immediately and counts as handled.
+   win the claim. The loser finds the claim held by the other handling: its attempt fails without doing any work, and
+   the worker tries it again with backoff. A handling that finds the claim `DONE` does nothing and counts as handled.
 2. The claim is set to `DONE` as soon as the zaak has been created and its CMMN case or BPMN process has been started,
    and for Product Requests without a zaaktype mapping as soon as the inbox product request has been registered.
    Setting up the zaak - document pairing, role assignment, linking stakeholders and contact details - runs at a
@@ -123,15 +125,24 @@ To prevent this, ZAC keeps a claim per Product Request object in its own databas
      the claim is set to `DONE`. ZAC sends its own confirmation email last: it records the sending on the process
      instance, which exists only once the process has started, and if sending is interrupted, ZAC does not handle the
      Product Request again.
-3. When the handling fails, ZAC releases the claim, so that the next attempt of the worker starts over. A missing
-   Product Request object counts as handled.
+3. When the handling fails before the zaak is created, ZAC releases the claim, so that the next attempt of the worker
+   starts over. A missing Product Request object counts as handled.
 4. A claim that was taken but never set to `DONE`, for example because ZAC was restarted halfway through, is reclaimed
    by a later attempt once it is older than `PRODUCTAANVRAAG_CLAIM_TIMEOUT_MINUTES` (10 minutes by default,
    configurable through the ZAC Helm chart). Handling then simply starts over, without manual intervention.
+   The worker takes such a notification over after its lease of 5 minutes ends, before the claim is stale. Its
+   attempts fail on the held claim and are retried with backoff until the claim is stale.
    If the handling was interrupted after the zaak had been created, starting over creates a new zaak, and the earlier
    zaak stays without a case or process.
 
-When handling fails with an error instead of being interrupted, ZAC logs the error and still acknowledges the
-notification, so Open Notifications does not redeliver it. The claim then stays unfinished until another notification
-for the same Product Request object arrives.
+When handling fails with an error instead of being interrupted, ZAC logs the error and the worker tries the
+productaanvraag handler again with backoff:
+- When the error happens before the zaak is created, ZAC releases the claim at once, so that the next attempt claims
+  the Product Request again and creates the zaak.
+- When the error happens after the zaak is created - while starting the case or process, or while setting up a BPMN
+  zaak - ZAC still sets the claim to `DONE`, because handling the Product Request again would create a second zaak.
+  The next attempt finds the claim done and does nothing. The zaak then stays without a case or process, or without
+  part of its set-up, and the logged error tells which.
+- A Product Request object that does not exist, or that is not a Product Request Dimpact, has its claim released and
+  is acknowledged, because a later delivery cannot change that.
 
