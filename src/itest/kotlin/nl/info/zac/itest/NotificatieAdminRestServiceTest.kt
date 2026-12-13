@@ -5,6 +5,7 @@
 package nl.info.zac.itest
 
 import io.kotest.assertions.nondeterministic.eventually
+import io.kotest.core.annotation.Isolate
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
@@ -33,6 +34,10 @@ private const val TABLE = "zaakafhandelcomponent.ontvangen_notificatie"
 private const val HANDLER_TABLE = "zaakafhandelcomponent.ontvangen_notificatie_handler"
 private const val MAX_ATTEMPTS = 10
 
+/**
+ * Isolated, because handling all failed notifications again also schedules the failed notifications of other specs.
+ */
+@Isolate
 class NotificatieAdminRestServiceTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
 
