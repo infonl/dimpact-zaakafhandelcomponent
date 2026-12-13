@@ -52,6 +52,16 @@ field. An error body SHALL NOT contain a stack trace, an exception message or th
 - **WHEN** a client posts a notification whose `aanmaakdatum` is not a date-time, or whose `hoofdObject` is not a URI
 - **THEN** ZAC answers `400` with an `invalid-params` entry for that field with code `invalid`
 
+#### Scenario: Field is too long
+- **WHEN** a client posts a notification whose `kanaal` is longer than 50 characters, whose `resource` or `actie` is
+  longer than 100 characters, or with a `kenmerken` value that is empty or longer than 1000 characters
+- **THEN** ZAC answers `400` with an `invalid-params` entry for that field
+- **AND** the notification is not stored
+
+#### Scenario: Kenmerk with a number or boolean value
+- **WHEN** a producer sends a classic notification with a `kenmerken` value that is a JSON number or boolean
+- **THEN** ZAC accepts it and uses the string form of that value as the kenmerk
+
 #### Scenario: Wrong secret
 - **WHEN** a client posts a notification with a missing or wrong `Authorization` header
 - **THEN** ZAC answers `403` with a `Fout` body, does not read the body and stores nothing
@@ -129,6 +139,16 @@ ZAC SHALL accept a CloudEvent of specversion `1.0` on `POST /rest/notificaties`,
 - **WHEN** a CloudEvent has no `id`, `source`, `specversion` or `type`
 - **THEN** ZAC answers `400` with an `invalid-params` entry for each missing attribute
 
+#### Scenario: CloudEvent without a time
+- **WHEN** a CloudEvent has no `time`, which CloudEvents 1.0 makes optional
+- **THEN** ZAC accepts it and uses the moment it received the CloudEvent as the creation time
+- **AND** ZAC does not pair it with a classic notification as its twin
+
+#### Scenario: CloudEvent whose resource URL cannot be derived
+- **WHEN** a CloudEvent has no `dataref` and no `data.resourceUrl`, and ZAC cannot derive the resource URL from its
+  `subject`, for example because no Objects API is configured for an `objecten` event
+- **THEN** ZAC answers `204`, logs a warning and stores nothing, as for a classic notification that ZAC cannot handle
+
 #### Scenario: CloudEvent type that ZAC does not know
 - **WHEN** a CloudEvent has a type that does not start with `nl.overheid.` or names a kanaal, resource or actie
   that ZAC does not know
@@ -173,6 +193,11 @@ first of two twins, and pair each delivery with at most one twin, so that differ
 - **WHEN** a zaak is updated twice within one second, and ZAC receives both changes as classic notifications and as
   CloudEvents
 - **THEN** ZAC handles two of the four deliveries, one for each change, and recognises the other two as their twins
+
+#### Scenario: Twin of a notification that failed for good
+- **WHEN** ZAC receives the CloudEvent twin of a classic notification that failed for good, or the other way round
+- **THEN** ZAC answers `204` and schedules the handlers that failed again, with a fresh number of attempts, as for a
+  delivery of the notification that failed for good
 
 #### Scenario: Redelivery of a twin
 - **WHEN** Open Notificaties delivers again a CloudEvent that ZAC recognised as a twin
