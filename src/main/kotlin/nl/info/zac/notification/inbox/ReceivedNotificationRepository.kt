@@ -48,6 +48,12 @@ class ReceivedNotificationRepository @Inject constructor(
         private const val LAST_ERROR_MAX_LENGTH = 1000
 
         /**
+         * The columns of a notification that make it due at once, with a fresh number of attempts.
+         */
+        private const val SCHEDULE_AGAIN =
+            "status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op = now(), vergrendeld_tot = NULL"
+
+        /**
          * Inserts a new delivery, or schedules again one that failed for good; a delivery that is handled or that
          * will be is left as it is, and then the statement returns no row. `xmax = 0` holds for an inserted row.
          */
@@ -57,7 +63,7 @@ class ReceivedNotificationRepository @Inject constructor(
             VALUES (:source, :messageId, :form, :changeKey, :channel, :mainResourceUrl, :resource, :resourceUrl,
                     :action, :creationDateTime, CAST(:properties AS JSONB), :status)
             ON CONFLICT (bron, bericht_id) DO UPDATE
-            SET status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op = now(), vergrendeld_tot = NULL
+            SET $SCHEDULE_AGAIN
             WHERE ontvangen_notificatie.status = 'MISLUKT'
             RETURNING id_ontvangen_notificatie, xmax = 0
         """
@@ -100,25 +106,20 @@ class ReceivedNotificationRepository @Inject constructor(
                 WHERE status = 'TE_VERWERKEN' AND volgende_poging_op <= now()
                   AND (vergrendeld_tot IS NULL OR vergrendeld_tot < now())
                 ORDER BY id_ontvangen_notificatie
-                LIMIT :batchSize
+                LIMIT 1
                 FOR UPDATE SKIP LOCKED
             )
             RETURNING id_ontvangen_notificatie
         """
     }
 
-    /**
-     * Stores a delivery. A delivery that ZAC received before is not stored again, unless it failed for good; then it
-     * is scheduled again. A new delivery of a change that ZAC already received in the other form is stored as the
-     * twin of that delivery and is not handled.
-     */
     @Transactional(REQUIRES_NEW)
     fun store(
         identity: DeliveryIdentity,
         changeEvent: ChangeEvent,
+        changeKey: String,
         handlers: List<ChangeEventHandlerName>
     ): StoreOutcome {
-        val changeKey = changeEvent.changeKey()
         entityManager.createNativeQuery(LOCK_CHANGE_KEY_QUERY).setParameter("changeKey", changeKey).singleResult
         val row = insertOrScheduleAgain(identity, changeEvent, changeKey, handlers)
             ?: return StoreOutcome.ALREADY_RECEIVED
@@ -132,7 +133,7 @@ class ReceivedNotificationRepository @Inject constructor(
             }
             twinOf != null -> {
                 markAsTwin(id, twinOf)
-                StoreOutcome.TWIN
+                if (scheduleAgainWhenFailed(twinOf)) StoreOutcome.SCHEDULED_AGAIN else StoreOutcome.TWIN
             }
             handlers.isEmpty() -> StoreOutcome.STORED_WITHOUT_HANDLERS
             else -> {
@@ -185,17 +186,34 @@ class ReceivedNotificationRepository @Inject constructor(
     }
 
     /**
-     * Claims the notifications that are due, with a lease, so that no other ZAC instance handles them while this one
-     * does. The lease expires when this instance stops before it finishes them.
+     * A twin of a notification that failed for good is a new delivery of the same change, so it schedules that
+     * notification again, as a delivery of the notification itself does.
+     */
+    private fun scheduleAgainWhenFailed(id: Long): Boolean {
+        val isScheduledAgain = entityManager.createNativeQuery(
+            "UPDATE $TABLE SET $SCHEDULE_AGAIN WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT'"
+        )
+            .setParameter("id", id)
+            .executeUpdate() == 1
+        if (isScheduledAgain) {
+            resetFailedHandlers(id)
+        }
+        return isScheduledAgain
+    }
+
+    /**
+     * Claims the first notification that is due, with a lease, so that no other ZAC instance handles it while this one
+     * does. The lease expires when this instance stops before it finishes it.
+     *
+     * @return the id of the claimed notification, or `null` when none is due
      */
     @Transactional(REQUIRES_NEW)
-    fun claimDue(batchSize: Int, lease: Duration): List<Long> =
+    fun claimNext(lease: Duration): Long? =
         entityManager.createNativeQuery(CLAIM_QUERY)
             .setParameter("leaseSeconds", lease.seconds.toDouble())
-            .setParameter("batchSize", batchSize)
             .resultList
-            .map { (it as Number).toLong() }
-            .sorted()
+            .singleOrNull()
+            ?.let { (it as Number).toLong() }
 
     fun find(id: Long): ReceivedNotification? =
         entityManager.createNativeQuery(
@@ -310,7 +328,8 @@ class ReceivedNotificationRepository @Inject constructor(
 
     /**
      * Removes the notifications that were received longer than [handledRetention] ago and are no longer to be
-     * handled, except the failed ones, which stay for [failedRetention] so that a beheerder can handle them again.
+     * handled, except the failed ones, which stay for [failedRetention] after their last attempt so that a beheerder
+     * can handle them again.
      */
     @Transactional(REQUIRED)
     fun removeExpired(handledRetention: Duration, failedRetention: Duration): Int =
@@ -318,7 +337,7 @@ class ReceivedNotificationRepository @Inject constructor(
             """
             DELETE FROM $TABLE
             WHERE (status IN ('VERWERKT', 'TWEELING') AND ontvangen_op < now() - make_interval(secs => :handledSeconds))
-               OR (status = 'MISLUKT' AND ontvangen_op < now() - make_interval(secs => :failedSeconds))
+               OR (status = 'MISLUKT' AND laatste_poging_op < now() - make_interval(secs => :failedSeconds))
             """
         )
             .setParameter("handledSeconds", handledRetention.seconds.toDouble())

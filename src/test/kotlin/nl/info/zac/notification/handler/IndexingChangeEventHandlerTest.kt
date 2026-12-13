@@ -7,6 +7,7 @@ package nl.info.zac.notification.handler
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.shouldBe
 import io.mockk.Runs
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
@@ -14,7 +15,11 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import jakarta.ws.rs.NotFoundException
+import jakarta.ws.rs.ServiceUnavailableException
+import nl.info.client.zgw.model.createZaakEigenschap
 import nl.info.client.zgw.zrc.ZrcClientService
+import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.Channel
 import nl.info.zac.notification.Resource
@@ -93,8 +98,10 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
         every { indexingService.removeZaak(zaakUUID) } throws IndexingException("fakeSolrFailure")
 
         `when`("it is handled") {
+            val indexingException = shouldThrow<IndexingException> { indexingChangeEventHandler.handle(changeEvent) }
+
             then("the failure reaches the caller, so that the removal is tried again while the taken can be found") {
-                shouldThrow<IndexingException> { indexingChangeEventHandler.handle(changeEvent) }
+                indexingException.message shouldBe "fakeSolrFailure"
                 verify(exactly = 0) { indexingService.removeTaak(any()) }
             }
         }
@@ -140,6 +147,277 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
 
             then("the document is indexed both times, which leaves the same index") {
                 verify(exactly = 2) { indexingService.addOrUpdateInformatieobject(documentUUID) }
+            }
+        }
+    }
+
+    given("A change event that updates a zaak") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAK,
+            action = Action.UPDATE,
+            resourceUrl = zaakUrl
+        )
+        every { indexingService.addOrUpdateZaak(zaakUUID, true) } returns true
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("the zaak is reindexed together with its taken") {
+                verify(exactly = 1) { indexingService.addOrUpdateZaak(zaakUUID, true) }
+            }
+        }
+    }
+
+    given("A change event that creates a rol on a zaakspecifiek geautoriseerde zaak") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ROL,
+            action = Action.CREATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/rollen/${UUID.randomUUID()}"),
+            mainResourceUrl = zaakUrl
+        )
+        every { zrcClientService.listZaakeigenschappen(zaakUUID) } returns listOf(
+            createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, waarde = "true")
+        )
+        every { indexingService.addOrUpdateZaak(zaakUUID, false) } returns true
+        every { indexingService.addOrUpdateTakenForZaak(zaakUUID) } just Runs
+        every { indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID) } just Runs
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("the taken and documenten are reindexed too, so their authorisation data is not stale") {
+                verify(exactly = 1) {
+                    indexingService.addOrUpdateZaak(zaakUUID, false)
+                    indexingService.addOrUpdateTakenForZaak(zaakUUID)
+                    indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID)
+                }
+            }
+        }
+    }
+
+    given("A change event that creates a rol on an ordinary zaak") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ROL,
+            action = Action.CREATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/rollen/${UUID.randomUUID()}"),
+            mainResourceUrl = zaakUrl
+        )
+        every { zrcClientService.listZaakeigenschappen(zaakUUID) } returns emptyList()
+        every { indexingService.addOrUpdateZaak(zaakUUID, false) } returns true
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("only the zaak is reindexed") {
+                verify(exactly = 1) { indexingService.addOrUpdateZaak(zaakUUID, false) }
+                verify(exactly = 0) {
+                    indexingService.addOrUpdateTakenForZaak(zaakUUID)
+                    indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID)
+                }
+            }
+        }
+    }
+
+    given("A change event that updates the ZAAK_GEAUTORISEERD zaakeigenschap") {
+        val zaakeigenschapUUID = UUID.randomUUID()
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAKEIGENSCHAP,
+            action = Action.UPDATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID/zaakeigenschappen/$zaakeigenschapUUID"),
+            mainResourceUrl = zaakUrl
+        )
+        every {
+            zrcClientService.readZaakeigenschap(zaakUUID, zaakeigenschapUUID)
+        } returns createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, uuid = zaakeigenschapUUID)
+        every { indexingService.addOrUpdateZaakWithTaken(zaakUUID) } just Runs
+        every { indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID) } just Runs
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then(
+                """
+                the zaak and its taken are reindexed, and the documenten of the zaak are reindexed asynchronously,
+                without waiting for that reindex to finish
+                """
+            ) {
+                verify(exactly = 1) {
+                    indexingService.addOrUpdateZaakWithTaken(zaakUUID)
+                    indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID)
+                }
+            }
+        }
+    }
+
+    given("A change event that updates another zaakeigenschap than ZAAK_GEAUTORISEERD") {
+        val zaakeigenschapUUID = UUID.randomUUID()
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAKEIGENSCHAP,
+            action = Action.UPDATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID/zaakeigenschappen/$zaakeigenschapUUID"),
+            mainResourceUrl = zaakUrl
+        )
+        every {
+            zrcClientService.readZaakeigenschap(zaakUUID, zaakeigenschapUUID)
+        } returns createZaakEigenschap(naam = "fakeOtherEigenschap", uuid = zaakeigenschapUUID)
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("neither the zaak nor its documenten are reindexed") {
+                verify(exactly = 0) {
+                    indexingService.addOrUpdateZaak(any(), any())
+                    indexingService.addOrUpdateZaakWithTaken(any())
+                    indexingService.addOrUpdateInformatieobjectenForZaakAsync(any())
+                }
+            }
+        }
+    }
+
+    given("A change event that deletes a zaakeigenschap") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAKEIGENSCHAP,
+            action = Action.DELETE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID/zaakeigenschappen/${UUID.randomUUID()}"),
+            mainResourceUrl = zaakUrl
+        )
+        every { indexingService.addOrUpdateZaakWithTaken(zaakUUID) } just Runs
+        every { indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID) } just Runs
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then(
+                """
+                the zaak and its taken are reindexed, and the documenten of the zaak are reindexed asynchronously,
+                without reading the deleted zaakeigenschap
+                """
+            ) {
+                verify(exactly = 1) {
+                    indexingService.addOrUpdateZaakWithTaken(zaakUUID)
+                    indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID)
+                }
+                verify(exactly = 0) { zrcClientService.readZaakeigenschap(any(), any()) }
+            }
+        }
+    }
+
+    given("A change event that updates a zaakeigenschap that was deleted before it is handled") {
+        val zaakeigenschapUUID = UUID.randomUUID()
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAKEIGENSCHAP,
+            action = Action.UPDATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID/zaakeigenschappen/$zaakeigenschapUUID"),
+            mainResourceUrl = zaakUrl
+        )
+        every { zrcClientService.readZaakeigenschap(zaakUUID, zaakeigenschapUUID) } throws NotFoundException()
+        every { indexingService.addOrUpdateZaakWithTaken(zaakUUID) } just Runs
+        every { indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID) } just Runs
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("the zaak, its taken and its documenten are reindexed, the same as for a deleted zaakeigenschap") {
+                verify(exactly = 1) {
+                    indexingService.addOrUpdateZaakWithTaken(zaakUUID)
+                    indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID)
+                }
+            }
+        }
+    }
+
+    given("A change event that updates a zaakeigenschap that cannot be read because Open Zaak does not answer") {
+        val zaakeigenschapUUID = UUID.randomUUID()
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAKEIGENSCHAP,
+            action = Action.UPDATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID/zaakeigenschappen/$zaakeigenschapUUID"),
+            mainResourceUrl = zaakUrl
+        )
+        every {
+            zrcClientService.readZaakeigenschap(zaakUUID, zaakeigenschapUUID)
+        } throws ServiceUnavailableException()
+        every { indexingService.addOrUpdateZaakWithTaken(zaakUUID) } just Runs
+        every { indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID) } just Runs
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("the zaak, its taken and its documenten are reindexed anyway, instead of skipping the reindex") {
+                verify(exactly = 1) {
+                    indexingService.addOrUpdateZaakWithTaken(zaakUUID)
+                    indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID)
+                }
+            }
+        }
+    }
+
+    given("A change event that deletes a document") {
+        val documentUUID = UUID.randomUUID()
+        val changeEvent = createChangeEvent(
+            channel = Channel.INFORMATIEOBJECTEN,
+            resource = Resource.INFORMATIEOBJECT,
+            action = Action.DELETE,
+            resourceUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUUID")
+        )
+        every { indexingService.removeInformatieobject(documentUUID) } just Runs
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("the document is removed from the index") {
+                verify(exactly = 1) { indexingService.removeInformatieobject(documentUUID) }
+            }
+        }
+    }
+
+    given("A change event that creates a rol on a zaak that was destroyed before it is handled") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ROL,
+            action = Action.CREATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/rollen/${UUID.randomUUID()}"),
+            mainResourceUrl = zaakUrl
+        )
+        every { indexingService.addOrUpdateZaak(zaakUUID, false) } throws NotFoundException("fakeNotFound")
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("it succeeds without reindexing anything else, because a retry cannot help") {
+                verify(exactly = 0) { indexingService.addOrUpdateTakenForZaak(any()) }
+            }
+        }
+    }
+
+    given("A change event that links a document to a zaak, while that link was deleted before it is handled") {
+        val zaakinformatieobjectUUID = UUID.randomUUID()
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAKINFORMATIEOBJECT,
+            action = Action.CREATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/zaakinformatieobjecten/$zaakinformatieobjectUUID"),
+            mainResourceUrl = zaakUrl
+        )
+        every {
+            indexingService.addOrUpdateInformatieobjectByZaakinformatieobject(zaakinformatieobjectUUID)
+        } throws NotFoundException("fakeNotFound")
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("it succeeds, because a retry cannot help") {
+                verify(exactly = 1) {
+                    indexingService.addOrUpdateInformatieobjectByZaakinformatieobject(zaakinformatieobjectUUID)
+                }
             }
         }
     }

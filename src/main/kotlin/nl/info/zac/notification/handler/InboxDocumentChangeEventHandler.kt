@@ -36,9 +36,12 @@ class InboxDocumentChangeEventHandler @Inject constructor(
     override fun handle(changeEvent: ChangeEvent) {
         val uuid = changeEvent.resourceUrl.extractUuid()
         when {
-            changeEvent.resource == Resource.ZAAKINFORMATIEOBJECT ->
+            changeEvent.resource == Resource.ZAAKINFORMATIEOBJECT -> skipWhenResourceIsGone(changeEvent) {
                 inboxDocumentService.deleteForZaakinformatieobject(uuid)
-            changeEvent.action == Action.CREATE -> inboxDocumentService.create(uuid)
+            }
+            changeEvent.action == Action.CREATE -> skipWhenResourceIsGone(changeEvent) {
+                inboxDocumentService.create(uuid)
+            }
             else -> inboxDocumentService.deleteIfExists(uuid)
         }
     }

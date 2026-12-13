@@ -1,11 +1,12 @@
 # Tasks
 
-Each group is one layer of the review stack, in this order. A group lands its own tests and documentation.
+The groups land in the layers of the review stack in this order; one layer can hold more than one group. A group
+lands its own tests and documentation.
 
 ## 1. Design (layer 1: OpenSpec change and ADR)
 
 - [x] 1.1 Add ADR 0031 "Store a received notification before handling it, and retry each handler on its own" from
-  `decisions/template.md`, with a row in the README index. Verify with `/opt/homebrew/bin/python3
+  `decisions/template.md`, with a row in the README index. Verify with `python3
   scripts/adr/check-adrs.py --base origin/main`.
 - [x] 1.2 Validate this change with `openspec validate reliable-notification-intake --strict`.
 
@@ -45,8 +46,9 @@ Each group is one layer of the review stack, in this order. A group lands its ow
   zaakinformatieobject `destroy`, reindex or remove the documents that the index links to the zaak. Verify with
   unit tests for the order (`verifyOrder`), the failure and the `destroy` cases, and with an itest for a detach
   done in Open Zaak.
-- [x] 5.4 Productaanvraag: add `ProductaanvraagClaimRepository.release`, release the claim on failure and rethrow,
-  and treat a missing object as done. Update `openspec`-covered behaviour in
+- [x] 5.4 Productaanvraag: add `ProductaanvraagClaimRepository.release`, release the claim and rethrow when handling
+  fails before the zaak is created, mark the claim done once the zaak exists (also when a later step fails), and treat
+  a missing object as done. Update `openspec`-covered behaviour in
   `NotificationProductaanvraagIdempotencyTest` and the unit tests.
 - [x] 5.5 Signalering e-mail once: add `signalering_mail_verzonden` (Flyway `V110`), key it on the resource and
   detail URLs of the `SignaleringEvent`, and use insert-if-absent before mailing (delete the row when sending fails). Verify with unit
@@ -57,8 +59,8 @@ Each group is one layer of the review stack, in this order. A group lands its ow
 
 - [x] 6.1 Add Flyway `V111__ontvangen_notificatie.sql` with both tables and indexes, including the twin columns
   (`vorm`, `wijzigingssleutel`, `tweeling_van`) that layer 8 uses, and the JPA-free
-  `ReceivedNotificationRepository` with native statements: store-if-absent (reset on `MISLUKT`), claim batch with
-  `FOR UPDATE SKIP LOCKED` and a lease, record a handler result, finish, and remove expired rows. Verify with an
+  `ReceivedNotificationRepository` with native statements: store-if-absent (reset on `MISLUKT`), claim one notification
+  with `FOR UPDATE SKIP LOCKED` and a lease, record a handler result, finish, and remove expired rows. Verify with an
   itest against the real database through the worker (rows and states queried with `queryZacDatabase`).
 - [x] 6.2 Add the classic identity (`urn:zac:notificaties:klassiek` + SHA-256) and make the receiver store and answer
   `204`. Remove `InMemoryReceivedNotificationStore`, `ReceivedNotificationStore`, `NotificationIdentity` and the
@@ -106,20 +108,21 @@ Each group is one layer of the review stack, in this order. A group lands its ow
   (the columns are already in the migration of 6.1), an advisory lock per key, and one-to-one
   pairing with status `TWEELING`. Verify with repository itests for each order, for two changes in one second, for
   the redelivery of a twin, and for two resources in the same second.
-- [x] 8.3 Let echo matching accept a difference in creation time below one second. Verify with
-  `NotificationEchoCorrelationTest`. The tolerance of 5 seconds already covers it, so only a test is added.
+- [x] 8.3 Prove that echo matching accepts a creation time cut to the second: its tolerance of 5 seconds already
+  covers it, so only a test is added. Verify with `NotificationEchoCorrelationTest`.
 
 ## 9. Real Open Notificaties in the itests (PZ-13570)
 
 - [x] 9.1 Enable `opennotificaties` in the `itest` kind profile with the Open Zaak and Objecten workers. Set
   `NOTIFICATIONS_SOURCE` on Open Zaak and Objecten. In the itest stack, ZAC has two abonnementen on kanaal `zaken`,
-  one classic and one with `send_cloudevents`, both filtered on bronorganisatie `100000009`. Only the chain itests
-  use that bronorganisatie.
+  one classic and one with `send_cloudevents`, both filtered on bronorganisatie `100000009`, which only the chain
+  itests use. Verify that `./start-kind.sh` and the itest stack come up and that the ZAC logs show both
+  abonnement types arriving.
 - [x] 9.2 Keep the hand-made posts of the other itests. Open Notificaties sends ZAC only the zaken of the chain
   itests, so the timing of the rest of the suite does not change. A suite that waits for real notifications
-  everywhere is a possible follow-up.
-- [x] 9.3 Add chain itests (`NotificationChainTest`): a zaak that is created and deleted in Open Zaak reaches ZAC as
-  a classic notification and as a CloudEvent. One of the two is stored as `TWEELING`, and each handler runs once.
+  everywhere is a possible follow-up. Verify with the full `./gradlew itest`.
+- [x] 9.3 Add chain itests: a zaak change reaches ZAC as a classic notification and as a CloudEvent, one of the two is
+  stored as `TWEELING`, and the change has one effect (one e-mail, one index update).
 
 ## 10. Handling failed notifications again and werkinstructie (PZ-13570)
 

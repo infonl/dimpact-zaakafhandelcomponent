@@ -11,47 +11,33 @@ import nl.info.zac.notification.ChangeEvent
 import nl.info.zac.notification.Channel
 import nl.info.zac.notification.Notification
 import nl.info.zac.notification.Resource
-import nl.info.zac.notification.inbox.DeliveryIdentity
 import nl.info.zac.notification.inbox.deliveryIdentity
-
-sealed interface NotificationReadResult {
-    data class Valid(val identity: DeliveryIdentity, val changeEvent: ChangeEvent) : NotificationReadResult
-
-    data class Invalid(val invalidParams: List<InvalidParam>) : NotificationReadResult
-
-    /**
-     * A valid notification with a kanaal, resource or actie that ZAC does not know; the code is logged.
-     */
-    data object UnknownCode : NotificationReadResult
-
-    /**
-     * The notification of kanaal `test` that Open Notificaties sends to check the callback URL of an abonnement.
-     */
-    data object TestNotification : NotificationReadResult
-}
 
 /**
  * Reads a classic notification into the [Notificatie] of the consumer OAS, and from there into a [ChangeEvent].
  */
 object ClassicNotificationReader {
     private const val TEST_CHANNEL_CODE = "test"
+    private const val KANAAL_MAX_LENGTH = 50
+    private const val CODE_MAX_LENGTH = 100
+    private const val KENMERK_MAX_LENGTH = 1000
 
     fun read(json: JsonObject): NotificationReadResult {
         val fields = JsonFieldReader(json)
         val notificatie = Notificatie()
-            .kanaal(fields.requiredString("kanaal"))
+            .kanaal(fields.requiredString("kanaal", maxLength = KANAAL_MAX_LENGTH))
             .hoofdObject(fields.requiredUri("hoofdObject"))
-            .resource(fields.requiredString("resource"))
+            .resource(fields.requiredString("resource", maxLength = CODE_MAX_LENGTH))
             .resourceUrl(fields.requiredUri("resourceUrl"))
-            .actie(fields.requiredString("actie"))
+            .actie(fields.requiredString("actie", maxLength = CODE_MAX_LENGTH))
             .aanmaakdatum(fields.requiredDateTime("aanmaakdatum")?.toOffsetDateTime())
-            .kenmerken(fields.stringMap("kenmerken"))
+            .kenmerken(fields.stringMap("kenmerken", maxValueLength = KENMERK_MAX_LENGTH))
         return when {
             fields.invalidParams.isNotEmpty() -> NotificationReadResult.Invalid(fields.invalidParams)
             notificatie.kanaal == TEST_CHANNEL_CODE -> NotificationReadResult.TestNotification
             else -> notificatie.toNotification()
                 ?.let { NotificationReadResult.Valid(it.deliveryIdentity(), it.toChangeEvent()) }
-                ?: NotificationReadResult.UnknownCode
+                ?: NotificationReadResult.NotHandled
         }
     }
 

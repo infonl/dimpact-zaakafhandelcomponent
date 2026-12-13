@@ -17,12 +17,10 @@ import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import nl.info.zac.log.ZacLogger
 import nl.info.zac.notification.handler.ChangeEventHandlers
-import nl.info.zac.notification.inbox.DeliveryIdentity
 import nl.info.zac.notification.inbox.NotificationForm
 import nl.info.zac.notification.inbox.NotificationProcessor
 import nl.info.zac.notification.inbox.ReceivedNotificationRepository
 import nl.info.zac.notification.inbox.StoreOutcome
-import nl.info.zac.notification.inbox.deliveryIdentity
 import nl.info.zac.notification.intake.ClassicNotificationReader
 import nl.info.zac.notification.intake.CloudEventReader
 import nl.info.zac.notification.intake.InvalidParam
@@ -89,16 +87,6 @@ class NotificationReceiver @Inject constructor(
         }
 
     /**
-     * Stores a notification that was read already, as [notificatieReceive] does for the body of a request.
-     */
-    fun notificatieReceive(headers: HttpHeaders, notification: Notification): Response =
-        if (isAuthenticated(headers)) {
-            accept(notification.deliveryIdentity(), notification.toChangeEvent())
-        } else {
-            NotificationProblems.forbidden()
-        }
-
-    /**
      * A JSON body is a classic notification, or the data of a CloudEvent in binary mode, whose attributes are headers.
      */
     private fun read(headers: HttpHeaders, json: JsonObject): NotificationReadResult =
@@ -109,24 +97,23 @@ class NotificationReceiver @Inject constructor(
         }
 
     private fun respondTo(readResult: NotificationReadResult): Response = when (readResult) {
-        is NotificationReadResult.Valid -> accept(readResult.identity, readResult.changeEvent)
+        is NotificationReadResult.Valid -> accept(readResult)
         is NotificationReadResult.Invalid -> reject(readResult.invalidParams)
-        NotificationReadResult.UnknownCode -> Response.noContent().build()
+        NotificationReadResult.NotHandled -> Response.noContent().build()
         NotificationReadResult.TestNotification -> Response.noContent().build().also {
             LOG.info(TestNotificationReceived)
         }
     }
 
-    /**
-     * A notification that ZAC received before is not stored again, so that it is handled once.
-     */
-    private fun accept(identity: DeliveryIdentity, changeEvent: ChangeEvent): Response {
+    private fun accept(notification: NotificationReadResult.Valid): Response {
+        val changeEvent = notification.changeEvent
         val storeOutcome = receivedNotificationRepository.store(
-            identity = identity,
+            identity = notification.identity,
             changeEvent = changeEvent,
+            changeKey = notification.changeKey,
             handlers = changeEventHandlers.applyingTo(changeEvent).map { it.name }
         )
-        LOG.info(changeEvent.toNotificationReceived(identity.form, storeOutcome))
+        LOG.info(changeEvent.toNotificationReceived(notification.identity.form, storeOutcome))
         if (storeOutcome == StoreOutcome.STORED || storeOutcome == StoreOutcome.SCHEDULED_AGAIN) {
             notificationProcessor.wakeUp()
         }

@@ -24,7 +24,8 @@ This change covers three stories that build on each other:
   - A signalering e-mail is sent once per event.
   - A zaak delete removes the Solr data before the Flowable data, and a Solr failure stops it before Flowable.
   - A detached document (zaakinformatieobject `destroy`) is updated in the search index.
-  - A failed productaanvraag releases its claim at once.
+  - A productaanvraag that fails before its zaak exists releases its claim at once. Once its zaak exists, a failure
+    marks the claim as done, so that a retry creates no second zaak.
   - `aanmaakdatum` is accepted in every ISO 8601 date-time format.
 - **Robust nightly due-date job.** The job for e-mails about the due dates of zaken and taken skips a zaak that no
   longer exists, goes on with the next one, and keeps the records of the e-mails it already sent.
@@ -65,8 +66,9 @@ This change covers three stories that build on each other:
   zaken that no longer exist.
 
 ### Modified Capabilities
-- `productaanvraag-notification-idempotency`: a claim is released when handling fails. A delivery that ZAC
-  recognises as a duplicate no longer runs the other handlers again.
+- `productaanvraag-notification-idempotency`: a claim is released when handling fails before the zaak exists, and
+  marked as done when it fails after. A claim that another handling holds makes the handler retry instead of skip. A
+  delivery that ZAC recognises as a duplicate no longer runs the other handlers again.
 
 ## Impact
 

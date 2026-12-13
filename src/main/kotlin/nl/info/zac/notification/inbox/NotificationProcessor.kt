@@ -5,21 +5,23 @@
 package nl.info.zac.notification.inbox
 
 import jakarta.annotation.PreDestroy
+import jakarta.annotation.Priority
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.context.Initialized
 import jakarta.enterprise.event.Observes
 import jakarta.inject.Inject
+import jakarta.interceptor.Interceptor
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.FUNCTIONEEL_GEBRUIKER
 import nl.info.zac.authentication.runAsLoggedInUser
 import nl.info.zac.log.UnitOfWorkType
 import nl.info.zac.log.ZacLogger
-import nl.info.zac.notification.handler.ChangeEventHandlerName
 import nl.info.zac.notification.handler.ChangeEventHandlers
 import nl.info.zac.notification.log.ExpiredNotificationsRemoved
 import nl.info.zac.notification.log.NotificationFailedForGood
 import nl.info.zac.notification.log.NotificationHandlingFailed
 import nl.info.zac.notification.log.NotificationProcessed
 import nl.info.zac.notification.log.NotificationProcessingFailed
+import nl.info.zac.notification.log.ReceivedNotificationUnreadable
 import nl.info.zac.signalering.SignaleringMailVerzondenRepository
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
@@ -56,7 +58,13 @@ class NotificationProcessor @Inject constructor(
         val POLL_INTERVAL: Duration = Duration.ofSeconds(5)
         val RETENTION_INTERVAL: Duration = Duration.ofHours(1)
         val LEASE: Duration = Duration.ofMinutes(5)
-        const val BATCH_SIZE = 10
+
+        /**
+         * Later than the default observer priority of the other startup observers, such as the database migrations
+         * and [nl.info.zac.configuration.ConfigurationService.onStartup], and later than
+         * [nl.info.zac.cache.ZtcCacheRefresher.onStartup], so that the handlers find what they need.
+         */
+        private const val STARTUP_OBSERVER_PRIORITY = Interceptor.Priority.APPLICATION + 700
 
         /**
          * Open Notificaties delivers a notification again for up to about a day, so a handled one is kept longer.
@@ -76,7 +84,11 @@ class NotificationProcessor @Inject constructor(
     private lateinit var executor: ScheduledExecutorService
     private val isWakeUpPending = AtomicBoolean(false)
 
-    fun onStartup(@Observes @Initialized(ApplicationScoped::class) @Suppress("UNUSED_PARAMETER") event: Any) {
+    fun onStartup(
+        @Observes @Initialized(ApplicationScoped::class) @Priority(STARTUP_OBSERVER_PRIORITY)
+        @Suppress("UNUSED_PARAMETER")
+        event: Any
+    ) {
         executor = Executors.newSingleThreadScheduledExecutor { runnable ->
             Thread(runnable, "notification-processor").apply { isDaemon = true }
         }
@@ -112,23 +124,39 @@ class NotificationProcessor @Inject constructor(
     }
 
     /**
-     * Runs on the worker thread, where an exception that escapes would cancel all later rounds.
+     * Claims and handles one notification at a time, so that the lease covers the notification that is handled, until
+     * none is due. Catches every [Throwable], also an [Error], because it runs on the worker thread, where a throwable
+     * that escapes would cancel all later rounds.
      */
     @Suppress("TooGenericExceptionCaught")
     fun processDue() {
         try {
-            do {
-                val ids = receivedNotificationRepository.claimDue(BATCH_SIZE, LEASE)
-                ids.forEach(::process)
-            } while (ids.size == BATCH_SIZE)
-        } catch (exception: Exception) {
-            LOG.warning(NotificationProcessingFailed, exception)
+            while (true) {
+                val id = receivedNotificationRepository.claimNext(LEASE) ?: break
+                process(id)
+            }
+        } catch (throwable: Throwable) {
+            LOG.warning(NotificationProcessingFailed, throwable)
         }
     }
 
     fun process(id: Long) =
         ZacLogger.withUnitOfWork(UnitOfWorkType.NOTIFICATION) {
-            runAsLoggedInUser(FUNCTIONEEL_GEBRUIKER) { receivedNotificationRepository.find(id)?.let(::runHandlers) }
+            runAsLoggedInUser(FUNCTIONEEL_GEBRUIKER) { readOrFail(id)?.let(::runHandlers) }
+        }
+
+    /**
+     * A notification that cannot be read would otherwise be claimed again after every lease, and never be listed or
+     * removed.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun readOrFail(id: Long): ReceivedNotification? =
+        try {
+            receivedNotificationRepository.find(id)
+        } catch (exception: RuntimeException) {
+            LOG.severe(ReceivedNotificationUnreadable(id), exception)
+            receivedNotificationRepository.finishAttempt(id, ReceivedNotificationStatus.MISLUKT)
+            null
         }
 
     /**
@@ -140,7 +168,7 @@ class NotificationProcessor @Inject constructor(
         val changeEvent = notification.changeEvent
         val applying = notification.handlers.map { it.name }.toSet()
         val succeeded = notification.handlers.filter { it.status == HandlerStatus.GESLAAGD }.map { it.name }.toMutableSet()
-        val failed = mutableListOf<ChangeEventHandlerName>()
+        val failed = mutableListOf<HandlerState>()
         changeEventHandlers.named(applying - succeeded)
             .forEach { handler ->
                 if (!handler.runsAfter.intersect(applying).all { it in succeeded }) return@forEach
@@ -160,23 +188,34 @@ class NotificationProcessor @Inject constructor(
                         exception
                     )
                     receivedNotificationRepository.recordHandlerResult(notification.id, handler.name, exception)
-                    failed += handler.name
+                    failed += notification.handlers.single { it.name == handler.name }.let {
+                        it.copy(status = HandlerStatus.MISLUKT, attempts = it.attempts + 1)
+                    }
                 }
             }
         finishAttempt(notification, isDone = succeeded.containsAll(applying), failed = failed)
     }
 
-    private fun finishAttempt(notification: ReceivedNotification, isDone: Boolean, failed: List<ChangeEventHandlerName>) {
+    /**
+     * A handler that waited for a prerequisite had no attempt yet, so each handler counts its own attempts against
+     * the maximum, and the delay grows with the attempts of the failed handler that failed most often.
+     */
+    private fun finishAttempt(notification: ReceivedNotification, isDone: Boolean, failed: List<HandlerState>) {
         val attempt = notification.attempts + 1
+        val mostHandlerAttempts = failed.maxOfOrNull { it.attempts } ?: attempt
         val status = when {
             isDone -> ReceivedNotificationStatus.VERWERKT
-            attempt >= maxAttempts -> ReceivedNotificationStatus.MISLUKT
+            mostHandlerAttempts >= maxAttempts -> ReceivedNotificationStatus.MISLUKT
             else -> ReceivedNotificationStatus.TE_VERWERKEN
         }
         receivedNotificationRepository.finishAttempt(
             id = notification.id,
             status = status,
-            retryDelay = if (status == ReceivedNotificationStatus.TE_VERWERKEN) retryDelay(attempt) else Duration.ZERO
+            retryDelay = if (status == ReceivedNotificationStatus.TE_VERWERKEN) {
+                retryDelay(mostHandlerAttempts)
+            } else {
+                Duration.ZERO
+            }
         )
         val changeEvent = notification.changeEvent
         LOG.info(
@@ -188,7 +227,7 @@ class NotificationProcessor @Inject constructor(
                 action = changeEvent.action,
                 attempt = attempt,
                 status = status,
-                failedHandlers = failed.map { it.code }
+                failedHandlers = failed.map { it.name.code }
             )
         )
         if (status == ReceivedNotificationStatus.MISLUKT) {
@@ -199,8 +238,8 @@ class NotificationProcessor @Inject constructor(
                     resource = changeEvent.resource,
                     resourceUrl = changeEvent.resourceUrl,
                     action = changeEvent.action,
-                    attempts = attempt,
-                    failedHandlers = failed.map { it.code }
+                    attempts = mostHandlerAttempts,
+                    failedHandlers = failed.map { it.name.code }
                 )
             )
         }
@@ -208,7 +247,7 @@ class NotificationProcessor @Inject constructor(
 
     /**
      * A failed notification is kept at least as long as a handled one, so that a late delivery of it is still
-     * recognised.
+     * recognised. Catches every [Throwable] for the same reason as [processDue].
      */
     @Suppress("TooGenericExceptionCaught")
     fun removeExpired() {
@@ -221,8 +260,8 @@ class NotificationProcessor @Inject constructor(
                 val signaleringMailRecordCount = signaleringMailVerzondenRepository.removeOlderThan(HANDLED_RETENTION)
                 LOG.fine(ExpiredNotificationsRemoved(notificationCount, signaleringMailRecordCount))
             }
-        } catch (exception: Exception) {
-            LOG.warning(NotificationProcessingFailed, exception)
+        } catch (throwable: Throwable) {
+            LOG.warning(NotificationProcessingFailed, throwable)
         }
     }
 }

@@ -197,6 +197,41 @@ class NotificationInboxTest : BehaviorSpec({
         }
     }
 
+    given("A classic notification that a zaak was destroyed, which failed for good") {
+        val zaakUuid = UUID.randomUUID()
+        val aanmaakdatum = ZonedDateTime.now(ZoneId.of("UTC"))
+        sendNotification(zaakDestroyBody(zaakUuid, aanmaakdatum))
+        awaitDeliveriesHandled(zaakUuid)
+        queryZacDatabase(
+            "UPDATE $TABLE SET status = 'MISLUKT', pogingen = 10 WHERE resource_url LIKE '%/$zaakUuid'"
+        )
+        queryZacDatabase(
+            "UPDATE $HANDLER_TABLE SET status = 'MISLUKT', pogingen = 5 WHERE handler = 'indexing' AND " +
+                "id_ontvangen_notificatie IN (SELECT id_ontvangen_notificatie FROM $TABLE WHERE resource_url LIKE '%/$zaakUuid')"
+        )
+
+        `when`("ZAC receives the CloudEvent of the same change") {
+            val response = sendCloudEvent(zaakUuid, UUID.randomUUID().toString(), aanmaakdatum)
+            awaitDeliveriesHandled(zaakUuid)
+
+            then(
+                "it is acknowledged and stored as the twin, and ZAC handles the classic notification again with a " +
+                    "fresh number of attempts, as for a delivery of the notification itself"
+            ) {
+                response.code shouldBe HTTP_NO_CONTENT
+                readFormsAndStatuses(zaakUuid) shouldBe listOf(listOf("KLASSIEK", "VERWERKT"), listOf("CLOUDEVENT", "TWEELING"))
+                queryZacDatabase(
+                    "SELECT pogingen FROM $TABLE WHERE vorm = 'KLASSIEK' AND resource_url LIKE '%/$zaakUuid'"
+                ).map { it.trim() } shouldBe listOf("1")
+                queryZacDatabase(
+                    "SELECT handler.status, handler.pogingen FROM $HANDLER_TABLE handler JOIN $TABLE notification " +
+                        "USING (id_ontvangen_notificatie) WHERE handler.handler = 'indexing' AND " +
+                        "notification.resource_url LIKE '%/$zaakUuid'"
+                ).map { line -> line.split("|").map { it.trim() } } shouldBe listOf(listOf("GESLAAGD", "1"))
+            }
+        }
+    }
+
     given("Two changes of a zaak in the same second, each delivered as a classic notification and as a CloudEvent") {
         val zaakUuid = UUID.randomUUID()
         val secondStart = ZonedDateTime.now(ZoneId.of("UTC")).truncatedTo(ChronoUnit.SECONDS)
@@ -244,17 +279,17 @@ class NotificationInboxTest : BehaviorSpec({
         `when`("ZAC receives it") {
             val response = sendNotification(body)
 
-            then("it is acknowledged, because ZAC stored it and retries the failed handler itself") {
+            then("it is acknowledged") {
                 response.code shouldBe HTTP_NO_CONTENT
             }
 
-            and("the failed handler and its error are recorded, and the notification is scheduled for another attempt") {
+            and(
+                "it is handled in one attempt, because the zaaktype handler counts as succeeded when its zaaktype no " +
+                    "longer exists, and is not retried"
+            ) {
                 eventually(30.seconds) {
-                    readNotifications(zaaktypeUrl) shouldBe listOf(listOf("TE_VERWERKEN", "1"))
-                    readHandlers(zaaktypeUrl).single { it[0] == "zaaktype" }.let { (_, status, lastError) ->
-                        status shouldBe "MISLUKT"
-                        lastError.isNotBlank() shouldBe true
-                    }
+                    readNotifications(zaaktypeUrl) shouldBe listOf(listOf("VERWERKT", "1"))
+                    readHandlers(zaaktypeUrl).single { it[0] == "zaaktype" }.take(2) shouldBe listOf("zaaktype", "GESLAAGD")
                 }
             }
         }

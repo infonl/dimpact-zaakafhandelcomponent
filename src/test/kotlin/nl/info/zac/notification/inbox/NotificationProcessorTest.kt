@@ -16,6 +16,8 @@ import nl.info.zac.authentication.LoggedInUserProvider.Companion.FUNCTIONEEL_GEB
 import nl.info.zac.authentication.LoggedInUserProvider.Companion.PRODUCTAANVRAAG_GEBRUIKER
 import nl.info.zac.authentication.loggedInUserInScopeOrNull
 import nl.info.zac.authentication.runAsLoggedInUser
+import nl.info.zac.log.captureUnitOfWorkRecords
+import nl.info.zac.log.eventFields
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.ChangeEvent
 import nl.info.zac.notification.Channel
@@ -27,6 +29,7 @@ import nl.info.zac.notification.handler.ChangeEventHandlers
 import nl.info.zac.search.IndexingException
 import nl.info.zac.signalering.SignaleringMailVerzondenRepository
 import java.time.Duration
+import java.util.logging.Level
 
 class NotificationProcessorTest : BehaviorSpec({
     isolationMode = IsolationMode.InstancePerTest
@@ -66,9 +69,10 @@ class NotificationProcessorTest : BehaviorSpec({
         ChangeEventHandlerName.SCREEN_EVENTS
     )
     fun storeZaakDeleted() = repository.store(
-        DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeMessageId", NotificationForm.KLASSIEK),
-        zaakDeleted,
-        handlersOfZaakDeleted
+        identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeMessageId", NotificationForm.KLASSIEK),
+        changeEvent = zaakDeleted,
+        changeKey = zaakDeleted.changeKey(),
+        handlers = handlersOfZaakDeleted
     )
     fun stored() = repository.notifications.single()
     fun handlerStatus(name: ChangeEventHandlerName) = stored().handlers.single { it.name == name }.status
@@ -184,7 +188,7 @@ class NotificationProcessorTest : BehaviorSpec({
             then("it failed for good and is not tried again") {
                 stored().status shouldBe ReceivedNotificationStatus.MISLUKT
                 stored().attempts shouldBe maxAttempts
-                repository.claimDue(10, NotificationProcessor.LEASE).shouldBeEmpty()
+                repository.claimNext(NotificationProcessor.LEASE) shouldBe null
             }
 
             and("Open Notificaties delivering it again schedules it again, for the failed handlers only") {
@@ -200,13 +204,13 @@ class NotificationProcessorTest : BehaviorSpec({
 
     given("A notification that one ZAC instance claimed, and that instance stopped before it finished") {
         storeZaakDeleted()
-        val claimed = repository.claimDue(10, NotificationProcessor.LEASE)
+        val claimed = repository.claimNext(NotificationProcessor.LEASE)
 
         `when`("the due notifications are processed while the lease runs") {
             notificationProcessor.processDue()
 
             then("it is left alone") {
-                claimed shouldBe listOf(stored().id)
+                claimed shouldBe stored().id
                 indexingHandler.handledChangeEvents.shouldBeEmpty()
             }
         }
@@ -222,13 +226,17 @@ class NotificationProcessorTest : BehaviorSpec({
         }
     }
 
-    given("A handled notification and a failed one, received three days ago, with a failed retention of one day") {
+    given(
+        "A handled notification received three days ago and a failed one whose last attempt was three days ago, " +
+            "with a failed retention of one day"
+    ) {
         stubHandlers()
         storeZaakDeleted()
         repository.store(
-            DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
-            zaakDeleted,
-            emptyList()
+            identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
+            changeEvent = zaakDeleted,
+            changeKey = zaakDeleted.changeKey(),
+            handlers = emptyList()
         )
         indexingHandler.failuresLeft = Int.MAX_VALUE
         repeat(maxAttempts) {
@@ -247,15 +255,16 @@ class NotificationProcessorTest : BehaviorSpec({
         }
     }
 
-    given("A handled notification and a failed one, received one day ago") {
+    given("A handled notification received one day ago and a failed one whose last attempt was one day ago") {
         stubHandlers()
         storeZaakDeleted()
         indexingHandler.failuresLeft = Int.MAX_VALUE
         repeat(maxAttempts) { notificationProcessor.processDue().also { repository.now = repository.now.plusSeconds(3600) } }
         repository.store(
-            DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
-            zaakDeleted,
-            emptyList()
+            identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
+            changeEvent = zaakDeleted,
+            changeKey = zaakDeleted.changeKey(),
+            handlers = emptyList()
         )
         repository.now = repository.now.plus(Duration.ofDays(1))
         every { signaleringMailVerzondenRepository.removeOlderThan(NotificationProcessor.HANDLED_RETENTION) } returns 0
@@ -265,6 +274,128 @@ class NotificationProcessorTest : BehaviorSpec({
 
             then("both are kept, because Open Notificaties may still deliver them again") {
                 repository.notifications.size shouldBe 2
+            }
+        }
+    }
+
+    given("A failed notification received twenty days ago that failed for good again one day ago") {
+        stubHandlers()
+        storeZaakDeleted()
+        indexingHandler.failuresLeft = Int.MAX_VALUE
+        repeat(maxAttempts) { notificationProcessor.processDue().also { repository.now = repository.now.plusSeconds(3600) } }
+        repository.now = repository.now.plus(Duration.ofDays(19))
+        storeZaakDeleted()
+        repeat(maxAttempts) { notificationProcessor.processDue().also { repository.now = repository.now.plusSeconds(3600) } }
+        repository.now = repository.now.plus(Duration.ofDays(1))
+        every { signaleringMailVerzondenRepository.removeOlderThan(NotificationProcessor.HANDLED_RETENTION) } returns 0
+        val notificationProcessorWithLongRetention = NotificationProcessor(
+            receivedNotificationRepository = repository,
+            changeEventHandlers = changeEventHandlers,
+            signaleringMailVerzondenRepository = signaleringMailVerzondenRepository,
+            maxAttempts = maxAttempts,
+            failedRetentionDays = 14
+        )
+
+        `when`("the expired notifications are removed with a failed retention of fourteen days") {
+            notificationProcessorWithLongRetention.removeExpired()
+
+            then("it is kept, because the retention of a failed notification counts from its last attempt") {
+                stored().status shouldBe ReceivedNotificationStatus.MISLUKT
+            }
+        }
+    }
+
+    given("A stored notification of a deleted zaak, while the search index fails until its last allowed attempt") {
+        stubHandlers()
+        storeZaakDeleted()
+        indexingHandler.failuresLeft = maxAttempts - 1
+        flowableHandler.failuresLeft = 1
+
+        `when`("it is processed the maximum number of times, and the Flowable handler fails on its first attempt") {
+            repeat(maxAttempts) {
+                notificationProcessor.processDue()
+                repository.now = repository.now.plus(Duration.ofHours(1))
+            }
+
+            then(
+                "the notification is still to be handled, because the Flowable handler waited for indexing and has " +
+                    "attempts of its own left"
+            ) {
+                stored().status shouldBe ReceivedNotificationStatus.TE_VERWERKEN
+                stored().handlers.single { it.name == ChangeEventHandlerName.FLOWABLE_PROCESS_DATA }.attempts shouldBe 1
+            }
+
+            and("the Flowable handler succeeds on its next attempt") {
+                notificationProcessor.processDue()
+
+                stored().status shouldBe ReceivedNotificationStatus.VERWERKT
+                flowableHandler.handledChangeEvents shouldBe listOf(zaakDeleted)
+            }
+        }
+    }
+
+    given("A stored notification whose handler fails") {
+        stubHandlers()
+        storeZaakDeleted()
+        indexingHandler.failuresLeft = 1
+
+        `when`("the due notifications are processed") {
+            val records = captureUnitOfWorkRecords(NotificationProcessor::class) {
+                notificationProcessor.processDue()
+            }
+
+            then("the failure is logged as a warning that names the handler, in the unit of work of the notification") {
+                with(records.single()) {
+                    level shouldBe Level.WARNING
+                    fields["unitOfWorkType"] shouldBe "NOTIFICATION"
+                    eventFields("NotificationHandlingFailed")["handler"] shouldBe ChangeEventHandlerName.INDEXING.code
+                }
+            }
+        }
+    }
+
+    given("Two stored notifications, of which the first cannot be read") {
+        stubHandlers()
+        storeZaakDeleted()
+        repository.store(
+            identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
+            changeEvent = zaakDeleted,
+            changeKey = zaakDeleted.changeKey(),
+            handlers = listOf(ChangeEventHandlerName.SCREEN_EVENTS)
+        )
+        val unreadableId = repository.notifications.first().id
+        repository.unreadableIds += unreadableId
+
+        `when`("the due notifications are processed") {
+            val records = captureUnitOfWorkRecords(NotificationProcessor::class) {
+                notificationProcessor.processDue()
+            }
+
+            then("the unreadable one failed for good, so that it is not claimed again, and a severe event is logged") {
+                repository.notifications.first().status shouldBe ReceivedNotificationStatus.MISLUKT
+                with(records.single { it.eventFields("ReceivedNotificationUnreadable").isNotEmpty() }) {
+                    level shouldBe Level.SEVERE
+                    eventFields("ReceivedNotificationUnreadable")["receivedNotificationId"] shouldBe unreadableId
+                }
+            }
+
+            and("the other one is handled") {
+                repository.notifications.last().status shouldBe ReceivedNotificationStatus.VERWERKT
+            }
+        }
+    }
+
+    given("A stored notification whose handler throws an error instead of an exception") {
+        stubHandlers()
+        storeZaakDeleted()
+        indexingHandler.failuresLeft = 1
+        indexingHandler.failure = NotImplementedError("fakeError")
+
+        `when`("the due notifications are processed") {
+            notificationProcessor.processDue()
+
+            then("the error does not escape, so that the scheduled rounds of the worker go on") {
+                stored().status shouldBe ReceivedNotificationStatus.TE_VERWERKEN
             }
         }
     }
@@ -279,6 +410,7 @@ private class FakeChangeEventHandler(
 ) : ChangeEventHandler {
     val handledChangeEvents = mutableListOf<ChangeEvent>()
     var failuresLeft = 0
+    var failure: Throwable = IndexingException("fakeSolrFailure")
     var usersInScope = listOf<LoggedInUser?>()
 
     override fun appliesTo(changeEvent: ChangeEvent) = true
@@ -286,7 +418,7 @@ private class FakeChangeEventHandler(
     override fun handle(changeEvent: ChangeEvent) {
         if (failuresLeft > 0) {
             failuresLeft--
-            throw IndexingException("fakeSolrFailure")
+            throw failure
         }
         handledChangeEvents += changeEvent
         usersInScope = listOf(

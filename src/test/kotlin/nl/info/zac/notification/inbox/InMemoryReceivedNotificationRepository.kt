@@ -12,16 +12,16 @@ import java.time.Instant
 import java.time.ZoneOffset
 
 /**
- * Keeps the received notifications in memory, with the semantics of [ReceivedNotificationRepository], for unit tests
- * that run [NotificationProcessor] without a database. Time stands still unless a test moves [now].
+ * Keeps the received notifications in memory, with the semantics of [ReceivedNotificationRepository] apart from the
+ * pairing of twins, for unit tests that run [NotificationProcessor] without a database. Time stands still unless a test
+ * moves [now].
  */
 class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mockk()) {
     private data class Row(
         val identity: DeliveryIdentity,
         var notification: ReceivedNotification,
         var nextAttemptAt: Instant,
-        var leaseUntil: Instant? = null,
-        val twinOf: Long? = null
+        var leaseUntil: Instant? = null
     )
 
     var now: Instant = Instant.parse("2026-01-01T12:00:00Z")
@@ -29,13 +29,17 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
 
     val notifications: List<ReceivedNotification> get() = rows.map { it.notification }
 
-    fun nextAttemptAt(id: Long) = rows.single { it.notification.id == id }.nextAttemptAt
+    /**
+     * The ids of the notifications whose row cannot be read, as when it holds a code that ZAC no longer knows.
+     */
+    val unreadableIds = mutableSetOf<Long>()
 
-    fun twinOf(id: Long) = rows.single { it.notification.id == id }.twinOf
+    fun nextAttemptAt(id: Long) = rows.single { it.notification.id == id }.nextAttemptAt
 
     override fun store(
         identity: DeliveryIdentity,
         changeEvent: ChangeEvent,
+        changeKey: String,
         handlers: List<ChangeEventHandlerName>
     ): StoreOutcome {
         val existing = rows.singleOrNull { it.identity == identity }
@@ -51,9 +55,7 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         changeEvent: ChangeEvent,
         handlers: List<ChangeEventHandlerName>
     ): StoreOutcome {
-        val twinOf = findUnpairedTwin(changeEvent.changeKey(), identity.form)
         val status = when {
-            twinOf != null -> ReceivedNotificationStatus.TWEELING
             handlers.isEmpty() -> ReceivedNotificationStatus.VERWERKT
             else -> ReceivedNotificationStatus.TE_VERWERKEN
         }
@@ -67,25 +69,15 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
                 attempts = 0,
                 receivedAt = now.atZone(ZoneOffset.UTC),
                 lastAttemptAt = null,
-                handlers = if (twinOf == null) handlers.map { HandlerState(it, HandlerStatus.TE_VERWERKEN, 0) } else emptyList()
+                handlers = handlers.map { HandlerState(it, HandlerStatus.TE_VERWERKEN, 0) }
             ),
-            nextAttemptAt = now,
-            twinOf = twinOf
+            nextAttemptAt = now
         )
         return when (status) {
-            ReceivedNotificationStatus.TWEELING -> StoreOutcome.TWIN
             ReceivedNotificationStatus.VERWERKT -> StoreOutcome.STORED_WITHOUT_HANDLERS
             else -> StoreOutcome.STORED
         }
     }
-
-    private fun findUnpairedTwin(changeKey: String, form: NotificationForm): Long? =
-        rows.firstOrNull { candidate ->
-            candidate.notification.changeEvent.changeKey() == changeKey &&
-                candidate.identity.form != form &&
-                candidate.twinOf == null &&
-                rows.none { it.twinOf == candidate.notification.id }
-        }?.notification?.id
 
     private fun scheduleAgain(row: Row): StoreOutcome {
         row.notification = row.notification.copy(
@@ -100,17 +92,20 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         return StoreOutcome.SCHEDULED_AGAIN
     }
 
-    override fun claimDue(batchSize: Int, lease: Duration): List<Long> =
-        rows.filter {
+    override fun claimNext(lease: Duration): Long? =
+        rows.firstOrNull {
             it.notification.status == ReceivedNotificationStatus.TE_VERWERKEN &&
                 !it.nextAttemptAt.isAfter(now) &&
                 (it.leaseUntil == null || it.leaseUntil!!.isBefore(now))
         }
-            .take(batchSize)
-            .onEach { it.leaseUntil = now.plus(lease) }
-            .map { it.notification.id }
+            ?.apply { leaseUntil = now.plus(lease) }
+            ?.notification
+            ?.id
 
-    override fun find(id: Long): ReceivedNotification? = rows.singleOrNull { it.notification.id == id }?.notification
+    override fun find(id: Long): ReceivedNotification? {
+        check(id !in unreadableIds) { "fakeUnreadableRow" }
+        return rows.singleOrNull { it.notification.id == id }?.notification
+    }
 
     override fun recordHandlerResult(id: Long, handler: ChangeEventHandlerName, error: Throwable?) {
         val row = rows.single { it.notification.id == id }
@@ -145,7 +140,8 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
             val age = Duration.between(it.notification.receivedAt.toInstant(), now)
             when (it.notification.status) {
                 ReceivedNotificationStatus.VERWERKT, ReceivedNotificationStatus.TWEELING -> age > handledRetention
-                ReceivedNotificationStatus.MISLUKT -> age > failedRetention
+                ReceivedNotificationStatus.MISLUKT ->
+                    Duration.between(it.notification.lastAttemptAt!!.toInstant(), now) > failedRetention
                 ReceivedNotificationStatus.TE_VERWERKEN -> false
             }
         }
