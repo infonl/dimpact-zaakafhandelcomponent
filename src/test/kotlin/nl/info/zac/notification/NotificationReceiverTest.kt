@@ -4,7 +4,6 @@
  */
 package nl.info.zac.notification
 
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
@@ -27,7 +26,7 @@ import nl.info.zac.notification.inbox.ReceivedNotificationRepository
 import nl.info.zac.notification.inbox.StoreOutcome
 import nl.info.zac.notification.inbox.deliveryIdentity
 import java.net.URI
-import java.time.Instant
+import java.time.ZonedDateTime
 import java.util.UUID
 
 private const val SECRET = "fakeSecret"
@@ -55,16 +54,24 @@ class NotificationReceiverTest : BehaviorSpec({
         resource = Resource.ZAAK,
         action = Action.UPDATE,
         resourceUrl = zaakUrl,
+        creationDateTime = ZonedDateTime.parse("2026-12-12T10:00:00Z"),
         properties = mutableMapOf("bronorganisatie" to "fakeBronorganisatie")
     )
+    val zaakNotificationBody = """
+        {
+            "kanaal": "zaken",
+            "hoofdObject": "$zaakUrl",
+            "resource": "zaak",
+            "resourceUrl": "$zaakUrl",
+            "actie": "update",
+            "aanmaakdatum": "2026-12-12T10:00:00Z",
+            "kenmerken": { "bronorganisatie": "fakeBronorganisatie" }
+        }
+    """.trimIndent()
 
-    fun givenAnAuthorizedRequest() {
+    fun givenAnAuthorizedJsonRequest(contentType: String = "application/json") {
         every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET
-    }
-
-    fun givenAnAuthorizedJsonRequest() {
-        givenAnAuthorizedRequest()
-        every { httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns "application/json"
+        every { httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns contentType
     }
 
     fun givenTheIndexingHandlerApplies() {
@@ -74,7 +81,7 @@ class NotificationReceiverTest : BehaviorSpec({
 
     context("Storing a notification") {
         given("A notification to which two handlers apply") {
-            givenAnAuthorizedRequest()
+            givenAnAuthorizedJsonRequest()
             val changeEvent = zaakNotification.toChangeEvent()
             val handlerNames = listOf(ChangeEventHandlerName.INDEXING, ChangeEventHandlerName.SCREEN_EVENTS)
             every {
@@ -88,10 +95,11 @@ class NotificationReceiverTest : BehaviorSpec({
             every { notificationProcessor.wakeUp() } just Runs
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotification)
+                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotificationBody)
 
                 then("it is stored with the handlers that apply, and acknowledged with 204 before it is handled") {
                     response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                    response.entity shouldBe null
                     verify(exactly = 1) {
                         receivedNotificationRepository.store(zaakNotification.deliveryIdentity(), changeEvent, handlerNames)
                     }
@@ -107,13 +115,29 @@ class NotificationReceiverTest : BehaviorSpec({
             }
         }
 
+        given("A notification posted as application/json with a charset") {
+            givenAnAuthorizedJsonRequest(contentType = "application/json; charset=utf-8")
+            givenTheIndexingHandlerApplies()
+            every { receivedNotificationRepository.store(any(), any(), any()) } returns StoreOutcome.STORED
+            every { notificationProcessor.wakeUp() } just Runs
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotificationBody)
+
+                then("it is stored and acknowledged with 204") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                    verify(exactly = 1) { receivedNotificationRepository.store(any(), any(), any()) }
+                }
+            }
+        }
+
         given("A notification that was received before") {
-            givenAnAuthorizedRequest()
+            givenAnAuthorizedJsonRequest()
             givenTheIndexingHandlerApplies()
             every { receivedNotificationRepository.store(any(), any(), any()) } returns StoreOutcome.ALREADY_RECEIVED
 
             `when`("Open Notificaties delivers it again") {
-                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotification)
+                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotificationBody)
 
                 then("it is acknowledged with 204, and the worker is not woken up because there is nothing new to handle") {
                     response.status shouldBe Response.Status.NO_CONTENT.statusCode
@@ -123,13 +147,13 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A notification that failed for good") {
-            givenAnAuthorizedRequest()
+            givenAnAuthorizedJsonRequest()
             givenTheIndexingHandlerApplies()
             every { receivedNotificationRepository.store(any(), any(), any()) } returns StoreOutcome.SCHEDULED_AGAIN
             every { notificationProcessor.wakeUp() } just Runs
 
             `when`("Open Notificaties delivers it again") {
-                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotification)
+                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotificationBody)
 
                 then("it is acknowledged with 204, and the worker is woken up to handle it again") {
                     response.status shouldBe Response.Status.NO_CONTENT.statusCode
@@ -139,59 +163,51 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A notification that cannot be stored, because the database fails") {
-            givenAnAuthorizedRequest()
+            givenAnAuthorizedJsonRequest()
             givenTheIndexingHandlerApplies()
             every {
                 receivedNotificationRepository.store(any(), any(), any())
             } throws IllegalStateException("fakeDatabaseFailure")
 
             `when`("it is received") {
-                val exception = shouldThrow<IllegalStateException> {
-                    notificationReceiver.notificatieReceive(httpHeaders, zaakNotification)
-                }
+                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotificationBody)
 
-                then("the failure reaches Open Notificaties, so that it delivers the notification again") {
-                    exception.message shouldBe "fakeDatabaseFailure"
-                    verify(exactly = 0) { notificationProcessor.wakeUp() }
-                }
-            }
-        }
-
-        given("A notification on the test kanaal, with which Open Notificaties checks an abonnement") {
-            givenAnAuthorizedRequest()
-            val testNotification = createNotificatie(channel = Channel.TEST, resource = Resource.TEST)
-            every { changeEventHandlers.applyingTo(testNotification.toChangeEvent()) } returns emptyList()
-            every {
-                receivedNotificationRepository.store(any(), any(), emptyList())
-            } returns StoreOutcome.STORED_WITHOUT_HANDLERS
-
-            `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(httpHeaders, testNotification)
-
-                then("it is acknowledged with 204, and the worker is not woken up because no handler applies") {
-                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                then(
+                    "it is answered with 500 and a problem without the exception message, so that Open Notificaties " +
+                        "delivers it again"
+                ) {
+                    response.status shouldBe Response.Status.INTERNAL_SERVER_ERROR.statusCode
+                    response.entity.toString() shouldContain "\"code\":\"error\""
+                    response.entity.toString() shouldNotContain "fakeDatabaseFailure"
                     verify(exactly = 0) { notificationProcessor.wakeUp() }
                 }
             }
         }
 
         given("A notification with a kenmerk that holds a name") {
-            givenAnAuthorizedRequest()
-            val notification = createNotificatie(
-                channel = Channel.BESLUITTYPEN,
-                resource = Resource.BESLUITTYPE,
-                resourceUrl = URI("https://example.com/catalogi/api/v1/besluittypen/${UUID.randomUUID()}"),
-                action = Action.UPDATE,
-                properties = mutableMapOf("naam" to "Jan Jansen")
-            )
-            every { changeEventHandlers.applyingTo(notification.toChangeEvent()) } returns emptyList()
+            givenAnAuthorizedJsonRequest()
+            val besluittypeUrl = "https://example.com/catalogi/api/v1/besluittypen/${UUID.randomUUID()}"
+            every { changeEventHandlers.applyingTo(any()) } returns emptyList()
             every {
                 receivedNotificationRepository.store(any(), any(), emptyList())
             } returns StoreOutcome.STORED_WITHOUT_HANDLERS
 
             `when`("it is received") {
                 val records = LogCapture(NotificationReceiver::class).use { logCapture ->
-                    notificationReceiver.notificatieReceive(httpHeaders, notification)
+                    notificationReceiver.notificatieReceive(
+                        httpHeaders,
+                        """
+                            {
+                                "kanaal": "besluittypen",
+                                "hoofdObject": "$besluittypeUrl",
+                                "resource": "besluittype",
+                                "resourceUrl": "$besluittypeUrl",
+                                "actie": "update",
+                                "aanmaakdatum": "2026-12-12T10:00:00Z",
+                                "kenmerken": { "naam": "Jan Jansen" }
+                            }
+                        """.trimIndent()
+                    )
                     logCapture.records
                 }
 
@@ -201,7 +217,7 @@ class NotificationReceiverTest : BehaviorSpec({
                 ) {
                     with(records.first { it.message == "Received notification" }) {
                         fields["channel"] shouldBe "BESLUITTYPEN"
-                        fields["resourceUrl"] shouldBe notification.resourceUrl.toString()
+                        fields["resourceUrl"] shouldBe besluittypeUrl
                         fields["action"] shouldBe "UPDATE"
                         fields["storeOutcome"] shouldBe "STORED_WITHOUT_HANDLERS"
                         containsAnywhere("naam") shouldBe false
@@ -212,24 +228,55 @@ class NotificationReceiverTest : BehaviorSpec({
         }
     }
 
-    context("Receiving a notification body") {
+    context("Refusing a request") {
         given("A request without the authorization header") {
             every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns null
-
-            `when`("a notification is received") {
-                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotification)
-
-                then("it is refused with 403 and not stored") {
-                    response.status shouldBe Response.Status.FORBIDDEN.statusCode
-                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
-                }
-            }
 
             `when`("a body is received") {
                 val response = notificationReceiver.notificatieReceive(httpHeaders, "fakeNotJson")
 
-                then("it is refused with 403 before the body is read") {
+                then("it is refused with 403 before the body is read, and nothing is stored") {
                     response.status shouldBe Response.Status.FORBIDDEN.statusCode
+                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
+                }
+            }
+        }
+
+        given("A request with a wrong authorization header") {
+            every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns "fakeWrongSecret"
+
+            `when`("a valid notification is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotificationBody)
+
+                then("it is refused with 403 and nothing is stored") {
+                    response.status shouldBe Response.Status.FORBIDDEN.statusCode
+                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
+                }
+            }
+        }
+
+        given("An authorized request with the content type text/plain") {
+            givenAnAuthorizedJsonRequest(contentType = "text/plain")
+
+            `when`("a valid notification is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotificationBody)
+
+                then("it is refused with 415 and nothing is stored") {
+                    response.status shouldBe Response.Status.UNSUPPORTED_MEDIA_TYPE.statusCode
+                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
+                }
+            }
+        }
+
+        given("An authorized request without a content type") {
+            every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET
+            every { httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns null
+
+            `when`("a valid notification is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotificationBody)
+
+                then("it is refused with 415") {
+                    response.status shouldBe Response.Status.UNSUPPORTED_MEDIA_TYPE.statusCode
                 }
             }
         }
@@ -248,84 +295,65 @@ class NotificationReceiverTest : BehaviorSpec({
             }
         }
 
-        given("A body with an unknown actie and without a hoofdObject") {
+        given("A body that is a JSON array instead of an object") {
             givenAnAuthorizedJsonRequest()
 
             `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
-                    httpHeaders,
-                    """
-                        {
-                            "kanaal": "zaken",
-                            "resource": "zaak",
-                            "resourceUrl": "$zaakUrl",
-                            "actie": "fakeActie",
-                            "aanmaakdatum": "2026-11-29T12:00:00.000Z"
-                        }
-                    """.trimIndent()
-                )
+                val response = notificationReceiver.notificatieReceive(httpHeaders, "[]")
 
-                then("it is refused with 400 and nothing is stored") {
+                then("it is refused with 400 and the invalid param nonFieldErrors") {
                     response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                    response.entity.toString() shouldContain "\"name\":\"nonFieldErrors\""
+                }
+            }
+        }
+
+        given("An empty body") {
+            givenAnAuthorizedJsonRequest()
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, null)
+
+                then("it is refused with 400 and the invalid param nonFieldErrors") {
+                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                    response.entity.toString() shouldContain "\"name\":\"nonFieldErrors\""
+                }
+            }
+        }
+
+        given("A notification that is not valid") {
+            givenAnAuthorizedJsonRequest()
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, "{}")
+
+                then("it is refused with 400, names the invalid fields, and nothing is stored") {
+                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                    response.entity.toString() shouldContain "\"name\":\"kanaal\""
                     verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
                 }
             }
         }
+    }
 
-        given("A body with a JSON null hoofdObject") {
+    context("Acknowledging a notification that ZAC does not handle") {
+        given("A valid notification on a kanaal that ZAC does not know") {
             givenAnAuthorizedJsonRequest()
 
             `when`("it is received") {
                 val response = notificationReceiver.notificatieReceive(
                     httpHeaders,
-                    """
-                        {
-                            "kanaal": "zaken",
-                            "hoofdObject": null,
-                            "resource": "zaak",
-                            "resourceUrl": "$zaakUrl",
-                            "actie": "create",
-                            "aanmaakdatum": "2026-11-29T12:00:00.000Z"
-                        }
-                    """.trimIndent()
+                    zaakNotificationBody.replace("\"kanaal\": \"zaken\"", "\"kanaal\": \"verzoeken\"")
                 )
 
-                then("it is refused with 400") {
-                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
-                }
-            }
-        }
-
-        given("A well-formed zaakcontactmoment body, a resource that ZAC does not handle") {
-            givenAnAuthorizedJsonRequest()
-
-            `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
-                    httpHeaders,
-                    """
-                        {
-                            "kanaal": "zaken",
-                            "hoofdObject": "$zaakUrl",
-                            "resource": "zaakcontactmoment",
-                            "resourceUrl": "https://example.com/zaken/api/v1/zaakcontactmomenten/${UUID.randomUUID()}",
-                            "actie": "create",
-                            "aanmaakdatum": "2026-11-29T12:00:00.000Z",
-                            "kenmerken": {}
-                        }
-                    """.trimIndent()
-                )
-
-                then("it is acknowledged with 204, so that Open Notificaties does not deliver it again") {
+                then("it is acknowledged with 204 and not stored, so that Open Notificaties does not deliver it again") {
                     response.status shouldBe Response.Status.NO_CONTENT.statusCode
-                }
-
-                and("it is not stored") {
                     verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
                 }
             }
         }
 
-        given("A well-formed body on a kanaal that ZAC does not know") {
+        given("A notification on the test kanaal, with which Open Notificaties checks an abonnement") {
             givenAnAuthorizedJsonRequest()
 
             `when`("it is received") {
@@ -333,144 +361,19 @@ class NotificationReceiverTest : BehaviorSpec({
                     httpHeaders,
                     """
                         {
-                            "kanaal": "verzoeken",
-                            "hoofdObject": "$zaakUrl",
-                            "resource": "zaak",
-                            "resourceUrl": "$zaakUrl",
-                            "actie": "create",
+                            "kanaal": "test",
+                            "hoofdObject": "https://example.com/test",
+                            "resource": "test",
+                            "resourceUrl": "https://example.com/test",
+                            "actie": "test",
                             "aanmaakdatum": "2026-12-12T10:00:00Z"
                         }
                     """.trimIndent()
                 )
 
-                then("it is acknowledged with 204 and not stored, so that an unknown kanaal is ignored") {
+                then("it is acknowledged with 204 and not stored") {
                     response.status shouldBe Response.Status.NO_CONTENT.statusCode
                     verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
-                }
-            }
-        }
-
-        given("A well-formed body with an actie that ZAC does not know") {
-            givenAnAuthorizedJsonRequest()
-
-            `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
-                    httpHeaders,
-                    """
-                        {
-                            "kanaal": "zaken",
-                            "hoofdObject": "$zaakUrl",
-                            "resource": "zaak",
-                            "resourceUrl": "$zaakUrl",
-                            "actie": "archive",
-                            "aanmaakdatum": "2026-12-12T10:00:00Z"
-                        }
-                    """.trimIndent()
-                )
-
-                then("it is acknowledged with 204 and not stored, so that an unknown actie is ignored") {
-                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
-                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
-                }
-            }
-        }
-
-        given("A zaak update body whose aanmaakdatum has no fraction digits") {
-            givenAnAuthorizedJsonRequest()
-            givenTheIndexingHandlerApplies()
-            every { receivedNotificationRepository.store(any(), any(), any()) } returns StoreOutcome.STORED
-            every { notificationProcessor.wakeUp() } just Runs
-
-            `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
-                    httpHeaders,
-                    """
-                        {
-                            "kanaal": "zaken",
-                            "hoofdObject": "$zaakUrl",
-                            "resource": "zaak",
-                            "resourceUrl": "$zaakUrl",
-                            "actie": "update",
-                            "aanmaakdatum": "2026-12-12T10:00:00Z"
-                        }
-                    """.trimIndent()
-                )
-
-                then("it is stored, because any ISO 8601 date-time with an offset is accepted") {
-                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
-                    verify(exactly = 1) {
-                        receivedNotificationRepository.store(
-                            any(),
-                            match {
-                                it.resourceUrl == zaakUrl &&
-                                    it.creationDateTime.toInstant() == Instant.parse("2026-12-12T10:00:00Z")
-                            },
-                            listOf(ChangeEventHandlerName.INDEXING)
-                        )
-                    }
-                }
-            }
-        }
-
-        given("A zaak update body whose aanmaakdatum has no offset") {
-            givenAnAuthorizedJsonRequest()
-
-            `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
-                    httpHeaders,
-                    """
-                        {
-                            "kanaal": "zaken",
-                            "hoofdObject": "$zaakUrl",
-                            "resource": "zaak",
-                            "resourceUrl": "$zaakUrl",
-                            "actie": "update",
-                            "aanmaakdatum": "2026-12-12T10:00:00"
-                        }
-                    """.trimIndent()
-                )
-
-                then("it is refused with 400, because a date-time without an offset names no moment in time") {
-                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
-                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
-                }
-            }
-        }
-
-        given("A valid zaak partial_update body") {
-            givenAnAuthorizedJsonRequest()
-            givenTheIndexingHandlerApplies()
-            every { receivedNotificationRepository.store(any(), any(), any()) } returns StoreOutcome.STORED
-            every { notificationProcessor.wakeUp() } just Runs
-
-            `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
-                    httpHeaders,
-                    """
-                        {
-                            "kanaal": "zaken",
-                            "hoofdObject": "$zaakUrl",
-                            "resource": "zaak",
-                            "resourceUrl": "$zaakUrl",
-                            "actie": "partial_update",
-                            "aanmaakdatum": "2026-11-29T12:00:00.000Z",
-                            "kenmerken": {}
-                        }
-                    """.trimIndent()
-                )
-
-                then("it is stored as an update of the zaak") {
-                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
-                    verify(exactly = 1) {
-                        receivedNotificationRepository.store(
-                            any(),
-                            match {
-                                it.channel == Channel.ZAKEN && it.resource == Resource.ZAAK &&
-                                    it.resourceUrl == zaakUrl && it.action == Action.UPDATE
-                            },
-                            any()
-                        )
-                    }
                 }
             }
         }

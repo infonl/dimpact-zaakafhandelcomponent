@@ -21,7 +21,6 @@ import nl.info.zac.notification.inbox.DeliveryIdentity
 import nl.info.zac.notification.inbox.NotificationProcessor
 import nl.info.zac.notification.inbox.ReceivedNotificationRepository
 import nl.info.zac.notification.inbox.StoreOutcome
-import nl.info.zac.notification.inbox.deliveryIdentity
 import nl.info.zac.notification.intake.ClassicNotificationReader
 import nl.info.zac.notification.intake.InvalidParam
 import nl.info.zac.notification.intake.InvalidParamCode
@@ -77,16 +76,6 @@ class NotificationReceiver @Inject constructor(
             NotificationProblems.serverError()
         }
 
-    /**
-     * Stores a notification that was read already, as [notificatieReceive] does for the body of a request.
-     */
-    fun notificatieReceive(headers: HttpHeaders, notification: Notification): Response =
-        if (isAuthenticated(headers)) {
-            accept(notification.deliveryIdentity(), notification.toChangeEvent())
-        } else {
-            NotificationProblems.forbidden()
-        }
-
     private fun respondTo(readResult: NotificationReadResult): Response = when (readResult) {
         is NotificationReadResult.Valid -> accept(readResult.identity, readResult.changeEvent)
         is NotificationReadResult.Invalid -> reject(readResult.invalidParams)
@@ -96,9 +85,6 @@ class NotificationReceiver @Inject constructor(
         }
     }
 
-    /**
-     * A notification that ZAC received before is not stored again, so that it is handled once.
-     */
     private fun accept(identity: DeliveryIdentity, changeEvent: ChangeEvent): Response {
         val storeOutcome = receivedNotificationRepository.store(
             identity = identity,
