@@ -21,14 +21,15 @@ object ClassicNotificationReader {
     private const val KANAAL_MAX_LENGTH = 50
     private const val CODE_MAX_LENGTH = 100
     private const val KENMERK_MAX_LENGTH = 1000
+    private const val URL_MAX_LENGTH = 1000
 
     fun read(json: JsonObject): NotificationReadResult {
         val fields = JsonFieldReader(json)
         val notificatie = Notificatie()
             .kanaal(fields.requiredString("kanaal", maxLength = KANAAL_MAX_LENGTH))
-            .hoofdObject(fields.requiredUri("hoofdObject"))
+            .hoofdObject(fields.requiredUri("hoofdObject", maxLength = URL_MAX_LENGTH))
             .resource(fields.requiredString("resource", maxLength = CODE_MAX_LENGTH))
-            .resourceUrl(fields.requiredUri("resourceUrl"))
+            .resourceUrl(fields.requiredUri("resourceUrl", maxLength = URL_MAX_LENGTH))
             .actie(fields.requiredString("actie", maxLength = CODE_MAX_LENGTH))
             .aanmaakdatum(fields.requiredDateTime("aanmaakdatum")?.toOffsetDateTime())
             .kenmerken(fields.stringMap("kenmerken", maxValueLength = KENMERK_MAX_LENGTH))

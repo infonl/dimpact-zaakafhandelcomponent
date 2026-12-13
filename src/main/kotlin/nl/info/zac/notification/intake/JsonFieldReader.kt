@@ -29,17 +29,17 @@ class JsonFieldReader(private val json: JsonObject, private val namePrefix: Stri
         else -> invalid(name, "Not a valid string.")
     }
 
-    fun optionalString(name: String): String? = when (val value = json[name]) {
+    fun optionalString(name: String, maxLength: Int = Int.MAX_VALUE): String? = when (val value = json[name]) {
         null, JsonValue.NULL -> null
-        is JsonString -> value.string.ifBlank { invalid(name, "This field may not be blank.") }
+        is JsonString -> value.string.withinLength(name, maxLength)
         else -> invalid(name, "Not a valid string.")
     }
 
-    fun requiredUri(name: String): URI? =
-        requiredString(name)?.let { it.toAbsoluteUriOrNull() ?: invalid(name, INVALID_URL) }
+    fun requiredUri(name: String, maxLength: Int = Int.MAX_VALUE): URI? =
+        requiredString(name, maxLength)?.let { it.toAbsoluteUriOrNull() ?: invalid(name, INVALID_URL) }
 
-    fun optionalUri(name: String): URI? =
-        optionalString(name)?.let { it.toAbsoluteUriOrNull() ?: invalid(name, INVALID_URL) }
+    fun optionalUri(name: String, maxLength: Int = Int.MAX_VALUE): URI? =
+        optionalString(name, maxLength)?.let { it.toAbsoluteUriOrNull() ?: invalid(name, INVALID_URL) }
 
     fun requiredDateTime(name: String): ZonedDateTime? =
         requiredString(name)?.let { it.toDateTimeOrNull() ?: invalid(name, INVALID_DATE_TIME) }

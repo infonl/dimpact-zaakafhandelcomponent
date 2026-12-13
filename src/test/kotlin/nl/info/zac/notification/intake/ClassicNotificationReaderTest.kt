@@ -201,6 +201,35 @@ class ClassicNotificationReaderTest : BehaviorSpec({
         }
     }
 
+    fun urlOfLength(length: Int) = "https://example.com/".let { it + "u".repeat(length - it.length) }
+
+    given("a notification whose hoofdObject and resourceUrl are longer than 1000 characters") {
+        `when`("it is read") {
+            val readResult = ClassicNotificationReader.read(
+                json(zaakNotificationBody().replace(zaakUrl, urlOfLength(1001)))
+            )
+
+            then("both are named with code invalid, so that they are refused instead of failing to be stored") {
+                readResult.invalidParamNamesAndCodes() shouldContainExactlyInAnyOrder listOf(
+                    "hoofdObject" to "invalid",
+                    "resourceUrl" to "invalid"
+                )
+            }
+        }
+    }
+
+    given("a notification whose hoofdObject and resourceUrl have 1000 characters") {
+        `when`("it is read") {
+            val readResult = ClassicNotificationReader.read(
+                json(zaakNotificationBody().replace(zaakUrl, urlOfLength(1000)))
+            )
+
+            then("it is valid") {
+                readResult.shouldBeInstanceOf<NotificationReadResult.Valid>()
+            }
+        }
+    }
+
     given("a notification with a kenmerk value that is empty or longer than 1000 characters") {
         `when`("it is read") {
             val readResult = ClassicNotificationReader.read(
