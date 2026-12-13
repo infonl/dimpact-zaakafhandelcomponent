@@ -244,17 +244,17 @@ class NotificationInboxTest : BehaviorSpec({
         `when`("ZAC receives it") {
             val response = sendNotification(body)
 
-            then("it is acknowledged, because ZAC stored it and retries the failed handler itself") {
+            then("it is acknowledged") {
                 response.code shouldBe HTTP_NO_CONTENT
             }
 
-            and("the failed handler and its error are recorded, and the notification is scheduled for another attempt") {
+            and(
+                "it is handled in one attempt, because the zaaktype handler counts as succeeded when its zaaktype no " +
+                    "longer exists, and is not retried"
+            ) {
                 eventually(30.seconds) {
-                    readNotifications(zaaktypeUrl) shouldBe listOf(listOf("TE_VERWERKEN", "1"))
-                    readHandlers(zaaktypeUrl).single { it[0] == "zaaktype" }.let { (_, status, lastError) ->
-                        status shouldBe "MISLUKT"
-                        lastError.isNotBlank() shouldBe true
-                    }
+                    readNotifications(zaaktypeUrl) shouldBe listOf(listOf("VERWERKT", "1"))
+                    readHandlers(zaaktypeUrl).single { it[0] == "zaaktype" }.take(2) shouldBe listOf("zaaktype", "GESLAAGD")
                 }
             }
         }

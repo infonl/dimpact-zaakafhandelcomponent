@@ -22,7 +22,6 @@ import nl.info.zac.notification.inbox.NotificationForm
 import nl.info.zac.notification.inbox.NotificationProcessor
 import nl.info.zac.notification.inbox.ReceivedNotificationRepository
 import nl.info.zac.notification.inbox.StoreOutcome
-import nl.info.zac.notification.inbox.deliveryIdentity
 import nl.info.zac.notification.intake.ClassicNotificationReader
 import nl.info.zac.notification.intake.CloudEventReader
 import nl.info.zac.notification.intake.InvalidParam
@@ -89,16 +88,6 @@ class NotificationReceiver @Inject constructor(
         }
 
     /**
-     * Stores a notification that was read already, as [notificatieReceive] does for the body of a request.
-     */
-    fun notificatieReceive(headers: HttpHeaders, notification: Notification): Response =
-        if (isAuthenticated(headers)) {
-            accept(notification.deliveryIdentity(), notification.toChangeEvent())
-        } else {
-            NotificationProblems.forbidden()
-        }
-
-    /**
      * A JSON body is a classic notification, or the data of a CloudEvent in binary mode, whose attributes are headers.
      */
     private fun read(headers: HttpHeaders, json: JsonObject): NotificationReadResult =
@@ -117,9 +106,6 @@ class NotificationReceiver @Inject constructor(
         }
     }
 
-    /**
-     * A notification that ZAC received before is not stored again, so that it is handled once.
-     */
     private fun accept(identity: DeliveryIdentity, changeEvent: ChangeEvent): Response {
         val storeOutcome = receivedNotificationRepository.store(
             identity = identity,

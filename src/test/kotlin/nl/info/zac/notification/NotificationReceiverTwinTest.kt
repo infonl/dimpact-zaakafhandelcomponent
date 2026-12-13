@@ -21,6 +21,8 @@ import nl.info.zac.notification.intake.ZGW_API_BASE_URL
 import nl.info.zac.notification.intake.createCloudEventReader
 import java.util.UUID
 
+private const val SECRET = "fakeSecret"
+
 class NotificationReceiverTwinTest : BehaviorSpec({
     fun classicHeaders() = mockk<HttpHeaders> {
         every { getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET

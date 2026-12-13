@@ -13,23 +13,23 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
-import nl.info.zac.document.detacheddocument.DetachedDocumentService
+import jakarta.ws.rs.NotFoundException
 import nl.info.zac.document.inboxdocument.InboxDocumentService
+import nl.info.zac.log.LogCapture
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.Channel
 import nl.info.zac.notification.Resource
 import nl.info.zac.notification.createChangeEvent
 import java.net.URI
 import java.util.UUID
+import java.util.logging.Level
 
-class InboxAndDetachedDocumentChangeEventHandlerTest : BehaviorSpec({
+class InboxDocumentChangeEventHandlerTest : BehaviorSpec({
     isolationMode = IsolationMode.InstancePerTest
     afterEach { checkUnnecessaryStub() }
 
     val inboxDocumentService = mockk<InboxDocumentService>()
-    val detachedDocumentService = mockk<DetachedDocumentService>()
     val inboxDocumentChangeEventHandler = InboxDocumentChangeEventHandler(inboxDocumentService)
-    val detachedDocumentChangeEventHandler = DetachedDocumentChangeEventHandler(detachedDocumentService)
     val documentUUID = UUID.randomUUID()
     val documentUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUUID")
 
@@ -47,7 +47,6 @@ class InboxAndDetachedDocumentChangeEventHandlerTest : BehaviorSpec({
             inboxDocumentChangeEventHandler.handle(changeEvent)
 
             then("the inbox document service gets it both times, and creates the inbox document at most once") {
-                detachedDocumentChangeEventHandler.appliesTo(changeEvent) shouldBe false
                 verify(exactly = 2) { inboxDocumentService.create(documentUUID) }
             }
         }
@@ -61,19 +60,13 @@ class InboxAndDetachedDocumentChangeEventHandlerTest : BehaviorSpec({
             resourceUrl = documentUrl
         )
         every { inboxDocumentService.deleteIfExists(documentUUID) } just Runs
-        every { detachedDocumentService.deleteIfExists(documentUUID) } just Runs
 
-        `when`("both handlers handle it twice") {
-            repeat(2) {
-                inboxDocumentChangeEventHandler.handle(changeEvent)
-                detachedDocumentChangeEventHandler.handle(changeEvent)
-            }
+        `when`("it is handled twice") {
+            inboxDocumentChangeEventHandler.handle(changeEvent)
+            inboxDocumentChangeEventHandler.handle(changeEvent)
 
-            then("the inbox document and the ontkoppeld document are deleted if they exist, which is the same twice") {
-                verify(exactly = 2) {
-                    inboxDocumentService.deleteIfExists(documentUUID)
-                    detachedDocumentService.deleteIfExists(documentUUID)
-                }
+            then("the inbox document is deleted if it exists, which is the same twice") {
+                verify(exactly = 2) { inboxDocumentService.deleteIfExists(documentUUID) }
             }
         }
     }
@@ -95,6 +88,68 @@ class InboxAndDetachedDocumentChangeEventHandlerTest : BehaviorSpec({
 
             then("the document is taken out of the inbox if it is there, which is the same twice") {
                 verify(exactly = 2) { inboxDocumentService.deleteForZaakinformatieobject(zaakinformatieobjectUUID) }
+            }
+        }
+    }
+
+    given("A change event that deletes gebruiksrechten of a document") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.INFORMATIEOBJECTEN,
+            resource = Resource.GEBRUIKSRECHTEN,
+            action = Action.DELETE,
+            resourceUrl = URI("https://example.com/documenten/api/v1/gebruiksrechten/${UUID.randomUUID()}")
+        )
+
+        `when`("it is checked whether the handler applies") {
+            val isApplying = inboxDocumentChangeEventHandler.appliesTo(changeEvent)
+
+            then("it does not apply, because only the deletion of the document itself removes its inbox document") {
+                isApplying shouldBe false
+            }
+        }
+    }
+
+    given("A change event that creates a document that was deleted before it is handled") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.INFORMATIEOBJECTEN,
+            resource = Resource.INFORMATIEOBJECT,
+            action = Action.CREATE,
+            resourceUrl = documentUrl
+        )
+        every { inboxDocumentService.create(documentUUID) } throws NotFoundException("fakeNotFound")
+
+        `when`("it is handled") {
+            val records = LogCapture(ChangeEventHandler::class).use { logCapture ->
+                inboxDocumentChangeEventHandler.handle(changeEvent)
+                logCapture.records
+            }
+
+            then("it succeeds without an inbox document, because a retry cannot help, and a warning is logged") {
+                with(records.single { it.message == "Resource of a notification no longer exists, handler skipped" }) {
+                    level shouldBe Level.WARNING
+                    fields["handler"] shouldBe ChangeEventHandlerName.INBOX_DOCUMENTS.code
+                }
+            }
+        }
+    }
+
+    given("A change event that links a document to a zaak, while that link was deleted before it is handled") {
+        val zaakinformatieobjectUUID = UUID.randomUUID()
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAKINFORMATIEOBJECT,
+            action = Action.CREATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/zaakinformatieobjecten/$zaakinformatieobjectUUID")
+        )
+        every {
+            inboxDocumentService.deleteForZaakinformatieobject(zaakinformatieobjectUUID)
+        } throws NotFoundException("fakeNotFound")
+
+        `when`("it is handled") {
+            inboxDocumentChangeEventHandler.handle(changeEvent)
+
+            then("it succeeds, because a retry cannot help") {
+                verify(exactly = 1) { inboxDocumentService.deleteForZaakinformatieobject(zaakinformatieobjectUUID) }
             }
         }
     }

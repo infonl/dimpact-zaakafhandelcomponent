@@ -103,7 +103,6 @@ class SignaleringEventObserver @Inject constructor(
     /**
      * @return `false` if the e-mail of this change was already sent
      */
-    @Suppress("TooGenericExceptionCaught")
     private fun sendSignaleringOnce(event: SignaleringEvent<*>, signalering: Signalering): Boolean {
         val key = event.takeIf { it.objectType in CHANGE_EVENT_SIGNALERING_TYPES }?.let {
             SignaleringMailVerzondenRepository.key(
@@ -116,11 +115,12 @@ class SignaleringEventObserver @Inject constructor(
         }
         val isToBeSent = key == null || signaleringMailVerzondenRepository.recordIfAbsent(key)
         if (isToBeSent) {
+            var isSent = false
             try {
                 signaleringService.sendSignalering(signalering)
-            } catch (runtimeException: RuntimeException) {
-                key?.let(signaleringMailVerzondenRepository::remove)
-                throw runtimeException
+                isSent = true
+            } finally {
+                if (!isSent) key?.let(signaleringMailVerzondenRepository::remove)
             }
         }
         return isToBeSent

@@ -48,6 +48,12 @@ class ReceivedNotificationRepository @Inject constructor(
         private const val LAST_ERROR_MAX_LENGTH = 1000
 
         /**
+         * The columns of a notification that make it due at once, with a fresh number of attempts.
+         */
+        private const val SCHEDULE_AGAIN =
+            "status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op = now(), vergrendeld_tot = NULL"
+
+        /**
          * Inserts a new delivery, or schedules again one that failed for good; a delivery that is handled or that
          * will be is left as it is, and then the statement returns no row. `xmax = 0` holds for an inserted row.
          */
@@ -57,7 +63,7 @@ class ReceivedNotificationRepository @Inject constructor(
             VALUES (:source, :messageId, :form, :changeKey, :channel, :mainResourceUrl, :resource, :resourceUrl,
                     :action, :creationDateTime, CAST(:properties AS JSONB), :status)
             ON CONFLICT (bron, bericht_id) DO UPDATE
-            SET status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op = now(), vergrendeld_tot = NULL
+            SET $SCHEDULE_AGAIN
             WHERE ontvangen_notificatie.status = 'MISLUKT'
             RETURNING id_ontvangen_notificatie, xmax = 0
         """
@@ -94,7 +100,7 @@ class ReceivedNotificationRepository @Inject constructor(
                 WHERE status = 'TE_VERWERKEN' AND volgende_poging_op <= now()
                   AND (vergrendeld_tot IS NULL OR vergrendeld_tot < now())
                 ORDER BY id_ontvangen_notificatie
-                LIMIT :batchSize
+                LIMIT 1
                 FOR UPDATE SKIP LOCKED
             )
             RETURNING id_ontvangen_notificatie
@@ -179,17 +185,18 @@ class ReceivedNotificationRepository @Inject constructor(
     }
 
     /**
-     * Claims the notifications that are due, with a lease, so that no other ZAC instance handles them while this one
-     * does. The lease expires when this instance stops before it finishes them.
+     * Claims the first notification that is due, with a lease, so that no other ZAC instance handles it while this one
+     * does. The lease expires when this instance stops before it finishes it.
+     *
+     * @return the id of the claimed notification, or `null` when none is due
      */
     @Transactional(REQUIRES_NEW)
-    fun claimDue(batchSize: Int, lease: Duration): List<Long> =
+    fun claimNext(lease: Duration): Long? =
         entityManager.createNativeQuery(CLAIM_QUERY)
             .setParameter("leaseSeconds", lease.seconds.toDouble())
-            .setParameter("batchSize", batchSize)
             .resultList
-            .map { (it as Number).toLong() }
-            .sorted()
+            .singleOrNull()
+            ?.let { (it as Number).toLong() }
 
     fun find(id: Long): ReceivedNotification? =
         entityManager.createNativeQuery(
@@ -243,7 +250,8 @@ class ReceivedNotificationRepository @Inject constructor(
 
     /**
      * Removes the notifications that were received longer than [handledRetention] ago and are no longer to be
-     * handled, except the failed ones, which stay for [failedRetention] so that a beheerder can handle them again.
+     * handled, except the failed ones, which stay for [failedRetention] after their last attempt so that a beheerder
+     * can handle them again.
      */
     @Transactional(REQUIRED)
     fun removeExpired(handledRetention: Duration, failedRetention: Duration): Int =
@@ -251,7 +259,7 @@ class ReceivedNotificationRepository @Inject constructor(
             """
             DELETE FROM $TABLE
             WHERE (status IN ('VERWERKT', 'TWEELING') AND ontvangen_op < now() - make_interval(secs => :handledSeconds))
-               OR (status = 'MISLUKT' AND ontvangen_op < now() - make_interval(secs => :failedSeconds))
+               OR (status = 'MISLUKT' AND laatste_poging_op < now() - make_interval(secs => :failedSeconds))
             """
         )
             .setParameter("handledSeconds", handledRetention.seconds.toDouble())
