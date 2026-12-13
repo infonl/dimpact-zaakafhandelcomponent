@@ -6,6 +6,7 @@ package nl.info.zac.notification.handler
 
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
+import nl.info.client.zgw.ztc.ZtcClientService
 import nl.info.zac.admin.ZaaktypeConfigurationBeheerService
 import nl.info.zac.event.EventingService
 import nl.info.zac.notification.Action
@@ -24,7 +25,8 @@ import nl.info.zac.websocket.event.ScreenEventType
 @AllOpen
 class ZaaktypeChangeEventHandler @Inject constructor(
     private val zaaktypeConfigurationBeheerService: ZaaktypeConfigurationBeheerService,
-    private val eventingService: EventingService
+    private val eventingService: EventingService,
+    private val ztcClientService: ZtcClientService
 ) : ChangeEventHandler {
     override val name = ChangeEventHandlerName.ZAAKTYPE
 
@@ -32,10 +34,18 @@ class ZaaktypeChangeEventHandler @Inject constructor(
         changeEvent.resource == Resource.ZAAKTYPE &&
             (changeEvent.action == Action.CREATE || changeEvent.action == Action.UPDATE)
 
-    override fun handle(changeEvent: ChangeEvent) = skipWhenResourceIsGone(changeEvent) {
-        zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(changeEvent.resourceUrl)
-        eventingService.send(
-            ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES)
-        )
-    }
+    /**
+     * A new version of a configuration also reads the resultaattypen of the zaaktype, so a `404` counts as a skip only
+     * when the zaaktype itself is gone.
+     */
+    override fun handle(changeEvent: ChangeEvent) =
+        skipWhenResourceIsGone(
+            changeEvent,
+            isResourceGone = { isNotFound { ztcClientService.readZaaktype(changeEvent.resourceUrl) } }
+        ) {
+            zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(changeEvent.resourceUrl)
+            eventingService.send(
+                ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES)
+            )
+        }
 }

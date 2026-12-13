@@ -5,6 +5,7 @@
 package nl.info.zac.notification.inbox
 
 import io.mockk.mockk
+import jakarta.persistence.PersistenceException
 import nl.info.zac.notification.ChangeEvent
 import nl.info.zac.notification.handler.ChangeEventHandlerName
 import java.time.Duration
@@ -32,6 +33,11 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
      * The ids of the notifications whose row cannot be read, as when it holds a code that ZAC no longer knows.
      */
     val unreadableIds = mutableSetOf<Long>()
+
+    /**
+     * The ids of the notifications whose next read fails in the database.
+     */
+    val databaseFailureIds = mutableSetOf<Long>()
 
     fun nextAttemptAt(id: Long) = rows.single { it.notification.id == id }.nextAttemptAt
 
@@ -94,7 +100,10 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
             ?.id
 
     override fun find(id: Long): ReceivedNotification? {
-        check(id !in unreadableIds) { "fakeUnreadableRow" }
+        if (databaseFailureIds.remove(id)) throw PersistenceException("fakeDatabaseFailure")
+        if (id in unreadableIds) {
+            throw UnreadableReceivedNotificationException(id, IllegalArgumentException("fakeUnknownEnumConstant"))
+        }
         return rows.singleOrNull { it.notification.id == id }?.notification
     }
 
@@ -131,8 +140,9 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
             val age = Duration.between(it.notification.receivedAt.toInstant(), now)
             when (it.notification.status) {
                 ReceivedNotificationStatus.VERWERKT, ReceivedNotificationStatus.TWEELING -> age > handledRetention
-                ReceivedNotificationStatus.MISLUKT ->
-                    Duration.between(it.notification.lastAttemptAt!!.toInstant(), now) > failedRetention
+                ReceivedNotificationStatus.MISLUKT -> it.notification.lastAttemptAt
+                    ?.let { lastAttemptAt -> Duration.between(lastAttemptAt.toInstant(), now) > failedRetention }
+                    ?: false
                 ReceivedNotificationStatus.TE_VERWERKEN -> false
             }
         }
