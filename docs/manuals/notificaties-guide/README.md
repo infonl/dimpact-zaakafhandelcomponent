@@ -11,13 +11,24 @@ handles them, how to find a notification that failed, and how to have it handled
    changes has its own handler, for example the search index, the signaleringen or the productaanvragen.
 3. When a handler fails, the worker tries only that handler again later. The wait doubles from 30 seconds to at most
    1 hour per attempt.
-4. After the maximum number of attempts (10 by default, about 4.5 hours) the notification **failed for good**. ZAC
-   logs this and keeps the notification, so that a beheerder can have it handled again.
+4. When a failed handler reached the maximum number of its attempts (10 by default, about 3 hours in total), the
+   notification **failed for good**. ZAC logs this and keeps the notification, so that a beheerder can have it handled
+   again.
+
+Some results of a handler are not a failure:
+
+- When the resource of a handler no longer exists (Open Zaak answers `404`), for example because a document was
+  deleted before ZAC handled its notification, the handler skips it. ZAC logs a warning, and the handler counts as
+  succeeded, because a retry cannot help.
+- When another handling of the same productaanvraag still holds its claim, the productaanvraag handler fails and the
+  worker tries it again later. So a handling that a restart of ZAC interrupted is picked up once the claim is stale
+  (after 10 minutes by default). ZAC creates at most one zaak per productaanvraag.
 
 ZAC recognises a notification that Open Notificaties delivers again, and does not handle it twice. When ZAC receives
 the same change as a classic notification and as a CloudEvent, it handles it once.
 
-ZAC keeps a handled notification for 2 days and a notification that failed for good for 14 days by default.
+ZAC keeps a handled notification for 2 days after its receipt. It keeps a notification that failed for good for 14
+days after its last attempt by default.
 
 ## Find a notification that failed for good
 
@@ -93,7 +104,7 @@ curl --request POST --header "Authorization: Bearer $TOKEN" \
 
 | Answer | Meaning |
 |---|---|
-| `204` | ZAC handles the notification again, with a fresh number of attempts. Only the handlers that failed run again. |
+| `204` | ZAC handles the notification again, with a fresh number of attempts for it and for its failed handlers. Only the handlers that failed run again. |
 | `404` | ZAC has no notification with this id, for example because it was removed after the retention period. |
 | `409` | The notification did not fail for good: ZAC handled it already or will handle it. |
 
@@ -116,8 +127,8 @@ recognises a notification that it received before, so a resend is safe.
 
 | Environment variable | Helm value | Default | Meaning |
 |---|---|---|---|
-| `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` | `notifications.processing.maxAttempts` | `10` | Attempts before a notification failed for good |
-| `NOTIFICATION_FAILED_RETENTION_DAYS` | `notifications.processing.failedRetentionDays` | `14` | Days that ZAC keeps a notification that failed for good, at least 2 |
+| `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` | `notifications.processing.maxAttempts` | `10` | Attempts of a handler before its notification failed for good |
+| `NOTIFICATION_FAILED_RETENTION_DAYS` | `notifications.processing.failedRetentionDays` | `14` | Days after its last attempt that ZAC keeps a notification that failed for good, at least 2 |
 
 ## Switching to CloudEvents
 
