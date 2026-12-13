@@ -254,9 +254,10 @@ class ReceivedNotificationRepository @Inject constructor(
             ?.let { toReceivedNotification(it as Tuple, listHandlers(id)) }
 
     /**
-     * The notifications that failed for good, the last attempt first.
+     * The notifications that failed for good, the last attempt first. A notification that cannot be mapped is listed
+     * with its values as stored instead of failing the whole list.
      */
-    fun listFailed(offset: Int, limit: Int): List<ReceivedNotification> =
+    fun listFailed(offset: Int, limit: Int): List<FailedNotification> =
         entityManager.createNativeQuery(
             """
             $SELECT_NOTIFICATION WHERE status = 'MISLUKT'
@@ -269,7 +270,47 @@ class ReceivedNotificationRepository @Inject constructor(
             .setParameter("limit", limit)
             .resultList
             .map { it as Tuple }
-            .map { toReceivedNotification(it, listHandlers((it["id_ontvangen_notificatie"] as Number).toLong())) }
+            .map { toFailedNotification(it) }
+
+    private fun toFailedNotification(row: Tuple): FailedNotification {
+        val id = (row["id_ontvangen_notificatie"] as Number).toLong()
+        return try {
+            FailedNotification.Readable(toReceivedNotification(row, listHandlers(id)))
+        } catch (_: UnreadableReceivedNotificationException) {
+            FailedNotification.Unreadable(
+                id = id,
+                form = row["vorm"] as String,
+                channel = row["kanaal"] as String,
+                resource = row["resource"] as String,
+                action = row["actie"] as String,
+                mainResourceUrl = row["hoofd_object"] as String,
+                resourceUrl = row["resource_url"] as String,
+                creationDateTime = row["aanmaakdatum"].toZonedDateTime(),
+                receivedAt = row["ontvangen_op"].toZonedDateTime(),
+                lastAttemptAt = row["laatste_poging_op"]?.toZonedDateTime(),
+                attempts = (row["pogingen"] as Number).toInt(),
+                failedHandlers = listStoredFailedHandlers(id)
+            )
+        }
+    }
+
+    private fun listStoredFailedHandlers(id: Long): List<FailedNotification.StoredFailedHandler> =
+        entityManager.createNativeQuery(
+            """
+            SELECT handler, pogingen, laatste_fout FROM $HANDLER_TABLE
+            WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT' ORDER BY handler
+            """
+        )
+            .setParameter("id", id)
+            .resultList
+            .map { it as Array<*> }
+            .map {
+                FailedNotification.StoredFailedHandler(
+                    code = it[0] as String,
+                    attempts = (it[1] as Number).toInt(),
+                    lastError = it[2] as String?
+                )
+            }
 
     fun countFailed(): Long =
         (entityManager.createNativeQuery("SELECT count(*) FROM $TABLE WHERE status = 'MISLUKT'").singleResult as Number)
@@ -277,18 +318,18 @@ class ReceivedNotificationRepository @Inject constructor(
 
     /**
      * Schedules a notification that failed for good again, with a fresh number of attempts; only its failed handlers
-     * run again.
+     * run again. A notification that cannot be mapped is not scheduled, because it would fail again at once.
      */
     @Transactional(REQUIRES_NEW)
     fun scheduleFailedAgain(id: Long): ScheduleAgainOutcome {
-        val isScheduled = entityManager.createNativeQuery(
-            "UPDATE $TABLE SET $SCHEDULE_AGAIN WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT'"
-        )
-            .setParameter("id", id)
-            .executeUpdate() == 1
+        val notification = try {
+            find(id)
+        } catch (_: UnreadableReceivedNotificationException) {
+            return ScheduleAgainOutcome.UNREADABLE
+        }
         return when {
-            isScheduled -> ScheduleAgainOutcome.SCHEDULED_AGAIN.also { resetFailedHandlers(id) }
-            find(id) == null -> ScheduleAgainOutcome.NOT_FOUND
+            notification == null -> ScheduleAgainOutcome.NOT_FOUND
+            scheduleAgainWhenFailed(id) -> ScheduleAgainOutcome.SCHEDULED_AGAIN
             else -> ScheduleAgainOutcome.NOT_FAILED
         }
     }

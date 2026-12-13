@@ -174,6 +174,10 @@ notification being posted again. The werkinstructie SHALL explain this.
 - **WHEN** a beheerder asks to handle a notification again that was removed after its retention period
 - **THEN** ZAC answers `404`
 
+#### Scenario: Notification that cannot be read
+- **WHEN** a beheerder asks to handle a notification again that failed for good and that ZAC cannot map
+- **THEN** ZAC answers `409` and changes nothing, because handling it again would fail at once
+
 ### Requirement: Handlers work on a change event, independent of the transport
 ZAC SHALL turn every classic notification and every CloudEvent into one internal change event. The change event has
 kanaal, main resource URL, resource, resource URL, actie, creation time and kenmerken. Every handler SHALL work on that

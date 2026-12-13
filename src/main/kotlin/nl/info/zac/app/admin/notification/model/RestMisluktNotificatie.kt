@@ -4,6 +4,7 @@
  */
 package nl.info.zac.app.admin.notification.model
 
+import nl.info.zac.notification.inbox.FailedNotification
 import nl.info.zac.notification.inbox.HandlerStatus
 import nl.info.zac.notification.inbox.ReceivedNotification
 import nl.info.zac.util.AllOpen
@@ -12,7 +13,8 @@ import java.net.URI
 import java.time.ZonedDateTime
 
 /**
- * A received notification that failed for good, with the handlers that failed.
+ * A received notification that failed for good, with the handlers that failed. A notification that this version of ZAC
+ * cannot read is not [isLeesbaar]; its codes are then shown as stored.
  */
 @NoArgConstructor
 @AllOpen
@@ -29,10 +31,16 @@ data class RestMisluktNotificatie(
     var ontvangenOp: ZonedDateTime,
     var laatstePoging: ZonedDateTime?,
     var pogingen: Int,
-    var mislukteHandlers: List<RestMisluktNotificatieHandler>
+    var mislukteHandlers: List<RestMisluktNotificatieHandler>,
+    var isLeesbaar: Boolean
 )
 
-fun ReceivedNotification.toRestMisluktNotificatie() = RestMisluktNotificatie(
+fun FailedNotification.toRestMisluktNotificatie() = when (this) {
+    is FailedNotification.Readable -> notification.toRestMisluktNotificatie()
+    is FailedNotification.Unreadable -> toRestMisluktNotificatie()
+}
+
+private fun ReceivedNotification.toRestMisluktNotificatie() = RestMisluktNotificatie(
     id = id,
     vorm = form.name,
     kanaal = changeEvent.channel.name,
@@ -46,5 +54,24 @@ fun ReceivedNotification.toRestMisluktNotificatie() = RestMisluktNotificatie(
     pogingen = attempts,
     mislukteHandlers = handlers.filter { it.status == HandlerStatus.MISLUKT }.map {
         RestMisluktNotificatieHandler(naam = it.name.code, pogingen = it.attempts, laatsteFout = it.lastError)
-    }
+    },
+    isLeesbaar = true
+)
+
+private fun FailedNotification.Unreadable.toRestMisluktNotificatie() = RestMisluktNotificatie(
+    id = id,
+    vorm = form,
+    kanaal = channel,
+    resource = resource,
+    actie = action,
+    hoofdObject = URI(mainResourceUrl),
+    resourceUrl = URI(resourceUrl),
+    aanmaakdatum = creationDateTime,
+    ontvangenOp = receivedAt,
+    laatstePoging = lastAttemptAt,
+    pogingen = attempts,
+    mislukteHandlers = failedHandlers.map {
+        RestMisluktNotificatieHandler(naam = it.code, pogingen = it.attempts, laatsteFout = it.lastError)
+    },
+    isLeesbaar = false
 )

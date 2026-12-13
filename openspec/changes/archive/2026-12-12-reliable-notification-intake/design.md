@@ -253,8 +253,9 @@ adapters sees the transport.
      `hoofdObject` as their parent.
   A CloudEvent whose resource URL cannot be derived, for example an `objecten` event when no Objects API is
   configured, is answered with `204` and a warning in the log, as a classic notification that ZAC cannot handle.
-- **Lengths.** `id`, `source`, `dataref` and the resource URL derived from `subject` are stored in columns of 1000
-  characters. A longer value is answered with `400` and the field in `invalid-params`, as for a classic notification.
+- **Lengths.** `id`, `source`, `dataref`, `data.hoofdObject`, `data.resourceUrl` and the resource URL derived from
+  `subject` are stored in columns of 1000 characters. A longer value is answered with `400` and the field in
+  `invalid-params` (`subject` for a derived URL), as for a classic notification.
 - **time** is optional in CloudEvents 1.0. Without it, the creation time is the time of receipt (see decision 3).
 - **Echo matching.** Open Notificaties sends `time` in seconds. Echo matching (ADR 0008) compares `aanmaakdatum`
   with the time of the write within a tolerance of 5 seconds, which already covers a time cut to the second. A test
@@ -334,8 +335,10 @@ services. It offers:
   has the change, the failed handlers with their attempts, and `laatstePoging`. A notification that cannot be read
   is listed with what can be read and marked as unreadable, so one such row does not break the list.
 - `POST /{id}/opnieuw-verwerken`: resets one `MISLUKT` notification. It answers `404` when the notification does not
-  exist and `409` when it is not `MISLUKT`.
-- `POST /mislukt/opnieuw-verwerken`: resets all of them in one statement and answers with the count.
+  exist, and `409` when it is not `MISLUKT` or cannot be read, because a notification that cannot be read would fail
+  again at once.
+- `POST /mislukt/opnieuw-verwerken`: resets all of them in one statement and answers with the count. A notification
+  that cannot be read is reset too, and the worker marks it as failed for good again at once.
 
 A reset sets the status of the notification and of its `MISLUKT` handler rows to `TE_VERWERKEN`, sets `pogingen` to 0
 and `volgende_poging_op` to now, and wakes the worker. From there the notification follows the normal path. Handlers

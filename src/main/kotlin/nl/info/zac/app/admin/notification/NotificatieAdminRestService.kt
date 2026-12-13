@@ -65,7 +65,7 @@ class NotificatieAdminRestService @Inject constructor(
         return when (receivedNotificationRepository.scheduleFailedAgain(id)) {
             ScheduleAgainOutcome.SCHEDULED_AGAIN -> Response.noContent().build().also { notificationProcessor.wakeUp() }
             ScheduleAgainOutcome.NOT_FOUND -> Response.status(Response.Status.NOT_FOUND).build()
-            ScheduleAgainOutcome.NOT_FAILED -> Response.status(Response.Status.CONFLICT).build()
+            ScheduleAgainOutcome.NOT_FAILED, ScheduleAgainOutcome.UNREADABLE -> Response.status(Response.Status.CONFLICT).build()
         }
     }
 

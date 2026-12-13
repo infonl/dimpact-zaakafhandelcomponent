@@ -11,5 +11,11 @@ enum class ScheduleAgainOutcome {
     /**
      * The notification exists but did not fail for good, so it is handled already or will be.
      */
-    NOT_FAILED
+    NOT_FAILED,
+
+    /**
+     * The notification failed for good, but its row holds a value that this version of ZAC cannot map, so handling it
+     * again would fail at once.
+     */
+    UNREADABLE
 }

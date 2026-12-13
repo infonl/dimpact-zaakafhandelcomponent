@@ -17,6 +17,7 @@ import nl.info.zac.app.admin.notification.model.RestMisluktNotificatieHandler
 import nl.info.zac.app.admin.notification.model.RestMisluktNotificatieListParameters
 import nl.info.zac.notification.createChangeEvent
 import nl.info.zac.notification.handler.ChangeEventHandlerName
+import nl.info.zac.notification.inbox.FailedNotification
 import nl.info.zac.notification.inbox.HandlerState
 import nl.info.zac.notification.inbox.HandlerStatus
 import nl.info.zac.notification.inbox.NotificationForm
@@ -61,7 +62,9 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
             )
         )
         every { policyService.readOverigeRechten() } returns createOverigeRechten(beheren = true)
-        every { receivedNotificationRepository.listFailed(offset = 50, limit = 25) } returns listOf(failedNotification)
+        every { receivedNotificationRepository.listFailed(offset = 50, limit = 25) } returns listOf(
+            FailedNotification.Readable(failedNotification)
+        )
         every { receivedNotificationRepository.countFailed() } returns 51
 
         `when`("the third page of failed notifications is listed") {
@@ -76,6 +79,43 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
                     pogingen shouldBe 10
                     laatstePoging shouldBe ZonedDateTime.parse("2026-12-12T14:30:00Z")
                     mislukteHandlers shouldBe listOf(RestMisluktNotificatieHandler("indexing", 10, "fakeExceptionClass"))
+                    isLeesbaar shouldBe true
+                }
+            }
+        }
+    }
+
+    given("a beheerder and a notification that failed for good, whose row holds a handler code that ZAC no longer knows") {
+        every { policyService.readOverigeRechten() } returns createOverigeRechten(beheren = true)
+        every { receivedNotificationRepository.listFailed(offset = 0, limit = 25) } returns listOf(
+            FailedNotification.Unreadable(
+                id = 45,
+                form = "KLASSIEK",
+                channel = "ZAKEN",
+                resource = "ZAAK",
+                action = "UPDATE",
+                mainResourceUrl = "https://example.com/zaken/fakeZaak",
+                resourceUrl = "https://example.com/zaken/fakeZaak",
+                creationDateTime = ZonedDateTime.parse("2026-12-12T10:00:00Z"),
+                receivedAt = ZonedDateTime.parse("2026-12-12T10:00:01Z"),
+                lastAttemptAt = ZonedDateTime.parse("2026-12-12T10:00:02Z"),
+                attempts = 1,
+                failedHandlers = listOf(FailedNotification.StoredFailedHandler("fakeRemovedHandler", 0, null))
+            )
+        )
+        every { receivedNotificationRepository.countFailed() } returns 1
+
+        `when`("the failed notifications are listed") {
+            val result = notificatieAdminRestService.listFailed(RestMisluktNotificatieListParameters())
+
+            then("it is listed as not readable, with its values and handler code as stored") {
+                with(result.results.single()) {
+                    id shouldBe 45
+                    isLeesbaar shouldBe false
+                    kanaal shouldBe "ZAKEN"
+                    pogingen shouldBe 1
+                    laatstePoging shouldBe ZonedDateTime.parse("2026-12-12T10:00:02Z")
+                    mislukteHandlers shouldBe listOf(RestMisluktNotificatieHandler("fakeRemovedHandler", 0, null))
                 }
             }
         }
@@ -85,27 +125,30 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
         every { policyService.readOverigeRechten() } returns createOverigeRechten(beheren = false)
 
         `when`("the failed notifications are listed") {
-            shouldThrow<PolicyException> {
+            val exception = shouldThrow<PolicyException> {
                 notificatieAdminRestService.listFailed(RestMisluktNotificatieListParameters())
             }
 
-            then("it is refused and nothing is read") {
+            then("it is refused without a message and nothing is read") {
+                exception.message shouldBe null
                 verify(exactly = 0) { receivedNotificationRepository.listFailed(any(), any()) }
             }
         }
 
         `when`("a failed notification is handled again") {
-            shouldThrow<PolicyException> { notificatieAdminRestService.handleFailedAgain(42) }
+            val exception = shouldThrow<PolicyException> { notificatieAdminRestService.handleFailedAgain(42) }
 
-            then("it is refused and nothing is changed") {
+            then("it is refused without a message and nothing is changed") {
+                exception.message shouldBe null
                 verify(exactly = 0) { receivedNotificationRepository.scheduleFailedAgain(any()) }
             }
         }
 
         `when`("all failed notifications are handled again") {
-            shouldThrow<PolicyException> { notificatieAdminRestService.handleAllFailedAgain() }
+            val exception = shouldThrow<PolicyException> { notificatieAdminRestService.handleAllFailedAgain() }
 
-            then("it is refused and nothing is changed") {
+            then("it is refused without a message and nothing is changed") {
+                exception.message shouldBe null
                 verify(exactly = 0) { receivedNotificationRepository.scheduleAllFailedAgain() }
             }
         }
@@ -147,6 +190,19 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
             val response = notificatieAdminRestService.handleFailedAgain(44)
 
             then("the answer is 409, because it is handled already or will be") {
+                response.status shouldBe Response.Status.CONFLICT.statusCode
+            }
+        }
+    }
+
+    given("a beheerder and a notification that failed for good and that ZAC cannot read") {
+        every { policyService.readOverigeRechten() } returns createOverigeRechten(beheren = true)
+        every { receivedNotificationRepository.scheduleFailedAgain(45) } returns ScheduleAgainOutcome.UNREADABLE
+
+        `when`("it is handled again") {
+            val response = notificatieAdminRestService.handleFailedAgain(45)
+
+            then("the answer is 409, because handling it again would fail at once") {
                 response.status shouldBe Response.Status.CONFLICT.statusCode
             }
         }

@@ -9,7 +9,8 @@ handles them, how to find a notification that failed, and how to have it handled
    Open Notificaties then considers the notification delivered.
 2. A worker in ZAC handles the stored notification within a few seconds. Each kind of ZAC data that the notification
    changes has its own handler, for example the search index, the signaleringen or the productaanvragen.
-3. When a handler fails, the worker tries only that handler again later. The wait doubles from 30 seconds to at most
+3. When a handler fails, the worker tries only that handler again later. A Java `Error` in a handler, such as a
+   `NoClassDefFoundError`, counts as a failed attempt too. The wait doubles from 30 seconds to at most
    1 hour per attempt.
 4. When a failed handler reached the maximum number of its attempts (10 by default, about 3 hours in total), the
    notification **failed for good**. ZAC logs this and keeps the notification, so that a beheerder can have it handled
@@ -23,6 +24,9 @@ Some results of a handler are not a failure:
 - When another handling of the same productaanvraag still holds its claim, the productaanvraag handler fails and the
   worker tries it again later. So a handling that a restart of ZAC interrupted is picked up once the claim is stale
   (after 10 minutes by default). ZAC creates at most one zaak per productaanvraag.
+
+ZAC refuses a notification with a URL, or a CloudEvent with an `id` or `source`, of more than 1000 characters with
+`400`, because it cannot store it.
 
 ZAC recognises a notification that Open Notificaties delivers again, and does not handle it twice. When ZAC receives
 the same change as a classic notification and as a CloudEvent, it handles it once.
@@ -88,12 +92,17 @@ The answer lists the newest failures first, with the failed handlers and their a
       "ontvangenOp": "2026-12-12T10:00:00.400Z",
       "laatstePoging": "2026-12-12T14:31:12.000Z",
       "pogingen": 10,
-      "mislukteHandlers": [{ "naam": "indexing", "pogingen": 10, "laatsteFout": "…SolrServerException" }]
+      "mislukteHandlers": [{ "naam": "indexing", "pogingen": 10, "laatsteFout": "…SolrServerException" }],
+      "isLeesbaar": true
     }
   ],
   "foutmelding": ""
 }
 ```
+
+A notification with `"isLeesbaar": false` holds a value that this version of ZAC cannot read, for example the code of
+a handler that a later release of ZAC removed. The list shows its values and handler codes as stored. ZAC cannot
+handle it again, and removes it after the retention period like any other notification that failed for good.
 
 ### Have one notification handled again
 
@@ -106,7 +115,7 @@ curl --request POST --header "Authorization: Bearer $TOKEN" \
 |---|---|
 | `204` | ZAC handles the notification again, with a fresh number of attempts for it and for its failed handlers. Only the handlers that failed run again. |
 | `404` | ZAC has no notification with this id, for example because it was removed after the retention period. |
-| `409` | The notification did not fail for good: ZAC handled it already or will handle it. |
+| `409` | The notification did not fail for good: ZAC handled it already or will handle it. Or it cannot be read (`"isLeesbaar": false`), so handling it again would fail at once. |
 
 ### Have all failed notifications handled again
 
@@ -115,7 +124,8 @@ curl --request POST --header "Authorization: Bearer $TOKEN" \
   "$ZAC_URL/rest/admin/notificaties/mislukt/opnieuw-verwerken"
 ```
 
-The answer gives the number of notifications that ZAC handles again, for example `{"aantal": 3}`.
+The answer gives the number of notifications that ZAC handles again, for example `{"aantal": 3}`. A notification that
+cannot be read is counted too, and fails for good again at once.
 
 ## A notification that never reached ZAC
 
