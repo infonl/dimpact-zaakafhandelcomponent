@@ -140,8 +140,10 @@ itests (`ItestKindStack.queryZacDatabase`).
 
 - **Loop.** `NotificationProcessor` is an `@ApplicationScoped` bean with a single-thread scheduled executor, as in
   `PoliciesDeployer`. It polls every 5 seconds. The endpoint also wakes it as soon as a notification is stored, so
-  normal latency is well under a second, comparable to today. The worker starts after the ZTC caches and the
-  configuration are ready.
+  normal latency is well under a second, comparable to today. The startup observer of the worker has a later
+  `@Priority` than the other startup observers, so the worker starts after the database migrations, the configuration
+  and the start of the ZTC cache refresh. The ZTC caches fill on demand, so a handler that runs before the first
+  refresh has finished reads the ZTC directly.
 - **Claiming a notification** is one native statement in `REQUIRES_NEW`:
   ```sql
   UPDATE ontvangen_notificatie SET vergrendeld_tot = now() + interval '5 minutes'
