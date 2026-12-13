@@ -124,7 +124,8 @@ class CloudEventReader @Inject constructor(
                 NotificationReadResult.Invalid(
                     listOf(InvalidParam("data.hoofdObject", InvalidParamCode.REQUIRED, "This field is required."))
                 )
-            attributes.isResourceUrlDerivedFromSubject() && attributes.subject?.isUriPathSegment() == false ->
+            attributes.isResourceUrlDerivedFromSubject() && attributes.subject?.isUriPathSegment() == false &&
+                resourceCollectionUrl(codes.resource, attributes.mainResourceUrl) != null ->
                 invalidSubject("This field must be usable as a segment of a URL path.")
             else -> when (val resourceUrl = resourceUrl(codes, attributes)) {
                 null -> NotificationReadResult.NotHandled.also { LOG.warning(CloudEventWithoutResourceUrlIgnored(attributes.type)) }
@@ -147,7 +148,9 @@ class CloudEventReader @Inject constructor(
     private fun resourceUrl(codes: TypeCodes, attributes: CloudEventAttributes): URI? =
         attributes.dataRef
             ?: attributes.dataResourceUrl
-            ?: attributes.subject?.let { deriveResourceUrl(codes.resource, it, attributes.mainResourceUrl) }
+            ?: attributes.subject?.let { subject ->
+                resourceCollectionUrl(codes.resource, attributes.mainResourceUrl)?.let { URI("$it/$subject") }
+            }
 
     /**
      * A change of the main resource itself may leave out `hoofdObject`; then it is the resource. A CloudEvent without
@@ -178,13 +181,11 @@ class CloudEventReader @Inject constructor(
             else -> JsonValue.EMPTY_JSON_OBJECT.also { attributeReader.invalid("data", "Expected a JSON object.") }
         }
 
-    private fun deriveResourceUrl(resource: Resource, subject: String, mainResourceUrl: URI?): URI? =
+    private fun resourceCollectionUrl(resource: Resource, mainResourceUrl: URI?): String? =
         when (resource) {
-            in NESTED_RESOURCE_PATHS -> mainResourceUrl?.let {
-                URI("${it.toString().trimEnd('/')}/${NESTED_RESOURCE_PATHS[resource]}/$subject")
-            }
-            Resource.OBJECT -> objectsApiBaseUrl.orElse(null)?.let { URI("${it.withTrailingSlash()}$OBJECTS_PATH/$subject") }
-            else -> ZGW_RESOURCE_PATHS[resource]?.let { URI("${zgwApiBaseUrl.withTrailingSlash()}$it/$subject") }
+            in NESTED_RESOURCE_PATHS -> mainResourceUrl?.let { "${it.toString().trimEnd('/')}/${NESTED_RESOURCE_PATHS[resource]}" }
+            Resource.OBJECT -> objectsApiBaseUrl.orElse(null)?.let { "${it.withTrailingSlash()}$OBJECTS_PATH" }
+            else -> ZGW_RESOURCE_PATHS[resource]?.let { "${zgwApiBaseUrl.withTrailingSlash()}$it" }
         }
 
     private fun String.withTrailingSlash() = if (endsWith('/')) this else "$this/"

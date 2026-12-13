@@ -215,6 +215,22 @@ class CloudEventReaderTest : BehaviorSpec({
         }
     }
 
+    given("a CloudEvent of an object with a subject that cannot be part of a URL, while no Objects API is configured") {
+        val cloudEventReaderWithoutObjectsApi = CloudEventReader(
+            zgwApiBaseUrl = ZGW_API_BASE_URL,
+            objectsApiBaseUrl = Optional.empty()
+        )
+        val cloudEvent = event(type = "nl.overheid.objecten.object.create", subject = "fake subject", data = "{}")
+
+        `when`("it is read") {
+            val result = cloudEventReaderWithoutObjectsApi.readStructured(cloudEvent)
+
+            then("it is not handled, because ZAC derives no resource URL from the subject at all") {
+                result shouldBe NotificationReadResult.NotHandled
+            }
+        }
+    }
+
     fun urlOfLength(length: Int) = "https://example.com/".let { it + "u".repeat(length - it.length) }
 
     fun eventWithAttributesOfLength(length: Int) = json(
