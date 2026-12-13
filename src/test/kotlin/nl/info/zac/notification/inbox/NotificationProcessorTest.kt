@@ -448,6 +448,7 @@ class NotificationProcessorTest : BehaviorSpec({
         )
         indexingHandler.failuresLeft = 1
         indexingHandler.failure = IllegalStateException("fakeInterruptedSolrCall", InterruptedException())
+        notificationProcessor.stop()
 
         `when`("the due notifications are processed") {
             notificationProcessor.processDue()
@@ -483,6 +484,27 @@ class NotificationProcessorTest : BehaviorSpec({
                     ReceivedNotificationStatus.VERWERKT,
                     ReceivedNotificationStatus.VERWERKT
                 )
+            }
+        }
+    }
+
+    given("A stored notification whose handler fails with an interrupt from another thread, while ZAC keeps running") {
+        stubHandlers()
+        storeZaakDeleted()
+        indexingHandler.failuresLeft = 1
+        indexingHandler.failure = IllegalStateException("fakeInterruptedPoolCall", InterruptedException())
+
+        `when`("the due notifications are processed") {
+            notificationProcessor.processDue()
+            val isInterrupted = Thread.interrupted()
+
+            then("the failure is a failed attempt of that handler, and the worker is not interrupted") {
+                isInterrupted shouldBe false
+                with(stored()) {
+                    status shouldBe ReceivedNotificationStatus.TE_VERWERKEN
+                    attempts shouldBe 1
+                    handlers.single { it.name == ChangeEventHandlerName.INDEXING }.attempts shouldBe 1
+                }
             }
         }
     }

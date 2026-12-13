@@ -82,6 +82,9 @@ class NotificationProcessor @Inject constructor(
     }
 
     private lateinit var executor: ScheduledExecutorService
+
+    @Volatile
+    private var isStopping = false
     private val isWakeUpPending = AtomicBoolean(false)
 
     fun onStartup(
@@ -103,6 +106,7 @@ class NotificationProcessor @Inject constructor(
 
     @PreDestroy
     fun stop() {
+        isStopping = true
         if (this::executor.isInitialized) {
             executor.shutdownNow()
         }
@@ -178,26 +182,26 @@ class NotificationProcessor @Inject constructor(
                 receivedNotificationRepository.recordHandlerResult(notification.id, handler.name, null)
                 succeeded += handler.name
             } catch (throwable: Throwable) {
-                if (throwable.isCausedByInterrupt()) {
+                if (isStoppedBy(throwable)) {
                     Thread.currentThread().interrupt()
                     return
                 }
-                    LOG.warning(
-                        NotificationHandlingFailed(
-                            handler = handler.name.code,
-                            channel = changeEvent.channel,
-                            resource = changeEvent.resource,
-                            resourceUrl = changeEvent.resourceUrl,
-                            action = changeEvent.action
-                        ),
-                        throwable
-                    )
-                    receivedNotificationRepository.recordHandlerResult(notification.id, handler.name, throwable)
-                    failed += notification.handlers.single { it.name == handler.name }.let {
-                        it.copy(status = HandlerStatus.MISLUKT, attempts = it.attempts + 1)
-                    }
+                LOG.warning(
+                    NotificationHandlingFailed(
+                        handler = handler.name.code,
+                        channel = changeEvent.channel,
+                        resource = changeEvent.resource,
+                        resourceUrl = changeEvent.resourceUrl,
+                        action = changeEvent.action
+                    ),
+                    throwable
+                )
+                receivedNotificationRepository.recordHandlerResult(notification.id, handler.name, throwable)
+                failed += notification.handlers.single { it.name == handler.name }.let {
+                    it.copy(status = HandlerStatus.MISLUKT, attempts = it.attempts + 1)
                 }
             }
+        }
         finishAttempt(notification, isDone = succeeded.containsAll(applying), failed = failed)
     }
 
@@ -269,7 +273,13 @@ class NotificationProcessor @Inject constructor(
             LOG.warning(NotificationProcessingFailed, throwable)
         }
     }
-}
 
-private fun Throwable.isCausedByInterrupt() =
-    Thread.currentThread().isInterrupted || generateSequence(this) { it.cause }.any { it is InterruptedException }
+    /**
+     * An interrupt from outside the worker, for example from a pool that a client library uses, is a failure like any
+     * other; only an interrupt while ZAC stops the worker is not an attempt.
+     */
+    private fun isStoppedBy(throwable: Throwable) =
+        Thread.currentThread().isInterrupted ||
+            isStopping && generateSequence(throwable) { it.cause }.any { it is InterruptedException }
+
+}
