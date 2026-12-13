@@ -292,6 +292,72 @@ class CloudEventReaderTest : BehaviorSpec({
         }
     }
 
+    given("a CloudEvent whose data has kenmerken that are empty or longer than 1000 characters") {
+        val cloudEvent = event(
+            type = "nl.overheid.zaken.zaak.update",
+            subject = zaakUuid.toString(),
+            data = """{ "hoofdObject": "$zaakUrl", "fakeEmpty": "", "fakeLong": "${"k".repeat(1001)}" }"""
+        )
+
+        `when`("it is read") {
+            val result = cloudEventReader.readStructured(cloudEvent)
+
+            then("each of those fields is named with code invalid, as for a classic notification") {
+                result.shouldBeInstanceOf<NotificationReadResult.Invalid>()
+                    .invalidParams.map { it.name to it.code } shouldContainExactlyInAnyOrder listOf(
+                    "data.fakeEmpty" to InvalidParamCode.INVALID,
+                    "data.fakeLong" to InvalidParamCode.INVALID
+                )
+            }
+        }
+    }
+
+    given("a CloudEvent whose data has a kenmerk of 1000 characters") {
+        val cloudEvent = event(
+            type = "nl.overheid.zaken.zaak.update",
+            subject = zaakUuid.toString(),
+            data = """{ "hoofdObject": "$zaakUrl", "fakeLongest": "${"k".repeat(1000)}" }"""
+        )
+
+        `when`("it is read") {
+            val changeEvent = cloudEventReader.readStructured(cloudEvent).changeEvent()
+
+            then("the kenmerk is kept") {
+                changeEvent.properties["fakeLongest"]?.length shouldBe 1000
+            }
+        }
+    }
+
+    given("a CloudEvent whose resource URL is derived from a subject that cannot be part of a URL") {
+        val cloudEvent = event(type = "nl.overheid.zaken.status.create", subject = "fake subject")
+
+        `when`("it is read") {
+            val result = cloudEventReader.readStructured(cloudEvent)
+
+            then("the subject is named with code invalid, instead of the CloudEvent failing as a server error") {
+                result.shouldBeInstanceOf<NotificationReadResult.Invalid>()
+                    .invalidParams.map { it.name to it.code } shouldBe listOf("subject" to InvalidParamCode.INVALID)
+            }
+        }
+    }
+
+    given("a CloudEvent with a dataref and a subject that cannot be part of a URL") {
+        val dataRef = "${ZGW_API_BASE_URL}zaken/api/v1/statussen/${UUID.randomUUID()}"
+        val cloudEvent = event(
+            type = "nl.overheid.zaken.status.create",
+            subject = "fake subject",
+            extra = """"dataref": "$dataRef","""
+        )
+
+        `when`("it is read") {
+            val changeEvent = cloudEventReader.readStructured(cloudEvent).changeEvent()
+
+            then("it is valid, because the resource URL is the dataref and the subject is not needed") {
+                changeEvent.resourceUrl shouldBe URI(dataRef)
+            }
+        }
+    }
+
     given("a CloudEvent without time, which CloudEvents 1.0 makes optional") {
         val cloudEvent = json(
             event("nl.overheid.zaken.zaak.update", zaakUuid.toString()).toString()

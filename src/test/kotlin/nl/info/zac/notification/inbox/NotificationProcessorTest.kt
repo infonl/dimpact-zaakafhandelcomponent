@@ -441,9 +441,10 @@ class NotificationProcessorTest : BehaviorSpec({
         stubHandlers()
         storeZaakDeleted()
         repository.store(
-            DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
-            zaakDeleted,
-            listOf(ChangeEventHandlerName.SCREEN_EVENTS)
+            identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
+            changeEvent = zaakDeleted,
+            changeKey = zaakDeleted.changeKey(),
+            handlers = listOf(ChangeEventHandlerName.SCREEN_EVENTS)
         )
         indexingHandler.failuresLeft = 1
         indexingHandler.failure = IllegalStateException("fakeInterruptedSolrCall", InterruptedException())

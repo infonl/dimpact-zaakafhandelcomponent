@@ -20,13 +20,14 @@ import nl.info.zac.notification.inbox.DeliveryIdentity
 import nl.info.zac.notification.inbox.NotificationForm
 import nl.info.zac.notification.inbox.changeKey
 import nl.info.zac.notification.inbox.unpairedChangeKey
-import nl.info.zac.notification.log.IgnoredCloudEventEvent.CloudEventOfUnknownTypeIgnored
-import nl.info.zac.notification.log.IgnoredCloudEventEvent.CloudEventWithoutResourceUrlIgnored
+import nl.info.zac.notification.log.CloudEventEvent.CloudEventOfUnknownTypeIgnored
+import nl.info.zac.notification.log.CloudEventEvent.CloudEventWithoutResourceUrlIgnored
 import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import org.eclipse.microprofile.config.inject.ConfigProperty
 import java.net.URI
+import java.net.URISyntaxException
 import java.time.ZonedDateTime
 import java.util.Optional
 
@@ -123,10 +124,12 @@ class CloudEventReader @Inject constructor(
                 NotificationReadResult.Invalid(
                     listOf(InvalidParam("data.hoofdObject", InvalidParamCode.REQUIRED, "This field is required."))
                 )
+            attributes.isResourceUrlDerivedFromSubject() && attributes.subject?.isUriPathSegment() == false ->
+                invalidSubject("This field must be usable as a segment of a URL path.")
             else -> when (val resourceUrl = resourceUrl(codes, attributes)) {
                 null -> NotificationReadResult.NotHandled.also { LOG.warning(CloudEventWithoutResourceUrlIgnored(attributes.type)) }
                 else -> if (resourceUrl.toString().length > STORED_VALUE_MAX_LENGTH) {
-                    derivedResourceUrlTooLong()
+                    invalidSubject("The resource URL derived from this field has more than $STORED_VALUE_MAX_LENGTH characters.")
                 } else {
                     toValid(codes, attributes, resourceUrl)
                 }
@@ -135,18 +138,11 @@ class CloudEventReader @Inject constructor(
     }
 
     /**
-     * The `dataref` and `data.resourceUrl` are limited when they are read, so a resource URL that is too long was
+     * The `dataref` and `data.resourceUrl` are checked when they are read, so a resource URL that is not valid was
      * derived from the `subject`.
      */
-    private fun derivedResourceUrlTooLong() = NotificationReadResult.Invalid(
-        listOf(
-            InvalidParam(
-                "subject",
-                InvalidParamCode.INVALID,
-                "The resource URL derived from this field has more than $STORED_VALUE_MAX_LENGTH characters."
-            )
-        )
-    )
+    private fun invalidSubject(reason: String) =
+        NotificationReadResult.Invalid(listOf(InvalidParam("subject", InvalidParamCode.INVALID, reason)))
 
     private fun resourceUrl(codes: TypeCodes, attributes: CloudEventAttributes): URI? =
         attributes.dataRef
@@ -207,6 +203,8 @@ class CloudEventReader @Inject constructor(
     ) {
         fun identity() = DeliveryIdentity(source = source, messageId = id, form = NotificationForm.CLOUDEVENT)
 
+        fun isResourceUrlDerivedFromSubject() = dataRef == null && dataResourceUrl == null
+
         companion object {
             /**
              * Reads the attributes, or gives `null` when one is missing or not valid; the readers then hold why.
@@ -221,6 +219,7 @@ class CloudEventReader @Inject constructor(
                 val dataRef = attributeReader.optionalUri("dataref", maxLength = STORED_VALUE_MAX_LENGTH)
                 val mainResourceUrl = dataReader.optionalUri("hoofdObject", maxLength = STORED_VALUE_MAX_LENGTH)
                 val dataResourceUrl = dataReader.optionalUri("resourceUrl", maxLength = STORED_VALUE_MAX_LENGTH)
+                val kenmerken = readKenmerken(data, dataReader)
                 if (specVersion != null && specVersion != SPEC_VERSION) {
                     attributeReader.invalid("specversion", "Only CloudEvents of specversion $SPEC_VERSION are supported.")
                 }
@@ -236,11 +235,27 @@ class CloudEventReader @Inject constructor(
                         dataRef = dataRef,
                         mainResourceUrl = mainResourceUrl,
                         dataResourceUrl = dataResourceUrl,
-                        kenmerken = data.mapNotNull { (name, value) -> value.toScalarText()?.let { name to it } }.toMap() -
-                            DATA_FIELDS_THAT_ARE_NO_KENMERKEN
+                        kenmerken = kenmerken
                     )
                 }
             }
+
+            /**
+             * The string, number and boolean fields of the data, as text, with the same rule for their length as the
+             * kenmerken of a classic notification. An object or an array is left out.
+             */
+            private fun readKenmerken(data: JsonObject, dataReader: JsonFieldReader): Map<String, String> =
+                (data - DATA_FIELDS_THAT_ARE_NO_KENMERKEN)
+                    .mapNotNull { (name, value) ->
+                        value.toScalarText()?.let { text ->
+                            if (text.isEmpty() || text.length > STORED_VALUE_MAX_LENGTH) {
+                                dataReader.invalid(name, "Ensure this field has 1 to $STORED_VALUE_MAX_LENGTH characters.")
+                            } else {
+                                name to text
+                            }
+                        }
+                    }
+                    .toMap()
         }
     }
 
@@ -266,3 +281,14 @@ class CloudEventReader @Inject constructor(
         }
     }
 }
+
+private val URI_PATH_SEGMENT_DELIMITERS = setOf('/', '?', '#')
+
+private fun String.isUriPathSegment() =
+    none { it in URI_PATH_SEGMENT_DELIMITERS } &&
+        try {
+            URI("https://example.com/$this")
+            true
+        } catch (_: URISyntaxException) {
+            false
+        }
