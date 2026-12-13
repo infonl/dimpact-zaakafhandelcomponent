@@ -135,6 +135,16 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         row.leaseUntil = null
     }
 
+    override fun failUnreadable(id: Long) {
+        val row = rows.single { it.notification.id == id }
+        row.notification = row.notification.copy(
+            status = ReceivedNotificationStatus.MISLUKT,
+            attempts = row.notification.attempts + 1,
+            lastAttemptAt = row.notification.lastAttemptAt ?: now.atZone(ZoneOffset.UTC)
+        )
+        row.leaseUntil = null
+    }
+
     override fun removeExpired(handledRetention: Duration, failedRetention: Duration): Int {
         val expired = rows.filter {
             val age = Duration.between(it.notification.receivedAt.toInstant(), now)

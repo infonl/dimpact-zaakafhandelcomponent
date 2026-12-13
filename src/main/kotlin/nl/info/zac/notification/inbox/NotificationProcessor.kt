@@ -125,13 +125,13 @@ class NotificationProcessor @Inject constructor(
 
     /**
      * Claims and handles one notification at a time, so that the lease covers the notification that is handled, until
-     * none is due. Catches every [Throwable], also an [Error], because it runs on the worker thread, where a throwable
-     * that escapes would cancel all later rounds.
+     * none is due or the worker is interrupted because ZAC stops. Catches every [Throwable], also an [Error], because it
+     * runs on the worker thread, where a throwable that escapes would cancel all later rounds.
      */
     @Suppress("TooGenericExceptionCaught")
     fun processDue() {
         try {
-            while (true) {
+            while (!Thread.currentThread().isInterrupted) {
                 val id = receivedNotificationRepository.claimNext(LEASE) ?: break
                 process(id)
             }
@@ -154,7 +154,7 @@ class NotificationProcessor @Inject constructor(
             receivedNotificationRepository.find(id)
         } catch (unreadableReceivedNotificationException: UnreadableReceivedNotificationException) {
             LOG.severe(ReceivedNotificationUnreadable(id), unreadableReceivedNotificationException)
-            receivedNotificationRepository.finishAttempt(id, ReceivedNotificationStatus.MISLUKT)
+            receivedNotificationRepository.failUnreadable(id)
             null
         }
 
@@ -162,6 +162,8 @@ class NotificationProcessor @Inject constructor(
      * Runs, in their fixed order, the handlers that did not succeed yet. A handler whose prerequisite failed in this
      * attempt waits for the next one, which is not a failure of its own. Catches every [Throwable], so that a handler
      * that throws an [Error] counts its attempts and fails for good, instead of being claimed again after every lease.
+     * A handler that fails because ZAC stops and interrupts the worker has not had a real attempt: the attempt is not
+     * recorded, and the notification keeps its lease, so that it is handled again once the lease has expired.
      */
     @Suppress("TooGenericExceptionCaught")
     private fun runHandlers(notification: ReceivedNotification) {
@@ -169,14 +171,17 @@ class NotificationProcessor @Inject constructor(
         val applying = notification.handlers.map { it.name }.toSet()
         val succeeded = notification.handlers.filter { it.status == HandlerStatus.GESLAAGD }.map { it.name }.toMutableSet()
         val failed = mutableListOf<HandlerState>()
-        changeEventHandlers.named(applying - succeeded)
-            .forEach { handler ->
-                if (!handler.runsAfter.intersect(applying).all { it in succeeded }) return@forEach
-                try {
-                    handler.handle(changeEvent)
-                    receivedNotificationRepository.recordHandlerResult(notification.id, handler.name, null)
-                    succeeded += handler.name
-                } catch (throwable: Throwable) {
+        for (handler in changeEventHandlers.named(applying - succeeded)) {
+            if (!handler.runsAfter.intersect(applying).all { it in succeeded }) continue
+            try {
+                handler.handle(changeEvent)
+                receivedNotificationRepository.recordHandlerResult(notification.id, handler.name, null)
+                succeeded += handler.name
+            } catch (throwable: Throwable) {
+                if (throwable.isCausedByInterrupt()) {
+                    Thread.currentThread().interrupt()
+                    return
+                }
                     LOG.warning(
                         NotificationHandlingFailed(
                             handler = handler.name.code,
@@ -265,3 +270,6 @@ class NotificationProcessor @Inject constructor(
         }
     }
 }
+
+private fun Throwable.isCausedByInterrupt() =
+    Thread.currentThread().isInterrupted || generateSequence(this) { it.cause }.any { it is InterruptedException }
