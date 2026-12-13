@@ -378,4 +378,47 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             }
         }
     }
+
+    given("A change event that creates a rol on a zaak that was destroyed before it is handled") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ROL,
+            action = Action.CREATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/rollen/${UUID.randomUUID()}"),
+            mainResourceUrl = zaakUrl
+        )
+        every { indexingService.addOrUpdateZaak(zaakUUID, false) } throws NotFoundException("fakeNotFound")
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("it succeeds without reindexing anything else, because a retry cannot help") {
+                verify(exactly = 0) { indexingService.addOrUpdateTakenForZaak(any()) }
+            }
+        }
+    }
+
+    given("A change event that links a document to a zaak, while that link was deleted before it is handled") {
+        val zaakinformatieobjectUUID = UUID.randomUUID()
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.ZAAKINFORMATIEOBJECT,
+            action = Action.CREATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/zaakinformatieobjecten/$zaakinformatieobjectUUID"),
+            mainResourceUrl = zaakUrl
+        )
+        every {
+            indexingService.addOrUpdateInformatieobjectByZaakinformatieobject(zaakinformatieobjectUUID)
+        } throws NotFoundException("fakeNotFound")
+
+        `when`("it is handled") {
+            indexingChangeEventHandler.handle(changeEvent)
+
+            then("it succeeds, because a retry cannot help") {
+                verify(exactly = 1) {
+                    indexingService.addOrUpdateInformatieobjectByZaakinformatieobject(zaakinformatieobjectUUID)
+                }
+            }
+        }
+    }
 })

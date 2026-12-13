@@ -15,6 +15,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import io.mockk.verifyOrder
+import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.ServiceUnavailableException
 import nl.info.zac.admin.ZaaktypeConfigurationBeheerService
 import nl.info.zac.event.EventingService
@@ -122,6 +123,26 @@ class ZaaktypeChangeEventHandlerTest : BehaviorSpec({
 
             then("it does not apply, because there is no zaaktype left to configure") {
                 isApplying shouldBe false
+            }
+        }
+    }
+
+    given("A change event that updates a zaaktype that was deleted before it is handled") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAAKTYPEN,
+            resource = Resource.ZAAKTYPE,
+            action = Action.UPDATE,
+            resourceUrl = zaaktypeUrl
+        )
+        every {
+            zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(zaaktypeUrl)
+        } throws NotFoundException("fakeNotFound")
+
+        `when`("it is handled") {
+            zaaktypeChangeEventHandler.handle(changeEvent)
+
+            then("it succeeds without a screen event, because a retry cannot help") {
+                verify(exactly = 0) { eventingService.send(any<ScreenEvent>()) }
             }
         }
     }

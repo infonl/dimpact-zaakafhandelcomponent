@@ -32,7 +32,7 @@ class ZaaktypeChangeEventHandler @Inject constructor(
         changeEvent.resource == Resource.ZAAKTYPE &&
             (changeEvent.action == Action.CREATE || changeEvent.action == Action.UPDATE)
 
-    override fun handle(changeEvent: ChangeEvent) {
+    override fun handle(changeEvent: ChangeEvent) = skipWhenResourceIsGone(changeEvent) {
         zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(changeEvent.resourceUrl)
         eventingService.send(
             ScreenEventType.ZAAKTYPE_CONFIGURATIES.updated(FixedScreenEventResourceId.ZAAKTYPE_CONFIGURATIES)

@@ -55,7 +55,7 @@ class IndexingChangeEventHandler @Inject constructor(
             else -> false
         }
 
-    override fun handle(changeEvent: ChangeEvent) {
+    override fun handle(changeEvent: ChangeEvent) = skipWhenResourceIsGone(changeEvent) {
         when (changeEvent.channel) {
             Channel.ZAKEN -> handleZaakResource(changeEvent)
             Channel.INFORMATIEOBJECTEN -> handleInformatieobject(changeEvent)
