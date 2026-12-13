@@ -61,11 +61,13 @@ class ProductaanvraagService @Inject constructor(
     }
 
     fun handleProductaanvraag(productaanvraagObjectUUID: UUID) {
-        val isClaimed = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
-        LOG.info(
-            ProductaanvraagReceived(productaanvraagObjectUuid = productaanvraagObjectUUID, isHandlingSkipped = !isClaimed)
-        )
-        if (!isClaimed) return
+        val claim = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+        LOG.info(ProductaanvraagReceived(productaanvraagObjectUuid = productaanvraagObjectUUID, claim = claim))
+        when (claim) {
+            ProductaanvraagClaim.DONE -> return
+            ProductaanvraagClaim.HELD -> throw ProductaanvraagClaimHeldException(productaanvraagObjectUUID)
+            ProductaanvraagClaim.CLAIMED -> Unit
+        }
         var isHandled = false
         try {
             runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
