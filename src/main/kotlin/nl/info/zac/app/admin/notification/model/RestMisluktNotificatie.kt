@@ -4,6 +4,7 @@
  */
 package nl.info.zac.app.admin.notification.model
 
+import jakarta.json.bind.annotation.JsonbProperty
 import nl.info.zac.notification.inbox.FailedNotification
 import nl.info.zac.notification.inbox.HandlerStatus
 import nl.info.zac.notification.inbox.ReceivedNotification
@@ -32,6 +33,9 @@ data class RestMisluktNotificatie(
     var laatstePoging: ZonedDateTime?,
     var pogingen: Int,
     var mislukteHandlers: List<RestMisluktNotificatieHandler>,
+
+    @get:JsonbProperty("isLeesbaar")
+    @set:JsonbProperty("isLeesbaar")
     var isLeesbaar: Boolean
 )
 
