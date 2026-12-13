@@ -127,7 +127,7 @@ class ReceivedNotificationRepository @Inject constructor(
             }
             twinOf != null -> {
                 markAsTwin(id, twinOf)
-                StoreOutcome.TWIN
+                if (scheduleAgainWhenFailed(twinOf)) StoreOutcome.SCHEDULED_AGAIN else StoreOutcome.TWIN
             }
             handlers.isEmpty() -> StoreOutcome.STORED_WITHOUT_HANDLERS
             else -> {
@@ -177,6 +177,22 @@ class ReceivedNotificationRepository @Inject constructor(
             .setParameter("twinOf", twinOf)
             .setParameter("id", id)
             .executeUpdate()
+    }
+
+    /**
+     * A twin of a notification that failed for good is a new delivery of the same change, so it schedules that
+     * notification again, as a delivery of the notification itself does.
+     */
+    private fun scheduleAgainWhenFailed(id: Long): Boolean {
+        val isScheduledAgain = entityManager.createNativeQuery(
+            "UPDATE $TABLE SET $SCHEDULE_AGAIN WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT'"
+        )
+            .setParameter("id", id)
+            .executeUpdate() == 1
+        if (isScheduledAgain) {
+            resetFailedHandlers(id)
+        }
+        return isScheduledAgain
     }
 
     /**
