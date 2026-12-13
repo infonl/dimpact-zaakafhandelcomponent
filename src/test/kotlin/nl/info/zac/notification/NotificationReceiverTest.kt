@@ -139,8 +139,10 @@ class NotificationReceiverTest : BehaviorSpec({
             every { receivedNotificationStore.forget(productaanvraagNotification) } just Runs
 
             `when`("it is received") {
-                val exception = shouldThrow<IllegalStateException> {
-                    notificationReceiver.notificatieReceive(httpHeaders, productaanvraagNotification)
+                val (exception, records) = LogCapture(NotificationReceiver::class).use { logCapture ->
+                    shouldThrow<IllegalStateException> {
+                        notificationReceiver.notificatieReceive(httpHeaders, productaanvraagNotification)
+                    } to logCapture.records
                 }
 
                 then("the handlers after it still run") {
@@ -149,6 +151,14 @@ class NotificationReceiverTest : BehaviorSpec({
 
                 and("the failure reaches Open Notificaties, so that it delivers the notification again") {
                     exception.message shouldBe "fakeProductaanvraagFailure"
+                }
+
+                and("the failure is logged as a warning that names the handler") {
+                    with(records.single { it.message == "Failed to handle notification" }) {
+                        level shouldBe Level.WARNING
+                        fields["handler"] shouldBe "productaanvraag"
+                        thrown?.message shouldBe "fakeProductaanvraagFailure"
+                    }
                 }
 
                 and("the notification is forgotten instead of stored as handled, so that the next delivery is handled") {

@@ -73,7 +73,12 @@ class ProductaanvraagService @Inject constructor(
                 if (productaanvraagObject == null || !isProductaanvraagDimpact(productaanvraagObject)) {
                     productaanvraagClaimRepository.release(productaanvraagObjectUUID)
                 } else {
-                    handleProductaanvraagDimpact(productaanvraagObjectUUID, productaanvraagObject)
+                    LOG.info(
+                        ProductaanvraagObjectEvent.ProductaanvraagDimpactHandlingStarted(
+                            productaanvraagObjectUuid = productaanvraagObjectUUID
+                        )
+                    )
+                    handleProductaanvraagDimpact(productaanvraagObject)
                 }
             }
             isHandled = true
@@ -125,22 +130,6 @@ class ProductaanvraagService @Inject constructor(
                 it.containsKey(PRODUCTAANVRAAG_FORMULIER_VELD_TYPE) &&
                 it.containsKey(PRODUCTAANVRAAG_FORMULIER_VELD_AANVRAAGGEGEVENS)
         }
-
-    @Suppress("TooGenericExceptionCaught")
-    private fun handleProductaanvraagDimpact(productaanvraagObjectUUID: UUID, productaanvraagObject: ModelObject) {
-        LOG.info(
-            ProductaanvraagObjectEvent.ProductaanvraagDimpactHandlingStarted(productaanvraagObjectUuid = productaanvraagObjectUUID)
-        )
-        try {
-            handleProductaanvraagDimpact(productaanvraagObject)
-        } catch (runtimeException: RuntimeException) {
-            LOG.warning(
-                ProductaanvraagObjectEvent.ProductaanvraagDimpactHandlingFailed(productaanvraagObjectUuid = productaanvraagObjectUUID),
-                runtimeException
-            )
-            throw runtimeException
-        }
-    }
 
     /**
      * Handles a productaanvraag-Dimpact [ModelObject]

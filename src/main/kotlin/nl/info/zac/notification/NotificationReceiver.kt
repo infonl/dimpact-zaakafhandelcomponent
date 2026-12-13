@@ -165,7 +165,7 @@ class NotificationReceiver @Inject constructor(
 
     /**
      * Runs every handler, also when an earlier one failed. Only a failure of the productaanvraag handler reaches Open
-     * Notificaties, so that it delivers the notification again; the other handlers log their failure.
+     * Notificaties, so that it delivers the notification again.
      */
     @Suppress("TooGenericExceptionCaught")
     private fun handleNotification(notification: Notification) {
@@ -178,12 +178,8 @@ class NotificationReceiver @Inject constructor(
                 handler.handle(changeEvent)
                 null
             } catch (exception: RuntimeException) {
-                if (handler.name == ChangeEventHandlerName.PRODUCTAANVRAAG) {
-                    exception
-                } else {
-                    warning(handler.name, changeEvent, exception)
-                    null
-                }
+                warning(handler.name, changeEvent, exception)
+                exception.takeIf { handler.name == ChangeEventHandlerName.PRODUCTAANVRAAG }
             }
         }
         productaanvraagFailures.firstOrNull()?.let { throw it }
