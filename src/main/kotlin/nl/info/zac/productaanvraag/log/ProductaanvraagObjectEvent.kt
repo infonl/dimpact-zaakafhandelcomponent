@@ -8,9 +8,6 @@ import nl.info.zac.log.LogEvent
 import java.util.UUID
 
 sealed class ProductaanvraagObjectEvent(description: String, val productaanvraagObjectUuid: UUID) : LogEvent(description) {
-    class ProductaanvraagDimpactHandlingFailed(productaanvraagObjectUuid: UUID) :
-        ProductaanvraagObjectEvent("Failed to handle productaanvraag-Dimpact object", productaanvraagObjectUuid)
-
     class ProductaanvraagDimpactHandlingStarted(productaanvraagObjectUuid: UUID) :
         ProductaanvraagObjectEvent("Handling of a productaanvraag-Dimpact object started", productaanvraagObjectUuid)
 

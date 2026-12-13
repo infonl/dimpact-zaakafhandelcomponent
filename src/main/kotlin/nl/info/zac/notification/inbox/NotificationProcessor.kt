@@ -146,22 +146,22 @@ class NotificationProcessor @Inject constructor(
         }
 
     /**
-     * A notification that cannot be read would otherwise be claimed again after every lease, and never be listed or
-     * removed.
+     * A notification that cannot be mapped would otherwise be claimed again after every lease, and never be listed or
+     * removed. A database error is not caught: the notification is claimed again when its lease has expired.
      */
-    @Suppress("TooGenericExceptionCaught")
     private fun readOrFail(id: Long): ReceivedNotification? =
         try {
             receivedNotificationRepository.find(id)
-        } catch (exception: RuntimeException) {
-            LOG.severe(ReceivedNotificationUnreadable(id), exception)
+        } catch (unreadableReceivedNotificationException: UnreadableReceivedNotificationException) {
+            LOG.severe(ReceivedNotificationUnreadable(id), unreadableReceivedNotificationException)
             receivedNotificationRepository.finishAttempt(id, ReceivedNotificationStatus.MISLUKT)
             null
         }
 
     /**
      * Runs, in their fixed order, the handlers that did not succeed yet. A handler whose prerequisite failed in this
-     * attempt waits for the next one, which is not a failure of its own.
+     * attempt waits for the next one, which is not a failure of its own. Catches every [Throwable], so that a handler
+     * that throws an [Error] counts its attempts and fails for good, instead of being claimed again after every lease.
      */
     @Suppress("TooGenericExceptionCaught")
     private fun runHandlers(notification: ReceivedNotification) {
@@ -176,7 +176,7 @@ class NotificationProcessor @Inject constructor(
                     handler.handle(changeEvent)
                     receivedNotificationRepository.recordHandlerResult(notification.id, handler.name, null)
                     succeeded += handler.name
-                } catch (exception: Exception) {
+                } catch (throwable: Throwable) {
                     LOG.warning(
                         NotificationHandlingFailed(
                             handler = handler.name.code,
@@ -185,9 +185,9 @@ class NotificationProcessor @Inject constructor(
                             resourceUrl = changeEvent.resourceUrl,
                             action = changeEvent.action
                         ),
-                        exception
+                        throwable
                     )
-                    receivedNotificationRepository.recordHandlerResult(notification.id, handler.name, exception)
+                    receivedNotificationRepository.recordHandlerResult(notification.id, handler.name, throwable)
                     failed += notification.handlers.single { it.name == handler.name }.let {
                         it.copy(status = HandlerStatus.MISLUKT, attempts = it.attempts + 1)
                     }

@@ -136,6 +136,9 @@ class ReceivedNotificationRepository @Inject constructor(
             .singleOrNull()
             ?.let { (it as Number).toLong() }
 
+    /**
+     * @throws UnreadableReceivedNotificationException when the stored notification holds a value that cannot be mapped
+     */
     fun find(id: Long): ReceivedNotification? =
         entityManager.createNativeQuery(
             """
@@ -234,34 +237,56 @@ class ReceivedNotificationRepository @Inject constructor(
             .setParameter("id", id)
             .resultList
             .map { it as Array<*> }
-            .map {
-                HandlerState(
-                    name = ChangeEventHandlerName.fromCode(it[0] as String),
-                    status = HandlerStatus.valueOf(it[1] as String),
-                    attempts = (it[2] as Number).toInt(),
-                    lastError = it[3] as String?
-                )
+            .let { rows ->
+                mappedOrUnreadable(id) {
+                    rows.map {
+                        HandlerState(
+                            name = ChangeEventHandlerName.fromCode(it[0] as String),
+                            status = HandlerStatus.valueOf(it[1] as String),
+                            attempts = (it[2] as Number).toInt(),
+                            lastError = it[3] as String?
+                        )
+                    }
+                }
             }
 
-    private fun toReceivedNotification(row: Tuple, handlers: List<HandlerState>) = ReceivedNotification(
-        id = (row["id_ontvangen_notificatie"] as Number).toLong(),
-        changeEvent = ChangeEvent(
-            channel = Channel.valueOf(row["kanaal"] as String),
-            mainResourceUrl = URI(row["hoofd_object"] as String),
-            resource = Resource.valueOf(row["resource"] as String),
-            resourceUrl = URI(row["resource_url"] as String),
-            action = Action.valueOf(row["actie"] as String),
-            creationDateTime = row["aanmaakdatum"].toZonedDateTime(),
-            properties = (row["kenmerken"] as String).toProperties()
-        ),
-        form = NotificationForm.valueOf(row["vorm"] as String),
-        status = ReceivedNotificationStatus.valueOf(row["status"] as String),
-        attempts = (row["pogingen"] as Number).toInt(),
-        receivedAt = row["ontvangen_op"].toZonedDateTime(),
-        lastAttemptAt = row["laatste_poging_op"]?.toZonedDateTime(),
-        handlers = handlers
-    )
+    private fun toReceivedNotification(row: Tuple, handlers: List<HandlerState>): ReceivedNotification {
+        val id = (row["id_ontvangen_notificatie"] as Number).toLong()
+        return mappedOrUnreadable(id) {
+            ReceivedNotification(
+                id = id,
+                changeEvent = ChangeEvent(
+                    channel = Channel.valueOf(row["kanaal"] as String),
+                    mainResourceUrl = URI(row["hoofd_object"] as String),
+                    resource = Resource.valueOf(row["resource"] as String),
+                    resourceUrl = URI(row["resource_url"] as String),
+                    action = Action.valueOf(row["actie"] as String),
+                    creationDateTime = row["aanmaakdatum"].toZonedDateTime(),
+                    properties = (row["kenmerken"] as String).toProperties()
+                ),
+                form = NotificationForm.valueOf(row["vorm"] as String),
+                status = ReceivedNotificationStatus.valueOf(row["status"] as String),
+                attempts = (row["pogingen"] as Number).toInt(),
+                receivedAt = row["ontvangen_op"].toZonedDateTime(),
+                lastAttemptAt = row["laatste_poging_op"]?.toZonedDateTime(),
+                handlers = handlers
+            )
+        }
+    }
 }
+
+/**
+ * Maps a stored value with [mapping]. [ChangeEventHandlerName.fromCode] throws a [NoSuchElementException] and an enum
+ * `valueOf` an [IllegalArgumentException] for a value that this version of ZAC does not know.
+ */
+private fun <T> mappedOrUnreadable(id: Long, mapping: () -> T): T =
+    try {
+        mapping()
+    } catch (noSuchElementException: NoSuchElementException) {
+        throw UnreadableReceivedNotificationException(id, noSuchElementException)
+    } catch (illegalArgumentException: IllegalArgumentException) {
+        throw UnreadableReceivedNotificationException(id, illegalArgumentException)
+    }
 
 private fun Map<String, String>.toJson() =
     Json.createObjectBuilder().apply { forEach { (key, value) -> add(key, value) } }.build().toString()
