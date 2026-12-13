@@ -134,8 +134,11 @@ handling all notifications again does not keep it longer.
 ## A notification that never reached ZAC
 
 When ZAC was not reachable for longer than Open Notificaties retries (about 24 hours), ZAC has no record of the
-notification. Offer it again with the resend action of the notification in the admin of Open Notificaties. ZAC
-recognises a notification that it received before, so a resend is safe.
+notification. Offer it again in the admin of Open Notificaties: select the notification under _Notificaties_ and run
+the action _Re-send the selected notifications to all subscriptions_, or for a CloudEvent select it under
+_Cloud events_ and run _Re-send the selected cloudevents to all subscriptions_. ZAC recognises a notification that it
+received before, so a resend is safe for ZAC. Open Notificaties sends it again to every abonnement that matches it,
+not only to ZAC: check with the owners of the other abonnementen that they can receive it twice.
 
 ## Configuration
 
