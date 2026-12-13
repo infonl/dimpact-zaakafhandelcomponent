@@ -171,12 +171,17 @@ itests (`ItestKindStack.queryZacDatabase`).
 - **Errors outside the handlers.**
   - A stored notification that the worker cannot map, for example because a later release removed its handler code
     or an enum constant, is set to `MISLUKT` with a `SEVERE` log event, and the worker goes on with the next one. The
-    admin list shows it with what can be read, marked as unreadable, and the retention job removes it like any failed
-    notification.
+    admin list shows it with what can be read, marked as unreadable, with every stored handler and its stored status,
+    so that the beheerder sees why. The retention job removes it like any failed notification. Its `laatste_poging_op`
+    is set only when it is empty, so the retention counts from its first failure, and an "all again" that fails it again
+    at once does not extend its retention.
   - A database error while the worker reads a notification is not a reason to give up on it. It ends the run with
     the lease still set, and the notification is claimed again when the lease has expired.
   - The scheduled run catches every `Throwable`, because an error that escapes it stops the fixed-delay schedule for
     good.
+- **Shutdown.** When ZAC stops, the executor interrupts the worker. The worker then claims no further notification. A
+  handler run that ends because of the interrupt is not counted as an attempt: the notification keeps its lease and is
+  handled again after a restart, when the lease has expired.
 - **Backoff:** `min(30 s · 2^(attempt − 1), 1 h)`, with a default maximum of 10 attempts. The 9 delays between them
   add up to 30 s · (2^7 − 1) + 2 · 1 h, about 3 hours in total. The maximum is configurable through
   `NOTIFICATION_PROCESSING_MAX_ATTEMPTS`.
@@ -243,6 +248,7 @@ adapters sees the transport.
   - `data.hoofdObject` → main resource URL.
   - `time` → creation time.
   - The other `data` fields → kenmerken. A number or a boolean is kept as its text, as for a classic notification.
+    Each kenmerk value follows the classic rule: 1 to 1000 characters, else `400` with the field in `invalid-params`.
 - **Resource URL:**
   1. `dataref`, when present. Open Zaak's own CloudEvents set it.
   2. Else `data.resourceUrl`, when present, for producers that add it.
@@ -251,8 +257,11 @@ adapters sees the transport.
      `hoofdObject` as their parent.
   A CloudEvent whose resource URL cannot be derived, for example an `objecten` event when no Objects API is
   configured, is answered with `204` and a warning in the log, as a classic notification that ZAC cannot handle.
-- **Lengths.** `id`, `source`, `dataref` and the resource URL derived from `subject` are stored in columns of 1000
-  characters. A longer value is answered with `400` and the field in `invalid-params`, as for a classic notification.
+- **Lengths.** `id`, `source`, `dataref`, `data.hoofdObject`, `data.resourceUrl` and the resource URL derived from
+  `subject` are stored in columns of 1000 characters. A longer value is answered with `400` and the field in
+  `invalid-params` (`subject` for a derived URL), as for a classic notification.
+- **Subject.** A `subject` that cannot be a segment of a URI path, such as `a b`, is answered with `400` and `subject`
+  in `invalid-params` when ZAC needs it to derive the resource URL.
 - **time** is optional in CloudEvents 1.0. Without it, the creation time is the time of receipt (see decision 3).
 - **Echo matching.** Open Notificaties sends `time` in seconds. Echo matching (ADR 0008) compares `aanmaakdatum`
   with the time of the write within a tolerance of 5 seconds, which already covers a time cut to the second. A test
@@ -321,7 +330,8 @@ adapters sees the transport.
 Both go in `.env.example`, `charts/zac/values.yaml`, `templates/config.yaml`, a helm unittest and the chart README.
 
 The retention of a failed notification counts from its last attempt (`laatste_poging_op`), not from its receipt, so a
-notification that a beheerder had handled again and that failed again stays for the whole period.
+notification that a beheerder had handled again and that failed again stays for the whole period. A notification that
+cannot be read is the exception: its retention counts from its first failure (see decision 4).
 
 ### 11. Handling failed notifications again
 
@@ -332,8 +342,11 @@ services. It offers:
   has the change, the failed handlers with their attempts, and `laatstePoging`. A notification that cannot be read
   is listed with what can be read and marked as unreadable, so one such row does not break the list.
 - `POST /{id}/opnieuw-verwerken`: resets one `MISLUKT` notification. It answers `404` when the notification does not
-  exist and `409` when it is not `MISLUKT`.
-- `POST /mislukt/opnieuw-verwerken`: resets all of them in one statement and answers with the count.
+  exist, and `409` when it is not `MISLUKT` or cannot be read, because a notification that cannot be read would fail
+  again at once.
+- `POST /mislukt/opnieuw-verwerken`: resets all of them in one statement and answers with the count. A notification
+  that cannot be read is reset too, and the worker marks it as failed for good again at once. Its retention still
+  counts from its first failure, so it is removed in time.
 
 A reset sets the status of the notification and of its `MISLUKT` handler rows to `TE_VERWERKEN`, sets `pogingen` to 0
 and `volgende_poging_op` to now, and wakes the worker. From there the notification follows the normal path. Handlers
