@@ -31,9 +31,10 @@ import nl.info.zac.time.toTimeRange
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import org.apache.solr.client.solrj.SolrClient
-import org.apache.solr.client.solrj.SolrQuery
 import org.apache.solr.client.solrj.SolrRequest
 import org.apache.solr.client.solrj.SolrServerException
+import org.apache.solr.client.solrj.beans.DocumentObjectBinder
+import org.apache.solr.client.solrj.request.SolrQuery
 import org.apache.solr.common.params.SimpleParams
 import java.io.IOException
 import java.time.format.DateTimeFormatter.ISO_INSTANT
@@ -151,7 +152,7 @@ class SearchService @Inject constructor(
             val zoekObjecten = response.results
                 .map {
                     val zoekObjectType = ZoekObjectType.valueOf(it["type"].toString())
-                    solrClient.binder.getBean(zoekObjectType.zoekObjectClass, it)
+                    DocumentObjectBinder.INSTANCE.getBean(zoekObjectType.zoekObjectClass, it)
                 }
             val zoekResultaat = ZoekResultaat(zoekObjecten, response.results.numFound)
             response.facetFields?.forEach { facetField ->
