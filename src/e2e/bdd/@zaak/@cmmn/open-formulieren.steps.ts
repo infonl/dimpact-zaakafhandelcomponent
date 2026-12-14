@@ -12,7 +12,6 @@ import { dataOf } from "../../support/zac-api";
 
 const FORM = "indienen-aansprakelijkstelling-door-derden-behandelen-2";
 const PHOTO = path.resolve(__dirname, "../files/schade.jpg");
-const FORM_TITEL = "E2E test - Indienen aansprakelijkstelling door derden";
 const SETTLE_MILLISECONDS = 1_500;
 const REFERENCE = /OF-[A-Z0-9]{6,}/;
 const STEP_TIMEOUT_MILLISECONDS = 60_000;
@@ -128,26 +127,37 @@ Then(
   async ({ page, apiAs, testData }) => {
     const zaak = zaakPage(page);
     const { identificatie } = testData.zaak;
-    // Open Formulieren adds the documents after it registered the zaak, and the page does not always hear of that.
-    await expect(async () => {
-      await zaak.open(identificatie);
-      await expect(zaak.document(FORM_TITEL)).toHaveCount(2);
-    }).toPass({ timeout: DOCUMENTS_TIMEOUT_MILLISECONDS });
-    // Both documents have the titel of the form and the list only shows icons for the formats.
     const api = await apiAs("behandelaar");
     const { uuid } = await dataOf(
       api.GET("/rest/zaken/zaak/id/{identificatie}", {
         params: { path: { identificatie } },
       }),
     );
-    const documenten = await dataOf(
-      api.PUT("/rest/informatieobjecten/informatieobjectenList", {
-        body: { zaakUUID: uuid },
-      }),
-    );
-    expect(documenten.map(({ formaat }) => formaat).sort()).toEqual([
-      "application/pdf",
-      "image/jpeg",
-    ]);
+    // Open Formulieren adds the documents after it registered the zaak. Open Formulieren decides the titel of each
+    // document: the PDF has the titel of the form and the photo may have its file name. So the step finds the
+    // documents by their format, which is the only thing that tells them apart.
+    const documentsOfZaak = () =>
+      dataOf(
+        api.PUT("/rest/informatieobjecten/informatieobjectenList", {
+          body: { zaakUUID: uuid },
+        }),
+      );
+    await expect
+      .poll(
+        async () =>
+          (await documentsOfZaak()).map(({ formaat }) => formaat).sort(),
+        {
+          message: "Open Formulieren did not add the PDF and the photo.",
+          timeout: DOCUMENTS_TIMEOUT_MILLISECONDS,
+        },
+      )
+      .toEqual(["application/pdf", "image/jpeg"]);
+    const documenten = await documentsOfZaak();
+    await zaak.open(identificatie);
+    for (const { identificatie: documentIdentificatie } of documenten) {
+      if (!documentIdentificatie)
+        throw new Error("A document has no identificatie.");
+      await expect(zaak.document(documentIdentificatie)).toBeVisible();
+    }
   },
 );
