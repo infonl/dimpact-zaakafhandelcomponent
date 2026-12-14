@@ -1690,7 +1690,7 @@ Een nieuwe notitie kan vanuit de Notities functie gestart worden.
 
 ![Notitie aanmaken](./images/notitie-aanmaken.png)
 
-3 Klik op Voeg notitie toe om de notitie op te slaan
+3 Klik op Toevoegen om de notitie op te slaan
 
 4 De notitie staat onderaan de lijst en de lijst scrolt naar de nieuwe notitie
 

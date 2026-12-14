@@ -84,10 +84,10 @@ Choosing *Notities* SHALL open the notes in the side panel on the right of the z
 
 ### Requirement: Adding, changing and deleting notes in the panel
 
-The notes panel SHALL let an employee who may change notes add a note with the field *Notitie* and the button *Voeg notitie toe* below the list of notes, and change or delete their own notes that may be edited. The button *Voeg notitie toe* SHALL stand left of the button *Annuleren*, as in the other forms of the side panel. An employee who may only read notes SHALL see the notes without these controls. A note SHALL hold at most 1000 characters.
+The notes panel SHALL let an employee who may change notes add a note with the field *Notitie* and the button *Toevoegen* below the list of notes, and change or delete their own notes that may be edited. The button *Toevoegen* SHALL stand left of the button *Annuleren*, as in the other forms of the side panel. An employee who may only read notes SHALL see the notes without these controls. A note SHALL hold at most 1000 characters.
 
 #### Scenario: Add a note
-- **WHEN** an employee who may change notes types a text in the field *Notitie* and chooses *Voeg notitie toe*
+- **WHEN** an employee who may change notes types a text in the field *Notitie* and chooses *Toevoegen*
 - **THEN** the note is saved, shows at the bottom of the list, and the field is empty again
 
 #### Scenario: New note in view
@@ -96,15 +96,15 @@ The notes panel SHALL let an employee who may change notes add a note with the f
 
 #### Scenario: Empty note
 - **WHEN** the field *Notitie* is empty or holds only spaces
-- **THEN** the button *Voeg notitie toe* is disabled
+- **THEN** the button *Toevoegen* is disabled
 
 #### Scenario: Note being saved
-- **WHEN** the employee has chosen *Voeg notitie toe* and the note is being saved
-- **THEN** the button *Voeg notitie toe* is disabled, so the note is not added twice
+- **WHEN** the employee has chosen *Toevoegen* and the note is being saved
+- **THEN** the button *Toevoegen* is disabled, so the note is not added twice
 
 #### Scenario: Add a note while changing another
 - **WHEN** the employee is changing a note
-- **THEN** the field *Notitie* and the button *Voeg notitie toe* are disabled
+- **THEN** the field *Notitie* and the button *Toevoegen* are disabled
 
 #### Scenario: Cancel adding a note
 - **WHEN** the employee types a text in the field *Notitie* and chooses *Annuleren*
@@ -124,7 +124,7 @@ The notes panel SHALL let an employee who may change notes add a note with the f
 
 #### Scenario: Read-only employee
 - **WHEN** an employee who may only read notes opens the notes panel
-- **THEN** the panel shows the notes and the button *Sluiten*, without the field *Notitie*, the buttons *Voeg notitie toe* and *Annuleren*, and the edit and delete buttons
+- **THEN** the panel shows the notes and the button *Sluiten*, without the field *Notitie*, the buttons *Toevoegen* and *Annuleren*, and the edit and delete buttons
 
 ### Requirement: Only the notes scroll in the panel
 
