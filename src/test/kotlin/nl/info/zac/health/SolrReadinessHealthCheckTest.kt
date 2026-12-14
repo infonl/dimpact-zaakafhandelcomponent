@@ -15,7 +15,7 @@ import nl.info.zac.solr.SolrClientFactory
 import nl.info.zac.time.ZacTime
 import org.apache.solr.client.solrj.SolrClient
 import org.apache.solr.client.solrj.SolrServerException
-import org.apache.solr.client.solrj.impl.Http2SolrClient
+import org.apache.solr.client.solrj.jetty.HttpJettySolrClient
 import org.apache.solr.client.solrj.request.SolrPing
 import org.apache.solr.client.solrj.response.SolrPingResponse
 import org.eclipse.microprofile.health.HealthCheckResponse
@@ -28,7 +28,7 @@ class SolrReadinessHealthCheckTest : BehaviorSpec({
     lateinit var solrPingResponse: SolrPingResponse
 
     beforeTest {
-        solrClient = mockk<Http2SolrClient>(relaxed = true)
+        solrClient = mockk<HttpJettySolrClient>(relaxed = true)
         solrClientFactory = mockk<SolrClientFactory> {
             every { createSolrClient(any()) } returns solrClient
         }
