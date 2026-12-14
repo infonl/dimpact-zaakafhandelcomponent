@@ -44,9 +44,11 @@ at 30 seconds and capped at 1 hour. A handler SHALL fail for good after the conf
 A handler that throws an `Error` SHALL count as a failed attempt, as for an exception.
 
 #### Scenario: A handler fails and then succeeds
-- **WHEN** the indexing handler fails because Solr is down, and Solr is up again 2 minutes later
+- **WHEN** the indexing handler fails to remove a deleted zaak from the search index because Solr is down, and Solr
+  is up again 2 minutes later
 - **THEN** ZAC runs only the indexing handler again, after 30 seconds, 1 minute and 2 minutes, until it succeeds
-- **AND** the signaleringen handler, which succeeded the first time, does not run again, so no e-mail is sent twice
+- **AND** the signaleringen handler, which succeeded the first time, does not run again, so it does not fire its
+  signalering events a second time
 
 #### Scenario: A handler keeps failing
 - **WHEN** a handler fails as many times as the maximum number of attempts allows
