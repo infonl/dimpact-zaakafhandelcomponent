@@ -368,7 +368,7 @@ describe(ZaakViewComponent.name, () => {
       );
       fixture.detectChanges();
       await user.click(
-        screen().getByRole("button", { name: "actie.notitie.toevoegen" }),
+        screen().getByRole("button", { name: "actie.toevoegen" }),
       );
       TestBed.inject(HttpTestingController)
         .expectOne("/rest/notities")

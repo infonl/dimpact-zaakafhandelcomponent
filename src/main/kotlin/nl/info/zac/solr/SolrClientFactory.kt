@@ -8,7 +8,7 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import org.apache.solr.client.solrj.impl.Http2SolrClient
+import org.apache.solr.client.solrj.jetty.HttpJettySolrClient
 import org.eclipse.microprofile.config.inject.ConfigProperty
 
 /**
@@ -24,8 +24,9 @@ class SolrClientFactory @Inject constructor(
     @ConfigProperty(name = "SOLR_USERNAME") private val solrUsername: String,
     @ConfigProperty(name = "SOLR_PASSWORD") private val solrPassword: String
 ) {
-    fun createSolrClient(core: String): Http2SolrClient =
-        Http2SolrClient.Builder("$solrUrl/solr/$core")
+    fun createSolrClient(core: String): HttpJettySolrClient =
+        HttpJettySolrClient.Builder("$solrUrl/solr")
+            .withDefaultCollection(core)
             .withBasicAuthCredentials(solrUsername, solrPassword)
             .build()
 }
