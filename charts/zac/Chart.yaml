@@ -13,7 +13,7 @@ dependencies:
 - name: opentelemetry-collector
   repository: '@opentelemetry'
   condition: opentelemetry-collector.enabled
-  version: 0.184.3
+  version: 0.185.0
 - name: solr-operator
   repository: oci://ghcr.io/apache/solr-operator/helm
   version: 0.10.0
