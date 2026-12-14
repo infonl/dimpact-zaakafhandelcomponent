@@ -11,13 +11,10 @@ import java.time.Period
 
 fun ZaakType.isServicenormAvailable(): Boolean = this.servicenorm != null
 
-/**
- * Follows the `datumGeldigheid` filter of the Catalogi API of Open Zaak, which counts the day of the einde geldigheid
- * as valid, so that a zaaktype that Open Zaak lists as valid today is also valid here.
- */
 fun ZaakType.isNuGeldig(): Boolean =
-    ZacTime.today().let { today ->
-        !this.beginGeldigheid.isAfter(today) && this.eindeGeldigheid?.isBefore(today) != true
+    this.eindeGeldigheid.let { eindeGeldigheid ->
+        this.beginGeldigheid.isBefore(ZacTime.today().plusDays(1)) &&
+            (eindeGeldigheid == null || eindeGeldigheid.isAfter(ZacTime.today()))
     }
 
 fun ZaakType.extensionPeriodDays(): Int? =

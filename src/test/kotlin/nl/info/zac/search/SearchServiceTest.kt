@@ -12,7 +12,9 @@ import io.kotest.matchers.string.shouldNotInclude
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.slot
+import io.mockk.unmockkObject
 import jakarta.enterprise.inject.Instance
 import nl.info.client.pabc.ROLE_NAME_ZAAKSPECIFIEK_GEAUTORISEERD
 import nl.info.zac.app.search.model.createZoekParameters
@@ -33,7 +35,7 @@ import nl.info.zac.solr.SolrClientFactory
 import nl.info.zac.time.DateRange
 import org.apache.solr.client.solrj.SolrRequest
 import org.apache.solr.client.solrj.beans.DocumentObjectBinder
-import org.apache.solr.client.solrj.impl.Http2SolrClient
+import org.apache.solr.client.solrj.jetty.HttpJettySolrClient
 import org.apache.solr.client.solrj.response.QueryResponse
 import org.apache.solr.common.SolrDocument
 import org.apache.solr.common.SolrDocumentList
@@ -42,7 +44,7 @@ import java.time.LocalDate
 import java.util.EnumMap
 
 class SearchServiceTest : BehaviorSpec({
-    val solrClient = mockk<Http2SolrClient>()
+    val solrClient = mockk<HttpJettySolrClient>()
     val solrClientFactory = mockk<SolrClientFactory> {
         every { createSolrClient(any()) } returns solrClient
     }
@@ -54,6 +56,14 @@ class SearchServiceTest : BehaviorSpec({
         policyService = policyService,
         solrClientFactory = solrClientFactory
     )
+
+    beforeSpec {
+        mockkObject(DocumentObjectBinder.INSTANCE)
+    }
+
+    afterSpec {
+        unmockkObject(DocumentObjectBinder.INSTANCE)
+    }
 
     afterEach {
         checkUnnecessaryStub()
@@ -69,7 +79,6 @@ class SearchServiceTest : BehaviorSpec({
         val solrDocumentList = mockk<SolrDocumentList>()
         val solrDocument1 = mockk<SolrDocument>()
         val solrDocument2 = mockk<SolrDocument>()
-        val documentObjectBinder = mockk<DocumentObjectBinder>()
         val zaakZoekObject1 = mockk<ZaakZoekObject>()
         val zaakZoekObject2 = mockk<ZaakZoekObject>()
         val solrParamsSlot = slot<SolrParams>()
@@ -91,9 +100,8 @@ class SearchServiceTest : BehaviorSpec({
         ).iterator() as MutableIterator<SolrDocument>
         every { solrDocument1["type"] } returns "ZAAK"
         every { solrDocument2["type"] } returns "ZAAK"
-        every { solrClient.binder } returns documentObjectBinder
-        every { documentObjectBinder.getBean(ZaakZoekObject::class.java, solrDocument1) } returns zaakZoekObject1
-        every { documentObjectBinder.getBean(ZaakZoekObject::class.java, solrDocument2) } returns zaakZoekObject2
+        every { DocumentObjectBinder.INSTANCE.getBean(ZaakZoekObject::class.java, solrDocument1) } returns zaakZoekObject1
+        every { DocumentObjectBinder.INSTANCE.getBean(ZaakZoekObject::class.java, solrDocument2) } returns zaakZoekObject2
         every { solrDocumentList.numFound } returns 2
         every { queryResponse.facetFields } returns emptyList()
 
@@ -167,7 +175,6 @@ class SearchServiceTest : BehaviorSpec({
         val queryResponse = mockk<QueryResponse>()
         val solrDocumentList = mockk<SolrDocumentList>()
         val solrDocument1 = mockk<SolrDocument>()
-        val documentObjectBinder = mockk<DocumentObjectBinder>()
         val taakZoekObject1 = mockk<TaakZoekObject>()
         val solrParamsSlot = slot<SolrParams>()
         val loggedInUser = createLoggedInUser(
@@ -185,8 +192,7 @@ class SearchServiceTest : BehaviorSpec({
             solrDocumentList.iterator()
         } returns listOf(solrDocument1).iterator() as MutableIterator<SolrDocument>
         every { solrDocument1["type"] } returns "TAAK"
-        every { solrClient.binder } returns documentObjectBinder
-        every { documentObjectBinder.getBean(TaakZoekObject::class.java, solrDocument1) } returns taakZoekObject1
+        every { DocumentObjectBinder.INSTANCE.getBean(TaakZoekObject::class.java, solrDocument1) } returns taakZoekObject1
         every { solrDocumentList.numFound } returns 1
         every { queryResponse.facetFields } returns emptyList()
 
@@ -249,7 +255,6 @@ class SearchServiceTest : BehaviorSpec({
         val queryResponse = mockk<QueryResponse>()
         val solrDocumentList = mockk<SolrDocumentList>()
         val solrDocument1 = mockk<SolrDocument>()
-        val documentObjectBinder = mockk<DocumentObjectBinder>()
         val documentZoekObject1 = mockk<DocumentZoekObject>()
         val solrParamsSlot = slot<SolrParams>()
         val loggedInUser = createLoggedInUser(
@@ -266,8 +271,7 @@ class SearchServiceTest : BehaviorSpec({
             solrDocumentList.iterator()
         } returns listOf(solrDocument1).iterator() as MutableIterator<SolrDocument>
         every { solrDocument1["type"] } returns "DOCUMENT"
-        every { solrClient.binder } returns documentObjectBinder
-        every { documentObjectBinder.getBean(DocumentZoekObject::class.java, solrDocument1) } returns documentZoekObject1
+        every { DocumentObjectBinder.INSTANCE.getBean(DocumentZoekObject::class.java, solrDocument1) } returns documentZoekObject1
         every { solrDocumentList.numFound } returns 1
         every { queryResponse.facetFields } returns emptyList()
 
@@ -321,7 +325,6 @@ class SearchServiceTest : BehaviorSpec({
         val queryResponse = mockk<QueryResponse>()
         val solrDocumentList = mockk<SolrDocumentList>()
         val solrDocument1 = mockk<SolrDocument>()
-        val documentObjectBinder = mockk<DocumentObjectBinder>()
         val taakZoekObject1 = mockk<TaakZoekObject>()
         val solrParamsSlot = slot<SolrParams>()
         val loggedInUser = createLoggedInUser(
@@ -339,8 +342,7 @@ class SearchServiceTest : BehaviorSpec({
         every { solrDocumentList.iterator() } returns
             listOf(solrDocument1).iterator() as MutableIterator<SolrDocument>
         every { solrDocument1["type"] } returns "TAAK"
-        every { solrClient.binder } returns documentObjectBinder
-        every { documentObjectBinder.getBean(TaakZoekObject::class.java, solrDocument1) } returns taakZoekObject1
+        every { DocumentObjectBinder.INSTANCE.getBean(TaakZoekObject::class.java, solrDocument1) } returns taakZoekObject1
         every { solrDocumentList.numFound } returns 1
         every { queryResponse.facetFields } returns emptyList()
 
@@ -405,7 +407,6 @@ class SearchServiceTest : BehaviorSpec({
         val solrDocumentList = mockk<SolrDocumentList>()
         val solrDocument1 = mockk<SolrDocument>()
         val solrDocument2 = mockk<SolrDocument>()
-        val documentObjectBinder = mockk<DocumentObjectBinder>()
         val zaakZoekObject1 = mockk<ZaakZoekObject>()
         val zaakZoekObject2 = mockk<ZaakZoekObject>()
         val solrParamsSlot = slot<SolrParams>()
@@ -422,9 +423,8 @@ class SearchServiceTest : BehaviorSpec({
         ).iterator() as MutableIterator<SolrDocument>
         every { solrDocument1["type"] } returns "ZAAK"
         every { solrDocument2["type"] } returns "ZAAK"
-        every { solrClient.binder } returns documentObjectBinder
-        every { documentObjectBinder.getBean(ZaakZoekObject::class.java, solrDocument1) } returns zaakZoekObject1
-        every { documentObjectBinder.getBean(ZaakZoekObject::class.java, solrDocument2) } returns zaakZoekObject2
+        every { DocumentObjectBinder.INSTANCE.getBean(ZaakZoekObject::class.java, solrDocument1) } returns zaakZoekObject1
+        every { DocumentObjectBinder.INSTANCE.getBean(ZaakZoekObject::class.java, solrDocument2) } returns zaakZoekObject2
         every { solrDocumentList.numFound } returns 2
         every { queryResponse.facetFields } returns emptyList()
 
