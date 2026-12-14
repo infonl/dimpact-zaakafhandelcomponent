@@ -61,9 +61,9 @@ import nl.info.zac.solr.SolrClientFactory
 import nl.info.zac.task.model.TaakSortering
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.model.createZaakToewijzing
-import org.apache.solr.client.solrj.SolrQuery
 import org.apache.solr.client.solrj.SolrServerException
-import org.apache.solr.client.solrj.impl.Http2SolrClient
+import org.apache.solr.client.solrj.jetty.HttpJettySolrClient
+import org.apache.solr.client.solrj.request.SolrQuery
 import org.apache.solr.client.solrj.response.QueryResponse
 import org.apache.solr.client.solrj.response.SolrPingResponse
 import org.apache.solr.client.solrj.response.UpdateResponse
@@ -80,7 +80,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.logging.Level
 
 private data class TestContext(
-    val solrClient: Http2SolrClient,
+    val solrClient: HttpJettySolrClient,
     val zaakZoekObjectConverter: ZaakZoekObjectConverter,
     val taakZoekObjectConverter: TaakZoekObjectConverter,
     val converterInstances: Instance<ZoekObjectConverter<out ZoekObject>>,
@@ -98,7 +98,7 @@ private data class TestContext(
 
 @Suppress("LongMethod")
 private fun setupContext(): TestContext {
-    val solrClient = mockk<Http2SolrClient>()
+    val solrClient = mockk<HttpJettySolrClient>()
     val solrClientFactory = mockk<SolrClientFactory> {
         every { createSolrClient(any()) } returns solrClient
     }
