@@ -43,7 +43,7 @@ import nl.info.zac.solr.SolrClientFactory
 import nl.info.zac.task.model.TaakSortering
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.model.createZaakToewijzing
-import org.apache.solr.client.solrj.impl.Http2SolrClient
+import org.apache.solr.client.solrj.jetty.HttpJettySolrClient
 import org.apache.solr.client.solrj.response.QueryResponse
 import org.apache.solr.client.solrj.response.UpdateResponse
 import org.apache.solr.common.SolrDocumentList
@@ -52,7 +52,7 @@ import org.flowable.task.api.Task
 import java.util.UUID
 
 private data class ReindexSupportServiceTestContext(
-    val solrClient: Http2SolrClient,
+    val solrClient: HttpJettySolrClient,
     val converterInstances: Instance<ZoekObjectConverter<out ZoekObject>>,
     val converterInstancesIterator: MutableIterator<ZoekObjectConverter<out ZoekObject>>,
     val zrcClientService: ZrcClientService,
@@ -64,7 +64,7 @@ private data class ReindexSupportServiceTestContext(
 
 
 private fun setupContext(): ReindexSupportServiceTestContext {
-    val solrClient = mockk<Http2SolrClient>()
+    val solrClient = mockk<HttpJettySolrClient>()
     val solrClientFactory = mockk<SolrClientFactory> {
         every { createSolrClient(any()) } returns solrClient
     }

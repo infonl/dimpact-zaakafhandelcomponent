@@ -57,7 +57,7 @@
   },
   "overrides": {
     "@angular-devkit/core": {
-      "chokidar": "6.0.0"
+      "chokidar": "6.0.1"
     },
     "@formio/angular": {
       "@angular/common": "$@angular/common",

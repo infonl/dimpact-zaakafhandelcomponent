@@ -7,6 +7,7 @@ package nl.info.zac.logfilter
 import org.jboss.logmanager.ExtFormatter
 import org.jboss.logmanager.ExtLogRecord
 import org.jboss.logmanager.formatters.JsonFormatter
+import org.jboss.logmanager.formatters.StructuredFormatter.ExceptionOutputType
 
 private const val EMPTY_MDC = "\"mdc\":{},"
 private const val HEXADECIMAL_RADIX = 16
@@ -26,6 +27,9 @@ class ZacJsonFormatter : ExtFormatter() {
     fun setPrettyPrint(prettyPrint: Boolean) = jsonFormatter.setPrettyPrint(prettyPrint)
 
     fun setMetaData(metaData: String) = jsonFormatter.setMetaData(metaData)
+
+    fun setExceptionOutputType(exceptionOutputType: ExceptionOutputType) =
+        jsonFormatter.setExceptionOutputType(exceptionOutputType)
 
     override fun isCallerCalculationRequired() = jsonFormatter.isCallerCalculationRequired
 
