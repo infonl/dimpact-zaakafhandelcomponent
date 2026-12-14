@@ -27,8 +27,10 @@ This change covers three stories that build on each other:
   - A productaanvraag that fails before its zaak exists releases its claim at once. Once its zaak exists, a failure
     marks the claim as done, so that a retry creates no second zaak.
   - `aanmaakdatum` is accepted in every ISO 8601 date-time format.
-- **Robust nightly due-date job.** The job for e-mails about the due dates of zaken and taken skips a zaak that no
-  longer exists, goes on with the next one, and keeps the records of the e-mails it already sent.
+- **Robust nightly due-date job (PZ-13566).** The job sends signaleringen, not notifications, but it breaks on what
+  a lost notification leaves behind: a zaak that was deleted in Open Zaak and is still in the search index. The job
+  for e-mails about the due dates of zaken and taken therefore skips a zaak that no longer exists, goes on with the
+  next one, and keeps the records of the e-mails it already sent.
 - **Inbox table (PZ-13568).**
   - The endpoint stores each notification in the ZAC database and answers `204` at once.
   - A worker handles stored notifications and keeps a status for each handler. Only a handler that failed is retried,

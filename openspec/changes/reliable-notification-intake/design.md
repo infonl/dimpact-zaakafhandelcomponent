@@ -209,6 +209,18 @@ back, or the index would stay stale without anyone noticing. `runsAfter` express
 process data runs after signaleringen and indexing, because both list the taken of the zaak from Flowable. A handler
 whose prerequisite has not succeeded is postponed in that attempt, which does not count as a failure.
 
+A failed attempt needs a `handle` that throws. Two kinds of work do not throw, and this change leaves them as they
+are:
+- **Adding or updating an object in the search index.** `IndexingService` catches the failure, for example because
+  Solr is down, and puts the object in `SearchIndexRetries`. That is a retry of its own, in memory, with up to 120
+  attempts, and a complete reindex brings the index up to date after a restart. The indexing handler therefore
+  succeeds, and the worker does not retry it. Only removing a deleted zaak and its taken from the index throws, so
+  only that is a failed attempt that the worker retries.
+- **Asynchronous work.** The signaleringen handler fires a CDI event with `fireAsync`. `SignaleringEventObserver`
+  reads the rol and sends the e-mail later, and only logs a failure. The indexing handler reindexes the documenten of
+  a zaak with `addOrUpdateInformatieobjectenForZaakAsync`. A failure in either is logged and is not a failed attempt,
+  so a signalering can still be lost when Open Zaak is down at that moment.
+
 The adapters for the classic notification and the CloudEvent each produce a `ChangeEvent`. Nothing below the
 adapters sees the transport.
 
@@ -404,6 +416,10 @@ A UI page on top of these endpoints is a possible follow-up story.
 - **Itests with a real Open Notificaties are slower and depend on its delivery timing.** → Kind sets the delivery
   interval of Open Notificaties low. Tests wait on the observable effect, not on a fixed sleep. The itest shards are
   rebalanced if needed.
+- **The worker retries only what a handler throws.** A failed add or update in the search index is retried in
+  memory by `SearchIndexRetries`, and a failure in the asynchronous signaleringen and documenten work is only logged
+  (decision 5). → Accepted for this change. Calling that work synchronously, so that a failure counts as a failed
+  attempt, needs its own guard against a second e-mail on a retry and is left for a later story.
 - **Behaviour change for Open Notificaties:** ZAC no longer answers `503` or `500` for a handler problem. This is
   intended: the retry is now ZAC's.
 
