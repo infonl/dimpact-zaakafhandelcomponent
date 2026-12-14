@@ -45,7 +45,7 @@ class ZaakTypeExtensionsTest : BehaviorSpec({
         }
     }
 
-    context("Geldigheid today, following the datumGeldigheid filter of Open Zaak") {
+    context("Geldigheid today, where the day of the einde geldigheid no longer counts") {
         val fakeToday = LocalDate.of(2026, 3, 10)
         val fakeYesterday = fakeToday.minusDays(1)
         val fakeTomorrow = fakeToday.plusDays(1)
@@ -60,7 +60,7 @@ class ZaakTypeExtensionsTest : BehaviorSpec({
                 createZaakType(beginGeldigheid = lastWeek, eindeGeldigheid = fakeYesterday),
                 false
             ),
-            Triple("whose einde is today", createZaakType(beginGeldigheid = lastWeek, eindeGeldigheid = fakeToday), true),
+            Triple("whose einde is today", createZaakType(beginGeldigheid = lastWeek, eindeGeldigheid = fakeToday), false),
             Triple(
                 "whose einde is tomorrow",
                 createZaakType(beginGeldigheid = lastWeek, eindeGeldigheid = fakeTomorrow),

@@ -19,14 +19,14 @@ import nl.info.zac.policy.PolicyService
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.solr.SolrClientFactory
 import org.apache.solr.client.solrj.SolrRequest
-import org.apache.solr.client.solrj.impl.Http2SolrClient
+import org.apache.solr.client.solrj.jetty.HttpJettySolrClient
 import org.apache.solr.client.solrj.response.QueryResponse
 import org.apache.solr.common.SolrDocument
 import org.apache.solr.common.SolrDocumentList
 import org.apache.solr.common.params.SolrParams
 
 class SearchServiceSystemUserTest : BehaviorSpec({
-    val solrClient = mockk<Http2SolrClient>()
+    val solrClient = mockk<HttpJettySolrClient>()
     val solrClientFactory = mockk<SolrClientFactory> {
         every { createSolrClient(any()) } returns solrClient
     }

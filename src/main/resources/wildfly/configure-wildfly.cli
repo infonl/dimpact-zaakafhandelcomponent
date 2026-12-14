@@ -78,14 +78,14 @@ data-source add \
 # ZacJsonFormatter is the JSON formatter of WildFly, but it writes the fields of the log events in the record of a unit
 # of work, at the top of the JSON line; see ADR-0030. It is in the 'nl.info.zac.logfilter'
 # module, which the build adds to the server.
-# Note: `exceptionOutputType` is intentionally not set.
-# Setting `exception-output-type` on the WildFly JSON formatter to any value results in WildFly silently dropping all
-# log records containing exceptions. The default behaviour already includes exception details in the JSON output.
+# `exceptionOutputType=FORMATTED` logs the stack trace of an exception as one plain text `stackTrace` field,
+# with a line per frame, as `Throwable.printStackTrace()` writes it, instead of as nested JSON objects per frame.
 /subsystem=logging/custom-formatter=JSON:add( \
     module=nl.info.zac.logfilter, \
     class=nl.info.zac.logfilter.ZacJsonFormatter, \
     properties={ \
         "prettyPrint"=>"false", \
+        "exceptionOutputType"=>"FORMATTED", \
         "metaData"=>"service=zac" \
     } \
 )
