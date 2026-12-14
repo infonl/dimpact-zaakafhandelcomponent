@@ -12,7 +12,7 @@ import nl.info.zac.search.IndexingService.Companion.SOLR_CORE
 import nl.info.zac.solr.SolrClientFactory
 import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
-import org.apache.solr.client.solrj.impl.Http2SolrClient
+import org.apache.solr.client.solrj.jetty.HttpJettySolrClient
 import org.apache.solr.client.solrj.request.SolrPing
 import org.eclipse.microprofile.health.HealthCheck
 import org.eclipse.microprofile.health.HealthCheckResponse
@@ -29,10 +29,10 @@ class SolrReadinessHealthCheck @Inject constructor(
         private const val SOLR_STATUS_OK = 0
     }
 
-    private var solrClient: Http2SolrClient? = null
+    private var solrClient: HttpJettySolrClient? = null
 
     @Synchronized
-    private fun getSolrClient(): Http2SolrClient {
+    private fun getSolrClient(): HttpJettySolrClient {
         if (solrClient == null) {
             solrClient = solrClientFactory.createSolrClient(SOLR_CORE)
         }

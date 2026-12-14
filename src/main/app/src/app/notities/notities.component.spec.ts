@@ -235,7 +235,7 @@ describe(NotitiesComponent.name, () => {
       async function addNotitie(tekst: string) {
         const user = await typeNotitie(tekst);
         await user.click(
-          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
+          screen.getByRole("button", { name: "actie.toevoegen" }),
         );
         await sleep();
         return httpTestingController.expectOne("/rest/notities");
@@ -245,7 +245,7 @@ describe(NotitiesComponent.name, () => {
         await setup({ notitieRechten });
 
         const toevoegenButton = screen.getByRole("button", {
-          name: "actie.notitie.toevoegen",
+          name: "actie.toevoegen",
         });
         const annulerenButton = screen.getByRole("button", {
           name: "actie.annuleren",
@@ -263,7 +263,7 @@ describe(NotitiesComponent.name, () => {
         await setup({ notitieRechten });
 
         expect(
-          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
+          screen.getByRole("button", { name: "actie.toevoegen" }),
         ).toBeDisabled();
       });
 
@@ -275,7 +275,7 @@ describe(NotitiesComponent.name, () => {
         fixture.detectChanges();
 
         expect(
-          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
+          screen.getByRole("button", { name: "actie.toevoegen" }),
         ).toBeDisabled();
       });
 
@@ -293,7 +293,7 @@ describe(NotitiesComponent.name, () => {
         await typeNotitie("   ");
 
         expect(
-          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
+          screen.getByRole("button", { name: "actie.toevoegen" }),
         ).toBeDisabled();
       });
 
@@ -304,7 +304,7 @@ describe(NotitiesComponent.name, () => {
         fixture.detectChanges();
 
         expect(
-          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
+          screen.getByRole("button", { name: "actie.toevoegen" }),
         ).toBeDisabled();
       });
 
@@ -455,7 +455,7 @@ describe(NotitiesComponent.name, () => {
         ).toHaveValue("fakeTekst1");
         expect(screen.getByRole("textbox", { name: "Notitie" })).toBeDisabled();
         expect(
-          screen.getByRole("button", { name: "actie.notitie.toevoegen" }),
+          screen.getByRole("button", { name: "actie.toevoegen" }),
         ).toBeDisabled();
       });
 
@@ -551,7 +551,7 @@ describe(NotitiesComponent.name, () => {
       ).toHaveLength(2);
       expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
       expect(
-        screen.queryByRole("button", { name: "actie.notitie.toevoegen" }),
+        screen.queryByRole("button", { name: "actie.toevoegen" }),
       ).not.toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "actie.annuleren" }),

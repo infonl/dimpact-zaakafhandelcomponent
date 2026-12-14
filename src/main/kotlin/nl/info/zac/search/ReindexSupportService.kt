@@ -40,7 +40,7 @@ import nl.info.zac.util.AllOpen
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.readZaakAutorisatieGegevens
 import org.apache.solr.client.solrj.SolrClient
-import org.apache.solr.client.solrj.SolrQuery
+import org.apache.solr.client.solrj.request.SolrQuery
 import org.apache.solr.client.solrj.util.ClientUtils
 import org.apache.solr.common.params.CursorMarkParams
 import java.util.UUID
