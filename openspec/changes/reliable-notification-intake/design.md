@@ -300,7 +300,7 @@ adapters sees the transport.
     A real second assignment of the same user to the same zaak creates a new rol, so it does mail.
   - Keying on the creation time cut to the second was considered. The URL of the created resource identifies the
     change without that precision limit, and `SignaleringEvent` needs no extra field.
-  - When sending fails, the row is deleted again.
+  - When sending fails or the mail server refuses the e-mail, the row is deleted again.
   - The rows are removed after 2 days by the retention job of the worker.
   - Alternatives:
     - Reusing `signalering_verzonden` would mix in the due-date job's own semantics.
