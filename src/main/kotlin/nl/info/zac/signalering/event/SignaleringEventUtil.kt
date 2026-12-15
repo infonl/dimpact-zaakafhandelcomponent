@@ -25,26 +25,26 @@ fun signaleringEvent(
     signaleringType: SignaleringType.Type,
     zaak: Zaak,
     actor: User?
-) = SignaleringEvent(signaleringType, SignaleringEventId(zaak.url, null), actor)
+) = SignaleringEvent(signaleringType, SignaleringEventId(zaak.url, null), actor?.username)
 
 fun signaleringEvent(
     signaleringType: SignaleringType.Type,
     enkelvoudigInformatieobject: EnkelvoudigInformatieObject,
     actor: User?
-) = SignaleringEvent(signaleringType, SignaleringEventId(enkelvoudigInformatieobject.url, null), actor)
+) = SignaleringEvent(signaleringType, SignaleringEventId(enkelvoudigInformatieobject.url, null), actor?.username)
 
 fun signaleringEvent(
     signaleringType: SignaleringType.Type,
     taak: TaskInfo,
     actor: User?
-) = SignaleringEvent(signaleringType, SignaleringEventId(taak.id, null), actor)
+) = SignaleringEvent(signaleringType, SignaleringEventId(taak.id, null), actor?.username)
 
-// There is no actor information in notifications
 private fun signaleringEvent(
     signaleringType: SignaleringType.Type,
     resource: Notification.ResourceInfo,
-    detail: Notification.ResourceInfo?
-) = SignaleringEvent(signaleringType, SignaleringEventId(resource.url, detail?.url), null)
+    detail: Notification.ResourceInfo?,
+    actorUsername: String? = null
+) = SignaleringEvent(signaleringType, SignaleringEventId(resource.url, detail?.url), actorUsername)
 
 /**
  * This is the mapping.
@@ -52,19 +52,29 @@ private fun signaleringEvent(
  * @param channel the channel the notification came in on
  * @param mainResource the involved main resource (maybe equal to the resource)
  * @param resource the actually modified resource
+ * @param actorUsername the user who made the write in ZAC that the notification is about, or `null` when ZAC does
+ * not know it. Only the zaak op naam event gets it.
  * @return the set of events that the parameters map to
  */
 fun getSignaleringEvents(
     channel: Channel,
     mainResource: Notification.ResourceInfo,
-    resource: Notification.ResourceInfo
+    resource: Notification.ResourceInfo,
+    actorUsername: String? = null
 ): Set<SignaleringEvent<URI>> {
     val events = mutableSetOf<SignaleringEvent<URI>>()
     if (channel == Channel.ZAKEN && resource.action == Action.CREATE) {
         when (resource.type) {
             Resource.ZAAKINFORMATIEOBJECT ->
                 events.add(signaleringEvent(SignaleringType.Type.ZAAK_DOCUMENT_TOEGEVOEGD, mainResource, resource))
-            Resource.ROL -> events.add(signaleringEvent(SignaleringType.Type.ZAAK_OP_NAAM, resource, null))
+            Resource.ROL -> events.add(
+                signaleringEvent(
+                    signaleringType = SignaleringType.Type.ZAAK_OP_NAAM,
+                    resource = resource,
+                    detail = null,
+                    actorUsername = actorUsername
+                )
+            )
             else -> Unit
         }
     }
