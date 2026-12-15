@@ -117,7 +117,7 @@ class ZaakTaskDueDateEmailNotificationServiceTest : BehaviorSpec({
             // no signalering was sent yet
             every { signaleringService.findSignaleringVerzonden(any()) } returns null
             every { signaleringService.signaleringInstance(any<SignaleringType.Type>()) } returns zaakVerlopendSignalering
-            every { signaleringService.sendSignalering(zaakVerlopendSignalering) } just runs
+            every { signaleringService.sendSignalering(zaakVerlopendSignalering) } returns true
             every { signaleringService.createSignaleringVerzonden(zaakVerlopendSignalering) } returns mockk()
             every { flowableTaskService.listOpenTasksDueLater() } returns emptyList()
             var isSystemUserDuringCronWork: Boolean? = null
@@ -217,7 +217,7 @@ class ZaakTaskDueDateEmailNotificationServiceTest : BehaviorSpec({
         // signalering was not yet sent
         every { signaleringService.findSignaleringVerzonden(any()) } returns null
         every { signaleringService.signaleringInstance(any<SignaleringType.Type>()) } returns taakOpNaamVerlopenSignalering1
-        every { signaleringService.sendSignalering(taakOpNaamVerlopenSignalering1) } just runs
+        every { signaleringService.sendSignalering(taakOpNaamVerlopenSignalering1) } returns true
         every { signaleringService.createSignaleringVerzonden(taakOpNaamVerlopenSignalering1) } returns mockk()
         every { flowableTaskService.listOpenTasksDueLater() } returns emptyList()
 
@@ -291,7 +291,7 @@ class ZaakTaskDueDateEmailNotificationServiceTest : BehaviorSpec({
             signaleringService.signaleringInstance(SignaleringType.Type.ZAAK_VERLOPEND)
         } returnsMany listOf(deletedZaakSignalering, existingZaakSignalering)
         every { signaleringService.sendSignalering(deletedZaakSignalering) } throws NotFoundException()
-        every { signaleringService.sendSignalering(existingZaakSignalering) } just runs
+        every { signaleringService.sendSignalering(existingZaakSignalering) } returns true
         every { signaleringService.createSignaleringVerzonden(existingZaakSignalering) } returns mockk()
         every { signaleringService.deleteSignaleringVerzonden(any()) } returns true
         every { flowableTaskService.listOpenTasksDueNow() } returns emptyList()
@@ -361,7 +361,7 @@ class ZaakTaskDueDateEmailNotificationServiceTest : BehaviorSpec({
         every {
             signaleringService.signaleringInstance(SignaleringType.Type.TAAK_VERLOPEN)
         } returnsMany listOf(firstSignalering, secondSignalering, thirdSignalering)
-        every { signaleringService.sendSignalering(firstSignalering) } just runs
+        every { signaleringService.sendSignalering(firstSignalering) } returns true
         every { signaleringService.createSignaleringVerzonden(firstSignalering) } returns mockk()
         every { signaleringService.sendSignalering(secondSignalering) } throws NotFoundException()
         every { signaleringService.sendSignalering(thirdSignalering) } throws RuntimeException("fakeMessage")
@@ -396,6 +396,60 @@ class ZaakTaskDueDateEmailNotificationServiceTest : BehaviorSpec({
                     fields["outcome"] shouldBe "FAILURE"
                     fields["fataledatumWarningCount"] shouldBe 1
                     fields["skippedCount"] shouldBe 1
+                    fields["failedCount"] shouldBe 1
+                }
+            }
+        }
+    }
+
+    given("an open task that is due now, whose e-mail the mail server refuses") {
+        val defaultCatalogusURI = URI("https://example.com/catalogi/fakeCatalogus")
+        val task = mockk<Task>().also {
+            every { it.assignee } returns "fakeAssignee"
+            every { it.id } returns "fakeTaskId"
+        }
+        val taakVerlopenSignaleringType = SignaleringType().apply {
+            type = SignaleringType.Type.TAAK_VERLOPEN
+            subjecttype = SignaleringSubject.TAAK
+        }
+        val signalering = createSignalering(type = taakVerlopenSignaleringType, zaak = null, taskInfo = task)
+        every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogusURI
+        every { ztcClientService.listZaaktypen(defaultCatalogusURI) } returns emptyList()
+        every { flowableTaskService.listOpenTasksDueNow() } returns listOf(task)
+        every { flowableTaskService.listOpenTasksDueLater() } returns emptyList()
+        every {
+            signaleringService.readInstellingenUser(SignaleringType.Type.TAAK_VERLOPEN, "fakeAssignee")
+        } returns createSignaleringInstellingen(
+            type = taakVerlopenSignaleringType,
+            ownerType = SignaleringTarget.USER,
+            ownerId = "fakeAssignee"
+        )
+        every { signaleringService.findSignaleringVerzonden(any()) } returns null
+        every { signaleringService.signaleringInstance(SignaleringType.Type.TAAK_VERLOPEN) } returns signalering
+        every { signaleringService.sendSignalering(signalering) } returns false
+
+        `when`("the send due date email notifications method is called") {
+            val records = LogCapture(ZaakTaskDueDateEmailNotificationService::class).use { logCapture ->
+                zaakTaskDueDateEmailNotificationService.sendDueDateEmailNotifications()
+                logCapture.records
+            }
+
+            then("no 'signalering verzonden' is recorded, so that the next run sends the e-mail again") {
+                verify(exactly = 0) {
+                    signaleringService.createSignaleringVerzonden(any())
+                }
+            }
+
+            and("the task is reported as failed and not counted as sent") {
+                records.single { it.fields["event"] == "DueDateEmailNotificationFailed" }
+                    .fields["subjectId"] shouldBe "fakeTaskId"
+                with(
+                    records.single {
+                        it.fields["event"] == "DueDateEmailNotificationsCompleted" && it.fields["subjecttype"] == "TAAK"
+                    }
+                ) {
+                    fields["outcome"] shouldBe "FAILURE"
+                    fields["fataledatumWarningCount"] shouldBe 0
                     fields["failedCount"] shouldBe 1
                 }
             }
