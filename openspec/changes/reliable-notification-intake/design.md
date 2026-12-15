@@ -316,9 +316,11 @@ adapters sees the transport.
   - The indexing handler lists the taken before it removes the zaak from Solr.
   - It throws when removing the zaak or its taken fails.
   - `runsAfter` keeps the Flowable handler from running before indexing has succeeded.
-- **Zaakinformatieobject destroy.** The indexing handler searches Solr for documents with `informatieobject_zaakUuid`
-  = the UUID of the main resource. It reindexes each of them, or removes it from the index when the converter gives
-  `null`, which means the document is no longer linked.
+- **Zaakinformatieobject destroy.** The indexing handler searches Solr for all documents, page by page, with
+  `informatieobject_zaakUuid` = the UUID of the main resource. It reindexes each of them, or removes it from the
+  index when the document is no longer linked or no longer exists. A `404` for its zaak or types is a failure, not a
+  reason to remove it. A failure for one document does not stop the others; the handler throws afterwards, so that
+  the refresh is retried.
 - **Productaanvraag.**
   - A new `ProductaanvraagClaimRepository.release(uuid)` deletes an `IN_PROGRESS` claim.
   - When handling fails before the zaak is created, `handleProductaanvraag` releases the claim and rethrows. The

@@ -4,6 +4,7 @@
  */
 package nl.info.zac.search.converter
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -13,6 +14,7 @@ import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import jakarta.ws.rs.NotFoundException
 import nl.info.client.zgw.brc.BrcClientService
 import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.drc.model.createEnkelvoudigInformatieObject
@@ -356,6 +358,36 @@ class DocumentZoekObjectConverterTest : BehaviorSpec({
                         ondertekeningDatum.atStartOfDay(ZacTime.ZONE).toInstant()
                     )
                     getDocumentIndicaties() shouldContain DocumentIndicatie.ONDERTEKEND
+                }
+            }
+        }
+    }
+
+    given("An enkelvoudig informatieobject that no longer exists") {
+        val documentUUID = UUID.randomUUID()
+        every { drcClientService.readEnkelvoudigInformatieobject(documentUUID) } throws NotFoundException()
+
+        `when`("convertUnlessDeleted is called on its UUID") {
+            val documentZoekObject = documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString())
+
+            then("it returns null, so that the document is removed from the index") {
+                documentZoekObject shouldBe null
+            }
+        }
+    }
+
+    given("An enkelvoudig informatieobject whose zaak cannot be found") {
+        val documentUUID = UUID.randomUUID()
+        val enkelvoudigInformatieObject = createEnkelvoudigInformatieObject(uuid = documentUUID)
+        val zaakInformatieobject = createZaakInformatieobjectForReads(informatieobject = URI("https://example.com/$documentUUID"))
+        every { drcClientService.readEnkelvoudigInformatieobject(documentUUID) } returns enkelvoudigInformatieObject
+        every { zrcClientService.listZaakinformatieobjecten(enkelvoudigInformatieObject) } returns listOf(zaakInformatieobject)
+        every { zrcClientService.readZaak(any<UUID>()) } throws NotFoundException()
+
+        `when`("convertUnlessDeleted is called on its UUID") {
+            then("it throws, so that a document that still exists is not removed from the index") {
+                shouldThrow<NotFoundException> {
+                    documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString())
                 }
             }
         }
