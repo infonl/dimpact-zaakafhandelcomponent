@@ -7,6 +7,7 @@ import type Palette from "diagram-js/lib/features/palette/Palette";
 import type { PaletteEntries } from "diagram-js/lib/features/palette/PaletteProvider";
 import type PopupMenu from "diagram-js/lib/features/popup-menu/PopupMenu";
 import type { PopupMenuEntries } from "diagram-js/lib/features/popup-menu/PopupMenuProvider";
+import type { ModdleObject } from "./moddle";
 
 // lower than the default 1000, so these providers edit the entries of bpmn-js
 const AFTER_DEFAULT_PROVIDERS = 500;
@@ -76,11 +77,6 @@ export const flowableRestrictionsModule = {
   flowablePaletteProvider: ["type", FlowablePaletteProvider],
 };
 
-interface ModdleElement {
-  $type: string;
-  get(name: string): unknown;
-}
-
 const UNSUPPORTED_ELEMENT_KINDS = new Map([
   ["bpmn:ScriptTask", "Script task"],
   ["bpmn:ComplexGateway", "Complex gateway"],
@@ -96,7 +92,7 @@ function isLinkEventDefinition(value: unknown) {
   );
 }
 
-export function unsupportedElementKind(businessObject: ModdleElement) {
+export function unsupportedElementKind(businessObject: ModdleObject) {
   const kind = UNSUPPORTED_ELEMENT_KINDS.get(businessObject.$type);
   if (kind) return kind;
   const eventDefinitions = businessObject.get("eventDefinitions");

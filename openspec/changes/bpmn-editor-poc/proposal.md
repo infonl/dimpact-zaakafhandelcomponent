@@ -40,7 +40,7 @@ None.
   lazy route in `admin.routes.ts` and a menu item in `admin/admin/admin.component.ts`.
 - Frontend tests: `jest.config.js` lets Jest transform the ESM packages `bpmn-moddle`, `moddle`, `moddle-xml`, `saxen` and `min-dash`, and `bpmn-moddle.d.ts` declares the part of the `bpmn-moddle` API the smoke spec uses.
 - The code imports `bpmn-moddle` (smoke spec) and `diagram-js` (types) directly; both come in through `bpmn-js` and are not declared in `package.json` yet.
-- `admin/bpmn-modeler-poc/bpmn-modeler-test/niet-ondersteund-test.bpmn` is a model for the manual check of the unsupported elements; no code reads it.
+- `admin/bpmn-modeler-poc/bpmn-modeler-test/flowable-unsupported-elements.bpmn` is a model for the manual check of the unsupported elements; no code reads it.
 - Backend: no code change. No new REST endpoint, no database, policy or test data script change. Only the itest resource `src/itest/resources/bpmn/itProcessDefinition.bpmn` changes (formatting and order, same data).
 - No i18n: all UI text is Dutch and written directly in the template; `nl.json` and `en.json` stay as they are.
 - Not built: tests other than the smoke spec, ZAC data in drop-downs, comboboxes, validation against ZAC data (delegate classes, forms, groups), a warning about unsaved changes when the user leaves the page, and an ADR. The bpmn-js ADR comes with iteration 1.

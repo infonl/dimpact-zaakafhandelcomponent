@@ -15,7 +15,7 @@ import {
   viewChild,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormControl, FormGroup, Validators } from "@angular/forms";
+import { FormControl, FormGroup } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatExpansionPanelActionRow } from "@angular/material/expansion";
@@ -46,21 +46,30 @@ import {
   unsupportedElementKind,
 } from "./flowable-restrictions";
 import flowable from "./flowable.json";
+import {
+  ModdleObject,
+  extensionElementsOf,
+  extensionValues,
+  isFlowableField,
+  relevantImportWarnings,
+  textOf,
+} from "./moddle";
+import {
+  DelegateField,
+  FIELD_KINDS,
+  FieldForm,
+  FieldKind,
+  createFieldForm,
+  textControl,
+} from "./panel-form";
+import { hasSaveFilePicker, saveWithFilePicker } from "./save-file-picker";
 
 const MENU_TITLE = "BPMN modeler (POC)";
 const NEW_FILE_NAME = "nieuw-proces.bpmn";
 const MIN_PANEL_WIDTH = 280;
 const MIN_CANVAS_WIDTH = 300;
 
-type FieldKind = "string" | "expression";
-
 type CommandStackTrigger = "execute" | "undo" | "redo" | "clear" | null;
-
-interface DelegateField {
-  name: string;
-  kind: FieldKind;
-  value: string;
-}
 
 interface SelectedTask {
   type: "serviceTask" | "userTask";
@@ -79,82 +88,9 @@ interface UserTaskForm extends Record<string, FormControl<string>> {
   dueDate: FormControl<string>;
 }
 
-type FieldForm = {
-  name: FormControl<string>;
-  kind: FormControl<FieldKind>;
-  value: FormControl<string>;
-};
-
-const FIELD_KINDS: FieldKind[] = ["string", "expression"];
-
-// bpmn-moddle keeps these Flowable Design edge attributes, but reports every one of them as unknown
-const IGNORED_IMPORT_WARNING =
-  /^unknown attribute <flowable:((source|target)Docker[XY]|rotation)>/;
-
-interface ModdleObject {
-  $type: string;
-  get(name: string): unknown;
-}
-
 interface UnsupportedElement {
   id: string;
   description: string;
-}
-
-interface ExtensionElements extends ModdleObject {
-  values?: ModdleObject[];
-}
-
-// lets the browser remember the last chosen folder for this editor
-const SAVE_FILE_PICKER_ID = "zac-bpmn-modeler";
-
-// showSaveFilePicker is Chromium only and not part of the TypeScript DOM library
-interface SaveFilePickerWindow {
-  showSaveFilePicker(options: {
-    id?: string;
-    suggestedName?: string;
-    types?: { description: string; accept: Record<string, string[]> }[];
-  }): Promise<FileSystemFileHandle>;
-}
-
-function hasSaveFilePicker(
-  target: Window,
-): target is Window & SaveFilePickerWindow {
-  return "showSaveFilePicker" in target;
-}
-
-// bpmn-js types import warnings as strings, but reports them as objects with a message
-function warningMessage(warning: unknown) {
-  return typeof warning === "object" && warning !== null && "message" in warning
-    ? String(warning.message)
-    : String(warning);
-}
-
-// written back on blur, so that one edit is one undo step
-function textControl() {
-  return new FormControl("", { nonNullable: true, updateOn: "blur" });
-}
-
-// default values stay empty, because the clear button of zac-input resets to them
-function createFieldForm(field: DelegateField) {
-  const form = new FormGroup<FieldForm>({
-    name: textControl(),
-    kind: new FormControl<FieldKind>("string", {
-      nonNullable: true,
-      validators: Validators.required,
-    }),
-    value: textControl(),
-  });
-  form.setValue(field);
-  return form;
-}
-
-function textOf(value: unknown) {
-  return typeof value === "string" ? value : "";
-}
-
-function isFlowableField(value: ModdleObject) {
-  return value.$type === "flowable:Field";
 }
 
 @Component({
@@ -320,23 +256,15 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
       return;
     }
     try {
-      const fileHandle = await window.showSaveFilePicker({
-        id: SAVE_FILE_PICKER_ID,
-        suggestedName: this.fileName(),
-        types: [
-          {
-            description: "BPMN-bestand",
-            accept: { "application/xml": [".bpmn"] },
-          },
-        ],
-      });
-      const writable = await fileHandle.createWritable();
-      await writable.write(blob);
-      await writable.close();
-      this.fileName.set(fileHandle.name);
+      const savedFileName = await saveWithFilePicker(
+        window,
+        blob,
+        this.fileName(),
+      );
+      if (savedFileName === null) return;
+      this.fileName.set(savedFileName);
       this.markSaved();
     } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
       this.errorMessage.set(
         `Het bestand kan niet worden opgeslagen: ${error instanceof Error ? error.message : String(error)}`,
       );
@@ -447,11 +375,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     this.refreshSelected();
     try {
       const { warnings } = await this.modeler.importXML(xml);
-      this.importWarnings.set(
-        warnings
-          .map(warningMessage)
-          .filter((message) => !IGNORED_IMPORT_WARNING.test(message)),
-      );
+      this.importWarnings.set(relevantImportWarnings(warnings));
       this.fileName.set(fileName);
       this.modelOpened.set(true);
       this.resetChanges();
@@ -509,7 +433,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
         );
         this.bothDelegatesSet.set(!!delegateClass && !!delegateExpression);
         this.syncFieldForms(
-          this.extensionValues(businessObject)
+          extensionValues(businessObject)
             .filter(isFlowableField)
             .map((field): DelegateField => {
               const expression = field.get("expression");
@@ -563,13 +487,6 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     return this.fieldForms().map((form) => form.getRawValue());
   }
 
-  private extensionValues(businessObject: ModdleObject): ModdleObject[] {
-    const extensionElements = businessObject.get("extensionElements") as
-      | ExtensionElements
-      | undefined;
-    return extensionElements?.values ?? [];
-  }
-
   private updateProperties(properties: Record<string, unknown>) {
     if (!this.modeler || !this.selectedElement) return;
     this.modeler
@@ -586,10 +503,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
       bpmnFactory.create("flowable:Field", { name, [kind]: value }),
     );
 
-    const businessObject: ModdleObject = element.businessObject;
-    const extensionElements = businessObject.get("extensionElements") as
-      | ExtensionElements
-      | undefined;
+    const extensionElements = extensionElementsOf(element.businessObject);
     if (!extensionElements) {
       modeling.updateProperties(element, {
         extensionElements: bpmnFactory.create("bpmn:ExtensionElements", {

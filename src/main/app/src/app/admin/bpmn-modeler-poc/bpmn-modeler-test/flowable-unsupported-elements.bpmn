@@ -3,11 +3,11 @@
   ~ SPDX-FileCopyrightText: 2026 INFO.nl
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
-<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:flowable="http://flowable.org/bpmn" id="Definitions_niet_ondersteund" targetNamespace="http://www.flowable.org/processdef">
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:flowable="http://flowable.org/bpmn" id="Definitions_flowable_unsupported_elements" targetNamespace="http://www.flowable.org/processdef">
   <category id="Category_1">
     <categoryValue id="CategoryValue_1" value="Automatisch" />
   </category>
-  <process id="nietOndersteundTest" name="Niet ondersteund test" isExecutable="true">
+  <process id="flowableUnsupportedElements" name="Flowable unsupported elements" isExecutable="true">
     <startEvent id="Start" name="Start" />
     <userTask id="Intake" name="Intake" flowable:candidateGroups="behandelaars" />
     <complexGateway id="Splitsing" name="Splitsing" />
@@ -33,7 +33,7 @@
     <group id="GroepAutomatisch" categoryValueRef="CategoryValue_1" />
   </process>
   <bpmndi:BPMNDiagram id="Diagram_1">
-    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="nietOndersteundTest">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="flowableUnsupportedElements">
       <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
         <dc:Bounds x="100" y="182" width="36" height="36" />
       </bpmndi:BPMNShape>
