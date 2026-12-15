@@ -34,6 +34,8 @@ test_values="$(cd "$(dirname "$0")" && pwd)/solr-operator-upgrade-test-values.ya
 namespace=default
 release=zac
 solrcloud=zac-solr
+# The ZooKeeper pods of the SolrCloud carry the solr-cloud label too, so the selector also needs the technology label.
+solr_pod_selector="solr-cloud=$solrcloud,technology=solr-cloud"
 solr_url="http://$solrcloud-solrcloud-common/solr"
 document_count=10
 timeout_seconds=1200
@@ -116,7 +118,7 @@ solr_nodes_run() {
   local image_tag="$1"
   local replicas
   replicas="$(kubectl get solrcloud "$solrcloud" -o jsonpath='{.spec.replicas}' 2> /dev/null)" || return 1
-  kubectl get pods -l "solr-cloud=$solrcloud" -o json | jq -e --arg tag "$image_tag" --argjson replicas "${replicas:-0}" '
+  kubectl get pods -l "$solr_pod_selector" -o json | jq -e --arg tag "$image_tag" --argjson replicas "${replicas:-0}" '
     [.items[] | select(.metadata.deletionTimestamp == null)] as $pods
     | ($pods | length) == $replicas
     and all($pods[];
@@ -196,7 +198,7 @@ check_solr() {
   expect "documents through the Solr service" "$expected_document_count" "$(document_count_on "$solr_url")"
 
   local pod
-  for pod in $(kubectl get pods -l "solr-cloud=$solrcloud" -o jsonpath='{.items[*].metadata.name}'); do
+  for pod in $(kubectl get pods -l "$solr_pod_selector" -o jsonpath='{.items[*].metadata.name}'); do
     expect "documents on node $pod" "$expected_document_count" \
       "$(document_count_on "http://$pod.$solrcloud-solrcloud-headless:8983/solr")"
     local probe_command
