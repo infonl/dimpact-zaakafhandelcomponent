@@ -15,6 +15,7 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
 import nl.info.client.zgw.ztc.ZtcClientService
+import nl.info.client.zgw.ztc.model.extensions.isNuGeldig
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.app.zaak.model.RestZaaktypeAanmaakInstellingen
@@ -52,7 +53,7 @@ class ZaaktypeRestService @Inject constructor(
     fun listZaaktypen(): List<RestZaaktypeKeuze> {
         val loggedInUser = lazy { loggedInUserInstance.get() }
         val startrollen = lazy { policyService.readStartrollen() }
-        return ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI(), ZacTime.today())
+        return ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI(), )
             .asSequence()
             .filter { it.isOfferedToUserForZaakCreation(loggedInUser.value, startrollen) }
             .map { it.toRestZaaktypeKeuze() }
@@ -94,5 +95,5 @@ class ZaaktypeRestService @Inject constructor(
      */
     private fun ZaakType.isOfferedToUserForZaakCreation(loggedInUser: LoggedInUser, startrollen: Lazy<Set<String>>) =
         loggedInUser.mayStartZaakOfZaaktype(omschrijving, startrollen.value) &&
-            zaaktypeCreationService.isSetUpForZaakCreation(this)
+            zaaktypeCreationService.isSetUpForZaakCreation(this) && isNuGeldig()
 }
