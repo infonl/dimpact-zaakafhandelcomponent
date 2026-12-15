@@ -330,6 +330,8 @@ adapters sees the transport.
   - A claim that another handling holds and that is not stale makes the handler throw, so that the worker retries it
     with backoff. Counting it as succeeded would lose a handling that a restart interrupted: the lease of 5 minutes
     ends before the claim of 10 minutes is stale. A claim that is done counts as succeeded.
+  - An inbox productaanvraag is created only when none exists for the object yet, so that a retry after a failure
+    while removing its documents from the inbox finishes that work instead of failing on the unique constraint.
   - A missing object is logged and counts as success.
   - The `…WithoutFailing` wrapper no longer swallows errors that a retry can solve.
 - **Unknown codes** keep answering `204`. Tests are added for an unknown kanaal and an unknown actie.
