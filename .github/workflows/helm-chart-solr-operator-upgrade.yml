@@ -84,8 +84,11 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # Skip for pull requests from forks because a forked repository is not allowed to access our secrets
       - name: Authenticate with Docker Hub
-        if: steps.solr-changed.outputs.changed == 'true'
+        if: >-
+          steps.solr-changed.outputs.changed == 'true'
+          && (github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork)
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}

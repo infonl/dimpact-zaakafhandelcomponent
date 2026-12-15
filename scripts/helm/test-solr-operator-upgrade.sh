@@ -123,7 +123,33 @@ solr_nodes_run() {
     | ($pods | length) == $replicas
     and all($pods[];
       (.spec.containers[] | select(.name == "solrcloud-node") | .image | endswith($tag))
-      and any(.status.conditions[]?; .type == "Ready" and .status == "True"))' > /dev/null
+      and any(.status.conditions[]?; .type == "Ready" and .status == "True"))' > /dev/null \
+    && solr_pods_on_update_revision
+}
+
+# A change that keeps the image tag, such as one to a probe, would otherwise be checked on the old pods.
+solr_pods_on_update_revision() {
+  local update_revision
+  update_revision="$(kubectl get statefulset "$solrcloud-solrcloud" -o json 2> /dev/null \
+    | jq -er 'select(.status.observedGeneration == .metadata.generation) | .status.updateRevision')" || return 1
+  kubectl get pods -l "$solr_pod_selector" -o json | jq -e --arg revision "$update_revision" '
+    all(.items[] | select(.metadata.deletionTimestamp == null);
+      .metadata.labels["controller-revision-hash"] == $revision)' > /dev/null
+}
+
+generation_of() {
+  kubectl get "$1" -o jsonpath='{.metadata.generation}' 2> /dev/null
+}
+
+# Helm does not wait for the operator, so after a change to the SolrCloud this waits until the operator has passed it
+# on to the StatefulSet of Solr. A change that does not touch that StatefulSet, such as one to ZooKeeper, waits a minute.
+wait_for_operator_reconcile() {
+  local solrcloud_generation_before="$1" statefulset_generation_before="$2" deadline=$((SECONDS + 60))
+  [[ "$(generation_of "solrcloud/$solrcloud")" != "$solrcloud_generation_before" ]] || return 0
+  until [[ "$(generation_of "statefulset/$solrcloud-solrcloud")" != "$statefulset_generation_before" ]]; do
+    ((SECONDS < deadline)) || return 0
+    sleep 5
+  done
 }
 
 # Runs curl in the client pod, as the Solr admin account that ZAC uses.
@@ -278,7 +304,7 @@ install_chart_before() {
 }
 
 upgrade_to_chart_after() {
-  local crds_url image_tag values
+  local crds_url image_tag values solrcloud_generation statefulset_generation
   crds_url="$(solr_crds_url "$chart_after")"
   mapfile -t values < <(chart_values "$chart_after")
   image_tag="$(solr_image_tag "$chart_after")"
@@ -287,8 +313,11 @@ upgrade_to_chart_after() {
   kubectl replace -f "$crds_url"
 
   log "Upgrading to the chart after the change, with Solr $image_tag"
+  solrcloud_generation="$(generation_of "solrcloud/$solrcloud")"
+  statefulset_generation="$(generation_of "statefulset/$solrcloud-solrcloud")"
   helm upgrade "$release" "$chart_after" "${values[@]}" --namespace "$namespace" --wait --timeout 10m
   set_zookeeper_env
+  wait_for_operator_reconcile "$solrcloud_generation" "$statefulset_generation"
   wait_until "Solr $image_tag on every node" solr_nodes_run "$image_tag"
   start_solr_client
   check_solr "$image_tag" "$document_count"
