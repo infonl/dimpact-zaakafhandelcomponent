@@ -378,9 +378,9 @@ class SignaleringService @Inject constructor(
         }
     }
 
-    fun sendSignalering(signalering: Signalering) {
+    fun sendSignalering(signalering: Signalering): Boolean {
         validateObject(signalering)
-        signaleringenMailHelper.getTargetMail(signalering)?.let { mail ->
+        return signaleringenMailHelper.getTargetMail(signalering)?.let { mail ->
             val mailTemplate = signaleringenMailHelper.getMailTemplate(signalering)
             val bronnenBuilder = Bronnen.Builder()
             when (signalering.subjecttype) {
@@ -413,8 +413,8 @@ class SignaleringService @Inject constructor(
                     vertrouwelijkheidaanduiding = VertrouwelijkheidaanduidingEnum.OPENBAAR
                 ),
                 bronnenBuilder.build()
-            )
-        }
+            ) != null
+        } ?: true
     }
 
     @Transactional(REQUIRED)

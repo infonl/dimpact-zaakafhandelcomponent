@@ -341,6 +341,9 @@ adapters sees the transport.
   - The response of the admin endpoint that starts the job does not change.
 - **Errors.** The work per zaak and per taak runs in a `try`: a `NotFoundException` from Open Zaak is "skipped", any
   other exception is "failed". The job goes on.
+  - `MailService.sendMail` does not throw when the mail server refuses the e-mail, but returns `null`.
+    `SignaleringService.sendSignalering` returns whether the mail server accepted the e-mail. The job records the
+    e-mail as sent only then, and counts a refused e-mail as "failed", so that the next run sends it again.
 - **Logging.** The completion log event gets counts for sent, skipped and failed.
 
 ### 10. Configuration

@@ -458,7 +458,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
                 isDashboard = false,
                 isMail = true
             )
-            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns Unit
+            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns true
 
             `when`("the event is handled") {
                 signaleringEventObserver.onFire(signaleringEvent)
@@ -498,7 +498,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
                 isDashboard = false,
                 isMail = true
             )
-            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns Unit
+            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns true
 
             `when`("the event is handled") {
                 signaleringEventObserver.onFire(signaleringEvent)
@@ -572,7 +572,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
                 isDashboard = false,
                 isMail = true
             )
-            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns Unit
+            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns true
 
             `when`("the event is handled") {
                 signaleringEventObserver.onFire(signaleringEvent)
