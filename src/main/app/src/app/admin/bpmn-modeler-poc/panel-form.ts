@@ -4,10 +4,16 @@
  */
 
 import { FormControl, FormGroup, Validators } from "@angular/forms";
+import { ModdleObject, textOf } from "./moddle";
 
-export type FieldKind = "string" | "expression";
+export const FIELD_KINDS = ["string", "expression"] as const;
 
-export const FIELD_KINDS: FieldKind[] = ["string", "expression"];
+export type FieldKind = (typeof FIELD_KINDS)[number];
+
+export const FIELD_KIND_LABELS: Record<FieldKind, string> = {
+  string: "String",
+  expression: "Expression",
+};
 
 export interface DelegateField {
   name: string;
@@ -20,6 +26,49 @@ export type FieldForm = {
   kind: FormControl<FieldKind>;
   value: FormControl<string>;
 };
+
+type AttributeMap<Key extends string = string> = readonly (readonly [
+  Key,
+  string,
+])[];
+
+export const SERVICE_TASK_ATTRIBUTES = [
+  ["delegateClass", "flowable:class"],
+  ["delegateExpression", "flowable:delegateExpression"],
+] as const;
+
+export const USER_TASK_ATTRIBUTES = [
+  ["assignee", "flowable:assignee"],
+  ["candidateGroups", "flowable:candidateGroups"],
+  ["formKey", "flowable:formKey"],
+  ["dueDate", "flowable:dueDate"],
+] as const;
+
+export type AttributeForm<Map extends AttributeMap> = Record<
+  Map[number][0],
+  FormControl<string>
+>;
+
+export function attributeValues(
+  attributes: AttributeMap,
+  businessObject: ModdleObject,
+) {
+  return Object.fromEntries(
+    attributes.map(([key, attribute]) => [
+      key,
+      textOf(businessObject.get(attribute)),
+    ]),
+  );
+}
+
+export function attributeProperties<Key extends string>(
+  attributes: AttributeMap<Key>,
+  values: Record<Key, string>,
+) {
+  return Object.fromEntries(
+    attributes.map(([key, attribute]) => [attribute, values[key] || undefined]),
+  );
+}
 
 // written back on blur, so that one edit is one undo step
 export function textControl() {

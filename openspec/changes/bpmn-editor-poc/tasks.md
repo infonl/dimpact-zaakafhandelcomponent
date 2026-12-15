@@ -38,8 +38,8 @@ POC on branch `feature/PZ-13783-bpmn-editor-poc`. The user does all git. Follow 
 - [x] 5.2 `npm run lint` is clean for the changed files.
 - [x] 5.3 `ng test --test-path-patterns=<smoke spec>` is green (outside the sandbox).
 - [x] 5.4 `ng build` with a separate `--output-path` shows bpmn-js in its own lazy chunk, not in the main bundle.
-- [ ] 5.5 Manual round trip with the user: as beheerder open `itProcessDefinition.bpmn`, change a field value, download,
-      upload it on 'BPMN Procesdefinities', start a zaak with that process and see that it runs. Task 4.3 already proves an unedited round trip through the REST upload; this task adds an edited value and the upload screen.
+- [x] 5.5 Manual round trip with the user: as beheerder open `itProcessDefinition.bpmn`, change a field value, download,
+      upload it on 'BPMN Procesdefinities', start a zaak with that process and see that it runs. Task 4.3 already proves an unedited round trip through the REST upload; this task adds an edited value and the upload screen. Done 2026-12-15: `itProcessDefinition.bpmn` changed and saved in the modeler, uploaded, and a zaak with that process was handled to the end.
 
 ## 6. Before merging
 

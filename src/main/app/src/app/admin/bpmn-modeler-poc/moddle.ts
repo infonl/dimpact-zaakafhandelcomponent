@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-export interface ModdleObject {
-  $type: string;
-  get(name: string): unknown;
-}
+import type { ModdleElement } from "bpmn-moddle";
+import type { DelegateField } from "./panel-form";
+
+export type ModdleObject = ModdleElement;
 
 export interface ExtensionElements extends ModdleObject {
   values?: ModdleObject[];
@@ -33,7 +33,7 @@ export function textOf(value: unknown) {
   return typeof value === "string" ? value : "";
 }
 
-export function isFlowableField(value: ModdleObject) {
+function isFlowableField(value: ModdleObject) {
   return value.$type === "flowable:Field";
 }
 
@@ -42,6 +42,31 @@ export function extensionElementsOf(businessObject: ModdleObject) {
     ExtensionElements | undefined;
 }
 
-export function extensionValues(businessObject: ModdleObject): ModdleObject[] {
-  return extensionElementsOf(businessObject)?.values ?? [];
+export function delegateFieldsOf(
+  businessObject: ModdleObject,
+): DelegateField[] {
+  return (extensionElementsOf(businessObject)?.values ?? [])
+    .filter(isFlowableField)
+    .map((field) => {
+      const expression = field.get("expression");
+      return {
+        name: textOf(field.get("name")),
+        kind: expression === undefined ? "string" : "expression",
+        value: textOf(expression ?? field.get("string")),
+      };
+    });
+}
+
+export function replaceFields(
+  values: ModdleObject[],
+  fields: ModdleObject[],
+): ModdleObject[] {
+  const firstFieldIndex = values.findIndex(isFlowableField);
+  const otherValues = values.filter((value) => !isFlowableField(value));
+  const fieldsIndex = firstFieldIndex === -1 ? 0 : firstFieldIndex;
+  return [
+    ...otherValues.slice(0, fieldsIndex),
+    ...fields,
+    ...otherValues.slice(fieldsIndex),
+  ];
 }

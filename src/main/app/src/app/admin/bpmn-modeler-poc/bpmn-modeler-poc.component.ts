@@ -10,12 +10,13 @@ import {
   OnInit,
   ViewEncapsulation,
   afterNextRender,
+  computed,
   inject,
   signal,
   viewChild,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormControl, FormGroup } from "@angular/forms";
+import { FormGroup } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatExpansionPanelActionRow } from "@angular/material/expansion";
@@ -48,17 +49,23 @@ import {
 import flowable from "./flowable.json";
 import {
   ModdleObject,
+  delegateFieldsOf,
   extensionElementsOf,
-  extensionValues,
-  isFlowableField,
   relevantImportWarnings,
+  replaceFields,
   textOf,
 } from "./moddle";
 import {
+  AttributeForm,
   DelegateField,
   FIELD_KINDS,
+  FIELD_KIND_LABELS,
   FieldForm,
   FieldKind,
+  SERVICE_TASK_ATTRIBUTES,
+  USER_TASK_ATTRIBUTES,
+  attributeProperties,
+  attributeValues,
   createFieldForm,
   textControl,
 } from "./panel-form";
@@ -69,23 +76,15 @@ const NEW_FILE_NAME = "nieuw-proces.bpmn";
 const MIN_PANEL_WIDTH = 280;
 const MIN_CANVAS_WIDTH = 300;
 
+function errorText(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
+}
+
 type CommandStackTrigger = "execute" | "undo" | "redo" | "clear" | null;
 
 interface SelectedTask {
   type: "serviceTask" | "userTask";
   name: string;
-}
-
-interface ServiceTaskForm extends Record<string, FormControl<string>> {
-  delegateClass: FormControl<string>;
-  delegateExpression: FormControl<string>;
-}
-
-interface UserTaskForm extends Record<string, FormControl<string>> {
-  assignee: FormControl<string>;
-  candidateGroups: FormControl<string>;
-  formKey: FormControl<string>;
-  dueDate: FormControl<string>;
 }
 
 interface UnsupportedElement {
@@ -123,19 +122,22 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   protected readonly fileName = signal(NEW_FILE_NAME);
   protected readonly loading = signal(true);
   protected readonly modelOpened = signal(false);
-  protected readonly hasChanges = signal(false);
   protected readonly panelWidth = signal(420);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly importWarnings = signal<string[]>([]);
   protected readonly unsupportedElements = signal<UnsupportedElement[]>([]);
-  protected readonly selected = signal<SelectedTask | null>(null);
+  protected readonly selectedTask = signal<SelectedTask | null>(null);
   protected readonly bothDelegatesSet = signal(false);
 
-  protected readonly serviceTaskForm = new FormGroup<ServiceTaskForm>({
+  protected readonly serviceTaskForm = new FormGroup<
+    AttributeForm<typeof SERVICE_TASK_ATTRIBUTES>
+  >({
     delegateClass: textControl(),
     delegateExpression: textControl(),
   });
-  protected readonly userTaskForm = new FormGroup<UserTaskForm>({
+  protected readonly userTaskForm = new FormGroup<
+    AttributeForm<typeof USER_TASK_ATTRIBUTES>
+  >({
     assignee: textControl(),
     candidateGroups: textControl(),
     formKey: textControl(),
@@ -144,12 +146,15 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   protected readonly fieldForms = signal<FormGroup<FieldForm>[]>([]);
   protected readonly fieldKinds = FIELD_KINDS;
   protected readonly fieldKindLabel = (kind: FieldKind) =>
-    kind === "string" ? "String" : "Expression";
+    FIELD_KIND_LABELS[kind];
+
+  private readonly changeCount = signal(0);
+  private readonly savedChangeCount = signal<number | null>(0);
+  protected readonly hasChanges = computed(
+    () => this.changeCount() !== this.savedChangeCount(),
+  );
 
   private modeler: Modeler | null = null;
-  private destroyed = false;
-  private changeCount = 0;
-  private savedChangeCount: number | null = 0;
   private selectedElement: BpmnElement | null = null;
   private fieldFormsSubscription: Subscription | null = null;
 
@@ -158,26 +163,25 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     afterNextRender(() => void this.createModeler());
     this.serviceTaskForm.valueChanges
       .pipe(takeUntilDestroyed())
-      .subscribe(() => {
-        const { delegateClass, delegateExpression } =
-          this.serviceTaskForm.getRawValue();
-        this.updateProperties({
-          "flowable:class": delegateClass || undefined,
-          "flowable:delegateExpression": delegateExpression || undefined,
-        });
-      });
-    this.userTaskForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      const { assignee, candidateGroups, formKey, dueDate } =
-        this.userTaskForm.getRawValue();
-      this.updateProperties({
-        "flowable:assignee": assignee || undefined,
-        "flowable:candidateGroups": candidateGroups || undefined,
-        "flowable:formKey": formKey || undefined,
-        "flowable:dueDate": dueDate || undefined,
-      });
-    });
+      .subscribe(() =>
+        this.updateProperties(
+          attributeProperties(
+            SERVICE_TASK_ATTRIBUTES,
+            this.serviceTaskForm.getRawValue(),
+          ),
+        ),
+      );
+    this.userTaskForm.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() =>
+        this.updateProperties(
+          attributeProperties(
+            USER_TASK_ATTRIBUTES,
+            this.userTaskForm.getRawValue(),
+          ),
+        ),
+      );
     this.destroyRef.onDestroy(() => {
-      this.destroyed = true;
       this.fieldFormsSubscription?.unsubscribe();
       this.modeler?.destroy();
       this.modeler = null;
@@ -227,14 +231,12 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     this.errorMessage.set(null);
     this.importWarnings.set([]);
     this.selectedElement = null;
-    this.refreshSelected();
+    this.refreshSelectedTask();
     await this.modeler.createDiagram();
     // an import keeps the zoom and scroll of the previous diagram
     const canvas = this.modeler.get<Canvas>("canvas");
     canvas.viewbox({ x: 0, y: 0, ...canvas.getSize() });
-    this.fileName.set(NEW_FILE_NAME);
-    this.modelOpened.set(true);
-    this.resetChanges();
+    this.markModelOpened(NEW_FILE_NAME);
   }
 
   protected async fileSelected(event: Event) {
@@ -266,7 +268,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
       this.markSaved();
     } catch (error) {
       this.errorMessage.set(
-        `Het bestand kan niet worden opgeslagen: ${error instanceof Error ? error.message : String(error)}`,
+        `Het bestand kan niet worden opgeslagen: ${errorText(error)}`,
       );
     }
   }
@@ -285,33 +287,39 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   }
 
   private async createModeler() {
-    const { default: BpmnModeler } = await import("bpmn-js/lib/Modeler");
-    if (this.destroyed) return;
-    this.modeler = new BpmnModeler({
-      container: this.canvasElement().nativeElement,
-      moddleExtensions: { flowable },
-      additionalModules: [flowableRestrictionsModule],
-    });
-    this.modeler.on<{ newSelection: BpmnElement[] }>(
-      "selection.changed",
-      ({ newSelection }) => {
-        this.selectedElement =
-          newSelection.length === 1 ? newSelection[0] : null;
-        this.refreshSelected();
-      },
-    );
-    this.modeler.on<{ trigger: CommandStackTrigger }>(
-      "commandStack.changed",
-      ({ trigger }) => {
-        this.trackChange(trigger);
-        this.refreshSelected();
-        this.refreshUnsupportedElements();
-      },
-    );
-    this.modeler.on("import.done", () => this.refreshUnsupportedElements());
-    await this.modeler.createDiagram();
-    this.resetChanges();
-    this.loading.set(false);
+    try {
+      const { default: BpmnModeler } = await import("bpmn-js/lib/Modeler");
+      if (this.destroyRef.destroyed) return;
+      this.modeler = new BpmnModeler({
+        container: this.canvasElement().nativeElement,
+        moddleExtensions: { flowable },
+        additionalModules: [flowableRestrictionsModule],
+      });
+      this.modeler.on<{ newSelection: BpmnElement[] }>(
+        "selection.changed",
+        ({ newSelection }) => {
+          this.selectedElement =
+            newSelection.length === 1 ? newSelection[0] : null;
+          this.refreshSelectedTask();
+        },
+      );
+      this.modeler.on<{ trigger: CommandStackTrigger }>(
+        "commandStack.changed",
+        ({ trigger }) => {
+          this.trackChange(trigger);
+          this.refreshSelectedTask();
+          this.refreshUnsupportedElements();
+        },
+      );
+      this.modeler.on("import.done", () => this.refreshUnsupportedElements());
+      await this.modeler.createDiagram();
+      this.resetChanges();
+      this.loading.set(false);
+    } catch (error) {
+      this.errorMessage.set(
+        `De modeler kan niet worden geladen: ${errorText(error)}`,
+      );
+    }
   }
 
   private confirmDiscardChanges() {
@@ -334,55 +342,61 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   private trackChange(trigger: CommandStackTrigger) {
     switch (trigger) {
-      case "clear":
-        this.resetChanges();
-        return;
-      case "execute":
+      case "execute": {
+        const savedChangeCount = this.savedChangeCount();
         // a new change after undo drops the saved state from the redo stack
         if (
-          this.savedChangeCount !== null &&
-          this.changeCount < this.savedChangeCount
+          savedChangeCount !== null &&
+          this.changeCount() < savedChangeCount
         ) {
-          this.savedChangeCount = null;
+          this.savedChangeCount.set(null);
         }
-        this.changeCount++;
+        this.changeCount.update((count) => count + 1);
         break;
+      }
       case "redo":
-        this.changeCount++;
+        this.changeCount.update((count) => count + 1);
         break;
       case "undo":
-        this.changeCount--;
+        this.changeCount.update((count) => count - 1);
         break;
     }
-    this.hasChanges.set(this.changeCount !== this.savedChangeCount);
   }
 
   // bpmn-js clears the command stack on import without a changed event
   private resetChanges() {
-    this.changeCount = 0;
+    this.changeCount.set(0);
     this.markSaved();
   }
 
   private markSaved() {
-    this.savedChangeCount = this.changeCount;
-    this.hasChanges.set(false);
+    this.savedChangeCount.set(this.changeCount());
+  }
+
+  private markModelOpened(fileName: string) {
+    this.fileName.set(fileName);
+    this.modelOpened.set(true);
+    this.resetChanges();
   }
 
   private async importXml(xml: string, fileName: string) {
     if (!this.modeler) return;
     this.errorMessage.set(null);
     this.selectedElement = null;
-    this.refreshSelected();
+    this.refreshSelectedTask();
+    const previousDefinitions = this.modeler.getDefinitions();
     try {
       const { warnings } = await this.modeler.importXML(xml);
       this.importWarnings.set(relevantImportWarnings(warnings));
-      this.fileName.set(fileName);
-      this.modelOpened.set(true);
-      this.resetChanges();
+      this.markModelOpened(fileName);
       this.modeler.get<Canvas>("canvas").zoom("fit-viewport");
     } catch (error) {
+      // bpmn-js replaces the model before a failure after parsing, such as a file without a diagram
+      if (this.modeler.getDefinitions() !== previousDefinitions) {
+        this.markModelOpened(fileName);
+      }
       this.errorMessage.set(
-        `Het bestand kan niet worden geopend: ${error instanceof Error ? error.message : String(error)}`,
+        `Het bestand kan niet worden geopend: ${errorText(error)}`,
       );
     }
   }
@@ -413,56 +427,36 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     );
   }
 
-  private refreshSelected() {
+  private refreshSelectedTask() {
     const element = this.selectedElement;
     if (!element) {
-      this.selected.set(null);
+      this.selectedTask.set(null);
       return;
     }
     const businessObject: ModdleObject = element.businessObject;
-    const name = textOf(businessObject.get("name")) || textOf(element.id);
+    const name = textOf(businessObject.get("name")) || element.id;
     switch (businessObject.$type) {
       case "bpmn:ServiceTask": {
-        const delegateClass = textOf(businessObject.get("flowable:class"));
-        const delegateExpression = textOf(
-          businessObject.get("flowable:delegateExpression"),
-        );
-        this.serviceTaskForm.setValue(
-          { delegateClass, delegateExpression },
+        this.serviceTaskForm.patchValue(
+          attributeValues(SERVICE_TASK_ATTRIBUTES, businessObject),
           { emitEvent: false },
         );
+        const { delegateClass, delegateExpression } =
+          this.serviceTaskForm.getRawValue();
         this.bothDelegatesSet.set(!!delegateClass && !!delegateExpression);
-        this.syncFieldForms(
-          extensionValues(businessObject)
-            .filter(isFlowableField)
-            .map((field): DelegateField => {
-              const expression = field.get("expression");
-              return {
-                name: textOf(field.get("name")),
-                kind: expression === undefined ? "string" : "expression",
-                value: textOf(expression ?? field.get("string")),
-              };
-            }),
-        );
-        this.selected.set({ type: "serviceTask", name });
+        this.syncFieldForms(delegateFieldsOf(businessObject));
+        this.selectedTask.set({ type: "serviceTask", name });
         break;
       }
       case "bpmn:UserTask":
-        this.userTaskForm.setValue(
-          {
-            assignee: textOf(businessObject.get("flowable:assignee")),
-            candidateGroups: textOf(
-              businessObject.get("flowable:candidateGroups"),
-            ),
-            formKey: textOf(businessObject.get("flowable:formKey")),
-            dueDate: textOf(businessObject.get("flowable:dueDate")),
-          },
+        this.userTaskForm.patchValue(
+          attributeValues(USER_TASK_ATTRIBUTES, businessObject),
           { emitEvent: false },
         );
-        this.selected.set({ type: "userTask", name });
+        this.selectedTask.set({ type: "userTask", name });
         break;
       default:
-        this.selected.set(null);
+        this.selectedTask.set(null);
     }
   }
 
@@ -513,17 +507,8 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
       return;
     }
 
-    // keep the fields where they were, between the other extension elements
-    const values = extensionElements.values ?? [];
-    const firstFieldIndex = values.findIndex(isFlowableField);
-    const others = values.filter((value) => !isFlowableField(value));
-    const insertAt = firstFieldIndex === -1 ? 0 : firstFieldIndex;
     modeling.updateModdleProperties(element, extensionElements, {
-      values: [
-        ...others.slice(0, insertAt),
-        ...fieldElements,
-        ...others.slice(insertAt),
-      ],
+      values: replaceFields(extensionElements.values ?? [], fieldElements),
     });
   }
 }

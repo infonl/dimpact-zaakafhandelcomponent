@@ -21,12 +21,11 @@ export function hasSaveFilePicker(
   return "showSaveFilePicker" in target;
 }
 
-// null when the user cancels the dialog
 export async function saveWithFilePicker(
   target: Window & SaveFilePickerWindow,
   blob: Blob,
   suggestedName: string,
-) {
+): Promise<string | null> {
   try {
     const fileHandle = await target.showSaveFilePicker({
       id: SAVE_FILE_PICKER_ID,
