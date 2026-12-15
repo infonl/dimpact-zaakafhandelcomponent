@@ -60,18 +60,21 @@ class ProductaanvraagService @Inject constructor(
         private val LOG = ZacLogger.getLogger(ProductaanvraagService::class)
     }
 
+    @Suppress("TooGenericExceptionCaught")
     fun handleProductaanvraag(productaanvraagObjectUUID: UUID) {
-        val isClaimed = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+        val claimToken = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
         LOG.info(
-            ProductaanvraagReceived(productaanvraagObjectUuid = productaanvraagObjectUUID, isHandlingSkipped = !isClaimed)
+            ProductaanvraagReceived(
+                productaanvraagObjectUuid = productaanvraagObjectUUID,
+                isHandlingSkipped = claimToken == null
+            )
         )
-        if (!isClaimed) return
-        var isHandled = false
+        if (claimToken == null) return
         try {
             runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
                 val productaanvraagObject = readProductaanvraagObject(productaanvraagObjectUUID)
                 if (productaanvraagObject == null || !isProductaanvraagDimpact(productaanvraagObject)) {
-                    productaanvraagClaimRepository.release(productaanvraagObjectUUID)
+                    productaanvraagClaimRepository.release(claimToken)
                 } else {
                     LOG.info(
                         ProductaanvraagObjectEvent.ProductaanvraagDimpactHandlingStarted(
@@ -81,9 +84,11 @@ class ProductaanvraagService @Inject constructor(
                     handleProductaanvraagDimpact(productaanvraagObject)
                 }
             }
-            isHandled = true
-        } finally {
-            if (!isHandled) productaanvraagClaimRepository.release(productaanvraagObjectUUID)
+        } catch (productaanvraagNotMarkedDoneException: ProductaanvraagNotMarkedDoneException) {
+            throw productaanvraagNotMarkedDoneException
+        } catch (throwable: Throwable) {
+            productaanvraagClaimRepository.release(claimToken)
+            throw throwable
         }
     }
 

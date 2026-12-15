@@ -41,6 +41,9 @@ import java.net.URI
 import java.time.LocalDate
 import java.util.UUID
 
+private fun claimToken(productaanvraagObjectUuid: UUID) =
+    ProductaanvraagClaimToken(productaanvraagObjectUUID = productaanvraagObjectUuid, claimedAt = "fakeClaimedAt")
+
 @Suppress("LargeClass")
 class ProductaanvraagServiceTest : BehaviorSpec({
     val objectsClientService = mockk<ObjectsClientService>()
@@ -204,7 +207,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             val productaanvraagObjectUuid = UUID.randomUUID()
             val productaanvraagObject = createProductaanvraagObject(productaanvraagObjectUuid)
             val zaaktypeCmmnConfiguration = createZaaktypeCmmnConfiguration()
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -241,7 +244,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             val productaanvraagObjectUuid = UUID.randomUUID()
             val productaanvraagObject = createProductaanvraagObject(productaanvraagObjectUuid)
             val zaaktypeBpmnConfiguration = createZaaktypeBpmnConfiguration()
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -286,7 +289,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             val zaaktypeBpmnConfiguration = createZaaktypeBpmnConfiguration(
                 creationDate = ZacTime.now().minusDays(1)
             )
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -322,7 +325,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             val productaanvraagObjectUuid = UUID.randomUUID()
             val productaanvraagObject = createProductaanvraagObject(productaanvraagObjectUuid)
             val zaaktypeCmmnConfiguration = createZaaktypeCmmnConfiguration()
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -334,7 +337,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                     productaanvraagObject = productaanvraagObject
                 )
             } throws IllegalStateException("fakeZaakCreationFailure")
-            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
+            every { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) } just runs
 
             `when`("the productaanvraag is handled") {
                 val exception = shouldThrow<IllegalStateException> {
@@ -353,7 +356,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                         inboxProductaanvraagService.create(any())
                         productaanvraagClaimRepository.markDone(any())
                     }
-                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) }
                 }
             }
         }
@@ -374,8 +377,8 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                     )
                 )
             )
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
-            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
+            every { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) } just runs
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -398,7 +401,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                         inboxProductaanvraagService.create(any())
                         productaanvraagClaimRepository.markDone(any())
                     }
-                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) }
                 }
             }
         }
@@ -421,7 +424,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             val inboxProductaanvraagSlot = slot<InboxProductaanvraag>()
             val pdfInboxDocument = createInboxDocument(id = 1L)
             val bijlageInboxDocument = createInboxDocument(id = 2L)
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -483,7 +486,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             val productaanvraagObjectUuid = UUID.randomUUID()
             val productaanvraagObject = createProductaanvraagObject(productaanvraagObjectUuid)
             val inboxProductaanvraagSlot = slot<InboxProductaanvraag>()
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -523,7 +526,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                 productaanvraagObjectUuid = productaanvraagObjectUuid,
                 additionalData = mapOf("pdf" to URI("https://example.com/documenten/$pdfUuid"))
             )
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -563,7 +566,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                 productaanvraagObjectUuid = productaanvraagObjectUuid,
                 additionalData = mapOf("pdf" to URI("https://example.com/documenten/$pdfUuid"))
             )
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -605,7 +608,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             val productaanvraagObjectUuid = UUID.randomUUID()
             val productaanvraagObject = createProductaanvraagObject(productaanvraagObjectUuid)
             val unboundZaaktypeConfiguration = createZaaktypeCmmnConfiguration().apply { processBinding = null }
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -646,9 +649,9 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                     data = mapOf("bron" to createBron(), "type" to productaanvraagType)
                 )
             )
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
-            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
+            every { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) } just runs
 
             `when`("the object is handled") {
                 productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
@@ -659,7 +662,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                     created, and the claim is released
                     """
                 ) {
-                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) }
                     verify(exactly = 0) {
                         zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(any())
                         productaanvraagCmmnService.createAndStartZaak(any(), any(), any())
@@ -673,9 +676,9 @@ class ProductaanvraagServiceTest : BehaviorSpec({
         given("a productaanvraag object that cannot be read because the Objects API fails") {
             clearAllMocks()
             val productaanvraagObjectUuid = UUID.randomUUID()
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } throws ORRuntimeException("Failed")
-            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
+            every { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) } just runs
 
             `when`("the productaanvraag is handled") {
                 val exception = shouldThrow<ORRuntimeException> {
@@ -695,7 +698,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                         inboxProductaanvraagService.create(any())
                         productaanvraagClaimRepository.markDone(any())
                     }
-                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) }
                 }
             }
         }
@@ -703,11 +706,11 @@ class ProductaanvraagServiceTest : BehaviorSpec({
         given("a productaanvraag object that does not exist in the Objects API") {
             clearAllMocks()
             val productaanvraagObjectUuid = UUID.randomUUID()
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every {
                 objectsClientService.readObject(productaanvraagObjectUuid)
             } throws ORErrorException(ORError().apply { status = 404 }, httpStatus = 404)
-            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
+            every { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) } just runs
 
             `when`("the productaanvraag is handled") {
                 productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
@@ -724,7 +727,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                         inboxProductaanvraagService.create(any())
                         productaanvraagClaimRepository.markDone(any())
                     }
-                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) }
                 }
             }
         }
@@ -734,7 +737,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
         given("a productaanvraag object UUID which is already claimed") {
             clearAllMocks()
             val productaanvraagObjectUuid = UUID.randomUUID()
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns false
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns null
 
             `when`("the productaanvraag is handled") {
                 productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
@@ -769,7 +772,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             every {
                 httpSession.getAttribute(LoggedInUserProvider.LOGGED_IN_USER_SESSION_ATTRIBUTE)
             } returns LoggedInUserProvider.FUNCTIONEEL_GEBRUIKER
-            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns true
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken(productaanvraagObjectUuid)
             every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -777,7 +780,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                 userWhileHandlingProductaanvraag = loggedInUserProvider.getLoggedInUser()
                 error("fakeProductaanvraagHandlingFailure")
             }
-            every { productaanvraagClaimRepository.release(productaanvraagObjectUuid) } just runs
+            every { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) } just runs
 
             `when`("the productaanvraag is handled") {
                 val exception = shouldThrow<IllegalStateException> {
@@ -791,7 +794,7 @@ class ProductaanvraagServiceTest : BehaviorSpec({
                 }
 
                 and("a failure while handling releases the claim") {
-                    verify(exactly = 1) { productaanvraagClaimRepository.release(productaanvraagObjectUuid) }
+                    verify(exactly = 1) { productaanvraagClaimRepository.release(claimToken(productaanvraagObjectUuid)) }
                 }
 
                 and("the session is left as the notification endpoint set it") {

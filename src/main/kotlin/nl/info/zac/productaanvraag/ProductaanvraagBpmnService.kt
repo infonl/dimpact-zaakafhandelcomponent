@@ -61,7 +61,7 @@ class ProductaanvraagBpmnService @Inject constructor(
                 )
             }
         } finally {
-            productaanvraagClaimRepository.markDone(productaanvraagObject.uuid)
+            productaanvraagClaimRepository.markDoneOnceZaakExists(productaanvraagObject.uuid)
         }
         productaanvraagEmailService.sendConfirmationOfReceiptEmailFromProductaanvraag(
             zaak = zaak,
