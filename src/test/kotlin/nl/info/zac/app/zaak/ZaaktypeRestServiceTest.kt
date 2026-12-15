@@ -71,7 +71,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
     fun stubZaaktypenOfDefaultCatalogus(vararg zaaktypes: ZaakType) {
         val defaultCatalogusUri = URI("https://example.com/catalogussen/${UUID.randomUUID()}")
         every { configurationService.readDefaultCatalogusURI() } returns defaultCatalogusUri
-        every { ztcClientService.listZaaktypen(defaultCatalogusUri) } returns zaaktypes.toList()
+        every { ztcClientService.listZaaktypen(defaultCatalogusUri, fakeToday) } returns zaaktypes.toList()
     }
 
     fun stubZaaktypeInDefaultCatalogus(zaaktype: ZaakType) {
@@ -161,27 +161,21 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given(
-            """A zaaktype whose einde geldigheid was yesterday, one whose einde geldigheid is today and its next version
-            that begins today, which the user may start and which are set up for zaak creation"""
+            """A version of a zaaktype whose einde geldigheid is today and its next version that begins today, which
+            the ZTC both lists as valid today, which the user may start and of which the next version is set up for
+            zaak creation"""
         ) {
             stubToday()
-            val zaaktypes = listOf(
-                createZaakType(
-                    omschrijving = "fakeExpiredZaaktype",
-                    beginGeldigheid = fakeToday.minusDays(10),
-                    eindeGeldigheid = fakeToday.minusDays(1)
-                ),
-                createZaakType(
-                    omschrijving = "fakeVersionedZaaktype",
-                    beginGeldigheid = fakeToday.minusDays(10),
-                    eindeGeldigheid = fakeToday
-                ),
-                createZaakType(omschrijving = "fakeVersionedZaaktype", beginGeldigheid = fakeToday)
+            val endingZaaktype = createZaakType(
+                omschrijving = "fakeVersionedZaaktype",
+                beginGeldigheid = fakeToday.minusDays(10),
+                eindeGeldigheid = fakeToday
             )
-            stubZaaktypenOfDefaultCatalogus(*zaaktypes.toTypedArray())
-            zaaktypes.forEach { stubZaaktypeSetUpForZaakCreation(it) }
+            val nextZaaktype = createZaakType(omschrijving = "fakeVersionedZaaktype", beginGeldigheid = fakeToday)
+            stubZaaktypenOfDefaultCatalogus(endingZaaktype, nextZaaktype)
+            stubZaaktypeSetUpForZaakCreation(nextZaaktype)
             every { loggedInUserInstance.get() } returns createLoggedInUser(
-                applicationRolesPerZaaktype = zaaktypes.associate { it.omschrijving to setOf("fakeStartrol") }
+                applicationRolesPerZaaktype = mapOf("fakeVersionedZaaktype" to setOf("fakeStartrol"))
             )
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
 
@@ -190,11 +184,13 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
 
                 then(
                     "only the version that begins today is returned, because on the day that a version ends only " +
-                        "its next version is valid"
+                        "its next version is valid, without checking whether the ending version is set up for zaak " +
+                        "creation"
                 ) {
                     returnedRestZaaktypes shouldBe listOf(
-                        RestZaaktypeKeuze(uuid = zaaktypes[2].url.extractUuid(), omschrijving = "fakeVersionedZaaktype")
+                        RestZaaktypeKeuze(uuid = nextZaaktype.url.extractUuid(), omschrijving = "fakeVersionedZaaktype")
                     )
+                    verify(exactly = 0) { zaaktypeCreationService.isSetUpForZaakCreation(endingZaaktype) }
                 }
             }
         }
@@ -372,7 +368,7 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
             }
         }
 
-        given("A zaaktype that the user may start and that is set up for zaak creation, whose einde geldigheid is today") {
+        given("A zaaktype that the user may start, whose einde geldigheid is today") {
             stubToday()
             val zaaktype = createZaakType(
                 omschrijving = "fakeEndingZaaktype",
@@ -380,7 +376,6 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
                 eindeGeldigheid = fakeToday
             )
             stubZaaktypeInDefaultCatalogus(zaaktype)
-            stubZaaktypeSetUpForZaakCreation(zaaktype)
             every { loggedInUserInstance.get() } returns createLoggedInUser(
                 applicationRolesPerZaaktype = mapOf(zaaktype.omschrijving to setOf("fakeStartrol"))
             )
@@ -391,9 +386,13 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
                     zaaktypeRestService.readZaaktype(zaaktype.url.extractUuid())
                 }
 
-                then("the zaaktype is not found, because it is no longer valid on the day of its einde geldigheid") {
+                then(
+                    "the zaaktype is not found, because it is no longer valid on the day of its einde geldigheid, " +
+                        "without checking whether it is set up for zaak creation"
+                ) {
                     notFoundException.message shouldBe
                         "Zaaktype '${zaaktype.url.extractUuid()}' is not offered for zaak creation"
+                    verify(exactly = 0) { zaaktypeCreationService.isSetUpForZaakCreation(zaaktype) }
                 }
             }
         }
