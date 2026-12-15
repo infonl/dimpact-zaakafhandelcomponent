@@ -1,0 +1,47 @@
+## Why
+
+ZAC runs BPMN processes on the embedded Flowable 8.0.0 engine. A beheerder uploads `.bpmn` files on the admin screen
+'BPMN Procesdefinities'. Flowable Design, the editor used so far to make these files, can no longer save models
+(PZ-13783). A spike chose an editor based on bpmn-js (bpmn.io), built into the ZAC Angular admin. This POC proves that
+approach before iteration 1 is built.
+
+## What Changes
+
+- A new admin page 'BPMN modeler (POC)' (`/admin/bpmn-modeler-poc`) with the bpmn-js modeler, next to 'BPMN Procesdefinities' in
+  the admin menu.
+- A simple properties panel next to the canvas with free text inputs: for a service task the delegate class, the delegate expression (with a message when both are filled in) and the delegate fields (name, string or expression), with add and remove; for a user task assignee, candidate groups, form key and due date.
+- An 'Bestand openen' button that opens a local `.bpmn` file, a 'Nieuw model' button that starts an empty model, and an 'Bestand opslaan' button that opens the 'Save as' dialog of the browser with the name the file was opened with; browsers without that dialog download the file under that name.
+- Before 'Bestand openen' or 'Nieuw model' replaces a model with unsaved changes, a dialog asks to continue without saving.
+- The panel can be made wider or narrower with a drag handle between canvas and panel.
+- The editor disables or hides what Flowable 8 cannot run (complex gateway, link events, group) and the script task, and lists these elements when an opened model contains them.
+- Uploading stays on the existing 'BPMN Procesdefinities' screen.
+- One smoke spec that proves the round trip of `flowable:` and `design:` data, on a model as Flowable Design exported it.
+- The itest model `itProcessDefinition.bpmn` is saved with the modeler, so the integration tests prove that Flowable runs the modeler's output; the Flowable Design export moves next to the smoke spec.
+
+The POC must prove:
+1. bpmn-js runs inside the ZAC Angular app as a separately loaded (lazy) chunk.
+2. Existing ZAC models open with their delegates and fields visible in the panel.
+3. After saving, `flowable:` and `design:` data is preserved (round trip). Formatting changes are allowed.
+4. An edited model is accepted by the ZAC upload and a zaak runs through it correctly.
+
+## Capabilities
+
+### New Capabilities
+
+None. This is a throwaway spike: it changes no capability spec, so the change has no `specs/` folder.
+
+### Modified Capabilities
+
+None.
+
+## Impact
+
+- Frontend: new dependency `bpmn-js` `18.33.1` (exact), a new standalone component under `admin/bpmn-modeler-poc/`, a new
+  lazy route in `admin.routes.ts` and a menu item in `admin/admin/admin.component.ts`.
+- Frontend tests: `jest.config.js` lets Jest transform the ESM packages `bpmn-moddle`, `moddle`, `moddle-xml`, `saxen` and `min-dash`, and `bpmn-moddle.d.ts` declares the part of the `bpmn-moddle` API the smoke spec uses.
+- The code imports `bpmn-moddle` (smoke spec) and `diagram-js` (types) directly; both come in through `bpmn-js` and are not declared in `package.json` yet.
+- `admin/bpmn-modeler-poc/bpmn-modeler-test/niet-ondersteund-test.bpmn` is a model for the manual check of the unsupported elements; no code reads it.
+- Backend: no code change. No new REST endpoint, no database, policy or test data script change. Only the itest resource `src/itest/resources/bpmn/itProcessDefinition.bpmn` changes (formatting and order, same data).
+- No i18n: all UI text is Dutch and written directly in the template; `nl.json` and `en.json` stay as they are.
+- Not built: tests other than the smoke spec, ZAC data in drop-downs, comboboxes, validation against ZAC data (delegate classes, forms, groups), a warning about unsaved changes when the user leaves the page, and an ADR. The bpmn-js ADR comes with iteration 1.
+- Open decision: whether this branch is merged into `main`. If it is, the menu item shows for every beheerder (ZAC has no feature flag) and CLAUDE.md asks for the bpmn-js ADR in the same pull request.

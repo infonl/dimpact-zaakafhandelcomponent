@@ -11,7 +11,13 @@ import flowable from "./flowable.json";
 const FLOWABLE_NAMESPACE = "http://flowable.org/bpmn";
 const DESIGN_NAMESPACE = "http://flowable.org/design";
 
-const MODEL_FILE = join(
+const FLOWABLE_DESIGN_EXPORT_FILE = join(
+  __dirname,
+  "bpmn-modeler-test/itProcessDefinition.flowable-design.bpmn",
+);
+
+// saved by this modeler; the integration tests run zaken through it
+const ITEST_MODEL_FILE = join(
   __dirname,
   "../../../../../../itest/resources/bpmn/itProcessDefinition.bpmn",
 );
@@ -59,27 +65,46 @@ function designData(xml: string) {
 }
 
 describe("the Flowable moddle descriptor", () => {
-  const original = readFileSync(MODEL_FILE, "utf-8");
+  const flowableDesignExport = readFileSync(
+    FLOWABLE_DESIGN_EXPORT_FILE,
+    "utf-8",
+  );
   let exported = "";
 
   beforeAll(async () => {
     const moddle = new BpmnModdle({ flowable });
-    const { rootElement } = await moddle.fromXML(original);
+    const { rootElement } = await moddle.fromXML(flowableDesignExport);
     exported = (await moddle.toXML(rootElement, { format: true })).xml;
   });
 
   it("should keep every flowable:class when a ZAC model is opened and saved again", () => {
-    expect(delegateClasses(original)).not.toHaveLength(0);
-    expect(delegateClasses(exported)).toEqual(delegateClasses(original));
+    expect(delegateClasses(flowableDesignExport)).not.toHaveLength(0);
+    expect(delegateClasses(exported)).toEqual(
+      delegateClasses(flowableDesignExport),
+    );
   });
 
   it("should keep every flowable:field with its value when a ZAC model is opened and saved again", () => {
-    expect(delegateFields(original)).not.toHaveLength(0);
-    expect(delegateFields(exported)).toEqual(delegateFields(original));
+    expect(delegateFields(flowableDesignExport)).not.toHaveLength(0);
+    expect(delegateFields(exported)).toEqual(
+      delegateFields(flowableDesignExport),
+    );
   });
 
   it("should keep every design: attribute and element when a ZAC model is opened and saved again", () => {
-    expect(designData(original)).not.toHaveLength(0);
-    expect(designData(exported)).toEqual(designData(original));
+    expect(designData(flowableDesignExport)).not.toHaveLength(0);
+    expect(designData(exported)).toEqual(designData(flowableDesignExport));
+  });
+
+  it("should give the itest model saved by this modeler the same flowable: and design: data as the Flowable Design export", () => {
+    const itestModel = readFileSync(ITEST_MODEL_FILE, "utf-8");
+
+    expect(delegateClasses(itestModel)).toEqual(
+      delegateClasses(flowableDesignExport),
+    );
+    expect(delegateFields(itestModel)).toEqual(
+      delegateFields(flowableDesignExport),
+    );
+    expect(designData(itestModel)).toEqual(designData(flowableDesignExport));
   });
 });

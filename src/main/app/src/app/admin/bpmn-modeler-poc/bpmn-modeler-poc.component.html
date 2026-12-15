@@ -21,11 +21,11 @@
     ></zac-side-nav>
   </mat-sidenav>
 
-  <mat-sidenav-content class="bpmn-modeler-page bpmn-modeler">
+  <mat-sidenav-content class="bpmn-modeler-page">
     <div #canvas class="bpmn-modeler-canvas"></div>
 
     <div
-      class="bpmn-modeler-resize-handle"
+      class="bpmn-modeler-resize-handle flex-row items-center justify-center shrink-0"
       role="separator"
       aria-orientation="vertical"
       aria-label="Breedte van het paneel aanpassen"
@@ -35,11 +35,11 @@
     </div>
 
     <aside
-      class="bpmn-modeler-panel"
+      class="bpmn-modeler-panel flex-col shrink-0"
       aria-label="Eigenschappen"
       [style.width.px]="panelWidth()"
     >
-      <div class="bpmn-modeler-panel-header">
+      <div class="bpmn-modeler-panel-header flex-row gap-8">
         <input
           #fileInput
           type="file"
@@ -66,12 +66,12 @@
         }
       </p>
 
-      <div class="bpmn-modeler-panel-content">
+      <div class="bpmn-modeler-panel-content flex-1">
         @if (errorMessage(); as message) {
-          <p class="bpmn-modeler-error" role="alert">{{ message }}</p>
+          <p class="error" role="alert">{{ message }}</p>
         }
         @if (unsupportedElements().length) {
-          <div class="bpmn-modeler-error" role="alert">
+          <div class="error" role="alert">
             <p>Dit model bevat onderdelen die ZAC niet ondersteunt:</p>
             <ul>
               @for (element of unsupportedElements(); track element.id) {
@@ -119,14 +119,14 @@
             [form]="serviceTaskForm"
           />
           @if (bothDelegatesSet()) {
-            <p class="bpmn-modeler-error" role="alert">
+            <p class="error" role="alert">
               Vul delegate class of delegate expression in, niet allebei.
             </p>
           }
 
           <h4>Velden</h4>
           @for (fieldForm of fieldForms(); track $index; let index = $index) {
-            <div class="bpmn-modeler-field">
+            <div class="bpmn-modeler-field flex-row gap-8">
               <zac-input key="name" label="Naam" [form]="fieldForm" />
               <zac-select
                 key="kind"

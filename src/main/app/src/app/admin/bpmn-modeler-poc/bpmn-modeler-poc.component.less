@@ -9,10 +9,8 @@
 @import "../../../variables";
 
 .bpmn-modeler-page {
-  &.bpmn-modeler {
-    display: flex;
-    height: calc(100vh - 160px);
-  }
+  // a single global utility class loses to Material's later-injected .mat-drawer-content display
+  display: flex;
 
   .bpmn-modeler-canvas {
     flex: 1;
@@ -21,10 +19,6 @@
   }
 
   .bpmn-modeler-resize-handle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
     width: 12px;
     cursor: col-resize;
     touch-action: none;
@@ -44,19 +38,10 @@
   }
 
   .bpmn-modeler-panel {
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
     padding-left: 8px;
-
-    mat-form-field {
-      width: 100%;
-    }
   }
 
   .bpmn-modeler-panel-header {
-    display: flex;
-    gap: 8px;
     margin: 16px 16px 16px 0;
   }
 
@@ -65,18 +50,11 @@
   }
 
   .bpmn-modeler-panel-content {
-    flex: 1;
     overflow-y: auto;
   }
 
-  .bpmn-modeler-error {
-    color: @error-color;
-  }
-
   .bpmn-modeler-field {
-    display: flex;
     align-items: baseline;
-    gap: 8px;
 
     zac-input,
     zac-select {
