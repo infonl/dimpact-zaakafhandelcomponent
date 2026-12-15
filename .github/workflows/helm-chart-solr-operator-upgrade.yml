@@ -63,21 +63,25 @@ jobs:
       - name: Check whether the change touches Solr
         id: solr-changed
         run: |
+          # Called as standalone commands, not in a process substitution, so a failing render stops the job
           render_solr() {
             local manifests
             manifests="$(helm template zac "$1" --values "$1/ci/zac-chart-test-values.yaml" \
-              --values scripts/helm/solr-operator-upgrade-test-values.yaml 2> /dev/null)"
+              --values scripts/helm/solr-operator-upgrade-test-values.yaml)"
+            grep -q '^kind: SolrCloud$' <<< "$manifests" || { echo "::error::$1 renders no SolrCloud"; return 1; }
             awk 'BEGIN { RS = "\n---\n" } /# Source: [^ ]*solr/ { print; print "---" }' <<< "$manifests"
             yq 'select(.kind == "Deployment" and .metadata.name == "zac")
               | .spec.template.spec.initContainers[] | select(.name == "init-solr-zac-core")' <<< "$manifests"
             yq '.dependencies[] | select(.name == "solr-operator")' "$1/Chart.yaml"
           }
+          render_solr "$CHART_BEFORE" > "$RUNNER_TEMP/solr-before.yaml"
+          render_solr "$CHART_AFTER" > "$RUNNER_TEMP/solr-after.yaml"
           test_changed="$(git diff --name-only "$BASE_REF" HEAD -- \
             scripts/helm/test-solr-operator-upgrade.sh \
             scripts/helm/solr-operator-upgrade-test-values.yaml \
             .github/workflows/helm-chart-solr-operator-upgrade.yml)"
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || -n "$test_changed" ]] \
-            || ! diff <(render_solr "$CHART_BEFORE") <(render_solr "$CHART_AFTER"); then
+            || ! diff "$RUNNER_TEMP/solr-before.yaml" "$RUNNER_TEMP/solr-after.yaml"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "The change does not touch the Solr of the chart: nothing to test."

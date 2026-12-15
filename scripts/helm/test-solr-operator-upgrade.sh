@@ -223,10 +223,10 @@ check_solr() {
     "$(solr_request "$solr_url/zac/schema/fields/upgrade_test" | jq -r '.field.name')"
   expect "documents through the Solr service" "$expected_document_count" "$(document_count_on "$solr_url")"
 
+  check_replicas "$expected_document_count"
+
   local pod
   for pod in $(kubectl get pods -l "$solr_pod_selector" -o jsonpath='{.items[*].metadata.name}'); do
-    expect "documents on node $pod" "$expected_document_count" \
-      "$(document_count_on "http://$pod.$solrcloud-solrcloud-headless:8983/solr")"
     local probe_command
     mapfile -t probe_command < <(kubectl get pod "$pod" -o json \
       | jq -r '.spec.containers[] | select(.name == "solrcloud-node") | .livenessProbe.exec.command[]')
@@ -235,9 +235,34 @@ check_solr() {
     log "liveness probe on node $pod: OK"
   done
 
-  if kubectl logs deployment/solr-operator | grep -q UnsupportedSolrVersion; then
+  if [[ -n "$(kubectl get events -o name --field-selector \
+    "involvedObject.kind=SolrCloud,involvedObject.name=$solrcloud,reason=UnsupportedSolrVersion")" ]]; then
     fail "the Solr operator does not support Solr $image_tag"
   fi
+}
+
+# Counts the documents in every replica core on its own (distrib=false), because a query through a node is distributed
+# and so also passes when that node's own replica lost its documents. The replicas of a shard must agree, and the
+# shards together must hold the expected documents.
+check_replicas() {
+  local expected_document_count="$1" replicas shard core_url count total=0
+  replicas="$(solr_request "$solr_url/admin/collections?action=CLUSTERSTATUS&collection=zac" | jq -r '
+    .cluster.collections.zac.shards | to_entries[] | .key as $shard | .value.replicas[]
+    | "\($shard) \(.base_url // ("http://" + (.node_name | sub("_solr$"; "/solr"))))/\(.core)"')"
+  [[ -n "$replicas" ]] || fail "the zac collection has no replicas"
+
+  local -A shard_counts=()
+  while read -r shard core_url; do
+    count="$(solr_request "$core_url/select?q=*:*&rows=0&distrib=false" | jq -r '.response.numFound')"
+    log "documents in replica $core_url of $shard: $count"
+    if [[ -v "shard_counts[$shard]" ]]; then
+      expect "documents in replica $core_url, like the other replicas of $shard" "${shard_counts[$shard]}" "$count"
+    else
+      shard_counts[$shard]="$count"
+      total=$((total + count))
+    fi
+  done <<< "$replicas"
+  expect "documents in the replicas of all shards together" "$expected_document_count" "$total"
 }
 
 index_documents() {
