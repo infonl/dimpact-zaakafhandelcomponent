@@ -240,7 +240,8 @@ adapters sees the transport.
 - **Kenmerken** values that are a JSON number or boolean are accepted as their string form. Open Notificaties passes
   on what the producer sent, and refusing it would make Open Notificaties drop the notification.
 - **aanmaakdatum** is parsed by a lenient parser. It accepts ISO 8601 date-times with an offset or `Z`, 0 to 9
-  fraction digits, and extended or basic offsets. The REST-wide `ZonedDateTimeAdapter` is not changed. The dead
+  fraction digits, and extended or basic offsets. It resolves strictly, so an impossible date such as 30 February is
+  refused instead of moved to the last day of the month. The REST-wide `ZonedDateTimeAdapter` is not changed. The dead
   `@JsonbDateFormat` goes away together with the old model.
 - **Content types.** The resource has no `@Consumes`, so that a wrong content type reaches the method and gets a
   `415` with a `Fout` body instead of the plain RESTEasy `415`.
