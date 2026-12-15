@@ -12,7 +12,7 @@ import dev.detekt.api.Rule
 import org.jetbrains.kotlin.analysis.api.KaConstantInitializerValue
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
@@ -37,7 +37,7 @@ class NonStandardLogFieldName(config: Config) :
         super.visitClassOrObject(classOrObject)
         val standardFieldNames = standardFieldNamesIfLogEvent(classOrObject) ?: return
         classOrObject.eventFields().forEach { field ->
-            field.name?.let { name -> violation(name, standardFieldNames) }?.let { message ->
+            violation(field.nameAsSafeName.asString(), standardFieldNames)?.let { message ->
                 report(Finding(Entity.atName(field), message))
             }
         }

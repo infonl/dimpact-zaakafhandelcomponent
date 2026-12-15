@@ -26,7 +26,7 @@ naming:
     # rejects all-caps acronyms of three or more letters (RESTZaak, ZAC); a regex cannot see where an acronym ends,
     # so a wrongly cased two-letter acronym (IoStream) or a lowercase word after an acronym (XMLformatter) still passes
     classPattern: '(?!.*[A-Z]{4})(?!.*[A-Z]{3}(?![a-z]))[A-Z][a-zA-Z0-9]*'
-potential-bugs:
+standard-library:
   DoubleMutabilityForCollection:
     # Hibernate replaces an entity's collections with its own persistent collections
     ignoreAnnotated: ['Entity']
@@ -135,8 +135,7 @@ ktlint:
   ClassSignature: { active: false }
   CommentSpacing: { active: false }
   CommentWrapping: { active: false }
-  ConditionWrapping: { active: false }
-  ContextReceiverListWrapping: { active: false }
+  ContextParameterListWrapping: { active: false }
   ContextReceiverMapping: { active: false }
   EnumEntryNameCase: { active: false }
   EnumWrapping: { active: false }
