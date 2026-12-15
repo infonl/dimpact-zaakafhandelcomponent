@@ -53,10 +53,20 @@ print_diagnostics() {
   echo "::group::Diagnostics"
   kubectl get solrcloud,zookeepercluster,pods -o wide || true
   kubectl describe solrcloud "$solrcloud" || true
+  kubectl describe zookeepercluster || true
+  echo "--- deployment/solr-operator"
   kubectl logs deployment/solr-operator --tail 300 || true
-  for pod in $(kubectl get pods -l "solr-cloud=$solrcloud" -o name 2> /dev/null); do
+  echo "--- deployment/zookeeper-operator"
+  kubectl logs deployment/zookeeper-operator --tail 150 || true
+  local pod
+  for pod in $(kubectl get pods -o name 2> /dev/null); do
+    [[ "$pod" == pod/"$solrcloud"-* ]] || continue
     echo "--- $pod"
-    kubectl logs "$pod" -c solrcloud-node --tail 150 || true
+    kubectl describe "$pod" | sed -n '/^Containers:/,/^Conditions:/p;/^Events:/,$p' || true
+    echo "--- $pod: logs"
+    kubectl logs "$pod" --all-containers --tail 150 || true
+    echo "--- $pod: logs of the previous container"
+    kubectl logs "$pod" --all-containers --previous --tail 150 2> /dev/null || true
   done
   kubectl get events --sort-by .lastTimestamp | tail -50 || true
   echo "::endgroup::"
