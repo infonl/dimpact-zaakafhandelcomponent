@@ -221,6 +221,15 @@ index_documents() {
     "$solr_url/zac/update?commit=true" > /dev/null
 }
 
+# Workaround: the JVM of the pravega/zookeeper image crashes on the cgroup v2 of newer nodes, such as those of the
+# ubuntu-26.04 runners. A chart without the zookeeper env value ignores it, so it is also patched into the SolrCloud.
+set_zookeeper_env() {
+  local zookeeper_env
+  zookeeper_env="$(yq -o json '."solr-operator"."zookeeper-operator".zookeeper.env' "$test_values")"
+  kubectl patch solrcloud "$solrcloud" --type merge \
+    -p "{\"spec\": {\"zookeeperRef\": {\"provided\": {\"zookeeperPodPolicy\": {\"env\": $zookeeper_env}}}}}" > /dev/null
+}
+
 install_chart_before() {
   local crds_url image_tag values
   crds_url="$(solr_crds_url "$chart_before")"
@@ -232,6 +241,7 @@ install_chart_before() {
 
   log "Installing the chart before the change, with Solr $image_tag"
   helm install "$release" "$chart_before" "${values[@]}" --namespace "$namespace" --wait --timeout 10m
+  set_zookeeper_env
   wait_until "Solr $image_tag on every node" solr_nodes_run "$image_tag"
   start_solr_client
 
@@ -256,6 +266,7 @@ upgrade_to_chart_after() {
 
   log "Upgrading to the chart after the change, with Solr $image_tag"
   helm upgrade "$release" "$chart_after" "${values[@]}" --namespace "$namespace" --wait --timeout 10m
+  set_zookeeper_env
   wait_until "Solr $image_tag on every node" solr_nodes_run "$image_tag"
   start_solr_client
   check_solr "$image_tag" "$document_count"

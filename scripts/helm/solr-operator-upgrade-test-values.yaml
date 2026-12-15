@@ -18,6 +18,9 @@ solr-operator:
       storageClassName: standard
   zookeeper-operator:
     zookeeper:
+      env:
+        - name: SERVER_JVMFLAGS
+          value: -XX:-UseContainerSupport
       replicas: 1
       storage:
         storageClassName: standard
