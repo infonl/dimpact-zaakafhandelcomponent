@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 INFO.nl
 # SPDX-License-Identifier: EUPL-1.2+
 
+
 # Upgrades the Solr that the Helm chart deploys through the Solr operator, from the chart of the target branch to the
 # chart of the pull request, in a kind cluster: see scripts/helm/test-solr-operator-upgrade.sh. Neither the integration
 # tests, which run a standalone Solr, nor chart-testing, which does not enable the Solr operator, cover this.
