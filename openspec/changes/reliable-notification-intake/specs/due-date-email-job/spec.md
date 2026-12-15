@@ -27,6 +27,7 @@ the next item. It SHALL report at the end how many items it sent, skipped and fa
 - **WHEN** sending the e-mail for one zaak fails
 - **THEN** the job still sends the e-mails for the other zaken and for the taken
 - **AND** the job reports one failed item
+- **AND** the job does not record the e-mail as sent, so that the next run sends it again
 
 ### Requirement: A sent e-mail stays recorded when a later item fails
 The job SHALL record each e-mail it sent in its own transaction. A failure for a later item SHALL NOT undo the record

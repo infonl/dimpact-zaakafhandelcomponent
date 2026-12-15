@@ -313,7 +313,7 @@ class EventingServiceTest : BehaviorSpec({
             val zaakOpNaamSignaleringEvent = SignaleringEvent(
                 SignaleringType.Type.ZAAK_OP_NAAM,
                 SignaleringEventId(URI("https://example.com/rol/fakeRolUuid"), null),
-                actor
+                actor.username
             )
             val notImplementedError = NotImplementedError("fakeError")
             every {

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
-package nl.info.zac.notification
+package nl.info.zac.time
 
 import jakarta.json.bind.adapter.JsonbAdapter
 import org.apache.commons.lang3.NotImplementedException

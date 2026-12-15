@@ -31,6 +31,7 @@ import nl.info.zac.notification.inbox.deliveryIdentity
 import nl.info.zac.notification.log.MalformedNotificationRejected
 import nl.info.zac.notification.log.NotificationReceived
 import nl.info.zac.notification.log.TestNotificationReceived
+import nl.info.zac.time.NotificationDateTimeAdapter
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import org.eclipse.microprofile.config.inject.ConfigProperty

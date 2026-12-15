@@ -16,7 +16,12 @@ import nl.info.zac.notification.createChangeEvent
 
 class ChangeEventHandlersTest : BehaviorSpec({
     val changeEventHandlers = ChangeEventHandlers(
-        signaleringenChangeEventHandler = SignaleringenChangeEventHandler(mockk(), mockk(), mockk()),
+        signaleringenChangeEventHandler = SignaleringenChangeEventHandler(
+            signaleringService = mockk(),
+            taskService = mockk(),
+            eventingService = mockk(),
+            notificationEchoCorrelation = mockk()
+        ),
         productaanvraagChangeEventHandler = ProductaanvraagChangeEventHandler(mockk()),
         indexingChangeEventHandler = IndexingChangeEventHandler(
             indexingService = mockk(),

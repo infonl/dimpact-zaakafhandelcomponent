@@ -239,9 +239,13 @@ class SignaleringServiceTest : BehaviorSpec({
         every { mailService.sendMail(capture(mailGegevensSlot), any()) } returns mailBody
 
         `when`("the signalering email is sent") {
-            signaleringService.sendSignalering(signalering)
+            val isSent = signaleringService.sendSignalering(signalering)
 
-            then("the signalering is sent to the correct service") {
+            then("it reports that the mail server accepted the e-mail") {
+                isSent shouldBe true
+            }
+
+            and("the signalering is sent to the correct service") {
                 verify(exactly = 1) {
                     mailService.sendMail(any(), any())
                 }
@@ -254,6 +258,41 @@ class SignaleringServiceTest : BehaviorSpec({
                     body shouldBe mailTemplate.body
                     vertrouwelijkheidaanduiding shouldBe VertrouwelijkheidaanduidingEnum.OPENBAAR
                 }
+            }
+        }
+    }
+
+    given("A task signalering of type 'task expired' whose e-mail the mail server refuses") {
+        val zaak = createZaak()
+        val task = createTestTask(
+            scopeType = "cmmn",
+            caseVariables = mapOf(
+                "zaakUUID" to zaak.uuid
+            )
+        )
+        val signalering = createSignalering(
+            taskInfo = task,
+            targetUser = createUser(),
+            type = createSignaleringType(
+                type = SignaleringType.Type.TAAK_VERLOPEN,
+                subjecttype = SignaleringSubject.TAAK
+            ),
+            zaak = null
+        )
+        every {
+            signaleringenMailHelper.getTargetMail(signalering)
+        } returns SignaleringTarget.Mail("testName", "test@example.com")
+        every { mailService.getGemeenteMailAdres() } returns createMailAdres("fake-gemeente@example.com")
+        every { signaleringenMailHelper.getMailTemplate(signalering) } returns createMailTemplate()
+        every { flowableTaskService.readTask(task.id) } returns task
+        every { zrcClientService.readZaak(zaak.uuid) } returns zaak
+        every { mailService.sendMail(any(), any()) } returns null
+
+        `when`("the signalering email is sent") {
+            val isSent = signaleringService.sendSignalering(signalering)
+
+            then("it reports that the e-mail was not sent, so that the caller does not record it as sent") {
+                isSent shouldBe false
             }
         }
     }
