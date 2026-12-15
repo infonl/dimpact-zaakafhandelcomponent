@@ -2,12 +2,13 @@
  * SPDX-FileCopyrightText: 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
-package nl.info.zac.notification
+package nl.info.zac.time
 
 import java.time.OffsetDateTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
+import java.time.format.ResolverStyle
 
 /**
  * The Notificaties API allows any `date-time` for `aanmaakdatum`, so producers differ in the number of fraction digits
@@ -23,6 +24,7 @@ private val NOTIFICATION_DATE_TIME_FORMATTER: DateTimeFormatter = DateTimeFormat
     .appendZoneRegionId()
     .appendLiteral(']')
     .toFormatter()
+    .withResolverStyle(ResolverStyle.STRICT)
 
 /**
  * Reads an ISO 8601 date-time with an offset or `Z`, with 0 to 9 fraction digits and an extended, basic or hour-only

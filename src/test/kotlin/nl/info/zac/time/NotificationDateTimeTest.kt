@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
-package nl.info.zac.notification
+package nl.info.zac.time
 
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.BehaviorSpec
@@ -34,7 +34,13 @@ class NotificationDateTimeTest : BehaviorSpec({
         }
     }
 
-    listOf("2026-12-12T10:00:00", "2026-12-12 10:00:00Z", "2026-12-12", "fakeDateTime").forEach { aanmaakdatum ->
+    listOf(
+        "2026-12-12T10:00:00",
+        "2026-12-12 10:00:00Z",
+        "2026-12-12",
+        "fakeDateTime",
+        "2026-02-30T10:00:00Z"
+    ).forEach { aanmaakdatum ->
         given("the aanmaakdatum '$aanmaakdatum', which does not name a moment in time") {
             `when`("it is read as a notification date-time") {
                 val exception = shouldThrow<DateTimeParseException> { aanmaakdatum.toNotificationDateTime() }

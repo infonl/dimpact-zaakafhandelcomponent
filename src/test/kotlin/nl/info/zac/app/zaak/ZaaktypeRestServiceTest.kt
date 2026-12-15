@@ -161,30 +161,36 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
         }
 
         given(
-            """A concept zaaktype and an expired zaaktype in the list of zaaktypes valid today that the ZTC returns,
-            which the user may start and which are set up for zaak creation"""
+            """A version of a zaaktype whose einde geldigheid is today and its next version that begins today, which
+            the ZTC both lists as valid today, which the user may start and of which the next version is set up for
+            zaak creation"""
         ) {
             stubToday()
-            val zaaktypes = listOf(
-                createZaakType(omschrijving = "fakeConceptZaaktype", concept = true, beginGeldigheid = fakeToday),
-                createZaakType(
-                    omschrijving = "fakeExpiredZaaktype",
-                    beginGeldigheid = fakeToday.minusDays(10),
-                    eindeGeldigheid = fakeToday.minusDays(1)
-                )
+            val endingZaaktype = createZaakType(
+                omschrijving = "fakeVersionedZaaktype",
+                beginGeldigheid = fakeToday.minusDays(10),
+                eindeGeldigheid = fakeToday
             )
-            stubZaaktypenOfDefaultCatalogus(*zaaktypes.toTypedArray())
-            zaaktypes.forEach { stubZaaktypeSetUpForZaakCreation(it) }
+            val nextZaaktype = createZaakType(omschrijving = "fakeVersionedZaaktype", beginGeldigheid = fakeToday)
+            stubZaaktypenOfDefaultCatalogus(endingZaaktype, nextZaaktype)
+            stubZaaktypeSetUpForZaakCreation(nextZaaktype)
             every { loggedInUserInstance.get() } returns createLoggedInUser(
-                applicationRolesPerZaaktype = zaaktypes.associate { it.omschrijving to setOf("fakeStartrol") }
+                applicationRolesPerZaaktype = mapOf("fakeVersionedZaaktype" to setOf("fakeStartrol"))
             )
             every { policyService.readStartrollen() } returns setOf("fakeStartrol")
 
             `when`("the zaaktypes are listed") {
                 val returnedRestZaaktypes = zaaktypeRestService.listZaaktypen()
 
-                then("both are returned, because the ZTC and not ZAC decides on publicatiestatus and geldigheid") {
-                    returnedRestZaaktypes.map { it.omschrijving } shouldBe listOf("fakeConceptZaaktype", "fakeExpiredZaaktype")
+                then(
+                    "only the version that begins today is returned, because on the day that a version ends only " +
+                        "its next version is valid, without checking whether the ending version is set up for zaak " +
+                        "creation"
+                ) {
+                    returnedRestZaaktypes shouldBe listOf(
+                        RestZaaktypeKeuze(uuid = nextZaaktype.url.extractUuid(), omschrijving = "fakeVersionedZaaktype")
+                    )
+                    verify(exactly = 0) { zaaktypeCreationService.isSetUpForZaakCreation(endingZaaktype) }
                 }
             }
         }
@@ -358,6 +364,35 @@ class ZaaktypeRestServiceTest : BehaviorSpec({
                 then("the zaaktype is not found, because it is not offered for zaak creation") {
                     notFoundException.message shouldBe
                         "Zaaktype '${zaaktype.url.extractUuid()}' is not offered for zaak creation"
+                }
+            }
+        }
+
+        given("A zaaktype that the user may start, whose einde geldigheid is today") {
+            stubToday()
+            val zaaktype = createZaakType(
+                omschrijving = "fakeEndingZaaktype",
+                beginGeldigheid = fakeToday.minusDays(10),
+                eindeGeldigheid = fakeToday
+            )
+            stubZaaktypeInDefaultCatalogus(zaaktype)
+            every { loggedInUserInstance.get() } returns createLoggedInUser(
+                applicationRolesPerZaaktype = mapOf(zaaktype.omschrijving to setOf("fakeStartrol"))
+            )
+            every { policyService.readStartrollen() } returns setOf("fakeStartrol")
+
+            `when`("the settings of the zaaktype are read") {
+                val notFoundException = shouldThrow<NotFoundException> {
+                    zaaktypeRestService.readZaaktype(zaaktype.url.extractUuid())
+                }
+
+                then(
+                    "the zaaktype is not found, because it is no longer valid on the day of its einde geldigheid, " +
+                        "without checking whether it is set up for zaak creation"
+                ) {
+                    notFoundException.message shouldBe
+                        "Zaaktype '${zaaktype.url.extractUuid()}' is not offered for zaak creation"
+                    verify(exactly = 0) { zaaktypeCreationService.isSetUpForZaakCreation(zaaktype) }
                 }
             }
         }

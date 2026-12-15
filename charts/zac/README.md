@@ -14,7 +14,7 @@ A Helm chart for installing Zaakafhandelcomponent
 
 | Repository | Name | Version |
 |------------|------|---------|
-| @opentelemetry | opentelemetry-collector | 0.184.3 |
+| @opentelemetry | opentelemetry-collector | 0.185.0 |
 | oci://ghcr.io/apache/solr-operator/helm | solr-operator | 0.10.0 |
 
 ## Usage

@@ -9,10 +9,8 @@ import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
-import io.mockk.Runs
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
@@ -245,7 +243,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
             )
             val recordedKeys = mutableSetOf<String>()
             every { signaleringMailVerzondenRepository.recordIfAbsent(any()) } answers { recordedKeys.add(firstArg()) }
-            every { signaleringService.sendSignalering(any()) } just Runs
+            every { signaleringService.sendSignalering(any()) } returns true
 
             `when`("the event of the same rol is handled twice") {
                 val records = List(2) {
@@ -299,7 +297,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
             val recordedKeys = mutableSetOf<String>()
             every { signaleringMailVerzondenRepository.recordIfAbsent(any()) } answers { recordedKeys.add(firstArg()) }
             every { signaleringMailVerzondenRepository.remove(any()) } answers { recordedKeys.remove(firstArg<String>()) }
-            every { signaleringService.sendSignalering(any()) } throws RuntimeException("fakeMailFailure") andThen Unit
+            every { signaleringService.sendSignalering(any()) } throws RuntimeException("fakeMailFailure") andThen true
 
             `when`("the event is handled, and handled again after the failure") {
                 val exception = shouldThrow<RuntimeException> { signaleringEventObserver.onFire(signaleringEvent) }
@@ -353,7 +351,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
             val signaleringEventByBehandelaar = SignaleringEvent(
                 SignaleringType.Type.ZAAK_OP_NAAM,
                 SignaleringEventId(rolUri, null),
-                user
+                user.username
             )
             every { zrcClientService.readRol(rolUri) } returns rolMedewerker
             every { zrcClientService.readZaak(zaak.url) } returns zaak
@@ -551,7 +549,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
                 isDashboard = false,
                 isMail = true
             )
-            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns Unit
+            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns true
 
             `when`("the event is handled") {
                 signaleringEventObserver.onFire(signaleringEvent)
@@ -591,7 +589,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
                 isDashboard = false,
                 isMail = true
             )
-            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns Unit
+            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns true
 
             `when`("the event is handled") {
                 signaleringEventObserver.onFire(signaleringEvent)
@@ -607,7 +605,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
             val signaleringEvent = SignaleringEvent(
                 SignaleringType.Type.TAAK_OP_NAAM,
                 SignaleringEventId(task.id, null),
-                createUser()
+                createUser().username
             )
             every { flowableTaskService.readOpenTask(task.id) } returns task
 
@@ -632,7 +630,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
         val signaleringEvent = SignaleringEvent(
             SignaleringType.Type.TAAK_AFGEROND,
             SignaleringEventId(task.id, null),
-            completer
+            completer.username
         )
         val behandelaarRolType = createBehandelaarRolType(zaakTypeUri = zaak.zaaktype)
 
@@ -665,7 +663,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
                 isDashboard = false,
                 isMail = true
             )
-            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns Unit
+            every { signaleringService.sendSignalering(capture(sentSignalering)) } returns true
 
             `when`("the event is handled") {
                 signaleringEventObserver.onFire(signaleringEvent)

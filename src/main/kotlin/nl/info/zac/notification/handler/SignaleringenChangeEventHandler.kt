@@ -14,6 +14,7 @@ import nl.info.zac.log.ZacLogger
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.ChangeEvent
 import nl.info.zac.notification.Channel
+import nl.info.zac.notification.NotificationEchoCorrelation
 import nl.info.zac.notification.Resource
 import nl.info.zac.notification.log.FormerBehandelaarSignaleringenDeleted
 import nl.info.zac.notification.log.ZaakSignaleringenDeleted
@@ -33,7 +34,8 @@ import java.util.UUID
 class SignaleringenChangeEventHandler @Inject constructor(
     private val signaleringService: SignaleringService,
     private val taskService: TaskService,
-    private val eventingService: EventingService
+    private val eventingService: EventingService,
+    private val notificationEchoCorrelation: NotificationEchoCorrelation
 ) : ChangeEventHandler {
     companion object {
         private val LOG = ZacLogger.getLogger(SignaleringenChangeEventHandler::class)
@@ -51,9 +53,14 @@ class SignaleringenChangeEventHandler @Inject constructor(
             changeEvent.mainResourceUrl.extractUuid().let(::deleteZaakSignaleringenOfFormerBehandelaren)
         }
         getSignaleringEvents(
-            changeEvent.channel,
-            changeEvent.mainResourceInfo(),
-            changeEvent.resourceInfo()
+            channel = changeEvent.channel,
+            mainResource = changeEvent.mainResourceInfo(),
+            resource = changeEvent.resourceInfo(),
+            actorUsername = notificationEchoCorrelation.findWrite(
+                resourceUrl = changeEvent.resourceUrl,
+                action = changeEvent.action,
+                creationDateTime = changeEvent.creationDateTime.toInstant()
+            )?.actorUsername
         ).forEach(eventingService::send)
     }
 
