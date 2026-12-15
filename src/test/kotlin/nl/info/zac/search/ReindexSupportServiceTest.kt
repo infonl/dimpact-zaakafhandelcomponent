@@ -44,8 +44,10 @@ import nl.info.zac.task.model.TaakSortering
 import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.model.createZaakToewijzing
 import org.apache.solr.client.solrj.jetty.HttpJettySolrClient
+import org.apache.solr.client.solrj.request.SolrQuery
 import org.apache.solr.client.solrj.response.QueryResponse
 import org.apache.solr.client.solrj.response.UpdateResponse
+import org.apache.solr.common.SolrDocument
 import org.apache.solr.common.SolrDocumentList
 import org.apache.solr.common.params.CursorMarkParams
 import org.flowable.task.api.Task
@@ -619,6 +621,36 @@ class ReindexSupportServiceTest : BehaviorSpec({
                 then("the conversion runs as the system user too, not on an unattributed worker thread") {
                     isSystemUserDuringConversion shouldBe true
                 }
+            }
+        }
+    }
+
+    given("a zaak with more indexed documents than fit on one page of Solr results") {
+        val ctx = setupContext()
+        val zaakUUID = UUID.randomUUID()
+        val firstPage = mockk<QueryResponse>()
+        val secondPage = mockk<QueryResponse>()
+        every { firstPage.results } returns SolrDocumentList().apply {
+            add(SolrDocument(mutableMapOf<String, Any>("id" to "fakeFirstDocumentId")))
+        }
+        every { firstPage.nextCursorMark } returns "fakeSecondCursorMark"
+        every { secondPage.results } returns SolrDocumentList().apply {
+            add(SolrDocument(mutableMapOf<String, Any>("id" to "fakeSecondDocumentId")))
+        }
+        every { secondPage.nextCursorMark } returns "fakeSecondCursorMark"
+        val cursorMarks = mutableListOf<String>()
+        every { ctx.solrClient.query(any()) } answers {
+            val cursorMark = firstArg<SolrQuery>().get(CursorMarkParams.CURSOR_MARK_PARAM)
+            cursorMarks.add(cursorMark)
+            if (cursorMark == CursorMarkParams.CURSOR_MARK_START) firstPage else secondPage
+        }
+
+        `when`("the documents indexed for the zaak are listed") {
+            val documentIds = ctx.reindexSupportService.listDocumentIdsIndexedForZaak(zaakUUID)
+
+            then("the documents of every page are listed, so that a detached document on a later page is refreshed too") {
+                documentIds shouldBe listOf("fakeFirstDocumentId", "fakeSecondDocumentId")
+                cursorMarks shouldBe listOf(CursorMarkParams.CURSOR_MARK_START, "fakeSecondCursorMark")
             }
         }
     }

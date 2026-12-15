@@ -191,6 +191,18 @@ class ProductaanvraagService @Inject constructor(
     }
 
     private fun registreerInbox(productaanvraag: ProductaanvraagDimpact, productaanvraagObject: ModelObject) {
+        val inboxProductaanvraag = buildInboxProductaanvraag(productaanvraag, productaanvraagObject)
+        if (inboxProductaanvraagService.findByProductaanvraagObjectUuid(productaanvraagObject.uuid) == null) {
+            inboxProductaanvraagService.create(inboxProductaanvraag)
+        }
+        productaanvraag.pdf?.let { deleteInboxDocument(it.extractUuid()) }
+        productaanvraag.bijlagen?.forEach { deleteInboxDocument(it.extractUuid()) }
+    }
+
+    private fun buildInboxProductaanvraag(
+        productaanvraag: ProductaanvraagDimpact,
+        productaanvraagObject: ModelObject
+    ): InboxProductaanvraag {
         val inboxProductaanvraag = InboxProductaanvraag().apply {
             productaanvraagObjectUUID = productaanvraagObject.uuid
             type = productaanvraag.type
@@ -211,11 +223,7 @@ class ProductaanvraagService @Inject constructor(
         }
         productaanvraag.pdf?.let { inboxProductaanvraag.aanvraagdocumentUUID = it.extractUuid() }
         productaanvraag.bijlagen?.let { inboxProductaanvraag.aantalBijlagen = it.size }
-
-        inboxProductaanvraagService.create(inboxProductaanvraag)
-
-        productaanvraag.pdf?.let { deleteInboxDocument(it.extractUuid()) }
-        productaanvraag.bijlagen?.forEach { deleteInboxDocument(it.extractUuid()) }
+        return inboxProductaanvraag
     }
 
     private fun deleteInboxDocument(documentUUID: UUID) {
