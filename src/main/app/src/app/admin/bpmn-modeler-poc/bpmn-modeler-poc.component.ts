@@ -16,7 +16,7 @@ import {
   viewChild,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormGroup } from "@angular/forms";
+import { FormArray, FormGroup } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatExpansionPanelActionRow } from "@angular/material/expansion";
@@ -32,7 +32,7 @@ import type Modeler from "bpmn-js/lib/Modeler";
 import type Canvas from "diagram-js/lib/core/Canvas";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type Selection from "diagram-js/lib/features/selection/Selection";
-import { Subscription, firstValueFrom, merge } from "rxjs";
+import { firstValueFrom } from "rxjs";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
@@ -143,7 +143,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     formKey: textControl(),
     dueDate: textControl(),
   });
-  protected readonly fieldForms = signal<FormGroup<FieldForm>[]>([]);
+  protected readonly fieldForms = new FormArray<FormGroup<FieldForm>>([]);
   protected readonly fieldKinds = FIELD_KINDS;
   protected readonly fieldKindLabel = (kind: FieldKind) =>
     FIELD_KIND_LABELS[kind];
@@ -156,7 +156,6 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   private modeler: Modeler | null = null;
   private selectedElement: BpmnElement | null = null;
-  private fieldFormsSubscription: Subscription | null = null;
 
   constructor() {
     super();
@@ -181,8 +180,10 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
           ),
         ),
       );
+    this.fieldForms.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.writeFields(this.fieldForms.getRawValue()));
     this.destroyRef.onDestroy(() => {
-      this.fieldFormsSubscription?.unsubscribe();
       this.modeler?.destroy();
       this.modeler = null;
     });
@@ -275,14 +276,16 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   protected addField() {
     this.writeFields([
-      ...this.currentFields(),
+      ...this.fieldForms.getRawValue(),
       { name: "", kind: "string", value: "" },
     ]);
   }
 
   protected removeField(index: number) {
     this.writeFields(
-      this.currentFields().filter((_field, fieldIndex) => fieldIndex !== index),
+      this.fieldForms
+        .getRawValue()
+        .filter((_field, fieldIndex) => fieldIndex !== index),
     );
   }
 
@@ -462,23 +465,14 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   // keeps the form groups, and so the focus, when only the values change
   private syncFieldForms(fields: DelegateField[]) {
-    const forms = this.fieldForms();
-    if (forms.length === fields.length) {
-      forms.forEach((form, index) =>
-        form.setValue(fields[index], { emitEvent: false }),
-      );
+    if (this.fieldForms.length === fields.length) {
+      this.fieldForms.setValue(fields, { emitEvent: false });
       return;
     }
-    this.fieldFormsSubscription?.unsubscribe();
-    const newForms = fields.map(createFieldForm);
-    this.fieldFormsSubscription = merge(
-      ...newForms.map((form) => form.valueChanges),
-    ).subscribe(() => this.writeFields(this.currentFields()));
-    this.fieldForms.set(newForms);
-  }
-
-  private currentFields(): DelegateField[] {
-    return this.fieldForms().map((form) => form.getRawValue());
+    this.fieldForms.clear({ emitEvent: false });
+    fields.forEach((field) =>
+      this.fieldForms.push(createFieldForm(field), { emitEvent: false }),
+    );
   }
 
   private updateProperties(properties: Record<string, unknown>) {

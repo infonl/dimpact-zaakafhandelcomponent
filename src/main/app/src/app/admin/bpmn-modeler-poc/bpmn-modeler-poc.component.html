@@ -125,7 +125,11 @@
           }
 
           <h4>Velden</h4>
-          @for (fieldForm of fieldForms(); track $index; let index = $index) {
+          @for (
+            fieldForm of fieldForms.controls;
+            track $index;
+            let index = $index
+          ) {
             <div class="bpmn-modeler-field flex-row gap-8">
               <zac-input key="name" label="Naam" [form]="fieldForm" />
               <zac-select
