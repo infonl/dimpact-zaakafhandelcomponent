@@ -60,6 +60,7 @@ import nl.info.zac.signalering.model.SignaleringSubject
 import nl.info.zac.signalering.model.SignaleringVerzondenZoekParameters
 import nl.info.zac.signalering.model.SignaleringZoekParameters
 import nl.info.zac.task.TaskService
+import nl.info.zac.time.NotificationDateTimeAdapter
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.websocket.event.FixedScreenEventResourceId

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
-package nl.info.zac.notification
+package nl.info.zac.time
 
 import java.time.OffsetDateTime
 import java.time.ZonedDateTime
