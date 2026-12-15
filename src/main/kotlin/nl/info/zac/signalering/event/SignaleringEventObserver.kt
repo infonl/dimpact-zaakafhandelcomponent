@@ -101,7 +101,7 @@ class SignaleringEventObserver @Inject constructor(
     }
 
     /**
-     * @return `false` if the e-mail of this change was already sent
+     * @return `false` if the e-mail of this change was already sent, or the mail server refused it
      */
     private fun sendSignaleringOnce(event: SignaleringEvent<*>, signalering: Signalering): Boolean {
         val key = event.takeIf { it.objectType in CHANGE_EVENT_SIGNALERING_TYPES }?.let {
@@ -114,16 +114,14 @@ class SignaleringEventObserver @Inject constructor(
             )
         }
         val isToBeSent = key == null || signaleringMailVerzondenRepository.recordIfAbsent(key)
-        if (isToBeSent) {
-            var isSent = false
-            try {
-                signaleringService.sendSignalering(signalering)
-                isSent = true
-            } finally {
-                if (!isSent) key?.let(signaleringMailVerzondenRepository::remove)
-            }
+        if (!isToBeSent) return false
+        var isSent = false
+        try {
+            isSent = signaleringService.sendSignalering(signalering)
+        } finally {
+            if (!isSent) key?.let(signaleringMailVerzondenRepository::remove)
         }
-        return isToBeSent
+        return isSent
     }
 
     private fun buildSignalering(event: SignaleringEvent<*>): Signalering? =
