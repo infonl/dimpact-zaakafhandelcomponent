@@ -12,7 +12,6 @@ import nl.info.client.zgw.drc.model.generated.VertrouwelijkheidaanduidingEnum
 import nl.info.zac.history.model.HistoryLine
 import nl.info.zac.time.ZacTime
 import java.time.LocalDate
-import java.time.ZonedDateTime
 
 class AuditWijzigingAttributeHelpersTest : BehaviorSpec({
 

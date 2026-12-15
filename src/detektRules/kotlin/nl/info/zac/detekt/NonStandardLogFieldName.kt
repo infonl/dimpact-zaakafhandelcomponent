@@ -58,7 +58,8 @@ class NonStandardLogFieldName(config: Config) :
         }
 
     @OptIn(KaExperimentalApi::class)
-    private fun KaSession.standardFieldNames(): Set<String>? =
+    context(_: KaSession)
+    private fun standardFieldNames(): Set<String>? =
         findClass(LOG_FIELD_NAMES_CLASS_ID)?.declaredMemberScope?.callables
             ?.filterIsInstance<KaPropertySymbol>()
             ?.mapNotNull { (it.initializer as? KaConstantInitializerValue)?.constant?.value as? String }

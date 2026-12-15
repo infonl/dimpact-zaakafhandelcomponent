@@ -34,6 +34,9 @@ style:
   AbstractClassCanBeConcreteClass:
     # an abstract base class without abstract members still must not be instantiated on its own
     active: false
+  StringShouldBeRawString:
+    # escapes such as \n in JSON, HTML and Solr strings mean a control character, which a raw string cannot express
+    active: false
   VarCouldBeVal:
     # Hibernate and CDI assign these properties by reflection
     ignoreAnnotated: ['Entity']
