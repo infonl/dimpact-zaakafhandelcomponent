@@ -20,6 +20,7 @@ import nl.info.zac.itest.client.ZacClient
 import nl.info.zac.itest.client.buildHeaders
 import nl.info.zac.itest.client.createZaakAndRetrieve
 import nl.info.zac.itest.config.BEHANDELAAR_1
+import nl.info.zac.itest.config.BEHANDELAAR_1_EN_BRP_ZOEKER_2
 import nl.info.zac.itest.config.COORDINATOR_1
 import nl.info.zac.itest.config.GROUP_BEHANDELAARS_TEST_1
 import nl.info.zac.itest.config.ItestConfiguration.ACTIE_INTAKE_AFRONDEN
@@ -470,8 +471,8 @@ class WebSocketServerEndPointTest : BehaviorSpec({
 
     context("Receiving the screen events of signaleringen on a websocket") {
         given(
-            "a behandelaar who shows 'zaak op naam' signaleringen on the dashboard, a zaak assigned to this behandelaar, " +
-                "and a websocket of the behandelaar"
+            "a behandelaar who shows 'zaak op naam' signaleringen on the dashboard, a zaak that another behandelaar " +
+                "assigned to this behandelaar, and a websocket of the behandelaar"
         ) {
             itestHttpClient.performPutRequest(
                 url = "$ZAC_API_URI/signaleringen/instellingen",
@@ -487,7 +488,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                 groupName = GROUP_BEHANDELAARS_TEST_1.description,
                 behandelaarId = BEHANDELAAR_1.username,
                 startDate = DATE_TIME_2000_01_01,
-                testUser = BEHANDELAAR_1
+                testUser = BEHANDELAAR_1_EN_BRP_ZOEKER_2
             ).run {
                 code shouldBe HTTP_OK
                 JSONObject(bodyAsString).getString("uuid").let(UUID::fromString)

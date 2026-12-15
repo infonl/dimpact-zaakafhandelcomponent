@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.432](https://img.shields.io/badge/Version-1.0.432-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.433](https://img.shields.io/badge/Version-1.0.433-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -14,7 +14,7 @@ A Helm chart for installing Zaakafhandelcomponent
 
 | Repository | Name | Version |
 |------------|------|---------|
-| @opentelemetry | opentelemetry-collector | 0.184.3 |
+| @opentelemetry | opentelemetry-collector | 0.185.0 |
 | oci://ghcr.io/apache/solr-operator/helm | solr-operator | 0.10.0 |
 
 ## Usage

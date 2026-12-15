@@ -193,14 +193,14 @@ class SignaleringRestServiceTest : BehaviorSpec({
         }
     }
 
-    given("A logged-in behandelaar and a newly created zaak assigned to this user") {
+    given("A logged-in behandelaar and a newly created zaak that another behandelaar assigned to this user") {
         zacClient.createZaakAndRetrieve(
             zaakTypeUUID = ZAAKTYPE_CMMN_TEST_2_UUID,
             groupId = GROUP_BEHANDELAARS_TEST_1.name,
             groupName = GROUP_BEHANDELAARS_TEST_1.description,
             behandelaarId = BEHANDELAAR_1.username,
             startDate = DATE_TIME_2024_01_31,
-            testUser = BEHANDELAAR_1
+            testUser = recipient
         ).run {
             val responseBody = bodyAsString
             logger.info { "Response: $responseBody" }
