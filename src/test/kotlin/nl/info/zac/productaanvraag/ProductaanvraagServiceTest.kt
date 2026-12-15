@@ -34,6 +34,7 @@ import nl.info.zac.document.inboxdocument.InboxDocumentService
 import nl.info.zac.document.inboxdocument.repository.model.createInboxDocument
 import nl.info.zac.productaanvraag.model.InboxProductaanvraag
 import nl.info.zac.productaanvraag.model.createBron
+import nl.info.zac.productaanvraag.model.createInboxProductaanvraag
 import nl.info.zac.productaanvraag.model.generated.Geometry
 import nl.info.zac.time.ZacTime
 import java.net.URI
@@ -425,6 +426,9 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
             } returns emptyList()
+            every {
+                inboxProductaanvraagService.findByProductaanvraagObjectUuid(productaanvraagObjectUuid)
+            } returns null
             every { inboxProductaanvraagService.create(capture(inboxProductaanvraagSlot)) } just runs
             every { inboxDocumentService.find(pdfUuid) } returns pdfInboxDocument
             every { inboxDocumentService.find(bijlageUuid) } returns bijlageInboxDocument
@@ -484,6 +488,9 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
             } returns emptyList()
+            every {
+                inboxProductaanvraagService.findByProductaanvraagObjectUuid(productaanvraagObjectUuid)
+            } returns null
             every { inboxProductaanvraagService.create(capture(inboxProductaanvraagSlot)) } just runs
             every { productaanvraagClaimRepository.markDone(productaanvraagObjectUuid) } just runs
 
@@ -521,6 +528,9 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
             } returns emptyList()
+            every {
+                inboxProductaanvraagService.findByProductaanvraagObjectUuid(productaanvraagObjectUuid)
+            } returns null
             every { inboxProductaanvraagService.create(any()) } just runs
             every { inboxDocumentService.find(pdfUuid) } returns null
             every { productaanvraagClaimRepository.markDone(productaanvraagObjectUuid) } just runs
@@ -542,6 +552,51 @@ class ProductaanvraagServiceTest : BehaviorSpec({
 
         given(
             """
+            a productaanvraag whose inbox productaanvraag was already created by an earlier handling that failed
+            while removing its documents from the inbox
+            """
+        ) {
+            clearAllMocks()
+            val productaanvraagObjectUuid = UUID.randomUUID()
+            val pdfUuid = UUID.randomUUID()
+            val productaanvraagObject = createProductaanvraagObject(
+                productaanvraagObjectUuid = productaanvraagObjectUuid,
+                additionalData = mapOf("pdf" to URI("https://example.com/documenten/$pdfUuid"))
+            )
+            every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns ProductaanvraagClaim.CLAIMED
+            every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
+            every {
+                zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
+            } returns emptyList()
+            every {
+                inboxProductaanvraagService.findByProductaanvraagObjectUuid(productaanvraagObjectUuid)
+            } returns createInboxProductaanvraag()
+            every { inboxDocumentService.find(pdfUuid) } returns createInboxDocument(id = 1L)
+            every { inboxDocumentService.deleteIfExists(1L) } just runs
+            every { productaanvraagClaimRepository.markDone(productaanvraagObjectUuid) } just runs
+
+            `when`("the productaanvraag is handled again") {
+                productaanvraagService.handleProductaanvraag(productaanvraagObjectUuid)
+
+                then(
+                    """
+                    no second inbox productaanvraag is created, its documents are removed from the inbox and the
+                    productaanvraag is marked as done, so that the retry finishes the earlier handling
+                    """
+                ) {
+                    verify(exactly = 0) {
+                        inboxProductaanvraagService.create(any())
+                    }
+                    verifyOrder {
+                        inboxDocumentService.deleteIfExists(1L)
+                        productaanvraagClaimRepository.markDone(productaanvraagObjectUuid)
+                    }
+                }
+            }
+        }
+
+        given(
+            """
             a productaanvraag whose productaanvraagtype is only configured on a zaaktype configuration that is not
             bound to a process engine
             """
@@ -555,6 +610,9 @@ class ProductaanvraagServiceTest : BehaviorSpec({
             every {
                 zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
             } returns listOf(unboundZaaktypeConfiguration)
+            every {
+                inboxProductaanvraagService.findByProductaanvraagObjectUuid(productaanvraagObjectUuid)
+            } returns null
             every { inboxProductaanvraagService.create(any()) } just runs
             every { productaanvraagClaimRepository.markDone(productaanvraagObjectUuid) } just runs
 
