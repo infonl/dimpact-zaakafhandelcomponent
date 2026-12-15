@@ -18,6 +18,7 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
+import { MatExpansionPanelActionRow } from "@angular/material/expansion";
 import { MatIconModule } from "@angular/material/icon";
 import {
   MatSidenavContainer,
@@ -28,6 +29,8 @@ import type Modeling from "bpmn-js/lib/features/modeling/Modeling";
 import type Modeler from "bpmn-js/lib/Modeler";
 import type { Element as BpmnElement } from "bpmn-js/lib/model/Types";
 import type Canvas from "diagram-js/lib/core/Canvas";
+import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
+import type Selection from "diagram-js/lib/features/selection/Selection";
 import { Subscription, firstValueFrom, merge } from "rxjs";
 import {
   ConfirmDialogComponent,
@@ -38,10 +41,13 @@ import { ZacSelect } from "../../shared/form/select/select";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { AdminComponent } from "../admin/admin.component";
 import { readFileContent } from "../bpmn-process-definitions/file.helper";
-import { flowableRestrictionsModule } from "./flowable-restrictions";
+import {
+  flowableRestrictionsModule,
+  unsupportedElementKind,
+} from "./flowable-restrictions";
 import flowable from "./flowable.json";
 
-const MENU_TITLE = "BPMN editor";
+const MENU_TITLE = "BPMN modeler";
 const NEW_FILE_NAME = "nieuw-proces.bpmn";
 const MIN_PANEL_WIDTH = 280;
 const MIN_CANVAS_WIDTH = 300;
@@ -83,11 +89,16 @@ const FIELD_KINDS: FieldKind[] = ["string", "expression"];
 
 // bpmn-moddle keeps these Flowable Design edge attributes, but reports every one of them as unknown
 const IGNORED_IMPORT_WARNING =
-  /^unknown attribute <flowable:(source|target)Docker[XY]>/;
+  /^unknown attribute <flowable:((source|target)Docker[XY]|rotation)>/;
 
 interface ModdleObject {
   $type: string;
   get(name: string): unknown;
+}
+
+interface UnsupportedElement {
+  id: string;
+  description: string;
 }
 
 interface ExtensionElements extends ModdleObject {
@@ -154,6 +165,7 @@ function isFlowableField(value: ModdleObject) {
   encapsulation: ViewEncapsulation.None,
   imports: [
     MatButtonModule,
+    MatExpansionPanelActionRow,
     MatIconModule,
     MatSidenavModule,
     SideNavComponent,
@@ -179,6 +191,7 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
   protected readonly panelWidth = signal(420);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly importWarnings = signal<string[]>([]);
+  protected readonly unsupportedElements = signal<UnsupportedElement[]>([]);
   protected readonly selected = signal<SelectedTask | null>(null);
   protected readonly bothDelegatesSet = signal(false);
 
@@ -272,6 +285,22 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
     this.fileInput().nativeElement.click();
   }
 
+  protected async newModel() {
+    if (!this.modeler) return;
+    if (this.hasChanges() && !(await this.confirmDiscardChanges())) return;
+    this.errorMessage.set(null);
+    this.importWarnings.set([]);
+    this.selectedElement = null;
+    this.refreshSelected();
+    await this.modeler.createDiagram();
+    // an import keeps the zoom and scroll of the previous diagram
+    const canvas = this.modeler.get<Canvas>("canvas");
+    canvas.viewbox({ x: 0, y: 0, ...canvas.getSize() });
+    this.fileName.set(NEW_FILE_NAME);
+    this.modelOpened.set(true);
+    this.resetChanges();
+  }
+
   protected async fileSelected(event: Event) {
     if (!(event.target instanceof HTMLInputElement)) return;
     const file = event.target.files?.[0];
@@ -348,8 +377,10 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
       ({ trigger }) => {
         this.trackChange(trigger);
         this.refreshSelected();
+        this.refreshUnsupportedElements();
       },
     );
+    this.modeler.on("import.done", () => this.refreshUnsupportedElements());
     await this.modeler.createDiagram();
     this.resetChanges();
     this.loading.set(false);
@@ -360,11 +391,11 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
       this.dialog
         .open(ConfirmDialogComponent, {
           data: new ConfirmDialogData(
-            `${this.fileName()} heeft wijzigingen die nog niet zijn opgeslagen. Wil je een ander bestand openen zonder deze wijzigingen op te slaan?`,
+            `${this.fileName()} heeft wijzigingen die nog niet zijn opgeslagen. Wil je doorgaan zonder deze wijzigingen op te slaan?`,
             undefined,
             undefined,
             {
-              bevestigLabel: "Bestand openen zonder opslaan",
+              bevestigLabel: "Doorgaan zonder opslaan",
               annuleerLabel: "Annuleren",
             },
           ),
@@ -430,6 +461,32 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
         `Het bestand kan niet worden geopend: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+  }
+
+  protected showElement(id: string) {
+    if (!this.modeler) return;
+    const element = this.modeler
+      .get<ElementRegistry>("elementRegistry")
+      .get(id);
+    if (!element) return;
+    this.modeler.get<Selection>("selection").select(element);
+    this.modeler.get<Canvas>("canvas").scrollToElement(element);
+  }
+
+  private refreshUnsupportedElements() {
+    if (!this.modeler) return;
+    this.unsupportedElements.set(
+      this.modeler
+        .get<ElementRegistry>("elementRegistry")
+        .filter((element) => !("labelTarget" in element && element.labelTarget))
+        .flatMap((element) => {
+          const businessObject: ModdleObject = element.businessObject;
+          const kind = unsupportedElementKind(businessObject);
+          if (!kind) return [];
+          const name = textOf(businessObject.get("name")) || element.id;
+          return [{ id: element.id, description: `${kind} "${name}"` }];
+        }),
+    );
   }
 
   private refreshSelected() {

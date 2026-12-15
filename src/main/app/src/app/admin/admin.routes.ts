@@ -65,8 +65,8 @@ export const ADMIN_ROUTES: Routes = [
       ),
   },
   {
-    path: "bpmn-editor",
-    title: "BPMN editor",
+    path: "bpmn-modeler",
+    title: "BPMN modeler",
     loadComponent: () =>
       import("./bpmn-editor/bpmn-editor.component").then(
         (module) => module.BpmnEditorComponent,

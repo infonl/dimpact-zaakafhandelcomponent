@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:flowable="http://flowable.org/bpmn" id="Definitions_niet_ondersteund" targetNamespace="http://www.flowable.org/processdef">
+  <category id="Category_1">
+    <categoryValue id="CategoryValue_1" value="Automatisch" />
+  </category>
+  <process id="nietOndersteundTest" name="Niet ondersteund test" isExecutable="true">
+    <startEvent id="Start" name="Start" />
+    <userTask id="Intake" name="Intake" flowable:candidateGroups="behandelaars" />
+    <complexGateway id="Splitsing" name="Splitsing" />
+    <scriptTask id="BerekenTermijn" name="Bereken termijn" scriptFormat="javascript">
+      <script>execution.setVariable("termijn", 42);</script>
+    </scriptTask>
+    <intermediateThrowEvent id="NaarAfronden" name="Naar afronden">
+      <linkEventDefinition id="LinkThrow" name="afronden" />
+    </intermediateThrowEvent>
+    <intermediateCatchEvent id="Afronden" name="Afronden">
+      <linkEventDefinition id="LinkCatch" name="afronden" />
+    </intermediateCatchEvent>
+    <userTask id="HandmatigBeoordelen" name="Handmatig beoordelen" flowable:candidateGroups="behandelaars" />
+    <endEvent id="EindeAutomatisch" name="Einde automatisch" />
+    <endEvent id="EindeHandmatig" name="Einde handmatig" />
+    <sequenceFlow id="Flow_1" sourceRef="Start" targetRef="Intake" />
+    <sequenceFlow id="Flow_2" sourceRef="Intake" targetRef="Splitsing" />
+    <sequenceFlow id="Flow_3" sourceRef="Splitsing" targetRef="BerekenTermijn" />
+    <sequenceFlow id="Flow_4" sourceRef="Splitsing" targetRef="HandmatigBeoordelen" />
+    <sequenceFlow id="Flow_5" sourceRef="BerekenTermijn" targetRef="NaarAfronden" />
+    <sequenceFlow id="Flow_6" sourceRef="Afronden" targetRef="EindeAutomatisch" />
+    <sequenceFlow id="Flow_7" sourceRef="HandmatigBeoordelen" targetRef="EindeHandmatig" />
+    <group id="GroepAutomatisch" categoryValueRef="CategoryValue_1" />
+  </process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="nietOndersteundTest">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="100" y="182" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Intake_di" bpmnElement="Intake">
+        <dc:Bounds x="180" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Splitsing_di" bpmnElement="Splitsing">
+        <dc:Bounds x="330" y="175" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BerekenTermijn_di" bpmnElement="BerekenTermijn">
+        <dc:Bounds x="430" y="60" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="NaarAfronden_di" bpmnElement="NaarAfronden">
+        <dc:Bounds x="580" y="82" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Afronden_di" bpmnElement="Afronden">
+        <dc:Bounds x="700" y="82" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EindeAutomatisch_di" bpmnElement="EindeAutomatisch">
+        <dc:Bounds x="800" y="82" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="HandmatigBeoordelen_di" bpmnElement="HandmatigBeoordelen">
+        <dc:Bounds x="430" y="260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EindeHandmatig_di" bpmnElement="EindeHandmatig">
+        <dc:Bounds x="580" y="282" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GroepAutomatisch_di" bpmnElement="GroepAutomatisch">
+        <dc:Bounds x="410" y="30" width="230" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="136" y="200" />
+        <di:waypoint x="180" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="280" y="200" />
+        <di:waypoint x="330" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="355" y="175" />
+        <di:waypoint x="355" y="100" />
+        <di:waypoint x="430" y="100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4">
+        <di:waypoint x="355" y="225" />
+        <di:waypoint x="355" y="300" />
+        <di:waypoint x="430" y="300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5">
+        <di:waypoint x="530" y="100" />
+        <di:waypoint x="580" y="100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
+        <di:waypoint x="736" y="100" />
+        <di:waypoint x="800" y="100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7">
+        <di:waypoint x="530" y="300" />
+        <di:waypoint x="580" y="300" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

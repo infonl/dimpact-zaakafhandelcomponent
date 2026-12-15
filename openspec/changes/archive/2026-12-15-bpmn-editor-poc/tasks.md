@@ -16,7 +16,7 @@ POC on branch `feature/PZ-13783-bpmn-editor-poc`. The user does all git. Follow 
 ## 3. Angular page
 
 - [x] 3.1 Add the lazy route `bpmn-editor` in `admin.routes.ts` next to `bpmn-procesdefinities`, and a menu item
-      'BPMN editor' in `AdminComponent.setupMenu` (design D1).
+      'BPMN modeler' in `AdminComponent.setupMenu` (design D1).
 - [x] 3.2 Make the standalone `BpmnEditorComponent` that loads bpmn-js with a dynamic `import()` and the bpmn-js CSS only
       for this page (design D1).
 - [ ] 3.3 Add the properties panel for service tasks and user tasks, writing through `modeling` (design D3).
@@ -24,7 +24,7 @@ POC on branch `feature/PZ-13783-bpmn-editor-poc`. The user does all git. Follow 
       bpmn.io logo stays visible (design D4).
 
 - [ ] 3.5 Disable what Flowable 8 does not support in the replace menu, hide the group in the palette and remove the
-      script task (design D6).
+      script task; list these elements when a model contains them (design D6).
 
 ## 4. Smoke check
 

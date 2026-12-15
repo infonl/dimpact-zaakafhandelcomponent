@@ -48,25 +48,26 @@
     flex-direction: column;
     flex-shrink: 0;
     padding-left: 8px;
-    overflow-y: auto;
-
-    h2 {
-      margin-bottom: 0;
-    }
 
     mat-form-field {
       width: 100%;
     }
   }
 
+  .bpmn-editor-panel-header {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 16px 16px 16px 0;
+  }
+
   .bpmn-editor-file-name {
     word-break: break-all;
   }
 
-  .bpmn-editor-actions {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 16px;
+  .bpmn-editor-panel-content {
+    flex: 1;
+    overflow-y: auto;
   }
 
   .bpmn-editor-error {

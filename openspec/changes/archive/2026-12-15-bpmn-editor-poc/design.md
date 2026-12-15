@@ -45,9 +45,10 @@ under Context, plus what the 13 models in the `zaakafhandelcomponent-configurati
 with a body. They must be declared: moddle drops an unknown element in a namespace it knows, so registering the
 `flowable` package without them would lose data. The descriptor is passed as `moddleExtensions: { flowable }`.
 
-The `flowable:sourceDockerX/Y` and `targetDockerX/Y` attributes of `bpmndi:BPMNEdge` are not declared: a type that
-extends a `bpmndi:` type from a package with `tagAlias: lowerCase` makes moddle write the edge as `<bpmndi:bPMNEdge>`,
-which Flowable does not read. Undeclared, moddle keeps them as generic attributes. The extension types have names of
+The `flowable:sourceDockerX/Y` and `targetDockerX/Y` attributes of `bpmndi:BPMNEdge` and `flowable:rotation` of
+`bpmndi:BPMNLabel` are not declared: a type that extends a `bpmndi:` type from a package with `tagAlias: lowerCase`
+makes moddle write the edge as `<bpmndi:bPMNEdge>`, which Flowable does not read. Undeclared, moddle keeps them as
+generic attributes, and the panel hides their import warnings. The extension types have names of
 their own (`ServiceTaskAttributes` and so on), not the names of the BPMN types they extend.
 
 moddle does not write `typeLanguage` and `expressionLanguage` on `definitions` when they have the BPMN default value,
@@ -89,7 +90,10 @@ diagram-js module, passed as `additionalModules`, that runs after the providers 
 
 The criterion is what Flowable supports, not what ZAC uses: elements that Flowable runs but ZAC has no delegate or form
 for, such as a send task or a message event, stay available. A model that already contains one of these elements
-still opens and saves unchanged.
+still opens and saves unchanged. The panel then lists each of these elements under 'Dit model bevat onderdelen die ZAC
+niet ondersteunt'; a click selects the element on the canvas. The list follows every change, so it empties once the
+elements are removed. A check of delegate classes and expressions against ZAC needs a list from the backend and waits
+for iteration 1.
 
 ### D5: One smoke spec as the only test
 

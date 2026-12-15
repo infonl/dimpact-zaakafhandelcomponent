@@ -75,3 +75,36 @@ export const flowableRestrictionsModule = {
   flowableReplaceMenuProvider: ["type", FlowableReplaceMenuProvider],
   flowablePaletteProvider: ["type", FlowablePaletteProvider],
 };
+
+interface ModdleElement {
+  $type: string;
+  get(name: string): unknown;
+}
+
+const UNSUPPORTED_ELEMENT_KINDS = new Map([
+  ["bpmn:ScriptTask", "Script task"],
+  ["bpmn:ComplexGateway", "Complex gateway"],
+  ["bpmn:Group", "Group"],
+]);
+
+function isLinkEventDefinition(value: unknown) {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "$type" in value &&
+    value.$type === "bpmn:LinkEventDefinition"
+  );
+}
+
+export function unsupportedElementKind(businessObject: ModdleElement) {
+  const kind = UNSUPPORTED_ELEMENT_KINDS.get(businessObject.$type);
+  if (kind) return kind;
+  const eventDefinitions = businessObject.get("eventDefinitions");
+  if (
+    Array.isArray(eventDefinitions) &&
+    eventDefinitions.some(isLinkEventDefinition)
+  ) {
+    return "Link event";
+  }
+  return null;
+}

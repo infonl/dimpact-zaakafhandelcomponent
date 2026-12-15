@@ -7,7 +7,7 @@ approach before iteration 1 is built.
 
 ## What Changes
 
-- A new admin page 'BPMN editor' (`/admin/bpmn-editor`) with the bpmn-js modeler, next to 'BPMN Procesdefinities' in
+- A new admin page 'BPMN modeler' (`/admin/bpmn-modeler`) with the bpmn-js modeler, next to 'BPMN Procesdefinities' in
   the admin menu.
 - A simple properties panel next to the canvas with free text inputs: for a service task the delegate class and the
   delegate fields (name, string or expression), with add and remove; for a user task the fields that existing ZAC
