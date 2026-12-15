@@ -311,17 +311,24 @@ class ReindexSupportService @Inject constructor(
         }
     }
 
-    internal fun listDocumentIdsIndexedForZaak(zaakUUID: UUID): List<String> =
-        runTranslatingToIndexingException {
-            solrClient.query(
-                SolrQuery("*:*").apply {
-                    setFields("id")
-                    addFilterQuery("type:${ZoekObjectType.DOCUMENT}")
-                    addFilterQuery("informatieobject_zaakUuid:${ClientUtils.escapeQueryChars(zaakUUID.toString())}")
-                    rows = SOLR_MAX_RESULTS
-                }
-            ).results.map { it.getFieldValue("id").toString() }
+    internal fun listDocumentIdsIndexedForZaak(zaakUUID: UUID): List<String> {
+        val query = SolrQuery("*:*").apply {
+            setFields("id")
+            addFilterQuery("type:${ZoekObjectType.DOCUMENT}")
+            addFilterQuery("informatieobject_zaakUuid:${ClientUtils.escapeQueryChars(zaakUUID.toString())}")
+            addSort("id", SolrQuery.ORDER.asc)
+            rows = SOLR_MAX_RESULTS
         }
+        val documentIds = mutableListOf<String>()
+        var cursorMark = CursorMarkParams.CURSOR_MARK_START
+        while (true) {
+            query.set(CursorMarkParams.CURSOR_MARK_PARAM, cursorMark)
+            val response = runTranslatingToIndexingException { solrClient.query(query) }
+            response.results.mapTo(documentIds) { it.getFieldValue("id").toString() }
+            if (cursorMark == response.nextCursorMark) return documentIds
+            cursorMark = response.nextCursorMark
+        }
+    }
 
     internal fun removeFromSolrIndex(id: String) {
         runTranslatingToIndexingException {

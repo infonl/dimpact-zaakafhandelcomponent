@@ -79,6 +79,29 @@ class SignaleringEventObserverTest : BehaviorSpec({
             null
         )
 
+        fun stubBehandelaarRolOfMedewerkerWhoWantsToBeMailed(): MutableSet<String> {
+            val user = createUser(username = "fakeBehandelaarId")
+            val rolMedewerker = createRolMedewerker(
+                zaakURI = zaak.url,
+                rolType = createBehandelaarRolType(zaakTypeUri = zaak.zaaktype),
+                medewerkerIdentificatie = createMedewerkerIdentificatie(identificatie = user.username)
+            )
+            every { zrcClientService.readRol(rolUri) } returns rolMedewerker
+            every { zrcClientService.readZaak(zaak.url) } returns zaak
+            every {
+                signaleringService.signaleringInstance(SignaleringType.Type.ZAAK_OP_NAAM)
+            } answers { createSignalering(zaak = null) }
+            every { identityService.readUser(user.username, any()) } returns user
+            every { signaleringService.isNecessary(any(), null) } returns true
+            every { signaleringService.readInstellingen(any()) } returns createSignaleringInstellingen(
+                isDashboard = false,
+                isMail = true
+            )
+            val recordedKeys = mutableSetOf<String>()
+            every { signaleringMailVerzondenRepository.recordIfAbsent(any()) } answers { recordedKeys.add(firstArg()) }
+            return recordedKeys
+        }
+
         given("a behandelaar rol for a medewerker") {
             val user = createUser(username = "fakeBehandelaarId")
             val rolMedewerker = createRolMedewerker(
@@ -224,25 +247,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
         }
 
         given("a behandelaar rol for a medewerker who wants to be mailed") {
-            val user = createUser(username = "fakeBehandelaarId")
-            val rolMedewerker = createRolMedewerker(
-                zaakURI = zaak.url,
-                rolType = createBehandelaarRolType(zaakTypeUri = zaak.zaaktype),
-                medewerkerIdentificatie = createMedewerkerIdentificatie(identificatie = user.username)
-            )
-            every { zrcClientService.readRol(rolUri) } returns rolMedewerker
-            every { zrcClientService.readZaak(zaak.url) } returns zaak
-            every {
-                signaleringService.signaleringInstance(SignaleringType.Type.ZAAK_OP_NAAM)
-            } answers { createSignalering(zaak = null) }
-            every { identityService.readUser(user.username, any()) } returns user
-            every { signaleringService.isNecessary(any(), null) } returns true
-            every { signaleringService.readInstellingen(any()) } returns createSignaleringInstellingen(
-                isDashboard = false,
-                isMail = true
-            )
-            val recordedKeys = mutableSetOf<String>()
-            every { signaleringMailVerzondenRepository.recordIfAbsent(any()) } answers { recordedKeys.add(firstArg()) }
+            stubBehandelaarRolOfMedewerkerWhoWantsToBeMailed()
             every { signaleringService.sendSignalering(any()) } returns true
 
             `when`("the event of the same rol is handled twice") {
@@ -265,7 +270,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
             `when`("the event of another rol for the same medewerker and zaak is handled after it") {
                 signaleringEventObserver.onFire(signaleringEvent)
                 val secondRolUri = URI("https://example.com/rol/fakeSecondRolUuid")
-                every { zrcClientService.readRol(secondRolUri) } returns rolMedewerker
+                every { zrcClientService.readRol(secondRolUri) } answers { zrcClientService.readRol(rolUri) }
                 signaleringEventObserver.onFire(
                     SignaleringEvent(SignaleringType.Type.ZAAK_OP_NAAM, SignaleringEventId(secondRolUri, null), null)
                 )
@@ -277,25 +282,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
         }
 
         given("a behandelaar rol for a medewerker who wants to be mailed, while sending the e-mail fails") {
-            val user = createUser(username = "fakeBehandelaarId")
-            val rolMedewerker = createRolMedewerker(
-                zaakURI = zaak.url,
-                rolType = createBehandelaarRolType(zaakTypeUri = zaak.zaaktype),
-                medewerkerIdentificatie = createMedewerkerIdentificatie(identificatie = user.username)
-            )
-            every { zrcClientService.readRol(rolUri) } returns rolMedewerker
-            every { zrcClientService.readZaak(zaak.url) } returns zaak
-            every {
-                signaleringService.signaleringInstance(SignaleringType.Type.ZAAK_OP_NAAM)
-            } answers { createSignalering(zaak = null) }
-            every { identityService.readUser(user.username, any()) } returns user
-            every { signaleringService.isNecessary(any(), null) } returns true
-            every { signaleringService.readInstellingen(any()) } returns createSignaleringInstellingen(
-                isDashboard = false,
-                isMail = true
-            )
-            val recordedKeys = mutableSetOf<String>()
-            every { signaleringMailVerzondenRepository.recordIfAbsent(any()) } answers { recordedKeys.add(firstArg()) }
+            val recordedKeys = stubBehandelaarRolOfMedewerkerWhoWantsToBeMailed()
             every { signaleringMailVerzondenRepository.remove(any()) } answers { recordedKeys.remove(firstArg<String>()) }
             every { signaleringService.sendSignalering(any()) } throws RuntimeException("fakeMailFailure") andThen true
 
@@ -306,6 +293,23 @@ class SignaleringEventObserverTest : BehaviorSpec({
                 then("the e-mail is sent the second time, because a failed e-mail is not recorded as sent") {
                     exception.message shouldBe "fakeMailFailure"
                     verify(exactly = 2) { signaleringService.sendSignalering(any()) }
+                    recordedKeys.size shouldBe 1
+                }
+            }
+        }
+
+        given("a behandelaar rol for a medewerker who wants to be mailed, while the mail server refuses the e-mail") {
+            val recordedKeys = stubBehandelaarRolOfMedewerkerWhoWantsToBeMailed()
+            every { signaleringMailVerzondenRepository.remove(any()) } answers { recordedKeys.remove(firstArg<String>()) }
+            every { signaleringService.sendSignalering(any()) } returns false andThen true
+
+            `when`("the event is handled, and handled again after the refusal") {
+                signaleringEventObserver.onFire(signaleringEvent)
+                signaleringEventObserver.onFire(signaleringEvent)
+
+                then("the e-mail is sent the second time, because a refused e-mail is not recorded as sent") {
+                    verify(exactly = 2) { signaleringService.sendSignalering(any()) }
+                    verify(exactly = 1) { signaleringMailVerzondenRepository.remove(any()) }
                     recordedKeys.size shouldBe 1
                 }
             }

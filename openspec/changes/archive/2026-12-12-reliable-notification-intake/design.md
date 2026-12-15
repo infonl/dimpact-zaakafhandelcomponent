@@ -300,7 +300,7 @@ adapters sees the transport.
     A real second assignment of the same user to the same zaak creates a new rol, so it does mail.
   - Keying on the creation time cut to the second was considered. The URL of the created resource identifies the
     change without that precision limit, and `SignaleringEvent` needs no extra field.
-  - When sending fails, the row is deleted again.
+  - When sending fails or the mail server refuses the e-mail, the row is deleted again.
   - The rows are removed after 2 days by the retention job of the worker.
   - Alternatives:
     - Reusing `signalering_verzonden` would mix in the due-date job's own semantics.
@@ -316,9 +316,11 @@ adapters sees the transport.
   - The indexing handler lists the taken before it removes the zaak from Solr.
   - It throws when removing the zaak or its taken fails.
   - `runsAfter` keeps the Flowable handler from running before indexing has succeeded.
-- **Zaakinformatieobject destroy.** The indexing handler searches Solr for documents with `informatieobject_zaakUuid`
-  = the UUID of the main resource. It reindexes each of them, or removes it from the index when the converter gives
-  `null`, which means the document is no longer linked.
+- **Zaakinformatieobject destroy.** The indexing handler searches Solr for all documents, page by page, with
+  `informatieobject_zaakUuid` = the UUID of the main resource. It reindexes each of them, or removes it from the
+  index when the document is no longer linked or no longer exists. A `404` for its zaak or types is a failure, not a
+  reason to remove it. A failure for one document does not stop the others; the handler throws afterwards, so that
+  the refresh is retried.
 - **Productaanvraag.**
   - A new `ProductaanvraagClaimRepository.release(uuid)` deletes an `IN_PROGRESS` claim.
   - When handling fails before the zaak is created, `handleProductaanvraag` releases the claim and rethrows. The
@@ -330,6 +332,8 @@ adapters sees the transport.
   - A claim that another handling holds and that is not stale makes the handler throw, so that the worker retries it
     with backoff. Counting it as succeeded would lose a handling that a restart interrupted: the lease of 5 minutes
     ends before the claim of 10 minutes is stale. A claim that is done counts as succeeded.
+  - An inbox productaanvraag is created only when none exists for the object yet, so that a retry after a failure
+    while removing its documents from the inbox finishes that work instead of failing on the unique constraint.
   - A missing object is logged and counts as success.
   - The `…WithoutFailing` wrapper no longer swallows errors that a retry can solve.
 - **Unknown codes** keep answering `204`. Tests are added for an unknown kanaal and an unknown actie.
