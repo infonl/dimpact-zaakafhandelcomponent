@@ -21,6 +21,8 @@ solr-operator:
       env:
         - name: SERVER_JVMFLAGS
           value: -XX:-UseContainerSupport
+        - name: JMXDISABLE
+          value: "true"
       replicas: 1
       storage:
         storageClassName: standard

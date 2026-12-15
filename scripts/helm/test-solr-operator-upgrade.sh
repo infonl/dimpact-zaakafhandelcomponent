@@ -223,11 +223,31 @@ index_documents() {
 
 # Workaround: the JVM of the pravega/zookeeper image crashes on the cgroup v2 of newer nodes, such as those of the
 # ubuntu-26.04 runners. A chart without the zookeeper env value ignores it, so it is also patched into the SolrCloud.
+# The StatefulSet of ZooKeeper does not replace a pod that never gets ready, so the pods without the env are deleted.
+zookeeper_env() {
+  yq -o json -I 0 '."solr-operator"."zookeeper-operator".zookeeper.env' "$test_values"
+}
+
+has_zookeeper_env() {
+  jq -e --argjson env "$(zookeeper_env)" '(.containers[0].env // []) | contains($env)' > /dev/null
+}
+
+zookeeper_statefulset_has_env() {
+  kubectl get statefulset "$solrcloud-solrcloud-zookeeper" -o json 2> /dev/null \
+    | jq '.spec.template.spec' | has_zookeeper_env
+}
+
 set_zookeeper_env() {
-  local zookeeper_env
-  zookeeper_env="$(yq -o json '."solr-operator"."zookeeper-operator".zookeeper.env' "$test_values")"
   kubectl patch solrcloud "$solrcloud" --type merge \
-    -p "{\"spec\": {\"zookeeperRef\": {\"provided\": {\"zookeeperPodPolicy\": {\"env\": $zookeeper_env}}}}}" > /dev/null
+    -p "{\"spec\": {\"zookeeperRef\": {\"provided\": {\"zookeeperPodPolicy\": {\"env\": $(zookeeper_env)}}}}}" > /dev/null
+  wait_until "the ZooKeeper StatefulSet with the env of the test values" zookeeper_statefulset_has_env
+  local pod
+  for pod in $(kubectl get pods -l "app=$solrcloud-solrcloud-zookeeper" -o name); do
+    if ! kubectl get "$pod" -o json | jq '.spec' | has_zookeeper_env; then
+      log "Restarting $pod with the env of the test values"
+      kubectl delete "$pod" --wait=false > /dev/null
+    fi
+  done
 }
 
 install_chart_before() {
