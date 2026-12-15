@@ -30,6 +30,7 @@ class ChangeEventHandlers @Inject constructor(
     screenEventChangeEventHandler: ScreenEventChangeEventHandler
 ) {
     private val handlers: List<ChangeEventHandler> = listOf(
+        // Before the screen event handler, because that one uses up the write of ZAC that this one looks up.
         signaleringenChangeEventHandler,
         productaanvraagChangeEventHandler,
         indexingChangeEventHandler,

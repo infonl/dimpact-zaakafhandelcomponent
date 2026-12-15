@@ -79,11 +79,12 @@ class NotificationEchoCorrelation @Inject constructor(
      */
     fun matchNotification(resourceUrl: URI, action: Action, creationDateTime: Instant): RecordedWrite? {
         val now = clock.instant()
-        val write = recordedWriteStore.find(resourceKey(resourceUrl) to action, now)
-            .map { it to Duration.between(it.writtenAt, creationDateTime).abs() }
-            .filter { (_, distance) -> distance <= MATCH_TOLERANCE }
-            .sortedBy { (_, distance) -> distance }
-            .map { (write, _) -> write }
+        val write = candidateWrites(
+            resourceUrl = resourceUrl,
+            action = action,
+            creationDateTime = creationDateTime,
+            now = now
+        )
             .firstOrNull { recordedWriteStore.remove(it) }
             ?: return null
         LOG.fine(
@@ -95,6 +96,25 @@ class NotificationEchoCorrelation @Inject constructor(
         )
         return write
     }
+
+    /**
+     * The write this notification is about, as [matchNotification] finds it, but without using it up, so that
+     * [matchNotification] still finds it for the same notification.
+     */
+    fun findWrite(resourceUrl: URI, action: Action, creationDateTime: Instant): RecordedWrite? =
+        candidateWrites(
+            resourceUrl = resourceUrl,
+            action = action,
+            creationDateTime = creationDateTime,
+            now = clock.instant()
+        ).firstOrNull()
+
+    private fun candidateWrites(resourceUrl: URI, action: Action, creationDateTime: Instant, now: Instant) =
+        recordedWriteStore.find(resourceKey(resourceUrl) to action, now)
+            .map { it to Duration.between(it.writtenAt, creationDateTime).abs() }
+            .filter { (_, distance) -> distance <= MATCH_TOLERANCE }
+            .sortedBy { (_, distance) -> distance }
+            .map { (write, _) -> write }
 
     /**
      * Makes [writes] and sends [screenEvents] once they recorded a write, also when they fail halfway, so that the
