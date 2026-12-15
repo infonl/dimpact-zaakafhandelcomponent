@@ -13,6 +13,7 @@ import jakarta.ws.rs.NotFoundException
 import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
+import nl.info.zac.document.detacheddocument.repository.DetachedDocumentRepository
 import nl.info.zac.document.inboxdocument.repository.InboxDocumentRepository
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocument
 import nl.info.zac.document.inboxdocument.repository.model.InboxDocumentListParameters
@@ -29,22 +30,32 @@ import java.util.UUID
 @AllOpen
 class InboxDocumentService @Inject constructor(
     private val inboxDocumentRepository: InboxDocumentRepository,
+    private val detachedDocumentRepository: DetachedDocumentRepository,
     private val zrcClientService: ZrcClientService,
     private val drcClientService: DrcClientService,
     private val eventingService: EventingService
 ) {
     @Transactional(REQUIRED)
-    fun create(enkelvoudiginformatieobjectUUID: UUID): InboxDocument? {
-        val informatieobject = drcClientService.readEnkelvoudigInformatieobject(enkelvoudiginformatieobjectUUID)
-        if (zrcClientService.listZaakinformatieobjecten(informatieobject).isNotEmpty()) return null
-        return InboxDocument().apply {
-            enkelvoudiginformatieobjectID = informatieobject.identificatie
-            this.enkelvoudiginformatieobjectUUID = enkelvoudiginformatieobjectUUID
-            creatiedatum = informatieobject.creatiedatum
-            titel = informatieobject.titel
-            bestandsnaam = informatieobject.bestandsnaam
-        }.also(inboxDocumentRepository::save).also { inboxChanged() }
-    }
+    fun create(enkelvoudiginformatieobjectUUID: UUID): InboxDocument? =
+        if (inboxDocumentRepository.find(enkelvoudiginformatieobjectUUID) != null ||
+            detachedDocumentRepository.find(enkelvoudiginformatieobjectUUID) != null
+        ) {
+            null
+        } else {
+            drcClientService.readEnkelvoudigInformatieobject(enkelvoudiginformatieobjectUUID)
+                .takeIf { zrcClientService.listZaakinformatieobjecten(it).isEmpty() }
+                ?.let { informatieobject ->
+                    InboxDocument().apply {
+                        enkelvoudiginformatieobjectID = informatieobject.identificatie
+                        this.enkelvoudiginformatieobjectUUID = enkelvoudiginformatieobjectUUID
+                        creatiedatum = informatieobject.creatiedatum
+                        titel = informatieobject.titel
+                        bestandsnaam = informatieobject.bestandsnaam
+                    }
+                }
+                ?.takeIf(inboxDocumentRepository::saveIfAbsent)
+                ?.also { inboxChanged() }
+        }
 
     fun find(id: Long): InboxDocument? = inboxDocumentRepository.find(id)
 

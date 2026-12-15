@@ -240,7 +240,8 @@ adapters sees the transport.
 - **Kenmerken** values that are a JSON number or boolean are accepted as their string form. Open Notificaties passes
   on what the producer sent, and refusing it would make Open Notificaties drop the notification.
 - **aanmaakdatum** is parsed by a lenient parser. It accepts ISO 8601 date-times with an offset or `Z`, 0 to 9
-  fraction digits, and extended or basic offsets. The REST-wide `ZonedDateTimeAdapter` is not changed. The dead
+  fraction digits, and extended or basic offsets. It resolves strictly, so an impossible date such as 30 February is
+  refused instead of moved to the last day of the month. The REST-wide `ZonedDateTimeAdapter` is not changed. The dead
   `@JsonbDateFormat` goes away together with the old model.
 - **Content types.** The resource has no `@Consumes`, so that a wrong content type reaches the method and gets a
   `415` with a `Fout` body instead of the plain RESTEasy `415`.
@@ -330,8 +331,19 @@ adapters sees the transport.
 
 - **Transactions.** `ZaakTaskDueDateEmailNotificationService` gets `@Transactional(SUPPORTS)` at class level, as the
   project rule asks. `createSignaleringVerzonden` commits per item.
+  - Before, the class-level `@Transactional` (`REQUIRED`) ran the whole job in one JTA transaction, because the job
+    starts from an asynchronous observer that has no transaction of its own. A failure or a transaction timeout then
+    rolled back every "verzonden" record of that run, so the next run mailed those zaken and taken again.
+  - Now the job has no transaction of its own. Every write commits on its own through the `REQUIRED` methods of
+    `SignaleringService`: `createSignaleringVerzonden`, and also the `deleteSignaleringVerzonden` calls that reset
+    the records of zaken whose einddatum gepland or uiterlijke einddatum afdoening has changed.
+  - The reads of the job run without a transaction, which the `SUPPORTS` read methods of `SignaleringService` allow.
+  - The response of the admin endpoint that starts the job does not change.
 - **Errors.** The work per zaak and per taak runs in a `try`: a `NotFoundException` from Open Zaak is "skipped", any
   other exception is "failed". The job goes on.
+  - `MailService.sendMail` does not throw when the mail server refuses the e-mail, but returns `null`.
+    `SignaleringService.sendSignalering` returns whether the mail server accepted the e-mail. The job records the
+    e-mail as sent only then, and counts a refused e-mail as "failed", so that the next run sends it again.
 - **Logging.** The completion log event gets counts for sent, skipped and failed.
 
 ### 10. Configuration

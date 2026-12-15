@@ -6,6 +6,7 @@ package nl.info.zac.itest
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.kotest.assertions.json.shouldContainJsonKeyValue
+import io.kotest.assertions.nondeterministic.continually
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -28,6 +29,7 @@ import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_OK
 import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
 
 class DetachedDocumentRestServiceTest : BehaviorSpec({
     val logger = KotlinLogging.logger {}
@@ -71,6 +73,39 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
         val resultaten = JSONObject(response.bodyAsString).getJSONArray("resultaten")
         return (0 until resultaten.length())
             .map { resultaten.getJSONObject(it).getString("documentUUID").let(UUID::fromString) }
+    }
+
+    given("A document that was detached from its zaak before ZAC handles its create notification") {
+        val (_, zaakUuid) = zaakHelper.createZaak(
+            zaaktypeUuid = ZAAKTYPE_CMMN_TEST_2_UUID,
+            testUser = BEHANDELAAR_1
+        )
+        val uniqueTitle = "Late notification itest ${UUID.randomUUID()}"
+        val documentUuid = detachNewDocument(
+            zaakUuid = zaakUuid,
+            title = uniqueTitle,
+            reason = "Reden late notificatie",
+            detachingUser = BEHANDELAAR_1
+        )
+
+        `when`("the late create notification of the document reaches ZAC") {
+            documentHelper.sendEnkelvoudigInformatieobjectCreateNotification(documentUuid)
+
+            then("the document stays an ontkoppeld document and does not also appear in the inbox") {
+                continually(5.seconds) {
+                    val inboxResponse = itestHttpClient.performPutRequest(
+                        url = "$ZAC_API_URI/inboxdocumenten",
+                        requestBodyAsString = JSONObject(
+                            mapOf("page" to 0, "maxResults" to 10, "titel" to uniqueTitle)
+                        ).toString(),
+                        testUser = COORDINATOR_1
+                    )
+                    inboxResponse.code shouldBe HTTP_OK
+                    JSONObject(inboxResponse.bodyAsString).getInt("totaal") shouldBe 0
+                }
+                listDetachedDocumentUuids(mapOf("titel" to uniqueTitle)) shouldBe listOf(documentUuid)
+            }
+        }
     }
 
     given("Two documents with their own titel and reden, detached one after the other by two users") {
