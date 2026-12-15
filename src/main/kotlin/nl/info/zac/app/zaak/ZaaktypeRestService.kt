@@ -53,7 +53,7 @@ class ZaaktypeRestService @Inject constructor(
     fun listZaaktypen(): List<RestZaaktypeKeuze> {
         val loggedInUser = lazy { loggedInUserInstance.get() }
         val startrollen = lazy { policyService.readStartrollen() }
-        return ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI(), )
+        return ztcClientService.listZaaktypen(configurationService.readDefaultCatalogusURI())
             .asSequence()
             .filter { it.isOfferedToUserForZaakCreation(loggedInUser.value, startrollen) }
             .map { it.toRestZaaktypeKeuze() }
