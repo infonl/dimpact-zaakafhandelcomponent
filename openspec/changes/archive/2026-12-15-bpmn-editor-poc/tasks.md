@@ -34,7 +34,7 @@ POC on branch `feature/PZ-13783-bpmn-editor-poc`. The user does all git. Follow 
 
 - [ ] 5.1 `npx tsc --project .` in `src/main/app` gives no errors; IDE diagnostics of every changed file are clean.
 - [x] 5.2 `npm run lint` is clean for the changed files.
-- [ ] 5.3 `ng test --test-path-patterns=<smoke spec>` is green (outside the sandbox).
+- [x] 5.3 `ng test --test-path-patterns=<smoke spec>` is green (outside the sandbox).
 - [x] 5.4 `ng build` with a separate `--output-path` shows bpmn-js in its own lazy chunk, not in the main bundle.
 - [ ] 5.5 Manual round trip with the user: as beheerder open `itProcessDefinition.bpmn`, change a field value, download,
       upload it on 'BPMN Procesdefinities', start a zaak with that process and see that it runs.

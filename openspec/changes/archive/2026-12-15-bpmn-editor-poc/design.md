@@ -99,8 +99,10 @@ for iteration 1.
 
 One Jest spec reads `src/itest/resources/bpmn/itProcessDefinition.bpmn`, imports it with `bpmn-moddle` and
 `flowable.json`, exports it again and checks that every `flowable:class`, every `flowable:field` with its value, and
-every `design:` attribute and element is still present. If bpmn-moddle cannot be loaded in Jest because it is ESM,
-this is reported instead of worked around with configuration hacks.
+every `design:` attribute and element is still present. bpmn-moddle and its dependencies are ESM without a type
+declaration for the main export, so `jest.config.js` lists `bpmn-moddle`, `moddle`, `moddle-xml`, `saxen` and
+`min-dash` in `transformIgnorePatterns`, next to the ESM packages already there, and `bpmn-moddle.d.ts` declares the
+part of the API that the spec uses.
 
 ## Risks / Trade-offs
 

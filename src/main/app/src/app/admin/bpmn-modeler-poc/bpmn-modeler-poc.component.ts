@@ -26,8 +26,8 @@ import {
 } from "@angular/material/sidenav";
 import type BpmnFactory from "bpmn-js/lib/features/modeling/BpmnFactory";
 import type Modeling from "bpmn-js/lib/features/modeling/Modeling";
-import type Modeler from "bpmn-js/lib/Modeler";
 import type { Element as BpmnElement } from "bpmn-js/lib/model/Types";
+import type Modeler from "bpmn-js/lib/Modeler";
 import type Canvas from "diagram-js/lib/core/Canvas";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type Selection from "diagram-js/lib/features/selection/Selection";
@@ -565,7 +565,8 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   private extensionValues(businessObject: ModdleObject): ModdleObject[] {
     const extensionElements = businessObject.get("extensionElements") as
-      ExtensionElements | undefined;
+      | ExtensionElements
+      | undefined;
     return extensionElements?.values ?? [];
   }
 
@@ -587,7 +588,8 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
     const businessObject: ModdleObject = element.businessObject;
     const extensionElements = businessObject.get("extensionElements") as
-      ExtensionElements | undefined;
+      | ExtensionElements
+      | undefined;
     if (!extensionElements) {
       modeling.updateProperties(element, {
         extensionElements: bpmnFactory.create("bpmn:ExtensionElements", {

@@ -25,7 +25,7 @@ module.exports = {
     "\\.routes\\.spec\\.ts$",
   ],
   transformIgnorePatterns: [
-    "node_modules/(?!(.*\\.mjs$|@angular/common/locales/.*\\.js$|ol/|rbush/|quickselect/|earcut/|quick-lru/|geotiff/))",
+    "node_modules/(?!(.*\\.mjs$|@angular/common/locales/.*\\.js$|ol/|rbush/|quickselect/|earcut/|quick-lru/|geotiff/|bpmn-moddle/|moddle/|moddle-xml/|saxen/|min-dash/))",
   ],
   reporters: [
     "default",
