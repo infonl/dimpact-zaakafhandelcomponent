@@ -1,0 +1,164 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+<mat-sidenav-container
+  class="inner-sidenav-container"
+  #sideNavContainer
+  [class]="sideNavMode()"
+  [hasBackdrop]="false"
+>
+  <mat-sidenav
+    [mode]="sideNavMode()"
+    position="start"
+    opened="true"
+    disableClose="true"
+  >
+    <zac-side-nav
+      (mode)="menuModeChanged($event)"
+      [menu]="menu()"
+    ></zac-side-nav>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="bpmn-editor">
+    <div #canvas class="bpmn-editor-canvas"></div>
+
+    <aside class="bpmn-editor-panel" aria-label="Eigenschappen">
+      <h2>BPMN editor</h2>
+      <p class="bpmn-editor-file-name">{{ fileName() }}</p>
+
+      <input
+        #fileInput
+        type="file"
+        accept=".bpmn"
+        hidden
+        (change)="fileSelected($event)"
+      />
+      <div class="bpmn-editor-actions">
+        <button
+          mat-raised-button
+          color="primary"
+          [disabled]="loading()"
+          (click)="selectFile()"
+        >
+          Openen
+        </button>
+        <button mat-stroked-button [disabled]="loading()" (click)="download()">
+          Downloaden
+        </button>
+      </div>
+
+      @if (errorMessage(); as message) {
+        <p class="bpmn-editor-error" role="alert">{{ message }}</p>
+      }
+      @if (importWarnings().length) {
+        <details>
+          <summary>
+            {{ importWarnings().length }} waarschuwingen bij openen
+          </summary>
+          <ul>
+            @for (warning of importWarnings(); track $index) {
+              <li>{{ warning }}</li>
+            }
+          </ul>
+        </details>
+      }
+
+      @let task = selected();
+      @if (!task) {
+        <p>Selecteer een service task of user task.</p>
+      } @else if (task.type === "serviceTask") {
+        <h3>Service task: {{ task.name }}</h3>
+        <mat-form-field>
+          <mat-label>Delegate class</mat-label>
+          <input
+            matInput
+            #delegateClassInput
+            [value]="task.delegateClass"
+            (change)="setDelegateClass(delegateClassInput.value)"
+          />
+        </mat-form-field>
+
+        <h4>Velden</h4>
+        @for (field of task.fields; track $index; let index = $index) {
+          <div class="bpmn-editor-field">
+            <mat-form-field>
+              <mat-label>Naam</mat-label>
+              <input
+                matInput
+                #fieldNameInput
+                [value]="field.name"
+                (change)="setField(index, { name: fieldNameInput.value })"
+              />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Soort</mat-label>
+              <mat-select
+                [value]="field.kind"
+                (selectionChange)="setField(index, { kind: $event.value })"
+              >
+                <mat-option value="string">String</mat-option>
+                <mat-option value="expression">Expression</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>Waarde</mat-label>
+              <input
+                matInput
+                #fieldValueInput
+                [value]="field.value"
+                (change)="setField(index, { value: fieldValueInput.value })"
+              />
+            </mat-form-field>
+            <button
+              mat-icon-button
+              [attr.aria-label]="'Verwijder veld ' + field.name"
+              (click)="removeField(index)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+        }
+        <button mat-stroked-button (click)="addField()">
+          <mat-icon>add</mat-icon>
+          Veld toevoegen
+        </button>
+      } @else {
+        <h3>User task: {{ task.name }}</h3>
+        <mat-form-field>
+          <mat-label>Assignee</mat-label>
+          <input
+            matInput
+            #assigneeInput
+            [value]="task.assignee"
+            (change)="setUserTaskAttribute('assignee', assigneeInput.value)"
+          />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Candidate groups</mat-label>
+          <input
+            matInput
+            #candidateGroupsInput
+            [value]="task.candidateGroups"
+            (change)="
+              setUserTaskAttribute(
+                'candidateGroups',
+                candidateGroupsInput.value
+              )
+            "
+          />
+        </mat-form-field>
+        <mat-form-field>
+          <mat-label>Form key</mat-label>
+          <input
+            matInput
+            #formKeyInput
+            [value]="task.formKey"
+            (change)="setUserTaskAttribute('formKey', formKeyInput.value)"
+          />
+        </mat-form-field>
+      }
+    </aside>
+  </mat-sidenav-content>
+</mat-sidenav-container>

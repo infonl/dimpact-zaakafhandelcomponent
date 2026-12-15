@@ -1,0 +1,61 @@
+/*
+ * SPDX-FileCopyrightText: 2026 INFO.nl
+ * SPDX-License-Identifier: EUPL-1.2+
+ */
+
+@import (less) "bpmn-js/dist/assets/diagram-js.css";
+@import (less) "bpmn-js/dist/assets/bpmn-js.css";
+@import (less) "bpmn-js/dist/assets/bpmn-font/css/bpmn.css";
+@import "../../../variables";
+
+.bpmn-editor {
+  display: flex;
+  gap: 16px;
+  height: calc(100vh - 160px);
+
+  .bpmn-editor-canvas {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid @border-color;
+  }
+
+  .bpmn-editor-panel {
+    display: flex;
+    flex-direction: column;
+    width: 420px;
+    flex-shrink: 0;
+    overflow-y: auto;
+
+    h2 {
+      margin-bottom: 0;
+    }
+
+    mat-form-field {
+      width: 100%;
+    }
+  }
+
+  .bpmn-editor-file-name {
+    word-break: break-all;
+  }
+
+  .bpmn-editor-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .bpmn-editor-error {
+    color: @error-color;
+  }
+
+  .bpmn-editor-field {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+
+    mat-form-field {
+      flex: 1;
+    }
+  }
+}

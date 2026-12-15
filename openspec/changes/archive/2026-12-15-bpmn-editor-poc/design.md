@@ -1,0 +1,94 @@
+## Context
+
+See proposal.md for the motivation. The current state on `main`:
+
+- **The upload screen.** `admin/bpmn-process-definitions/` uploads a `.bpmn` file to `bpmn-process-definitions`
+  (`BpmnProcessDefinitionRestService`). The route `bpmn-procesdefinities` in `admin/admin.routes.ts` is lazy and has no
+  route guard; no admin route has one. Access to the admin is limited by the toolbar link and by the backend rights.
+- **The admin menu** is built in `AdminComponent.setupMenu` (`admin/admin/admin.component.ts`), which every admin page
+  extends.
+- **The models.** The models in `src/itest/resources/bpmn/**/*.bpmn` were exported by Flowable Design 2026.1.1. They
+  use these `flowable:` items:
+  - attributes: `class` (service task), `assignee`, `candidateGroups`, `formKey`, `formFieldValidation` (user task),
+    `initiator`, `formFieldValidation` (start event), `candidateStarterGroups` (process), and `sourceDockerX/Y`,
+    `targetDockerX/Y` on `bpmndi:BPMNEdge`;
+  - extension elements: `field` with a `name` attribute and a `string` or `expression` child, `executionListener`
+    (`event`, `expression`), and the Flowable Design elements `static-form-key`, `task-candidates-type`,
+    `candidates-type` and `work-form-field-validation`, each with a text body.
+  - `design:` items: the attribute `design:palette` on `definitions` and the extension elements `stencilid`,
+    `stencilsuperid`, `creationdate`, `modificationdate` and `display_ref_in_diagram`.
+
+## Goals / Non-Goals
+
+**Goals:** prove items 1-4 of the proposal with as little code as possible.
+
+**Non-Goals:** tests other than the smoke spec, ZAC data in drop-downs, comboboxes, validation while modelling,
+uploading from the editor, i18n, an ADR, any backend change.
+
+## Decisions
+
+### D1: bpmn-js in its own lazy chunk
+
+The route `bpmn-editor` uses `loadComponent`, like the other admin routes. The component loads `bpmn-js/lib/Modeler`
+with a dynamic `import()` in `ngAfterViewInit` (or an `afterNextRender`), so bpmn-js ends up in a chunk of its own and
+not in the chunk of the component or in the main bundle. The bpmn-js CSS (`diagram-js.css`, `bpmn-js.css` and the
+`bpmn-font` CSS) is imported from the component's own stylesheet, so it is loaded only with this page. `ng build`
+proves the split.
+
+### D2: A minimal Flowable moddle descriptor, no `design:` descriptor
+
+`admin/bpmn-editor/flowable.json` has prefix `flowable` and URI `http://flowable.org/bpmn` and covers exactly the
+items listed under Context: the attributes as extensions of the BPMN model types that carry them, `Field` (`name`, `string`,
+`expression`), `String` and `Expression` (body), `ExecutionListener`, and the four Flowable Design elements as types
+with a body. They must be declared: moddle drops an unknown element in a namespace it knows, so registering the
+`flowable` package without them would lose data. The descriptor is passed as `moddleExtensions: { flowable }`.
+
+The `flowable:sourceDockerX/Y` and `targetDockerX/Y` attributes of `bpmndi:BPMNEdge` are not declared: a type that
+extends a `bpmndi:` type from a package with `tagAlias: lowerCase` makes moddle write the edge as `<bpmndi:bPMNEdge>`,
+which Flowable does not read. Undeclared, moddle keeps them as generic attributes. The extension types have names of
+their own (`ServiceTaskAttributes` and so on), not the names of the BPMN types they extend.
+
+moddle does not write `typeLanguage` and `expressionLanguage` on `definitions` when they have the BPMN default value,
+as in all ZAC models. Flowable does not read them, so this loses nothing.
+
+There is no `design:` descriptor: moddle keeps attributes and elements of an unknown namespace as generic elements and
+writes them back unchanged. The smoke spec (D5) proves this for both namespaces.
+
+### D3: A free text properties panel that writes through `modeling`
+
+The panel listens to `selection.changed` and `element.changed`. For a `bpmn:ServiceTask` it shows `flowable:class` and
+the `flowable:field` list (name, a string/expression choice and the value), with add and remove. For a `bpmn:UserTask`
+it shows `flowable:assignee`, `flowable:candidateGroups` and `flowable:formKey`. Every change goes through the
+`modeling` service (`updateProperties`, or `updateModdleProperties` for the `extensionElements`), so undo and redo keep
+working. The panel does not touch the Flowable Design element `static-form-key`: Flowable reads the `formKey`
+attribute, and the stale element is accepted for the POC (see Risks).
+
+The component is standalone, uses `inject()` as `private readonly` fields, signals and `viewChild`, no getters, no
+`any` and no hard-coded colours (only existing theme tokens). All text is Dutch in the template.
+
+### D4: The bpmn.io logo stays visible
+
+The page is a flex row: the canvas on the left, the panel and the 'Openen' and 'Downloaden' buttons in a column on the
+right. Nothing lies over the canvas, so the bpmn.io logo at the bottom right stays fully visible, as the bpmn.io
+licence asks. 'Downloaden' calls `saveXML({ format: true })` and saves the file under the name it was opened with.
+
+### D5: One smoke spec as the only test
+
+One Jest spec reads `src/itest/resources/bpmn/itProcessDefinition.bpmn`, imports it with `bpmn-moddle` and
+`flowable.json`, exports it again and checks that every `flowable:class`, every `flowable:field` with its value, and
+every `design:` attribute and element is still present. If bpmn-moddle cannot be loaded in Jest because it is ESM,
+this is reported instead of worked around with configuration hacks.
+
+## Risks / Trade-offs
+
+- [The panel edits `flowable:formKey` but not the Flowable Design element `flowable:static-form-key`, so the two can
+  differ after an edit.] → Flowable runs on the attribute. Iteration 1 decides whether to keep, update or drop the
+  Flowable Design elements.
+- [`saveXML({ format: true })` reformats the file and moves the namespace declarations.] → Allowed: the round trip is
+  about data, not formatting.
+- [The descriptor covers only what the itest models use. A production model with other Flowable items can lose data.]
+  → Throwaway POC; iteration 1 needs a full Flowable descriptor, checked against the production models.
+
+## Migration Plan
+
+None. The page is new and stands alone; removing it removes the POC.

@@ -65,6 +65,14 @@ export const ADMIN_ROUTES: Routes = [
       ),
   },
   {
+    path: "bpmn-editor",
+    title: "BPMN editor",
+    loadComponent: () =>
+      import("./bpmn-editor/bpmn-editor.component").then(
+        (module) => module.BpmnEditorComponent,
+      ),
+  },
+  {
     path: "referentietabellen",
     title: translatedTitle("title.referentietabellen"),
     loadComponent: () =>
