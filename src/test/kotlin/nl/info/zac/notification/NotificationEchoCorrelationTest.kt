@@ -81,6 +81,26 @@ class NotificationEchoCorrelationTest : BehaviorSpec({
         }
     }
 
+    given("a write of a rol by a user, that one handler looks up before another handler matches it") {
+        val correlation = correlationAt(start)
+        correlation.recordWrite(internalRolUrl, Action.CREATE, "fakeUsername")
+
+        `when`("the write is looked up and then matched for the same notification") {
+            correlation.at(start.plusSeconds(3))
+            val foundWrite = correlation.findWrite(externalRolUrl, Action.CREATE, start)
+            val matchedWrite = correlation.matchNotification(externalRolUrl, Action.CREATE, start)
+
+            then("both get that user, because looking up a write does not use it up") {
+                foundWrite?.actorUsername shouldBe "fakeUsername"
+                matchedWrite?.actorUsername shouldBe "fakeUsername"
+            }
+
+            and("a later look-up finds nothing, because the match used it up") {
+                correlation.findWrite(externalRolUrl, Action.CREATE, start).shouldBeNull()
+            }
+        }
+    }
+
     given("a write to Open Zaak, whose clock runs 30 seconds ahead of the clock of ZAC") {
         val correlation = correlationAt(start)
         val openZaakTime = start.plusSeconds(30)

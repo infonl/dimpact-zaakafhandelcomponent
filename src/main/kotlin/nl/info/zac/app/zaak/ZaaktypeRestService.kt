@@ -15,6 +15,7 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
 import nl.info.client.zgw.ztc.ZtcClientService
+import nl.info.client.zgw.ztc.model.extensions.isNuGeldig
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.app.zaak.model.RestZaaktypeAanmaakInstellingen
@@ -94,5 +95,6 @@ class ZaaktypeRestService @Inject constructor(
      */
     private fun ZaakType.isOfferedToUserForZaakCreation(loggedInUser: LoggedInUser, startrollen: Lazy<Set<String>>) =
         loggedInUser.mayStartZaakOfZaaktype(omschrijving, startrollen.value) &&
+            isNuGeldig() &&
             zaaktypeCreationService.isSetUpForZaakCreation(this)
 }

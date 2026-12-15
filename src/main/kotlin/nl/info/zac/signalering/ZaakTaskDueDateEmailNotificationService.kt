@@ -234,8 +234,12 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
 
     private fun verzendZaakSignalering(signalering: Signalering, signaleringVerzendInfo: SignaleringVerzendInfo) =
         sendItem(signaleringVerzendInfo, SignaleringSubject.ZAAK, signalering.subject) {
-            signaleringService.sendSignalering(signalering)
-            signaleringService.createSignaleringVerzonden(signalering)
+            sendAndRecordSignalering(signalering)
+        }
+
+    private fun sendAndRecordSignalering(signalering: Signalering) =
+        signaleringService.sendSignalering(signalering).also { isSent ->
+            if (isSent) signaleringService.createSignaleringVerzonden(signalering)
         }
 
     @Suppress("TooGenericExceptionCaught")
@@ -243,18 +247,28 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
         signaleringVerzendInfo: SignaleringVerzendInfo,
         subjecttype: SignaleringSubject,
         subjectId: String,
-        send: () -> Unit
+        send: () -> Boolean
     ) = try {
-        send()
-        true
+        send().also { isSent ->
+            if (!isSent) countFailure(signaleringVerzendInfo, subjecttype, subjectId)
+        }
     } catch (notFoundException: NotFoundException) {
         signaleringVerzendInfo.overgeslagen++
         LOG.info(DueDateEmailNotificationSkipped(subjecttype = subjecttype, subjectId = subjectId), notFoundException)
         false
     } catch (runtimeException: RuntimeException) {
+        countFailure(signaleringVerzendInfo, subjecttype, subjectId, runtimeException)
+        false
+    }
+
+    private fun countFailure(
+        signaleringVerzendInfo: SignaleringVerzendInfo,
+        subjecttype: SignaleringSubject,
+        subjectId: String,
+        runtimeException: RuntimeException? = null
+    ) {
         signaleringVerzendInfo.mislukt++
         LOG.warning(DueDateEmailNotificationFailed(subjecttype = subjecttype, subjectId = subjectId), runtimeException)
-        false
     }
 
     /**
@@ -366,8 +380,7 @@ class ZaakTaskDueDateEmailNotificationService @Inject constructor(
 
     private fun sendTaskSignalering(signalering: Signalering, signaleringVerzendInfo: SignaleringVerzendInfo) =
         sendItem(signaleringVerzendInfo, SignaleringSubject.TAAK, signalering.subject) {
-            signaleringService.sendSignalering(signalering)
-            signaleringService.createSignaleringVerzonden(signalering)
+            sendAndRecordSignalering(signalering)
         }
 
     /**

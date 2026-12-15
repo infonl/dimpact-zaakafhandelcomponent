@@ -8,7 +8,7 @@ import jakarta.json.JsonNumber
 import jakarta.json.JsonObject
 import jakarta.json.JsonString
 import jakarta.json.JsonValue
-import nl.info.zac.notification.toNotificationDateTime
+import nl.info.zac.time.toNotificationDateTime
 import java.net.URI
 import java.net.URISyntaxException
 import java.time.ZonedDateTime
