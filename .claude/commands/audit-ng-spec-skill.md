@@ -35,7 +35,7 @@ For each item, mark **PASS** or **FAIL** with a one-line reason and the exact li
 
 **Spec structure**
 - [ ] `describe(ClassName.name, ...)` — class name reference, not a string literal
-- [ ] `declarations: [Component]` used (component is `standalone: false`), OR `imports: [Component]` if already standalone
+- [ ] `imports: [Component]`: the component under test is imported directly (every component is standalone)
 - [ ] **Services should use `TestBed.inject()` + `jest.spyOn()` — avoid `useValue: mockObject`.**
   - **Reason: type safety.** `useValue` accepts any object — typos, missing methods, wrong return types all silently pass. `jest.spyOn` is checked against the real service type, so the compiler catches mismatches.
   - Strongly preferred pattern:

@@ -29,7 +29,7 @@ gh api --paginate "repos/infonl/<repo>/code-scanning/alerts?per_page=100" \
 
 One rendered markdown table, NOT in a code block. Per repo: a row with only the repo name, then the rows Critical, High, Medium, Low (Last Checked on the Critical row), then a `**Total**` row for that repo. End with one `**Total**` row for all repos. Notes stays empty, unless a remark in the pasted table still holds.
 
-Below the table, max 4 short lines:
+Below the table, a few short lines:
 
 - How many of the Closed rules were dismissed instead of fixed, and which rules are both closed and open again.
 - Open Dependabot alerts per severity, if any (`gh api "repos/infonl/<repo>/dependabot/alerts?state=open&per_page=100"`). They are not in the table; a 403 "disabled" means Dependabot is off for that repo.
