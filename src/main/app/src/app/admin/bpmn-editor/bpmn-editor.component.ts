@@ -14,11 +14,11 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
-import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatDialog } from "@angular/material/dialog";
 import { MatIconModule } from "@angular/material/icon";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
 import {
   MatSidenavContainer,
   MatSidenavModule,
@@ -28,15 +28,27 @@ import type Modeling from "bpmn-js/lib/features/modeling/Modeling";
 import type Modeler from "bpmn-js/lib/Modeler";
 import type { Element as BpmnElement } from "bpmn-js/lib/model/Types";
 import type Canvas from "diagram-js/lib/core/Canvas";
+import { Subscription, firstValueFrom, merge } from "rxjs";
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from "../../shared/confirm-dialog/confirm-dialog.component";
+import { ZacInput } from "../../shared/form/input/input";
+import { ZacSelect } from "../../shared/form/select/select";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { AdminComponent } from "../admin/admin.component";
 import { readFileContent } from "../bpmn-process-definitions/file.helper";
+import { flowableRestrictionsModule } from "./flowable-restrictions";
 import flowable from "./flowable.json";
 
 const MENU_TITLE = "BPMN editor";
 const NEW_FILE_NAME = "nieuw-proces.bpmn";
+const MIN_PANEL_WIDTH = 280;
+const MIN_CANVAS_WIDTH = 300;
 
 type FieldKind = "string" | "expression";
+
+type CommandStackTrigger = "execute" | "undo" | "redo" | "clear" | null;
 
 interface DelegateField {
   name: string;
@@ -44,22 +56,34 @@ interface DelegateField {
   value: string;
 }
 
-type SelectedTask =
-  | {
-      type: "serviceTask";
-      name: string;
-      delegateClass: string;
-      fields: DelegateField[];
-    }
-  | {
-      type: "userTask";
-      name: string;
-      assignee: string;
-      candidateGroups: string;
-      formKey: string;
-    };
+interface SelectedTask {
+  type: "serviceTask" | "userTask";
+  name: string;
+}
 
-type UserTaskAttribute = "assignee" | "candidateGroups" | "formKey";
+interface ServiceTaskForm extends Record<string, FormControl<string>> {
+  delegateClass: FormControl<string>;
+  delegateExpression: FormControl<string>;
+}
+
+interface UserTaskForm extends Record<string, FormControl<string>> {
+  assignee: FormControl<string>;
+  candidateGroups: FormControl<string>;
+  formKey: FormControl<string>;
+  dueDate: FormControl<string>;
+}
+
+type FieldForm = {
+  name: FormControl<string>;
+  kind: FormControl<FieldKind>;
+  value: FormControl<string>;
+};
+
+const FIELD_KINDS: FieldKind[] = ["string", "expression"];
+
+// bpmn-moddle keeps these Flowable Design edge attributes, but reports every one of them as unknown
+const IGNORED_IMPORT_WARNING =
+  /^unknown attribute <flowable:(source|target)Docker[XY]>/;
 
 interface ModdleObject {
   $type: string;
@@ -88,6 +112,32 @@ function hasSaveFilePicker(
   return "showSaveFilePicker" in target;
 }
 
+// bpmn-js types import warnings as strings, but reports them as objects with a message
+function warningMessage(warning: unknown) {
+  return typeof warning === "object" && warning !== null && "message" in warning
+    ? String(warning.message)
+    : String(warning);
+}
+
+// written back on blur, so that one edit is one undo step
+function textControl() {
+  return new FormControl("", { nonNullable: true, updateOn: "blur" });
+}
+
+// default values stay empty, because the clear button of zac-input resets to them
+function createFieldForm(field: DelegateField) {
+  const form = new FormGroup<FieldForm>({
+    name: textControl(),
+    kind: new FormControl<FieldKind>("string", {
+      nonNullable: true,
+      validators: Validators.required,
+    }),
+    value: textControl(),
+  });
+  form.setValue(field);
+  return form;
+}
+
 function textOf(value: unknown) {
   return typeof value === "string" ? value : "";
 }
@@ -104,12 +154,11 @@ function isFlowableField(value: ModdleObject) {
   encapsulation: ViewEncapsulation.None,
   imports: [
     MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
-    MatSelectModule,
     MatSidenavModule,
     SideNavComponent,
+    ZacInput,
+    ZacSelect,
   ],
 })
 export class BpmnEditorComponent extends AdminComponent implements OnInit {
@@ -121,22 +170,66 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
     viewChild.required<ElementRef<HTMLInputElement>>("fileInput");
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly fileName = signal(NEW_FILE_NAME);
   protected readonly loading = signal(true);
+  protected readonly modelOpened = signal(false);
+  protected readonly hasChanges = signal(false);
+  protected readonly panelWidth = signal(420);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly importWarnings = signal<string[]>([]);
   protected readonly selected = signal<SelectedTask | null>(null);
+  protected readonly bothDelegatesSet = signal(false);
+
+  protected readonly serviceTaskForm = new FormGroup<ServiceTaskForm>({
+    delegateClass: textControl(),
+    delegateExpression: textControl(),
+  });
+  protected readonly userTaskForm = new FormGroup<UserTaskForm>({
+    assignee: textControl(),
+    candidateGroups: textControl(),
+    formKey: textControl(),
+    dueDate: textControl(),
+  });
+  protected readonly fieldForms = signal<FormGroup<FieldForm>[]>([]);
+  protected readonly fieldKinds = FIELD_KINDS;
+  protected readonly fieldKindLabel = (kind: FieldKind) =>
+    kind === "string" ? "String" : "Expression";
 
   private modeler: Modeler | null = null;
   private destroyed = false;
+  private changeCount = 0;
+  private savedChangeCount: number | null = 0;
   private selectedElement: BpmnElement | null = null;
+  private fieldFormsSubscription: Subscription | null = null;
 
   constructor() {
     super();
     afterNextRender(() => void this.createModeler());
+    this.serviceTaskForm.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        const { delegateClass, delegateExpression } =
+          this.serviceTaskForm.getRawValue();
+        this.updateProperties({
+          "flowable:class": delegateClass || undefined,
+          "flowable:delegateExpression": delegateExpression || undefined,
+        });
+      });
+    this.userTaskForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      const { assignee, candidateGroups, formKey, dueDate } =
+        this.userTaskForm.getRawValue();
+      this.updateProperties({
+        "flowable:assignee": assignee || undefined,
+        "flowable:candidateGroups": candidateGroups || undefined,
+        "flowable:formKey": formKey || undefined,
+        "flowable:dueDate": dueDate || undefined,
+      });
+    });
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
+      this.fieldFormsSubscription?.unsubscribe();
       this.modeler?.destroy();
       this.modeler = null;
     });
@@ -146,7 +239,36 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
     this.setupMenu(MENU_TITLE);
   }
 
-  protected selectFile() {
+  protected startPanelResize(event: PointerEvent) {
+    if (!(event.target instanceof HTMLElement)) return;
+    const handle = event.target;
+    const startX = event.clientX;
+    const startWidth = this.panelWidth();
+    const maxWidth =
+      startWidth +
+      this.canvasElement().nativeElement.clientWidth -
+      MIN_CANVAS_WIDTH;
+    handle.setPointerCapture(event.pointerId);
+    const resize = (moveEvent: PointerEvent) =>
+      this.panelWidth.set(
+        Math.min(
+          maxWidth,
+          Math.max(MIN_PANEL_WIDTH, startWidth + startX - moveEvent.clientX),
+        ),
+      );
+    handle.addEventListener("pointermove", resize);
+    handle.addEventListener(
+      "lostpointercapture",
+      () => {
+        handle.removeEventListener("pointermove", resize);
+        this.modeler?.get<Canvas>("canvas").resized();
+      },
+      { once: true },
+    );
+  }
+
+  protected async selectFile() {
+    if (this.hasChanges() && !(await this.confirmDiscardChanges())) return;
     this.fileInput().nativeElement.click();
   }
 
@@ -158,13 +280,14 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
     await this.importXml(await readFileContent(file), file.name);
   }
 
-  protected async download() {
+  protected async save() {
     if (!this.modeler) return;
     const { xml } = await this.modeler.saveXML({ format: true });
     if (!xml) return;
     const blob = new Blob([xml], { type: "application/xml" });
     if (!hasSaveFilePicker(window)) {
       this.utilService.downloadBlobResponse(blob, this.fileName());
+      this.markSaved();
       return;
     }
     try {
@@ -182,6 +305,7 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
       await writable.write(blob);
       await writable.close();
       this.fileName.set(fileHandle.name);
+      this.markSaved();
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       this.errorMessage.set(
@@ -190,35 +314,16 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
     }
   }
 
-  protected setDelegateClass(value: string) {
-    this.updateProperties({ "flowable:class": value || undefined });
-  }
-
-  protected setUserTaskAttribute(attribute: UserTaskAttribute, value: string) {
-    this.updateProperties({ [`flowable:${attribute}`]: value || undefined });
-  }
-
-  protected setField(index: number, change: Partial<DelegateField>) {
-    const task = this.selected();
-    if (task?.type !== "serviceTask") return;
-    this.writeFields(
-      task.fields.map((field, fieldIndex) =>
-        fieldIndex === index ? { ...field, ...change } : field,
-      ),
-    );
-  }
-
   protected addField() {
-    const task = this.selected();
-    if (task?.type !== "serviceTask") return;
-    this.writeFields([...task.fields, { name: "", kind: "string", value: "" }]);
+    this.writeFields([
+      ...this.currentFields(),
+      { name: "", kind: "string", value: "" },
+    ]);
   }
 
   protected removeField(index: number) {
-    const task = this.selected();
-    if (task?.type !== "serviceTask") return;
     this.writeFields(
-      task.fields.filter((_field, fieldIndex) => fieldIndex !== index),
+      this.currentFields().filter((_field, fieldIndex) => fieldIndex !== index),
     );
   }
 
@@ -228,6 +333,7 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
     this.modeler = new BpmnModeler({
       container: this.canvasElement().nativeElement,
       moddleExtensions: { flowable },
+      additionalModules: [flowableRestrictionsModule],
     });
     this.modeler.on<{ newSelection: BpmnElement[] }>(
       "selection.changed",
@@ -237,9 +343,70 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
         this.refreshSelected();
       },
     );
-    this.modeler.on("commandStack.changed", () => this.refreshSelected());
+    this.modeler.on<{ trigger: CommandStackTrigger }>(
+      "commandStack.changed",
+      ({ trigger }) => {
+        this.trackChange(trigger);
+        this.refreshSelected();
+      },
+    );
     await this.modeler.createDiagram();
+    this.resetChanges();
     this.loading.set(false);
+  }
+
+  private confirmDiscardChanges() {
+    return firstValueFrom(
+      this.dialog
+        .open(ConfirmDialogComponent, {
+          data: new ConfirmDialogData(
+            `${this.fileName()} heeft wijzigingen die nog niet zijn opgeslagen. Wil je een ander bestand openen zonder deze wijzigingen op te slaan?`,
+            undefined,
+            undefined,
+            {
+              bevestigLabel: "Bestand openen zonder opslaan",
+              annuleerLabel: "Annuleren",
+            },
+          ),
+        })
+        .afterClosed(),
+    );
+  }
+
+  private trackChange(trigger: CommandStackTrigger) {
+    switch (trigger) {
+      case "clear":
+        this.resetChanges();
+        return;
+      case "execute":
+        // a new change after undo drops the saved state from the redo stack
+        if (
+          this.savedChangeCount !== null &&
+          this.changeCount < this.savedChangeCount
+        ) {
+          this.savedChangeCount = null;
+        }
+        this.changeCount++;
+        break;
+      case "redo":
+        this.changeCount++;
+        break;
+      case "undo":
+        this.changeCount--;
+        break;
+    }
+    this.hasChanges.set(this.changeCount !== this.savedChangeCount);
+  }
+
+  // bpmn-js clears the command stack on import without a changed event
+  private resetChanges() {
+    this.changeCount = 0;
+    this.markSaved();
+  }
+
+  private markSaved() {
+    this.savedChangeCount = this.changeCount;
+    this.hasChanges.set(false);
   }
 
   private async importXml(xml: string, fileName: string) {
@@ -249,8 +416,14 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
     this.refreshSelected();
     try {
       const { warnings } = await this.modeler.importXML(xml);
-      this.importWarnings.set(warnings.map(String));
+      this.importWarnings.set(
+        warnings
+          .map(warningMessage)
+          .filter((message) => !IGNORED_IMPORT_WARNING.test(message)),
+      );
       this.fileName.set(fileName);
+      this.modelOpened.set(true);
+      this.resetChanges();
       this.modeler.get<Canvas>("canvas").zoom("fit-viewport");
     } catch (error) {
       this.errorMessage.set(
@@ -268,14 +441,20 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
     const businessObject: ModdleObject = element.businessObject;
     const name = textOf(businessObject.get("name")) || textOf(element.id);
     switch (businessObject.$type) {
-      case "bpmn:ServiceTask":
-        this.selected.set({
-          type: "serviceTask",
-          name,
-          delegateClass: textOf(businessObject.get("flowable:class")),
-          fields: this.extensionValues(businessObject)
+      case "bpmn:ServiceTask": {
+        const delegateClass = textOf(businessObject.get("flowable:class"));
+        const delegateExpression = textOf(
+          businessObject.get("flowable:delegateExpression"),
+        );
+        this.serviceTaskForm.setValue(
+          { delegateClass, delegateExpression },
+          { emitEvent: false },
+        );
+        this.bothDelegatesSet.set(!!delegateClass && !!delegateExpression);
+        this.syncFieldForms(
+          this.extensionValues(businessObject)
             .filter(isFlowableField)
-            .map((field) => {
+            .map((field): DelegateField => {
               const expression = field.get("expression");
               return {
                 name: textOf(field.get("name")),
@@ -283,22 +462,48 @@ export class BpmnEditorComponent extends AdminComponent implements OnInit {
                 value: textOf(expression ?? field.get("string")),
               };
             }),
-        });
+        );
+        this.selected.set({ type: "serviceTask", name });
         break;
+      }
       case "bpmn:UserTask":
-        this.selected.set({
-          type: "userTask",
-          name,
-          assignee: textOf(businessObject.get("flowable:assignee")),
-          candidateGroups: textOf(
-            businessObject.get("flowable:candidateGroups"),
-          ),
-          formKey: textOf(businessObject.get("flowable:formKey")),
-        });
+        this.userTaskForm.setValue(
+          {
+            assignee: textOf(businessObject.get("flowable:assignee")),
+            candidateGroups: textOf(
+              businessObject.get("flowable:candidateGroups"),
+            ),
+            formKey: textOf(businessObject.get("flowable:formKey")),
+            dueDate: textOf(businessObject.get("flowable:dueDate")),
+          },
+          { emitEvent: false },
+        );
+        this.selected.set({ type: "userTask", name });
         break;
       default:
         this.selected.set(null);
     }
+  }
+
+  // keeps the form groups, and so the focus, when only the values change
+  private syncFieldForms(fields: DelegateField[]) {
+    const forms = this.fieldForms();
+    if (forms.length === fields.length) {
+      forms.forEach((form, index) =>
+        form.setValue(fields[index], { emitEvent: false }),
+      );
+      return;
+    }
+    this.fieldFormsSubscription?.unsubscribe();
+    const newForms = fields.map(createFieldForm);
+    this.fieldFormsSubscription = merge(
+      ...newForms.map((form) => form.valueChanges),
+    ).subscribe(() => this.writeFields(this.currentFields()));
+    this.fieldForms.set(newForms);
+  }
+
+  private currentFields(): DelegateField[] {
+    return this.fieldForms().map((form) => form.getRawValue());
   }
 
   private extensionValues(businessObject: ModdleObject): ModdleObject[] {

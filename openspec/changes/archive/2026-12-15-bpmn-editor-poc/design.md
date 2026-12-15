@@ -37,8 +37,10 @@ proves the split.
 
 ### D2: A minimal Flowable moddle descriptor, no `design:` descriptor
 
-`admin/bpmn-editor/flowable.json` has prefix `flowable` and URI `http://flowable.org/bpmn` and covers exactly the
-items listed under Context: the attributes as extensions of the BPMN model types that carry them, `Field` (`name`, `string`,
+`admin/bpmn-editor/flowable.json` has prefix `flowable` and URI `http://flowable.org/bpmn` and covers the items listed
+under Context, plus what the 13 models in the `zaakafhandelcomponent-configuratie` repository add: the attributes
+`delegateExpression` (service task) and `dueDate` (user task), and the Flowable Design elements `is-default-flow` and
+`element-name`. It covers the attributes as extensions of the BPMN model types that carry them, `Field` (`name`, `string`,
 `expression`), `String` and `Expression` (body), `ExecutionListener`, and the four Flowable Design elements as types
 with a body. They must be declared: moddle drops an unknown element in a namespace it knows, so registering the
 `flowable` package without them would lose data. The descriptor is passed as `moddleExtensions: { flowable }`.
@@ -56,9 +58,11 @@ writes them back unchanged. The smoke spec (D5) proves this for both namespaces.
 
 ### D3: A free text properties panel that writes through `modeling`
 
-The panel listens to `selection.changed` and `element.changed`. For a `bpmn:ServiceTask` it shows `flowable:class` and
-the `flowable:field` list (name, a string/expression choice and the value), with add and remove. For a `bpmn:UserTask`
-it shows `flowable:assignee`, `flowable:candidateGroups` and `flowable:formKey`. Every change goes through the
+The panel listens to `selection.changed` and `element.changed`. For a `bpmn:ServiceTask` it shows `flowable:class`,
+`flowable:delegateExpression` (with a message when both are filled in) and the `flowable:field` list (name, a string/expression choice and the value), with add and remove. For a `bpmn:UserTask`
+it shows `flowable:assignee`, `flowable:candidateGroups`, `flowable:formKey` and
+`flowable:dueDate`. The panel lists the import warnings, except the 'unknown attribute' warnings of the edge attributes
+of D2, which bpmn-moddle reports for every edge. Every change goes through the
 `modeling` service (`updateProperties`, or `updateModdleProperties` for the `extensionElements`), so undo and redo keep
 working. The panel does not touch the Flowable Design element `static-form-key`: Flowable reads the `formKey`
 attribute, and the stale element is accepted for the POC (see Risks).
@@ -68,9 +72,24 @@ The component is standalone, uses `inject()` as `private readonly` fields, signa
 
 ### D4: The bpmn.io logo stays visible
 
-The page is a flex row: the canvas on the left, the panel and the 'Openen' and 'Downloaden' buttons in a column on the
-right. Nothing lies over the canvas, so the bpmn.io logo at the bottom right stays fully visible, as the bpmn.io
-licence asks. 'Downloaden' calls `saveXML({ format: true })` and saves the file under the name it was opened with.
+The page is a flex row: the canvas on the left, the panel with the file name and the 'Bestand openen' and 'Bestand opslaan' buttons
+in a column on the right. The title is in the bar above the page, as on the other pages. Nothing lies over the canvas, so the bpmn.io logo at the bottom right stays fully visible, as the bpmn.io
+licence asks. 'Bestand opslaan' calls `saveXML({ format: true })` and opens the 'Save as' dialog of the browser (`showSaveFilePicker`) with
+the name the file was opened with, so the user picks the folder. Browsers without that dialog download the file.
+
+### D6: Hide or disable what Flowable 8 does not support, and the script task
+
+The flowable-bpmn-converter and flowable-engine 8.0.0 jars show what Flowable cannot run: it has no parser for link
+events, no parse handler for the complex gateway, and no converter for a group. `flowable-restrictions.ts` is a
+diagram-js module, passed as `additionalModules`, that runs after the providers of bpmn-js:
+- the replace menu shows 'Complex gateway', 'Link intermediate catch event' and 'Link intermediate throw event' as
+  disabled with 'Niet ondersteund door Flowable'; the popup menu of diagram-js supports a disabled entry;
+- the replace menu has no 'Script task': a script task runs code on the ZAC server;
+- the palette has no 'Create group', because a palette entry has no disabled state.
+
+The criterion is what Flowable supports, not what ZAC uses: elements that Flowable runs but ZAC has no delegate or form
+for, such as a send task or a message event, stay available. A model that already contains one of these elements
+still opens and saves unchanged.
 
 ### D5: One smoke spec as the only test
 

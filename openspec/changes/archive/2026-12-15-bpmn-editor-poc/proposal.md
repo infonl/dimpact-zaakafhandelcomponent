@@ -12,7 +12,7 @@ approach before iteration 1 is built.
 - A simple properties panel next to the canvas with free text inputs: for a service task the delegate class and the
   delegate fields (name, string or expression), with add and remove; for a user task the fields that existing ZAC
   models use (assignee, candidate groups, form key).
-- An 'Openen' button that opens a local `.bpmn` file, and a 'Downloaden' button that saves the edited model as `.bpmn`
+- An 'Bestand openen' button that opens a local `.bpmn` file, and an 'Bestand opslaan' button that saves the edited model as `.bpmn`
   under its original file name.
 - Uploading stays on the existing 'BPMN Procesdefinities' screen.
 - One smoke spec that proves the round trip of `flowable:` and `design:` data.

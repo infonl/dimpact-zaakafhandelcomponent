@@ -8,10 +8,11 @@
 @import (less) "bpmn-js/dist/assets/bpmn-font/css/bpmn.css";
 @import "../../../variables";
 
-.bpmn-editor {
-  display: flex;
-  gap: 16px;
-  height: calc(100vh - 160px);
+.bpmn-editor-page {
+  &.bpmn-editor {
+    display: flex;
+    height: calc(100vh - 160px);
+  }
 
   .bpmn-editor-canvas {
     flex: 1;
@@ -19,11 +20,34 @@
     border: 1px solid @border-color;
   }
 
+  .bpmn-editor-resize-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 12px;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+
+    &:hover {
+      background: @border-color;
+    }
+
+    mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+      color: @box-shadow-color;
+      pointer-events: none;
+    }
+  }
+
   .bpmn-editor-panel {
     display: flex;
     flex-direction: column;
-    width: 420px;
     flex-shrink: 0;
+    padding-left: 8px;
     overflow-y: auto;
 
     h2 {
@@ -54,8 +78,10 @@
     align-items: baseline;
     gap: 8px;
 
-    mat-form-field {
+    zac-input,
+    zac-select {
       flex: 1;
+      min-width: 0;
     }
   }
 }

@@ -21,12 +21,31 @@
     ></zac-side-nav>
   </mat-sidenav>
 
-  <mat-sidenav-content class="bpmn-editor">
+  <mat-sidenav-content class="bpmn-editor-page bpmn-editor">
     <div #canvas class="bpmn-editor-canvas"></div>
 
-    <aside class="bpmn-editor-panel" aria-label="Eigenschappen">
+    <div
+      class="bpmn-editor-resize-handle"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Breedte van het paneel aanpassen"
+      (pointerdown)="startPanelResize($event)"
+    >
+      <mat-icon aria-hidden="true">drag_indicator</mat-icon>
+    </div>
+
+    <aside
+      class="bpmn-editor-panel"
+      aria-label="Eigenschappen"
+      [style.width.px]="panelWidth()"
+    >
       <h2>BPMN editor</h2>
-      <p class="bpmn-editor-file-name">{{ fileName() }}</p>
+      <p class="bpmn-editor-file-name">
+        {{ fileName() }}
+        @if (hasChanges()) {
+          (niet opgeslagen)
+        }
+      </p>
 
       <input
         #fileInput
@@ -42,10 +61,10 @@
           [disabled]="loading()"
           (click)="selectFile()"
         >
-          Openen
+          Bestand openen
         </button>
-        <button mat-stroked-button [disabled]="loading()" (click)="download()">
-          Downloaden
+        <button mat-stroked-button [disabled]="loading()" (click)="save()">
+          Bestand opslaan
         </button>
       </div>
 
@@ -67,53 +86,44 @@
 
       @let task = selected();
       @if (!task) {
-        <p>Selecteer een service task of user task.</p>
+        @if (modelOpened()) {
+          <p>Selecteer een service task of user task.</p>
+        }
       } @else if (task.type === "serviceTask") {
         <h3>Service task: {{ task.name }}</h3>
-        <mat-form-field>
-          <mat-label>Delegate class</mat-label>
-          <input
-            matInput
-            #delegateClassInput
-            [value]="task.delegateClass"
-            (change)="setDelegateClass(delegateClassInput.value)"
-          />
-        </mat-form-field>
+        <zac-input
+          key="delegateClass"
+          label="Delegate class"
+          [form]="serviceTaskForm"
+        />
+        <zac-input
+          key="delegateExpression"
+          label="Delegate expression"
+          [form]="serviceTaskForm"
+        />
+        @if (bothDelegatesSet()) {
+          <p class="bpmn-editor-error" role="alert">
+            Vul delegate class of delegate expression in, niet allebei.
+          </p>
+        }
 
         <h4>Velden</h4>
-        @for (field of task.fields; track $index; let index = $index) {
+        @for (fieldForm of fieldForms(); track $index; let index = $index) {
           <div class="bpmn-editor-field">
-            <mat-form-field>
-              <mat-label>Naam</mat-label>
-              <input
-                matInput
-                #fieldNameInput
-                [value]="field.name"
-                (change)="setField(index, { name: fieldNameInput.value })"
-              />
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Soort</mat-label>
-              <mat-select
-                [value]="field.kind"
-                (selectionChange)="setField(index, { kind: $event.value })"
-              >
-                <mat-option value="string">String</mat-option>
-                <mat-option value="expression">Expression</mat-option>
-              </mat-select>
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Waarde</mat-label>
-              <input
-                matInput
-                #fieldValueInput
-                [value]="field.value"
-                (change)="setField(index, { value: fieldValueInput.value })"
-              />
-            </mat-form-field>
+            <zac-input key="name" label="Naam" [form]="fieldForm" />
+            <zac-select
+              key="kind"
+              label="Soort"
+              [form]="fieldForm"
+              [options]="fieldKinds"
+              [optionDisplayValue]="fieldKindLabel"
+            />
+            <zac-input key="value" label="Waarde" [form]="fieldForm" />
             <button
               mat-icon-button
-              [attr.aria-label]="'Verwijder veld ' + field.name"
+              [attr.aria-label]="
+                'Verwijder veld ' + fieldForm.controls.name.value
+              "
               (click)="removeField(index)"
             >
               <mat-icon>delete</mat-icon>
@@ -126,38 +136,14 @@
         </button>
       } @else {
         <h3>User task: {{ task.name }}</h3>
-        <mat-form-field>
-          <mat-label>Assignee</mat-label>
-          <input
-            matInput
-            #assigneeInput
-            [value]="task.assignee"
-            (change)="setUserTaskAttribute('assignee', assigneeInput.value)"
-          />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>Candidate groups</mat-label>
-          <input
-            matInput
-            #candidateGroupsInput
-            [value]="task.candidateGroups"
-            (change)="
-              setUserTaskAttribute(
-                'candidateGroups',
-                candidateGroupsInput.value
-              )
-            "
-          />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>Form key</mat-label>
-          <input
-            matInput
-            #formKeyInput
-            [value]="task.formKey"
-            (change)="setUserTaskAttribute('formKey', formKeyInput.value)"
-          />
-        </mat-form-field>
+        <zac-input key="assignee" label="Assignee" [form]="userTaskForm" />
+        <zac-input
+          key="candidateGroups"
+          label="Candidate groups"
+          [form]="userTaskForm"
+        />
+        <zac-input key="formKey" label="Form key" [form]="userTaskForm" />
+        <zac-input key="dueDate" label="Due date" [form]="userTaskForm" />
       }
     </aside>
   </mat-sidenav-content>

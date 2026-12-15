@@ -20,8 +20,11 @@ POC on branch `feature/PZ-13783-bpmn-editor-poc`. The user does all git. Follow 
 - [x] 3.2 Make the standalone `BpmnEditorComponent` that loads bpmn-js with a dynamic `import()` and the bpmn-js CSS only
       for this page (design D1).
 - [ ] 3.3 Add the properties panel for service tasks and user tasks, writing through `modeling` (design D3).
-- [ ] 3.4 Add 'Openen' and 'Downloaden'; keep the original file name; panel and buttons next to the canvas so the
+- [ ] 3.4 Add 'Bestand openen' and 'Bestand opslaan'; keep the original file name; panel and buttons beside the canvas, never over it, so the
       bpmn.io logo stays visible (design D4).
+
+- [ ] 3.5 Disable what Flowable 8 does not support in the replace menu, hide the group in the palette and remove the
+      script task (design D6).
 
 ## 4. Smoke check
 
