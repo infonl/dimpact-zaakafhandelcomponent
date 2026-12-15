@@ -21,11 +21,11 @@
     ></zac-side-nav>
   </mat-sidenav>
 
-  <mat-sidenav-content class="bpmn-editor-page bpmn-editor">
-    <div #canvas class="bpmn-editor-canvas"></div>
+  <mat-sidenav-content class="bpmn-modeler-page bpmn-modeler">
+    <div #canvas class="bpmn-modeler-canvas"></div>
 
     <div
-      class="bpmn-editor-resize-handle"
+      class="bpmn-modeler-resize-handle"
       role="separator"
       aria-orientation="vertical"
       aria-label="Breedte van het paneel aanpassen"
@@ -35,11 +35,11 @@
     </div>
 
     <aside
-      class="bpmn-editor-panel"
+      class="bpmn-modeler-panel"
       aria-label="Eigenschappen"
       [style.width.px]="panelWidth()"
     >
-      <div class="bpmn-editor-panel-header">
+      <div class="bpmn-modeler-panel-header">
         <input
           #fileInput
           type="file"
@@ -59,19 +59,19 @@
           Nieuw model
         </button>
       </div>
-      <p class="bpmn-editor-file-name">
+      <p class="bpmn-modeler-file-name">
         Bestand: {{ fileName() }}
         @if (hasChanges()) {
           (niet opgeslagen)
         }
       </p>
 
-      <div class="bpmn-editor-panel-content">
+      <div class="bpmn-modeler-panel-content">
         @if (errorMessage(); as message) {
-          <p class="bpmn-editor-error" role="alert">{{ message }}</p>
+          <p class="bpmn-modeler-error" role="alert">{{ message }}</p>
         }
         @if (unsupportedElements().length) {
-          <div class="bpmn-editor-error" role="alert">
+          <div class="bpmn-modeler-error" role="alert">
             <p>Dit model bevat onderdelen die ZAC niet ondersteunt:</p>
             <ul>
               @for (element of unsupportedElements(); track element.id) {
@@ -119,14 +119,14 @@
             [form]="serviceTaskForm"
           />
           @if (bothDelegatesSet()) {
-            <p class="bpmn-editor-error" role="alert">
+            <p class="bpmn-modeler-error" role="alert">
               Vul delegate class of delegate expression in, niet allebei.
             </p>
           }
 
           <h4>Velden</h4>
           @for (fieldForm of fieldForms(); track $index; let index = $index) {
-            <div class="bpmn-editor-field">
+            <div class="bpmn-modeler-field">
               <zac-input key="name" label="Naam" [form]="fieldForm" />
               <zac-select
                 key="kind"

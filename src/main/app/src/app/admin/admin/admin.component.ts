@@ -53,7 +53,9 @@ export abstract class AdminComponent extends ViewComponent {
         "design_services",
       ),
     );
-    menu.push(this.getMenuLink("BPMN modeler", "/admin/bpmn-modeler", "draw"));
+    menu.push(
+      this.getMenuLink("BPMN modeler (POC)", "/admin/bpmn-modeler-poc", "draw"),
+    );
     menu.push(
       this.getMenuLink(
         "title.inrichtingscheck",

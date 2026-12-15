@@ -8,19 +8,19 @@
 @import (less) "bpmn-js/dist/assets/bpmn-font/css/bpmn.css";
 @import "../../../variables";
 
-.bpmn-editor-page {
-  &.bpmn-editor {
+.bpmn-modeler-page {
+  &.bpmn-modeler {
     display: flex;
     height: calc(100vh - 160px);
   }
 
-  .bpmn-editor-canvas {
+  .bpmn-modeler-canvas {
     flex: 1;
     min-width: 0;
     border: 1px solid @border-color;
   }
 
-  .bpmn-editor-resize-handle {
+  .bpmn-modeler-resize-handle {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -43,7 +43,7 @@
     }
   }
 
-  .bpmn-editor-panel {
+  .bpmn-modeler-panel {
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
@@ -54,27 +54,26 @@
     }
   }
 
-  .bpmn-editor-panel-header {
+  .bpmn-modeler-panel-header {
     display: flex;
-    justify-content: flex-end;
     gap: 8px;
     margin: 16px 16px 16px 0;
   }
 
-  .bpmn-editor-file-name {
+  .bpmn-modeler-file-name {
     word-break: break-all;
   }
 
-  .bpmn-editor-panel-content {
+  .bpmn-modeler-panel-content {
     flex: 1;
     overflow-y: auto;
   }
 
-  .bpmn-editor-error {
+  .bpmn-modeler-error {
     color: @error-color;
   }
 
-  .bpmn-editor-field {
+  .bpmn-modeler-field {
     display: flex;
     align-items: baseline;
     gap: 8px;

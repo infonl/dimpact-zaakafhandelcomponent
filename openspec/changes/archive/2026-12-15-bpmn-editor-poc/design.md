@@ -29,7 +29,7 @@ uploading from the editor, i18n, an ADR, any backend change.
 
 ### D1: bpmn-js in its own lazy chunk
 
-The route `bpmn-editor` uses `loadComponent`, like the other admin routes. The component loads `bpmn-js/lib/Modeler`
+The route `bpmn-modeler-poc` uses `loadComponent`, like the other admin routes. The component loads `bpmn-js/lib/Modeler`
 with a dynamic `import()` in `ngAfterViewInit` (or an `afterNextRender`), so bpmn-js ends up in a chunk of its own and
 not in the chunk of the component or in the main bundle. The bpmn-js CSS (`diagram-js.css`, `bpmn-js.css` and the
 `bpmn-font` CSS) is imported from the component's own stylesheet, so it is loaded only with this page. `ng build`
@@ -37,7 +37,7 @@ proves the split.
 
 ### D2: A minimal Flowable moddle descriptor, no `design:` descriptor
 
-`admin/bpmn-editor/flowable.json` has prefix `flowable` and URI `http://flowable.org/bpmn` and covers the items listed
+`admin/bpmn-modeler-poc/flowable.json` has prefix `flowable` and URI `http://flowable.org/bpmn` and covers the items listed
 under Context, plus what the 13 models in the `zaakafhandelcomponent-configuratie` repository add: the attributes
 `delegateExpression` (service task) and `dueDate` (user task), and the Flowable Design elements `is-default-flow` and
 `element-name`. It covers the attributes as extensions of the BPMN model types that carry them, `Field` (`name`, `string`,

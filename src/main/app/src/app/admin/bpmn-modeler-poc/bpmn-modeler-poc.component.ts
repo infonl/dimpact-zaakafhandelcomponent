@@ -47,7 +47,7 @@ import {
 } from "./flowable-restrictions";
 import flowable from "./flowable.json";
 
-const MENU_TITLE = "BPMN modeler";
+const MENU_TITLE = "BPMN modeler (POC)";
 const NEW_FILE_NAME = "nieuw-proces.bpmn";
 const MIN_PANEL_WIDTH = 280;
 const MIN_CANVAS_WIDTH = 300;
@@ -106,7 +106,7 @@ interface ExtensionElements extends ModdleObject {
 }
 
 // lets the browser remember the last chosen folder for this editor
-const SAVE_FILE_PICKER_ID = "zac-bpmn-editor";
+const SAVE_FILE_PICKER_ID = "zac-bpmn-modeler";
 
 // showSaveFilePicker is Chromium only and not part of the TypeScript DOM library
 interface SaveFilePickerWindow {
@@ -159,8 +159,8 @@ function isFlowableField(value: ModdleObject) {
 
 @Component({
   standalone: true,
-  templateUrl: "./bpmn-editor.component.html",
-  styleUrls: ["./bpmn-editor.component.less"],
+  templateUrl: "./bpmn-modeler-poc.component.html",
+  styleUrls: ["./bpmn-modeler-poc.component.less"],
   // bpmn-js renders its own DOM, which the emulated encapsulation of its styles would not match
   encapsulation: ViewEncapsulation.None,
   imports: [
@@ -173,7 +173,7 @@ function isFlowableField(value: ModdleObject) {
     ZacSelect,
   ],
 })
-export class BpmnEditorComponent extends AdminComponent implements OnInit {
+export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   protected readonly sideNavContainer =
     viewChild.required<MatSidenavContainer>("sideNavContainer");
   private readonly canvasElement =

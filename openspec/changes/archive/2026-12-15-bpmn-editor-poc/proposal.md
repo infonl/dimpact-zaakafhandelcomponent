@@ -7,7 +7,7 @@ approach before iteration 1 is built.
 
 ## What Changes
 
-- A new admin page 'BPMN modeler' (`/admin/bpmn-modeler`) with the bpmn-js modeler, next to 'BPMN Procesdefinities' in
+- A new admin page 'BPMN modeler (POC)' (`/admin/bpmn-modeler-poc`) with the bpmn-js modeler, next to 'BPMN Procesdefinities' in
   the admin menu.
 - A simple properties panel next to the canvas with free text inputs: for a service task the delegate class and the
   delegate fields (name, string or expression), with add and remove; for a user task the fields that existing ZAC
@@ -35,7 +35,7 @@ None.
 
 ## Impact
 
-- Frontend: new dependency `bpmn-js` `18.33.1` (exact), a new standalone component under `admin/bpmn-editor/`, a new
+- Frontend: new dependency `bpmn-js` `18.33.1` (exact), a new standalone component under `admin/bpmn-modeler-poc/`, a new
   lazy route in `admin.routes.ts` and a menu item in `admin/admin/admin.component.ts`.
 - Backend: no change. No new REST endpoint, no database, policy or test data script change.
 - No i18n: all UI text is Dutch and written directly in the template; `nl.json` and `en.json` stay as they are.

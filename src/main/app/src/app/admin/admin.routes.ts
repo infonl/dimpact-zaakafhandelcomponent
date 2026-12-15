@@ -65,11 +65,11 @@ export const ADMIN_ROUTES: Routes = [
       ),
   },
   {
-    path: "bpmn-modeler",
-    title: "BPMN modeler",
+    path: "bpmn-modeler-poc",
+    title: "BPMN modeler (POC)",
     loadComponent: () =>
-      import("./bpmn-editor/bpmn-editor.component").then(
-        (module) => module.BpmnEditorComponent,
+      import("./bpmn-modeler-poc/bpmn-modeler-poc.component").then(
+        (module) => module.BpmnModelerPocComponent,
       ),
   },
   {

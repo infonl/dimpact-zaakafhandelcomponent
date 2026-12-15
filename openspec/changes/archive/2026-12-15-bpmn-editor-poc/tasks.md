@@ -10,14 +10,14 @@ POC on branch `feature/PZ-13783-bpmn-editor-poc`. The user does all git. Follow 
 
 ## 2. Flowable descriptor
 
-- [x] 2.1 Write `admin/bpmn-editor/flowable.json` for the `flowable:` items of the itest models (design D2). No `design:`
+- [x] 2.1 Write `admin/bpmn-modeler-poc/flowable.json` for the `flowable:` items of the itest models (design D2). No `design:`
       descriptor.
 
 ## 3. Angular page
 
-- [x] 3.1 Add the lazy route `bpmn-editor` in `admin.routes.ts` next to `bpmn-procesdefinities`, and a menu item
-      'BPMN modeler' in `AdminComponent.setupMenu` (design D1).
-- [x] 3.2 Make the standalone `BpmnEditorComponent` that loads bpmn-js with a dynamic `import()` and the bpmn-js CSS only
+- [x] 3.1 Add the lazy route `bpmn-modeler-poc` in `admin.routes.ts` next to `bpmn-procesdefinities`, and a menu item
+      'BPMN modeler (POC)' in `AdminComponent.setupMenu` (design D1).
+- [x] 3.2 Make the standalone `BpmnModelerPocComponent` that loads bpmn-js with a dynamic `import()` and the bpmn-js CSS only
       for this page (design D1).
 - [ ] 3.3 Add the properties panel for service tasks and user tasks, writing through `modeling` (design D3).
 - [ ] 3.4 Add 'Bestand openen' and 'Bestand opslaan'; keep the original file name; panel and buttons beside the canvas, never over it, so the
