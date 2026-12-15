@@ -61,7 +61,7 @@ print_diagnostics() {
   kubectl get events --sort-by .lastTimestamp | tail -50 || true
   echo "::endgroup::"
 }
-trap 'print_diagnostics' ERR
+trap 'exit_status=$?; if ((exit_status != 0)); then print_diagnostics; fi' EXIT
 
 # Prints the Helm arguments for the values of the given chart, one per line.
 chart_values() {
@@ -91,9 +91,13 @@ init_solr_zac_core_command() {
 wait_until() {
   local description="$1"
   shift
-  local deadline=$((SECONDS + timeout_seconds))
+  local deadline=$((SECONDS + timeout_seconds)) attempt=0
   until "$@"; do
     ((SECONDS < deadline)) || fail "timed out after ${timeout_seconds}s waiting for $description"
+    if ((++attempt % 6 == 0)); then
+      log "still waiting for $description"
+      kubectl get solrcloud,zookeepercluster,pods -o wide || true
+    fi
     sleep 10
   done
 }
