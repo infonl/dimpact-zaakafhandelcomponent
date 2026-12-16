@@ -221,6 +221,17 @@ are:
   a zaak with `addOrUpdateInformatieobjectenForZaakAsync`. A failure in either is logged and is not a failed attempt,
   so a signalering can still be lost when Open Zaak is down at that moment.
 
+Each handler has a unit test that handles the same change event twice. Where a handler only delegates, that test
+proves the call, and the test of the class that owns the stored state proves that a second call leaves it the same:
+- The inbox document, signalering e-mail and productaanvraag handlers have an itest as well.
+- **Detached documents, Flowable process data and zaaktype.** The tests of `DetachedDocumentService`, `CmmnService`,
+  `BpmnService` and `ZaaktypeConfigurationBeheerService` show that the second call finds nothing to delete, or stores
+  the configuration that the first call created without a second next version.
+- **Indexing.** Solr stores a document under its id, so adding the same object again replaces it, and removing a
+  removed object removes nothing. The zaak delete has its own scenario.
+- **Besluittype, informatieobjecttype and screen events.** These handlers store nothing: they clear a cache entry and
+  tell the screens to read again. Doing that twice has the same outcome as once, so a call count is enough.
+
 The adapters for the classic notification and the CloudEvent each produce a `ChangeEvent`. Nothing below the
 adapters sees the transport.
 
