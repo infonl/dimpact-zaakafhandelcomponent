@@ -708,12 +708,6 @@
 </div>
 
 <div class="pagination-wrapper">
-  @if (this.werklijstRechten()?.canZakenTakenExporteren) {
-    <zac-export-button
-      [zoekParameters]="this.dataSource.zoekParameters"
-      [filename]="'title.zaken.werkvoorraad' | translate"
-    ></zac-export-button>
-  }
   <mat-paginator
     #paginator
     [length]="dataSource.totalItems"
