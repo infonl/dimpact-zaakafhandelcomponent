@@ -94,7 +94,7 @@ When(
       .getByRole("radio", { name: "Nee, de opschorting behouden" })
       .check();
     await page.getByRole("button", { name: "Opslaan & afronden" }).click();
-    await zaak.expectOpened(testData.zaak.identificatie);
+    await zaak.expectOpenedAfterWrite(testData.zaak.identificatie);
     await expect(taak).toBeHidden();
   },
 );
