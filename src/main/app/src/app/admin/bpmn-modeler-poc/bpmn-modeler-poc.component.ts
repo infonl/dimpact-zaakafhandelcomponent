@@ -7,6 +7,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  HostListener,
   OnInit,
   ViewEncapsulation,
   afterNextRender,
@@ -289,6 +290,15 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
       },
       { once: true },
     );
+  }
+
+  async canLeave() {
+    return !this.hasChanges() || (await this.confirmDiscardChanges()) === true;
+  }
+
+  @HostListener("window:beforeunload", ["$event"])
+  protected warnBeforeUnload(event: BeforeUnloadEvent) {
+    if (this.hasChanges()) event.preventDefault();
   }
 
   protected async selectFile() {

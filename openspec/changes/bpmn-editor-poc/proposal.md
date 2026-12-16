@@ -11,7 +11,7 @@ approach before iteration 1 is built.
   the admin menu.
 - A simple properties panel next to the canvas with free text inputs: for a service task the delegate class and the delegate fields (name, string or expression), with add and remove; for a user task assignee, candidate groups, form key and due date; for a sequence flow out of an exclusive gateway or a task the name, the condition expression and whether it is the default flow.
 - A toolbar above the canvas with the file name, a 'Procesdefinitie importeren' button that opens a local `.bpmn` file, a 'Nieuw model' button that starts an empty executable model with its own process id, and a 'Procesdefinitie exporteren' button that opens the 'Save as' dialog of the browser with the name the file was opened with; browsers without that dialog download the file under that name.
-- Before 'Procesdefinitie importeren' or 'Nieuw model' replaces a model with unsaved changes, a dialog asks to continue without saving.
+- Before 'Procesdefinitie importeren' or 'Nieuw model' replaces a model with unsaved changes, or the user leaves the page with unsaved changes, a dialog asks to continue without saving. A browser refresh or closing the tab shows the warning of the browser itself.
 - The panel can be made wider or narrower with a drag handle between canvas and panel.
 - The palette, the replace menu and the context pad offer only the elements that the ZAC upload accepts (`BpmnModelValidator`). When an opened model contains other parts, such as a manual task, an inclusive gateway or a service task with a delegate expression, the editor lists them with the reason; the panel has no input for a delegate expression.
 - Uploading stays on the existing 'BPMN Procesdefinities' screen.
@@ -37,11 +37,11 @@ None.
 ## Impact
 
 - Frontend: new dependency `bpmn-js` `18.33.1` (exact), a new standalone component under `admin/bpmn-modeler-poc/`, a new
-  lazy route in `admin.routes.ts` and a menu item in `admin/admin/admin.component.ts`.
+  lazy route with a `canDeactivate` guard in `admin.routes.ts` and a menu item in `admin/admin/admin.component.ts`.
 - Frontend tests: `jest.config.js` lets Jest transform the ESM packages `bpmn-moddle`, `moddle`, `moddle-xml`, `saxen` and `min-dash`, and `bpmn-moddle.d.ts` declares the part of the `bpmn-moddle` API the smoke spec uses.
 - The code imports `bpmn-moddle` (smoke spec) and `diagram-js` (types) directly; both come in through `bpmn-js` and are not declared in `package.json` yet.
 - `admin/bpmn-modeler-poc/bpmn-modeler-test/flowable-unsupported-elements.bpmn` is a model for the manual check of the unsupported elements; no code reads it.
 - Backend: no code change. No new REST endpoint, no database, policy or test data script change. Only the itest resource `src/itest/resources/bpmn/itProcessDefinition.bpmn` changes (formatting and order, same data).
 - No i18n: all UI text is Dutch and written directly in the template; `nl.json` and `en.json` stay as they are.
-- Not built: tests other than the smoke spec, the template spec, the restrictions spec and the sequence flow spec, ZAC data in drop-downs, comboboxes, validation against ZAC data (delegate classes, forms, groups), a warning about unsaved changes when the user leaves the page, and an ADR. The bpmn-js ADR comes with iteration 1.
+- Not built: tests other than the smoke spec, the template spec, the restrictions spec and the sequence flow spec, ZAC data in drop-downs, comboboxes, validation against ZAC data (delegate classes, forms, groups), and an ADR. The bpmn-js ADR comes with iteration 1.
 - Open decision: whether this branch is merged into `main`. If it is, the menu item shows for every beheerder (ZAC has no feature flag) and CLAUDE.md asks for the bpmn-js ADR in the same pull request.

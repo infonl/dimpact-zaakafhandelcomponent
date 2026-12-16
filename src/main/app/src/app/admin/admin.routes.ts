@@ -6,6 +6,7 @@
 import { Routes } from "@angular/router";
 import { ObservedValueOf } from "rxjs";
 import { translatedTitle } from "../core/breadcrumbs/route-title";
+import type { BpmnModelerPocComponent } from "./bpmn-modeler-poc/bpmn-modeler-poc.component";
 import { MailtemplateResolver } from "./mailtemplate-resolver.service";
 import { ZaakafhandelParametersResolver } from "./zaakafhandel-parameters-resolver.service";
 
@@ -71,6 +72,9 @@ export const ADMIN_ROUTES: Routes = [
       import("./bpmn-modeler-poc/bpmn-modeler-poc.component").then(
         (module) => module.BpmnModelerPocComponent,
       ),
+    canDeactivate: [
+      (component: BpmnModelerPocComponent) => component.canLeave(),
+    ],
   },
   {
     path: "referentietabellen",

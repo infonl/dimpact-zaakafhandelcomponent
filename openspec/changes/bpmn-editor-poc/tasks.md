@@ -27,6 +27,7 @@ POC on branch `feature/PZ-13783-bpmn-editor-poc`. The user does all git. Follow 
 - [x] 3.7 Add the panel for a sequence flow out of an exclusive gateway or a task: name, condition expression and default flow (design D3). Check by hand with a Flowable Design model that has conditions and a default flow, such as `aanvraagGebiedsverbod.bpmn`.
 - [x] 3.8 List and mark in red a branch of an exclusive gateway without a condition that is not the default flow, a check that `BpmnModelValidator` does not do (design D6). Check by hand: move the default in `aanvraagGebiedsverbod.bpmn` to another branch.
 - [x] 3.9 Before exporting a model with errors (parts that ZAC does not support or gateway branches without a condition), ask in the standard confirm dialog with the number of errors whether to export anyway (design D4).
+- [x] 3.10 Ask in the same confirm dialog before the user leaves the page with unsaved changes: an inline `canDeactivate` guard on the route, and `beforeunload` for a refresh or closing the tab (design D4). No component spec: the page is experimental.
 
 ## 4. Smoke check
 
