@@ -54,7 +54,8 @@ replacing the operator needs manual steps in every installation.
 
 ### Confirmation
 
-The hook and ZooKeeper images in `charts/zac/values.yaml`.
+Not checked automatically. The upgrade test checks that every ZooKeeper node runs the image of the chart and is
+ready, but not whether that image works with the zookeeper-operator when a node stops or the cluster scales down.
 
 ## Pros and Cons of the Options
 
