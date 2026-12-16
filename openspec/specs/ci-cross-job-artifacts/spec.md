@@ -9,22 +9,35 @@ The build-test-deploy workflow SHALL use GitHub workflow artifacts (`actions/upl
 
 The run-scoped outputs in scope are:
 - the Gradle build directory (`build`),
-- the generated Java clients (`src/generated`),
 - the frontend artefacts (`src/main/app/node_modules`, `src/main/app/src/generated/types`),
 - the built ZAC JAR (`target/zaakafhandelcomponent.jar`),
+- the OpenAPI spec of ZAC (`build/generated/openapi/META-INF/openapi/openapi.json`),
 - the integration test results of every shard (`build/test-results/itest/**/*.xml`).
 
 #### Scenario: Producing job uploads outputs as artifacts
 
-- **WHEN** the `build` job finishes building the Gradle outputs, generated Java clients, frontend artefacts, and the ZAC JAR
+- **WHEN** the `build` job has built the ZAC JAR, the OpenAPI spec, the frontend artefacts and the Gradle outputs
 - **THEN** each output is uploaded with `actions/upload-artifact` under a distinct artifact name
+- **AND** the outputs are uploaded before the job runs the linters, the static analysis and the compilation of the tests
 - **AND** no `actions/cache/save` step is used to store these outputs
 
 #### Scenario: Consuming job downloads outputs as artifacts
 
-- **WHEN** a downstream job (`backend-unit-tests`, `frontend-unit-tests`, `itest-shard`, or `build-docker-image-and-run-itests`) needs an output produced by an earlier job
+- **WHEN** a downstream job (`frontend-unit-tests`, `itest-shard`, `e2e-tests`, or `build-docker-image-and-run-itests`) needs an output produced by an earlier job
 - **THEN** it retrieves the output with `actions/download-artifact` using the matching artifact name
 - **AND** no `actions/cache/restore` step is used to retrieve these outputs
+
+#### Scenario: Consuming job starts together with the build job
+
+- **WHEN** a test job (`frontend-unit-tests`, `itest-shard` or `e2e-tests`) needs an output of the `build` job
+- **THEN** it starts together with the `build` job and does its preparation, such as starting its kind stack, first
+- **AND** it waits with `scripts/github/wait-for-artifact.sh` until the `build` job has uploaded the output
+- **AND** it fails when the `build` job completes without uploading the output
+
+#### Scenario: Backend unit tests compile the code themselves
+
+- **WHEN** the `backend-unit-tests` job runs
+- **THEN** it compiles the code itself and starts together with the `build` job, without outputs of the `build` job
 
 #### Scenario: Frontend artefacts retain dotfiles and executable permissions
 
