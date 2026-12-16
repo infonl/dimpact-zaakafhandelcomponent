@@ -85,6 +85,10 @@ spec:
         annotations:
           {{- toYaml . | nindent 10 }}
         {{- end }}
+        {{- with (index (index .Values "solr-operator") "zookeeper-operator").zookeeper.env }}
+        env:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
         {{- with (index (index .Values "solr-operator") "zookeeper-operator").zookeeper.nodeSelector }}
         nodeSelector:
           {{- toYaml . | nindent 10 }}

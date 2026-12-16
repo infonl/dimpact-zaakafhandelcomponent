@@ -482,8 +482,9 @@ solr:
 #
 
 # requires the installation of the solr-operator crds: kubectl create -f https://solr.apache.org/operator/downloads/crds/v0.10.0/all-with-dependencies.yaml
-# Helm does not upgrade CRDs, so after a solr-operator upgrade replace them by hand:
+# Helm does not upgrade CRDs, so before a solr-operator upgrade replace them by hand:
 # kubectl replace -f https://solr.apache.org/operator/downloads/crds/<version>/all-with-dependencies.yaml
+# See "Solr operator CRDs" in the README of the chart for the whole procedure.
 solr-operator:
    # -- annotations for solr-operator
   annotations: {}
@@ -680,6 +681,8 @@ solr-operator:
       affinity: {}
        # -- annotations for zookeeper
       annotations: {}
+       # -- environment variables for zookeeper
+      env: []
        # zookeeper image parameters
       image:
          # -- zookeeper imagePullPolicy
