@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.433](https://img.shields.io/badge/Version-1.0.433-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.438](https://img.shields.io/badge/Version-1.0.438-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -62,6 +62,73 @@ afterwards. To change a Solr password, set it through the Solr security API as `
 update the bootstrap secret by hand. See
 [Managing the Solr search engine](https://github.com/infonl/dimpact-zaakafhandelcomponent/blob/main/docs/development/managingSolr.md)
 for the Solr details, including how to read the admin password for the Solr admin UI.
+
+## Solr operator CRDs
+
+With `solr-operator.enabled: true`, the chart deploys Solr through the
+[Apache Solr Operator](https://solr.apache.org/operator/), which needs its custom resource definitions (CRDs) in
+the cluster. A cluster administrator installs and upgrades them by hand, because Helm does not:
+
+- The Solr operator chart installs only the Solr CRDs, and only on the first `helm install`. It leaves out the
+  `ZookeeperCluster` CRD that the ZooKeeper of the chart needs.
+- Helm never upgrades or deletes a CRD.
+
+CRDs are cluster-wide. Every Solr operator in the cluster uses the same CRDs, including the operators of other
+releases of this chart, so upgrading them affects every release in the cluster.
+
+### Install the CRDs
+
+Look up the Solr operator version that the chart version depends on:
+
+```shell
+helm show chart zac/zaakafhandelcomponent --version <chart version> | grep -A 2 'name: solr-operator'
+```
+
+Before you install the chart, install the CRDs of that version. `all-with-dependencies.yaml` holds the CRDs of the
+Solr operator and the `ZookeeperCluster` CRD:
+
+```shell
+kubectl create -f https://solr.apache.org/operator/downloads/crds/v<operator version>/all-with-dependencies.yaml
+```
+
+Use `kubectl create` and `kubectl replace`, not `kubectl apply`: the Solr operator does not support `apply` for its
+CRDs.
+
+### Check the installed version
+
+The Solr operator CRDs carry their version in an annotation:
+
+```shell
+kubectl get crd solrclouds.solr.apache.org -o jsonpath='{.metadata.annotations.operator\.solr\.apache\.org/version}'
+```
+
+### Upgrade the CRDs
+
+When a new chart version depends on a newer Solr operator, read the
+[Solr operator upgrade notes](https://solr.apache.org/guide/operator/latest/upgrade-notes/upgrade-notes.html) for
+every version in between. Then replace the CRDs before you run `helm upgrade`, so that the new operator starts with
+the CRDs it expects:
+
+```shell
+kubectl replace -f https://solr.apache.org/operator/downloads/crds/v<new operator version>/all-with-dependencies.yaml
+```
+
+If the new version adds a CRD that the cluster does not have yet, `kubectl replace` reports it as not found. Create
+it with `kubectl create -f` and the same URL, which reports the CRDs that already exist as such.
+
+The Solr operator restarts the Solr pods of every `SolrCloud` it manages when it is upgraded.
+
+Never delete the CRDs. Deleting a CRD deletes every resource of its kind in the cluster, so every `SolrCloud` and
+`ZookeeperCluster`, and with the default `reclaimPolicy: Delete` their volumes and the Solr index.
+
+### Upgrade Solr
+
+A Solr upgrade cannot be undone: once the new Solr version has written to the index, the old version cannot read it.
+Back up the `zac` collection before you deploy a chart version with a new major Solr version. Solr 10 needs the Solr
+operator v0.10.0 or newer, and cannot read an index that Solr 8 created, even after an upgrade to Solr 9. If the
+`zac` collection was ever created on Solr 8, delete it before the upgrade. With `solr.createZacCore` on, the default,
+the init container of ZAC creates the collection again when ZAC starts, and ZAC then applies its schema and
+reindexes all zaken, tasks and documents.
 
 ## Tracing
 
@@ -146,6 +213,28 @@ kubeconform -strict -summary -kubernetes-version 1.35.8 -skip SolrCloud build/he
 ```
 
 When you add an optional part to the chart, turn it on in `tests/values/all-features.yaml` so that it is validated too.
+
+### Testing the Solr operator upgrade
+
+The integration tests of ZAC run a standalone Solr, and chart-testing does not enable the Solr operator. When a pull
+request changes the Solr of the chart, such as the Solr image, the Solr operator version or the `SolrCloud` template,
+the Github workflow runs `scripts/helm/test-solr-operator-upgrade.sh` in a kind cluster. The script installs the
+chart of the target branch with the procedure of [Solr operator CRDs](#solr-operator-crds), creates the `zac`
+collection with the init container command of the chart and fills it, and then upgrades to the chart of the pull
+request. It checks that every Solr node runs the new version and passes its probes, and that the collection and its
+documents survive.
+
+To run it locally, you need kind, kubectl, helm, yq and jq, and bash 4 or newer:
+
+```bash
+kind create cluster --name solr-upgrade-test
+git worktree add ../zac-main origin/main
+helm dependency build ../zac-main/charts/zac
+helm dependency build charts/zac
+scripts/helm/test-solr-operator-upgrade.sh ../zac-main/charts/zac charts/zac
+kind delete cluster --name solr-upgrade-test
+git worktree remove ../zac-main
+```
 
 ## Values
 
@@ -333,7 +422,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | office_converter.env.LIBREOFFICE_DENY_PRIVATE_IPS | string | `"true"` |  |
 | office_converter.image.pullPolicy | string | `"IfNotPresent"` |  |
 | office_converter.image.repository | string | `"docker.io/gotenberg/gotenberg"` |  |
-| office_converter.image.tag | string | `"9.13.0@sha256:5365650fad7b5e49bdff05b4a07486c64131c889008b0799a578c05132cded1f"` |  |
+| office_converter.image.tag | string | `"9.15.0@sha256:ac578fce188c065185f9d42e7799d989ad64c06536e166b7e890b113c48c2761"` |  |
 | office_converter.imagePullSecrets | list | `[]` |  |
 | office_converter.name | string | `"office-converter"` |  |
 | office_converter.nodeSelector | object | `{}` |  |
@@ -458,7 +547,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | solr-operator.solr.enabled | bool | `true` |  |
 | solr-operator.solr.image.pullPolicy | string | `"IfNotPresent"` | solr imagePullPolicy |
 | solr-operator.solr.image.repository | string | `"library/solr"` | solr image repository |
-| solr-operator.solr.image.tag | string | `"9.11.0-slim@sha256:763ed9713f5a7d344c213e9e32c423823eb40406528c57a329b37240321914b5"` | solr image tag |
+| solr-operator.solr.image.tag | string | `"10.1.0-slim@sha256:8ffda788d25e4c2a90e651a3c86b2dfd38464a784378c531c881d7dd69469739"` | solr image tag |
 | solr-operator.solr.javaMem | string | `"-Xms512m -Xmx768m"` |  |
 | solr-operator.solr.jobs.affinity | object | `{}` | affinity for jobs |
 | solr-operator.solr.jobs.annotations | object | `{}` | annotations for jobs |
@@ -493,6 +582,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | solr-operator.zookeeper-operator.watchNamespace | string | `"default"` | a comma-seperated list of namespaces to watch, watches all namespaces if empty |
 | solr-operator.zookeeper-operator.zookeeper.affinity | object | `{}` | affinity for zookeeper |
 | solr-operator.zookeeper-operator.zookeeper.annotations | object | `{}` | annotations for zookeeper |
+| solr-operator.zookeeper-operator.zookeeper.env | list | `[]` | environment variables for zookeeper |
 | solr-operator.zookeeper-operator.zookeeper.image.pullPolicy | string | `"IfNotPresent"` | zookeeper imagePullPolicy |
 | solr-operator.zookeeper-operator.zookeeper.image.repository | string | `"pravega/zookeeper"` | zookeeper image repository |
 | solr-operator.zookeeper-operator.zookeeper.image.tag | string | `"0.2.15@sha256:c498ebfb76a66f038075e2fa6148528d74d31ca1664f3257fdf82ee779eec9c8"` | zookeeper image tag |

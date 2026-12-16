@@ -13,7 +13,7 @@
 #
 # A tiny busybox base (rather than `scratch`) is used so that `docker create`
 # and `docker cp` work reliably and the image can be inspected if needed.
-FROM busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+FROM busybox:1.38.0-glibc@sha256:99813cb178ace2cd9c6c53ee3bddef5d2f5708aa438335111d7a9e3c5e1aaebe
 
 COPY data /dependency-check-data
 COPY build-metadata.txt /nvd-build-metadata.txt

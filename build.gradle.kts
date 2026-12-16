@@ -9,6 +9,8 @@ import dev.detekt.gradle.Detekt
 import groovy.json.JsonSlurper
 import io.smallrye.openapi.api.OpenApiConfig.DuplicateOperationIdBehavior
 import io.smallrye.openapi.api.OpenApiConfig.OperationIdStrategy
+import org.cyclonedx.gradle.CyclonedxDirectTask
+import org.cyclonedx.model.Component
 import org.gradle.api.plugins.JavaBasePlugin.BUILD_TASK_NAME
 import org.gradle.api.plugins.JavaBasePlugin.DOCUMENTATION_GROUP
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
@@ -35,6 +37,7 @@ plugins {
     alias(libs.plugins.detekt)
     alias(libs.plugins.spotless)
     alias(libs.plugins.owasp.dependencycheck)
+    alias(libs.plugins.cyclonedx)
     alias(libs.plugins.allopen)
     alias(libs.plugins.noarg)
 }
@@ -146,7 +149,6 @@ dependencies {
     implementation(libs.apache.commons.text)
     implementation(libs.apache.commons.collections)
     implementation(libs.commons.io)
-    implementation(libs.opencsv)
     implementation(libs.flowable.engine)
     implementation(libs.flowable.cdi)
     implementation(libs.flowable.cmmn.engine)
@@ -353,7 +355,6 @@ testing {
                 implementation(libs.okhttp.urlconnection)
                 implementation(libs.auth0.java.jwt)
                 implementation(libs.github.kotlin.logging)
-                implementation(libs.kotlin.csv.jvm)
             }
 
             targets {
@@ -1141,6 +1142,14 @@ tasks {
     getByName("dependencyCheckAnalyze") {
         // Never cache
     }
+}
+
+// CycloneDX SBOM of the dependencies that ZAC ships, for the 'License Check' workflow (ADR 0032).
+// These are the configurations of the WAR, its WildFly-provided dependencies and the WildFly logging filter module.
+tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
+    projectType = Component.Type.APPLICATION
+    includeConfigs = listOf("runtimeClasspath", "warLib", "logFilterRuntimeClasspath")
+    failOnUnresolvedDependencies = true
 }
 
 // OWASP Dependency Check configuration

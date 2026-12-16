@@ -5,6 +5,8 @@
 
 import { expect, type Page } from "@playwright/test";
 import { findDialog } from "./dialog";
+import { chooseOption } from "./select";
+import { WRITE_TIMEOUT_MILLISECONDS } from "./timeouts";
 
 /** A row of the historie of a zaak. ZAC cuts long values short and ends them with "...". */
 export type HistorieRegel = {
@@ -43,6 +45,13 @@ export function zaakPage(page: Page) {
       ).toBeVisible();
     },
 
+    /** Expects the page of the zaak to open after a write to ZAC, such as the completion of a task. */
+    async expectOpenedAfterWrite(identificatie: string) {
+      await expect(
+        page.getByRole("heading", { name: identificatie, level: 1 }),
+      ).toBeVisible({ timeout: WRITE_TIMEOUT_MILLISECONDS });
+    },
+
     /** Expects the field of the Gegevens tab, such as "Status" or "Groep", to have the value. */
     async expectGegeven(field: string, value: string) {
       await expect(await tab("Gegevens")).toContainText(
@@ -75,8 +84,7 @@ export function zaakPage(page: Page) {
     async afhandelen(resultaat: string) {
       await this.chooseFromMenu("Zaak afhandelen");
       const dialog = findDialog(page, "Zaak afhandelen");
-      await dialog.getByRole("combobox", { name: "Resultaat" }).click();
-      await page.getByRole("option", { name: resultaat }).click();
+      await chooseOption(page, "Resultaat", resultaat);
       await dialog.getByRole("button", { name: "Afhandelen" }).click();
       return dialog;
     },

@@ -2,10 +2,9 @@
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 jsonschema2pojo = "1.3.3"
-kotlin-csv = "2.1.0"
 openapi = "4.4.1"
 openapi-generator = "7.28.0"
-opentelemetry = "1.68.0"
+opentelemetry = "1.69.0"
 opentelemetry-instrumentation = "2.34.0"
 node-gradle = "7.1.0"
 detekt = "2.0.0-alpha.8"
@@ -14,7 +13,8 @@ spotless-eclipse-formatter = "4.21"
 spotless-prettier-base = "3.4.2"
 spotless-prettier-organize-imports = "4.1.0"
 jacoco = "0.8.16"
-owasp-dependencycheck = "13.0.0"
+owasp-dependencycheck = "13.1.0"
+cyclonedx = "3.6.1"
 glassfish-expressly = "6.0.0"
 keycloak = "26.0.13"
 
@@ -22,23 +22,22 @@ apache-commons-lang = "3.22.0"
 apache-commons-text = "1.15.0"
 apache-commons-collections = "4.6.0"
 commons-io = "2.22.0"
-opencsv = "5.12.0"
 flowable = "8.0.0"
 slf4j = "2.0.20"
 auth0-java-jwt = "4.6.2"
 javax-cache = "1.1.1"
 google-guava = "33.7.2-jre"
-flyway = "13.13.0"
+flyway = "13.14.0"
 apache-solr = "10.1.0"
-webdav-servlet = "1.2.364"
+webdav-servlet = "1.2.370"
 htmlcleaner = "2.29"
-infinispan = "16.3.2"
+infinispan = "16.3.3"
 apache-httpclient = "4.5.14"
 reactive-streams = "1.0.4"
 jakarta-mail = "2.1.5"
 caffeine = "3.3.1"
 jol = "0.17"
-jackson = "2.23.0"
+jackson = "2.23.1"
 jackson-annotations = "2.23"
 jacobras-human-readable = "2.0.0"
 kotlinx-metadata-jvm = "0.9.0"
@@ -83,7 +82,6 @@ apache-commons-lang = { group = "org.apache.commons", name = "commons-lang3", ve
 apache-commons-text = { group = "org.apache.commons", name = "commons-text", version.ref = "apache-commons-text" }
 apache-commons-collections = { group = "org.apache.commons", name = "commons-collections4", version.ref = "apache-commons-collections" }
 commons-io = { group = "commons-io", name = "commons-io", version.ref = "commons-io" }
-opencsv = { group = "com.opencsv", name = "opencsv", version.ref = "opencsv" }
 flowable-engine = { group = "org.flowable", name = "flowable-engine", version.ref = "flowable" }
 flowable-cdi = { group = "org.flowable", name = "flowable-cdi", version.ref = "flowable" }
 flowable-cmmn-engine = { group = "org.flowable", name = "flowable-cmmn-engine", version.ref = "flowable" }
@@ -101,7 +99,6 @@ webdav-servlet = { group = "nl.info.webdav", name = "webdav-servlet", version.re
 htmlcleaner = { group = "net.sourceforge.htmlcleaner", name = "htmlcleaner", version.ref = "htmlcleaner" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-metadata-jvm = { group = "org.jetbrains.kotlinx", name = "kotlinx-metadata-jvm", version.ref = "kotlinx-metadata-jvm" }
-kotlin-csv-jvm = { group = "com.jsoizo", name = "kotlin-csv-jvm", version.ref = "kotlin-csv" }
 jacobras-human-readable = { group = "nl.jacobras", name = "Human-Readable", version.ref = "jacobras-human-readable" }
 
 infinispan-jcache = { group = "org.infinispan", name = "infinispan-jcache", version.ref = "infinispan" }
@@ -184,3 +181,4 @@ gradle-node = { id = "com.github.node-gradle.node", version.ref = "node-gradle" 
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 owasp-dependencycheck = { id = "org.owasp.dependencycheck", version.ref = "owasp-dependencycheck" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }

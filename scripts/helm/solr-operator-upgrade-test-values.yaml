@@ -1,0 +1,28 @@
+#
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+#
+# Values that scripts/helm/test-solr-operator-upgrade.sh adds to charts/zac/ci/zac-chart-test-values.yaml: the Solr
+# operator with its SolrCloud of three Solr nodes, as in production, on the default storage class of a kind cluster.
+# ZAC, OPA and the office converter are left out: the test is about Solr, and they would take the resources Solr needs.
+fullnameOverride: zac
+replicaCount: 0
+opa:
+  enabled: false
+office_converter:
+  replicas: 0
+solr-operator:
+  enabled: true
+  solr:
+    storage:
+      storageClassName: standard
+  zookeeper-operator:
+    zookeeper:
+      env:
+        - name: SERVER_JVMFLAGS
+          value: -XX:-UseContainerSupport
+        - name: JMXDISABLE
+          value: "true"
+      replicas: 1
+      storage:
+        storageClassName: standard
