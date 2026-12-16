@@ -29,7 +29,6 @@ import {
   injectMutation,
   injectQuery,
 } from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../core/service/util.service";
 import {
   addDays,
   DateInput,
@@ -75,12 +74,11 @@ export class BesluitEditComponent implements OnInit {
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,
   );
-  private readonly utilService = inject(UtilService);
   private readonly formBuilder = inject(FormBuilder);
 
-  protected readonly besluit = input.required<GeneratedType<"RestBesluit">>();
-  protected readonly zaak = input.required<GeneratedType<"RestZaak">>();
-  protected readonly sideNav = input.required<MatDrawer>();
+  readonly besluit = input.required<GeneratedType<"RestBesluit">>();
+  readonly zaak = input.required<GeneratedType<"RestZaak">>();
+  readonly sideNav = input.required<MatDrawer>();
   protected readonly besluitGewijzigd = output<boolean>();
 
   protected readonly showPublicationSection = computed(

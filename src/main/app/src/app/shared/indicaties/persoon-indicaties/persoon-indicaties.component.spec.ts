@@ -37,12 +37,12 @@ const setup = async (
   persoon: GeneratedType<"RestPersoon"> | undefined,
   layout: IndicatiesLayout,
 ) => {
-  const result = await render(PersoonIndicatiesComponent, {
+  const view = await render(PersoonIndicatiesComponent, {
     inputs: { persoon, layout },
     providers: [provideTranslateService()],
   });
-  await result.fixture.whenStable();
-  return result;
+  await view.fixture.whenStable();
+  return view;
 };
 
 const chipWithTooltip = (tooltip: string) =>

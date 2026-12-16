@@ -35,8 +35,8 @@ import { trackControl } from "../control-state";
 export class ZacFormActions implements DoCheck {
   private readonly host = inject(ElementRef<HTMLElement>);
 
-  protected readonly submitLabel = input<string>("actie.verstuur");
-  protected readonly cancelLabel = input<string>("actie.annuleren");
+  readonly submitLabel = input<string>("actie.verstuur");
+  readonly cancelLabel = input<string>("actie.annuleren");
 
   /**
    * The closest form element that contains the host element (= `<zac-form-actions>`).
@@ -47,7 +47,7 @@ export class ZacFormActions implements DoCheck {
     return null;
   });
 
-  protected readonly form = input.required<AbstractControl>();
+  readonly form = input.required<AbstractControl>();
 
   private readonly readForm = trackControl(this.form);
   private readonly formDisabled = this.readForm((form) => form.disabled);
@@ -63,13 +63,13 @@ export class ZacFormActions implements DoCheck {
    * `loading` input is used instead, so callback-based dialogs can reuse this
    * component without adopting TanStack mutations.
    */
-  protected readonly mutation = input<{
+  readonly mutation = input<{
     isPending: Signal<boolean>;
     isSuccess: Signal<boolean>;
   }>();
-  protected readonly loading = input(false);
+  readonly loading = input(false);
 
-  protected readonly disableAfterSuccess = input(false, {
+  readonly disableAfterSuccess = input(false, {
     transform: booleanAttribute,
   });
 

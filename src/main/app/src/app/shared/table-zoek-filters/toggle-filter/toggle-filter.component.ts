@@ -16,12 +16,12 @@ import { ToggleSwitchOptions } from "./toggle-switch-options";
   imports: [MatButtonModule, MatIconModule],
 })
 export class ToggleFilterComponent {
-  protected readonly selected = input<ToggleSwitchOptions>(
+  readonly selected = input<ToggleSwitchOptions>(
     ToggleSwitchOptions.INDETERMINATE,
   );
   protected readonly state = linkedSignal(() => this.selected());
   protected readonly checkedIcon = input("check_circle");
-  protected readonly unCheckedIcon = input("cancel");
+  readonly unCheckedIcon = input("cancel");
   protected readonly indeterminateIcon = input("radio_button_unchecked");
   readonly changed = output<ToggleSwitchOptions>();
 

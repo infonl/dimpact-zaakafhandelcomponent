@@ -4,8 +4,6 @@
  */
 
 import { inject, Injectable } from "@angular/core";
-import { TranslateService } from "@ngx-translate/core";
-import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { FormField } from "../../shared/form/composed-form/form-field.types";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { AanvullendeInformatieTaskForm } from "./model/aanvullende-informatie-task-form";
@@ -21,11 +19,6 @@ import { GoedkeurenTaskForm } from "./model/goedkeuren-task-form";
   providedIn: "root",
 })
 export class TaakFormulierenService {
-  private readonly translateService = inject(TranslateService);
-  private readonly informatieObjectenService = inject(
-    InformatieObjectenService,
-  );
-
   private readonly goedkeurenTaskForm = inject(GoedkeurenTaskForm);
   private readonly aanvullendeInformatieTaskForm = inject(
     AanvullendeInformatieTaskForm,

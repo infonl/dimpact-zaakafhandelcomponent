@@ -74,9 +74,9 @@ export class InformatieObjectAddComponent {
 
   protected readonly infoObject =
     input<GeneratedType<"RestEnkelvoudigInformatieObjectVersieGegevens">>();
-  protected readonly sideNav = input.required<MatDrawer>();
-  protected readonly zaakUuid = input.required<string>();
-  protected readonly taakId = input<string | null>();
+  readonly sideNav = input.required<MatDrawer>();
+  readonly zaakUuid = input.required<string>();
+  readonly taakId = input<string | null>();
 
   protected readonly document =
     output<GeneratedType<"RestEnkelvoudigInformatieobject">>();

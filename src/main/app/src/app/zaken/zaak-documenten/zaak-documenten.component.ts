@@ -39,7 +39,6 @@ import {
 } from "@tanstack/angular-query-experimental";
 import { from } from "rxjs";
 import { map } from "rxjs/operators";
-import { UtilService } from "../../core/service/util.service";
 import { DocumentDialogService } from "../../informatie-objecten/document-dialog.service";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import {
@@ -155,7 +154,6 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,
   );
-  private readonly utilService = inject(UtilService);
   private readonly zakenService = inject(ZakenService);
   private readonly documentDialogService = inject(DocumentDialogService);
   private readonly translate = inject(TranslateService);

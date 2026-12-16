@@ -85,7 +85,7 @@ describe(MailtemplateComponent.name, () => {
   }
 
   async function setup(template?: GeneratedType<"RestMailtemplate">) {
-    const rendered = await render(MailtemplateComponent, {
+    const view = await render(MailtemplateComponent, {
       imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
@@ -105,7 +105,7 @@ describe(MailtemplateComponent.name, () => {
       ],
     });
 
-    detectChanges = rendered.detectChanges;
+    detectChanges = view.detectChanges;
     router = TestBed.inject(Router);
     httpTestingController = TestBed.inject(HttpTestingController);
 

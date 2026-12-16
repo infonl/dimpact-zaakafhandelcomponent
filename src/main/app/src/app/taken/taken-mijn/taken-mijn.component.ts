@@ -105,7 +105,7 @@ export class TakenMijnComponent
     this.dataSource = new TakenMijnDatasource(this.zoekenService);
   }
 
-  ngOnInit(): void {
+  override ngOnInit(): void {
     super.ngOnInit();
     this.dataSource.initColumns(this.defaultColumns());
   }

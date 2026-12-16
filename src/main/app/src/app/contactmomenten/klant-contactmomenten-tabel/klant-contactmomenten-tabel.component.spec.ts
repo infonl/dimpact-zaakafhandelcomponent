@@ -54,7 +54,7 @@ describe(KlantContactmomentenTabelComponent.name, () => {
   }
 
   async function setup(inputs: { bsn?: string; vestigingsnummer?: string }) {
-    const rendered = await render(KlantContactmomentenTabelComponent, {
+    const view = await render(KlantContactmomentenTabelComponent, {
       inputs,
       imports: [NoopAnimationsModule],
       providers: [
@@ -70,10 +70,10 @@ describe(KlantContactmomentenTabelComponent.name, () => {
       ],
     });
 
-    detectChanges = rendered.detectChanges;
+    detectChanges = view.detectChanges;
     changeInputs = (inputs) => {
       Object.entries(inputs).forEach(([name, value]) =>
-        rendered.fixture.componentRef.setInput(name, value),
+        view.fixture.componentRef.setInput(name, value),
       );
       detectChanges();
     };

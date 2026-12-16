@@ -16,7 +16,6 @@ import {
   injectMutation,
   injectQuery,
 } from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../core/service/util.service";
 import { now, PickedDate, toApiDate } from "../../date-time";
 import { ZacDate } from "../../shared/form/date/date";
 import { ZacDocuments } from "../../shared/form/documents/documents";
@@ -48,12 +47,11 @@ export class InformatieObjectVerzendenComponent {
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,
   );
-  private readonly utilService = inject(UtilService);
   private readonly formBuilder = inject(FormBuilder);
 
-  protected readonly zaak = input.required<GeneratedType<"RestZaak">>();
-  protected readonly sideNav = input.required<MatDrawer>();
-  protected readonly documentSent = output<void>();
+  readonly zaak = input.required<GeneratedType<"RestZaak">>();
+  readonly sideNav = input.required<MatDrawer>();
+  readonly documentSent = output<void>();
 
   protected readonly documentenQuery = injectQuery(() =>
     this.informatieObjectenService.listInformatieobjectenVoorVerzenden(

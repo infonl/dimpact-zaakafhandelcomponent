@@ -53,6 +53,7 @@ export class BedrijfResolverService {
       });
     } catch {
       this.handleBetrokkeneError();
+      return undefined;
     }
   }
 
