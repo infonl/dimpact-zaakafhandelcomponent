@@ -910,3 +910,14 @@ jobs:
               },
               ref: 'main'
             })
+
+  # Scans the image that was just pushed, so that the GitHub Security tab shows the vulnerabilities of main (ADR 0034).
+  scan-docker-image:
+    needs: [build, push-docker-image]
+    if: ${{ github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/trivy-docker-image-scan.yml
+    with:
+      image-ref: ${{ needs.build.outputs.zac_docker_image }}

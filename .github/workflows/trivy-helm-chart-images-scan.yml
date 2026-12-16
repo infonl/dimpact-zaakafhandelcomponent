@@ -1,0 +1,99 @@
+#
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+#
+# Scans the third-party Docker images that the ZAC Helm chart deploys for critical and high vulnerabilities (ADR 0034):
+# when the chart changes on main, and every night for vulnerabilities that become known without a change to the chart.
+# The ZAC image itself is scanned by the 'Trivy Docker image scan' workflow.
+name: Trivy Helm chart images scan
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "charts/zac/values.yaml"
+      - ".github/workflows/trivy-helm-chart-images-scan.yml"
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  list-images:
+    name: List the images of the Helm chart
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      images: ${{ steps.images.outputs.images }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Every image with a repository and a tag in values.yaml, also of the components that are disabled by default,
+      # because deployers can enable them. The ZAC image has no tag there: it defaults to the chart appVersion.
+      - name: List the images in values.yaml
+        id: images
+        run: |
+          images=$(yq -o=json -I=0 '[.. | select(type == "!!map" and has("repository") and has("tag") and .tag != "")
+            | {"name": (.repository | split("/") | .[-1]), "image": (.repository + ":" + .tag)}]' charts/zac/values.yaml)
+          echo "${images}" | jq .
+          if [ "$(echo "${images}" | jq 'length')" -eq 0 ]; then
+            echo "::error::Found no images in charts/zac/values.yaml"
+            exit 1
+          fi
+          echo "images=${images}" >> "${GITHUB_OUTPUT}"
+
+  trivy:
+    name: Scan ${{ matrix.name }}
+    needs: list-images
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.list-images.outputs.images) }}
+    steps:
+      - name: Authenticate with Docker Hub to avoid rate limiting issues
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Run Trivy Vulnerability Scanner
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ matrix.image }}
+          version: v0.77.0 # trivy version updated by renovate
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          # limit the severities even when using Sarif
+          # or else all vulnerabilities will be reported
+          limit-severities-for-sarif: true
+          severity: 'CRITICAL,HIGH'
+
+      - name: Print Trivy Scan Results to the Log
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ matrix.image }}
+          version: v0.77.0 # trivy version updated by renovate
+          skip-setup-trivy: 'true'
+          cache: 'false'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+
+      - name: Upload Trivy Scan Results to GitHub Security Tab
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: 'trivy-results.sarif'
+          category: 'trivy-helm-chart-image-${{ matrix.name }}'
