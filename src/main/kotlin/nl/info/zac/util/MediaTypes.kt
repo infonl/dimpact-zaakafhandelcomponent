@@ -53,9 +53,4 @@ object MediaTypes {
         /** Zip Archive */
         ZIP(arrayOf(".zip"), "application/zip")
     }
-
-    enum class Text(val extensions: Array<String>, val mediaType: String) {
-        /** Comma-separated values (CSV) */
-        CSV(arrayOf(".csv"), "text/csv")
-    }
 }

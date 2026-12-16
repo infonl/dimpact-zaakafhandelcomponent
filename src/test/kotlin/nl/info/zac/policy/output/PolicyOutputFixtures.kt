@@ -201,14 +201,12 @@ fun createWerklijstRechten(
     inboxProductaanvragenVerwijderen: Boolean = true,
     zakenTaken: Boolean = true,
     zakenTakenVerdelen: Boolean = true,
-    zakenTakenExporteren: Boolean = true
 ) = WerklijstRechten(
     canInbox = inbox,
     canOntkoppeldeDocumentenVerwijderen = ontkoppeldeDocumentenVerwijderen,
     canInboxProductaanvragenVerwijderen = inboxProductaanvragenVerwijderen,
     canZakenTaken = zakenTaken,
     canZakenTakenVerdelen = zakenTakenVerdelen,
-    canZakenTakenExporteren = zakenTakenExporteren
 )
 
 fun createWerklijstRechtenAllDeny(

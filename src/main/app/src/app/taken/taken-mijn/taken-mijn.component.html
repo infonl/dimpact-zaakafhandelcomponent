@@ -371,12 +371,6 @@
 </div>
 
 <div class="pagination-wrapper">
-  @if (this.werklijstRechten()?.canZakenTakenExporteren) {
-    <zac-export-button
-      [zoekParameters]="this.dataSource.zoekParameters"
-      [filename]="'title.taken.mijn' | translate"
-    ></zac-export-button>
-  }
   <mat-paginator
     #paginator
     (page)="paginatorChanged($event)"
