@@ -332,6 +332,10 @@ adapters sees the transport.
   index when the document is no longer linked or no longer exists. A `404` for its zaak or types is a failure, not a
   reason to remove it. A failure for one document does not stop the others; the handler throws afterwards, so that
   the refresh is retried.
+- **Failed removal of a document.** `SearchIndexRetries` retries a failed removal of a document as a refresh of it,
+  because the document may be linked to a zaak again since the removal failed. The retry therefore reads the
+  Documenten and Zaken APIs, and not only Solr. On the last of its 120 attempts, a document that cannot be read is
+  removed anyway, so that a deleted or detached document does not stay searchable when those APIs keep failing.
 - **Productaanvraag.**
   - A new `ProductaanvraagClaimRepository.release(uuid)` deletes an `IN_PROGRESS` claim.
   - When handling fails before the zaak is created, `handleProductaanvraag` releases the claim and rethrows. The

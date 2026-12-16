@@ -33,7 +33,9 @@ import nl.info.zac.search.log.ReindexingFailed
 import nl.info.zac.search.log.ReindexingFailedUnexpectedly
 import nl.info.zac.search.log.SearchIndexRetryFailed
 import nl.info.zac.search.log.SearchIndexRetryRoundFailed
+import nl.info.zac.search.log.UnreadableDocumentRemovedFromIndex
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
+import nl.info.zac.search.model.zoekobject.DocumentZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.util.AllOpen
@@ -202,7 +204,8 @@ class IndexingService @Inject constructor(
         val zoekObject = when {
             !retry.isRemoval ->
                 reindexSupportService.getConverter(key.objectType).convert(key.objectId, zaakAutorisatieGegevens)
-            key.objectType == ZoekObjectType.DOCUMENT -> documentZoekObjectConverter.convertUnlessDeleted(key.objectId)
+            key.objectType == ZoekObjectType.DOCUMENT ->
+                convertDocumentForRemovalRetry(key.objectId, retry, zaakAutorisatieGegevens)
             else -> null
         }
         if (zoekObject == null && retry.isRemoval) {
@@ -212,6 +215,24 @@ class IndexingService @Inject constructor(
             addToSolrIndexAndNotify(listOf(zoekObject), performCommit = false)
         }
     }
+
+    /**
+     * On the last attempt a document that cannot be read from the Documenten or Zaken API is removed anyway, so that a
+     * deleted or detached document does not stay searchable when those APIs keep failing.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun convertDocumentForRemovalRetry(
+        documentId: String,
+        retry: SearchIndexRetries.Retry,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+    ): DocumentZoekObject? =
+        try {
+            documentZoekObjectConverter.convertUnlessDeleted(documentId, zaakAutorisatieGegevens)
+        } catch (runtimeException: RuntimeException) {
+            if (!searchIndexRetries.isLastAttempt(retry)) throw runtimeException
+            LOG.warning(UnreadableDocumentRemovedFromIndex, runtimeException)
+            null
+        }
 
     private fun <T> retryLaterOnFailure(objectType: ZoekObjectType, objectId: String, fn: () -> T): T =
         try {
@@ -576,9 +597,10 @@ class IndexingService @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     fun refreshInformatieobjectenIndexedForZaak(zaakUUID: UUID) {
         reindexSupportService.softCommit()
+        val zaakAutorisatieGegevens = reindexSupportService.memoizedZaakAutorisatieGegevens()
         val failures = reindexSupportService.listDocumentIdsIndexedForZaak(zaakUUID).mapNotNull { informatieobjectId ->
             try {
-                refreshInformatieobject(informatieobjectId)
+                refreshInformatieobject(informatieobjectId, zaakAutorisatieGegevens)
                 null
             } catch (runtimeException: RuntimeException) {
                 runtimeException
@@ -590,8 +612,11 @@ class IndexingService @Inject constructor(
         }
     }
 
-    private fun refreshInformatieobject(informatieobjectId: String) {
-        val zoekObject = documentZoekObjectConverter.convertUnlessDeleted(informatieobjectId)
+    private fun refreshInformatieobject(
+        informatieobjectId: String,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+    ) {
+        val zoekObject = documentZoekObjectConverter.convertUnlessDeleted(informatieobjectId, zaakAutorisatieGegevens)
         if (zoekObject == null) {
             remove(ZoekObjectType.DOCUMENT, informatieobjectId)
         } else {
