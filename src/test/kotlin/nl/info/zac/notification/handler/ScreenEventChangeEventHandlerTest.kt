@@ -35,8 +35,8 @@ class ScreenEventChangeEventHandlerTest : BehaviorSpec({
     val brcClientService = mockk<BrcClientService>()
     val screenEventChangeEventHandler =
         ScreenEventChangeEventHandler(eventingService, notificationEchoCorrelation, brcClientService)
-    val zaakUUID = UUID.randomUUID()
-    val zaakUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
+    val zaakUuid = UUID.randomUUID()
+    val zaakUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUuid")
     val documentUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/${UUID.randomUUID()}")
 
     given("A change event that updates a zaak that no user of ZAC changed") {
@@ -102,7 +102,7 @@ class ScreenEventChangeEventHandlerTest : BehaviorSpec({
         every {
             notificationEchoCorrelation.matchNotification(zaakUrl, Action.UPDATE, changeEvent.creationDateTime.toInstant())
         } returns recordedWrite
-        every { recordedWrite.isSentDirectly(ScreenEventType.ZAAK.updated(zaakUUID)) } returns true
+        every { recordedWrite.isSentDirectly(ScreenEventType.ZAAK.updated(zaakUuid)) } returns true
 
         `when`("it is handled") {
             screenEventChangeEventHandler.handle(changeEvent)

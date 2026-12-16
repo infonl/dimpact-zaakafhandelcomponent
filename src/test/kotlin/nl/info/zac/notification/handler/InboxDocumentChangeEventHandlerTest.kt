@@ -27,8 +27,8 @@ class InboxDocumentChangeEventHandlerTest : BehaviorSpec({
 
     val inboxDocumentService = mockk<InboxDocumentService>()
     val inboxDocumentChangeEventHandler = InboxDocumentChangeEventHandler(inboxDocumentService)
-    val documentUUID = UUID.randomUUID()
-    val documentUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUUID")
+    val documentUuid = UUID.randomUUID()
+    val documentUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUuid")
 
     given("A change event that creates a document") {
         val changeEvent = createChangeEvent(
@@ -37,14 +37,14 @@ class InboxDocumentChangeEventHandlerTest : BehaviorSpec({
             action = Action.CREATE,
             resourceUrl = documentUrl
         )
-        every { inboxDocumentService.create(documentUUID) } returns null
+        every { inboxDocumentService.create(documentUuid) } returns null
 
         `when`("it is handled twice") {
             inboxDocumentChangeEventHandler.handle(changeEvent)
             inboxDocumentChangeEventHandler.handle(changeEvent)
 
             then("the inbox document service gets it both times, and creates the inbox document at most once") {
-                verify(exactly = 2) { inboxDocumentService.create(documentUUID) }
+                verify(exactly = 2) { inboxDocumentService.create(documentUuid) }
             }
         }
     }
@@ -56,35 +56,35 @@ class InboxDocumentChangeEventHandlerTest : BehaviorSpec({
             action = Action.DELETE,
             resourceUrl = documentUrl
         )
-        every { inboxDocumentService.deleteIfExists(documentUUID) } just Runs
+        every { inboxDocumentService.deleteIfExists(documentUuid) } just Runs
 
         `when`("it is handled twice") {
             inboxDocumentChangeEventHandler.handle(changeEvent)
             inboxDocumentChangeEventHandler.handle(changeEvent)
 
             then("the inbox document is deleted if it exists, which is the same twice") {
-                verify(exactly = 2) { inboxDocumentService.deleteIfExists(documentUUID) }
+                verify(exactly = 2) { inboxDocumentService.deleteIfExists(documentUuid) }
             }
         }
     }
 
     given("A change event that links a document to a zaak") {
-        val zaakinformatieobjectUUID = UUID.randomUUID()
+        val zaakinformatieobjectUuid = UUID.randomUUID()
         val changeEvent = createChangeEvent(
             channel = Channel.ZAKEN,
             resource = Resource.ZAAKINFORMATIEOBJECT,
             action = Action.CREATE,
-            resourceUrl = URI("https://example.com/zaken/api/v1/zaakinformatieobjecten/$zaakinformatieobjectUUID"),
+            resourceUrl = URI("https://example.com/zaken/api/v1/zaakinformatieobjecten/$zaakinformatieobjectUuid"),
             mainResourceUrl = URI("https://example.com/zaken/api/v1/zaken/${UUID.randomUUID()}")
         )
-        every { inboxDocumentService.deleteForZaakinformatieobject(zaakinformatieobjectUUID) } just Runs
+        every { inboxDocumentService.deleteForZaakinformatieobject(zaakinformatieobjectUuid) } just Runs
 
         `when`("it is handled twice") {
             inboxDocumentChangeEventHandler.handle(changeEvent)
             inboxDocumentChangeEventHandler.handle(changeEvent)
 
             then("the document is taken out of the inbox if it is there, which is the same twice") {
-                verify(exactly = 2) { inboxDocumentService.deleteForZaakinformatieobject(zaakinformatieobjectUUID) }
+                verify(exactly = 2) { inboxDocumentService.deleteForZaakinformatieobject(zaakinformatieobjectUuid) }
             }
         }
     }

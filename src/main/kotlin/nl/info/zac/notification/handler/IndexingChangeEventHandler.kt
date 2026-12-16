@@ -64,7 +64,7 @@ class IndexingChangeEventHandler @Inject constructor(
     }
 
     private fun handleZaakResource(changeEvent: ChangeEvent) {
-        val zaakUUID = changeEvent.mainResourceUrl.extractUuid()
+        val zaakUuid = changeEvent.mainResourceUrl.extractUuid()
         when (changeEvent.resource) {
             Resource.ZAAK -> when (changeEvent.action) {
                 Action.CREATE, Action.UPDATE -> indexingService.addOrUpdateZaak(
@@ -74,10 +74,10 @@ class IndexingChangeEventHandler @Inject constructor(
                 Action.DELETE -> removeZaakWithTaken(changeEvent.resourceUrl.extractUuid())
                 else -> {}
             }
-            Resource.STATUS, Resource.RESULTAAT, Resource.ZAAKOBJECT -> indexingService.addOrUpdateZaak(zaakUUID, false)
-            Resource.ROL -> handleRol(zaakUUID)
-            Resource.ZAAKEIGENSCHAP -> handleZaakeigenschap(changeEvent, zaakUUID)
-            Resource.ZAAKINFORMATIEOBJECT -> handleZaakinformatieobject(changeEvent, zaakUUID)
+            Resource.STATUS, Resource.RESULTAAT, Resource.ZAAKOBJECT -> indexingService.addOrUpdateZaak(zaakUuid, false)
+            Resource.ROL -> handleRol(zaakUuid)
+            Resource.ZAAKEIGENSCHAP -> handleZaakeigenschap(changeEvent, zaakUuid)
+            Resource.ZAAKINFORMATIEOBJECT -> handleZaakinformatieobject(changeEvent, zaakUuid)
             else -> {}
         }
     }
@@ -87,9 +87,9 @@ class IndexingChangeEventHandler @Inject constructor(
      * deleted by another handler only after this one has succeeded. A failure throws, so that the removal is retried
      * while the taken can still be found.
      */
-    private fun removeZaakWithTaken(zaakUUID: UUID) {
-        val taskIds = taskService.listTasksForZaak(zaakUUID).map { it.id }
-        indexingService.removeZaak(zaakUUID)
+    private fun removeZaakWithTaken(zaakUuid: UUID) {
+        val taskIds = taskService.listTasksForZaak(zaakUuid).map { it.id }
+        indexingService.removeZaak(zaakUuid)
         taskIds.forEach(indexingService::removeTaak)
     }
 
@@ -98,11 +98,11 @@ class IndexingChangeEventHandler @Inject constructor(
      * because a behandelaar change moves the geautoriseerde medewerker that those taak- and document-rows carry a copy
      * of.
      */
-    private fun handleRol(zaakUUID: UUID) {
-        indexingService.addOrUpdateZaak(zaakUUID, false)
-        if (zrcClientService.isZaakspecifiekGeautoriseerd(zaakUUID)) {
-            indexingService.addOrUpdateTakenForZaak(zaakUUID)
-            indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID)
+    private fun handleRol(zaakUuid: UUID) {
+        indexingService.addOrUpdateZaak(zaakUuid, false)
+        if (zrcClientService.isZaakspecifiekGeautoriseerd(zaakUuid)) {
+            indexingService.addOrUpdateTakenForZaak(zaakUuid)
+            indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid)
         }
     }
 
@@ -112,21 +112,21 @@ class IndexingChangeEventHandler @Inject constructor(
      * zaakeigenschap cannot be read back, and neither can one whose read fails, so both reindex anyway: an extra
      * reindex is cheaper than a zaak whose search visibility is out of date.
      */
-    private fun handleZaakeigenschap(changeEvent: ChangeEvent, zaakUUID: UUID) {
-        if (changeEvent.action != Action.DELETE && !isZaakeigenschapGeautoriseerdOrUnreadable(changeEvent, zaakUUID)) {
+    private fun handleZaakeigenschap(changeEvent: ChangeEvent, zaakUuid: UUID) {
+        if (changeEvent.action != Action.DELETE && !isZaakeigenschapGeautoriseerdOrUnreadable(changeEvent, zaakUuid)) {
             return
         }
-        indexingService.addOrUpdateZaakWithTaken(zaakUUID)
-        indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUUID)
+        indexingService.addOrUpdateZaakWithTaken(zaakUuid)
+        indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid)
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun isZaakeigenschapGeautoriseerdOrUnreadable(changeEvent: ChangeEvent, zaakUUID: UUID) =
+    private fun isZaakeigenschapGeautoriseerdOrUnreadable(changeEvent: ChangeEvent, zaakUuid: UUID) =
         try {
-            zrcClientService.readZaakeigenschap(zaakUUID, changeEvent.resourceUrl.extractUuid()).naam ==
+            zrcClientService.readZaakeigenschap(zaakUuid, changeEvent.resourceUrl.extractUuid()).naam ==
                 ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
         } catch (exception: RuntimeException) {
-            LOG.warning(ZaakEvent.ZaakeigenschapReadFailed(zaakUuid = zaakUUID), exception)
+            LOG.warning(ZaakEvent.ZaakeigenschapReadFailed(zaakUuid = zaakUuid), exception)
             true
         }
 
@@ -134,21 +134,21 @@ class IndexingChangeEventHandler @Inject constructor(
      * A destroyed zaakinformatieobject cannot be read back, so its document is unknown. The documents that the index
      * still links to the zaak are brought in line with Open Zaak instead.
      */
-    private fun handleZaakinformatieobject(changeEvent: ChangeEvent, zaakUUID: UUID) {
+    private fun handleZaakinformatieobject(changeEvent: ChangeEvent, zaakUuid: UUID) {
         when (changeEvent.action) {
             Action.CREATE -> indexingService.addOrUpdateInformatieobjectByZaakinformatieobject(
                 changeEvent.resourceUrl.extractUuid()
             )
-            Action.DELETE -> indexingService.refreshInformatieobjectenIndexedForZaak(zaakUUID)
+            Action.DELETE -> indexingService.refreshInformatieobjectenIndexedForZaak(zaakUuid)
             else -> {}
         }
     }
 
     private fun handleInformatieobject(changeEvent: ChangeEvent) {
-        val informatieobjectUUID = changeEvent.resourceUrl.extractUuid()
+        val informatieobjectUuid = changeEvent.resourceUrl.extractUuid()
         when (changeEvent.action) {
-            Action.CREATE, Action.UPDATE -> indexingService.addOrUpdateInformatieobject(informatieobjectUUID)
-            Action.DELETE -> indexingService.removeInformatieobject(informatieobjectUUID)
+            Action.CREATE, Action.UPDATE -> indexingService.addOrUpdateInformatieobject(informatieobjectUuid)
+            Action.DELETE -> indexingService.removeInformatieobject(informatieobjectUuid)
             else -> {}
         }
     }

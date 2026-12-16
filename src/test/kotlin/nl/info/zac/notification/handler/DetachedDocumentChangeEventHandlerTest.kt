@@ -27,8 +27,8 @@ class DetachedDocumentChangeEventHandlerTest : BehaviorSpec({
 
     val detachedDocumentService = mockk<DetachedDocumentService>()
     val detachedDocumentChangeEventHandler = DetachedDocumentChangeEventHandler(detachedDocumentService)
-    val documentUUID = UUID.randomUUID()
-    val documentUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUUID")
+    val documentUuid = UUID.randomUUID()
+    val documentUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUuid")
 
     given("A change event that deletes a document") {
         val changeEvent = createChangeEvent(
@@ -37,14 +37,14 @@ class DetachedDocumentChangeEventHandlerTest : BehaviorSpec({
             action = Action.DELETE,
             resourceUrl = documentUrl
         )
-        every { detachedDocumentService.deleteIfExists(documentUUID) } just Runs
+        every { detachedDocumentService.deleteIfExists(documentUuid) } just Runs
 
         `when`("it is handled twice") {
             detachedDocumentChangeEventHandler.handle(changeEvent)
             detachedDocumentChangeEventHandler.handle(changeEvent)
 
             then("the ontkoppeld document is deleted if it exists, which is the same twice") {
-                verify(exactly = 2) { detachedDocumentService.deleteIfExists(documentUUID) }
+                verify(exactly = 2) { detachedDocumentService.deleteIfExists(documentUuid) }
             }
         }
     }

@@ -27,17 +27,17 @@ class ProductaanvraagChangeEventHandlerTest : BehaviorSpec({
 
     val productaanvraagService = mockk<ProductaanvraagService>()
     val productaanvraagChangeEventHandler = ProductaanvraagChangeEventHandler(productaanvraagService)
-    val objectUUID = UUID.randomUUID()
+    val objectUuid = UUID.randomUUID()
 
     given("A change event that creates an object with an objecttype") {
         val changeEvent = createChangeEvent(
             channel = Channel.OBJECTEN,
             resource = Resource.OBJECT,
             action = Action.CREATE,
-            resourceUrl = URI("https://example.com/objects/api/v2/objects/$objectUUID"),
+            resourceUrl = URI("https://example.com/objects/api/v2/objects/$objectUuid"),
             properties = mapOf("objectType" to "https://example.com/objecttypes/fakeObjecttypeUuid")
         )
-        every { productaanvraagService.handleProductaanvraag(objectUUID) } just Runs
+        every { productaanvraagService.handleProductaanvraag(objectUuid) } just Runs
 
         `when`("it is handled twice") {
             productaanvraagChangeEventHandler.handle(changeEvent)
@@ -45,7 +45,7 @@ class ProductaanvraagChangeEventHandlerTest : BehaviorSpec({
 
             then("the productaanvraag service gets the object both times, and its claim decides whether a zaak is created") {
                 productaanvraagChangeEventHandler.appliesTo(changeEvent) shouldBe true
-                verify(exactly = 2) { productaanvraagService.handleProductaanvraag(objectUUID) }
+                verify(exactly = 2) { productaanvraagService.handleProductaanvraag(objectUuid) }
             }
         }
     }
@@ -55,7 +55,7 @@ class ProductaanvraagChangeEventHandlerTest : BehaviorSpec({
             channel = Channel.OBJECTEN,
             resource = Resource.OBJECT,
             action = Action.CREATE,
-            resourceUrl = URI("https://example.com/objects/api/v2/objects/$objectUUID")
+            resourceUrl = URI("https://example.com/objects/api/v2/objects/$objectUuid")
         )
 
         `when`("it is checked whether the handler applies") {

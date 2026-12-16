@@ -67,16 +67,16 @@ class SignaleringenChangeEventHandler @Inject constructor(
     /**
      * Deletes the zaak and taak signaleringen, and the 'zaak verzonden' and 'taak verzonden' records, of the zaak.
      */
-    private fun deleteSignaleringenForZaak(zaakUUID: UUID) {
+    private fun deleteSignaleringenForZaak(zaakUuid: UUID) {
         val zaakSignaleringCount = signaleringService.deleteSignaleringen(
-            SignaleringZoekParameters(SignaleringSubject.ZAAK, zaakUUID.toString())
+            SignaleringZoekParameters(SignaleringSubject.ZAAK, zaakUuid.toString())
         )
         val isZaakSignaleringVerzondenDeleted = signaleringService.deleteSignaleringVerzonden(
-            SignaleringVerzondenZoekParameters(SignaleringSubject.ZAAK, zaakUUID.toString())
+            SignaleringVerzondenZoekParameters(SignaleringSubject.ZAAK, zaakUuid.toString())
         )
         var taakSignaleringCount = 0
         var taakSignaleringVerzondenCount = 0
-        taskService.listTasksForZaak(zaakUUID).forEach { task ->
+        taskService.listTasksForZaak(zaakUuid).forEach { task ->
             taakSignaleringCount += signaleringService.deleteSignaleringen(
                 SignaleringZoekParameters(SignaleringSubject.TAAK, task.id)
             )
@@ -89,7 +89,7 @@ class SignaleringenChangeEventHandler @Inject constructor(
         }
         LOG.info(
             ZaakSignaleringenDeleted(
-                zaakUuid = zaakUUID,
+                zaakUuid = zaakUuid,
                 zaakSignaleringCount = zaakSignaleringCount,
                 isZaakSignaleringVerzondenDeleted = isZaakSignaleringVerzondenDeleted,
                 taakSignaleringCount = taakSignaleringCount,
@@ -98,13 +98,13 @@ class SignaleringenChangeEventHandler @Inject constructor(
         )
     }
 
-    private fun deleteZaakSignaleringenOfFormerBehandelaren(zaakUUID: UUID) {
+    private fun deleteZaakSignaleringenOfFormerBehandelaren(zaakUuid: UUID) {
         try {
-            signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUUID).also {
-                LOG.info(FormerBehandelaarSignaleringenDeleted(zaakUuid = zaakUUID, signaleringCount = it))
+            signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUuid).also {
+                LOG.info(FormerBehandelaarSignaleringenDeleted(zaakUuid = zaakUuid, signaleringCount = it))
             }
         } catch (notFoundException: NotFoundException) {
-            LOG.fine(ZaakEvent.ZaakOfDeletedRolNotFound(zaakUuid = zaakUUID), notFoundException)
+            LOG.fine(ZaakEvent.ZaakOfDeletedRolNotFound(zaakUuid = zaakUuid), notFoundException)
         }
     }
 }
