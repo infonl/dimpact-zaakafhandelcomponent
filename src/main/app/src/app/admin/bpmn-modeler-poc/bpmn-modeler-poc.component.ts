@@ -52,7 +52,12 @@ import {
   textOf,
 } from "./moddle";
 import { newDiagramXml } from "./new-diagram";
-import { conditionOf, isDefaultFlow, isGatewayBranch } from "./sequence-flow";
+import {
+  conditionOf,
+  isDefaultFlow,
+  isGatewayBranch,
+  routeOf,
+} from "./sequence-flow";
 import {
   AttributeForm,
   DelegateField,
@@ -92,6 +97,7 @@ type CommandStackTrigger = "execute" | "undo" | "redo" | "clear" | null;
 interface PanelElement {
   type: "serviceTask" | "userTask" | "sequenceFlow";
   name: string;
+  detail?: string;
 }
 
 @Component({
@@ -502,7 +508,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
           },
           { emitEvent: false },
         );
-        this.panelElement.set({ type: "sequenceFlow", name });
+        this.panelElement.set(this.sequenceFlowPanel(element.id, businessObject));
         break;
       default:
         this.panelElement.set(null);
@@ -533,6 +539,18 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     this.modeler
       .get<Modeling>("modeling")
       .updateProperties(element, properties);
+  }
+
+  // overlapping branches of a Flowable Design layout look the same on the canvas, so the header names the route
+  private sequenceFlowPanel(
+    id: string,
+    sequenceFlow: ModdleObject,
+  ): PanelElement {
+    const route = routeOf(sequenceFlow);
+    const flowName = textOf(sequenceFlow.get("name"));
+    return flowName
+      ? { type: "sequenceFlow", name: flowName, detail: `Id: ${id} · ${route}` }
+      : { type: "sequenceFlow", name: route, detail: `Id: ${id}` };
   }
 
   // bpmn-js removes the condition of a new default flow, and the default of a flow that gets a condition, in the same undo step

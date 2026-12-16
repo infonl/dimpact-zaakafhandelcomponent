@@ -139,6 +139,40 @@ describe("zacViolationsOf", () => {
     ]);
   });
 
+  it("should reject a branch of an exclusive gateway without a condition that is not the default flow, because Flowable takes it as true", async () => {
+    const violations = await violationsPerElement(`
+      <exclusiveGateway id="Besluit" default="Geweigerd" />
+      <endEvent id="Einde" />
+      <sequenceFlow id="Geweigerd" sourceRef="Besluit" targetRef="Einde" />
+      <sequenceFlow id="Verleend" sourceRef="Besluit" targetRef="Einde">
+        <conditionExpression>\${beoordeling == 'verleend'}</conditionExpression>
+      </sequenceFlow>
+      <sequenceFlow id="ZonderConditie" sourceRef="Besluit" targetRef="Einde" />
+      <sequenceFlow id="LegeConditie" sourceRef="Besluit" targetRef="Einde">
+        <conditionExpression> </conditionExpression>
+      </sequenceFlow>
+    `);
+
+    expect(violations["Geweigerd"]).toEqual([]);
+    expect(violations["Verleend"]).toEqual([]);
+    expect(violations["ZonderConditie"]).toEqual([
+      "Tak van exclusive gateway zonder conditie",
+    ]);
+    expect(violations["LegeConditie"]).toEqual([
+      "Tak van exclusive gateway zonder conditie",
+    ]);
+  });
+
+  it("should accept the only branch of an exclusive gateway without a condition", async () => {
+    const violations = await violationsPerElement(`
+      <exclusiveGateway id="Besluit" />
+      <endEvent id="Einde" />
+      <sequenceFlow id="Enige" sourceRef="Besluit" targetRef="Einde" />
+    `);
+
+    expect(violations["Enige"]).toEqual([]);
+  });
+
   it("should accept a listener with a class or an expression, and reject an event listener and a listener with a delegate expression", async () => {
     const violations = await violationsPerElement(`
       <extensionElements>

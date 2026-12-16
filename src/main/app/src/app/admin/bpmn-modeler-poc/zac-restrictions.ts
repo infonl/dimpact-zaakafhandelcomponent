@@ -10,6 +10,7 @@ import type { PaletteEntries } from "diagram-js/lib/features/palette/PaletteProv
 import type PopupMenu from "diagram-js/lib/features/popup-menu/PopupMenu";
 import type { PopupMenuEntries } from "diagram-js/lib/features/popup-menu/PopupMenuProvider";
 import { ModdleObject, extensionElementsOf, textOf } from "./moddle";
+import { isBranchWithoutCondition } from "./sequence-flow";
 
 // lower than the default 1000, so these providers edit the entries of bpmn-js
 const AFTER_DEFAULT_PROVIDERS = 500;
@@ -186,7 +187,10 @@ function violationOfFlowElement(flowElement: ModdleObject) {
       const language = isModdleObject(condition)
         ? textOf(condition.get("language")).trim()
         : "";
-      return language ? `Sequence flow met conditietaal '${language}'` : null;
+      if (language) return `Sequence flow met conditietaal '${language}'`;
+      return isBranchWithoutCondition(flowElement)
+        ? "Tak van exclusive gateway zonder conditie"
+        : null;
     }
     case "bpmn:Task":
       return "Task zonder type";
@@ -222,7 +226,8 @@ function listenerViolationsOf(businessObject: ModdleObject) {
 
 /**
  * Mirrors BpmnModelValidator of the backend, except for the check of the delegate class names: a delegate class
- * counts as allowed here, whichever class it is.
+ * counts as allowed here, whichever class it is. Stricter than the backend: a branch of an exclusive gateway without a
+ * condition that is not the default flow.
  */
 export function zacViolationsOf(businessObject: ModdleObject): string[] {
   if (businessObject.$type === "bpmn:Participant") {

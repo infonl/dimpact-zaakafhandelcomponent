@@ -7,6 +7,7 @@
 declare module "bpmn-moddle" {
   export interface ModdleElement {
     $type: string;
+    $parent?: ModdleElement;
     $instanceOf(type: string): boolean;
     get(name: string): unknown;
   }

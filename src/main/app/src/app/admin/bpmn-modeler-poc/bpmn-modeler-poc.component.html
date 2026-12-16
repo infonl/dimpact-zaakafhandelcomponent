@@ -187,6 +187,9 @@
             </button>
           } @else if (task.type === "sequenceFlow") {
             <h3>Sequence flow: {{ task.name }}</h3>
+            <p class="bpmn-modeler-panel-detail">
+              <small>{{ task.detail }}</small>
+            </p>
             <zac-input key="name" label="Naam" [form]="sequenceFlowForm" />
             <zac-input
               key="condition"

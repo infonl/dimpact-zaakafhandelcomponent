@@ -5,7 +5,12 @@
 
 import { BpmnModdle, ModdleElement } from "bpmn-moddle";
 import flowable from "./flowable.json";
-import { conditionOf, isDefaultFlow, isGatewayBranch } from "./sequence-flow";
+import {
+  conditionOf,
+  isDefaultFlow,
+  isGatewayBranch,
+  routeOf,
+} from "./sequence-flow";
 
 function isModdleElement(value: unknown): value is ModdleElement {
   return typeof value === "object" && value !== null && "$type" in value;
@@ -21,9 +26,9 @@ async function sequenceFlows() {
     `<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_sequence_flow" targetNamespace="http://www.flowable.org/processdef">
   <process id="beoordelen" isExecutable="true">
-    <userTask id="Beoordelen" />
+    <userTask id="Beoordelen" name="Beoordelen aanvraag" />
     <exclusiveGateway id="Besluit" default="Geweigerd" />
-    <endEvent id="Einde" />
+    <endEvent id="Einde" name="Verleend" />
     <sequenceFlow id="NaarBesluit" sourceRef="Beoordelen" targetRef="Besluit" />
     <sequenceFlow id="Geweigerd" sourceRef="Besluit" targetRef="Einde" />
     <sequenceFlow id="Verleend" sourceRef="Besluit" targetRef="Einde">
@@ -54,6 +59,13 @@ describe("the sequence flow panel", () => {
 
     expect(conditionOf(Verleend)).toBe("${beoordeling == 'verleend'}");
     expect(conditionOf(Geweigerd)).toBe("");
+  });
+
+  it("should name the route of a branch by the names of its ends, and by the id of an end without a name", async () => {
+    const { NaarBesluit, Verleend } = await sequenceFlows();
+
+    expect(routeOf(NaarBesluit)).toBe("Beoordelen aanvraag → Besluit");
+    expect(routeOf(Verleend)).toBe("Besluit → Verleend");
   });
 
   it("should mark only the branch that the gateway names as its default", async () => {

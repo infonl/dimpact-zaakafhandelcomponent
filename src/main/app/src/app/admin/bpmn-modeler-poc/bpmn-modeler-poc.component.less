@@ -72,6 +72,11 @@
     > :first-child {
       margin-top: 0;
     }
+
+    .bpmn-modeler-panel-detail {
+      margin-top: -8px;
+      margin-bottom: 24px;
+    }
   }
 
   // a long list must not push the properties of the selected task out of view
@@ -85,8 +90,9 @@
     }
   }
 
-  // bpmn-js sets the stroke inline on the shape, so only !important overrides it
-  .zac-unsupported .djs-visual > :first-child {
+  // bpmn-js sets the stroke inline, so only !important overrides it; a connection starts with the defs of its arrow
+  .zac-unsupported.djs-shape .djs-visual > :first-child,
+  .zac-unsupported.djs-connection .djs-visual > path {
     stroke: @error-color !important;
   }
 
