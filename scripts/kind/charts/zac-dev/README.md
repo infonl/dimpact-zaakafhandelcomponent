@@ -37,7 +37,7 @@ The services of the local ZAC development stack on kind that have no upstream He
 | profiles.openformulieren | bool | `false` | Open Formulieren (-f) |
 | profiles.opennotificaties | bool | `false` | Open Notificaties (-n, and with -f) |
 | profiles.vngselectielijst | bool | `false` | VNG Selectielijst (-v) |
-| redis.image | string | `"redis:8.10.5@sha256:184618d4c643e37e052b8a9903bf90f183ff31bd0d3e47ca990a33e219362dd0"` |  |
+| redis.image | string | `"redis:8.10.5@sha256:555767885445f124699156c94bedfeede420e393a97e5bdf51a11b0c22ab2d99"` |  |
 | solr.image | string | `"solr:10.1.0-slim@sha256:8ffda788d25e4c2a90e651a3c86b2dfd38464a784378c531c881d7dd69469739"` |  |
 | storageClassName | string | `"standard"` | the storage class of the kind cluster |
 | upstreamCharts | object | `{"openarchiefbeheer":{"repository":"https://maykinmedia.github.io/charts/","version":"2.0.0"},"openforms":{"repository":"https://maykinmedia.github.io/charts/","version":"1.13.0"},"openklant":{"repository":"https://maykinmedia.github.io/charts/","version":"1.14.2"},"opennotificaties":{"repository":"https://maykinmedia.github.io/charts/","version":"2.1.0"},"openobject":{"repository":"https://maykinmedia.github.io/charts/","version":"1.2.0"},"openzaak":{"repository":"https://maykinmedia.github.io/charts/","version":"1.16.1"}}` | the upstream Helm charts that scripts/kind/up.sh installs next to this chart |
