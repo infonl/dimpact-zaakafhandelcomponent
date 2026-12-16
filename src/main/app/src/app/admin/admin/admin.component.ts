@@ -54,7 +54,7 @@ export abstract class AdminComponent extends ViewComponent {
       ),
     );
     menu.push(
-      this.getMenuLink("BPMN modeler (POC)", "/admin/bpmn-modeler-poc", "draw"),
+      this.getMenuLink("BPMN-modeler (POC)", "/admin/bpmn-modeler-poc", "draw"),
     );
     menu.push(
       this.getMenuLink(

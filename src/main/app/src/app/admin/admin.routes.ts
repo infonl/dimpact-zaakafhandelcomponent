@@ -66,7 +66,7 @@ export const ADMIN_ROUTES: Routes = [
   },
   {
     path: "bpmn-modeler-poc",
-    title: "BPMN modeler (POC)",
+    title: "BPMN-modeler (POC)",
     loadComponent: () =>
       import("./bpmn-modeler-poc/bpmn-modeler-poc.component").then(
         (module) => module.BpmnModelerPocComponent,

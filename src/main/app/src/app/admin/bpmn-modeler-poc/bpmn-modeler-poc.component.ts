@@ -69,7 +69,7 @@ import {
 import { hasSaveFilePicker, saveWithFilePicker } from "./save-file-picker";
 import { zacRestrictionsModule, zacViolationsOf } from "./zac-restrictions";
 
-const MENU_TITLE = "BPMN modeler (POC)";
+const MENU_TITLE = "BPMN-modeler (POC)";
 const NEW_FILE_NAME = "nieuw-proces.bpmn";
 const MIN_PANEL_WIDTH = 280;
 const MIN_CANVAS_WIDTH = 300;
