@@ -55,8 +55,8 @@ writes them back unchanged. The smoke spec (D5) proves this for both namespaces.
 
 ### D3: A free text properties panel that writes through `modeling`
 
-The panel listens to `selection.changed`, `commandStack.changed` and `import.done`. For a `bpmn:ServiceTask` it shows `flowable:class`,
-`flowable:delegateExpression` (with a message when both are filled in) and the `flowable:field` list (name, a string/expression choice and the value), with add and remove. For a `bpmn:UserTask`
+The panel listens to `selection.changed`, `commandStack.changed` and `import.done`. For a `bpmn:ServiceTask` it shows `flowable:class`
+and the `flowable:field` list (name, a string/expression choice and the value), with add and remove. For a `bpmn:UserTask`
 it shows `flowable:assignee`, `flowable:candidateGroups`, `flowable:formKey` and
 `flowable:dueDate`. The panel lists the import warnings, except the 'unknown attribute' warnings of the edge attributes
 of D2, which bpmn-moddle reports for every edge. Every change goes through the
@@ -87,8 +87,9 @@ The criterion is what Flowable supports, not what ZAC uses: elements that Flowab
 for, such as a send task or a message event, stay available. A model that already contains one of these elements
 still opens and saves unchanged. The panel then lists each of these elements under 'Dit model bevat onderdelen die ZAC
 niet ondersteunt'; a click selects the element on the canvas. The list follows every change, so it empties once the
-elements are removed. A check of delegate classes and expressions against ZAC needs a list from the backend and waits
-for iteration 1.
+elements are removed. The list also shows a service task with `flowable:delegateExpression`: ZAC only accepts a
+delegate class (`BpmnModelValidator`), so the panel has no input for an expression and the descriptor only keeps it on
+a round trip. A check of delegate classes against ZAC needs a list from the backend and waits for iteration 1.
 
 ### D5: One smoke spec as the only test
 

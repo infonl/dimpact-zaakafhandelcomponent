@@ -125,13 +125,11 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   protected readonly importWarnings = signal<string[]>([]);
   protected readonly unsupportedElements = signal<UnsupportedElement[]>([]);
   protected readonly selectedTask = signal<SelectedTask | null>(null);
-  protected readonly bothDelegatesSet = signal(false);
 
   protected readonly serviceTaskForm = new FormGroup<
     AttributeForm<typeof SERVICE_TASK_ATTRIBUTES>
   >({
     delegateClass: textControl(),
-    delegateExpression: textControl(),
   });
   protected readonly userTaskForm = new FormGroup<
     AttributeForm<typeof USER_TASK_ATTRIBUTES>
@@ -442,9 +440,6 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
           attributeValues(SERVICE_TASK_ATTRIBUTES, businessObject),
           { emitEvent: false },
         );
-        const { delegateClass, delegateExpression } =
-          this.serviceTaskForm.getRawValue();
-        this.bothDelegatesSet.set(!!delegateClass && !!delegateExpression);
         this.syncFieldForms(delegateFieldsOf(businessObject));
         this.selectedTask.set({ type: "serviceTask", name });
         break;

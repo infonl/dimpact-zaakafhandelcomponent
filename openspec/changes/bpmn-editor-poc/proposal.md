@@ -9,11 +9,11 @@ approach before iteration 1 is built.
 
 - A new admin page 'BPMN modeler (POC)' (`/admin/bpmn-modeler-poc`) with the bpmn-js modeler, next to 'BPMN Procesdefinities' in
   the admin menu.
-- A simple properties panel next to the canvas with free text inputs: for a service task the delegate class, the delegate expression (with a message when both are filled in) and the delegate fields (name, string or expression), with add and remove; for a user task assignee, candidate groups, form key and due date.
+- A simple properties panel next to the canvas with free text inputs: for a service task the delegate class and the delegate fields (name, string or expression), with add and remove; for a user task assignee, candidate groups, form key and due date.
 - An 'Bestand openen' button that opens a local `.bpmn` file, a 'Nieuw model' button that starts an empty model, and an 'Bestand opslaan' button that opens the 'Save as' dialog of the browser with the name the file was opened with; browsers without that dialog download the file under that name.
 - Before 'Bestand openen' or 'Nieuw model' replaces a model with unsaved changes, a dialog asks to continue without saving.
 - The panel can be made wider or narrower with a drag handle between canvas and panel.
-- The editor disables or hides what Flowable 8 cannot run (complex gateway, link events, group) and the script task, and lists these elements when an opened model contains them.
+- The editor disables or hides what Flowable 8 cannot run (complex gateway, link events, group) and the script task, and lists these elements when an opened model contains them. It also lists a service task with a delegate expression, which ZAC rejects on upload; the panel has no input for it.
 - Uploading stays on the existing 'BPMN Procesdefinities' screen.
 - One smoke spec that proves the round trip of `flowable:` and `design:` data, on a model as Flowable Design exported it.
 - The itest model `itProcessDefinition.bpmn` is saved with the modeler, so the integration tests prove that Flowable runs the modeler's output; the Flowable Design export moves next to the smoke spec.

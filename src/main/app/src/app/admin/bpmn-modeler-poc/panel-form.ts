@@ -34,7 +34,6 @@ type AttributeMap<Key extends string = string> = readonly (readonly [
 
 export const SERVICE_TASK_ATTRIBUTES = [
   ["delegateClass", "flowable:class"],
-  ["delegateExpression", "flowable:delegateExpression"],
 ] as const;
 
 export const USER_TASK_ATTRIBUTES = [

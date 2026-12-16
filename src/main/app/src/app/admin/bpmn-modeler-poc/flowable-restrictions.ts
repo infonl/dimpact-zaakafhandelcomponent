@@ -95,6 +95,13 @@ function isLinkEventDefinition(value: unknown) {
 export function unsupportedElementKind(businessObject: ModdleObject) {
   const kind = UNSUPPORTED_ELEMENT_KINDS.get(businessObject.$type);
   if (kind) return kind;
+  // ZAC only runs a service task with a delegate class from its allowlist
+  if (
+    businessObject.$type === "bpmn:ServiceTask" &&
+    businessObject.get("flowable:delegateExpression")
+  ) {
+    return "Service task met delegate expression";
+  }
   const eventDefinitions = businessObject.get("eventDefinitions");
   if (
     Array.isArray(eventDefinitions) &&

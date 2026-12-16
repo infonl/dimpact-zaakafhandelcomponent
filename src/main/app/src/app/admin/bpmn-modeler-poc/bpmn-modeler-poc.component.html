@@ -119,16 +119,6 @@
               label="Delegate class"
               [form]="serviceTaskForm"
             />
-            <zac-input
-              key="delegateExpression"
-              label="Delegate expression"
-              [form]="serviceTaskForm"
-            />
-            @if (bothDelegatesSet()) {
-              <p class="error" role="alert">
-                Vul delegate class of delegate expression in, niet allebei.
-              </p>
-            }
 
             <h4>Velden</h4>
             @for (
