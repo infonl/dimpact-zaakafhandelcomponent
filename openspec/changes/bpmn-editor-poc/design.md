@@ -76,7 +76,7 @@ The component is standalone, uses `inject()` as `private readonly` fields, signa
 
 The page is a flex row: the canvas on the left, a drag handle that sets the width of the panel, and the panel in a column on the right. The panel has the 'Bestand openen' and 'Nieuw model' buttons and the file name at the top, and the 'Bestand opslaan' button in an action row at the bottom. Before 'Bestand openen' or 'Nieuw model' replaces a model with unsaved changes, a confirm dialog asks to continue without saving. The title is in the bar above the page, as on the other pages. Nothing lies over the canvas, so the bpmn.io logo at the bottom right stays fully visible, as the bpmn.io
 licence asks. 'Bestand opslaan' calls `saveXML({ format: true })` and opens the 'Save as' dialog of the browser (`showSaveFilePicker`) with
-the name the file was opened with, so the user picks the folder. Browsers without that dialog download the file.
+the name the file was opened with, so the user picks the folder. Browsers without that dialog download the file. When the model has parts that ZAC does not support (D6), 'Procesdefinitie exporteren' first opens the standard confirm dialog with the number of those parts: the upload will probably reject the model, or the process will not run as intended. 'Doorgaan met exporteren' saves the file anyway; 'Annuleren' saves nothing.
 
 ### D6: Offer and accept only what ZAC runs
 

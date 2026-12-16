@@ -270,6 +270,8 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   protected async save() {
     if (!this.modeler) return;
+    const errorCount = this.unsupportedElements().length;
+    if (errorCount && !(await this.confirmExportWithErrors(errorCount))) return;
     // an edit made while the file is written is not in this file
     const changeCountOfFile = this.changeCount();
     const { xml } = await this.modeler.saveXML({ format: true });
@@ -357,6 +359,25 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
             undefined,
             {
               bevestigLabel: "Doorgaan zonder opslaan",
+              annuleerLabel: "Annuleren",
+            },
+          ),
+        })
+        .afterClosed(),
+    );
+  }
+
+  private confirmExportWithErrors(errorCount: number) {
+    const errors = errorCount === 1 ? "1 fout" : `${errorCount} fouten`;
+    return firstValueFrom(
+      this.dialog
+        .open(ConfirmDialogComponent, {
+          data: new ConfirmDialogData(
+            `${this.fileName()} bevat ${errors}: onderdelen die ZAC niet ondersteunt. ZAC weigert dit model waarschijnlijk bij het uploaden, of het proces werkt niet goed. Weet je zeker dat je het wilt exporteren?`,
+            undefined,
+            undefined,
+            {
+              bevestigLabel: "Doorgaan met exporteren",
               annuleerLabel: "Annuleren",
             },
           ),
