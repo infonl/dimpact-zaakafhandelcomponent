@@ -12,7 +12,6 @@ data class RestWerklijstRechten(
     val canInboxProductaanvragenVerwijderen: Boolean,
     val canZakenTaken: Boolean,
     val canZakenTakenVerdelen: Boolean,
-    val canZakenTakenExporteren: Boolean
 )
 
 fun WerklijstRechten.toRestWerklijstRechten() = RestWerklijstRechten(
@@ -20,6 +19,5 @@ fun WerklijstRechten.toRestWerklijstRechten() = RestWerklijstRechten(
     canOntkoppeldeDocumentenVerwijderen = this.canOntkoppeldeDocumentenVerwijderen,
     canInboxProductaanvragenVerwijderen = this.canInboxProductaanvragenVerwijderen,
     canZakenTaken = this.canZakenTaken,
-    canZakenTakenVerdelen = this.canZakenTakenVerdelen,
-    canZakenTakenExporteren = this.canZakenTakenExporteren
+    canZakenTakenVerdelen = this.canZakenTakenVerdelen
 )

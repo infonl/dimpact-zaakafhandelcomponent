@@ -25,8 +25,8 @@ import { GeneratedType } from "../../shared/utils/generated-types";
   ],
 })
 export class ContactgegevensComponent {
-  protected toevoegenToegestaan = input.required<boolean>();
-  protected contactDetails = input.required<GeneratedType<"ContactDetails">>();
+  readonly toevoegenToegestaan = input.required<boolean>();
+  readonly contactDetails = input.required<GeneratedType<"ContactDetails">>();
 
-  protected add = output<void>();
+  readonly add = output<void>();
 }

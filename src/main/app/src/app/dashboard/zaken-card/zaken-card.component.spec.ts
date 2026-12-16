@@ -60,7 +60,7 @@ describe(ZakenCardComponent.name, () => {
       }),
     );
 
-    const rendered = await render(ZakenCardComponent, {
+    const view = await render(ZakenCardComponent, {
       inputs: { data: cardData },
       imports: [NoopAnimationsModule],
       providers: [
@@ -72,7 +72,7 @@ describe(ZakenCardComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     await sleep();
   }

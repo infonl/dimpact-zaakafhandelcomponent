@@ -54,7 +54,6 @@ import { ColumnPickerComponent } from "../../shared/dynamic-table/column-picker/
 import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werklijst-component";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
 import { TextIcon } from "../../shared/edit/text-icon";
-import { ExportButtonComponent } from "../../shared/export-button/export-button.component";
 import { PatchBody } from "../../shared/http/http-client";
 import { DagenPipe } from "../../shared/pipes/dagen.pipe";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
@@ -88,7 +87,6 @@ import { TakenWerkvoorraadDatasource } from "./taken-werkvoorraad-datasource";
     DateRangeFilterComponent,
     DatumPipe,
     EmptyPipe,
-    ExportButtonComponent,
     FacetFilterComponent,
     MatBadge,
     MatButton,

@@ -22,50 +22,12 @@ test host components. `npm run lint` therefore also runs `npm run lint:spec-temp
 compiles the specs ahead of time with `ngc`. It generates the OpenAPI types first, because the
 types are not in Git.
 
-## TypeScript settings
+## Warnings of strictTemplates
 
-`tsconfig.json` turns on `strict` and `strictTemplates`, and both `tsconfig.app.json` and
-`tsconfig.spec.json` inherit them without overriding. A type error in a component, a spec or a
-template therefore fails the build wherever it is found.
-
-`strictTemplates` also reports guards that guard against nothing — an optional chain or a
+`strictTemplates` reports guards that guard against nothing — an optional chain or a
 nullish coalesce whose left side can never be absent. Those are warnings rather than errors;
 remove the guard rather than leaving it in, because a guard the compiler knows is dead tells
 the next reader something untrue about the value.
-
-`tsconfig.json` also makes the extended diagnostic `unusedStandaloneImports` (NG8113) an error.
-A directive, component or pipe in the `imports` of a standalone component that its template does
-not use fails the build, in application code and in test host components. Remove the import.
-
-### Table cells
-
-`strictTemplates` cannot check a `mat-table` cell on its own: `matCellDef` gives its row the type
-`any`, so a cell that reads a field the row type no longer has still compiles. Pass the table's
-data source to every cell and import `TypedMatCellDefDirective`, which infers the row type from it:
-
-```html
-<td mat-cell *matCellDef="let betrokkene; dataSource: betrokkenen()">
-```
-
-`eslint.config.js` rejects a `*matCellDef` without `dataSource:`.
-
-## Testing Library rules
-
-`eslint.config.js` prefers Testing Library queries over reaching into the DOM through Angular, and
-`fromPartial` over casting an object literal through `unknown`. These rules are errors in every spec,
-so a spec that breaks them fails `npm run lint`.
-
-Use `getByRole` with an accessible name, and fall back to `getByLabelText` and `getByText` only
-when no role fits. Where a third-party widget renders nothing queryable —
-`ngx-editor` sets no role on its ProseMirror element, OpenLayers draws to a canvas, a file input
-is `display: none` — disable the rule on that line with a comment saying which widget forces it.
-
-## Stylesheets
-
-Stylelint checks the `.less` files in `src/main/app/src` and runs as part of `npm run lint`
-(`npm run lint:styles` runs it on its own). Every `::ng-deep` is an error and fails the build.
-Angular has deprecated `::ng-deep`: style through a CSS custom property, a global stylesheet or
-the Angular Material theming API instead.
 
 ## Kotlin
 
@@ -77,59 +39,6 @@ only applies the fixes that detekt can make by itself.
 
 The dependencies between the backend layers are not checked by detekt but by ArchUnit rules, which
 run as a unit test. See [architectureRules.md](architectureRules.md).
-
-## i18n message keys
-
-`src/main/app/src/app/core/translations.spec.ts` reads `nl.json` and `en.json` and runs with
-`npm test`. It checks two things:
-
-- Every key is lowercase kebab-case in every segment. A segment contains only `a-z` and `0-9`,
-  with a single `-` between words, and segments are separated by `.`. So the key is
-  `afleidingswijze-brondatum.ingangsdatum-besluit`, not `afleidingswijzeBrondatum.INGANGSDATUM_BESLUIT`.
-- `nl.json` and `en.json` hold the same keys.
-
-The keys `" 1 "` to `" 14 "` and `" 7b "` are exempt. They only divide the JSON files into
-sections, and no code looks them up.
-
-When the check fails, rename the key in both files and change every place that uses it. Many keys
-are built at runtime from a prefix and a backend enum value, a field name or a value from an
-external register, such as `"taak.status." + taak.status`. The code converts these with `toI18nKey`
-or the `i18nKey` pipe, which writes every segment in lowercase kebab-case
-(`taak.status.NIET_TOEGEKEND` becomes `taak.status.niet-toegekend`). Rename such a key to what
-`toI18nKey` makes of it. If you add a key that is built at runtime, convert it the same way,
-otherwise the user sees the raw key.
-
-## Conventions enforced by linters
-
-Coding conventions that a linter can check are enforced there rather than only described in
-`CLAUDE.md` and `.claude/rules/`:
-
-| Convention                                                    | Enforced by                                                      |
-| ------------------------------------------------------------- | ---------------------------------------------------------------- |
-| No Jira ticket references (`PZ-…`, `DRT-…`) in code comments  | detekt `ForbiddenComment`, ESLint `no-warning-comments`          |
-| Single-expression Kotlin functions use an expression body     | detekt `ExpressionBodySyntax`                                    |
-| Kotlin files start with an SPDX header                        | detekt `AbsentOrWrongFileLicense`                                |
-| Kotlin class names: `RestZaak`, not `RESTZaak`                | detekt `ClassNaming` (`classPattern`)                            |
-| No `catch (exception: Exception)` in main code                | detekt `TooGenericExceptionCaught` (default)                     |
-| No `requireNotNull` or `runCatching`                          | detekt `ForbiddenMethodCall`                                     |
-| No `now()` without arguments of `LocalDate`, `ZonedDateTime` and the other `java.time` types; use `ZacTime`, or `ItestTime.kt` in the integration tests | detekt `ForbiddenMethodCall` |
-| Boolean properties start with is/has/are/can/should           | detekt `BooleanPropertyNaming`                                   |
-| A call with more than three arguments names them             | detekt `NamedArguments`, unless an argument is already named after its parameter |
-| Kotlin imports are sorted in the IntelliJ IDEA order          | detekt `ImportOrdering` (ktlint wrapper), fixed by `detektApply` |
-| No `LOG.debug` (free-text debug logging) in committed code      | detekt `ForbiddenMethodCall`                                     |
-| The description of a `LogEvent` is fixed text                | detekt `LogEventDescriptionNotFixedText` (ZAC rule, `src/detektRules`) |
-| A field of a `LogEvent` for a shared concept uses the name in `LogFieldNames` | detekt `NonStandardLogFieldName` (ZAC rule, `src/detektRules`) |
-| No unused MockK stubs in unit tests                           | `UnnecessaryStubCheckingTestListener` in `ZacTestProjectConfig`  |
-| No `NO_ERRORS_SCHEMA`, no `any`                               | ESLint `no-restricted-imports`, `@typescript-eslint/no-explicit-any` |
-| Component inputs use `input()`, not the `@Input()` decorator  | ESLint `@angular-eslint/prefer-signals`                          |
-| Component outputs use `output()`, not the `@Output()` decorator | ESLint `@angular-eslint/prefer-output-emitter-ref`            |
-| No `ngOnChanges`, also in specs; react to inputs with `computed()`/`effect()` | ESLint `no-restricted-imports` (`OnChanges`, `SimpleChange(s)`), `no-restricted-properties` (calls), `@typescript-eslint/naming-convention` (members named `ngOnChanges`) |
-| Strict equality only (`===`, `!==`), so a check for `null` cannot silently miss `undefined`, or the other way around | ESLint `eqeqeq` |
-| No `Object.values()`: it loses the keys and their types; read the typed values, or keep the items in an array or a `Map`. Where only the values matter, disable the rule on that line and say why | ESLint `no-restricted-properties` |
-| The frontend invalidates its cache only through `INVALIDATION_MAP` (ADR 0020) and `SCREEN_EVENT_MAP` (ADR 0023): no `invalidateQueries`, `refetchQueries`, `resetQueries`, `removeQueries`, `setQueriesData` or `refetch()`, no `refetchInterval`/`refetchOn*` options, no `staleTime` or `gcTime` of 0 and no spread of `LOAD_PER_VISIT` or `NOT_CACHED`, also in specs and without disable comments | ESLint `zac/cache-invalidation-only-in-maps` (`src/main/app/eslint-rules/`), off only in the files that apply the maps |
-| A callback of `injectMutation` manages only the state of its component, and a write's effects live in its service (ADR 0027): no snackbar, navigation, download, `window.open`, `foutAfhandelen` or loading state in a callback of `injectMutation`, no callbacks given to `mutate` or `mutateAsync`, no `then`, `catch` or `finally` on `mutateAsync`, and no callback in the options of a write in a `*.service.ts` | ESLint `zac/mutation-callbacks-own-component-state` (`src/main/app/eslint-rules/`), off in specs, `src/test-helpers.ts` and `shared/dialog/dialog-write.ts` |
-| Every segment of an i18n key is lowercase kebab-case          | `src/main/app/src/app/core/translations.spec.ts` (`npm test`)    |
-| `nl.json` and `en.json` hold the same i18n keys               | `src/main/app/src/app/core/translations.spec.ts` (`npm test`)    |
 
 ### Fixing exception findings
 
@@ -190,6 +99,17 @@ is a contract ZAC does not own, the annotation keeps the original name instead: 
 policies, saved searches (`RestZoekParameters` and `FilterParameters` are stored as JSON in
 `Zoekopdracht`) and external clients such as SmartDocuments. JPA entities keep their columns through
 `@Column`.
+
+## i18n message keys
+
+When `src/main/app/src/app/core/translations.spec.ts` fails on a key, rename the key in both
+`nl.json` and `en.json` and change every place that uses it. Many keys are built at runtime from
+a prefix and a backend enum value, a field name or a value from an external register, such as
+`"taak.status." + taak.status`. The code converts these with `toI18nKey`
+or the `i18nKey` pipe, which writes every segment in lowercase kebab-case
+(`taak.status.NIET_TOEGEKEND` becomes `taak.status.niet-toegekend`). Rename such a key to what
+`toI18nKey` makes of it. If you add a key that is built at runtime, convert it the same way,
+otherwise the user sees the raw key.
 
 ## Using Visual Studio Code
 

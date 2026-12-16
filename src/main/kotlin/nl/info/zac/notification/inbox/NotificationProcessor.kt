@@ -340,6 +340,8 @@ class NotificationProcessor @Inject constructor(
      * other; only an interrupt while ZAC stops the worker is not an attempt.
      */
     private fun isStoppedBy(throwable: Throwable) =
-        Thread.currentThread().isInterrupted ||
-            isStopping && generateSequence(throwable) { it.cause }.any { it is InterruptedException }
+        isStopping && (
+            Thread.currentThread().isInterrupted ||
+                generateSequence(throwable) { it.cause }.any { it is InterruptedException }
+            )
 }

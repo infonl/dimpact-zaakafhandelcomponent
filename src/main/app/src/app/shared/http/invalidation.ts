@@ -133,5 +133,5 @@ export function applyRule<Context>(
 
   void invalidate(rule.markStale?.(context), { refetchType: "none" });
   const refreshed = invalidate(rule.refresh?.(context));
-  if (rule.awaitRefresh) return refreshed;
+  return rule.awaitRefresh ? refreshed : undefined;
 }

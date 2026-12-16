@@ -42,8 +42,8 @@ const SCROLL_STEP = 100;
   ],
 })
 export class ZaakProcessFlowComponent {
-  protected readonly sideNav = input.required<MatDrawer>();
-  protected readonly zaak = input.required<GeneratedType<"RestZaak">>();
+  readonly sideNav = input.required<MatDrawer>();
+  readonly zaak = input.required<GeneratedType<"RestZaak">>();
   protected readonly cacheBuster = Date.now();
 
   private readonly containerRef =

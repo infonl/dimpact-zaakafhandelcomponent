@@ -72,7 +72,7 @@ class JsonFieldReader(private val json: JsonObject, private val namePrefix: Stri
         val strings = entries.mapNotNull { (key, value) -> value.toScalarText()?.let { key to it } }.toMap()
         when {
             strings.size != size -> invalid(name, "Every value must be a string.")
-            strings.values.any { it.isEmpty() || it.length > maxValueLength } ->
+            strings.values.any { it.isEmpty() || it.characterCount() > maxValueLength } ->
                 invalid(name, "Every value must have 1 to $maxValueLength characters.")
         }
         return strings
@@ -80,10 +80,16 @@ class JsonFieldReader(private val json: JsonObject, private val namePrefix: Stri
 
     private fun String.withinLength(name: String, maxLength: Int): String? = when {
         isBlank() -> invalid(name, "This field may not be blank.")
-        length > maxLength -> invalid(name, "Ensure this field has no more than $maxLength characters.")
+        characterCount() > maxLength -> invalid(name, "Ensure this field has no more than $maxLength characters.")
         else -> this
     }
 }
+
+/**
+ * The number of Unicode code points, as the `maxLength` of the OAS counts them, rather than the UTF-16 code units of
+ * [String.length].
+ */
+private fun String.characterCount() = codePointCount(0, length)
 
 private const val INVALID_URL = "Enter a valid URL."
 private const val INVALID_DATE_TIME = "Datetime has wrong format. Use an ISO 8601 date-time with an offset."

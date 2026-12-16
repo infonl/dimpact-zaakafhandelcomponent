@@ -83,7 +83,7 @@ describe(ZaakLinkComponent.name, () => {
     });
     const zaakLinked = jest.fn();
 
-    const rendered = await render(ZaakLinkComponent, {
+    const view = await render(ZaakLinkComponent, {
       inputs: { zaak, sideNav },
       on: { zaakLinked },
       imports: [NoopAnimationsModule],
@@ -97,7 +97,7 @@ describe(ZaakLinkComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
 
     const utilService = TestBed.inject(UtilService);

@@ -48,7 +48,7 @@ import { KlantenService } from "../klanten.service";
 export class BedrijfsgegevensComponent {
   private readonly klantenService = inject(KlantenService);
 
-  protected zaak = input.required<GeneratedType<"RestZaak">>();
+  readonly zaak = input.required<GeneratedType<"RestZaak">>();
 
   protected delete = output<GeneratedType<"RestBedrijf"> | null>();
   protected edit = output<GeneratedType<"RestBedrijf"> | null>();

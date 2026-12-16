@@ -81,7 +81,7 @@ export class KlantZakenTabelComponent {
   private readonly zoekenService = inject(ZoekenService);
   private readonly klantenService = inject(KlantenService);
 
-  protected readonly klant =
+  readonly klant =
     input.required<GeneratedType<"RestBedrijf" | "RestPersoon">>();
 
   protected readonly columns = [

@@ -86,7 +86,7 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
   readonly sideNav = input<MatSidenav>();
   readonly syncEnabled = input(false);
 
-  protected blockSearch = input<boolean>(false);
+  readonly blockSearch = input<boolean>(false);
 
   private readonly destroy$ = new Subject<void>();
 

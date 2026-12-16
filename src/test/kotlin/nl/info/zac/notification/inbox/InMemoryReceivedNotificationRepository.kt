@@ -61,7 +61,10 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         val existing = rows.singleOrNull { it.identity == identity }
         return when {
             existing == null -> insert(identity, changeEvent, handlers)
-            existing.notification.status == ReceivedNotificationStatus.MISLUKT -> scheduleAgain(existing)
+            existing.notification.status == ReceivedNotificationStatus.MISLUKT -> {
+                existing.notification = existing.notification.copy(receivedAt = now.atZone(ZoneOffset.UTC))
+                scheduleAgain(existing)
+            }
             else -> StoreOutcome.ALREADY_RECEIVED
         }
     }
