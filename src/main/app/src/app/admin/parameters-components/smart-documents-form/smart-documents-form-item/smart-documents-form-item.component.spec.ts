@@ -138,7 +138,7 @@ describe(SmartDocumentsFormItemComponent.name, () => {
         );
       });
 
-      it("writes the choice into the template it was given, so that a re-view tree node keeps it", async () => {
+      it("writes the choice into the template it was given, so that a re-rendered tree node keeps it", async () => {
         const { node } = await setup("");
 
         await chooseInformatieobjecttype("Type B");

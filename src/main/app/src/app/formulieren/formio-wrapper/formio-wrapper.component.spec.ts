@@ -1070,7 +1070,7 @@ describe(FormioWrapperComponent.name, () => {
         expect(submissionDone).toHaveBeenCalledTimes(1);
       });
 
-      it("should report a submit that started before the form was view", async () => {
+      it("should report a submit that started before the form was rendered", async () => {
         const { fixture, submissionDone } = await renderOpenForm({
           submitPending: true,
         });

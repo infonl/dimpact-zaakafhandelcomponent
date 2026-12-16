@@ -74,8 +74,6 @@ when no role fits. Where a third-party widget renders nothing queryable —
 `ngx-editor` sets no role on its ProseMirror element, OpenLayers draws to a canvas, a file input
 is `display: none` — disable the rule on that line with a comment saying which widget forces it.
 
-Name the result of `render()` `view`, or destructure it: `const { fixture } = await render(...)`.
-
 ## Stylesheets
 
 Stylelint checks the `.less` files in `src/main/app/src` and runs as part of `npm run lint`

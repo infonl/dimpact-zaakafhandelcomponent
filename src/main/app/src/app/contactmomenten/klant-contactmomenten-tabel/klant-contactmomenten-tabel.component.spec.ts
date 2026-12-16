@@ -134,7 +134,7 @@ describe(KlantContactmomentenTabelComponent.name, () => {
     );
   });
 
-  it("searches once when it is first view", async () => {
+  it("searches once when it is first rendered", async () => {
     await setup({ bsn: "999993896", vestigingsnummer: "000099998888" });
 
     expect(listContactmomenten).toHaveBeenCalledTimes(1);

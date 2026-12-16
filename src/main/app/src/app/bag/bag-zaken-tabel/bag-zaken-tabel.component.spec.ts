@@ -137,7 +137,7 @@ describe(BagZakenTabelComponent.name, () => {
     expect(screen.getByRole("row", { name: /ZAAK-001/ })).toBeVisible();
   });
 
-  it("searches once when it is first view", async () => {
+  it("searches once when it is first rendered", async () => {
     await setup();
 
     await settle();
