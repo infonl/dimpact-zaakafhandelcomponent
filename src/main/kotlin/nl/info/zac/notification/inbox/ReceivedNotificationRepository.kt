@@ -472,8 +472,8 @@ class ReceivedNotificationRepository @Inject constructor(
 
     /**
      * Removes the notifications that were received longer than [handledRetention] ago and are no longer to be
-     * handled, except the failed ones, which stay for [failedRetention] after their last attempt so that a redelivery
-     * from Open Notificaties can still have them handled again.
+     * handled, except the failed ones, which stay for [failedRetention] after their last attempt so that a beheerder
+     * can have them handled again.
      */
     @Transactional(REQUIRED)
     fun removeExpired(handledRetention: Duration, failedRetention: Duration): Int =
