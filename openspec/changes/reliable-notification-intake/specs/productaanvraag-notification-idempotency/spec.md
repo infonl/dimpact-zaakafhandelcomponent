@@ -6,8 +6,10 @@
 When handling a productaanvraag fails after ZAC claimed it and before its zaak was created, ZAC SHALL release the
 claim at once and SHALL report the productaanvraag handler as failed, so that the handler is retried without waiting
 for the staleness period. When handling fails after its zaak was created, ZAC SHALL mark the claim as done, so that a
-retry never creates a second zaak. An error in the productaanvraag handler SHALL NOT stop the other handlers of the
-notification.
+retry creates no second zaak. When marking the claim as done fails itself, ZAC SHALL keep the claim, so that retries
+fail on the held claim until it is stale; a retry after that creates a second zaak, because ZAC does not look in Open
+Zaak for a zaak of the productaanvraag. An error in the productaanvraag handler SHALL NOT stop the other handlers of
+the notification.
 
 #### Scenario: Open Zaak is down while the zaak is created
 - **WHEN** ZAC claims a productaanvraag and creating its zaak fails because Open Zaak does not answer
@@ -20,6 +22,12 @@ notification.
   fails
 - **THEN** ZAC marks the claim as done and logs the failure of the productaanvraag handler
 - **AND** a retry of the handler finds the claim done and creates no second zaak
+
+#### Scenario: Marking the claim as done fails after the zaak was created
+- **WHEN** ZAC created the zaak of a productaanvraag and marking its claim as done fails
+- **THEN** ZAC keeps the claim and the retries of the productaanvraag handler fail on the held claim
+- **AND** once the claim is older than `PRODUCTAANVRAAG_CLAIM_TIMEOUT_MINUTES`, a retry claims the productaanvraag
+  again and creates a second zaak, and the first zaak stays without a case or process
 
 #### Scenario: Other handlers run after a productaanvraag failure
 - **WHEN** the productaanvraag handler fails for an `objecten` / `object` / `create` notification

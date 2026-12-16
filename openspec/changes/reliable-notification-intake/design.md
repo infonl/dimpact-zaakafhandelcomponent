@@ -455,6 +455,21 @@ A UI page on top of these endpoints is a possible follow-up story.
   the inbox, signaleringen and screen events of later notifications for everyone. → Accepted: ZAC runs one replica,
   and a delay is better than a lost or doubled effect. Parallel handling is left out until a burst proves to be a
   problem.
+- **One slow call stops the queue.** A handler waits up to the read timeout of the ZGW client, 300 seconds, for one
+  call to Open Zaak. With one worker and one replica, no other notification is handled meanwhile, so screen events,
+  signaleringen, indexing and new inbox documents wait for everyone. Such a call can also outlast the lease of 5
+  minutes, because the lease is renewed only before each handler; another instance cannot take the notification
+  over, because ZAC runs one replica. → Accepted: the read timeout is reached only when Open Zaak hangs, and then the
+  other handlers would mostly fail on it too. A shorter read timeout for the worker, or parallel handling, is left
+  until it proves to be a problem.
+- **A retried signaleringen handler can lose who made the change.** The screen events handler uses up the recorded
+  ZAC write (`matchNotification`), and the signaleringen handler only looks it up (`findWrite`), so signaleringen
+  runs first. When signaleringen fails and screen events succeeds in the same attempt, the retry of signaleringen
+  finds no write and no actor, so a self-signalering, such as "zaak op naam" for a user who assigned the zaak to
+  themselves, is not suppressed. The same happens when another instance retries it, because the recorded writes are
+  kept in memory per instance. → Accepted: it needs the synchronous part of the signaleringen handler to fail, which
+  is rare, and before this change such a signalering was lost entirely. Making screen events wait for signaleringen
+  through `runsAfter` would delay the live updates of every user whenever signaleringen fails.
 - **A failing handler may block a zaak-delete handler through `runsAfter` for hours.** → The worker logs this with
   the handler. The notification ends as `MISLUKT` and a beheerder can have it handled again.
 - **CloudEvent resource URLs are derived from the ZAC configuration** and may differ from what Open Zaak uses
