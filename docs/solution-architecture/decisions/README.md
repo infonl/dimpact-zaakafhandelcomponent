@@ -42,6 +42,7 @@ and its consequences. See [ADR-0007](0007-record-architecture-decisions-in-git-a
 | [0032](0032-check-the-licenses-of-dependencies-in-pull-requests-and-report-them-every-week.md) | Check the licenses of dependencies in pull requests and report them every week | proposed | The `License Check` workflow checks the declared licenses in CycloneDX SBOMs against `.github/license-policy.yml` on pull requests that change dependencies and every week. |
 | [0033](0033-attest-the-build-provenance-and-sboms-of-the-published-docker-image.md) | Attest the build provenance and SBOMs of the published Docker image | accepted | Every image pushed from `main` or a hotfix branch gets a signed build provenance and three CycloneDX SBOM attestations; the SBOMs are attached to the release. |
 | [0034](0034-scan-the-code-with-codeql-and-the-docker-images-and-helm-chart-with-trivy.md) | Scan the code with CodeQL and the Docker images and Helm chart with Trivy | accepted | CodeQL scans every pull request and push to `main`; Trivy scans the ZAC image and the Helm chart images after every change to `main` and every night, and the Dockerfile and chart for misconfigurations. |
+| [0035](0035-use-dependabot-alerts-for-dependencies-and-trivy-for-the-wildfly-server.md) | Use Dependabot alerts for the dependencies and Trivy for the WildFly server | accepted | Dependabot alerts, fed by the Gradle dependency submission, report the vulnerabilities of the dependencies; Trivy scans the libraries of the WildFly server in the bootable JAR. |
 
 ## When to write an ADR
 

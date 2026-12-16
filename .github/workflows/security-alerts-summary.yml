@@ -1,0 +1,94 @@
+#
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+#
+# Posts the number of open Dependabot and code scanning alerts per severity to Slack every morning (ADR 0035).
+name: Security alerts summary
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  summary:
+    name: Post the open security alerts to Slack
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # read the Dependabot and code scanning alerts
+      security-events: read
+    steps:
+      - name: Count the open alerts per severity
+        id: counts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          count() {
+            jq -r --arg severity "$1" '[.[] | select(. == $severity)] | length' "$2"
+          }
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/dependabot/alerts?state=open&per_page=100" \
+            --jq '.[].security_advisory.severity' | jq -R . | jq -s . > dependabot.json
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/code-scanning/alerts?state=open&per_page=100" \
+            --jq '.[] | .rule.security_severity_level // .rule.severity' | jq -R . | jq -s . > code-scanning.json
+          {
+            echo "dependabot=Critical: $(count critical dependabot.json), High: $(count high dependabot.json), Medium: $(count medium dependabot.json), Low: $(count low dependabot.json)"
+            echo "code_scanning=Critical: $(count critical code-scanning.json), High: $(count high code-scanning.json), Medium: $(count medium code-scanning.json), Low: $(count low code-scanning.json)"
+            if [ "$(count critical dependabot.json)" -gt 0 ] || [ "$(count high dependabot.json)" -gt 0 ] \
+              || [ "$(count critical code-scanning.json)" -gt 0 ] || [ "$(count high code-scanning.json)" -gt 0 ]; then
+              echo "color=danger"
+            else
+              echo "color=good"
+            fi
+          } >> "${GITHUB_OUTPUT}"
+          {
+            echo "## Open security alerts"
+            echo ""
+            echo "| Source | Open alerts |"
+            echo "|--------|-------------|"
+            echo "| Dependabot | $(count critical dependabot.json) critical, $(count high dependabot.json) high, $(count medium dependabot.json) medium, $(count low dependabot.json) low |"
+            echo "| Code scanning | $(count critical code-scanning.json) critical, $(count high code-scanning.json) high, $(count medium code-scanning.json) medium, $(count low code-scanning.json) low |"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Notify Slack
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK_URL }}
+          webhook-type: incoming-webhook
+          payload: |
+            {
+              "text": ":shield: Open security alerts in ${{ github.repository }}",
+              "attachments": [
+                {
+                  "color": "${{ steps.counts.outputs.color }}",
+                  "blocks": [
+                    {
+                      "type": "section",
+                      "text": {
+                        "type": "mrkdwn",
+                        "text": "*Dependabot (dependencies):* ${{ steps.counts.outputs.dependabot }}\n*Code scanning (CodeQL, Trivy):* ${{ steps.counts.outputs.code_scanning }}"
+                      }
+                    },
+                    {
+                      "type": "actions",
+                      "elements": [
+                        {
+                          "type": "button",
+                          "text": { "type": "plain_text", "text": "Dependabot alerts" },
+                          "url": "${{ github.server_url }}/${{ github.repository }}/security/dependabot"
+                        },
+                        {
+                          "type": "button",
+                          "text": { "type": "plain_text", "text": "Code scanning alerts" },
+                          "url": "${{ github.server_url }}/${{ github.repository }}/security/code-scanning"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
