@@ -21,163 +21,170 @@
     ></zac-side-nav>
   </mat-sidenav>
 
-  <mat-sidenav-content class="bpmn-modeler-page">
-    <div #canvas class="bpmn-modeler-canvas"></div>
-
-    <div
-      class="bpmn-modeler-resize-handle flex-row items-center justify-center shrink-0"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="Breedte van het paneel aanpassen"
-      (pointerdown)="startPanelResize($event)"
-    >
-      <mat-icon aria-hidden="true">drag_indicator</mat-icon>
-    </div>
-
-    <aside
-      class="bpmn-modeler-panel flex-col shrink-0"
-      aria-label="Eigenschappen"
-      [style.width.px]="panelWidth()"
-    >
-      <div class="bpmn-modeler-panel-header flex-row gap-8">
-        <input
-          #fileInput
-          type="file"
-          accept=".bpmn"
-          hidden
-          (change)="fileSelected($event)"
-        />
-        <button
-          mat-raised-button
-          color="primary"
-          [disabled]="loading()"
-          (click)="selectFile()"
-        >
-          Bestand openen
-        </button>
-        <button mat-raised-button [disabled]="loading()" (click)="newModel()">
-          Nieuw model
-        </button>
-      </div>
-      <p class="bpmn-modeler-file-name">
-        Bestand: {{ fileName() }}
-        @if (hasChanges()) {
-          (niet opgeslagen)
+  <mat-sidenav-content class="bpmn-modeler-page gap-16">
+    <div class="bpmn-modeler-toolbar flex-row items-center gap-16">
+      <p class="bpmn-modeler-file-name flex-1">
+        @if (modelOpened()) {
+          {{ fileName() }}
+          @if (hasChanges()) {
+            <span class="bpmn-modeler-unsaved">• niet opgeslagen</span>
+          }
         }
       </p>
+      <input
+        #fileInput
+        type="file"
+        accept=".bpmn"
+        hidden
+        (change)="fileSelected($event)"
+      />
+      <button mat-stroked-button [disabled]="loading()" (click)="newModel()">
+        Nieuw model
+      </button>
+      <button mat-stroked-button [disabled]="loading()" (click)="selectFile()">
+        Bestand openen
+      </button>
+      <button
+        mat-raised-button
+        color="primary"
+        [disabled]="loading() || !hasChanges()"
+        (click)="save()"
+      >
+        Bestand opslaan
+      </button>
+    </div>
 
-      <div class="bpmn-modeler-panel-content flex-1">
-        @if (errorMessage(); as message) {
-          <p class="error" role="alert">{{ message }}</p>
-        }
-        @if (unsupportedElements().length) {
-          <div class="error" role="alert">
-            <p>Dit model bevat onderdelen die ZAC niet ondersteunt:</p>
-            <ul>
-              @for (element of unsupportedElements(); track element.id) {
-                <li>
-                  <button
-                    mat-button
-                    type="button"
-                    (click)="showElement(element.id)"
-                  >
-                    {{ element.description }}
-                  </button>
-                </li>
-              }
-            </ul>
-          </div>
-        }
-        @if (importWarnings().length) {
-          <details>
-            <summary>
-              {{ importWarnings().length }} waarschuwingen bij openen
-            </summary>
-            <ul>
-              @for (warning of importWarnings(); track $index) {
-                <li>{{ warning }}</li>
-              }
-            </ul>
-          </details>
-        }
+    <div class="bpmn-modeler-body flex-row flex-1">
+      <div #canvas class="bpmn-modeler-canvas flex-1"></div>
 
-        @let task = selectedTask();
-        @if (!task) {
-          @if (modelOpened()) {
-            <p>Selecteer een service task of user task.</p>
+      <div
+        class="bpmn-modeler-resize-handle shrink-0"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Breedte van het paneel aanpassen"
+        (pointerdown)="startPanelResize($event)"
+      ></div>
+
+      <aside
+        class="bpmn-modeler-panel flex-col shrink-0"
+        aria-label="Eigenschappen"
+        [style.width.px]="panelWidth()"
+      >
+        <div class="bpmn-modeler-panel-content flex-1">
+          @if (errorMessage(); as message) {
+            <p class="error" role="alert">{{ message }}</p>
           }
-        } @else if (task.type === "serviceTask") {
-          <h3>Service task: {{ task.name }}</h3>
-          <zac-input
-            key="delegateClass"
-            label="Delegate class"
-            [form]="serviceTaskForm"
-          />
-          <zac-input
-            key="delegateExpression"
-            label="Delegate expression"
-            [form]="serviceTaskForm"
-          />
-          @if (bothDelegatesSet()) {
-            <p class="error" role="alert">
-              Vul delegate class of delegate expression in, niet allebei.
-            </p>
-          }
-
-          <h4>Velden</h4>
-          @for (
-            fieldForm of fieldForms.controls;
-            track $index;
-            let index = $index
-          ) {
-            <div class="bpmn-modeler-field flex-row gap-8">
-              <zac-input key="name" label="Naam" [form]="fieldForm" />
-              <zac-select
-                key="kind"
-                label="Soort"
-                [form]="fieldForm"
-                [options]="fieldKinds"
-                [optionDisplayValue]="fieldKindLabel"
-              />
-              <zac-input key="value" label="Waarde" [form]="fieldForm" />
-              <button
-                mat-icon-button
-                [attr.aria-label]="
-                  'Verwijder veld ' + fieldForm.controls.name.value
-                "
-                (click)="removeField(index)"
-              >
-                <mat-icon>delete</mat-icon>
-              </button>
+          @if (unsupportedElements().length) {
+            <div class="error" role="alert">
+              <p>Dit model bevat onderdelen die ZAC niet ondersteunt:</p>
+              <ul>
+                @for (element of unsupportedElements(); track element.id) {
+                  <li>
+                    <button
+                      mat-button
+                      type="button"
+                      (click)="showElement(element.id)"
+                    >
+                      {{ element.description }}
+                    </button>
+                  </li>
+                }
+              </ul>
             </div>
           }
-          <button mat-stroked-button (click)="addField()">
-            <mat-icon>add</mat-icon>
-            Veld toevoegen
-          </button>
-        } @else {
-          <h3>User task: {{ task.name }}</h3>
-          <zac-input key="assignee" label="Assignee" [form]="userTaskForm" />
-          <zac-input
-            key="candidateGroups"
-            label="Candidate groups"
-            [form]="userTaskForm"
-          />
-          <zac-input key="formKey" label="Form key" [form]="userTaskForm" />
-          <zac-input key="dueDate" label="Due date" [form]="userTaskForm" />
-        }
-      </div>
+          @if (importWarnings().length) {
+            <details>
+              <summary>
+                {{ importWarnings().length }} waarschuwingen bij openen
+              </summary>
+              <ul>
+                @for (warning of importWarnings(); track $index) {
+                  <li>{{ warning }}</li>
+                }
+              </ul>
+            </details>
+          }
 
-      <mat-action-row>
-        <button
-          mat-raised-button
-          color="primary"
-          [disabled]="loading() || !hasChanges()"
-          (click)="save()"
-        >
-          Bestand opslaan
-        </button>
-      </mat-action-row>
-    </aside>
+          @let task = selectedTask();
+          @if (!task) {
+            @if (modelOpened()) {
+              <p>Selecteer een service task of user task.</p>
+            } @else if (!loading()) {
+              <p>Open een bestand of maak een nieuw model.</p>
+            }
+          } @else if (task.type === "serviceTask") {
+            <h3>Service task: {{ task.name }}</h3>
+            <zac-input
+              key="delegateClass"
+              label="Delegate class"
+              [form]="serviceTaskForm"
+            />
+            <zac-input
+              key="delegateExpression"
+              label="Delegate expression"
+              [form]="serviceTaskForm"
+            />
+            @if (bothDelegatesSet()) {
+              <p class="error" role="alert">
+                Vul delegate class of delegate expression in, niet allebei.
+              </p>
+            }
+
+            <h4>Velden</h4>
+            @for (
+              fieldForm of fieldForms.controls;
+              track $index;
+              let index = $index
+            ) {
+              <div class="bpmn-modeler-field flex-row gap-8">
+                <zac-input
+                  class="flex-1"
+                  key="name"
+                  label="Naam"
+                  [form]="fieldForm"
+                />
+                <zac-select
+                  class="flex-1"
+                  key="kind"
+                  label="Soort"
+                  [form]="fieldForm"
+                  [options]="fieldKinds"
+                  [optionDisplayValue]="fieldKindLabel"
+                />
+                <zac-input
+                  class="flex-1"
+                  key="value"
+                  label="Waarde"
+                  [form]="fieldForm"
+                />
+                <button
+                  mat-icon-button
+                  [attr.aria-label]="
+                    'Verwijder veld ' + fieldForm.controls.name.value
+                  "
+                  (click)="removeField(index)"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            }
+            <button mat-stroked-button (click)="addField()">
+              <mat-icon>add</mat-icon>
+              Veld toevoegen
+            </button>
+          } @else {
+            <h3>User task: {{ task.name }}</h3>
+            <zac-input key="assignee" label="Assignee" [form]="userTaskForm" />
+            <zac-input
+              key="candidateGroups"
+              label="Candidate groups"
+              [form]="userTaskForm"
+            />
+            <zac-input key="formKey" label="Form key" [form]="userTaskForm" />
+            <zac-input key="dueDate" label="Due date" [form]="userTaskForm" />
+          }
+        </div>
+      </aside>
+    </div>
   </mat-sidenav-content>
 </mat-sidenav-container>

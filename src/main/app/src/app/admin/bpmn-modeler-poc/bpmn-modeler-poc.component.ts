@@ -19,7 +19,6 @@ import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray, FormGroup } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
-import { MatExpansionPanelActionRow } from "@angular/material/expansion";
 import { MatIconModule } from "@angular/material/icon";
 import {
   MatSidenavContainer,
@@ -100,7 +99,6 @@ interface UnsupportedElement {
   encapsulation: ViewEncapsulation.None,
   imports: [
     MatButtonModule,
-    MatExpansionPanelActionRow,
     MatIconModule,
     MatSidenavModule,
     SideNavComponent,

@@ -11,46 +11,67 @@
 .bpmn-modeler-page {
   // a single global utility class loses to Material's later-injected .mat-drawer-content display
   display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 16px;
+  background: var(--mat-sidenav-container-background-color);
+
+  .bpmn-modeler-body {
+    min-height: 0;
+  }
+
+  .bpmn-modeler-canvas,
+  .bpmn-modeler-panel {
+    border: 1px solid @border-color;
+    background: @body-background-color;
+  }
 
   .bpmn-modeler-canvas {
-    flex: 1;
     min-width: 0;
-    border: 1px solid @border-color;
   }
 
   .bpmn-modeler-resize-handle {
-    width: 12px;
+    position: relative;
+    z-index: 1;
+    width: 4px;
     cursor: col-resize;
     touch-action: none;
     user-select: none;
 
-    &:hover {
-      background: @border-color;
+    // a 4px strip is too narrow to grab
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 -4px;
     }
 
-    mat-icon {
-      width: 18px;
-      height: 18px;
-      font-size: 18px;
-      color: @box-shadow-color;
-      pointer-events: none;
+    &:hover {
+      background: @border-color;
     }
   }
 
   .bpmn-modeler-panel {
-    padding-left: 8px;
-  }
-
-  .bpmn-modeler-panel-header {
-    margin: 16px 16px 16px 0;
+    padding: 16px;
   }
 
   .bpmn-modeler-file-name {
-    word-break: break-all;
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bpmn-modeler-unsaved {
+    color: @box-shadow-color;
   }
 
   .bpmn-modeler-panel-content {
     overflow-y: auto;
+
+    > :first-child {
+      margin-top: 0;
+    }
   }
 
   .bpmn-modeler-field {
@@ -58,7 +79,6 @@
 
     zac-input,
     zac-select {
-      flex: 1;
       min-width: 0;
     }
   }
