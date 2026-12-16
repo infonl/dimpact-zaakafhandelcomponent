@@ -4,19 +4,19 @@
 # SPDX-License-Identifier: EUPL-1.2+
 #
 # Tests the upgrade of the Solr that the ZAC Helm chart deploys through the Solr operator, from one version of the
-# chart to another, in an empty Kubernetes cluster such as kind:
+# chart to another, in an empty kind cluster:
 #
 #   1. installs the Solr operator CRDs and the chart before the change, with the CRD procedure of the chart README
 #   2. creates the 'zac' collection with the command of the init container of the chart, adds a schema field and
 #      indexes documents
 #   3. replaces the CRDs and upgrades to the chart after the change
 #   4. checks that every Solr node runs the new Solr version and is ready, that the collection is healthy and still
-#      holds the documents and the schema field on every node, that ZAC can still ping, index and search, and that
+#      holds the documents and the schema field in every replica, that ZAC can still ping, index and search, and that
 #      the liveness probe of the chart succeeds on every node
 #
 # The two charts may be the same, to test an install without an upgrade.
 #
-# Requires bash 4 or newer, kubectl with the cluster as its current context, helm, yq (mikefarah) and jq. Run
+# Requires bash 4 or newer, kubectl with the kind cluster as its current context, helm, yq (mikefarah) and jq. Run
 # `helm dependency build` on both charts first.
 
 set -euo pipefail
@@ -40,6 +40,12 @@ solr_url="http://$solrcloud-solrcloud-common/solr"
 document_count=10
 timeout_seconds=1200
 
+# The script replaces cluster-wide CRDs and changes the namespace of the current context, so it only runs on kind.
+current_context="$(kubectl config current-context)"
+if [[ "$current_context" != kind-* ]]; then
+  echo "ERROR: the current kubectl context '$current_context' is not a kind cluster" >&2
+  exit 1
+fi
 kubectl config set-context --current --namespace "$namespace" > /dev/null
 
 log() {
@@ -141,11 +147,13 @@ generation_of() {
   kubectl get "$1" -o jsonpath='{.metadata.generation}' 2> /dev/null
 }
 
-# Helm does not wait for the operator, so after a change to the SolrCloud this waits until the operator has passed it
-# on to the StatefulSet of Solr. A change that does not touch that StatefulSet, such as one to ZooKeeper, waits a minute.
+# Helm does not wait for the operator, so after a change to the SolrCloud or to the operator version this waits until
+# the operator has passed it on to the StatefulSet of Solr. A change that does not touch that StatefulSet, such as one
+# to ZooKeeper, waits a minute.
 wait_for_operator_reconcile() {
   local solrcloud_generation_before="$1" statefulset_generation_before="$2" deadline=$((SECONDS + 60))
-  [[ "$(generation_of "solrcloud/$solrcloud")" != "$solrcloud_generation_before" ]] || return 0
+  [[ "$(generation_of "solrcloud/$solrcloud")" != "$solrcloud_generation_before" \
+    || "$(solr_operator_version "$chart_before")" != "$(solr_operator_version "$chart_after")" ]] || return 0
   until [[ "$(generation_of "statefulset/$solrcloud-solrcloud")" != "$statefulset_generation_before" ]]; do
     ((SECONDS < deadline)) || return 0
     sleep 5
