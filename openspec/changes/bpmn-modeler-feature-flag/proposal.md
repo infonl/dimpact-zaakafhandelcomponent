@@ -28,6 +28,6 @@ None.
 - Helm: `charts/zac/values.yaml`, `templates/config.yaml`, `README.md`, `Chart.yaml` (version bump), and a new helm-unittest suite.
 - Local stack: `scripts/kind/kind_stack.py`, `scripts/kind/values/zac.yaml`, `.env.example`.
 - Frontend: `configuratie.service.ts`, `shared/http/read-policy.ts`.
-- Docs: ADR-0034 'Hide an unfinished feature behind a deployment-time feature flag' and its row in the ADR index.
+- Docs: ADR-0035 'Hide an unfinished feature behind a deployment-time feature flag' and its row in the ADR index.
 - Tests: an integration test for the endpoint and a Helm unit test for the default and the mapping.
 - No database, policy, Solr or test data script change. The REST path is new, so no script in `scripts/test-data/` is affected.
