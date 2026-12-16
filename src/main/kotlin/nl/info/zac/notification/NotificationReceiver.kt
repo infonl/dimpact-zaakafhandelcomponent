@@ -184,15 +184,15 @@ class NotificationReceiver @Inject constructor(
             try {
                 handler.handle(changeEvent)
                 null
-            } catch (exception: RuntimeException) {
-                warning(handler.name, changeEvent, exception)
-                exception.takeIf { handler.name == ChangeEventHandlerName.PRODUCTAANVRAAG }
+            } catch (runtimeException: RuntimeException) {
+                warning(handler.name, changeEvent, runtimeException)
+                runtimeException.takeIf { handler.name == ChangeEventHandlerName.PRODUCTAANVRAAG }
             }
         }
         return productaanvraagFailures.isEmpty()
     }
 
-    private fun warning(handler: ChangeEventHandlerName, changeEvent: ChangeEvent, exception: RuntimeException) =
+    private fun warning(handler: ChangeEventHandlerName, changeEvent: ChangeEvent, runtimeException: RuntimeException) =
         LOG.warning(
             NotificationHandlingFailed(
                 handler = handler.code,
@@ -201,7 +201,7 @@ class NotificationReceiver @Inject constructor(
                 resourceUrl = changeEvent.resourceUrl,
                 action = changeEvent.action
             ),
-            exception
+            runtimeException
         )
 
     private fun Notification.toNotificationReceived() = NotificationReceived(

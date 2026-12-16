@@ -125,8 +125,8 @@ class IndexingChangeEventHandler @Inject constructor(
         try {
             zrcClientService.readZaakeigenschap(zaakUuid, changeEvent.resourceUrl.extractUuid()).naam ==
                 ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
-        } catch (exception: RuntimeException) {
-            LOG.warning(ZaakEvent.ZaakeigenschapReadFailed(zaakUuid = zaakUuid), exception)
+        } catch (runtimeException: RuntimeException) {
+            LOG.warning(ZaakEvent.ZaakeigenschapReadFailed(zaakUuid = zaakUuid), runtimeException)
             true
         }
 
