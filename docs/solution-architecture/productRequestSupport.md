@@ -134,6 +134,8 @@ To prevent this, ZAC keeps a claim per Product Request object in its own databas
    attempts fail on the held claim and are retried with backoff until the claim is stale.
    If the handling was interrupted after the zaak had been created, starting over creates a new zaak, and the earlier
    zaak stays without a case or process.
+   A claim is released only by the handling that took it: the release checks the time at which the claim was taken. A
+   handling that ran longer than the timeout therefore cannot release the claim of the handling that took over.
 
 When handling fails with an error instead of being interrupted, ZAC logs the error and the worker tries the
 productaanvraag handler again with backoff:
@@ -143,6 +145,10 @@ productaanvraag handler again with backoff:
   zaak - ZAC still sets the claim to `DONE`, because handling the Product Request again would create a second zaak.
   The next attempt finds the claim done and does nothing. The zaak then stays without a case or process, or without
   part of its set-up, and the logged error tells which.
+- When setting the claim to `DONE` itself fails after the zaak is created, ZAC keeps the claim instead of releasing it,
+  so that the next attempt fails on the held claim instead of creating a second zaak at once. Once the claim is older
+  than the timeout, a later attempt reclaims it and creates a second zaak, because ZAC does not look in Open Zaak for
+  a zaak of the Product Request.
 - A Product Request object that does not exist, or that is not a Product Request Dimpact, has its claim released and
   is acknowledged, because a later delivery cannot change that.
 
