@@ -123,7 +123,7 @@ enum class ScreenEventType {
          * @param channel      the channel the notification came in on
          * @param mainResource the involved main resource (may be equal to the resource)
          * @param resource     the actually modified resource
-         * @param zaakOfBesluit  the zaak of a besluit, or `null` when it has none or cannot be read
+         * @param zaakOfBesluit  the zaak of a besluit, or `null` when it has none or the besluit no longer exists
          * @return the set of events that the parameters map to
          */
         fun getEvents(
