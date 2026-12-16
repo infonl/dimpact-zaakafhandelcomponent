@@ -16,5 +16,5 @@ class SignaleringEventHandled(
     val subjecttype: SignaleringSubject?,
     val subject: String?,
     val isDashboard: Boolean,
-    val isMail: Boolean
+    val isMailSent: Boolean
 ) : LogEvent("Signalering event handled")

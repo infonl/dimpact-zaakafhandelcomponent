@@ -192,7 +192,7 @@ export class InboxProductaanvragenListComponent
     });
   }
 
-  ngOnInit() {
+  override ngOnInit() {
     super.ngOnInit();
     this.search.request(
       this.withSupportedSort({

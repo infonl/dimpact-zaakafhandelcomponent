@@ -343,6 +343,10 @@ adapters sees the transport.
   index when the document is no longer linked or no longer exists. A `404` for its zaak or types is a failure, not a
   reason to remove it. A failure for one document does not stop the others; the handler throws afterwards, so that
   the refresh is retried.
+- **Failed removal of a document.** `SearchIndexRetries` retries a failed removal of a document as a refresh of it,
+  because the document may be linked to a zaak again since the removal failed. The retry therefore reads the
+  Documenten and Zaken APIs, and not only Solr. On the last of its 120 attempts, a document that cannot be read is
+  removed anyway, so that a deleted or detached document does not stay searchable when those APIs keep failing.
 - **Productaanvraag.**
   - A new `ProductaanvraagClaimRepository.release(uuid)` deletes an `IN_PROGRESS` claim.
   - When handling fails before the zaak is created, `handleProductaanvraag` releases the claim and rethrows. The
@@ -359,7 +363,11 @@ adapters sees the transport.
   - A missing object is logged and counts as success. An object that is not a productaanvraag Dimpact counts as
     success too. Both release their claim, so that no `IN_PROGRESS` row stays behind for an object that a later
     delivery cannot change.
-  - The `…WithoutFailing` wrapper no longer swallows errors that a retry can solve.
+  - The `…WithoutFailing` wrapper no longer swallows errors. Every error is retried, also one that fails the same way
+    each time, such as a productaanvraag that cannot be read as JSON, betrokkenen without an initiator or a zaaktype
+    without statustypen. Such an error fails for good once the retries are used up, so that it stays visible instead
+    of being logged once and acknowledged. It never creates a second zaak, because it happens before the zaak is
+    created, or after the claim was marked done.
 - **Unknown codes** keep answering `204`. Tests are added for an unknown kanaal and an unknown actie.
 
 ### 9. Nightly due-date job

@@ -39,8 +39,8 @@ import { SideNavUtil } from "./side-nav.util";
   ],
 })
 export class SideNavComponent {
-  protected readonly menu = input.required<MenuItem[]>();
-  protected readonly activeItem = input<string | null>(null);
+  readonly menu = input.required<MenuItem[]>();
+  readonly activeItem = input<string | null>(null);
   protected readonly mode = output<string>();
   protected readonly activeItemChange = output<string | null>();
 

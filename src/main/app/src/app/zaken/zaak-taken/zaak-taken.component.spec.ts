@@ -75,7 +75,7 @@ describe(ZaakTakenComponent.name, () => {
     taken: GeneratedType<"RestTask">[] = [taak()],
     zaakToShow: GeneratedType<"RestZaak"> = zaak,
   ) {
-    const rendered = await render(ZaakTakenComponent, {
+    const view = await render(ZaakTakenComponent, {
       inputs: { zaak: zaakToShow },
       imports: [NoopAnimationsModule],
       providers: [
@@ -87,7 +87,7 @@ describe(ZaakTakenComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     openSnackbar = jest
       .spyOn(TestBed.inject(UtilService), "openSnackbar")
@@ -98,7 +98,7 @@ describe(ZaakTakenComponent.name, () => {
       .flush(loggedInUser);
     await respondWithTaken(taken, zaakToShow.uuid);
 
-    return rendered;
+    return view;
   }
 
   async function respondWithTaken(

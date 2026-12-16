@@ -100,7 +100,7 @@ describe(OntvangstbevestigingComponent.name, () => {
   async function setup(zaak: GeneratedType<"RestZaak"> = zaakMetInitiator) {
     ontvangstBevestigd = jest.fn();
 
-    const rendered = await render(OntvangstbevestigingComponent, {
+    const view = await render(OntvangstbevestigingComponent, {
       bindings: [
         inputBinding("zaak", () => zaak),
         inputBinding("sideNav", () => sideNav),
@@ -117,7 +117,7 @@ describe(OntvangstbevestigingComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     openSnackbar = jest
       .spyOn(TestBed.inject(UtilService), "openSnackbar")

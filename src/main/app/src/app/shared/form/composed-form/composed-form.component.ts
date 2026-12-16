@@ -55,13 +55,13 @@ import { Form, FormConfig, FormField } from "./form-field.types";
   ],
 })
 export class ZacComposedForm<F extends Form> implements DoCheck {
-  protected readonly form = input.required<FormGroup<F>>();
-  protected readonly fields = input.required<FormField[]>();
-  protected readonly config = input<FormConfig>({ hideCancelButton: false });
-  protected readonly readonly = input(false, { transform: booleanAttribute });
-  protected readonly loading = input(false, { transform: booleanAttribute });
-  protected readonly success = input(false, { transform: booleanAttribute });
-  protected readonly disableAfterSuccess = input(false, {
+  readonly form = input.required<FormGroup<F>>();
+  readonly fields = input.required<FormField[]>();
+  readonly config = input<FormConfig>({ hideCancelButton: false });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly loading = input(false, { transform: booleanAttribute });
+  readonly success = input(false, { transform: booleanAttribute });
+  readonly disableAfterSuccess = input(false, {
     transform: booleanAttribute,
   });
 

@@ -289,7 +289,7 @@ export class OntkoppeldeDocumentenListComponent
     });
   }
 
-  ngOnInit() {
+  override ngOnInit() {
     super.ngOnInit();
     this.listParameters = SessionStorageUtil.getItem(
       "ONTKOPPELDE_DOCUMENTEN_ZOEKPARAMETERS" satisfies WerklijstZoekParameter,

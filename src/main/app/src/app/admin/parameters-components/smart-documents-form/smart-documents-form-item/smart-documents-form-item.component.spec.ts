@@ -37,16 +37,16 @@ describe(SmartDocumentsFormItemComponent.name, () => {
     );
     const selectionChange = jest.fn();
 
-    const rendered = await render(SmartDocumentsFormItemComponent, {
+    const view = await render(SmartDocumentsFormItemComponent, {
       imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
       inputs: { node, informationObjectTypes },
       on: { selectionChange },
     });
-    await rendered.fixture.whenStable();
-    rendered.fixture.detectChanges();
+    await view.fixture.whenStable();
+    view.fixture.detectChanges();
 
-    return { ...rendered, node, selectionChange };
+    return { ...view, node, selectionChange };
   }
 
   function mappedCheckbox() {

@@ -39,7 +39,7 @@ describe(SignaleringenSettingsComponent.name, () => {
   const user = userEvent.setup();
 
   async function renderComponent() {
-    const rendered = await render(SignaleringenSettingsComponent, {
+    const view = await render(SignaleringenSettingsComponent, {
       imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
@@ -49,7 +49,7 @@ describe(SignaleringenSettingsComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
   }
 

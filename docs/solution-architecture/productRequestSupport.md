@@ -140,7 +140,11 @@ To prevent this, ZAC keeps a claim per Product Request object in its own databas
 When handling fails with an error instead of being interrupted, ZAC logs the error and the worker tries the
 productaanvraag handler again with backoff:
 - When the error happens before the zaak is created, ZAC releases the claim at once, so that the next attempt claims
-  the Product Request again and creates the zaak.
+  the Product Request again and creates the zaak. This includes the case in which Open Zaak created the zaak but ZAC
+  did not get the answer, for example because of a read timeout: ZAC cannot tell that case apart, so the next attempt
+  creates a second zaak, and the first stays without a case or process. That is accepted: a zaak too many is better
+  for the citizen than no zaak, and closing the gap would need ZAC to look in Open Zaak for a zaak of the Product
+  Request before it creates one.
 - When the error happens after the zaak is created - while starting the case or process, or while setting up a BPMN
   zaak - ZAC still sets the claim to `DONE`, because handling the Product Request again would create a second zaak.
   The next attempt finds the claim done and does nothing. The zaak then stays without a case or process, or without

@@ -95,7 +95,7 @@ class SignaleringEventObserver @Inject constructor(
                 result = SignaleringEventResult.SUBSCRIPTIONS_APPLIED,
                 signalering = signalering,
                 isDashboard = subscriptions.isDashboard,
-                isMail = isMailSent
+                isMailSent = isMailSent
             )
         )
     }
@@ -265,7 +265,7 @@ private fun SignaleringEvent<*>.toSignaleringEventHandled(
     result: SignaleringEventResult,
     signalering: Signalering?,
     isDashboard: Boolean = false,
-    isMail: Boolean = false
+    isMailSent: Boolean = false
 ) = SignaleringEventHandled(
     signaleringType = objectType,
     objectId = objectId.toString(),
@@ -273,5 +273,5 @@ private fun SignaleringEvent<*>.toSignaleringEventHandled(
     subjecttype = signalering?.subjecttype,
     subject = signalering?.subject,
     isDashboard = isDashboard,
-    isMail = isMail
+    isMailSent = isMailSent
 )
