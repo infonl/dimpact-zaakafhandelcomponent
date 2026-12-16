@@ -1833,6 +1833,45 @@ class IndexingServiceTest : BehaviorSpec({
         }
     }
 
+    given("A document whose removal from the index failed, and that was linked to a zaak again since") {
+        val ctx = setupContext()
+        val documentUUID = UUID.randomUUID()
+        val documentZoekObject = createDocumentZoekObject(uuidAsString = documentUUID.toString())
+        every { ctx.solrClient.deleteById(documentUUID.toString()) } throws SolrServerException("fake Solr failure")
+        shouldThrow<IndexingException> { ctx.indexingService.removeInformatieobject(documentUUID) }
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString()) } returns documentZoekObject
+        every { ctx.solrClient.addBeans(listOf(documentZoekObject)) } returns UpdateResponse()
+
+        `when`("the failed removal is retried") {
+            ctx.indexingService.retryFailedIndexing()
+
+            then("the document is indexed instead of removed, so that the retry does not hide a linked document") {
+                verify(exactly = 1) { ctx.solrClient.addBeans(listOf(documentZoekObject)) }
+                verify(exactly = 1) { ctx.solrClient.deleteById(documentUUID.toString()) }
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A document whose removal from the index failed, and that no longer exists") {
+        val ctx = setupContext()
+        val documentUUID = UUID.randomUUID()
+        every { ctx.solrClient.deleteById(documentUUID.toString()) } throws
+            SolrServerException("fake Solr failure") andThen UpdateResponse()
+        shouldThrow<IndexingException> { ctx.indexingService.removeInformatieobject(documentUUID) }
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString()) } returns null
+
+        `when`("the failed removal is retried") {
+            ctx.indexingService.retryFailedIndexing()
+
+            then("the document is removed") {
+                verify(exactly = 2) { ctx.solrClient.deleteById(documentUUID.toString()) }
+                verify(exactly = 1) { ctx.searchIndexChangeNotifier.removed(ZoekObjectType.DOCUMENT) }
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
     given("A taak whose removal from the index keeps failing") {
         val ctx = setupContext()
         every { ctx.solrClient.deleteById("fakeTaskId") } throws SolrServerException("fake Solr failure")
