@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded-by: 0036
 date: 2026-12-16
 decision-makers: Team Genève
 tags: [security, ci, docker, supply-chain]
