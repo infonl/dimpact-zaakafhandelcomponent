@@ -681,8 +681,7 @@ solr-operator:
       affinity: {}
        # -- annotations for zookeeper
       annotations: {}
-       # -- environment variables for zookeeper, for example SERVER_JVMFLAGS with -XX:-UseContainerSupport when the
-       # JVM in the zookeeper image crashes with a NullPointerException in CgroupV2Subsystem on newer nodes
+       # -- environment variables for zookeeper
       env: []
        # zookeeper image parameters
       image:
