@@ -6,6 +6,7 @@ package nl.info.zac.itest
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.kotest.assertions.json.shouldContainJsonKeyValue
+import io.kotest.assertions.nondeterministic.continually
 import io.kotest.assertions.nondeterministic.eventually
 import io.kotest.assertions.nondeterministic.eventuallyConfig
 import io.kotest.core.annotation.Isolate
@@ -588,7 +589,12 @@ class SignaleringRestServiceTest : BehaviorSpec({
     given("A behandelaar who has the mail of the zaak op naam signalering turned on") {
         updateRecipientMail(type = "ZAAK_OP_NAAM", isMailEnabled = true).code shouldBe HTTP_OK
 
-        `when`("ZAC is notified that this behandelaar became the behandelaar of a zaak") {
+        `when`(
+            """
+            ZAC is notified twice, with another aanmaakdatum, that this behandelaar became the behandelaar of a zaak, as
+            when Open Notificaties sends a notification of the change in the classic form and as a CloudEvent
+            """
+        ) {
             val zaakUuid = createZaakOfRecipient(description = ZAAK_OP_NAAM_OMSCHRIJVING)
             val behandelaarRolUrl = JSONObject(openZaakClient.getRolesForZaak(zaakUuid).bodyAsString)
                 .getJSONArray("results")
@@ -599,9 +605,13 @@ class SignaleringRestServiceTest : BehaviorSpec({
                 }
                 .getString("url")
             sendNotification(resource = "rol", zaakUuid = zaakUuid, resourceUrl = behandelaarRolUrl)
+            sendNotification(resource = "rol", zaakUuid = zaakUuid, resourceUrl = behandelaarRolUrl)
 
-            then("the behandelaar is mailed that the zaak is on their name") {
+            then("the behandelaar is mailed once that the zaak is on their name, because both are about one rol") {
                 shouldHaveReceivedMail("Nieuwe zaak op jouw naam met omschrijving: $ZAAK_OP_NAAM_OMSCHRIJVING")
+                continually(5.seconds) {
+                    shouldHaveReceivedMail("Nieuwe zaak op jouw naam met omschrijving: $ZAAK_OP_NAAM_OMSCHRIJVING")
+                }
             }
         }
 

@@ -20,6 +20,7 @@ import nl.info.zac.notification.Action
 import nl.info.zac.notification.Channel
 import nl.info.zac.notification.Notification
 import nl.info.zac.notification.Resource
+import nl.info.zac.notification.ResourceInfo
 import nl.info.zac.signalering.model.SignaleringType
 import nl.info.zac.signalering.model.createSignalering
 import nl.info.zac.signalering.model.createSignaleringType
@@ -58,8 +59,8 @@ class ScreenEventTypeTest : BehaviorSpec({
                     `when`("the notification is mapped to screen events") {
                         val events = ScreenEventType.getEvents(
                             notification.channel,
-                            notification.getMainResourceInfo(),
-                            notification.getResourceInfo()
+                            notification.toChangeEvent().mainResourceInfo(),
+                            notification.toChangeEvent().resourceInfo()
                         )
 
                         then("the zaak it belongs to is announced as updated, whatever happened to the resource") {
@@ -87,8 +88,8 @@ class ScreenEventTypeTest : BehaviorSpec({
                 `when`("the notification is mapped to screen events") {
                     val events = ScreenEventType.getEvents(
                         notification.channel,
-                        notification.getMainResourceInfo(),
-                        notification.getResourceInfo()
+                        notification.toChangeEvent().mainResourceInfo(),
+                        notification.toChangeEvent().resourceInfo()
                     )
 
                     then("the zaak is announced with that same action") {
@@ -108,8 +109,8 @@ class ScreenEventTypeTest : BehaviorSpec({
             `when`("the notification is mapped to screen events") {
                 val events = ScreenEventType.getEvents(
                     notification.channel,
-                    notification.getMainResourceInfo(),
-                    notification.getResourceInfo()
+                    notification.toChangeEvent().mainResourceInfo(),
+                    notification.toChangeEvent().resourceInfo()
                 )
 
                 then("no event is sent, as no client can be subscribed to a zaak that did not exist yet") {
@@ -160,12 +161,12 @@ class ScreenEventTypeTest : BehaviorSpec({
             given("a ${mappedNotification.resource} on the ${mappedNotification.channel} channel that was updated") {
                 val mainResourceUuid = UUID.randomUUID()
                 val resourceUuid = if (mappedNotification.isSubResource) UUID.randomUUID() else mainResourceUuid
-                val mainResourceInfo = Notification.ResourceInfo(
+                val mainResourceInfo = ResourceInfo(
                     mappedNotification.mainResource,
                     URI("https://example.com/api/v1/main/$mainResourceUuid"),
                     Action.UPDATE
                 )
-                val resourceInfo = Notification.ResourceInfo(
+                val resourceInfo = ResourceInfo(
                     mappedNotification.resource,
                     URI("https://example.com/api/v1/resource/$resourceUuid"),
                     Action.UPDATE
@@ -195,11 +196,11 @@ class ScreenEventTypeTest : BehaviorSpec({
         listOf(Action.CREATE, Action.UPDATE, Action.DELETE).forEach { action ->
             listOf(Resource.BESLUIT, Resource.BESLUITINFORMATIEOBJECT).forEach { resource ->
                 given("a $action of a $resource of a besluit that belongs to a zaak") {
-                    val mainResourceInfo = Notification.ResourceInfo(Resource.BESLUIT, besluitUrl, action)
+                    val mainResourceInfo = ResourceInfo(Resource.BESLUIT, besluitUrl, action)
                     val resourceInfo = if (resource == Resource.BESLUIT) {
                         mainResourceInfo
                     } else {
-                        Notification.ResourceInfo(
+                        ResourceInfo(
                             resource,
                             URI("https://example.com/besluiten/api/v1/besluitinformatieobjecten/${UUID.randomUUID()}"),
                             action
@@ -221,7 +222,7 @@ class ScreenEventTypeTest : BehaviorSpec({
         }
 
         given("an update of a besluit whose zaak cannot be found") {
-            val resourceInfo = Notification.ResourceInfo(Resource.BESLUIT, besluitUrl, Action.UPDATE)
+            val resourceInfo = ResourceInfo(Resource.BESLUIT, besluitUrl, Action.UPDATE)
 
             `when`("the notification is mapped to screen events") {
                 val events = ScreenEventType.getEvents(Channel.BESLUITEN, resourceInfo, resourceInfo) { null }
@@ -242,7 +243,7 @@ class ScreenEventTypeTest : BehaviorSpec({
             Triple(Channel.ZAKEN, Resource.ZAAK, Action.READ)
         ).forEach { (channel, resource, action) ->
             given("a $action of a $resource on the $channel channel") {
-                val resourceInfo = Notification.ResourceInfo(resource, zaakUrl, action)
+                val resourceInfo = ResourceInfo(resource, zaakUrl, action)
 
                 `when`("the notification is mapped to screen events") {
                     val events = ScreenEventType.getEvents(channel, resourceInfo, resourceInfo)
