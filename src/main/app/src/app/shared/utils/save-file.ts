@@ -4,6 +4,7 @@
  */
 
 type SaveFilePickerOptions = {
+  id?: string;
   suggestedName?: string;
   types?: {
     description?: string;

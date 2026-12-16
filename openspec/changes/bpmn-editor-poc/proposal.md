@@ -9,9 +9,9 @@ approach before iteration 1 is built.
 
 - A new admin page 'BPMN modeler (POC)' (`/admin/bpmn-modeler-poc`) with the bpmn-js modeler, next to 'BPMN Procesdefinities' in
   the admin menu.
-- A simple properties panel next to the canvas with free text inputs: for a service task the delegate class and the delegate fields (name, string or expression), with add and remove; for a user task assignee, candidate groups, form key and due date; for a sequence flow out of an exclusive gateway the name, the condition expression and whether it is the default flow.
-- An 'Bestand openen' button that opens a local `.bpmn` file, a 'Nieuw model' button that starts an empty executable model with its own process id, and an 'Bestand opslaan' button that opens the 'Save as' dialog of the browser with the name the file was opened with; browsers without that dialog download the file under that name.
-- Before 'Bestand openen' or 'Nieuw model' replaces a model with unsaved changes, a dialog asks to continue without saving.
+- A simple properties panel next to the canvas with free text inputs: for a service task the delegate class and the delegate fields (name, string or expression), with add and remove; for a user task assignee, candidate groups, form key and due date; for a sequence flow out of an exclusive gateway or a task the name, the condition expression and whether it is the default flow.
+- A toolbar above the canvas with the file name, a 'Procesdefinitie importeren' button that opens a local `.bpmn` file, a 'Nieuw model' button that starts an empty executable model with its own process id, and a 'Procesdefinitie exporteren' button that opens the 'Save as' dialog of the browser with the name the file was opened with; browsers without that dialog download the file under that name.
+- Before 'Procesdefinitie importeren' or 'Nieuw model' replaces a model with unsaved changes, a dialog asks to continue without saving.
 - The panel can be made wider or narrower with a drag handle between canvas and panel.
 - The palette, the replace menu and the context pad offer only the elements that the ZAC upload accepts (`BpmnModelValidator`). When an opened model contains other parts, such as a manual task, an inclusive gateway or a service task with a delegate expression, the editor lists them with the reason; the panel has no input for a delegate expression.
 - Uploading stays on the existing 'BPMN Procesdefinities' screen.

@@ -217,6 +217,35 @@ describe("modelErrorsOf", () => {
 
     expect(violations["Enige"]).toEqual([]);
   });
+
+  it("should reject a conditional flow out of a task with an empty condition, as the replace menu creates it, and accept a plain flow out of a task", async () => {
+    const violations = await violationsPerElement(
+      `
+      <serviceTask id="Controleren" />
+      <endEvent id="Einde" />
+      <sequenceFlow id="LegeConditie" sourceRef="Controleren" targetRef="Einde">
+        <conditionExpression></conditionExpression>
+      </sequenceFlow>
+      <sequenceFlow id="SpatieConditie" sourceRef="Controleren" targetRef="Einde">
+        <conditionExpression> </conditionExpression>
+      </sequenceFlow>
+      <sequenceFlow id="MetConditie" sourceRef="Controleren" targetRef="Einde">
+        <conditionExpression>\${afbreken}</conditionExpression>
+      </sequenceFlow>
+      <sequenceFlow id="ZonderConditie" sourceRef="Controleren" targetRef="Einde" />
+    `,
+      modelErrorsOf,
+    );
+
+    expect(violations["LegeConditie"]).toEqual([
+      "Conditional flow zonder conditie",
+    ]);
+    expect(violations["SpatieConditie"]).toEqual([
+      "Conditional flow zonder conditie",
+    ]);
+    expect(violations["MetConditie"]).toEqual([]);
+    expect(violations["ZonderConditie"]).toEqual([]);
+  });
 });
 
 describe("problemsOf", () => {
@@ -257,6 +286,20 @@ describe("the menus of the modeler", () => {
       "replace-with-user-task",
       "replace-with-service-task",
       "replace-with-parallel-gateway",
+    ]);
+  });
+
+  it("should offer a sequence, default and conditional flow, because the properties card edits the flows out of a task as well", () => {
+    const entries = zacReplaceEntries({
+      "replace-with-sequence-flow": "sequence flow",
+      "replace-with-default-flow": "default flow",
+      "replace-with-conditional-flow": "conditional flow",
+    });
+
+    expect(Object.keys(entries)).toEqual([
+      "replace-with-sequence-flow",
+      "replace-with-default-flow",
+      "replace-with-conditional-flow",
     ]);
   });
 

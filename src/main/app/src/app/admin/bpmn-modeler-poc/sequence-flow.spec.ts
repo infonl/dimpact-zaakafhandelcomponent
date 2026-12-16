@@ -7,8 +7,8 @@ import { BpmnModdle, ModdleElement } from "bpmn-moddle";
 import flowable from "./flowable.json";
 import {
   conditionOf,
+  hasSequenceFlowPanel,
   isDefaultFlow,
-  isGatewayBranch,
   routeOf,
 } from "./sequence-flow";
 
@@ -26,9 +26,16 @@ async function sequenceFlows() {
     `<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_sequence_flow" targetNamespace="http://www.flowable.org/processdef">
   <process id="beoordelen" isExecutable="true">
+    <startEvent id="Start" />
+    <serviceTask id="Controleren" name="Controleren aanvraag" default="Doorgaan" />
     <userTask id="Beoordelen" name="Beoordelen aanvraag" />
     <exclusiveGateway id="Besluit" default="Geweigerd" />
     <endEvent id="Einde" name="Verleend" />
+    <sequenceFlow id="NaarControleren" sourceRef="Start" targetRef="Controleren" />
+    <sequenceFlow id="Doorgaan" sourceRef="Controleren" targetRef="Beoordelen" />
+    <sequenceFlow id="Afbreken" sourceRef="Controleren" targetRef="Einde">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[\${afbreken}]]></conditionExpression>
+    </sequenceFlow>
     <sequenceFlow id="NaarBesluit" sourceRef="Beoordelen" targetRef="Besluit" />
     <sequenceFlow id="Geweigerd" sourceRef="Besluit" targetRef="Einde" />
     <sequenceFlow id="Verleend" sourceRef="Besluit" targetRef="Einde">
@@ -46,19 +53,24 @@ async function sequenceFlows() {
 }
 
 describe("the sequence flow panel", () => {
-  it("should be shown only for a branch of an exclusive gateway", async () => {
-    const { NaarBesluit, Geweigerd, Verleend } = await sequenceFlows();
+  it("should be shown for a flow out of an exclusive gateway or a task, and not for a flow out of an event", async () => {
+    const { NaarControleren, Afbreken, NaarBesluit, Geweigerd, Verleend } =
+      await sequenceFlows();
 
-    expect(isGatewayBranch(NaarBesluit)).toBe(false);
-    expect(isGatewayBranch(Geweigerd)).toBe(true);
-    expect(isGatewayBranch(Verleend)).toBe(true);
+    expect(hasSequenceFlowPanel(NaarControleren)).toBe(false);
+    expect(hasSequenceFlowPanel(Afbreken)).toBe(true);
+    expect(hasSequenceFlowPanel(NaarBesluit)).toBe(true);
+    expect(hasSequenceFlowPanel(Geweigerd)).toBe(true);
+    expect(hasSequenceFlowPanel(Verleend)).toBe(true);
   });
 
-  it("should read the condition expression, and an empty text for a branch without one", async () => {
-    const { Geweigerd, Verleend } = await sequenceFlows();
+  it("should read the condition expression of a gateway branch and of a flow out of a task, and an empty text for a flow without one", async () => {
+    const { Afbreken, Doorgaan, Geweigerd, Verleend } = await sequenceFlows();
 
     expect(conditionOf(Verleend)).toBe("${beoordeling == 'verleend'}");
+    expect(conditionOf(Afbreken)).toBe("${afbreken}");
     expect(conditionOf(Geweigerd)).toBe("");
+    expect(conditionOf(Doorgaan)).toBe("");
   });
 
   it("should name the route of a branch by the names of its ends, and by the id of an end without a name", async () => {
@@ -68,10 +80,12 @@ describe("the sequence flow panel", () => {
     expect(routeOf(Verleend)).toBe("Besluit → Verleend");
   });
 
-  it("should mark only the branch that the gateway names as its default", async () => {
-    const { Geweigerd, Verleend } = await sequenceFlows();
+  it("should mark only the flow that its gateway or task names as its default", async () => {
+    const { Geweigerd, Verleend, Doorgaan, Afbreken } = await sequenceFlows();
 
     expect(isDefaultFlow(Geweigerd)).toBe(true);
     expect(isDefaultFlow(Verleend)).toBe(false);
+    expect(isDefaultFlow(Doorgaan)).toBe(true);
+    expect(isDefaultFlow(Afbreken)).toBe(false);
   });
 });

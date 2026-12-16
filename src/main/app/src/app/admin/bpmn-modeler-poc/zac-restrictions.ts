@@ -10,7 +10,10 @@ import type { PaletteEntries } from "diagram-js/lib/features/palette/PaletteProv
 import type PopupMenu from "diagram-js/lib/features/popup-menu/PopupMenu";
 import type { PopupMenuEntries } from "diagram-js/lib/features/popup-menu/PopupMenuProvider";
 import { ModdleObject, extensionElementsOf, textOf } from "./moddle";
-import { isBranchWithoutCondition } from "./sequence-flow";
+import {
+  isBranchWithoutCondition,
+  isConditionalFlowWithoutCondition,
+} from "./sequence-flow";
 
 // lower than the default 1000, so these providers edit the entries of bpmn-js
 const AFTER_DEFAULT_PROVIDERS = 500;
@@ -244,9 +247,13 @@ export function zacViolationsOf(businessObject: ModdleObject): string[] {
  * Errors in a model that the upload accepts, but that does not run as intended: stricter than BpmnModelValidator.
  */
 export function modelErrorsOf(businessObject: ModdleObject): string[] {
-  return isBranchWithoutCondition(businessObject)
-    ? ["Tak van exclusive gateway zonder conditie"]
-    : [];
+  if (isBranchWithoutCondition(businessObject)) {
+    return ["Tak van exclusive gateway zonder conditie"];
+  }
+  if (isConditionalFlowWithoutCondition(businessObject)) {
+    return ["Conditional flow zonder conditie"];
+  }
+  return [];
 }
 
 export function problemsOf(businessObject: ModdleObject): string[] {

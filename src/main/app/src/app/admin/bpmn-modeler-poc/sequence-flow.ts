@@ -14,11 +14,22 @@ function sourceOf(sequenceFlow: ModdleObject) {
   return isModdleObject(source) ? source : null;
 }
 
-export function isGatewayBranch(sequenceFlow: ModdleObject) {
+function isGatewayBranch(sequenceFlow: ModdleObject) {
   return (
     sequenceFlow.$type === "bpmn:SequenceFlow" &&
     sourceOf(sequenceFlow)?.$type === "bpmn:ExclusiveGateway"
   );
+}
+
+function isActivityFlow(sequenceFlow: ModdleObject) {
+  return (
+    sequenceFlow.$type === "bpmn:SequenceFlow" &&
+    sourceOf(sequenceFlow)?.$instanceOf("bpmn:Activity") === true
+  );
+}
+
+export function hasSequenceFlowPanel(sequenceFlow: ModdleObject) {
+  return isGatewayBranch(sequenceFlow) || isActivityFlow(sequenceFlow);
 }
 
 export function conditionOf(sequenceFlow: ModdleObject) {
@@ -45,6 +56,14 @@ export function isBranchWithoutCondition(sequenceFlow: ModdleObject) {
     !isDefaultFlow(sequenceFlow) &&
     !conditionOf(sequenceFlow).trim() &&
     branchesOfSource(sequenceFlow).length > 1
+  );
+}
+
+export function isConditionalFlowWithoutCondition(sequenceFlow: ModdleObject) {
+  return (
+    isActivityFlow(sequenceFlow) &&
+    isModdleObject(sequenceFlow.get("conditionExpression")) &&
+    !conditionOf(sequenceFlow).trim()
   );
 }
 

@@ -74,8 +74,8 @@ import {
 import { hasSaveFilePicker, saveWithFilePicker } from "./save-file-picker";
 import {
   conditionOf,
+  hasSequenceFlowPanel,
   isDefaultFlow,
-  isGatewayBranch,
   routeOf,
 } from "./sequence-flow";
 import {
@@ -95,6 +95,14 @@ const HIGHLIGHTED_MARKER = "zac-highlighted";
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : String(error);
+}
+
+function importWarningsOf(error: unknown): unknown[] {
+  return error instanceof Error &&
+    "warnings" in error &&
+    Array.isArray(error.warnings)
+    ? error.warnings
+    : [];
 }
 
 type CommandStackTrigger = "execute" | "undo" | "redo" | "clear" | null;
@@ -118,7 +126,7 @@ function hasPropertiesCard(businessObject: ModdleObject) {
     case "bpmn:UserTask":
       return true;
     case "bpmn:SequenceFlow":
-      return isGatewayBranch(businessObject);
+      return hasSequenceFlowPanel(businessObject);
     default:
       return false;
   }
@@ -314,22 +322,19 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     if (!this.modeler) return;
     const errorCount = this.unsupportedElements().length;
     if (errorCount && !(await this.confirmExportWithErrors(errorCount))) return;
+    this.errorMessage.set(null);
     // an edit made while the file is written is not in this file
     const changeCountOfFile = this.changeCount();
     const { xml } = await this.modeler.saveXML({ format: true });
     if (!xml) return;
     const blob = new Blob([xml], { type: "application/xml" });
-    if (!hasSaveFilePicker(window)) {
+    if (!hasSaveFilePicker()) {
       this.utilService.downloadBlobResponse(blob, this.fileName());
       this.markSaved(changeCountOfFile);
       return;
     }
     try {
-      const savedFileName = await saveWithFilePicker(
-        window,
-        blob,
-        this.fileName(),
-      );
+      const savedFileName = await saveWithFilePicker(blob, this.fileName());
       if (savedFileName === null) return;
       this.fileName.set(savedFileName);
       this.markSaved(changeCountOfFile);
@@ -375,6 +380,8 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
       this.modeler.on<{ trigger: CommandStackTrigger }>(
         "commandStack.changed",
         ({ trigger }) => {
+          // the first edit on the starting canvas makes it a new model
+          this.modelOpened.set(true);
           this.trackChange(trigger);
           this.refreshPanel();
           this.refreshUnsupportedElements();
@@ -481,6 +488,9 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     } catch (error) {
       // bpmn-js replaces the model before a failure after parsing, such as a file without a diagram
       if (this.modeler.getDefinitions() !== previousDefinitions) {
+        this.importWarnings.set(
+          relevantImportWarnings(importWarningsOf(error)),
+        );
         this.markModelOpened(fileName);
       }
       this.errorMessage.set(
@@ -515,7 +525,8 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     if (!this.modeler) return;
     const unsupportedElements = this.modeler
       .get<ElementRegistry>("elementRegistry")
-      .filter((element) => !("labelTarget" in element && element.labelTarget))
+      // skips labels and the drill-down plane of a collapsed subprocess, which share the element of their shape
+      .filter((element) => element.id === element.businessObject.id)
       .flatMap((element) => {
         const businessObject: ModdleObject = element.businessObject;
         const name = textOf(businessObject.get("name")) || element.id;
@@ -580,7 +591,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
         this.panelElement.set({ type: "userTask", name });
         break;
       case "bpmn:SequenceFlow":
-        if (!isGatewayBranch(businessObject)) {
+        if (!hasSequenceFlowPanel(businessObject)) {
           this.panelElement.set(null);
           break;
         }
@@ -592,6 +603,14 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
           },
           { emitEvent: false },
         );
+        // Flowable ignores the condition of the default flow
+        if (isDefaultFlow(businessObject)) {
+          this.sequenceFlowForm.controls.condition.disable({
+            emitEvent: false,
+          });
+        } else {
+          this.sequenceFlowForm.controls.condition.enable({ emitEvent: false });
+        }
         this.panelElement.set(
           this.sequenceFlowPanel(element.id, businessObject),
         );
