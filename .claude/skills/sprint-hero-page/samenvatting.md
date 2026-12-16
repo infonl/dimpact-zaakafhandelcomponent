@@ -18,7 +18,7 @@ Read-only, via `gh`. Repos: `infonl/dimpact-zaakafhandelcomponent` (ZAC), `infon
 
 ## Output
 
-Plain rendered text, NOT in a code block, so the user can paste it into Confluence. Title `**Sprintoverzicht: componenten en beveiliging**`, then max 3 bullets, each max 22 words, in this order:
+Plain rendered text, NOT in a code block, so the user can paste it into Confluence. Title `**Sprintoverzicht: componenten en beveiliging**`, then at most 3 bullets, each one short sentence that a reader can scan, in this order:
 
 1. **Componenten:** deployed components: `TEST is bijgewerkt naar <component> <versie>, …`; merged but not yet deployed: `klaar voor de volgende TEST-deployment: <component> <versie>, …`. Priority: Keycloak, Open Formulieren, PABC, Open Zaak, Open Klant, Open Notificaties, Open Object, Open Archiefbeheer. Leave out monitoring (Grafana, Loki, Tempo, Fluent-bit, monitoring chart) and infrastructure (nginx, Redis, BRP mock) unless nothing else changed.
 2. **Beveiliging ZAC:** `<n> kritieke en <n> hoge kwetsbaarheden opgelost; <container hardening in one phrase>`. Skip a part that has nothing.

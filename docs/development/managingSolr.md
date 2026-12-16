@@ -41,6 +41,9 @@ of that Solr instance yourself.
 
 #### Solr deployed by the chart through the Solr operator
 
+The Solr operator needs its CRDs in the cluster, and a cluster administrator installs and upgrades them by hand. See
+[Solr operator CRDs](../../charts/zac/README.md#solr-operator-crds) in the README of the chart.
+
 No Solr credentials are configured at all. The chart enables basic authentication on the `SolrCloud`
 resource (`solrSecurity.authenticationType: Basic`) and the Solr operator bootstraps a `security.json`
 with three accounts and random passwords:
