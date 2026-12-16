@@ -60,20 +60,14 @@ class ProductaanvraagService @Inject constructor(
         private val LOG = ZacLogger.getLogger(ProductaanvraagService::class)
     }
 
+    @Suppress("TooGenericExceptionCaught")
     fun handleProductaanvraag(productaanvraagObjectUUID: UUID) {
-        val claim = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
-        LOG.info(ProductaanvraagReceived(productaanvraagObjectUuid = productaanvraagObjectUUID, claim = claim))
-        when (claim) {
-            ProductaanvraagClaim.DONE -> return
-            ProductaanvraagClaim.HELD -> throw ProductaanvraagClaimHeldException(productaanvraagObjectUUID)
-            ProductaanvraagClaim.CLAIMED -> Unit
-        }
-        var isHandled = false
+        val claimToken = claim(productaanvraagObjectUUID) ?: return
         try {
             runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
                 val productaanvraagObject = readProductaanvraagObject(productaanvraagObjectUUID)
                 if (productaanvraagObject == null || !isProductaanvraagDimpact(productaanvraagObject)) {
-                    productaanvraagClaimRepository.release(productaanvraagObjectUUID)
+                    productaanvraagClaimRepository.release(claimToken)
                 } else {
                     LOG.info(
                         ProductaanvraagObjectEvent.ProductaanvraagDimpactHandlingStarted(
@@ -83,9 +77,27 @@ class ProductaanvraagService @Inject constructor(
                     handleProductaanvraagDimpact(productaanvraagObject)
                 }
             }
-            isHandled = true
-        } finally {
-            if (!isHandled) productaanvraagClaimRepository.release(productaanvraagObjectUUID)
+        } catch (productaanvraagNotMarkedDoneException: ProductaanvraagNotMarkedDoneException) {
+            throw productaanvraagNotMarkedDoneException
+        } catch (throwable: Throwable) {
+            productaanvraagClaimRepository.release(claimToken)
+            throw throwable
+        }
+    }
+
+    /**
+     * @return the token of the claim, or `null` when the productaanvraag was handled before
+     * @throws ProductaanvraagClaimHeldException when another handling holds the claim
+     */
+    private fun claim(productaanvraagObjectUUID: UUID): ProductaanvraagClaimToken? {
+        val claimResult = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+        LOG.info(
+            ProductaanvraagReceived(productaanvraagObjectUuid = productaanvraagObjectUUID, claim = claimResult.claim)
+        )
+        return when (claimResult.claim) {
+            ProductaanvraagClaim.DONE -> null
+            ProductaanvraagClaim.HELD -> throw ProductaanvraagClaimHeldException(productaanvraagObjectUUID)
+            ProductaanvraagClaim.CLAIMED -> checkNotNull(claimResult.token)
         }
     }
 

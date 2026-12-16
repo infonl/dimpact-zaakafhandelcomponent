@@ -32,13 +32,17 @@ class ProductaanvraagClaimRepositoryTest : BehaviorSpec({
             val sqlStatement = slot<String>()
             every { entityManager.createNativeQuery(capture(sqlStatement)) } returns query
             every { query.setParameter(any<String>(), any()) } returns query
-            every { query.executeUpdate() } returns 1
+            every { query.resultList } returns listOf("fakeClaimedAt")
 
             `when`("the productaanvraag is claimed") {
-                val claim = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+                val claimResult = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
 
-                then("the claim succeeds using the configured staleness period") {
-                    claim shouldBe ProductaanvraagClaim.CLAIMED
+                then(
+                    "the claim succeeds using the configured staleness period, with the time of the claim as its token"
+                ) {
+                    claimResult shouldBe ProductaanvraagClaimResult.claimed(
+                        ProductaanvraagClaimToken(productaanvraagObjectUUID, "fakeClaimedAt")
+                    )
                     sqlStatement.captured shouldContain "ON CONFLICT"
                     verify(exactly = 1) {
                         query.setParameter("claimTimeoutMinutes", 42)
@@ -50,14 +54,13 @@ class ProductaanvraagClaimRepositoryTest : BehaviorSpec({
         given("a productaanvraag that has already been handled") {
             every { entityManager.createNativeQuery(any<String>()) } returns query
             every { query.setParameter(any<String>(), any()) } returns query
-            every { query.executeUpdate() } returns 0
-            every { query.resultList } returns listOf("DONE")
+            every { query.resultList } returns emptyList<Any>() andThen listOf("DONE")
 
             `when`("the productaanvraag is claimed") {
-                val claim = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+                val claimResult = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
 
                 then("the claim is rejected because the productaanvraag is done") {
-                    claim shouldBe ProductaanvraagClaim.DONE
+                    claimResult shouldBe ProductaanvraagClaimResult(ProductaanvraagClaim.DONE)
                 }
             }
         }
@@ -65,14 +68,13 @@ class ProductaanvraagClaimRepositoryTest : BehaviorSpec({
         given("a productaanvraag that another handling claimed and whose claim is not stale") {
             every { entityManager.createNativeQuery(any<String>()) } returns query
             every { query.setParameter(any<String>(), any()) } returns query
-            every { query.executeUpdate() } returns 0
-            every { query.resultList } returns listOf("IN_PROGRESS")
+            every { query.resultList } returns emptyList<Any>() andThen listOf("IN_PROGRESS")
 
             `when`("the productaanvraag is claimed") {
-                val claim = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+                val claimResult = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
 
                 then("the claim is rejected because the other handling holds it") {
-                    claim shouldBe ProductaanvraagClaim.HELD
+                    claimResult shouldBe ProductaanvraagClaimResult(ProductaanvraagClaim.HELD)
                 }
             }
         }
@@ -80,14 +82,13 @@ class ProductaanvraagClaimRepositoryTest : BehaviorSpec({
         given("a productaanvraag whose claim another handling released between the claim and the status check") {
             every { entityManager.createNativeQuery(any<String>()) } returns query
             every { query.setParameter(any<String>(), any()) } returns query
-            every { query.executeUpdate() } returns 0
             every { query.resultList } returns emptyList<Any>()
 
             `when`("the productaanvraag is claimed") {
-                val claim = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+                val claimResult = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
 
                 then("the claim counts as held, so that the caller tries again") {
-                    claim shouldBe ProductaanvraagClaim.HELD
+                    claimResult shouldBe ProductaanvraagClaimResult(ProductaanvraagClaim.HELD)
                 }
             }
         }
@@ -107,6 +108,34 @@ class ProductaanvraagClaimRepositoryTest : BehaviorSpec({
                     sqlStatement.captured shouldContain "SET status = 'DONE'"
                     verify(exactly = 1) {
                         query.setParameter("productaanvraagObjectUUID", productaanvraagObjectUUID)
+                    }
+                }
+            }
+        }
+    }
+
+    context("Releasing a claim") {
+        given("a claim that did not complete") {
+            val sqlStatement = slot<String>()
+            every { entityManager.createNativeQuery(capture(sqlStatement)) } returns query
+            every { query.setParameter(any<String>(), any()) } returns query
+            every { query.executeUpdate() } returns 1
+
+            `when`("the claim is released") {
+                productaanvraagClaimRepository.release(
+                    ProductaanvraagClaimToken(productaanvraagObjectUUID, "fakeClaimedAt")
+                )
+
+                then(
+                    """
+                    only a claim made at the time of the token is deleted, so that a handling whose claim went stale
+                    cannot release the claim that took it over
+                    """
+                ) {
+                    sqlStatement.captured shouldContain "gestart_op = CAST(:claimedAt AS TIMESTAMP WITH TIME ZONE)"
+                    verify(exactly = 1) {
+                        query.setParameter("productaanvraagObjectUUID", productaanvraagObjectUUID)
+                        query.setParameter("claimedAt", "fakeClaimedAt")
                     }
                 }
             }

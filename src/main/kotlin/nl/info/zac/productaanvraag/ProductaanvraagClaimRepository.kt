@@ -54,6 +54,7 @@ class ProductaanvraagClaimRepository @Inject constructor(
             WHERE verwerkte_productaanvraag.status = 'IN_PROGRESS'
               AND verwerkte_productaanvraag.gestart_op <
                   now() - make_interval(mins => :claimTimeoutMinutes)
+            RETURNING CAST(gestart_op AS TEXT)
         """
 
         private const val STATUS_QUERY = """
@@ -64,6 +65,7 @@ class ProductaanvraagClaimRepository @Inject constructor(
             DELETE FROM $TABLE
             WHERE uuid_productaanvraag_object = :productaanvraagObjectUUID
               AND status = 'IN_PROGRESS'
+              AND gestart_op = CAST(:claimedAt AS TIMESTAMP WITH TIME ZONE)
         """
 
         private const val MARK_DONE_QUERY = """
@@ -80,17 +82,22 @@ class ProductaanvraagClaimRepository @Inject constructor(
      * the caller tries again.
      */
     @Transactional(REQUIRES_NEW)
-    fun claim(productaanvraagObjectUUID: UUID): ProductaanvraagClaim {
-        val isClaimed = entityManager.createNativeQuery(CLAIM_QUERY)
+    fun claim(productaanvraagObjectUUID: UUID): ProductaanvraagClaimResult {
+        val claimedAt = entityManager.createNativeQuery(CLAIM_QUERY)
             .setParameter("productaanvraagObjectUUID", productaanvraagObjectUUID)
             .setParameter("claimTimeoutMinutes", claimTimeoutMinutes)
-            .executeUpdate() > 0
-        if (isClaimed) return ProductaanvraagClaim.CLAIMED
+            .resultList
+            .singleOrNull()
+        if (claimedAt != null) {
+            return ProductaanvraagClaimResult.claimed(
+                ProductaanvraagClaimToken(productaanvraagObjectUUID = productaanvraagObjectUUID, claimedAt = claimedAt as String)
+            )
+        }
         val status = entityManager.createNativeQuery(STATUS_QUERY)
             .setParameter("productaanvraagObjectUUID", productaanvraagObjectUUID)
             .resultList
             .singleOrNull()
-        return if (status == "DONE") ProductaanvraagClaim.DONE else ProductaanvraagClaim.HELD
+        return ProductaanvraagClaimResult(if (status == "DONE") ProductaanvraagClaim.DONE else ProductaanvraagClaim.HELD)
     }
 
     @Transactional(REQUIRED)
@@ -102,13 +109,15 @@ class ProductaanvraagClaimRepository @Inject constructor(
 
     /**
      * Releases a claim that did not complete, so that the productaanvraag can be claimed again at once. A claim that
-     * is done stays, because its zaak exists. This function commits in its own transaction, so that the release stays
-     * when the transaction of the caller rolls back.
+     * is done stays, because its zaak exists, and so does a later claim that took over this one after it went stale.
+     * This function commits in its own transaction, so that the release stays when the transaction of the caller rolls
+     * back.
      */
     @Transactional(REQUIRES_NEW)
-    fun release(productaanvraagObjectUUID: UUID) {
+    fun release(claimToken: ProductaanvraagClaimToken) {
         entityManager.createNativeQuery(RELEASE_QUERY)
-            .setParameter("productaanvraagObjectUUID", productaanvraagObjectUUID)
+            .setParameter("productaanvraagObjectUUID", claimToken.productaanvraagObjectUUID)
+            .setParameter("claimedAt", claimToken.claimedAt)
             .executeUpdate()
     }
 }
