@@ -29,10 +29,10 @@ The run-scoped outputs in scope are:
 
 #### Scenario: Consuming job starts together with the build job
 
-- **WHEN** a test job (`frontend-unit-tests`, `itest-shard` or `e2e-tests`) needs an output of the `build` job
-- **THEN** it starts together with the `build` job and does its preparation, such as starting its kind stack, first
-- **AND** it waits with `scripts/github/wait-for-artifact.sh` until the `build` job has uploaded the output
-- **AND** it fails when the `build` job completes without uploading the output
+- **WHEN** a test job (`frontend-unit-tests`, `itest-shard` or `e2e-tests`) needs an output of the `build` job, or an `itest-shard` job needs the settings of the ZAC image of the `determine-version` job
+- **THEN** it starts together with that job and does its preparation, such as starting its kind stack, first
+- **AND** it waits with `scripts/github/wait-for-artifact.sh` until that job has uploaded the output
+- **AND** it fails when that job completes without uploading the output
 
 #### Scenario: Backend unit tests compile the code themselves
 
