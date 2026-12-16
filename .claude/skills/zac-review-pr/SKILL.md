@@ -91,7 +91,7 @@ In this repo, the standards sources are:
 - `CONTRIBUTING.md`: language, coding conventions, SPDX rules for new and modified files (including the OpenSpec exemption), TypeScript conventions, and conventional commits.
 - The path-scoped rule files in `.claude/rules/`, applied only to the changed files their `paths:` frontmatter matches. Read their frontmatter to see which files they cover. More than one file can apply: a Kotlin test gets both `kotlin.md` and `kotlin-tests.md`, an Angular spec both `angular.md` and `angular-specs.md`.
 - The guides in `docs/development/` that describe conventions for the changed code, such as `logging.md` (logging and GDPR/AVG), `paging.md` (REST paging), `testing.md`, `endToEndTypeSafety.md`, `bpmn.md`, and `cmmn.md`. Read only the ones that match what the diff touches.
-- `docs/development/linting-strategy.md`: says what the linters and CI checks already enforce: ESLint, the strict TypeScript build (`strict`, `strictTemplates`), the strict Testing Library rules on every spec file a PR touches, detekt with type information, and the i18n key check in `translations.spec.ts`. Its table _Conventions enforced by linters_ is the list to skip. Do not report anything a linter or CI check enforces.
+- `docs/development/linting-strategy.md`: says which checks run in CI: ESLint, Stylelint, the strict TypeScript and template build, detekt with type information, and the i18n key check in `translations.spec.ts`. Their configurations (`src/main/app/eslint.config.js`, `src/main/app/.stylelintrc.js`, `src/main/app/tsconfig.json`, `config/detekt.yml`) are the list of what they enforce. Do not report anything a linter or CI check enforces.
 
 - The ADRs in `docs/solution-architecture/decisions/`: read the index in `README.md` and the ADRs that match what the diff touches. An ADR with status `accepted` is binding: a diff that conflicts with it is a hard violation; cite the ADR number and the decision. A diff that makes an architectural decision itself (adds or replaces a framework, library or external service, or changes a layer, pattern, integration or cross-cutting convention) without adding a new ADR, or an ADR that supersedes the old one, is also a finding (`CLAUDE.md`, _Architecture Decision Records_; conventions in `.claude/rules/adr.md`).
 - `docs/development/architectureRules.md`: the ArchUnit rules for the backend layers. The tests enforce them, so do not report a violation, but do report a diff that adds a new frozen violation to the freeze store instead of fixing it.
@@ -105,7 +105,7 @@ One ZAC rule always applies on top of the files above:
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
-- **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything `linting-strategy.md` says a linter enforces.
+- **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything a linter enforces.
 
 Each smell reads *what it is* → *how to fix*; match it against the diff:
 

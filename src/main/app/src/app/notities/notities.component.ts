@@ -100,14 +100,6 @@ export class NotitiesComponent {
   });
 
   private readonly idOfNoteToScrollTo = signal<number | null>(null);
-  private readonly scrollToNewNote = afterRenderEffect(() => {
-    const id = this.idOfNoteToScrollTo();
-    if (id === null) return;
-    if (!this.notities().some((notitie) => notitie.id === id)) return;
-
-    this.idOfNoteToScrollTo.set(null);
-    this.scrollToLastNote();
-  });
 
   private scrollToLastNote() {
     const noteBody = this.noteBody().nativeElement;
@@ -149,6 +141,15 @@ export class NotitiesComponent {
       untracked(() =>
         isEditingANote ? this.form.disable() : this.form.enable(),
       );
+    });
+
+    afterRenderEffect(() => {
+      const id = this.idOfNoteToScrollTo();
+      if (id === null) return;
+      if (!this.notities().some((notitie) => notitie.id === id)) return;
+
+      this.idOfNoteToScrollTo.set(null);
+      this.scrollToLastNote();
     });
   }
 

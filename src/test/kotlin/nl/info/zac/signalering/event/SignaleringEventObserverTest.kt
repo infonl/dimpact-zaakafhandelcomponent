@@ -139,7 +139,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
                         eventFields("SignaleringEventHandled")["subjecttype"] shouldBe "ZAAK"
                         eventFields("SignaleringEventHandled")["subject"] shouldBe zaak.uuid.toString()
                         eventFields("SignaleringEventHandled")["isDashboard"] shouldBe true
-                        eventFields("SignaleringEventHandled")["isMail"] shouldBe false
+                        eventFields("SignaleringEventHandled")["isMailSent"] shouldBe false
                         containsAnywhere(user.username) shouldBe false
                     }
                 }
@@ -262,7 +262,7 @@ class SignaleringEventObserverTest : BehaviorSpec({
                 }
 
                 and("the handling logs that only the first event sent an e-mail") {
-                    records.map { it.single().eventFields("SignaleringEventHandled")["isMail"] } shouldBe
+                    records.map { it.single().eventFields("SignaleringEventHandled")["isMailSent"] } shouldBe
                         listOf(true, false)
                 }
             }

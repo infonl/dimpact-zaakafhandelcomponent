@@ -20,7 +20,6 @@ werklijst_rechten := {
     "inbox_productaanvragen_verwijderen": inbox_productaanvragen_verwijderen,
     "zaken_taken": zaken_taken,
     "zaken_taken_verdelen": zaken_taken_verdelen,
-    "zaken_taken_exporteren": zaken_taken_exporteren
 }
 
 default inbox := false
@@ -51,9 +50,4 @@ default zaken_taken_verdelen := false
 zaken_taken_verdelen if {
     some role in {coordinator, recordmanager, beheerder}
     role.rol in user.rollen
-}
-
-default zaken_taken_exporteren := false
-zaken_taken_exporteren if {
-    beheerder.rol in user.rollen
 }

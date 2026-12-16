@@ -58,13 +58,16 @@ class DocumentZoekObjectConverter @Inject constructor(
      * As [convert], but also `null` when the document itself no longer exists, while a missing zaak or type of a
      * document that does exist still throws.
      */
-    fun convertUnlessDeleted(id: String): DocumentZoekObject? {
+    fun convertUnlessDeleted(
+        id: String,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens = reindexSupportService::zaakAutorisatieGegevens
+    ): DocumentZoekObject? {
         val document = try {
             drcClientService.readEnkelvoudigInformatieobject(UUID.fromString(id))
         } catch (_: NotFoundException) {
             return null
         }
-        return convertDocument(document, reindexSupportService::zaakAutorisatieGegevens)
+        return convertDocument(document, zaakAutorisatieGegevens)
     }
 
     private fun convertDocument(

@@ -11,8 +11,8 @@ import nl.info.zac.notification.Resource
 import java.net.URI
 
 /**
- * A received notification that is not tried again, because a handler failed on every attempt. A beheerder can handle
- * it again through the admin endpoint.
+ * A received notification that is not tried again, because a handler failed on every attempt. A redelivery of the
+ * notification, for example the resend in the Open Notificaties admin, has its failed handlers handled again.
  */
 @Suppress("LongParameterList")
 class NotificationFailedForGood(

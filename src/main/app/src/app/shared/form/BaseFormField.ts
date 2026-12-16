@@ -171,7 +171,7 @@ export class MultiInputFormField<
   public readonly subscriptSizing = input<SubscriptSizing>("fixed");
 
   public readonly optionDisplayValue = input<OptionDisplayValue>();
-  protected readonly compare = input<Compare>();
+  readonly compare = input<Compare>();
 
   protected readonly isLoading = signal(false);
   protected readonly availableOptions = signal<Option[]>([]);

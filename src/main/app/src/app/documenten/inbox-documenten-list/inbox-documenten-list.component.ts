@@ -176,7 +176,7 @@ export class InboxDocumentenListComponent
     });
   }
 
-  ngOnInit() {
+  override ngOnInit() {
     super.ngOnInit();
     this.search.request({
       ...SessionStorageUtil.getItem<InboxDocumentSearch>(

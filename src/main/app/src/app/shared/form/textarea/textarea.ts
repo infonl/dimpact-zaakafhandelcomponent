@@ -48,9 +48,9 @@ export class ZacTextarea<
   Key extends keyof Form,
   Option extends Form[Key]["value"],
 > extends SingleInputFormField<Form, Key, Option> {
-  protected minRows = input(5, { transform: numberAttribute });
-  protected maxRows = input(15, { transform: numberAttribute });
-  protected appearance = input<MatFormFieldAppearance>("fill");
+  readonly minRows = input(5, { transform: numberAttribute });
+  readonly maxRows = input(15, { transform: numberAttribute });
+  readonly appearance = input<MatFormFieldAppearance>("fill");
 
   constructor() {
     super();

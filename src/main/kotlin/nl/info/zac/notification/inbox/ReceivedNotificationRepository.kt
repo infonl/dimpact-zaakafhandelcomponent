@@ -63,6 +63,8 @@ class ReceivedNotificationRepository @Inject constructor(
         /**
          * Inserts a new delivery, or schedules again one that failed for good; a delivery that is handled or that
          * will be is left as it is, and then the statement returns no row. `xmax = 0` holds for an inserted row.
+         * A delivery that is scheduled again counts as received now, so that the retention of a handled notification
+         * runs from its latest delivery.
          */
         private const val STORE_QUERY = """
             INSERT INTO $TABLE (bron, bericht_id, vorm, wijzigingssleutel, kanaal, hoofd_object, resource, resource_url,
@@ -70,7 +72,7 @@ class ReceivedNotificationRepository @Inject constructor(
             VALUES (:source, :messageId, :form, :changeKey, :channel, :mainResourceUrl, :resource, :resourceUrl,
                     :action, :creationDateTime, CAST(:properties AS JSONB), :status)
             ON CONFLICT (bron, bericht_id) DO UPDATE
-            SET $SCHEDULE_AGAIN
+            SET $SCHEDULE_AGAIN, ontvangen_op = now()
             WHERE ontvangen_notificatie.status = 'MISLUKT'
             RETURNING id_ontvangen_notificatie, xmax = 0
         """
@@ -85,7 +87,8 @@ class ReceivedNotificationRepository @Inject constructor(
 
         /**
          * The oldest delivery of the same change in the other form that is not paired yet: not a twin itself and no
-         * twin of another delivery. Pairing one to one keeps two changes in the same second apart.
+         * twin of another delivery. Pairing one to one keeps two changes in the same second apart. A twin whose
+         * original was removed has no `tweeling_van` any more, so its status excludes it.
          */
         private const val FIND_TWIN_QUERY = """
             SELECT candidate.id_ontvangen_notificatie FROM $TABLE candidate
@@ -93,6 +96,7 @@ class ReceivedNotificationRepository @Inject constructor(
               AND candidate.vorm <> :form
               AND candidate.id_ontvangen_notificatie <> :id
               AND candidate.tweeling_van IS NULL
+              AND candidate.status <> 'TWEELING'
               AND NOT EXISTS (
                   SELECT 1 FROM $TABLE twin WHERE twin.tweeling_van = candidate.id_ontvangen_notificatie
               )
@@ -468,8 +472,8 @@ class ReceivedNotificationRepository @Inject constructor(
 
     /**
      * Removes the notifications that were received longer than [handledRetention] ago and are no longer to be
-     * handled, except the failed ones, which stay for [failedRetention] after their last attempt so that a beheerder
-     * can handle them again.
+     * handled, except the failed ones, which stay for [failedRetention] after their last attempt so that a redelivery
+     * from Open Notificaties can still have them handled again.
      */
     @Transactional(REQUIRED)
     fun removeExpired(handledRetention: Duration, failedRetention: Duration): Int =

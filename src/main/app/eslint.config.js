@@ -306,7 +306,6 @@ module.exports = defineConfig(
       ],
       "testing-library/prefer-user-event": "error",
       "testing-library/prefer-user-event-setup": "error",
-      "testing-library/render-result-naming-convention": "off",
       // testing-library/no-node-access only sees specs that import @testing-library/*,
       // so it cannot reach the specs that query the DOM through Angular's TestBed
       // instead. These two selectors cover that gap.
