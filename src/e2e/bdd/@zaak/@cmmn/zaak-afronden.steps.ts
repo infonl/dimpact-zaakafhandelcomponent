@@ -7,6 +7,7 @@ import { expect } from "@playwright/test";
 import { Given, Then, When } from "../../fixtures";
 import { confirmDialog, findDialog } from "../../screens/dialog";
 import { chooseOption } from "../../screens/select";
+import { WRITE_TIMEOUT_MILLISECONDS } from "../../screens/timeouts";
 import { afgehandeldeZaken } from "../../screens/werkvoorraad";
 import { zaakPage } from "../../screens/zaak";
 import { dataOf } from "../../support/zac-api";
@@ -49,7 +50,7 @@ When(
     await page.getByRole("button", { name: "Aanmaken" }).click();
     await expect(
       page.getByRole("heading", { name: "Besluit vastleggen" }),
-    ).toBeHidden();
+    ).toBeHidden({ timeout: WRITE_TIMEOUT_MILLISECONDS });
   },
 );
 
@@ -61,7 +62,7 @@ Then(
       .filter({ hasText: SEED.besluittype });
     await expect(
       besluit.getByRole("row", { name: testData.documentTitled(titel) }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: WRITE_TIMEOUT_MILLISECONDS });
   },
 );
 
@@ -69,7 +70,7 @@ When(
   "I close the zaak with the resultaat {seeded}",
   async ({ page }, resultaat: string) => {
     const dialog = await zaakPage(page).afhandelen(resultaat);
-    await expect(dialog).toBeHidden();
+    await expect(dialog).toBeHidden({ timeout: WRITE_TIMEOUT_MILLISECONDS });
   },
 );
 

@@ -64,10 +64,10 @@ data class TaakZoekObject(
     var behandelaarGebruikersnaam: String? = null,
 
     @Field("taak_data")
-    var taakData: List<String> = listOf(),
+    var taakData: List<String> = emptyList(),
 
     @Field("taak_informatie")
-    var taakInformatie: List<String> = listOf(),
+    var taakInformatie: List<String> = emptyList(),
 
     @Field(ZaakZoekObject.TOELICHTING_FIELD)
     var zaakToelichting: String? = null,
