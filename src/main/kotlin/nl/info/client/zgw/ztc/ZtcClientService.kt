@@ -379,7 +379,7 @@ class ZtcClientService @Inject constructor(
      * @return list of [RolType]s.
      */
     fun listRoltypen(): List<RolType> = rolTypeListCache.get(Caching.ZTC_ROLTYPE) {
-        LOG.fine (ZtcRead(operation = ZtcReadOperation.LIST_ROLTYPEN, parameters = listOf()))
+        LOG.fine (ZtcRead(operation = ZtcReadOperation.LIST_ROLTYPEN, parameters = emptyList()))
         ztcClient.roltypeList().results()
     }
 
