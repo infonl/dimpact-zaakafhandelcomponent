@@ -87,3 +87,15 @@ export function createFieldForm(field: DelegateField) {
   form.setValue(field);
   return form;
 }
+
+// a cleared zac-input holds null, where the model holds an empty string
+function fieldKey({ name, kind, value }: DelegateField) {
+  return JSON.stringify([textOf(name), kind, textOf(value)]);
+}
+
+export function sameFields(left: DelegateField[], right: DelegateField[]) {
+  return (
+    left.length === right.length &&
+    left.every((field, index) => fieldKey(field) === fieldKey(right[index]))
+  );
+}

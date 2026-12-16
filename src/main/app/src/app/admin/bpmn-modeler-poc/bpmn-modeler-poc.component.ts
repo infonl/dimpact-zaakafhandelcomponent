@@ -54,6 +54,7 @@ import {
   replaceFields,
   textOf,
 } from "./moddle";
+import { newDiagramXml } from "./new-diagram";
 import {
   AttributeForm,
   DelegateField,
@@ -66,6 +67,7 @@ import {
   attributeProperties,
   attributeValues,
   createFieldForm,
+  sameFields,
   textControl,
 } from "./panel-form";
 import { hasSaveFilePicker, saveWithFilePicker } from "./save-file-picker";
@@ -229,7 +231,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     this.importWarnings.set([]);
     this.selectedElement = null;
     this.refreshSelectedTask();
-    await this.modeler.createDiagram();
+    await this.modeler.importXML(newDiagramXml());
     // an import keeps the zoom and scroll of the previous diagram
     const canvas = this.modeler.get<Canvas>("canvas");
     canvas.viewbox({ x: 0, y: 0, ...canvas.getSize() });
@@ -246,12 +248,14 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   protected async save() {
     if (!this.modeler) return;
+    // an edit made while the file is written is not in this file
+    const changeCountOfFile = this.changeCount();
     const { xml } = await this.modeler.saveXML({ format: true });
     if (!xml) return;
     const blob = new Blob([xml], { type: "application/xml" });
     if (!hasSaveFilePicker(window)) {
       this.utilService.downloadBlobResponse(blob, this.fileName());
-      this.markSaved();
+      this.markSaved(changeCountOfFile);
       return;
     }
     try {
@@ -262,7 +266,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
       );
       if (savedFileName === null) return;
       this.fileName.set(savedFileName);
-      this.markSaved();
+      this.markSaved(changeCountOfFile);
     } catch (error) {
       this.errorMessage.set(
         `Het bestand kan niet worden opgeslagen: ${errorText(error)}`,
@@ -311,7 +315,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
         },
       );
       this.modeler.on("import.done", () => this.refreshUnsupportedElements());
-      await this.modeler.createDiagram();
+      await this.modeler.importXML(newDiagramXml());
       this.resetChanges();
       this.loading.set(false);
     } catch (error) {
@@ -365,11 +369,11 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   // bpmn-js clears the command stack on import without a changed event
   private resetChanges() {
     this.changeCount.set(0);
-    this.markSaved();
+    this.markSaved(0);
   }
 
-  private markSaved() {
-    this.savedChangeCount.set(this.changeCount());
+  private markSaved(changeCount: number) {
+    this.savedChangeCount.set(changeCount);
   }
 
   private markModelOpened(fileName: string) {
@@ -468,16 +472,24 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     );
   }
 
+  // a cleared zac-input emits again as null, and a blur after typing emits even an unchanged value
   private updateProperties(properties: Record<string, unknown>) {
-    if (!this.modeler || !this.selectedElement) return;
+    const element = this.selectedElement;
+    if (!this.modeler || !element) return;
+    const businessObject: ModdleObject = element.businessObject;
+    const changesNothing = Object.entries(properties).every(
+      ([property, value]) => businessObject.get(property) === value,
+    );
+    if (changesNothing) return;
     this.modeler
       .get<Modeling>("modeling")
-      .updateProperties(this.selectedElement, properties);
+      .updateProperties(element, properties);
   }
 
   private writeFields(fields: DelegateField[]) {
     const element = this.selectedElement;
     if (!this.modeler || !element) return;
+    if (sameFields(fields, delegateFieldsOf(element.businessObject))) return;
     const bpmnFactory = this.modeler.get<BpmnFactory>("bpmnFactory");
     const modeling = this.modeler.get<Modeling>("modeling");
     const fieldElements = fields.map(({ name, kind, value }) =>

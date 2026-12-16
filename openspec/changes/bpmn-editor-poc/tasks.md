@@ -41,6 +41,14 @@ POC on branch `feature/PZ-13783-bpmn-editor-poc`. The user does all git. Follow 
 - [x] 5.5 Manual round trip with the user: as beheerder open `itProcessDefinition.bpmn`, change a field value, download,
       upload it on 'BPMN Procesdefinities', start a zaak with that process and see that it runs. Task 4.3 already proves an unedited round trip through the REST upload; this task adds an edited value and the upload screen. Done 2026-12-15: `itProcessDefinition.bpmn` changed and saved in the modeler, uploaded, and a zaak with that process was handled to the end.
 
-## 6. Before merging
+## 6. Copilot review
 
-- [ ] 6.1 Decide whether this branch is merged into `main`. If it is: remove or hide the menu item 'BPMN modeler (POC)' and add the bpmn-js ADR in the same pull request (design, Risks).
+- [x] 6.1 'Nieuw model' starts an executable process with its own id, so Flowable deploys it (`new-diagram.ts`).
+- [x] 6.2 Save marks only the edits in the written file as saved.
+- [x] 6.3 Declare `flowable:taskListener`, and the `field` children of both listeners, in `flowable.json`.
+- [x] 6.4 A panel write that changes nothing adds no command, so Undo never undoes nothing.
+- [x] 6.5 The smoke spec compares all `flowable:` data and round-trips a model with task and execution listeners.
+
+## 7. Before merging
+
+- [ ] 7.1 Decide whether this branch is merged into `main`. If it is: remove or hide the menu item 'BPMN modeler (POC)' and add the bpmn-js ADR in the same pull request (design, Risks).

@@ -21,7 +21,7 @@ See proposal.md for the motivation. The current state on `main`:
 
 **Goals:** prove items 1-4 of the proposal with as little code as possible.
 
-**Non-Goals:** tests other than the smoke spec, ZAC data in drop-downs, comboboxes, validation against ZAC data (delegate classes, forms, groups), a warning about unsaved changes when the user leaves the page, uploading from the editor, i18n, an ADR, any backend change.
+**Non-Goals:** tests other than the smoke spec and the template spec, ZAC data in drop-downs, comboboxes, validation against ZAC data (delegate classes, forms, groups), a warning about unsaved changes when the user leaves the page, uploading from the editor, i18n, an ADR, any backend change.
 
 ## Decisions
 
@@ -38,7 +38,7 @@ proves the split.
 `admin/bpmn-modeler-poc/flowable.json` has prefix `flowable` and URI `http://flowable.org/bpmn` and covers the items listed
 under Context, plus what the 13 models in the `zaakafhandelcomponent-configuratie` repository add: the attributes
 `delegateExpression` (service task) and `dueDate` (user task), and the Flowable Design elements `is-default-flow` and
-`element-name`. It covers the attributes as extensions of the BPMN model types that carry them, `Field` (the attribute `name` and the child elements `string` and `expression`, both plain `String` properties), `ExecutionListener`, and the six Flowable Design elements as types with a body. They must be declared: moddle drops an unknown element in a namespace it knows, so registering the
+`element-name`. It covers the attributes as extensions of the BPMN model types that carry them, `Field` (the attribute `name` and the child elements `string` and `expression`, both plain `String` properties), `ExecutionListener` and `TaskListener` (with their `field` children), and the six Flowable Design elements as types with a body. They must be declared: moddle drops an unknown element in a namespace it knows, so registering the
 `flowable` package without them would lose data. The descriptor is passed as `moddleExtensions: { flowable }`.
 
 The `flowable:sourceDockerX/Y` and `targetDockerX/Y` attributes of `bpmndi:BPMNEdge` and `flowable:rotation` of
@@ -93,9 +93,9 @@ a round trip. A check of delegate classes against ZAC needs a list from the back
 
 ### D5: One smoke spec as the only test
 
-One Jest spec reads `admin/bpmn-modeler-poc/bpmn-modeler-test/itProcessDefinition.flowable-design.bpmn`, the `itProcessDefinition.bpmn` of `main` as Flowable Design exported it, imports it with `bpmn-moddle` and `flowable.json`, exports it again and checks that every `flowable:class`, every `flowable:field` with its value, and every `design:` attribute and element is still present (POC item 3). The source must be a Flowable Design export: a file the editor saved proves only that moddle output survives moddle.
+One Jest spec reads `admin/bpmn-modeler-poc/bpmn-modeler-test/itProcessDefinition.flowable-design.bpmn`, the `itProcessDefinition.bpmn` of `main` as Flowable Design exported it, imports it with `bpmn-moddle` and `flowable.json`, exports it again and checks that every `flowable:` and `design:` attribute and element is still present (POC item 3). A second model in the spec, with task and execution listeners and their fields, covers the listeners that ZAC allows but the itest model does not use. The source must be a Flowable Design export: a file the editor saved proves only that moddle output survives moddle.
 
-The `itProcessDefinition.bpmn` in `src/itest/resources/bpmn/` is deliberately saved by this modeler. The integration tests deploy it and run zaken through its user tasks and its service tasks with field injection, so green integration tests prove that Flowable accepts and runs the modeler's output (POC item 4, for a model without edited data). The same spec checks that this file has the same `flowable:class`, `flowable:field` and `design:` data as the Flowable Design export, which ties the two proofs together.
+The `itProcessDefinition.bpmn` in `src/itest/resources/bpmn/` is deliberately saved by this modeler. The integration tests deploy it and run zaken through its user tasks and its service tasks with field injection, so green integration tests prove that Flowable accepts and runs the modeler's output (POC item 4, for a model without edited data). The same spec checks that this file has the same `flowable:` and `design:` data as the Flowable Design export, in any order, which ties the two proofs together.
 
 bpmn-moddle and its dependencies are ESM without a type
 declaration for the main export, so `jest.config.js` lists `bpmn-moddle`, `moddle`, `moddle-xml`, `saxen` and
@@ -113,7 +113,7 @@ part of the API that the spec uses.
   → Throwaway POC; iteration 1 needs a full Flowable descriptor, checked against the production models.
 - [Editing the fields of a service task rebuilds every `flowable:field` from the panel, so a field in attribute form (`stringValue="…"`, `expression="…"`) and other unknown attributes on a field are lost.] → No ZAC model uses them; iteration 1 keeps the existing field objects.
 - [Leaving the page loses unsaved changes without a warning; only 'Bestand openen' and 'Nieuw model' ask.] → Accepted for the POC.
-- [A blur after typing writes the values even when they did not change, so the model shows as changed and gets an undo step.] → Accepted for the POC.
+- [The editor only disables what Flowable cannot run. ZAC accepts far fewer elements (`BpmnModelValidator`): for example timer and message events, subprocesses, send tasks and inclusive gateways stay available and are not listed, and the upload rejects them.] → Iteration 1 follows the allowlist of ZAC.
 - [If this branch is merged into `main`, the menu item shows for every beheerder, because ZAC has no feature flag, and CLAUDE.md asks for the bpmn-js ADR in the same pull request.] → Decide before merging: keep the branch unmerged, or remove or hide the menu item and add the ADR.
 
 ## Migration Plan
