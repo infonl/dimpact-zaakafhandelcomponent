@@ -238,3 +238,23 @@ export function zacViolationsOf(businessObject: ModdleObject): string[] {
     ...listenerViolationsOf(businessObject),
   ];
 }
+
+export interface UnsupportedElement {
+  id: string;
+  name: string;
+  violation: string;
+}
+
+export function groupByViolation(elements: UnsupportedElement[]) {
+  const groups = new Map<string, UnsupportedElement[]>();
+  for (const element of elements) {
+    groups.set(element.violation, [
+      ...(groups.get(element.violation) ?? []),
+      element,
+    ]);
+  }
+  return Array.from(groups, ([violation, groupElements]) => ({
+    violation,
+    elements: groupElements,
+  }));
+}

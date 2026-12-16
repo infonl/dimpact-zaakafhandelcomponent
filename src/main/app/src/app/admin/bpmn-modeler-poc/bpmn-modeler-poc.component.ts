@@ -67,12 +67,19 @@ import {
   textControl,
 } from "./panel-form";
 import { hasSaveFilePicker, saveWithFilePicker } from "./save-file-picker";
-import { zacRestrictionsModule, zacViolationsOf } from "./zac-restrictions";
+import {
+  UnsupportedElement,
+  groupByViolation,
+  zacRestrictionsModule,
+  zacViolationsOf,
+} from "./zac-restrictions";
 
 const MENU_TITLE = "BPMN-modeler (POC)";
 const NEW_FILE_NAME = "nieuw-proces.bpmn";
 const MIN_PANEL_WIDTH = 280;
 const MIN_CANVAS_WIDTH = 300;
+const MAX_UNSUPPORTED_ELEMENTS_OPENED = 3;
+const UNSUPPORTED_MARKER = "zac-unsupported";
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -83,11 +90,6 @@ type CommandStackTrigger = "execute" | "undo" | "redo" | "clear" | null;
 interface SelectedTask {
   type: "serviceTask" | "userTask";
   name: string;
-}
-
-interface UnsupportedElement {
-  id: string;
-  description: string;
 }
 
 @Component({
@@ -123,6 +125,12 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly importWarnings = signal<string[]>([]);
   protected readonly unsupportedElements = signal<UnsupportedElement[]>([]);
+  protected readonly unsupportedElementGroups = computed(() =>
+    groupByViolation(this.unsupportedElements()),
+  );
+  protected readonly unsupportedElementsOpened = computed(
+    () => this.unsupportedElements().length <= MAX_UNSUPPORTED_ELEMENTS_OPENED,
+  );
   protected readonly selectedTask = signal<SelectedTask | null>(null);
 
   protected readonly serviceTaskForm = new FormGroup<
@@ -413,6 +421,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   private refreshUnsupportedElements() {
     if (!this.modeler) return;
+    const canvas = this.modeler.get<Canvas>("canvas");
     this.unsupportedElements.set(
       this.modeler
         .get<ElementRegistry>("elementRegistry")
@@ -420,9 +429,16 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
         .flatMap((element) => {
           const businessObject: ModdleObject = element.businessObject;
           const name = textOf(businessObject.get("name")) || element.id;
-          return zacViolationsOf(businessObject).map((violation) => ({
+          const violations = zacViolationsOf(businessObject);
+          if (violations.length) {
+            canvas.addMarker(element.id, UNSUPPORTED_MARKER);
+          } else {
+            canvas.removeMarker(element.id, UNSUPPORTED_MARKER);
+          }
+          return violations.map((violation) => ({
             id: element.id,
-            description: `${violation} "${name}"`,
+            name,
+            violation,
           }));
         }),
     );

@@ -6,6 +6,7 @@
 import { BpmnModdle, ModdleElement } from "bpmn-moddle";
 import flowable from "./flowable.json";
 import {
+  groupByViolation,
   zacContextPadEntries,
   zacPaletteEntries,
   zacReplaceEntries,
@@ -217,6 +218,28 @@ describe("the menus of the modeler", () => {
       "replace",
       "delete",
       "connect",
+    ]);
+  });
+
+  it("should group the unsupported elements per violation, in the order in which each violation first occurs", () => {
+    const groups = groupByViolation([
+      { id: "script1", name: "Bereken", violation: "Script task" },
+      { id: "group1", name: "group1", violation: "Group" },
+      { id: "script2", name: "Controleer", violation: "Script task" },
+    ]);
+
+    expect(groups).toEqual([
+      {
+        violation: "Script task",
+        elements: [
+          { id: "script1", name: "Bereken", violation: "Script task" },
+          { id: "script2", name: "Controleer", violation: "Script task" },
+        ],
+      },
+      {
+        violation: "Group",
+        elements: [{ id: "group1", name: "group1", violation: "Group" }],
+      },
     ]);
   });
 });

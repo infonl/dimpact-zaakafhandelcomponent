@@ -74,23 +74,43 @@
           @if (errorMessage(); as message) {
             <p class="error" role="alert">{{ message }}</p>
           }
-          @if (unsupportedElements().length) {
-            <div class="error" role="alert">
-              <p>Dit model bevat onderdelen die ZAC niet ondersteunt:</p>
-              <ul>
-                @for (element of unsupportedElements(); track $index) {
+          @if (unsupportedElements().length; as count) {
+            <details
+              class="error"
+              role="alert"
+              [open]="unsupportedElementsOpened()"
+            >
+              <summary>
+                @if (count === 1) {
+                  1 onderdeel dat ZAC niet ondersteunt
+                } @else {
+                  {{ count }} onderdelen die ZAC niet ondersteunt
+                }
+              </summary>
+              <ul class="bpmn-modeler-unsupported-list">
+                @for (
+                  group of unsupportedElementGroups();
+                  track group.violation
+                ) {
                   <li>
-                    <button
-                      mat-button
-                      type="button"
-                      (click)="showElement(element.id)"
-                    >
-                      {{ element.description }}
-                    </button>
+                    {{ group.violation }} ({{ group.elements.length }})
+                    <ul>
+                      @for (element of group.elements; track $index) {
+                        <li>
+                          <button
+                            mat-button
+                            type="button"
+                            (click)="showElement(element.id)"
+                          >
+                            {{ element.name }}
+                          </button>
+                        </li>
+                      }
+                    </ul>
                   </li>
                 }
               </ul>
-            </div>
+            </details>
           }
           @if (importWarnings().length) {
             <details>

@@ -74,6 +74,22 @@
     }
   }
 
+  // a long list must not push the properties of the selected task out of view
+  .bpmn-modeler-unsupported-list {
+    max-height: 30vh;
+    overflow-y: auto;
+
+    // the theme sets this token on the button itself, so an inherited value loses
+    .mat-mdc-button {
+      --mat-button-text-label-text-color: currentColor;
+    }
+  }
+
+  // bpmn-js sets the stroke inline on the shape, so only !important overrides it
+  .zac-unsupported .djs-visual > :first-child {
+    stroke: @error-color !important;
+  }
+
   .bpmn-modeler-field {
     align-items: baseline;
 
