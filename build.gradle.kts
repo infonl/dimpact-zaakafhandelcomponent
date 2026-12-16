@@ -146,7 +146,6 @@ dependencies {
     implementation(libs.apache.commons.text)
     implementation(libs.apache.commons.collections)
     implementation(libs.commons.io)
-    implementation(libs.opencsv)
     implementation(libs.flowable.engine)
     implementation(libs.flowable.cdi)
     implementation(libs.flowable.cmmn.engine)
@@ -353,7 +352,6 @@ testing {
                 implementation(libs.okhttp.urlconnection)
                 implementation(libs.auth0.java.jwt)
                 implementation(libs.github.kotlin.logging)
-                implementation(libs.kotlin.csv.jvm)
             }
 
             targets {
