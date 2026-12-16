@@ -71,10 +71,9 @@ export class BetrokkeneLinkComponent {
     );
   });
 
-  protected readonly betrokkene =
-    input.required<GeneratedType<"RestZaakBetrokkene">>();
+  readonly betrokkene = input.required<GeneratedType<"RestZaakBetrokkene">>();
 
-  protected readonly zaaktypeUuid = input.required<string>();
+  readonly zaaktypeUuid = input.required<string>();
 
   protected readonly bedrijfRouteLink = computed(() => {
     const betrokkene = this.betrokkene();

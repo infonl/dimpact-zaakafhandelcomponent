@@ -155,7 +155,7 @@ describe(DashboardComponent.name, () => {
       add: { imports: [DashboardCardContentStubComponent] },
     });
 
-    const rendered = await render(DashboardComponent, {
+    const view = await render(DashboardComponent, {
       imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
@@ -166,7 +166,7 @@ describe(DashboardComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
 
     httpTestingController

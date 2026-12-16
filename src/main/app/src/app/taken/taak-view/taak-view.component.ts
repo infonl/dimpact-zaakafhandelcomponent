@@ -50,8 +50,6 @@ import {
   mapFormGroupToTaskData,
   mapTaskdataToTaskInformation,
 } from "../../formulieren/taken/taak.utils";
-import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
-import { IdentityService } from "../../identity/identity.service";
 import { InformatieObjectAddComponent } from "../../informatie-objecten/informatie-object-add/informatie-object-add.component";
 import { InformatieObjectCreateAttendedComponent } from "../../informatie-objecten/informatie-object-create-attended/informatie-object-create-attended.component";
 import { InformatieObjectLinkComponent } from "../../informatie-objecten/informatie-object-link/informatie-object-link.component";
@@ -125,14 +123,12 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   private readonly takenService = inject(TakenService);
   private readonly zakenService = inject(ZakenService);
   private readonly taakFormulierenService = inject(TaakFormulierenService);
-  private readonly identityService = inject(IdentityService);
   private readonly formioSetupService = inject(FormioSetupService);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly formBuilder = inject(FormBuilder);
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,
   );
-  private readonly foutAfhandelingService = inject(FoutAfhandelingService);
 
   readonly actionsSidenav = viewChild.required<MatDrawer>("actionsSidenav");
   readonly sideNavContainer =
@@ -189,10 +185,6 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     partialSubmitLabel: "actie.opslaan",
     hideCancelButton: true,
   };
-
-  private readonly loggedInUserQuery = injectQuery(() =>
-    this.identityService.readLoggedInUser(),
-  );
 
   private readonly updateTaakdataMutation = injectMutation(() => ({
     ...this.takenService.updateTaakdata(),

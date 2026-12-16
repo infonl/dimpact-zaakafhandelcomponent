@@ -84,7 +84,7 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
       queryFn: () => Promise.resolve(definitions),
     });
 
-    const rendered = await render(BpmnProcessDefinitionsComponent, {
+    const view = await render(BpmnProcessDefinitionsComponent, {
       imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
@@ -97,8 +97,8 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
         { provide: FoutAfhandelingService, useValue: foutAfhandelingService },
       ],
     });
-    fixture = rendered.fixture;
-    container = rendered.container;
+    fixture = view.fixture;
+    container = view.container;
 
     await flushRendering();
   }

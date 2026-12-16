@@ -112,7 +112,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
   const user = userEvent.setup({ delay: null });
 
   async function setup(processDefinition = baseProcessDefinition) {
-    const rendered = await render(BpmnProcessDefinitionItemComponent, {
+    const view = await render(BpmnProcessDefinitionItemComponent, {
       inputs: { processDefinition },
       imports: [NoopAnimationsModule],
       providers: [
@@ -121,10 +121,10 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
         { provide: FoutAfhandelingService, useValue: foutAfhandelingService },
       ],
     });
-    container = rendered.container;
-    detectChanges = () => rendered.detectChanges();
+    container = view.container;
+    detectChanges = () => view.detectChanges();
     // the mat-table creates its row views in one pass and binds the cells in the next
-    rendered.detectChanges();
+    view.detectChanges();
   }
 
   function fileInput() {

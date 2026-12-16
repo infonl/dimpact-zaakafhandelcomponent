@@ -7,7 +7,6 @@ import { BreakpointObserver, Breakpoints } from "@angular/cdk/layout";
 import { DOCUMENT, inject, Injectable, signal, Signal } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { MatSnackBar } from "@angular/material/snack-bar";
-import { Router } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
 import { Observable, Subject } from "rxjs";
 import { map, shareReplay } from "rxjs/operators";
@@ -29,7 +28,6 @@ export type Progress = {
 export class UtilService {
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly translate = inject(TranslateService);
-  private readonly router = inject(Router);
   private readonly snackbar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
 

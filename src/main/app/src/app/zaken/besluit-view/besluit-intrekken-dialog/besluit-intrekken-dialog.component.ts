@@ -16,7 +16,6 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
 import { injectMutation } from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../../core/service/util.service";
 import { PickedDate, startOfDay, toApiDate } from "../../../date-time";
 import { ZacDate } from "../../../shared/form/date/date";
 import { ZacFormActions } from "../../../shared/form/form-actions/form-actions.component";
@@ -54,7 +53,6 @@ export class BesluitIntrekkenDialogComponent {
     MatDialogRef<BesluitIntrekkenDialogComponent>,
   );
   private readonly zakenService = inject(ZakenService);
-  private readonly utilService = inject(UtilService);
   private readonly formBuilder = inject(FormBuilder);
   protected readonly besluit =
     inject<GeneratedType<"RestBesluit">>(MAT_DIALOG_DATA);

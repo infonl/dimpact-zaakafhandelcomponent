@@ -120,7 +120,7 @@ describe(IntakeAfrondenDialogComponent.name, () => {
       );
     }
 
-    const rendered = await render(IntakeAfrondenDialogComponent, {
+    const view = await render(IntakeAfrondenDialogComponent, {
       imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
@@ -140,8 +140,8 @@ describe(IntakeAfrondenDialogComponent.name, () => {
       .expectOne("/rest/mailtemplates/ZAAK_NIET_ONTVANKELIJK/fakeZaakUuid")
       .flush(mailtemplateNietOntvankelijk);
     await sleep();
-    rendered.fixture.detectChanges();
-    return rendered;
+    view.fixture.detectChanges();
+    return view;
   }
 
   function afrondenButton() {
@@ -452,10 +452,10 @@ describe(IntakeAfrondenDialogComponent.name, () => {
     async function setupWithVerzender(
       ...setupArguments: Parameters<typeof setup>
     ) {
-      const rendered = await setup(...setupArguments);
+      const view = await setup(...setupArguments);
       await answerOntvankelijk("actie.ja");
-      await settle(rendered.fixture);
-      return rendered;
+      await settle(view.fixture);
+      return view;
     }
 
     async function settle(

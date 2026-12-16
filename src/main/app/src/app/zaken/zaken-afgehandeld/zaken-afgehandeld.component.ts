@@ -122,7 +122,7 @@ export class ZakenAfgehandeldComponent
     this.dataSource = new ZakenAfgehandeldDatasource(this.zoekenService);
   }
 
-  ngOnInit(): void {
+  override ngOnInit(): void {
     super.ngOnInit();
     this.dataSource.initColumns(this.defaultColumns());
   }

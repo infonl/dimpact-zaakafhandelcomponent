@@ -90,7 +90,7 @@ describe(BagZakenTabelComponent.name, () => {
 
   async function setup(zoekResultaat = makeZoekResultaat()) {
     searches = [];
-    const rendered = await render(BagZakenTabelComponent, {
+    const view = await render(BagZakenTabelComponent, {
       inputs: { BagObjectIdentificatie: "0363010000000001" },
       imports: [NoopAnimationsModule],
       providers: [
@@ -102,8 +102,8 @@ describe(BagZakenTabelComponent.name, () => {
       ],
     });
 
-    detectChanges = rendered.detectChanges;
-    rerender = rendered.rerender;
+    detectChanges = view.detectChanges;
+    rerender = view.rerender;
     httpTestingController = TestBed.inject(HttpTestingController);
     await respondWith(await nextSearch(), zoekResultaat);
   }
@@ -137,7 +137,7 @@ describe(BagZakenTabelComponent.name, () => {
     expect(screen.getByRole("row", { name: /ZAAK-001/ })).toBeVisible();
   });
 
-  it("searches once when it is first rendered", async () => {
+  it("searches once when it is first view", async () => {
     await setup();
 
     await settle();
@@ -147,7 +147,7 @@ describe(BagZakenTabelComponent.name, () => {
 
   it("shows that it is loading until the first search answers", async () => {
     searches = [];
-    const rendered = await render(BagZakenTabelComponent, {
+    const view = await render(BagZakenTabelComponent, {
       inputs: { BagObjectIdentificatie: "0363010000000001" },
       imports: [NoopAnimationsModule],
       providers: [
@@ -156,7 +156,7 @@ describe(BagZakenTabelComponent.name, () => {
         provideZoekenServiceWithoutRetries(),
       ],
     });
-    detectChanges = rendered.detectChanges;
+    detectChanges = view.detectChanges;
     httpTestingController = TestBed.inject(HttpTestingController);
     const firstSearch = await nextSearch();
 

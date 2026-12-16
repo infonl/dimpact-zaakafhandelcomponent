@@ -37,6 +37,20 @@ the next reader something untrue about the value.
 A directive, component or pipe in the `imports` of a standalone component that its template does
 not use fails the build, in application code and in test host components. Remove the import.
 
+`tsconfig.json` also turns on these compiler checks:
+
+| Setting                       | What fails the build                                                     |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| `noImplicitOverride`          | A member that overrides a member of its base class without `override`    |
+| `noImplicitReturns`           | A function that returns a value on one code path and nothing on another  |
+| `noFallthroughCasesInSwitch`  | A `case` with code that falls through to the next `case`                 |
+| `noUnusedLocals`              | An unused import, local variable or private member, such as an `inject()` |
+| `noUnusedParameters`          | An unused parameter. Start its name with `_` when a signature needs it    |
+| `strictInputAccessModifiers`  | A template that binds a `protected` or `private` input                   |
+
+A component input that another template binds is therefore public: declare it as
+`readonly name = input()`, without `protected`.
+
 ### Table cells
 
 `strictTemplates` cannot check a `mat-table` cell on its own: `matCellDef` gives its row the type
@@ -59,6 +73,8 @@ Use `getByRole` with an accessible name, and fall back to `getByLabelText` and `
 when no role fits. Where a third-party widget renders nothing queryable —
 `ngx-editor` sets no role on its ProseMirror element, OpenLayers draws to a canvas, a file input
 is `display: none` — disable the rule on that line with a comment saying which widget forces it.
+
+Name the result of `render()` `view`, or destructure it: `const { fixture } = await render(...)`.
 
 ## Stylesheets
 
