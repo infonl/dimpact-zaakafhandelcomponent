@@ -657,10 +657,10 @@ solr-operator:
       image:
          # -- zookeeper-operator hooks imagePullPolicy
         pullPolicy: IfNotPresent
-         # -- zookeeper-operator hooks repository
-        repository: lachlanevenson/k8s-kubectl
+         # -- zookeeper-operator hooks repository, an image with kubectl and a shell for the scripts of the hooks
+        repository: alpine/kubectl
          # -- zookeeper-operator hooks tag
-        tag: v1.25.4@sha256:af5cea3f2e40138df90660c0c073d8b1506fb76c8602a9f48aceb5f4fb052ddc
+        tag: 1.37.4@sha256:136244cac5bf940974aaf48ff41e9a97337d1c48414609a0bdabad914f483fba
      # zookeeper-operator image parameters
     image:
        # -- zookeeper-operator imagePullPolicy
@@ -687,10 +687,11 @@ solr-operator:
       image:
          # -- zookeeper imagePullPolicy
         pullPolicy: IfNotPresent
-         # -- zookeeper image repository
-        repository: pravega/zookeeper
+         # -- zookeeper image repository, from the maintained Adobe fork of the zookeeper-operator, as the pravega
+         # images are no longer updated
+        repository: ghcr.io/adobe/zookeeper-operator/zookeeper
          # -- zookeeper image tag
-        tag: 0.2.15@sha256:c498ebfb76a66f038075e2fa6148528d74d31ca1664f3257fdf82ee779eec9c8
+        tag: 3.9.7-0.2.15-adobe-20261118@sha256:0ba3ae211129e761c21602416a8da505c1e21c7f8d783a0406c2bcd1050b7d49
        # -- nodeSelector for zookeeper
       nodeSelector: {}
        # -- replicas for zookeeper, should be an odd number

@@ -42,6 +42,7 @@ and its consequences. See [ADR-0007](0007-record-architecture-decisions-in-git-a
 | [0032](0032-check-the-licenses-of-dependencies-in-pull-requests-and-report-them-every-week.md) | Check the licenses of dependencies in pull requests and report them every week | proposed | The `License Check` workflow checks the declared licenses in CycloneDX SBOMs against `.github/license-policy.yml` on pull requests that change dependencies and every week. |
 | [0033](0033-attest-the-build-provenance-and-sboms-of-the-published-docker-image.md) | Attest the build provenance and SBOMs of the published Docker image | accepted | Every image pushed from `main` or a hotfix branch gets a signed build provenance and three CycloneDX SBOM attestations; the SBOMs are attached to the release. |
 | [0034](0034-scan-the-code-with-codeql-and-the-docker-images-and-helm-chart-with-trivy.md) | Scan the code with CodeQL and the Docker images and Helm chart with Trivy | accepted | CodeQL scans every pull request and push to `main`; Trivy scans the ZAC image and the Helm chart images after every change to `main` and every night, and the Dockerfile and chart for misconfigurations. |
+| [0037](0037-run-zookeeper-from-the-adobe-fork-of-the-zookeeper-operator.md) | Run ZooKeeper from the Adobe fork of the zookeeper-operator | accepted | ZooKeeper runs the maintained image of the Adobe fork under the pravega zookeeper-operator, until the Solr operator chooses another zookeeper-operator. |
 
 ## When to write an ADR
 
