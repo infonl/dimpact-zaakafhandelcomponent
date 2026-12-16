@@ -12,8 +12,13 @@ import dev.detekt.api.Rule
 import org.jetbrains.kotlin.analysis.api.KaConstantInitializerValue
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.analyze
+import org.jetbrains.kotlin.analysis.api.scopes.declaredMemberScope
+import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaPropertySymbol
+import org.jetbrains.kotlin.analysis.api.symbols.classSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.findClass
+import org.jetbrains.kotlin.analysis.api.types.defaultType
+import org.jetbrains.kotlin.analysis.api.types.isSubtypeOf
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtNamedDeclaration
 
@@ -37,7 +42,7 @@ class NonStandardLogFieldName(config: Config) :
         super.visitClassOrObject(classOrObject)
         val standardFieldNames = standardFieldNamesIfLogEvent(classOrObject) ?: return
         classOrObject.eventFields().forEach { field ->
-            field.name?.let { name -> violation(name, standardFieldNames) }?.let { message ->
+            violation(field.nameAsSafeName.asString(), standardFieldNames)?.let { message ->
                 report(Finding(Entity.atName(field), message))
             }
         }
@@ -53,7 +58,8 @@ class NonStandardLogFieldName(config: Config) :
         }
 
     @OptIn(KaExperimentalApi::class)
-    private fun KaSession.standardFieldNames(): Set<String>? =
+    context(_: KaSession)
+    private fun standardFieldNames(): Set<String>? =
         findClass(LOG_FIELD_NAMES_CLASS_ID)?.declaredMemberScope?.callables
             ?.filterIsInstance<KaPropertySymbol>()
             ?.mapNotNull { (it.initializer as? KaConstantInitializerValue)?.constant?.value as? String }
