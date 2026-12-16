@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.440](https://img.shields.io/badge/Version-1.0.440-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.441](https://img.shields.io/badge/Version-1.0.441-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -572,8 +572,8 @@ git worktree remove ../zac-main
 | solr-operator.zookeeper-operator.annotations | object | `{}` | annotations for zookeeper-operator |
 | solr-operator.zookeeper-operator.fullnameOverride | string | `"zookeeper-operator"` | set fullname for zookeeper-operator |
 | solr-operator.zookeeper-operator.hooks.image.pullPolicy | string | `"IfNotPresent"` | zookeeper-operator hooks imagePullPolicy |
-| solr-operator.zookeeper-operator.hooks.image.repository | string | `"lachlanevenson/k8s-kubectl"` | zookeeper-operator hooks repository |
-| solr-operator.zookeeper-operator.hooks.image.tag | string | `"v1.25.4@sha256:af5cea3f2e40138df90660c0c073d8b1506fb76c8602a9f48aceb5f4fb052ddc"` | zookeeper-operator hooks tag |
+| solr-operator.zookeeper-operator.hooks.image.repository | string | `"alpine/kubectl"` | zookeeper-operator hooks repository, an image with kubectl and a shell for the scripts of the hooks |
+| solr-operator.zookeeper-operator.hooks.image.tag | string | `"1.37.4@sha256:136244cac5bf940974aaf48ff41e9a97337d1c48414609a0bdabad914f483fba"` | zookeeper-operator hooks tag |
 | solr-operator.zookeeper-operator.image.pullPolicy | string | `"IfNotPresent"` | zookeeper-operator imagePullPolicy |
 | solr-operator.zookeeper-operator.image.repository | string | `"pravega/zookeeper-operator"` | zookeeper-operator image repository |
 | solr-operator.zookeeper-operator.image.tag | string | `"0.2.15@sha256:b2bc4042fdd8fea6613b04f2f602ba4aff1201e79ba35cd0e2df9f3327111b0e"` | zookeeper-operator image tag |
@@ -584,8 +584,8 @@ git worktree remove ../zac-main
 | solr-operator.zookeeper-operator.zookeeper.annotations | object | `{}` | annotations for zookeeper |
 | solr-operator.zookeeper-operator.zookeeper.env | list | `[]` | environment variables for zookeeper |
 | solr-operator.zookeeper-operator.zookeeper.image.pullPolicy | string | `"IfNotPresent"` | zookeeper imagePullPolicy |
-| solr-operator.zookeeper-operator.zookeeper.image.repository | string | `"pravega/zookeeper"` | zookeeper image repository |
-| solr-operator.zookeeper-operator.zookeeper.image.tag | string | `"0.2.15@sha256:c498ebfb76a66f038075e2fa6148528d74d31ca1664f3257fdf82ee779eec9c8"` | zookeeper image tag |
+| solr-operator.zookeeper-operator.zookeeper.image.repository | string | `"ghcr.io/adobe/zookeeper-operator/zookeeper"` | zookeeper image repository, from the maintained Adobe fork of the zookeeper-operator, as the pravega images are no longer updated |
+| solr-operator.zookeeper-operator.zookeeper.image.tag | string | `"3.9.7-0.2.15-adobe-20261118@sha256:0ba3ae211129e761c21602416a8da505c1e21c7f8d783a0406c2bcd1050b7d49"` | zookeeper image tag |
 | solr-operator.zookeeper-operator.zookeeper.nodeSelector | object | `{}` |  |
 | solr-operator.zookeeper-operator.zookeeper.replicas | int | `3` | replicas for zookeeper, should be an odd number |
 | solr-operator.zookeeper-operator.zookeeper.resources | object | `{}` |  |
