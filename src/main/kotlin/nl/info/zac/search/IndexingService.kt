@@ -563,10 +563,12 @@ class IndexingService @Inject constructor(
     /**
      * Reindexes the documents that the index links to the zaak, and removes those that are no longer linked to a zaak
      * or no longer exist. Used when a link between a zaak and a document was deleted, because the deleted link
-     * cannot be read to find its document.
+     * cannot be read to find its document. Commits first, because a document that was indexed but not committed yet
+     * would otherwise not be found, and become searchable after its link was deleted.
      */
     @Suppress("TooGenericExceptionCaught")
     fun refreshInformatieobjectenIndexedForZaak(zaakUUID: UUID) {
+        reindexSupportService.softCommit()
         val failures = reindexSupportService.listDocumentIdsIndexedForZaak(zaakUUID).mapNotNull { informatieobjectId ->
             try {
                 refreshInformatieobject(informatieobjectId)
