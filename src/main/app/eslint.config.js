@@ -92,22 +92,6 @@ const restrictedImportPaths = [
   },
 ];
 const restrictedSyntax = [noNgDeep, typedMatCellDefImport];
-const removedTanStackHelperPatterns = [
-  {
-    group: [
-      "**/shared/http/run-query",
-      "**/shared/http/run-mutation",
-      "**/shared/http/inject-mutation",
-      "**/shared/http/merge-mutation-options",
-      "./run-query",
-      "./run-mutation",
-      "./inject-mutation",
-      "./merge-mutation-options",
-    ],
-    message:
-      "Use injectQuery, injectMutation and queryClient.query from @tanstack/angular-query-experimental (ADR 0027).",
-  },
-];
 
 const NO_DIRECT_HTTP_CLIENT_MESSAGE =
   "Call the ZAC API through ZacQueryClient, so every request is cached, retried and its failure is reported.";
@@ -202,20 +186,7 @@ module.exports = defineConfig(
     rules: {
       [cacheInvalidation.RULE_NAME]: "error",
       [mutationCallbacks.RULE_NAME]: "error",
-      /**
-       * Any TypeScript source code (NOT TEMPLATE) related rules you wish to use/reconfigure over and above the
-       * recommended set provided by the @angular-eslint project would go here.
-       */
-      "@angular-eslint/component-class-suffix": [
-        "off",
-        {
-          suffixes: ["Component", "Page", "Dialog"],
-        },
-      ],
       "@angular-eslint/use-lifecycle-interface": "error",
-      "@angular-eslint/prefer-standalone": "warn",
-      "@angular-eslint/prefer-on-push-component-change-detection": "error",
-      "@angular-eslint/prefer-inject": "error",
       "@angular-eslint/prefer-signals": [
         "error",
         {
@@ -245,7 +216,6 @@ module.exports = defineConfig(
           patterns: [
             ...dateTimeRestrictedImportPatterns,
             ...httpClientRestrictedImportPatterns,
-            ...removedTanStackHelperPatterns,
           ],
         },
       ],
@@ -256,8 +226,8 @@ module.exports = defineConfig(
       ],
       // Strict equality only, so a check for null cannot silently miss undefined, or the other way around.
       eqeqeq: "error",
-      // Rejects a member named ngOnChanges, also in specs: the spec block replaces no-restricted-syntax with
-      // warnings, while no block touches this rule. Together with the OnChanges import ban above.
+      // Rejects a member named ngOnChanges, also in specs: the spec block replaces no-restricted-syntax,
+      // while no block touches this rule. Together with the OnChanges import ban above.
       "@typescript-eslint/naming-convention": [
         "error",
         {
@@ -301,10 +271,7 @@ module.exports = defineConfig(
         "error",
         {
           paths: [...restrictedImportPaths, ...dateTimeRestrictedImportPaths],
-          patterns: [
-            ...dateTimeRestrictedImportPatterns,
-            ...removedTanStackHelperPatterns,
-          ],
+          patterns: [...dateTimeRestrictedImportPatterns],
         },
       ],
     },
@@ -316,10 +283,7 @@ module.exports = defineConfig(
         "error",
         {
           paths: [...restrictedImportPaths, ...httpClientRestrictedImportPaths],
-          patterns: [
-            ...httpClientRestrictedImportPatterns,
-            ...removedTanStackHelperPatterns,
-          ],
+          patterns: [...httpClientRestrictedImportPatterns],
         },
       ],
       "no-restricted-syntax": [
@@ -340,16 +304,14 @@ module.exports = defineConfig(
         "error",
         { assertion: "toBeInTheDocument" },
       ],
-      "testing-library/prefer-user-event": "warn",
-      "testing-library/prefer-user-event-setup": "warn",
-      "testing-library/no-node-access": "warn",
-      "testing-library/no-render-in-lifecycle": "warn",
+      "testing-library/prefer-user-event": "error",
+      "testing-library/prefer-user-event-setup": "error",
       "testing-library/render-result-naming-convention": "off",
       // testing-library/no-node-access only sees specs that import @testing-library/*,
       // so it cannot reach the specs that query the DOM through Angular's TestBed
       // instead. These two selectors cover that gap.
       "no-restricted-syntax": [
-        "warn",
+        "error",
         noNgDeep,
         noNativeDateIsoString,
         {
@@ -379,14 +341,7 @@ module.exports = defineConfig(
       angular.configs.templateAccessibility,
     ],
     rules: {
-      "@angular-eslint/template/prefer-control-flow": "error",
       "@angular-eslint/template/prefer-at-else": "error",
-      "@angular-eslint/template/eqeqeq": "error",
-      "@angular-eslint/template/no-autofocus": "error",
-      "@angular-eslint/template/label-has-associated-control": "error",
-      "@angular-eslint/template/click-events-have-key-events": "error",
-      "@angular-eslint/template/interactive-supports-focus": "error",
-      "@angular-eslint/template/elements-content": "error",
       "no-restricted-syntax": [
         "error",
         {
