@@ -42,7 +42,7 @@ describe(ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent.name, () => {
 
   async function setup() {
     sideNav = fromPartial<MatDrawer>({ close: jest.fn() });
-    const rendered = await render(
+    const view = await render(
       ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent,
       {
         imports: [NoopAnimationsModule],
@@ -50,7 +50,7 @@ describe(ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent.name, () => {
         inputs: { zaak, sideNav },
       },
     );
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     utilService = TestBed.inject(UtilService);
     jest.spyOn(utilService, "openSnackbar").mockImplementation();

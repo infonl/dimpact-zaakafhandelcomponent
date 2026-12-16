@@ -367,8 +367,6 @@ export const INVALIDATION_MAP: InvalidationMap = {
     refresh: () => [read("/rest/bpmn-process-definitions")],
   },
 
-  "POST /rest/csv/export": { none: READ_OVER_WRITE_VERB },
-
   "POST /rest/document-creation/create-document-attended": {
     none: "opens the SmartDocuments wizard, which creates the document later",
   },

@@ -35,13 +35,13 @@ describe(MultiFacetFilterComponent.name, () => {
     opties?: FilterResultaat[];
   } = {}) {
     changed = jest.fn();
-    const rendered = await render(MultiFacetFilterComponent, {
+    const view = await render(MultiFacetFilterComponent, {
       inputs: { label, filter, opties },
       on: { changed },
       imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
     });
-    fixture = rendered.fixture;
+    fixture = view.fixture;
   }
 
   function checkbox(name: string) {

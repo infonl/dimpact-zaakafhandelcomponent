@@ -33,7 +33,7 @@ describe(DateFilterComponent.name, () => {
 
   async function setup(inputs: { range?: DateRange | undefined } = {}) {
     changed = jest.fn();
-    const rendered = await render(DateFilterComponent, {
+    const view = await render(DateFilterComponent, {
       inputs: { label: LABEL, ...inputs },
       on: { changed },
       imports: [NoopAnimationsModule],
@@ -43,7 +43,7 @@ describe(DateFilterComponent.name, () => {
         { provide: MAT_DATE_LOCALE, useValue: "nl-NL" },
       ],
     });
-    fixture = rendered.fixture;
+    fixture = view.fixture;
   }
 
   function panelHeader() {

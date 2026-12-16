@@ -37,7 +37,9 @@ export class ZacInput<
   Option extends Form[Key]["value"],
   DisplayValue extends keyof Option | ((option: Option) => string),
 > extends SingleInputFormField<Form, Key, Option> {
-  public readonly readonly = input(false, { transform: booleanAttribute });
+  public override readonly readonly = input(false, {
+    transform: booleanAttribute,
+  });
   public readonly type = input<"text" | "number">("text");
 
   /**

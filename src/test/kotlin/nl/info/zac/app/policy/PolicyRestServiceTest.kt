@@ -36,7 +36,6 @@ class PolicyRestServiceTest : BehaviorSpec({
                     canInboxProductaanvragenVerwijderen shouldBe werklijstRechten.canInboxProductaanvragenVerwijderen
                     canZakenTaken shouldBe werklijstRechten.canZakenTaken
                     canZakenTakenVerdelen shouldBe werklijstRechten.canZakenTakenVerdelen
-                    canZakenTakenExporteren shouldBe werklijstRechten.canZakenTakenExporteren
                 }
             }
         }

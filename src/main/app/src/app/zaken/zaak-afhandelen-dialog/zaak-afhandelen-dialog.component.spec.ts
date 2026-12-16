@@ -128,7 +128,7 @@ describe(ZaakAfhandelenDialogComponent.name, () => {
       disableClose: false,
     });
 
-    const rendered = await render(ZaakAfhandelenDialogComponent, {
+    const view = await render(ZaakAfhandelenDialogComponent, {
       imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
@@ -148,10 +148,10 @@ describe(ZaakAfhandelenDialogComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
 
-    return rendered;
+    return view;
   }
 
   function seedQueries(zaakToHandle: GeneratedType<"RestZaak">) {
