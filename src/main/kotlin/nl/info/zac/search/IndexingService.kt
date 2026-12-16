@@ -190,19 +190,26 @@ class IndexingService @Inject constructor(
         }
     }
 
+    /**
+     * Retries a removal of a document as a refresh of it, because the document may be linked to a zaak again since the
+     * removal failed: it is only removed when it no longer exists or is no longer linked to a zaak.
+     */
     private fun retryIndexing(
         key: SearchIndexRetries.Key,
         retry: SearchIndexRetries.Retry,
         zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
     ) {
-        if (retry.isRemoval) {
+        val zoekObject = when {
+            !retry.isRemoval ->
+                reindexSupportService.getConverter(key.objectType).convert(key.objectId, zaakAutorisatieGegevens)
+            key.objectType == ZoekObjectType.DOCUMENT -> documentZoekObjectConverter.convertUnlessDeleted(key.objectId)
+            else -> null
+        }
+        if (zoekObject == null && retry.isRemoval) {
             reindexSupportService.removeFromSolrIndex(key.objectId)
             searchIndexChangeNotifier.removed(key.objectType)
         } else {
-            addToSolrIndexAndNotify(
-                listOf(reindexSupportService.getConverter(key.objectType).convert(key.objectId, zaakAutorisatieGegevens)),
-                performCommit = false
-            )
+            addToSolrIndexAndNotify(listOf(zoekObject), performCommit = false)
         }
     }
 
