@@ -352,7 +352,11 @@ adapters sees the transport.
   - A missing object is logged and counts as success. An object that is not a productaanvraag Dimpact counts as
     success too. Both release their claim, so that no `IN_PROGRESS` row stays behind for an object that a later
     delivery cannot change.
-  - The `…WithoutFailing` wrapper no longer swallows errors that a retry can solve.
+  - The `…WithoutFailing` wrapper no longer swallows errors. Every error is retried, also one that fails the same way
+    each time, such as a productaanvraag that cannot be read as JSON, betrokkenen without an initiator or a zaaktype
+    without statustypen. Such an error fails for good once the retries are used up, so that it stays visible instead
+    of being logged once and acknowledged. It never creates a second zaak, because it happens before the zaak is
+    created, or after the claim was marked done.
 - **Unknown codes** keep answering `204`. Tests are added for an unknown kanaal and an unknown actie.
 
 ### 9. Nightly due-date job
