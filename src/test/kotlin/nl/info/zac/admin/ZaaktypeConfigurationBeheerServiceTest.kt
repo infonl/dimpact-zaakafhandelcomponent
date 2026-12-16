@@ -132,6 +132,61 @@ class ZaaktypeConfigurationBeheerServiceTest : BehaviorSpec({
                 }
             }
 
+            given("a $configurationType configuration of the previous version of a zaaktype whose notification comes twice") {
+                val previousZaaktypeConfiguration = createZaaktypeConfiguration("fakeNietOntvankelijkResultaattype")
+                val newZaaktypeUuid = UUID.randomUUID()
+                val newZaaktype = createZaakType(
+                    uri = URI("https://example.com/zaaktypes/$newZaaktypeUuid"),
+                    omschrijving = previousZaaktypeConfiguration.zaaktypeOmschrijving
+                )
+                val nextZaaktypeConfiguration = createZaaktypeConfiguration("fakeNietOntvankelijkResultaattype").apply {
+                    id = null
+                    zaaktypeUuid = newZaaktypeUuid
+                    zaaktypeOmschrijving = newZaaktype.omschrijving
+                }
+                clearZtcCachesJustRuns()
+                every { ztcClientService.readZaaktype(newZaaktype.url) } returns newZaaktype
+                every {
+                    zaaktypeConfigurationRepository.findByZaaktypeUuid(newZaaktypeUuid)
+                } returnsMany listOf(null, null, nextZaaktypeConfiguration)
+                every {
+                    zaaktypeConfigurationRepository.findCurrentByZaaktypeOmschrijving(newZaaktype.omschrijving)
+                } returns previousZaaktypeConfiguration
+                every {
+                    zaaktypeConfigurationVersioning.createNextVersion(previousZaaktypeConfiguration, newZaaktype)
+                } returns nextZaaktypeConfiguration
+                every { zaaktypeConfigurationRepository.store(nextZaaktypeConfiguration) } returns nextZaaktypeConfiguration
+                every { zaaktypeConfigurationService.evict(newZaaktypeUuid) } just runs
+                every {
+                    smartDocumentsTemplatesService.copySmartDocumentsTemplateMappings(
+                        previousZaaktypeConfiguration.zaaktypeUuid,
+                        newZaaktypeUuid
+                    )
+                } just runs
+
+                `when`("the notification is handled twice") {
+                    zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(newZaaktype.url)
+                    zaaktypeConfigurationBeheerService.updateZaaktypeConfiguration(newZaaktype.url)
+
+                    then(
+                        """
+                        the second handling stores the configuration that the first one created again, without a second
+                        next version or a second copy of the SmartDocuments template mappings
+                        """
+                    ) {
+                        verify(exactly = 1) {
+                            zaaktypeConfigurationVersioning.createNextVersion(previousZaaktypeConfiguration, newZaaktype)
+                            smartDocumentsTemplatesService.copySmartDocumentsTemplateMappings(
+                                previousZaaktypeConfiguration.zaaktypeUuid,
+                                newZaaktypeUuid
+                            )
+                        }
+                        verify(exactly = 2) { zaaktypeConfigurationRepository.store(nextZaaktypeConfiguration) }
+                        nextZaaktypeConfiguration.zaaktypeOmschrijving shouldBe newZaaktype.omschrijving
+                    }
+                }
+            }
+
             given("an existing $configurationType configuration of the zaaktype version itself") {
                 val existingZaaktypeConfiguration = createZaaktypeConfiguration("fakeNietOntvankelijkResultaattype").apply {
                     zaaktypeOmschrijving = "fakeExistingZaaktype$configurationType"
