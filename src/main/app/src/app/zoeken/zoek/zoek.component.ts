@@ -111,7 +111,7 @@ export class ZoekComponent implements AfterViewInit, OnDestroy {
     this.policyService.readBrpRechten(),
   );
 
-  protected readonly zoekenSideNav = input<MatSidenav>();
+  readonly zoekenSideNav = input<MatSidenav>();
 
   private readonly destroy$ = new Subject<void>();
 

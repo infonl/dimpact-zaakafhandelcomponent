@@ -16,6 +16,7 @@ import io.mockk.checkUnnecessaryStub
 import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
 import jakarta.enterprise.inject.Instance
@@ -67,6 +68,7 @@ import org.apache.solr.client.solrj.request.SolrQuery
 import org.apache.solr.client.solrj.response.QueryResponse
 import org.apache.solr.client.solrj.response.SolrPingResponse
 import org.apache.solr.client.solrj.response.UpdateResponse
+import org.apache.solr.client.solrj.util.ClientUtils
 import org.apache.solr.common.SolrDocument
 import org.apache.solr.common.SolrDocumentList
 import org.apache.solr.common.params.CursorMarkParams
@@ -197,6 +199,100 @@ private fun TestContext.stubZaakGeautoriseerdeMedewerkersLookup(
 class IndexingServiceTest : BehaviorSpec({
     afterEach {
         checkUnnecessaryStub()
+    }
+
+    given("A zaak whose link to a document was deleted, with three documents that the index links to the zaak") {
+        val ctx = setupContext()
+        val zaakUUID = UUID.randomUUID()
+        val stillLinkedDocumentZoekObject = createDocumentZoekObject(uuidAsString = "fakeStillLinkedDocumentId")
+        val solrDocuments = SolrDocumentList().apply {
+            listOf("fakeStillLinkedDocumentId", "fakeDetachedDocumentId", "fakeDeletedDocumentId").forEach {
+                add(SolrDocument(mutableMapOf<String, Any>("id" to it)))
+            }
+        }
+        val solrQuery = slot<SolrQuery>()
+        every { ctx.solrClient.query(capture(solrQuery)) } returns mockk<QueryResponse> {
+            every { results } returns solrDocuments
+            every { nextCursorMark } returns CursorMarkParams.CURSOR_MARK_START
+        }
+        every {
+            ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeStillLinkedDocumentId", any())
+        } returns stillLinkedDocumentZoekObject
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeDetachedDocumentId", any()) } returns null
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeDeletedDocumentId", any()) } returns null
+        every { ctx.solrClient.addBeans(listOf(stillLinkedDocumentZoekObject)) } returns UpdateResponse()
+        every { ctx.solrClient.deleteById(any<String>()) } returns UpdateResponse()
+        every { ctx.solrClient.commit(null, true, true, true) } returns UpdateResponse()
+
+        `when`("the documents indexed for the zaak are refreshed") {
+            ctx.indexingService.refreshInformatieobjectenIndexedForZaak(zaakUUID)
+
+            then(
+                """
+                the index is committed before the documents of the zaak are looked up, so that a document that was
+                indexed but not committed yet is found too
+                """
+            ) {
+                verifyOrder {
+                    ctx.solrClient.commit(null, true, true, true)
+                    ctx.solrClient.query(any())
+                }
+            }
+
+            then("only the documents of the zaak are looked up in the index") {
+                solrQuery.captured.filterQueries.toList() shouldContainExactlyInAnyOrder listOf(
+                    "type:DOCUMENT",
+                    "informatieobject_zaakUuid:${ClientUtils.escapeQueryChars(zaakUUID.toString())}"
+                )
+            }
+
+            and("the document that is still linked is reindexed") {
+                verify(exactly = 1) { ctx.solrClient.addBeans(listOf(stillLinkedDocumentZoekObject)) }
+            }
+
+            and("the documents that are no longer linked or no longer exist are removed from the index") {
+                verify(exactly = 1) {
+                    ctx.solrClient.deleteById("fakeDetachedDocumentId")
+                    ctx.solrClient.deleteById("fakeDeletedDocumentId")
+                }
+                verify(exactly = 0) { ctx.solrClient.deleteById("fakeStillLinkedDocumentId") }
+            }
+        }
+    }
+
+    given("A zaak whose link to a document was deleted, of whose indexed documents the first fails to convert") {
+        val ctx = setupContext()
+        val zaakUUID = UUID.randomUUID()
+        val solrDocuments = SolrDocumentList().apply {
+            listOf("fakeFailingDocumentId", "fakeDetachedDocumentId").forEach {
+                add(SolrDocument(mutableMapOf<String, Any>("id" to it)))
+            }
+        }
+        every { ctx.solrClient.query(any()) } returns mockk<QueryResponse> {
+            every { results } returns solrDocuments
+            every { nextCursorMark } returns CursorMarkParams.CURSOR_MARK_START
+        }
+        every {
+            ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeFailingDocumentId", any())
+        } throws ProcessingException("fakeTimeout")
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeDetachedDocumentId", any()) } returns null
+        every { ctx.solrClient.deleteById("fakeDetachedDocumentId") } returns UpdateResponse()
+        every { ctx.solrClient.commit(null, true, true, true) } returns UpdateResponse()
+
+        `when`("the documents indexed for the zaak are refreshed") {
+            val exception = shouldThrow<ProcessingException> {
+                ctx.indexingService.refreshInformatieobjectenIndexedForZaak(zaakUUID)
+            }
+
+            then("the other documents are still refreshed, so that one failing document does not keep them stale") {
+                verify(exactly = 1) { ctx.solrClient.deleteById("fakeDetachedDocumentId") }
+                verify(exactly = 0) { ctx.solrClient.deleteById("fakeFailingDocumentId") }
+            }
+
+            and("the failure is thrown afterwards, so that the refresh is retried") {
+                exception.message shouldBe "fakeTimeout"
+            }
+        }
     }
 
     given("Two zaken") {
@@ -1732,6 +1828,75 @@ class IndexingServiceTest : BehaviorSpec({
             then("the taak is removed and the open lists of taken are told about it") {
                 verify(exactly = 2) { ctx.solrClient.deleteById("fakeTaskId") }
                 verify(exactly = 1) { ctx.searchIndexChangeNotifier.removed(ZoekObjectType.TAAK) }
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A document whose removal from the index failed, and that was linked to a zaak again since") {
+        val ctx = setupContext()
+        val documentUUID = UUID.randomUUID()
+        val documentZoekObject = createDocumentZoekObject(uuidAsString = documentUUID.toString())
+        every { ctx.solrClient.deleteById(documentUUID.toString()) } throws SolrServerException("fake Solr failure")
+        shouldThrow<IndexingException> { ctx.indexingService.removeInformatieobject(documentUUID) }
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString(), any()) } returns documentZoekObject
+        every { ctx.solrClient.addBeans(listOf(documentZoekObject)) } returns UpdateResponse()
+
+        `when`("the failed removal is retried") {
+            ctx.indexingService.retryFailedIndexing()
+
+            then("the document is indexed instead of removed, so that the retry does not hide a linked document") {
+                verify(exactly = 1) { ctx.solrClient.addBeans(listOf(documentZoekObject)) }
+                verify(exactly = 1) { ctx.solrClient.deleteById(documentUUID.toString()) }
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A document whose removal from the index failed, and that no longer exists") {
+        val ctx = setupContext()
+        val documentUUID = UUID.randomUUID()
+        every { ctx.solrClient.deleteById(documentUUID.toString()) } throws
+            SolrServerException("fake Solr failure") andThen UpdateResponse()
+        shouldThrow<IndexingException> { ctx.indexingService.removeInformatieobject(documentUUID) }
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString(), any()) } returns null
+
+        `when`("the failed removal is retried") {
+            ctx.indexingService.retryFailedIndexing()
+
+            then("the document is removed") {
+                verify(exactly = 2) { ctx.solrClient.deleteById(documentUUID.toString()) }
+                verify(exactly = 1) { ctx.searchIndexChangeNotifier.removed(ZoekObjectType.DOCUMENT) }
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A document whose removal from the index failed, and whose reads from the Documenten API keep failing") {
+        val ctx = setupContext()
+        val documentUUID = UUID.randomUUID()
+        every { ctx.solrClient.deleteById(documentUUID.toString()) } throws
+            SolrServerException("fake Solr failure") andThen UpdateResponse()
+        shouldThrow<IndexingException> { ctx.indexingService.removeInformatieobject(documentUUID) }
+        every {
+            ctx.documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString(), any())
+        } throws ProcessingException("fakeTimeout")
+
+        `when`("the failed removal is retried one time less than allowed") {
+            repeat(SearchIndexRetries.MAX_ATTEMPTS - 1) { ctx.indexingService.retryFailedIndexing() }
+
+            then("the document is not removed yet, so that a document that is linked to a zaak again is not hidden") {
+                verify(exactly = 1) { ctx.solrClient.deleteById(documentUUID.toString()) }
+                ctx.searchIndexRetries.pending().size shouldBe 1
+            }
+        }
+
+        `when`("the failed removal is retried for the last time") {
+            ctx.indexingService.retryFailedIndexing()
+
+            then("the document is removed anyway, so that a deleted or detached document does not stay searchable") {
+                verify(exactly = 2) { ctx.solrClient.deleteById(documentUUID.toString()) }
+                verify(exactly = 1) { ctx.searchIndexChangeNotifier.removed(ZoekObjectType.DOCUMENT) }
                 ctx.searchIndexRetries.pending().shouldBeEmpty()
             }
         }

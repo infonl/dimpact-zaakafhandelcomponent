@@ -49,7 +49,7 @@ The Samenvatting and Security issues have their own output rules on their page.
 
 - ONE rendered markdown table, NOT in a code block, so it can be copied straight into Confluence.
 - A first column with the component name (the row names of the task page), then the version columns of that table, rows in the fixed order of the task page. Fill ALL version columns with current values, including Our Version on TEST.
-- Below the table, max 4 short lines (the source line and the logout reminder do not count): what changed compared to the table on the page, remarks on the page that are now outdated, and values that could not be verified.
+- Below the table, a few short lines (besides the source line and the logout reminder): what changed compared to the table on the page, remarks on the page that are now outdated, and values that could not be verified.
 - Then update the table in Confluence: follow [confluence.md](confluence.md).
 - After PodiumD componenten and Supporting componenten: offer the Renovate cap pull requests, see [renovate.md](renovate.md).
 

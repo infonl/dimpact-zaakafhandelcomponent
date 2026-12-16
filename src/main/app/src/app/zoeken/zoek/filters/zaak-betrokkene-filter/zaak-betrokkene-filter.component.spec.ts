@@ -33,13 +33,13 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
 
   async function setup(zoekparameters: ZoekParameters) {
     changed = jest.fn();
-    const rendered = await render(ZaakBetrokkeneFilterComponent, {
+    const view = await render(ZaakBetrokkeneFilterComponent, {
       inputs: { zoekparameters },
       on: { changed },
       imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
     });
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     await fixture.whenStable();
     fixture.detectChanges();
 

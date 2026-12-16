@@ -6,6 +6,6 @@ package nl.info.client.or.shared.exception
 
 import nl.info.client.or.shared.model.ORError
 
-class ORErrorException(orError: ORError) : RuntimeException(
+class ORErrorException(orError: ORError, val httpStatus: Int = orError.status) : RuntimeException(
     "${orError.title} [${orError.status} ${orError.code}] ${orError.detail} (${orError.instance})"
 )

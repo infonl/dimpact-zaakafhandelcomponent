@@ -187,6 +187,9 @@ In Grafana, search the field of an event as `<event>_<field>`, such as `MailSend
 * Code that catches a failure of its unit of work itself, to keep running the work that follows, sets
   `unitOfWork.caughtFailure` (or `ZacLogger.currentUnitOfWork()?.caughtFailure`). The record then has
   `outcome=FAILURE` and that exception, at the level of its events.
+* A `COROUTINE` unit of work that succeeds without events writes no record, so that a background round that has
+  nothing to do, such as retrying failed indexing every 30 seconds, does not fill the log. Every other unit of work
+  writes its record, also without events.
 * Its logger is `nl.info.zac.log.UnitOfWork`. Setting that logger above `INFO` hides the events of the units of work
   too.
 * An event outside a unit of work writes a record of its own, such as at the start of ZAC, when logging in, when a

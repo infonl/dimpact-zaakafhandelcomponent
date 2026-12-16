@@ -65,7 +65,7 @@ describe(ZoekopdrachtComponent.name, () => {
     filtersChanged = new EventEmitter<void>();
     zoekopdrachtEmitted = jest.fn();
 
-    const rendered = await render(ZoekopdrachtComponent, {
+    const view = await render(ZoekopdrachtComponent, {
       inputs: {
         werklijst: WERKLIJST,
         zoekFilters,
@@ -81,7 +81,7 @@ describe(ZoekopdrachtComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     dialogOpen = jest.spyOn(TestBed.inject(MatDialog), "open").mockReturnValue(
       fromPartial<MatDialogRef<ZoekopdrachtSaveDialogComponent>>({

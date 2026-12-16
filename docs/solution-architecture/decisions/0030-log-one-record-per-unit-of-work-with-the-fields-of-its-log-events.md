@@ -69,6 +69,10 @@ writes one `UnitOfWorkCompleted` record:
   answers with a server error. A client error (4xx) has `outcome=FAILURE`. Its exception is the one that the unit of
   work throws, or else the exception of the event at the highest level; the exception of any other event is only in
   the `errorType` of that event.
+* A coroutine unit of work that succeeds without events writes no record, so that a background round that has nothing
+  to do, such as retrying failed indexing every 30 seconds, does not fill the log
+  ([PZ-13810](https://dimpact.atlassian.net/browse/PZ-13810)). Every other unit of work writes its record, also without
+  events, so that every REST request stays visible with its duration.
 
 The units of work are: a REST request under `/rest/`, a websocket message, a Flowable job, an asynchronous CDI event of
 the screen events and the signaleringen, and the short coroutines that retry failed indexing, index the documents of a

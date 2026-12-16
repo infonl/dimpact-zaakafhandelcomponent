@@ -30,3 +30,22 @@ fun createNotificatie(
     resourceUrl = resourceUrl,
     mainResourceUrl = mainResourceUrl
 )
+
+@Suppress("LongParameterList")
+fun createChangeEvent(
+    channel: Channel = Channel.ZAKEN,
+    resource: Resource = Resource.ZAAK,
+    action: Action = Action.UPDATE,
+    resourceUrl: URI = URI("https://example.com/zaken/api/v1/zaken/${UUID.randomUUID()}"),
+    mainResourceUrl: URI = resourceUrl,
+    creationDateTime: ZonedDateTime = ZacTime.now(),
+    properties: Map<String, String> = emptyMap()
+) = ChangeEvent(
+    channel = channel,
+    mainResourceUrl = mainResourceUrl,
+    resource = resource,
+    resourceUrl = resourceUrl,
+    action = action,
+    creationDateTime = creationDateTime,
+    properties = properties
+)

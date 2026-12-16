@@ -46,7 +46,7 @@ export class ZacSelect<
    * - If the suffix is a `Key` of the `Option` type, it will display the value of that key.
    * - If the suffix is a string, it will display that string.
    */
-  protected readonly suffix = input<string>();
+  readonly suffix = input<string>();
 
   /**
    * Shows an option that returns `true` as disabled, so that it can be seen but not selected.

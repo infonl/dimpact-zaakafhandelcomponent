@@ -185,6 +185,7 @@ class ZacLogger private constructor(private val logger: Logger) {
         val loggedEvents = unitOfWork.loggedEvents()
         val httpStatus = unitOfWork.httpStatus ?: 0
         val isFailure = throwable != null || unitOfWork.caughtFailure != null || httpStatus >= HTTP_CLIENT_ERROR
+        if (!isFailure && loggedEvents.isEmpty() && unitOfWork.unitOfWorkType == UnitOfWorkType.COROUTINE) return
         val minimumLevel = if (throwable != null || httpStatus >= HTTP_SERVER_ERROR) Level.SEVERE else Level.INFO
         val level = (loggedEvents.map { it.level } + minimumLevel).maxBy { it.intValue() }
         if (!logger.isLoggable(level)) return

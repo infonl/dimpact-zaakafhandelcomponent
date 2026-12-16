@@ -10,6 +10,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.mockk.Runs
 import io.mockk.checkUnnecessaryStub
+import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -216,6 +217,28 @@ class DetachedDocumentServiceTest : BehaviorSpec({
 
                 then("deletion is delegated to the repository") {
                     verify { detachedDocumentRepository.delete(detachedDocument) }
+                }
+            }
+        }
+    }
+
+    context("Deleting a detached document by UUID twice") {
+        given("a detached document that the first deletion removes") {
+            clearMocks(detachedDocumentRepository, eventingService)
+            val detachedDocumentUuid = UUID.randomUUID()
+            val detachedDocument = createDetachedDocument(uuid = detachedDocumentUuid)
+            every { detachedDocumentRepository.find(detachedDocumentUuid) } returnsMany listOf(detachedDocument, null)
+            every { detachedDocumentRepository.delete(detachedDocument) } just Runs
+
+            `when`("deleteIfExists is called twice with its UUID") {
+                detachedDocumentService.deleteIfExists(detachedDocumentUuid)
+                detachedDocumentService.deleteIfExists(detachedDocumentUuid)
+
+                then("the second call finds nothing, so that the document is deleted and the screens are told only once") {
+                    verify(exactly = 1) {
+                        detachedDocumentRepository.delete(detachedDocument)
+                        eventingService.sendAfterCommit(any())
+                    }
                 }
             }
         }

@@ -75,7 +75,7 @@ describe(SmartDocumentsFormComponent.name, () => {
     enabledGlobally,
     enabledForZaaktype,
   }: { enabledGlobally?: boolean; enabledForZaaktype?: boolean } = {}) {
-    const rendered = await render(SmartDocumentsFormComponent, {
+    const view = await render(SmartDocumentsFormComponent, {
       imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
       inputs: {
@@ -98,11 +98,11 @@ describe(SmartDocumentsFormComponent.name, () => {
       .flush(informatieobjecttypes);
     await sleep();
     await sleep();
-    rendered.fixture.detectChanges();
-    await rendered.fixture.whenStable();
-    rendered.fixture.detectChanges();
+    view.fixture.detectChanges();
+    await view.fixture.whenStable();
+    view.fixture.detectChanges();
 
-    return { ...rendered, httpTestingController };
+    return { ...view, httpTestingController };
   }
 
   function enabledForZaaktypeSwitch() {

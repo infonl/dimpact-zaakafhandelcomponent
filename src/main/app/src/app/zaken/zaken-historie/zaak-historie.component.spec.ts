@@ -43,7 +43,7 @@ describe(ZaakHistorieComponent.name, () => {
   const user = userEvent.setup();
 
   async function setup(zaakToShow: GeneratedType<"RestZaak"> = zaak) {
-    const rendered = await render(ZaakHistorieComponent, {
+    const view = await render(ZaakHistorieComponent, {
       inputs: { zaak: zaakToShow },
       imports: [NoopAnimationsModule],
       providers: [
@@ -54,9 +54,9 @@ describe(ZaakHistorieComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
-    return rendered;
+    return view;
   }
 
   async function respondWith(

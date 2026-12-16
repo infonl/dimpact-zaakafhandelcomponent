@@ -34,7 +34,7 @@ const setup = async (inputs: {
   zaak?: GeneratedType<"RestZaak">;
   zaakZoekObject?: ZaakZoekObject;
 }) => {
-  const result = await render(ZaakIndicatiesComponent, {
+  const view = await render(ZaakIndicatiesComponent, {
     inputs,
     providers: [
       provideTranslateService({
@@ -46,8 +46,8 @@ const setup = async (inputs: {
       }),
     ],
   });
-  await result.fixture.whenStable();
-  return result;
+  await view.fixture.whenStable();
+  return view;
 };
 
 const chipWithTooltip = (tooltip: string) =>

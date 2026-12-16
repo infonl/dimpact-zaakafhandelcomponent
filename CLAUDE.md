@@ -7,7 +7,6 @@ This file provides generic guidance to AI tools when working with code in this r
 Dimpact Zaakafhandelcomponent (ZAC) is a Dutch case management workflow component ("zaakafhandelcomponent") to be used in the context of "zaakgericht werken".
 It is mainly built for municipalities but can be used by any organization that needs to manage cases and workflows.
 It has a Kotlin/Jakarta EE backend running on WildFly and an Angular frontend.
-It also has old Java code that is being gradually converted to Kotlin.
 The project uses Gradle for build automation and has a strong emphasis on type safety, test coverage, and clean architecture.
 
 ## Build Commands
@@ -92,7 +91,7 @@ Run `./gradlew spotlessApply detektApply` before committing backend changes.
 
 ### Backend
 - **Runtime**: WildFly (bootable JAR via Galleon provisioning) with Jakarta EE
-- **Language**: Kotlin (primary); any Java code encountered should be converted to Kotlin, not modified (see [Convert Java to Kotlin in a separate pull request](#convert-java-to-kotlin-in-a-separate-pull-request))
+- **Language**: Kotlin
 - **DI**: Weld CDI with **constructor-based injection** (not field injection)
 - **Logging**: Log only through `ZacLogger` with a typed `LogEvent`, never free text — `LOG.info(MailSendCompleted(...))`.
   `LOG.debug("…")` with free text is only for debugging on your own machine; detekt fails on it, so never commit it.
@@ -104,7 +103,6 @@ Run `./gradlew spotlessApply detektApply` before committing backend changes.
 - **Cache**: Infinispan JCache
 
 Main source: `src/main/kotlin/nl/info/zac/` — organized by domain (zaak, task, search, policy, mail, etc.)
-Legacy Java: `src/main/java/` (convert to Kotlin in a separate pull request before changing it)
 Generated API clients: `src/generated/` (from OpenAPI specs — do not edit manually)
 
 ### Frontend
@@ -141,7 +139,7 @@ Other AI tools should read the file that matches the code they change:
 - [Angular specs](.claude/rules/angular-specs.md) — `src/main/app/src/**/*.spec.ts`
 
 Conventions that a linter enforces are not repeated here; run the linters listed above and fix what they report.
-[linting-strategy.md](docs/development/linting-strategy.md) lists which conventions they cover.
+[linting-strategy.md](docs/development/linting-strategy.md) lists the checks and how to run them.
 
 ### SPDX License Headers
 All source files require an SPDX header. For `.kt`, `.ts`, `.java`, `.js` files:
@@ -212,14 +210,6 @@ spec "given an item that is already linked to a case,
       then nothing is added, so that a linked item never appears in the inbox"
 ```
 
-### Convert Java to Kotlin in a separate pull request
-When a change needs to modify Java code, first convert that code to Kotlin in a pull request of its own, and
-make the functional change in a second pull request that builds on it. Use the `migrate-java-to-kotlin` skill for
-the conversion. Until the conversion pull request is merged, base the branch of the functional change on the
-conversion branch.
-The conversion pull request contains no functional changes, so a reviewer can read it as a pure conversion.
-REST paths and JSON payloads stay the same.
-
 ### Update the test data scripts when a REST API changes
 The Python scripts in `scripts/test-data/` call the ZAC REST API directly with hand-written JSON payloads.
 When a change alters a REST path, a JSON payload or the validation of a REST endpoint, update the affected scripts
@@ -250,6 +240,6 @@ Detailed guides live in `docs/development/`:
 - `documentFileSizes.md` — the two maximum document sizes and how to raise them
 - `endToEndTypeSafety.md` — type safety approach
 - `paging.md` — REST paging conventions
-- `linting-strategy.md` — what the linters check, and the stricter check on specs a pull request touches
+- `linting-strategy.md` — which checks run, and how to fix the findings that need more than the message
 - `architectureRules.md` — the ArchUnit rules for the backend layers and how to handle their frozen violations
 - `logging.md` — logging conventions and GDPR/AVG-required follow-up changes

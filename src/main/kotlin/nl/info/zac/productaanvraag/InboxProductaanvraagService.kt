@@ -21,6 +21,7 @@ import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.websocket.event.FixedScreenEventResourceId
 import nl.info.zac.websocket.event.ScreenEventType
 import java.util.Locale
+import java.util.UUID
 
 @ApplicationScoped
 @Transactional
@@ -51,6 +52,18 @@ class InboxProductaanvraagService @Inject constructor(
 
     fun find(id: Long): InboxProductaanvraag? =
         entityManager.find(InboxProductaanvraag::class.java, id)
+
+    fun findByProductaanvraagObjectUuid(productaanvraagObjectUuid: UUID): InboxProductaanvraag? =
+        entityManager.criteriaBuilder.let { criteriaBuilder ->
+            criteriaBuilder.createQuery(InboxProductaanvraag::class.java).let { query ->
+                query.from(InboxProductaanvraag::class.java).let { root ->
+                    query.select(root).where(
+                        criteriaBuilder.equal(root.get<UUID>("productaanvraagObjectUUID"), productaanvraagObjectUuid)
+                    )
+                }
+                entityManager.createQuery(query).resultList
+            }
+        }.firstOrNull()
 
     private fun query(listParameters: InboxProductaanvraagListParameters): List<InboxProductaanvraag> {
         val builder = entityManager.criteriaBuilder

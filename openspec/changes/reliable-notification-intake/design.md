@@ -221,6 +221,17 @@ are:
   a zaak with `addOrUpdateInformatieobjectenForZaakAsync`. A failure in either is logged and is not a failed attempt,
   so a signalering can still be lost when Open Zaak is down at that moment.
 
+Each handler has a unit test that handles the same change event twice. Where a handler only delegates, that test
+proves the call, and the test of the class that owns the stored state proves that a second call leaves it the same:
+- The inbox document, signalering e-mail and productaanvraag handlers have an itest as well.
+- **Detached documents, Flowable process data and zaaktype.** The tests of `DetachedDocumentService`, `CmmnService`,
+  `BpmnService` and `ZaaktypeConfigurationBeheerService` show that the second call finds nothing to delete, or stores
+  the configuration that the first call created without a second next version.
+- **Indexing.** Solr stores a document under its id, so adding the same object again replaces it, and removing a
+  removed object removes nothing. The zaak delete has its own scenario.
+- **Besluittype, informatieobjecttype and screen events.** These handlers store nothing: they clear a cache entry and
+  tell the screens to read again. Doing that twice has the same outcome as once, so a call count is enough.
+
 The adapters for the classic notification and the CloudEvent each produce a `ChangeEvent`. Nothing below the
 adapters sees the transport.
 
@@ -300,18 +311,31 @@ adapters sees the transport.
     A real second assignment of the same user to the same zaak creates a new rol, so it does mail.
   - Keying on the creation time cut to the second was considered. The URL of the created resource identifies the
     change without that precision limit, and `SignaleringEvent` needs no extra field.
-  - When sending fails, the row is deleted again.
+  - When sending fails or the mail server refuses the e-mail, the row is deleted again.
   - The rows are removed after 2 days by the retention job of the worker.
   - Alternatives:
     - Reusing `signalering_verzonden` would mix in the due-date job's own semantics.
     - Mailing only when the dashboard signalering is new does not work for users who get e-mail only.
+- **Self-assigned zaak (PZ-12711).** The signaleringen handler gives the user of the write of ZAC to the zaak op
+  naam signalering event, so that a user who assigns a zaak to themselves is not signalled.
+  - It looks the write up with `NotificationEchoCorrelation.findWrite`, which does not use it up, because the screen
+    event handler then matches the same write. The signaleringen handler therefore runs before the screen event
+    handler.
+  - When the signaleringen handler is retried after the screen event handler used the write up, it does not know the
+    user and signals the behandelaar, as for a change that ZAC did not make.
 - **Zaak delete.**
   - The indexing handler lists the taken before it removes the zaak from Solr.
   - It throws when removing the zaak or its taken fails.
   - `runsAfter` keeps the Flowable handler from running before indexing has succeeded.
-- **Zaakinformatieobject destroy.** The indexing handler searches Solr for documents with `informatieobject_zaakUuid`
-  = the UUID of the main resource. It reindexes each of them, or removes it from the index when the converter gives
-  `null`, which means the document is no longer linked.
+- **Zaakinformatieobject destroy.** The indexing handler searches Solr for all documents, page by page, with
+  `informatieobject_zaakUuid` = the UUID of the main resource. It reindexes each of them, or removes it from the
+  index when the document is no longer linked or no longer exists. A `404` for its zaak or types is a failure, not a
+  reason to remove it. A failure for one document does not stop the others; the handler throws afterwards, so that
+  the refresh is retried.
+- **Failed removal of a document.** `SearchIndexRetries` retries a failed removal of a document as a refresh of it,
+  because the document may be linked to a zaak again since the removal failed. The retry therefore reads the
+  Documenten and Zaken APIs, and not only Solr. On the last of its 120 attempts, a document that cannot be read is
+  removed anyway, so that a deleted or detached document does not stay searchable when those APIs keep failing.
 - **Productaanvraag.**
   - A new `ProductaanvraagClaimRepository.release(uuid)` deletes an `IN_PROGRESS` claim.
   - When handling fails before the zaak is created, `handleProductaanvraag` releases the claim and rethrows. The
@@ -323,8 +347,16 @@ adapters sees the transport.
   - A claim that another handling holds and that is not stale makes the handler throw, so that the worker retries it
     with backoff. Counting it as succeeded would lose a handling that a restart interrupted: the lease of 5 minutes
     ends before the claim of 10 minutes is stale. A claim that is done counts as succeeded.
-  - A missing object is logged and counts as success.
-  - The `…WithoutFailing` wrapper no longer swallows errors that a retry can solve.
+  - An inbox productaanvraag is created only when none exists for the object yet, so that a retry after a failure
+    while removing its documents from the inbox finishes that work instead of failing on the unique constraint.
+  - A missing object is logged and counts as success. An object that is not a productaanvraag Dimpact counts as
+    success too. Both release their claim, so that no `IN_PROGRESS` row stays behind for an object that a later
+    delivery cannot change.
+  - The `…WithoutFailing` wrapper no longer swallows errors. Every error is retried, also one that fails the same way
+    each time, such as a productaanvraag that cannot be read as JSON, betrokkenen without an initiator or a zaaktype
+    without statustypen. Such an error fails for good once the retries are used up, so that it stays visible instead
+    of being logged once and acknowledged. It never creates a second zaak, because it happens before the zaak is
+    created, or after the claim was marked done.
 - **Unknown codes** keep answering `204`. Tests are added for an unknown kanaal and an unknown actie.
 
 ### 9. Nightly due-date job

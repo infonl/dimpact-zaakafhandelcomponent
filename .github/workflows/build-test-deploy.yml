@@ -807,12 +807,70 @@ jobs:
       zac-version: ${{ needs.determine-version.outputs.version }}
     secrets: inherit
 
+  # The SBOMs of the dependencies that the ZAC image ships (ADR 0033), in the same configurations as the
+  # 'License Check' workflow: the backend from Gradle and the frontend from npm without development dependencies.
+  generate-sboms:
+    needs: [build]
+    if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref_name, 'hotfix/') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Generate the backend SBOM
+        run: |
+          ./gradlew cyclonedxDirectBom
+          mkdir -p sboms
+          cp build/reports/cyclonedx-direct/bom.json sboms/zaakafhandelcomponent-backend.cdx.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+          cache-dependency-path: src/main/app/package-lock.json
+
+      - name: Generate the frontend SBOM without development dependencies
+        working-directory: src/main/app
+        # the tool is installed outside the project, so that it is not listed in the SBOM itself
+        run: |
+          npm ci --ignore-scripts
+          npm install --prefix "${RUNNER_TEMP}/cyclonedx" --no-save --ignore-scripts @cyclonedx/cyclonedx-npm@7.0.1
+          "${RUNNER_TEMP}/cyclonedx/node_modules/.bin/cyclonedx-npm" --omit dev \
+            --output-file "${GITHUB_WORKSPACE}/sboms/zaakafhandelcomponent-frontend.cdx.json"
+
+      - name: Upload the SBOMs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sboms
+          path: sboms
+          retention-days: 1
+
   push-docker-image:
-    needs: [build, run-unit-tests, build-docker-image-and-run-itests, determine-version]
+    needs: [build, run-unit-tests, build-docker-image-and-run-itests, determine-version, generate-sboms]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     # Avoid infinite build loop on renovate updates
     if: ${{ (github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, 'update ghcr.io/infonl/zaakafhandelcomponent docker tag') && !contains(github.event.head_commit.message, 'update dependency infonl/dimpact-zaakafhandelcomponent to')) || startsWith(github.ref_name, 'hotfix/') }}
+    permissions:
+      contents: read
+      packages: write
+      # sign the attestations with a Sigstore certificate, store them, and record where the image is stored
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     env:
       ZAC_DOCKER_IMAGE: ${{ needs.determine-version.outputs.zac-docker-image }}
       NEXT_VERSION: ${{ needs.determine-version.outputs.version }}
@@ -825,26 +883,89 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Attest the digest, not a tag: the tags added below all point to this same digest.
+      - name: Resolve the digest of the Docker image
+        id: image
+        run: |
+          IMAGE_DIGEST=$(docker buildx imagetools inspect "${ZAC_DOCKER_IMAGE}" --format '{{json .Manifest}}' | jq -r '.digest')
+          echo "Resolved ${ZAC_DOCKER_IMAGE} to ${IMAGE_DIGEST}"
+          echo "digest=${IMAGE_DIGEST}" >> "${GITHUB_OUTPUT}"
+
+      - name: Download the SBOMs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sboms
+          path: sboms
+
+      # The Java dependencies inside the bootable JAR are in the backend SBOM; this SBOM lists the operating system
+      # packages and the Java runtime of the image.
+      - name: Generate the Docker image SBOM
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.CONTAINER_REGISTRY_URL }}/${{ env.APPLICATION_NAME }}@${{ steps.image.outputs.digest }}
+          version: v0.77.0 # trivy version updated by renovate
+          format: 'cyclonedx'
+          output: 'sboms/zaakafhandelcomponent-image.cdx.json'
+
+      - name: Attest the build provenance of the Docker image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.CONTAINER_REGISTRY_URL }}/${{ env.APPLICATION_NAME }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+
+      - name: Attest the backend SBOM of the Docker image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.CONTAINER_REGISTRY_URL }}/${{ env.APPLICATION_NAME }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          sbom-path: sboms/zaakafhandelcomponent-backend.cdx.json
+          push-to-registry: true
+
+      - name: Attest the frontend SBOM of the Docker image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.CONTAINER_REGISTRY_URL }}/${{ env.APPLICATION_NAME }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          sbom-path: sboms/zaakafhandelcomponent-frontend.cdx.json
+          push-to-registry: true
+
+      - name: Attest the operating system SBOM of the Docker image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.CONTAINER_REGISTRY_URL }}/${{ env.APPLICATION_NAME }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          sbom-path: sboms/zaakafhandelcomponent-image.cdx.json
+          push-to-registry: true
+
+      - name: Upload the SBOMs for the release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-sboms
+          path: sboms
+          retention-days: 1
+
       # The image was already pushed under its build number tag by the integration test job.
       # 'docker buildx imagetools create' adds the other tags in the registry without pulling the image.
+      # '--prefer-index=false' keeps the digest that the attestations name, also when the image is not an index.
       - name: Tag Docker Image with 'latest' tag
         if: github.ref == 'refs/heads/main'
-        run: docker buildx imagetools create --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:latest ${ZAC_DOCKER_IMAGE}
+        run: docker buildx imagetools create --prefer-index=false --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:latest ${ZAC_DOCKER_IMAGE}
 
       - name: Tag Docker Image with version tag
         if: env.NEXT_VERSION != ''
-        run: docker buildx imagetools create --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${NEXT_VERSION} ${ZAC_DOCKER_IMAGE}
+        run: docker buildx imagetools create --prefer-index=false --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${NEXT_VERSION} ${ZAC_DOCKER_IMAGE}
 
       - name: Tag Docker Image with pinned dev build number tag
         if: ${{ env.RELEASE_TYPE == 'dev' }}
-        run: docker buildx imagetools create --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${NEXT_VERSION}.${{ github.run_number }} ${ZAC_DOCKER_IMAGE}
+        run: docker buildx imagetools create --prefer-index=false --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${NEXT_VERSION}.${{ github.run_number }} ${ZAC_DOCKER_IMAGE}
 
       - name: Tag Docker Image with major and minor version tags
         if: ${{ env.NEXT_VERSION != '' && env.RELEASE_TYPE == 'release' }}
         run: |
           MAJOR_VERSION=$(echo ${NEXT_VERSION} | cut -d '.' -f 1)
           MINOR_VERSION=$(echo ${NEXT_VERSION} | cut -d '.' -f 2)
-          docker buildx imagetools create \
+          docker buildx imagetools create --prefer-index=false \
             --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${MAJOR_VERSION} \
             --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${MAJOR_VERSION}.${MINOR_VERSION} \
             ${ZAC_DOCKER_IMAGE}
@@ -861,6 +982,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the SBOMs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-sboms
+          path: sboms
 
       - name: Delete existing dev pre-releases
         if: ${{ env.RELEASE_TYPE == 'dev' || env.RELEASE_TYPE == 'release' }}
@@ -915,6 +1042,7 @@ jobs:
             ${{ steps.release-notes.outputs.notes }}
           draft: false
           prerelease: true
+          artifacts: 'sboms/*.cdx.json'
           makeLatest: false
           allowUpdates: true
           updateOnlyUnreleased: true
@@ -938,6 +1066,7 @@ jobs:
             ${{ steps.release-notes.outputs.notes }}
           draft: false
           prerelease: false
+          artifacts: 'sboms/*.cdx.json'
           allowUpdates: true
           makeLatest: ${{ env.RELEASE_TYPE == 'release' }}
 
@@ -973,3 +1102,14 @@ jobs:
               },
               ref: 'main'
             })
+
+  # Scans the image that was just pushed, so that the GitHub Security tab shows the vulnerabilities of main (ADR 0034).
+  scan-docker-image:
+    needs: [build, push-docker-image]
+    if: ${{ github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/trivy-docker-image-scan.yml
+    with:
+      image-ref: ${{ needs.build.outputs.zac_docker_image }}

@@ -121,7 +121,7 @@ export class ZacFile<
       });
   }
 
-  ngOnDestroy() {
+  override ngOnDestroy() {
     this.reset();
     super.ngOnDestroy();
   }

@@ -33,6 +33,7 @@ nl.info.zac.itest.IdentityRestServiceTest
 nl.info.zac.itest.MailRestServiceTest
 nl.info.zac.itest.NotificationInformatieobjectDestroyTest
 nl.info.zac.itest.NotificationTest
+nl.info.zac.itest.NotificationZaakinformatieobjectDestroyTest
 nl.info.zac.itest.SearchRestServiceTest
 nl.info.zac.itest.StaticCacheFilterTest
 nl.info.zac.itest.TaskRestServiceCompleteTest
@@ -52,7 +53,6 @@ nl.info.zac.itest.bpmn.BpmnDelegateAuthorisationTest
 nl.info.zac.itest.bpmn.BpmnUserGroupAssignTest
 nl.info.zac.itest.bpmn.BpmnZaakRestServiceTest
 nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnUpdateTest
-nl.info.zac.itest.CsvRestServiceTest
 nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceZaakspecifiekAutorisatieTest
 nl.info.zac.itest.HealthCheckRestServiceTest
 nl.info.zac.itest.SearchRestServiceZaakspecifiekAutorisatieTest

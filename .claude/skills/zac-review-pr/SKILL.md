@@ -82,32 +82,30 @@ Build the scope yourself from Jira and OpenSpec. Do not wait for the user to han
 6. **Write the scope list**: number every acceptance criterion, requirement, and scenario as `S1`, `S2`, … with its source (`PZ-XXX description`, `openspec/changes/<change>/specs/<capability>/spec.md`). List the baseline capability specs separately, unnumbered: they are not scope. Note which ones belong to this PR. Every sub-agent gets this list.
 7. **Stacked PRs.** If the PR's base branch is not `main`, scope items implemented in the base branch are out of scope for this diff. They are not "missing". Also list the PRs stacked *on top of* this one (`gh pr list --base <this-branch>`): _Verify each survivor_ (step 6) checks every finding against them.
 8. Only if there is no Jira key and no OpenSpec change, ask the user where the scope is. If there is none, the Spec sub-agent skips with "no scope available". Both Regression sub-agents still run, but judge every changed behaviour and every rewritten assertion as a Question for the author, unless the trace shows something actually breaks: nothing can put it in scope.
-9. **Java-to-Kotlin conversion PRs.** A PR that converts Java to Kotlin (title like `refactor: convert … to Kotlin`, made with the `migrate-java-to-kotlin` skill) has one scope item: `S1` "convert the code without functional changes; REST paths and JSON payloads stay the same" (`CLAUDE.md`, _Convert Java to Kotlin in a separate pull request_). Every behaviour delta is then out of scope and judged as a Regression or a Question for the author, never as Unmentioned but correct. For the tests the same rule applies: test titles and test logic stay as they were at the merge-base; only stubs, mocks and calls change to fit the Kotlin code. A changed test title, assertion or expected value is bent together. Check that the signaleringen, events and policy calls of the converted code are unchanged.
 
 ### 3. Identify the standards sources
 
 In this repo, the standards sources are:
 
-- `CLAUDE.md`: architecture rules (constructor injection, lambda logging, TanStack Query), SPDX headers, readable names, no narrating comments, behaviour documented in tests instead of comments, `https` dummy URLs, Java-to-Kotlin conversion in a separate PR, conventional commits, and branch names.
+- `CLAUDE.md`: architecture rules (constructor injection, lambda logging, TanStack Query), SPDX headers, readable names, no narrating comments, behaviour documented in tests instead of comments, `https` dummy URLs, conventional commits, and branch names.
 - `CONTRIBUTING.md`: language, coding conventions, SPDX rules for new and modified files (including the OpenSpec exemption), TypeScript conventions, and conventional commits.
-- The path-scoped rule files in `.claude/rules/`, applied only to the changed files their `paths:` frontmatter matches. At the time of writing: `kotlin.md` (`src/**/*.kt`, `src/main/java/**/*.java`, `build.gradle.kts`), `kotlin-tests.md` (`src/test/**/*.kt`, `src/itest/**/*.kt`), `angular.md` (`src/main/app/src/**/*.ts`, `src/main/app/src/**/*.html`), and `angular-specs.md` (`src/main/app/src/**/*.spec.ts`). Read the frontmatter instead of trusting this list. More than one file can apply: a Kotlin test gets both `kotlin.md` and `kotlin-tests.md`, an Angular spec both `angular.md` and `angular-specs.md`.
+- The path-scoped rule files in `.claude/rules/`, applied only to the changed files their `paths:` frontmatter matches. Read their frontmatter to see which files they cover. More than one file can apply: a Kotlin test gets both `kotlin.md` and `kotlin-tests.md`, an Angular spec both `angular.md` and `angular-specs.md`.
 - The guides in `docs/development/` that describe conventions for the changed code, such as `logging.md` (logging and GDPR/AVG), `paging.md` (REST paging), `testing.md`, `endToEndTypeSafety.md`, `bpmn.md`, and `cmmn.md`. Read only the ones that match what the diff touches.
-- `docs/development/linting-strategy.md`: says what the linters and CI checks already enforce: ESLint, the strict TypeScript build (`strict`, `strictTemplates`), the strict Testing Library rules on every spec file a PR touches, detekt with type information, and the i18n key check in `translations.spec.ts`. Its table _Conventions enforced by linters_ is the list to skip. Do not report anything a linter or CI check enforces.
+- `docs/development/linting-strategy.md`: says which checks run in CI: ESLint, Stylelint, the strict TypeScript and template build, detekt with type information, and the i18n key check in `translations.spec.ts`. Their configurations (`src/main/app/eslint.config.js`, `src/main/app/.stylelintrc.js`, `src/main/app/tsconfig.json`, `config/detekt.yml`) are the list of what they enforce. Do not report anything a linter or CI check enforces.
 
 - The ADRs in `docs/solution-architecture/decisions/`: read the index in `README.md` and the ADRs that match what the diff touches. An ADR with status `accepted` is binding: a diff that conflicts with it is a hard violation; cite the ADR number and the decision. A diff that makes an architectural decision itself (adds or replaces a framework, library or external service, or changes a layer, pattern, integration or cross-cutting convention) without adding a new ADR, or an ADR that supersedes the old one, is also a finding (`CLAUDE.md`, _Architecture Decision Records_; conventions in `.claude/rules/adr.md`).
 - `docs/development/architectureRules.md`: the ArchUnit rules for the backend layers. The tests enforce them, so do not report a violation, but do report a diff that adds a new frozen violation to the freeze store instead of fixing it.
 
 There is no `CODING_STANDARDS.md` in this repo.
 
-Two ZAC rules always apply on top of the files above, because they make a PR hard to review:
+One ZAC rule always applies on top of the files above:
 
-- **Java-to-Kotlin conversion belongs in its own PR.** When a feature or bug PR converts a Java file to Kotlin, or changes a Java file, that is a hard Standards violation, even when the conversion itself is correct. The conversion must be done in a separate PR without functional changes, and the feature PR builds on it; never in the feature PR itself, because a conversion mixed with a functional change adds complexity to the PR: the reviewer can no longer tell which lines are a pure translation and which change behaviour. Recognise it by a Java file deleted next to a new Kotlin file with the same class name (`git diff -M --name-status` shows it as a rename or as `D` + `A`), or by any change under `src/main/java/`. The fix in the finding: move the conversion to its own PR with the `migrate-java-to-kotlin` skill and base this branch on it. This rule does not apply to a conversion PR itself (_Build the scope_, step 2, item 9).
 - **PR metadata.** Check that the PR body has the footer `Solves PZ-XXX` with the right Jira key, and that the branch name follows `feature/PZ-XXX-description` (`CLAUDE.md`, _Git branch conventions_; `renovate/` is reserved for Renovate). The PR title format is enforced by `check-for-conventional-commits.yml`: do not report it.
 
 On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
 
 - **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
-- **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything `linting-strategy.md` says a linter enforces.
+- **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything a linter enforces.
 
 Each smell reads *what it is* → *how to fix*; match it against the diff:
 
@@ -131,7 +129,7 @@ Paste **the scope rule** (the section above) and **the scope list** from _Build 
 **Standards sub-agent prompt** should include:
 
 - The full diff command and commit list.
-- The list of standards-source files you found in _Identify the standards sources_ (step 3), including the ADRs that match the diff, **plus the two ZAC rules (Java-to-Kotlin in its own PR, PR metadata) and the smell baseline from _Identify the standards sources_ (step 3)** pasted in full, and the PR body and branch name.
+- The list of standards-source files you found in _Identify the standards sources_ (step 3), including the ADRs that match the diff, **plus the ZAC PR-metadata rule and the smell baseline from _Identify the standards sources_ (step 3)** pasted in full, and the PR body and branch name.
 - The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything `docs/development/linting-strategy.md` says a linter enforces. Under 400 words."
 
 **Spec sub-agent prompt** should include:

@@ -52,7 +52,7 @@ export class PersoonsgegevensComponent {
   private readonly klantenService = inject(KlantenService);
   private readonly policyService = inject(PolicyService);
 
-  protected zaak = input.required<GeneratedType<"RestZaak">>();
+  readonly zaak = input.required<GeneratedType<"RestZaak">>();
 
   protected delete = output<GeneratedType<"RestPersoon">>();
   protected edit = output<GeneratedType<"RestPersoon">>();

@@ -81,7 +81,7 @@ export class ZacHtmlEditor<
 {
   private readonly domSanitizer = inject(DomSanitizer);
 
-  protected isPlainText = input(false, { transform: booleanAttribute });
+  readonly isPlainText = input(false, { transform: booleanAttribute });
   protected toolbar = input<Toolbar>([
     ["bold", "italic", "underline"],
     ["blockquote"],
@@ -97,7 +97,7 @@ export class ZacHtmlEditor<
     this.isPlainText() ? [] : this.toolbar(),
   );
 
-  protected variables = input<string[]>([]);
+  readonly variables = input<string[]>([]);
 
   protected editor = computed(() => {
     if (!this.isPlainText()) return new Editor();
@@ -149,7 +149,7 @@ export class ZacHtmlEditor<
     });
   }
 
-  ngOnDestroy() {
+  override ngOnDestroy() {
     this.editor().destroy();
     super.ngOnDestroy();
   }

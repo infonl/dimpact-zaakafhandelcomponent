@@ -163,7 +163,7 @@ describe(CaseLocationEditComponent.name, () => {
     sideNav = fromPartial<MatDrawer>({ close: jest.fn() });
     locatieChanged = jest.fn();
 
-    const rendered = await render(CaseLocationEditComponent, {
+    const view = await render(CaseLocationEditComponent, {
       inputs: {
         zaak: fromPartial<GeneratedType<"RestZaak">>({
           uuid: "zaak-123",
@@ -192,7 +192,7 @@ describe(CaseLocationEditComponent.name, () => {
     jest.spyOn(zakenService, "cacheZaak");
 
     await sleep();
-    return rendered;
+    return view;
   }
 
   function submitButton() {

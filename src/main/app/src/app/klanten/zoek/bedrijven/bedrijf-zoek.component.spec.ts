@@ -57,7 +57,7 @@ describe(BedrijfZoekComponent.name, () => {
     itemSelected = new Subject();
     notifyItemSelected = jest.fn();
 
-    const rendered = await render(BedrijfZoekComponent, {
+    const view = await render(BedrijfZoekComponent, {
       inputs: {
         ...(syncEnabled !== undefined && { syncEnabled }),
         ...(sideNav && { sideNav }),
@@ -87,7 +87,7 @@ describe(BedrijfZoekComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     navigate = jest
       .spyOn(TestBed.inject(Router), "navigate")
       .mockResolvedValue(true);
