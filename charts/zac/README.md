@@ -582,7 +582,7 @@ git worktree remove ../zac-main
 | solr-operator.zookeeper-operator.watchNamespace | string | `"default"` | a comma-seperated list of namespaces to watch, watches all namespaces if empty |
 | solr-operator.zookeeper-operator.zookeeper.affinity | object | `{}` | affinity for zookeeper |
 | solr-operator.zookeeper-operator.zookeeper.annotations | object | `{}` | annotations for zookeeper |
-| solr-operator.zookeeper-operator.zookeeper.env | list | `[]` | environment variables for zookeeper, for example SERVER_JVMFLAGS with -XX:-UseContainerSupport when the JVM in the zookeeper image crashes with a NullPointerException in CgroupV2Subsystem on newer nodes |
+| solr-operator.zookeeper-operator.zookeeper.env | list | `[]` | environment variables for zookeeper |
 | solr-operator.zookeeper-operator.zookeeper.image.pullPolicy | string | `"IfNotPresent"` | zookeeper imagePullPolicy |
 | solr-operator.zookeeper-operator.zookeeper.image.repository | string | `"pravega/zookeeper"` | zookeeper image repository |
 | solr-operator.zookeeper-operator.zookeeper.image.tag | string | `"0.2.15@sha256:c498ebfb76a66f038075e2fa6148528d74d31ca1664f3257fdf82ee779eec9c8"` | zookeeper image tag |
