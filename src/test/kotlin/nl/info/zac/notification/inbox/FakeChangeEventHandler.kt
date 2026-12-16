@@ -23,7 +23,7 @@ class FakeChangeEventHandler(
     val handledChangeEvents = mutableListOf<ChangeEvent>()
     var failuresLeft = 0
     var failure: Throwable = IndexingException("fakeSolrFailure")
-    var usersInScope = listOf<LoggedInUser?>()
+    var usersInScope = emptyList<LoggedInUser?>()
     var attempts = 0
 
     /**
