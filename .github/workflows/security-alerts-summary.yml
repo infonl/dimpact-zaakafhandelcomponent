@@ -20,11 +20,14 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      # read the Dependabot and code scanning alerts
+      # read the code scanning alerts and the Dependabot alerts
       security-events: read
+      vulnerability-alerts: read
     steps:
       - name: Count the open alerts per severity
         id: counts
+        # with pipefail, so that a failed API request fails the step instead of counting zero alerts
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
