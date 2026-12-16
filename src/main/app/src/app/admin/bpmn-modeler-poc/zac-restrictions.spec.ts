@@ -7,6 +7,8 @@ import { BpmnModdle, ModdleElement } from "bpmn-moddle";
 import flowable from "./flowable.json";
 import {
   groupByViolation,
+  modelErrorsOf,
+  problemsOf,
   zacContextPadEntries,
   zacPaletteEntries,
   zacReplaceEntries,
@@ -31,7 +33,10 @@ function childrenOf(element: ModdleElement, property: string) {
   return Array.isArray(children) ? children.filter(isModdleElement) : [];
 }
 
-async function violationsPerElement(processContent: string) {
+async function violationsPerElement(
+  processContent: string,
+  check: (element: ModdleElement) => string[] = zacViolationsOf,
+) {
   const { rootElement } = await new BpmnModdle({ flowable }).fromXML(
     modelWith(processContent),
   );
@@ -39,7 +44,7 @@ async function violationsPerElement(processContent: string) {
   return Object.fromEntries(
     [process, ...childrenOf(process, "flowElements")].map((element) => [
       element.get("id"),
-      zacViolationsOf(element),
+      check(element),
     ]),
   );
 }
@@ -139,38 +144,16 @@ describe("zacViolationsOf", () => {
     ]);
   });
 
-  it("should reject a branch of an exclusive gateway without a condition that is not the default flow, because Flowable takes it as true", async () => {
-    const violations = await violationsPerElement(`
-      <exclusiveGateway id="Besluit" default="Geweigerd" />
-      <endEvent id="Einde" />
-      <sequenceFlow id="Geweigerd" sourceRef="Besluit" targetRef="Einde" />
-      <sequenceFlow id="Verleend" sourceRef="Besluit" targetRef="Einde">
-        <conditionExpression>\${beoordeling == 'verleend'}</conditionExpression>
-      </sequenceFlow>
-      <sequenceFlow id="ZonderConditie" sourceRef="Besluit" targetRef="Einde" />
-      <sequenceFlow id="LegeConditie" sourceRef="Besluit" targetRef="Einde">
-        <conditionExpression> </conditionExpression>
-      </sequenceFlow>
-    `);
-
-    expect(violations["Geweigerd"]).toEqual([]);
-    expect(violations["Verleend"]).toEqual([]);
-    expect(violations["ZonderConditie"]).toEqual([
-      "Tak van exclusive gateway zonder conditie",
-    ]);
-    expect(violations["LegeConditie"]).toEqual([
-      "Tak van exclusive gateway zonder conditie",
-    ]);
-  });
-
-  it("should accept the only branch of an exclusive gateway without a condition", async () => {
+  it("should accept a branch of an exclusive gateway without a condition, because the upload accepts it", async () => {
     const violations = await violationsPerElement(`
       <exclusiveGateway id="Besluit" />
       <endEvent id="Einde" />
-      <sequenceFlow id="Enige" sourceRef="Besluit" targetRef="Einde" />
+      <sequenceFlow id="Eerste" sourceRef="Besluit" targetRef="Einde" />
+      <sequenceFlow id="Tweede" sourceRef="Besluit" targetRef="Einde" />
     `);
 
-    expect(violations["Enige"]).toEqual([]);
+    expect(violations["Eerste"]).toEqual([]);
+    expect(violations["Tweede"]).toEqual([]);
   });
 
   it("should accept a listener with a class or an expression, and reject an event listener and a listener with a delegate expression", async () => {
@@ -191,6 +174,70 @@ describe("zacViolationsOf", () => {
       restrictions: ["Event listener"],
       Behandelen: ["Task listener met delegate expression"],
     });
+  });
+});
+
+describe("modelErrorsOf", () => {
+  it("should reject a branch of an exclusive gateway without a condition that is not the default flow, because Flowable takes it as true", async () => {
+    const violations = await violationsPerElement(
+      `
+      <exclusiveGateway id="Besluit" default="Geweigerd" />
+      <endEvent id="Einde" />
+      <sequenceFlow id="Geweigerd" sourceRef="Besluit" targetRef="Einde" />
+      <sequenceFlow id="Verleend" sourceRef="Besluit" targetRef="Einde">
+        <conditionExpression>\${beoordeling == 'verleend'}</conditionExpression>
+      </sequenceFlow>
+      <sequenceFlow id="ZonderConditie" sourceRef="Besluit" targetRef="Einde" />
+      <sequenceFlow id="LegeConditie" sourceRef="Besluit" targetRef="Einde">
+        <conditionExpression> </conditionExpression>
+      </sequenceFlow>
+    `,
+      modelErrorsOf,
+    );
+
+    expect(violations["Geweigerd"]).toEqual([]);
+    expect(violations["Verleend"]).toEqual([]);
+    expect(violations["ZonderConditie"]).toEqual([
+      "Tak van exclusive gateway zonder conditie",
+    ]);
+    expect(violations["LegeConditie"]).toEqual([
+      "Tak van exclusive gateway zonder conditie",
+    ]);
+  });
+
+  it("should accept the only branch of an exclusive gateway without a condition", async () => {
+    const violations = await violationsPerElement(
+      `
+      <exclusiveGateway id="Besluit" />
+      <endEvent id="Einde" />
+      <sequenceFlow id="Enige" sourceRef="Besluit" targetRef="Einde" />
+    `,
+      modelErrorsOf,
+    );
+
+    expect(violations["Enige"]).toEqual([]);
+  });
+});
+
+describe("problemsOf", () => {
+  it("should say of an unsupported part that ZAC does not support it, and give an error in the model as it is", async () => {
+    const problems = await violationsPerElement(
+      `
+      <scriptTask id="Bereken" />
+      <exclusiveGateway id="Besluit" />
+      <endEvent id="Einde" />
+      <sequenceFlow id="Eerste" sourceRef="Besluit" targetRef="Einde" />
+      <sequenceFlow id="Tweede" sourceRef="Besluit" targetRef="Einde" />
+    `,
+      problemsOf,
+    );
+
+    expect(problems["Bereken"]).toEqual([
+      "Script task: niet ondersteund door ZAC",
+    ]);
+    expect(problems["Eerste"]).toEqual([
+      "Tak van exclusive gateway zonder conditie",
+    ]);
   });
 });
 

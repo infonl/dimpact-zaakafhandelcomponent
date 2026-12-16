@@ -12,18 +12,21 @@ import {
   afterNextRender,
   computed,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormArray, FormControl, FormGroup } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
+import { MatCardModule } from "@angular/material/card";
 import { MatDialog } from "@angular/material/dialog";
 import { MatIconModule } from "@angular/material/icon";
 import {
   MatSidenavContainer,
   MatSidenavModule,
 } from "@angular/material/sidenav";
+import { MatTableModule } from "@angular/material/table";
 import type BpmnFactory from "bpmn-js/lib/features/modeling/BpmnFactory";
 import type Modeling from "bpmn-js/lib/features/modeling/Modeling";
 import type { Element as BpmnElement } from "bpmn-js/lib/model/Types";
@@ -36,6 +39,7 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../shared/confirm-dialog/confirm-dialog.component";
+import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { ZacCheckbox } from "../../shared/form/checkbox/checkbox";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
@@ -53,12 +57,6 @@ import {
 } from "./moddle";
 import { newDiagramXml } from "./new-diagram";
 import {
-  conditionOf,
-  isDefaultFlow,
-  isGatewayBranch,
-  routeOf,
-} from "./sequence-flow";
-import {
   AttributeForm,
   DelegateField,
   FIELD_KINDS,
@@ -75,10 +73,16 @@ import {
 } from "./panel-form";
 import { hasSaveFilePicker, saveWithFilePicker } from "./save-file-picker";
 import {
+  conditionOf,
+  isDefaultFlow,
+  isGatewayBranch,
+  routeOf,
+} from "./sequence-flow";
+import {
   UnsupportedElement,
   groupByViolation,
+  problemsOf,
   zacRestrictionsModule,
-  zacViolationsOf,
 } from "./zac-restrictions";
 
 const MENU_TITLE = "BPMN-modeler (POC)";
@@ -87,6 +91,7 @@ const MIN_PANEL_WIDTH = 280;
 const MIN_CANVAS_WIDTH = 300;
 const MAX_UNSUPPORTED_ELEMENTS_OPENED = 3;
 const UNSUPPORTED_MARKER = "zac-unsupported";
+const HIGHLIGHTED_MARKER = "zac-highlighted";
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : String(error);
@@ -94,8 +99,33 @@ function errorText(error: unknown) {
 
 type CommandStackTrigger = "execute" | "undo" | "redo" | "clear" | null;
 
+type PanelElementType = "serviceTask" | "userTask" | "sequenceFlow";
+
+const PANEL_TITLES: Record<PanelElementType, string> = {
+  serviceTask: "Service task",
+  userTask: "User task",
+  sequenceFlow: "Sequence flow",
+};
+
+interface UnsupportedRow extends UnsupportedElement {
+  editable: boolean;
+}
+
+// the elements that the properties card can edit
+function hasPropertiesCard(businessObject: ModdleObject) {
+  switch (businessObject.$type) {
+    case "bpmn:ServiceTask":
+    case "bpmn:UserTask":
+      return true;
+    case "bpmn:SequenceFlow":
+      return isGatewayBranch(businessObject);
+    default:
+      return false;
+  }
+}
+
 interface PanelElement {
-  type: "serviceTask" | "userTask" | "sequenceFlow";
+  type: PanelElementType;
   name: string;
   detail?: string;
 }
@@ -108,9 +138,12 @@ interface PanelElement {
   encapsulation: ViewEncapsulation.None,
   imports: [
     MatButtonModule,
+    MatCardModule,
     MatIconModule,
     MatSidenavModule,
+    MatTableModule,
     SideNavComponent,
+    TypedMatCellDefDirective,
     ZacCheckbox,
     ZacInput,
     ZacSelect,
@@ -133,13 +166,21 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   protected readonly panelWidth = signal(420);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly importWarnings = signal<string[]>([]);
-  protected readonly unsupportedElements = signal<UnsupportedElement[]>([]);
-  protected readonly unsupportedElementGroups = computed(() =>
-    groupByViolation(this.unsupportedElements()),
+  protected readonly unsupportedElements = signal<UnsupportedRow[]>([]);
+  protected readonly unsupportedRows = computed(() =>
+    groupByViolation(this.unsupportedElements()).flatMap(
+      (group) => group.elements,
+    ),
   );
-  protected readonly unsupportedElementsOpened = computed(
-    () => this.unsupportedElements().length <= MAX_UNSUPPORTED_ELEMENTS_OPENED,
+  private readonly unsupportedCount = computed(
+    () => this.unsupportedElements().length,
   );
+  // opens again only when the number of parts changes, so an edit keeps the choice of the user
+  protected readonly unsupportedElementsOpened = linkedSignal(
+    () => this.unsupportedCount() <= MAX_UNSUPPORTED_ELEMENTS_OPENED,
+  );
+  protected readonly unsupportedColumns = ["icon", "text", "show"];
+  protected readonly panelTitles = PANEL_TITLES;
   protected readonly panelElement = signal<PanelElement | null>(null);
 
   protected readonly serviceTaskForm = new FormGroup<
@@ -173,6 +214,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   private modeler: Modeler | null = null;
   private selectedElement: BpmnElement | null = null;
+  private highlightedId: string | null = null;
 
   constructor() {
     super();
@@ -373,7 +415,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
       this.dialog
         .open(ConfirmDialogComponent, {
           data: new ConfirmDialogData(
-            `${this.fileName()} bevat ${errors}: onderdelen die ZAC niet ondersteunt. ZAC weigert dit model waarschijnlijk bij het uploaden, of het proces werkt niet goed. Weet je zeker dat je het wilt exporteren?`,
+            `${this.fileName()} bevat ${errors}. ZAC weigert dit model mogelijk bij het uploaden, of het proces werkt niet goed. Weet je zeker dat je het wilt exporteren?`,
             undefined,
             undefined,
             {
@@ -457,6 +499,18 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     this.modeler.get<Canvas>("canvas").scrollToElement(element);
   }
 
+  protected highlightElement(id: string | null) {
+    if (!this.modeler) return;
+    const canvas = this.modeler.get<Canvas>("canvas");
+    const registry = this.modeler.get<ElementRegistry>("elementRegistry");
+    if (this.highlightedId && registry.get(this.highlightedId)) {
+      canvas.removeMarker(this.highlightedId, HIGHLIGHTED_MARKER);
+    }
+    const element = id ? registry.get(id) : undefined;
+    this.highlightedId = element ? element.id : null;
+    if (element) canvas.addMarker(element.id, HIGHLIGHTED_MARKER);
+  }
+
   private refreshUnsupportedElements() {
     if (!this.modeler) return;
     const unsupportedElements = this.modeler
@@ -465,13 +519,22 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
       .flatMap((element) => {
         const businessObject: ModdleObject = element.businessObject;
         const name = textOf(businessObject.get("name")) || element.id;
-        return zacViolationsOf(businessObject).map((violation) => ({
+        const editable = hasPropertiesCard(businessObject);
+        return problemsOf(businessObject).map((violation) => ({
           id: element.id,
           name,
           violation,
+          editable,
         }));
       });
     this.unsupportedElements.set(unsupportedElements);
+    // a fixed part loses its row, so its mouseleave never comes
+    if (
+      this.highlightedId &&
+      !unsupportedElements.some(({ id }) => id === this.highlightedId)
+    ) {
+      this.highlightElement(null);
+    }
     this.markUnsupportedElements(
       new Set(unsupportedElements.map((element) => element.id)),
     );
@@ -529,7 +592,9 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
           },
           { emitEvent: false },
         );
-        this.panelElement.set(this.sequenceFlowPanel(element.id, businessObject));
+        this.panelElement.set(
+          this.sequenceFlowPanel(element.id, businessObject),
+        );
         break;
       default:
         this.panelElement.set(null);
@@ -580,8 +645,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     if (!this.modeler || !flow || !("source" in flow) || !flow.source) return;
     const businessObject: ModdleObject = flow.businessObject;
     const modeling = this.modeler.get<Modeling>("modeling");
-    const { name, condition, isDefault } =
-      this.sequenceFlowForm.getRawValue();
+    const { name, condition, isDefault } = this.sequenceFlowForm.getRawValue();
 
     if (textOf(name) !== textOf(businessObject.get("name"))) {
       modeling.updateProperties(flow, { name: name || undefined });

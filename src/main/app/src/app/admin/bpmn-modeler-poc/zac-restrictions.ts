@@ -187,10 +187,7 @@ function violationOfFlowElement(flowElement: ModdleObject) {
       const language = isModdleObject(condition)
         ? textOf(condition.get("language")).trim()
         : "";
-      if (language) return `Sequence flow met conditietaal '${language}'`;
-      return isBranchWithoutCondition(flowElement)
-        ? "Tak van exclusive gateway zonder conditie"
-        : null;
+      return language ? `Sequence flow met conditietaal '${language}'` : null;
     }
     case "bpmn:Task":
       return "Task zonder type";
@@ -226,8 +223,7 @@ function listenerViolationsOf(businessObject: ModdleObject) {
 
 /**
  * Mirrors BpmnModelValidator of the backend, except for the check of the delegate class names: a delegate class
- * counts as allowed here, whichever class it is. Stricter than the backend: a branch of an exclusive gateway without a
- * condition that is not the default flow.
+ * counts as allowed here, whichever class it is.
  */
 export function zacViolationsOf(businessObject: ModdleObject): string[] {
   if (businessObject.$type === "bpmn:Participant") {
@@ -244,14 +240,34 @@ export function zacViolationsOf(businessObject: ModdleObject): string[] {
   ];
 }
 
+/**
+ * Errors in a model that the upload accepts, but that does not run as intended: stricter than BpmnModelValidator.
+ */
+export function modelErrorsOf(businessObject: ModdleObject): string[] {
+  return isBranchWithoutCondition(businessObject)
+    ? ["Tak van exclusive gateway zonder conditie"]
+    : [];
+}
+
+export function problemsOf(businessObject: ModdleObject): string[] {
+  return [
+    ...zacViolationsOf(businessObject).map(
+      (violation) => `${violation}: niet ondersteund door ZAC`,
+    ),
+    ...modelErrorsOf(businessObject),
+  ];
+}
+
 export interface UnsupportedElement {
   id: string;
   name: string;
   violation: string;
 }
 
-export function groupByViolation(elements: UnsupportedElement[]) {
-  const groups = new Map<string, UnsupportedElement[]>();
+export function groupByViolation<Element extends UnsupportedElement>(
+  elements: Element[],
+) {
+  const groups = new Map<string, Element[]>();
   for (const element of elements) {
     const group = groups.get(element.violation);
     if (group) {

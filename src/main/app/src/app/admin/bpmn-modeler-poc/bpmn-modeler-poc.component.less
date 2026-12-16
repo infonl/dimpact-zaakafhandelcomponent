@@ -73,27 +73,62 @@
       margin-top: 0;
     }
 
-    .bpmn-modeler-panel-detail {
-      margin-top: -8px;
-      margin-bottom: 24px;
+    > mat-card {
+      margin-bottom: 16px;
     }
   }
 
-  // a long list must not push the properties of the selected task out of view
-  .bpmn-modeler-unsupported-list {
+  .bpmn-modeler-error-card {
+    --mat-card-outlined-outline-color: @error-color;
+  }
+
+  // a long list must not push the properties of the selected element out of view
+  .bpmn-modeler-error-table {
     max-height: 30vh;
     overflow-y: auto;
+  }
 
-    // the theme sets this token on the button itself, so an inherited value loses
-    .mat-mdc-button {
-      --mat-button-text-label-text-color: currentColor;
+  .bpmn-modeler-error-header {
+    padding: 4px 16px 4px 4px;
+
+    // Material gives a card avatar a bottom margin, which lifts the caret above the title
+    .mat-mdc-card-avatar {
+      margin-bottom: 0;
     }
+
+    .mat-mdc-card-header-text {
+      margin-left: 0;
+    }
+  }
+
+  .bpmn-modeler-error-row {
+    // the same space as the global table-wrapper gives the first cell on the left
+    .mat-column-show {
+      text-align: end;
+      padding-right: 10px;
+    }
+  }
+
+  .bpmn-modeler-error-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  .bpmn-modeler-properties {
+    padding-top: 16px;
   }
 
   // bpmn-js sets the stroke inline, so only !important overrides it; a connection starts with the defs of its arrow
   .zac-unsupported.djs-shape .djs-visual > :first-child,
   .zac-unsupported.djs-connection .djs-visual > path {
     stroke: @error-color !important;
+  }
+
+  // the colour of a selection in diagram-js; after the unsupported marker, so a red element turns blue
+  .zac-highlighted.djs-shape .djs-visual > :first-child,
+  .zac-highlighted.djs-connection .djs-visual > path {
+    stroke: var(--element-selected-outline-stroke-color) !important;
   }
 
   .bpmn-modeler-field {
