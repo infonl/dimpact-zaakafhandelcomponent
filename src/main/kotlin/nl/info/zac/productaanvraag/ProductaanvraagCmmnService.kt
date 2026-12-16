@@ -45,7 +45,7 @@ class ProductaanvraagCmmnService @Inject constructor(
                 processStartData = ProcessStartData(zaakData = productaanvraagObject.extractAanvraaggegevens())
             )
         } finally {
-            productaanvraagClaimRepository.markDone(productaanvraagObject.uuid)
+            productaanvraagClaimRepository.markDoneOnceZaakExists(productaanvraagObject.uuid)
         }
         val productaanvraagInitiator = productaanvraagZaakService.setUpZaakFromProductaanvraag(
             zaak = zaak,

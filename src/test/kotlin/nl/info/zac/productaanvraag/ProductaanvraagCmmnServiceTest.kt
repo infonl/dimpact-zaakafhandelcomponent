@@ -15,6 +15,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
 import io.mockk.verifyOrder
+import jakarta.persistence.PersistenceException
 import nl.info.client.klant.model.ContactDetails
 import nl.info.client.klant.model.KlantcontactContactDetails
 import nl.info.client.or.`object`.model.createORObject
@@ -64,6 +65,44 @@ class ProductaanvraagCmmnServiceTest : BehaviorSpec({
             betrokkene = createBetrokkene(),
             klantcontactContactDetails = null
         )
+
+        given("a zaak whose CMMN case starts, while marking the productaanvraag as done fails") {
+            clearAllMocks()
+            every { ztcClientService.readZaaktype(zaaktypeConfiguration.zaaktypeUuid) } returns zaaktype
+            every {
+                productaanvraagZaakService.createZaak(zaaktype, productaanvraagDimpact, productaanvraagObject)
+            } returns zaak
+            every {
+                zaakProcessService.start(
+                    zaaktypeConfiguration = zaaktypeConfiguration,
+                    zaak = zaak,
+                    zaaktype = zaaktype,
+                    processStartData = any()
+                )
+            } just runs
+            every {
+                productaanvraagClaimRepository.markDone(productaanvraagObject.uuid)
+            } throws PersistenceException("fakeDatabaseFailure")
+
+            `when`("the zaak is created and started") {
+                val productaanvraagNotMarkedDoneException = shouldThrow<ProductaanvraagNotMarkedDoneException> {
+                    productaanvraagCmmnService.createAndStartZaak(
+                        zaaktypeConfiguration = zaaktypeConfiguration,
+                        productaanvraagDimpact = productaanvraagDimpact,
+                        productaanvraagObject = productaanvraagObject
+                    )
+                }
+
+                then(
+                    """
+                    the failure tells the caller that the zaak exists, so that the caller does not release the claim
+                    and the next try does not create a second zaak
+                    """
+                ) {
+                    productaanvraagNotMarkedDoneException.cause!!.message shouldBe "fakeDatabaseFailure"
+                }
+            }
+        }
 
         given("a zaak can be created, set up from the productaanvraag and have its CMMN case started") {
             clearAllMocks()
