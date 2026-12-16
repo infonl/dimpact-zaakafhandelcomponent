@@ -5,7 +5,6 @@
 
 package nl.info.zac.app.shared
 
-import nl.info.zac.app.shared.RestListParameters
 import nl.info.zac.shared.model.ListParameters
 import nl.info.zac.shared.model.Paging
 import nl.info.zac.shared.model.Sorting

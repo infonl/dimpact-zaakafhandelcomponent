@@ -19,7 +19,6 @@ import nl.info.client.zgw.drc.model.createEnkelvoudigInformatieObject
 import nl.info.zac.app.detacheddocuments.converter.RestDetachedDocumentConverter
 import nl.info.zac.app.detacheddocuments.model.RestDetachedDocument
 import nl.info.zac.app.detacheddocuments.model.RestDetachedDocumentListParameters
-import nl.info.zac.app.detacheddocuments.model.RestDetachedDocumentResult
 import nl.info.zac.app.identity.converter.RestUserConverter
 import nl.info.zac.app.zaak.model.createRestUser
 import nl.info.zac.document.detacheddocument.DetachedDocumentBulkService
