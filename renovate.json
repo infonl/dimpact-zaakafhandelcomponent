@@ -964,18 +964,6 @@
     },
     {
       "matchPackageNames": [
-        "ghcr.io/adobe/zookeeper-operator/zookeeper"
-      ],
-      "matchDatasources": [
-        "docker"
-      ],
-      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-\\d+\\.\\d+\\.\\d+-adobe-(?<build>\\d{8})$",
-      "description": [
-        "The ZooKeeper image of the Adobe zookeeper-operator fork adds the release date of the fork to the ZooKeeper version, such as '3.9.7-0.2.15-adobe-20261118'. Without this versioning Renovate takes the date for a compatibility suffix and never offers a newer release. Tags with another suffix, such as '-apache' or '-hotfix1', are skipped"
-      ]
-    },
-    {
-      "matchPackageNames": [
         "ghcr.io/brp-api/personen-mock"
       ],
       "matchDatasources": [
