@@ -34,6 +34,8 @@ The run-scoped outputs in scope are:
 - **AND** it waits with `scripts/github/wait-for-artifact.sh` until that job has uploaded the output
 - **AND** the script waits a few seconds more after the output is listed, so that `actions/download-artifact` also finds it by its ID
 - **AND** it fails when that job completes without uploading the output
+- **AND** the script sends every check of the artifact as a conditional request with the ETag of the previous answer, so that a check without a change gets 304 Not Modified and does not count against the REST API rate limit of the `GITHUB_TOKEN`
+- **AND** the script fails at once with a message that names the rate limit when the REST API refuses a request because the rate limit is used up
 
 #### Scenario: Backend unit tests compile the code themselves
 
