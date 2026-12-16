@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.437](https://img.shields.io/badge/Version-1.0.437-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.438](https://img.shields.io/badge/Version-1.0.438-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -411,6 +411,8 @@ git worktree remove ../zac-main
 | nginx.topologySpreadConstraints | list | `[]` |  |
 | nginx.useXForwardedHost | bool | `false` |  |
 | nodeSelector | object | `{}` | set node selector parameters |
+| notifications.processing.failedRetentionDays | int | `14` | Number of days ZAC keeps a notification that failed for good, counted from its last attempt, so that a beheerder can have it handled again. ZAC keeps it for at least 2 days. |
+| notifications.processing.maxAttempts | int | `10` | Number of times ZAC tries each handler of a received notification. When a handler has failed this many times, ZAC marks the notification as failed for good. A beheerder can then have it handled again through the admin endpoints. |
 | notificationsSecretKey | string | `""` | API key for the ZGW Notificaties Consumer API integration; also needs to be configured in Open Notificaties |
 | objectenApi.token | string | `""` |  |
 | objectenApi.url | string | `""` |  |
