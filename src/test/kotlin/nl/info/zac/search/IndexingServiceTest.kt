@@ -222,9 +222,22 @@ class IndexingServiceTest : BehaviorSpec({
         every { ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeDeletedDocumentId") } returns null
         every { ctx.solrClient.addBeans(listOf(stillLinkedDocumentZoekObject)) } returns UpdateResponse()
         every { ctx.solrClient.deleteById(any<String>()) } returns UpdateResponse()
+        every { ctx.solrClient.commit(null, true, true, true) } returns UpdateResponse()
 
         `when`("the documents indexed for the zaak are refreshed") {
             ctx.indexingService.refreshInformatieobjectenIndexedForZaak(zaakUUID)
+
+            then(
+                """
+                the index is committed before the documents of the zaak are looked up, so that a document that was
+                indexed but not committed yet is found too
+                """
+            ) {
+                verifyOrder {
+                    ctx.solrClient.commit(null, true, true, true)
+                    ctx.solrClient.query(any())
+                }
+            }
 
             then("only the documents of the zaak are looked up in the index") {
                 solrQuery.captured.filterQueries.toList() shouldContainExactlyInAnyOrder listOf(
@@ -264,6 +277,7 @@ class IndexingServiceTest : BehaviorSpec({
         } throws ProcessingException("fakeTimeout")
         every { ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeDetachedDocumentId") } returns null
         every { ctx.solrClient.deleteById("fakeDetachedDocumentId") } returns UpdateResponse()
+        every { ctx.solrClient.commit(null, true, true, true) } returns UpdateResponse()
 
         `when`("the documents indexed for the zaak are refreshed") {
             val exception = shouldThrow<ProcessingException> {
