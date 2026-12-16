@@ -11,7 +11,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
 import io.mockk.mockk
-import nl.info.client.bag.model.generated.PuntOfVlak
 import nl.info.client.bag.model.generated.StatusNaamgeving
 import nl.info.client.bag.model.generated.TypeAdresseerbaarObject
 import nl.info.client.zgw.model.createZaak
@@ -30,11 +29,7 @@ import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectOpenbareRuimteRequest
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectPandRequest
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectWoonplaats
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectWoonplaatsRequest
-import nl.info.zac.app.bag.createPuntOfVlak
-import nl.info.zac.app.bag.createSurface
-import nl.info.zac.app.zaak.model.RestGeometryType
 import org.apache.commons.lang3.NotImplementedException
-import java.math.BigDecimal
 import java.net.URI
 import java.util.UUID
 

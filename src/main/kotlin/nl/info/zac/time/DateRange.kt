@@ -6,7 +6,6 @@ package nl.info.zac.time
 
 import jakarta.persistence.criteria.CriteriaBuilder
 import jakarta.persistence.criteria.Expression
-import jakarta.persistence.criteria.Predicate
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
