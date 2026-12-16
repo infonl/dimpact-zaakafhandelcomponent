@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-16
 decision-makers: Team Genève
 tags: [security, ci, docker, supply-chain]

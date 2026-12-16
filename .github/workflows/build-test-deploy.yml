@@ -884,24 +884,25 @@ jobs:
 
       # The image was already pushed under its build number tag by the integration test job.
       # 'docker buildx imagetools create' adds the other tags in the registry without pulling the image.
+      # '--prefer-index=false' keeps the digest that the attestations name, also when the image is not an index.
       - name: Tag Docker Image with 'latest' tag
         if: github.ref == 'refs/heads/main'
-        run: docker buildx imagetools create --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:latest ${ZAC_DOCKER_IMAGE}
+        run: docker buildx imagetools create --prefer-index=false --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:latest ${ZAC_DOCKER_IMAGE}
 
       - name: Tag Docker Image with version tag
         if: env.NEXT_VERSION != ''
-        run: docker buildx imagetools create --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${NEXT_VERSION} ${ZAC_DOCKER_IMAGE}
+        run: docker buildx imagetools create --prefer-index=false --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${NEXT_VERSION} ${ZAC_DOCKER_IMAGE}
 
       - name: Tag Docker Image with pinned dev build number tag
         if: ${{ env.RELEASE_TYPE == 'dev' }}
-        run: docker buildx imagetools create --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${NEXT_VERSION}.${{ github.run_number }} ${ZAC_DOCKER_IMAGE}
+        run: docker buildx imagetools create --prefer-index=false --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${NEXT_VERSION}.${{ github.run_number }} ${ZAC_DOCKER_IMAGE}
 
       - name: Tag Docker Image with major and minor version tags
         if: ${{ env.NEXT_VERSION != '' && env.RELEASE_TYPE == 'release' }}
         run: |
           MAJOR_VERSION=$(echo ${NEXT_VERSION} | cut -d '.' -f 1)
           MINOR_VERSION=$(echo ${NEXT_VERSION} | cut -d '.' -f 2)
-          docker buildx imagetools create \
+          docker buildx imagetools create --prefer-index=false \
             --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${MAJOR_VERSION} \
             --tag ${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}:${MAJOR_VERSION}.${MINOR_VERSION} \
             ${ZAC_DOCKER_IMAGE}
