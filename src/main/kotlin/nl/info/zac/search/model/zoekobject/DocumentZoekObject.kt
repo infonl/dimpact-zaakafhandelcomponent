@@ -11,7 +11,6 @@ import org.apache.solr.client.solrj.beans.Field
 import java.util.Date
 import java.util.EnumSet
 import java.util.Locale
-import kotlin.collections.remove
 
 @NoArgConstructor // required for Java bean inspection
 data class DocumentZoekObject(

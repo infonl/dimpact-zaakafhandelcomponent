@@ -14,8 +14,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import jakarta.ws.rs.NotFoundException
-import nl.info.client.klant.model.ContactDetails
-import nl.info.client.klant.model.KlantcontactContactDetails
 import nl.info.client.klanten.model.generated.CodeObjecttypeEnum
 import nl.info.client.klanten.model.generated.CodeRegisterEnum
 import nl.info.client.klanten.model.generated.CodeSoortObjectIdEnum
