@@ -83,7 +83,7 @@ describe(ReferentieTabellenComponent.name, () => {
   }
 
   async function setup({ seedDetail = false, seededTabellen = tabellen } = {}) {
-    const rendered = await render(ReferentieTabellenComponent, {
+    const view = await render(ReferentieTabellenComponent, {
       detectChangesOnRender: false,
       imports: [NoopAnimationsModule],
       providers: [
@@ -96,7 +96,7 @@ describe(ReferentieTabellenComponent.name, () => {
         { provide: ConfiguratieService, useValue: {} },
       ],
     });
-    fixture = rendered.fixture;
+    fixture = view.fixture;
 
     service = TestBed.inject(ReferentieTabelService);
     deleteReferentieTabelMutation = createMutationOptions(undefined);

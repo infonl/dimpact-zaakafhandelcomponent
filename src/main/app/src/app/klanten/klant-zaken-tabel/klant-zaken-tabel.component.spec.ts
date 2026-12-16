@@ -129,7 +129,7 @@ describe(KlantZakenTabelComponent.name, () => {
       queryKey: ["/rest/klanten/roltype"],
     });
 
-    const rendered = await render(KlantZakenTabelComponent, {
+    const view = await render(KlantZakenTabelComponent, {
       bindings: [inputBinding("klant", () => klant)],
       imports: [NoopAnimationsModule],
       providers: [
@@ -145,7 +145,7 @@ describe(KlantZakenTabelComponent.name, () => {
       ],
     });
 
-    detectChanges = rendered.detectChanges;
+    detectChanges = view.detectChanges;
     httpTestingController = TestBed.inject(HttpTestingController);
     await respondWith(await nextSearch(), zaken, totaal);
   }

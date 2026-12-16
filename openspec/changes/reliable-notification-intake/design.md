@@ -343,6 +343,10 @@ adapters sees the transport.
   index when the document is no longer linked or no longer exists. A `404` for its zaak or types is a failure, not a
   reason to remove it. A failure for one document does not stop the others; the handler throws afterwards, so that
   the refresh is retried.
+- **Failed removal of a document.** `SearchIndexRetries` retries a failed removal of a document as a refresh of it,
+  because the document may be linked to a zaak again since the removal failed. The retry therefore reads the
+  Documenten and Zaken APIs, and not only Solr. On the last of its 120 attempts, a document that cannot be read is
+  removed anyway, so that a deleted or detached document does not stay searchable when those APIs keep failing.
 - **Productaanvraag.**
   - A new `ProductaanvraagClaimRepository.release(uuid)` deletes an `IN_PROGRESS` claim.
   - When handling fails before the zaak is created, `handleProductaanvraag` releases the claim and rethrows. The
@@ -359,7 +363,11 @@ adapters sees the transport.
   - A missing object is logged and counts as success. An object that is not a productaanvraag Dimpact counts as
     success too. Both release their claim, so that no `IN_PROGRESS` row stays behind for an object that a later
     delivery cannot change.
-  - The `…WithoutFailing` wrapper no longer swallows errors that a retry can solve.
+  - The `…WithoutFailing` wrapper no longer swallows errors. Every error is retried, also one that fails the same way
+    each time, such as a productaanvraag that cannot be read as JSON, betrokkenen without an initiator or a zaaktype
+    without statustypen. Such an error fails for good once the retries are used up, so that it stays visible instead
+    of being logged once and acknowledged. It never creates a second zaak, because it happens before the zaak is
+    created, or after the claim was marked done.
 - **Unknown codes** keep answering `204`. Tests are added for an unknown kanaal and an unknown actie.
 
 ### 9. Nightly due-date job
@@ -455,6 +463,21 @@ A UI page on top of these endpoints is a possible follow-up story.
   the inbox, signaleringen and screen events of later notifications for everyone. → Accepted: ZAC runs one replica,
   and a delay is better than a lost or doubled effect. Parallel handling is left out until a burst proves to be a
   problem.
+- **One slow call stops the queue.** A handler waits up to the read timeout of the ZGW client, 300 seconds, for one
+  call to Open Zaak. With one worker and one replica, no other notification is handled meanwhile, so screen events,
+  signaleringen, indexing and new inbox documents wait for everyone. Such a call can also outlast the lease of 5
+  minutes, because the lease is renewed only before each handler; another instance cannot take the notification
+  over, because ZAC runs one replica. → Accepted: the read timeout is reached only when Open Zaak hangs, and then the
+  other handlers would mostly fail on it too. A shorter read timeout for the worker, or parallel handling, is left
+  until it proves to be a problem.
+- **A retried signaleringen handler can lose who made the change.** The screen events handler uses up the recorded
+  ZAC write (`matchNotification`), and the signaleringen handler only looks it up (`findWrite`), so signaleringen
+  runs first. When signaleringen fails and screen events succeeds in the same attempt, the retry of signaleringen
+  finds no write and no actor, so a self-signalering, such as "zaak op naam" for a user who assigned the zaak to
+  themselves, is not suppressed. The same happens when another instance retries it, because the recorded writes are
+  kept in memory per instance. → Accepted: it needs the synchronous part of the signaleringen handler to fail, which
+  is rare, and before this change such a signalering was lost entirely. Making screen events wait for signaleringen
+  through `runsAfter` would delay the live updates of every user whenever signaleringen fails.
 - **A failing handler may block a zaak-delete handler through `runsAfter` for hours.** → The worker logs this with
   the handler. The notification ends as `MISLUKT` and a beheerder can have it handled again.
 - **CloudEvent resource URLs are derived from the ZAC configuration** and may differ from what Open Zaak uses

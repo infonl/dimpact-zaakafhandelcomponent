@@ -56,7 +56,7 @@ const setup = async (inputs: {
   document?: GeneratedType<"RestEnkelvoudigInformatieobject">;
   documentZoekObject?: DocumentZoekObject;
 }) => {
-  const result = await render(InformatieObjectIndicatiesComponent, {
+  const view = await render(InformatieObjectIndicatiesComponent, {
     inputs,
     providers: [
       { provide: LOCALE_ID, useValue: "nl-NL" },
@@ -69,8 +69,8 @@ const setup = async (inputs: {
       }),
     ],
   });
-  await result.fixture.whenStable();
-  return result;
+  await view.fixture.whenStable();
+  return view;
 };
 
 const chipWithTooltip = (tooltip: string) =>

@@ -47,7 +47,6 @@ import { ColumnPickerComponent } from "../../shared/dynamic-table/column-picker/
 import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werklijst-component";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
 import { TextIcon } from "../../shared/edit/text-icon";
-import { ExportButtonComponent } from "../../shared/export-button/export-button.component";
 import { IndicatiesLayout } from "../../shared/indicaties/indicaties.component";
 import { ZaakIndicatiesComponent } from "../../shared/indicaties/zaak-indicaties/zaak-indicaties.component";
 import { DagenPipe } from "../../shared/pipes/dagen.pipe";
@@ -97,7 +96,6 @@ import { ZakenWerkvoorraadDatasource } from "./zaken-werkvoorraad-datasource";
     DateRangeFilterComponent,
     DatumPipe,
     EmptyPipe,
-    ExportButtonComponent,
     FacetFilterComponent,
     MatBadge,
     MatButton,

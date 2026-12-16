@@ -16,10 +16,16 @@
     "skipLibCheck": true,
     "useDefineForClassFields": false,
     "esModuleInterop": true,
-    "strict": true
+    "strict": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
   "angularCompilerOptions": {
     "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
     "strictTemplates": true,
     "typeCheckHostBindings": true,
     "extendedDiagnostics": {

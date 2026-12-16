@@ -49,7 +49,6 @@ describe(TakenWerkvoorraadComponent.name, () => {
     pageSizeOptions: [10, 25, 50],
     werklijstRechten: fromPartial<GeneratedType<"RestWerklijstRechten">>({
       canZakenTakenVerdelen: true,
-      canZakenTakenExporteren: true,
     }),
   };
 

@@ -77,7 +77,7 @@ export class BedrijfZoekComponent implements OnInit, OnDestroy {
   readonly sideNav = input<MatSidenav>();
   readonly syncEnabled = input(false);
 
-  protected blockSearch = input<boolean>(false);
+  readonly blockSearch = input<boolean>(false);
 
   private readonly searchCriteria = signal<
     PutBody<"/rest/klanten/bedrijven"> | undefined

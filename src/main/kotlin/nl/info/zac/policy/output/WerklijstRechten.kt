@@ -14,5 +14,4 @@ data class WerklijstRechten @JsonbCreator constructor(
     @param:JsonbProperty("inbox_productaanvragen_verwijderen") val canInboxProductaanvragenVerwijderen: Boolean,
     @param:JsonbProperty("zaken_taken") val canZakenTaken: Boolean,
     @param:JsonbProperty("zaken_taken_verdelen") val canZakenTakenVerdelen: Boolean,
-    @param:JsonbProperty("zaken_taken_exporteren") val canZakenTakenExporteren: Boolean
 ) : OpaRuleResult

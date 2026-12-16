@@ -520,6 +520,27 @@ class NotificationProcessorTest : BehaviorSpec({
         }
     }
 
+    given("A stored notification whose handler sets the interrupt flag before it fails, while ZAC keeps running") {
+        stubHandlers()
+        storeZaakDeleted()
+        indexingHandler.failuresLeft = 1
+        indexingHandler.failure = IllegalStateException("fakeInterruptedPoolCall", InterruptedException())
+        indexingHandler.onHandle = { Thread.currentThread().interrupt() }
+
+        `when`("the due notifications are processed") {
+            notificationProcessor.processDue()
+            Thread.interrupted()
+
+            then("the failure is a failed attempt of that handler, so that it is not claimed again forever") {
+                with(stored()) {
+                    status shouldBe ReceivedNotificationStatus.TE_VERWERKEN
+                    attempts shouldBe 1
+                    handlers.single { it.name == ChangeEventHandlerName.INDEXING }.attempts shouldBe 1
+                }
+            }
+        }
+    }
+
     given("A notification that cannot be read, that failed for good and was delivered again one day later") {
         storeZaakDeleted()
         repository.unreadableIds += stored().id
@@ -545,6 +566,28 @@ class NotificationProcessorTest : BehaviorSpec({
 
             then("it is removed, because handling it again does not extend its retention") {
                 repository.notifications.shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A notification that failed for good, was delivered again ten days later and was then handled") {
+        stubHandlers()
+        storeZaakDeleted()
+        repository.unreadableIds += stored().id
+        notificationProcessor.processDue()
+        repository.unreadableIds -= stored().id
+        repository.now = repository.now.plus(Duration.ofDays(10))
+        storeZaakDeleted()
+        notificationProcessor.processDue()
+
+        `when`("the expired notifications are removed an hour later") {
+            repository.now = repository.now.plus(Duration.ofHours(1))
+            every { signaleringMailVerzondenRepository.removeOlderThan(NotificationProcessor.HANDLED_RETENTION) } returns 0
+            notificationProcessor.removeExpired()
+
+            then("it is kept, so that another delivery within two days of the last one is not handled again") {
+                stored().status shouldBe ReceivedNotificationStatus.VERWERKT
+                storeZaakDeleted() shouldBe StoreOutcome.ALREADY_RECEIVED
             }
         }
     }

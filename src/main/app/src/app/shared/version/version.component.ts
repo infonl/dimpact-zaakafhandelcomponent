@@ -36,7 +36,7 @@ export class VersionComponent {
   private readonly healthCheckService = inject(HealthCheckService);
 
   protected readonly versionLayout = VersionLayout;
-  protected readonly layout = input<VersionLayout>();
+  readonly layout = input<VersionLayout>();
   protected readonly buildInformatieQuery = injectQuery(() =>
     this.healthCheckService.readBuildInformatie(),
   );

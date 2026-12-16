@@ -57,8 +57,8 @@ export class TaakEditComponent {
   private readonly takenService = inject(TakenService);
   private readonly translateService = inject(TranslateService);
 
-  protected readonly sideNav = input.required<MatDrawer>();
-  protected readonly task = input.required<GeneratedType<"RestTask">>();
+  readonly sideNav = input.required<MatDrawer>();
+  readonly task = input.required<GeneratedType<"RestTask">>();
 
   private readonly groupsQuery = injectQuery(() => ({
     ...this.identityService.listBehandelaarGroupsForZaaktype(

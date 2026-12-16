@@ -155,7 +155,7 @@ export class ZaakZoekenCardComponent extends DashboardCardComponent<ZaakZoekObje
     this.search.request({ ...this.zoekParameters(), page: pageIndex });
   }
 
-  protected onLoad(): void {
+  protected override onLoad(): void {
     this.search.request(this.zoekParameters());
   }
 }

@@ -216,10 +216,10 @@ class IndexingServiceTest : BehaviorSpec({
             every { nextCursorMark } returns CursorMarkParams.CURSOR_MARK_START
         }
         every {
-            ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeStillLinkedDocumentId")
+            ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeStillLinkedDocumentId", any())
         } returns stillLinkedDocumentZoekObject
-        every { ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeDetachedDocumentId") } returns null
-        every { ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeDeletedDocumentId") } returns null
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeDetachedDocumentId", any()) } returns null
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeDeletedDocumentId", any()) } returns null
         every { ctx.solrClient.addBeans(listOf(stillLinkedDocumentZoekObject)) } returns UpdateResponse()
         every { ctx.solrClient.deleteById(any<String>()) } returns UpdateResponse()
         every { ctx.solrClient.commit(null, true, true, true) } returns UpdateResponse()
@@ -273,9 +273,9 @@ class IndexingServiceTest : BehaviorSpec({
             every { nextCursorMark } returns CursorMarkParams.CURSOR_MARK_START
         }
         every {
-            ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeFailingDocumentId")
+            ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeFailingDocumentId", any())
         } throws ProcessingException("fakeTimeout")
-        every { ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeDetachedDocumentId") } returns null
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted("fakeDetachedDocumentId", any()) } returns null
         every { ctx.solrClient.deleteById("fakeDetachedDocumentId") } returns UpdateResponse()
         every { ctx.solrClient.commit(null, true, true, true) } returns UpdateResponse()
 
@@ -1839,7 +1839,7 @@ class IndexingServiceTest : BehaviorSpec({
         val documentZoekObject = createDocumentZoekObject(uuidAsString = documentUUID.toString())
         every { ctx.solrClient.deleteById(documentUUID.toString()) } throws SolrServerException("fake Solr failure")
         shouldThrow<IndexingException> { ctx.indexingService.removeInformatieobject(documentUUID) }
-        every { ctx.documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString()) } returns documentZoekObject
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString(), any()) } returns documentZoekObject
         every { ctx.solrClient.addBeans(listOf(documentZoekObject)) } returns UpdateResponse()
 
         `when`("the failed removal is retried") {
@@ -1859,12 +1859,42 @@ class IndexingServiceTest : BehaviorSpec({
         every { ctx.solrClient.deleteById(documentUUID.toString()) } throws
             SolrServerException("fake Solr failure") andThen UpdateResponse()
         shouldThrow<IndexingException> { ctx.indexingService.removeInformatieobject(documentUUID) }
-        every { ctx.documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString()) } returns null
+        every { ctx.documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString(), any()) } returns null
 
         `when`("the failed removal is retried") {
             ctx.indexingService.retryFailedIndexing()
 
             then("the document is removed") {
+                verify(exactly = 2) { ctx.solrClient.deleteById(documentUUID.toString()) }
+                verify(exactly = 1) { ctx.searchIndexChangeNotifier.removed(ZoekObjectType.DOCUMENT) }
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A document whose removal from the index failed, and whose reads from the Documenten API keep failing") {
+        val ctx = setupContext()
+        val documentUUID = UUID.randomUUID()
+        every { ctx.solrClient.deleteById(documentUUID.toString()) } throws
+            SolrServerException("fake Solr failure") andThen UpdateResponse()
+        shouldThrow<IndexingException> { ctx.indexingService.removeInformatieobject(documentUUID) }
+        every {
+            ctx.documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString(), any())
+        } throws ProcessingException("fakeTimeout")
+
+        `when`("the failed removal is retried one time less than allowed") {
+            repeat(SearchIndexRetries.MAX_ATTEMPTS - 1) { ctx.indexingService.retryFailedIndexing() }
+
+            then("the document is not removed yet, so that a document that is linked to a zaak again is not hidden") {
+                verify(exactly = 1) { ctx.solrClient.deleteById(documentUUID.toString()) }
+                ctx.searchIndexRetries.pending().size shouldBe 1
+            }
+        }
+
+        `when`("the failed removal is retried for the last time") {
+            ctx.indexingService.retryFailedIndexing()
+
+            then("the document is removed anyway, so that a deleted or detached document does not stay searchable") {
                 verify(exactly = 2) { ctx.solrClient.deleteById(documentUUID.toString()) }
                 verify(exactly = 1) { ctx.searchIndexChangeNotifier.removed(ZoekObjectType.DOCUMENT) }
                 ctx.searchIndexRetries.pending().shouldBeEmpty()

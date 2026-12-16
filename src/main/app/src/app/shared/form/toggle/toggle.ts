@@ -35,5 +35,5 @@ export class ZacToggle<
   Key extends keyof Form,
   Option extends Form[Key]["value"],
 > extends SingleInputFormField<Form, Key, Option> {
-  protected labelPosition = input<MatSlideToggle["labelPosition"]>("after");
+  readonly labelPosition = input<MatSlideToggle["labelPosition"]>("after");
 }

@@ -15,7 +15,6 @@ import {
   viewChild,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { MatDialog } from "@angular/material/dialog";
 import {
   MatSidenav,
   MatSidenavContainer,
@@ -28,7 +27,6 @@ import {
   QueryClient,
 } from "@tanstack/angular-query-experimental";
 import { PolicyService } from "src/app/policy/policy.service";
-import { ZaakafhandelParametersService } from "../../admin/zaakafhandel-parameters.service";
 import { BagZoekComponent } from "../../bag/bag-zoek/bag-zoek.component";
 import { BAGService } from "../../bag/bag.service";
 import { IdentityService } from "../../identity/identity.service";
@@ -122,11 +120,7 @@ export class ZaakViewComponent
   private readonly zakenService = inject(ZakenService);
   private readonly identityService = inject(IdentityService);
   private readonly planItemsService = inject(PlanItemsService);
-  private readonly zaakafhandelParametersService = inject(
-    ZaakafhandelParametersService,
-  );
   private readonly route = inject(ActivatedRoute);
-  private readonly dialog = inject(MatDialog);
   private readonly bagService = inject(BAGService);
   private readonly policyService = inject(PolicyService);
   private readonly zaakDialogService = inject(ZaakDialogService);
@@ -297,7 +291,7 @@ export class ZaakViewComponent
     this.viewInitialized.set(true);
   }
 
-  ngOnDestroy() {
+  override ngOnDestroy() {
     super.ngOnDestroy();
     ViewResourceUtil.actieveZaak = null;
   }
