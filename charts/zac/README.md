@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.441](https://img.shields.io/badge/Version-1.0.441-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.442](https://img.shields.io/badge/Version-1.0.442-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -584,8 +584,8 @@ git worktree remove ../zac-main
 | solr-operator.zookeeper-operator.zookeeper.annotations | object | `{}` | annotations for zookeeper |
 | solr-operator.zookeeper-operator.zookeeper.env | list | `[]` | environment variables for zookeeper |
 | solr-operator.zookeeper-operator.zookeeper.image.pullPolicy | string | `"IfNotPresent"` | zookeeper imagePullPolicy |
-| solr-operator.zookeeper-operator.zookeeper.image.repository | string | `"ghcr.io/adobe/zookeeper-operator/zookeeper"` | zookeeper image repository, from the maintained Adobe fork of the zookeeper-operator, as the pravega images are no longer updated |
-| solr-operator.zookeeper-operator.zookeeper.image.tag | string | `"3.9.7-0.2.15-adobe-20261118@sha256:0ba3ae211129e761c21602416a8da505c1e21c7f8d783a0406c2bcd1050b7d49"` | zookeeper image tag |
+| solr-operator.zookeeper-operator.zookeeper.image.repository | string | `"pravega/zookeeper"` | zookeeper image repository |
+| solr-operator.zookeeper-operator.zookeeper.image.tag | string | `"0.2.15@sha256:c498ebfb76a66f038075e2fa6148528d74d31ca1664f3257fdf82ee779eec9c8"` | zookeeper image tag |
 | solr-operator.zookeeper-operator.zookeeper.nodeSelector | object | `{}` |  |
 | solr-operator.zookeeper-operator.zookeeper.replicas | int | `3` | replicas for zookeeper, should be an odd number |
 | solr-operator.zookeeper-operator.zookeeper.resources | object | `{}` |  |
