@@ -60,7 +60,6 @@ class ProductaanvraagService @Inject constructor(
         private val LOG = ZacLogger.getLogger(ProductaanvraagService::class)
     }
 
-    @Suppress("TooGenericExceptionCaught")
     fun handleProductaanvraag(productaanvraagObjectUUID: UUID) {
         val claimToken = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
         LOG.info(
@@ -70,11 +69,12 @@ class ProductaanvraagService @Inject constructor(
             )
         )
         if (claimToken == null) return
+        var isClaimKept = false
         try {
-            runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
+            isClaimKept = runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
                 val productaanvraagObject = readProductaanvraagObject(productaanvraagObjectUUID)
                 if (productaanvraagObject == null || !isProductaanvraagDimpact(productaanvraagObject)) {
-                    productaanvraagClaimRepository.release(claimToken)
+                    false
                 } else {
                     LOG.info(
                         ProductaanvraagObjectEvent.ProductaanvraagDimpactHandlingStarted(
@@ -82,13 +82,14 @@ class ProductaanvraagService @Inject constructor(
                         )
                     )
                     handleProductaanvraagDimpact(productaanvraagObject)
+                    true
                 }
             }
         } catch (productaanvraagNotMarkedDoneException: ProductaanvraagNotMarkedDoneException) {
+            isClaimKept = true
             throw productaanvraagNotMarkedDoneException
-        } catch (throwable: Throwable) {
-            productaanvraagClaimRepository.release(claimToken)
-            throw throwable
+        } finally {
+            if (!isClaimKept) productaanvraagClaimRepository.release(claimToken)
         }
     }
 
