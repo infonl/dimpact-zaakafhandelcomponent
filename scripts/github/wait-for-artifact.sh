@@ -16,6 +16,9 @@ uploading_job=$2
 # Every check is a request to the REST API, which allows the GITHUB_TOKEN 1000 requests an hour per repository.
 interval_seconds=${WAIT_FOR_ARTIFACT_INTERVAL_SECONDS:-15}
 deadline=$((SECONDS + ${WAIT_FOR_ARTIFACT_TIMEOUT_SECONDS:-1800}))
+# actions/download-artifact looks the artifact up by its ID. Just after the upload, that lookup can still miss an
+# artifact which the lookup by name below already finds, and the download then fails with "No artifacts found for ID".
+settle_seconds=${WAIT_FOR_ARTIFACT_SETTLE_SECONDS:-10}
 
 artifact_uploaded() {
   [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$artifact" --jq '.total_count')" -gt 0 ]
@@ -45,4 +48,5 @@ until artifact_uploaded; do
   fi
   sleep "$interval_seconds"
 done
+sleep "$settle_seconds"
 echo "The artifact '$artifact' is uploaded (after ${SECONDS}s)"
