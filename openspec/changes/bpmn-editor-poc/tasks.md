@@ -48,6 +48,8 @@ POC on branch `feature/PZ-13783-bpmn-editor-poc`. The user does all git. Follow 
 - [x] 6.3 Declare `flowable:taskListener`, and the `field` children of both listeners, in `flowable.json`.
 - [x] 6.4 A panel write that changes nothing adds no command, so Undo never undoes nothing.
 - [x] 6.5 The smoke spec compares all `flowable:` data and round-trips a model with task and execution listeners.
+- [x] 6.6 List every part that `BpmnModelValidator` rejects, except unknown delegate class names, expressions and multi-instance handlers (`zac-restrictions.ts`, design D6).
+- [x] 6.7 Offer only those elements in the palette, the replace menu and the context pad (design D6).
 
 ## 7. Before merging
 

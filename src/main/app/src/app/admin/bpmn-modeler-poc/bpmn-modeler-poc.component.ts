@@ -41,10 +41,6 @@ import { ZacSelect } from "../../shared/form/select/select";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { AdminComponent } from "../admin/admin.component";
 import { readFileContent } from "../bpmn-process-definitions/file.helper";
-import {
-  flowableRestrictionsModule,
-  unsupportedElementKind,
-} from "./flowable-restrictions";
 import flowable from "./flowable.json";
 import {
   ModdleObject,
@@ -71,6 +67,7 @@ import {
   textControl,
 } from "./panel-form";
 import { hasSaveFilePicker, saveWithFilePicker } from "./save-file-picker";
+import { zacRestrictionsModule, zacViolationsOf } from "./zac-restrictions";
 
 const MENU_TITLE = "BPMN modeler (POC)";
 const NEW_FILE_NAME = "nieuw-proces.bpmn";
@@ -296,7 +293,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
       this.modeler = new BpmnModeler({
         container: this.canvasElement().nativeElement,
         moddleExtensions: { flowable },
-        additionalModules: [flowableRestrictionsModule],
+        additionalModules: [zacRestrictionsModule],
       });
       this.modeler.on<{ newSelection: BpmnElement[] }>(
         "selection.changed",
@@ -422,10 +419,11 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
         .filter((element) => !("labelTarget" in element && element.labelTarget))
         .flatMap((element) => {
           const businessObject: ModdleObject = element.businessObject;
-          const kind = unsupportedElementKind(businessObject);
-          if (!kind) return [];
           const name = textOf(businessObject.get("name")) || element.id;
-          return [{ id: element.id, description: `${kind} "${name}"` }];
+          return zacViolationsOf(businessObject).map((violation) => ({
+            id: element.id,
+            description: `${violation} "${name}"`,
+          }));
         }),
     );
   }

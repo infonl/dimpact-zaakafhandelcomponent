@@ -167,6 +167,32 @@
       ]
     },
     {
+      "name": "EventListener",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "events",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "class",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "delegateExpression",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "entityType",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
       "name": "Static-form-key",
       "superClass": ["Element"],
       "properties": [

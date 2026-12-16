@@ -21,7 +21,7 @@ See proposal.md for the motivation. The current state on `main`:
 
 **Goals:** prove items 1-4 of the proposal with as little code as possible.
 
-**Non-Goals:** tests other than the smoke spec and the template spec, ZAC data in drop-downs, comboboxes, validation against ZAC data (delegate classes, forms, groups), a warning about unsaved changes when the user leaves the page, uploading from the editor, i18n, an ADR, any backend change.
+**Non-Goals:** tests other than the smoke spec, the template spec and the restrictions spec, ZAC data in drop-downs, comboboxes, validation against ZAC data (delegate classes, forms, groups), a warning about unsaved changes when the user leaves the page, uploading from the editor, i18n, an ADR, any backend change.
 
 ## Decisions
 
@@ -38,7 +38,7 @@ proves the split.
 `admin/bpmn-modeler-poc/flowable.json` has prefix `flowable` and URI `http://flowable.org/bpmn` and covers the items listed
 under Context, plus what the 13 models in the `zaakafhandelcomponent-configuratie` repository add: the attributes
 `delegateExpression` (service task) and `dueDate` (user task), and the Flowable Design elements `is-default-flow` and
-`element-name`. It covers the attributes as extensions of the BPMN model types that carry them, `Field` (the attribute `name` and the child elements `string` and `expression`, both plain `String` properties), `ExecutionListener` and `TaskListener` (with their `field` children), and the six Flowable Design elements as types with a body. They must be declared: moddle drops an unknown element in a namespace it knows, so registering the
+`element-name`. It covers the attributes as extensions of the BPMN model types that carry them, `Field` (the attribute `name` and the child elements `string` and `expression`, both plain `String` properties), `ExecutionListener` and `TaskListener` (with their `field` children), `EventListener`, and the six Flowable Design elements as types with a body. They must be declared: moddle drops an unknown element in a namespace it knows, so registering the
 `flowable` package without them would lose data. The descriptor is passed as `moddleExtensions: { flowable }`.
 
 The `flowable:sourceDockerX/Y` and `targetDockerX/Y` attributes of `bpmndi:BPMNEdge` and `flowable:rotation` of
@@ -73,23 +73,18 @@ The page is a flex row: the canvas on the left, a drag handle that sets the widt
 licence asks. 'Bestand opslaan' calls `saveXML({ format: true })` and opens the 'Save as' dialog of the browser (`showSaveFilePicker`) with
 the name the file was opened with, so the user picks the folder. Browsers without that dialog download the file.
 
-### D6: Hide or disable what Flowable 8 does not support, and the script task
+### D6: Offer and accept only what ZAC runs
 
-The flowable-bpmn-converter and flowable-engine 8.0.0 jars show what Flowable cannot run: it has no parser for link
-events, no parse handler for the complex gateway, and no converter for a group. `flowable-restrictions.ts` is a
-diagram-js module, passed as `additionalModules`, that runs after the providers of bpmn-js:
-- the replace menu shows 'Complex gateway', 'Link intermediate catch event' and 'Link intermediate throw event' as
-  disabled with 'Niet ondersteund door Flowable'; the popup menu of diagram-js supports a disabled entry;
-- the replace menu has no 'Script task': a script task runs code on the ZAC server;
-- the palette has no 'Create group', because a palette entry has no disabled state.
+The upload of ZAC rejects every model with a part that `BpmnModelValidator` does not allow, and shows only 'Procesdefinitie bevat onderdelen die ZAC niet ondersteunt', without the parts. The editor therefore follows that allowlist, not what Flowable can run. `zac-restrictions.ts` is a diagram-js module, passed as `additionalModules`, that runs after the providers of bpmn-js:
+- the replace menu offers only none start event, none and terminate end event, user task, service task, exclusive and parallel gateway, and sequence, default and conditional flow;
+- the palette keeps its tools and creates only start event, end event, exclusive gateway and task; intermediate event, sub-process, data object, data store, pool and group are gone;
+- the context pad appends only end event, gateway, task and text annotation.
 
-The criterion is what Flowable supports, not what ZAC uses: elements that Flowable runs but ZAC has no delegate or form
-for, such as a send task or a message event, stay available. A model that already contains one of these elements
-still opens and saves unchanged. The panel then lists each of these elements under 'Dit model bevat onderdelen die ZAC
-niet ondersteunt'; a click selects the element on the canvas. The list follows every change, so it empties once the
-elements are removed. The list also shows a service task with `flowable:delegateExpression`: ZAC only accepts a
-delegate class (`BpmnModelValidator`), so the panel has no input for an expression and the descriptor only keeps it on
-a round trip. A check of delegate classes against ZAC needs a list from the backend and waits for iteration 1.
+Palette and context pad have no disabled state, so the editor removes these entries rather than disabling them, also in the replace menu, where a disabled entry for every BPMN type would bury the few that ZAC runs. A plain task stays in the palette and the context pad, because that is how bpmn-js starts a task; the replace menu then makes it a user task or a service task.
+
+A model that already contains other parts still opens and saves unchanged. The panel lists each part under 'Dit model bevat onderdelen die ZAC niet ondersteunt'; a click selects the element on the canvas, and the list follows every change. `zacViolationsOf` mirrors `BpmnModelValidator`: every flow element type other than those above, a start event with an event definition, an end event with one other than terminate, a service task without a delegate class (with a delegate expression, an expression or a `flowable:type`), a plain task, a condition with a language, an event listener, and an execution or task listener without a class or an expression. A group is listed as well, because Flowable drops it. The panel has no input for a delegate expression. The descriptor declares `eventListener`, so that a model keeps it on a round trip and the list can show it.
+
+Not mirrored, and left to the upload: the check of delegate class names, which needs a list from the backend (iteration 1); the expression rules of `BpmnExpressionValidator`; the handlers and aggregations of a multi-instance activity; and the rule of at most one process. The loop toggles in the header of the replace menu stay: diagram-js passes header entries as an object where its types declare an array.
 
 ### D5: One smoke spec as the only test
 
@@ -113,7 +108,7 @@ part of the API that the spec uses.
   → Throwaway POC; iteration 1 needs a full Flowable descriptor, checked against the production models.
 - [Editing the fields of a service task rebuilds every `flowable:field` from the panel, so a field in attribute form (`stringValue="…"`, `expression="…"`) and other unknown attributes on a field are lost.] → No ZAC model uses them; iteration 1 keeps the existing field objects.
 - [Leaving the page loses unsaved changes without a warning; only 'Bestand openen' and 'Nieuw model' ask.] → Accepted for the POC.
-- [The editor only disables what Flowable cannot run. ZAC accepts far fewer elements (`BpmnModelValidator`): for example timer and message events, subprocesses, send tasks and inclusive gateways stay available and are not listed, and the upload rejects them.] → Iteration 1 follows the allowlist of ZAC.
+- [`zac-restrictions.ts` copies the rules of `BpmnModelValidator`, so the two can drift apart.] → Throwaway POC; iteration 1 gets the rules, and the delegate class names, from the backend.
 - [If this branch is merged into `main`, the menu item shows for every beheerder, because ZAC has no feature flag, and CLAUDE.md asks for the bpmn-js ADR in the same pull request.] → Decide before merging: keep the branch unmerged, or remove or hide the menu item and add the ADR.
 
 ## Migration Plan

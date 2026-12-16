@@ -13,9 +13,9 @@ approach before iteration 1 is built.
 - An 'Bestand openen' button that opens a local `.bpmn` file, a 'Nieuw model' button that starts an empty executable model with its own process id, and an 'Bestand opslaan' button that opens the 'Save as' dialog of the browser with the name the file was opened with; browsers without that dialog download the file under that name.
 - Before 'Bestand openen' or 'Nieuw model' replaces a model with unsaved changes, a dialog asks to continue without saving.
 - The panel can be made wider or narrower with a drag handle between canvas and panel.
-- The editor disables or hides what Flowable 8 cannot run (complex gateway, link events, group) and the script task, and lists these elements when an opened model contains them. It also lists a service task with a delegate expression, which ZAC rejects on upload; the panel has no input for it.
+- The palette, the replace menu and the context pad offer only the elements that the ZAC upload accepts (`BpmnModelValidator`). When an opened model contains other parts, such as a manual task, an inclusive gateway or a service task with a delegate expression, the editor lists them with the reason; the panel has no input for a delegate expression.
 - Uploading stays on the existing 'BPMN Procesdefinities' screen.
-- One smoke spec that proves the round trip of all `flowable:` and `design:` data, on a model as Flowable Design exported it and on a model with task and execution listeners, and a spec for the template of 'Nieuw model'.
+- One smoke spec that proves the round trip of all `flowable:` and `design:` data, on a model as Flowable Design exported it and on a model with task and execution listeners, a spec for the template of 'Nieuw model', and a spec for the ZAC restrictions.
 - The itest model `itProcessDefinition.bpmn` is saved with the modeler, so the integration tests prove that Flowable runs the modeler's output; the Flowable Design export moves next to the smoke spec.
 
 The POC must prove:
@@ -43,5 +43,5 @@ None.
 - `admin/bpmn-modeler-poc/bpmn-modeler-test/flowable-unsupported-elements.bpmn` is a model for the manual check of the unsupported elements; no code reads it.
 - Backend: no code change. No new REST endpoint, no database, policy or test data script change. Only the itest resource `src/itest/resources/bpmn/itProcessDefinition.bpmn` changes (formatting and order, same data).
 - No i18n: all UI text is Dutch and written directly in the template; `nl.json` and `en.json` stay as they are.
-- Not built: tests other than the smoke spec and the template spec, ZAC data in drop-downs, comboboxes, validation against ZAC data (delegate classes, forms, groups), a warning about unsaved changes when the user leaves the page, and an ADR. The bpmn-js ADR comes with iteration 1.
+- Not built: tests other than the smoke spec, the template spec and the restrictions spec, ZAC data in drop-downs, comboboxes, validation against ZAC data (delegate classes, forms, groups), a warning about unsaved changes when the user leaves the page, and an ADR. The bpmn-js ADR comes with iteration 1.
 - Open decision: whether this branch is merged into `main`. If it is, the menu item shows for every beheerder (ZAC has no feature flag) and CLAUDE.md asks for the bpmn-js ADR in the same pull request.

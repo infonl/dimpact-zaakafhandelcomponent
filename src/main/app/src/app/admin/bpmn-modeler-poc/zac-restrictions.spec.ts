@@ -1,0 +1,222 @@
+/*
+ * SPDX-FileCopyrightText: 2026 INFO.nl
+ * SPDX-License-Identifier: EUPL-1.2+
+ */
+
+import { BpmnModdle, ModdleElement } from "bpmn-moddle";
+import flowable from "./flowable.json";
+import {
+  zacContextPadEntries,
+  zacPaletteEntries,
+  zacReplaceEntries,
+  zacViolationsOf,
+} from "./zac-restrictions";
+
+const FLOWABLE_NAMESPACE = "http://flowable.org/bpmn";
+
+function modelWith(processContent: string) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="${FLOWABLE_NAMESPACE}" id="Definitions_restrictions" targetNamespace="http://www.flowable.org/processdef">
+  <process id="restrictions" isExecutable="true">${processContent}</process>
+</definitions>`;
+}
+
+function isModdleElement(value: unknown): value is ModdleElement {
+  return typeof value === "object" && value !== null && "$type" in value;
+}
+
+function childrenOf(element: ModdleElement, property: string) {
+  const children = element.get(property);
+  return Array.isArray(children) ? children.filter(isModdleElement) : [];
+}
+
+async function violationsPerElement(processContent: string) {
+  const { rootElement } = await new BpmnModdle({ flowable }).fromXML(
+    modelWith(processContent),
+  );
+  const [process] = childrenOf(rootElement, "rootElements");
+  return Object.fromEntries(
+    [process, ...childrenOf(process, "flowElements")].map((element) => [
+      element.get("id"),
+      zacViolationsOf(element),
+    ]),
+  );
+}
+
+describe("zacViolationsOf", () => {
+  it("should accept the elements that ZAC runs", async () => {
+    const violations = await violationsPerElement(`
+      <startEvent id="Start" />
+      <userTask id="Behandelen" />
+      <serviceTask id="Status" flowable:class="net.atos.zac.flowable.delegate.UpdateZaakJavaDelegate" />
+      <exclusiveGateway id="Keuze" />
+      <parallelGateway id="Splitsing" />
+      <sequenceFlow id="Flow" sourceRef="Keuze" targetRef="Splitsing">
+        <conditionExpression>\${akkoord}</conditionExpression>
+      </sequenceFlow>
+      <endEvent id="Einde" />
+      <endEvent id="Afbreken"><terminateEventDefinition /></endEvent>
+    `);
+
+    expect(violations).toEqual({
+      restrictions: [],
+      Start: [],
+      Behandelen: [],
+      Status: [],
+      Keuze: [],
+      Splitsing: [],
+      Flow: [],
+      Einde: [],
+      Afbreken: [],
+    });
+  });
+
+  it("should name every other element type, such as a manual task, an inclusive gateway and an intermediate event", async () => {
+    const violations = await violationsPerElement(`
+      <manualTask id="Signaleringsmail" />
+      <inclusiveGateway id="Adviseurs" />
+      <intermediateThrowEvent id="Tussenstap" />
+    `);
+
+    expect(violations).toEqual({
+      restrictions: [],
+      Signaleringsmail: ["Manual task"],
+      Adviseurs: ["Inclusive gateway"],
+      Tussenstap: ["Intermediate throw event"],
+    });
+  });
+
+  it("should ask for a type on a plain task, because ZAC runs only user tasks and service tasks", async () => {
+    const violations = await violationsPerElement(`<task id="Taak" />`);
+
+    expect(violations["Taak"]).toEqual(["Task zonder type"]);
+  });
+
+  it("should name the event definition of a start event and of an end event that is not a terminate end event", async () => {
+    const violations = await violationsPerElement(`
+      <startEvent id="Start"><timerEventDefinition /></startEvent>
+      <endEvent id="Einde"><messageEventDefinition /></endEvent>
+    `);
+
+    expect(violations["Start"]).toEqual(["Timer start event"]);
+    expect(violations["Einde"]).toEqual(["Message end event"]);
+  });
+
+  it("should reject a service task without a delegate class, and name what it uses instead", async () => {
+    const violations = await violationsPerElement(`
+      <serviceTask id="Expressie" flowable:delegateExpression="net.atos.zac.flowable.delegate.UpdateZaakJavaDelegate" />
+      <serviceTask id="Mail" flowable:type="mail" />
+      <serviceTask id="Leeg" />
+    `);
+
+    expect(violations["Expressie"]).toEqual([
+      "Service task met delegate expression",
+    ]);
+    expect(violations["Mail"]).toEqual(["Service task van type 'mail'"]);
+    expect(violations["Leeg"]).toEqual(["Service task zonder delegate class"]);
+  });
+
+  it("should accept a service task with both a delegate class and a delegate expression, because Flowable runs the class", async () => {
+    const violations = await violationsPerElement(`
+      <serviceTask id="Status" flowable:class="net.atos.zac.flowable.delegate.UpdateZaakJavaDelegate" flowable:delegateExpression="\${status}" />
+    `);
+
+    expect(violations["Status"]).toEqual([]);
+  });
+
+  it("should reject a condition with a language, because Flowable runs it as a script", async () => {
+    const violations = await violationsPerElement(`
+      <startEvent id="Start" />
+      <endEvent id="Einde" />
+      <sequenceFlow id="Flow" sourceRef="Start" targetRef="Einde">
+        <conditionExpression language="groovy">akkoord == true</conditionExpression>
+      </sequenceFlow>
+    `);
+
+    expect(violations["Flow"]).toEqual([
+      "Sequence flow met conditietaal 'groovy'",
+    ]);
+  });
+
+  it("should accept a listener with a class or an expression, and reject an event listener and a listener with a delegate expression", async () => {
+    const violations = await violationsPerElement(`
+      <extensionElements>
+        <flowable:eventListener events="TASK_CREATED" class="nl.example.Listener" />
+        <flowable:executionListener event="start" expression="\${zaak.start()}" />
+      </extensionElements>
+      <userTask id="Behandelen">
+        <extensionElements>
+          <flowable:taskListener event="create" class="net.atos.zac.flowable.delegate.UpdateZaakJavaDelegate" />
+          <flowable:taskListener event="complete" delegateExpression="\${afronden}" />
+        </extensionElements>
+      </userTask>
+    `);
+
+    expect(violations).toEqual({
+      restrictions: ["Event listener"],
+      Behandelen: ["Task listener met delegate expression"],
+    });
+  });
+});
+
+describe("the menus of the modeler", () => {
+  it("should offer in the replace menu only the elements that ZAC runs", () => {
+    const entries = zacReplaceEntries({
+      "replace-with-user-task": "user task",
+      "replace-with-service-task": "service task",
+      "replace-with-parallel-gateway": "parallel gateway",
+      "replace-with-manual-task": "manual task",
+      "replace-with-script-task": "script task",
+      "replace-with-inclusive-gateway": "inclusive gateway",
+      "replace-with-timer-start": "timer start event",
+    });
+
+    expect(Object.keys(entries)).toEqual([
+      "replace-with-user-task",
+      "replace-with-service-task",
+      "replace-with-parallel-gateway",
+    ]);
+  });
+
+  it("should keep the tools of the palette and remove the elements that ZAC does not run", () => {
+    const entries = zacPaletteEntries({
+      "hand-tool": "hand tool",
+      "create.start-event": "start event",
+      "create.task": "task",
+      "create.intermediate-event": "intermediate event",
+      "create.subprocess-expanded": "sub-process",
+      "create.data-object": "data object",
+      "create.participant-expanded": "pool",
+      "create.group": "group",
+    });
+
+    expect(Object.keys(entries)).toEqual([
+      "hand-tool",
+      "create.start-event",
+      "create.task",
+    ]);
+  });
+
+  it("should keep the actions of the context pad and remove the append entries of the elements that ZAC does not run", () => {
+    const entries = zacContextPadEntries({
+      "append.end-event": "end event",
+      "append.gateway": "gateway",
+      "append.append-task": "task",
+      "append.intermediate-event": "intermediate event",
+      "append.receive-task": "receive task",
+      "append.timer-intermediate-event": "timer event",
+      replace: "replace",
+      delete: "delete",
+      connect: "connect",
+    });
+
+    expect(Object.keys(entries)).toEqual([
+      "append.end-event",
+      "append.gateway",
+      "append.append-task",
+      "replace",
+      "delete",
+      "connect",
+    ]);
+  });
+});
