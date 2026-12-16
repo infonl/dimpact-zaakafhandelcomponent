@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.434](https://img.shields.io/badge/Version-1.0.434-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.435](https://img.shields.io/badge/Version-1.0.435-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -333,7 +333,7 @@ When you add an optional part to the chart, turn it on in `tests/values/all-feat
 | office_converter.env.LIBREOFFICE_DENY_PRIVATE_IPS | string | `"true"` |  |
 | office_converter.image.pullPolicy | string | `"IfNotPresent"` |  |
 | office_converter.image.repository | string | `"docker.io/gotenberg/gotenberg"` |  |
-| office_converter.image.tag | string | `"9.13.1@sha256:1db41e6e3eac27763dac818a9fe8c8f7be5bc1d84663326a3aac7e1b5a500d5a"` |  |
+| office_converter.image.tag | string | `"9.15.0@sha256:ac578fce188c065185f9d42e7799d989ad64c06536e166b7e890b113c48c2761"` |  |
 | office_converter.imagePullSecrets | list | `[]` |  |
 | office_converter.name | string | `"office-converter"` |  |
 | office_converter.nodeSelector | object | `{}` |  |
