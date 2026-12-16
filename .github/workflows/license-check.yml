@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: EUPL-1.2+
 #
 # Checks the licenses that all dependencies that ZAC ships declare against .github/license-policy.yml
-# (ADR 0030): on pull requests that change dependencies, in the merge queue and every week.
+# (ADR 0032): on pull requests that change dependencies, in the merge queue and every week.
 # Uploads the CycloneDX SBOMs and the license report.
 name: License Check
 

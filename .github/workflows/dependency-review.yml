@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: EUPL-1.2+
 #
 # Gate on the dependencies that a pull request adds or changes: they must have no known high or critical
-# vulnerability. The 'License Check' workflow checks their licenses (ADR 0030).
+# vulnerability. The 'License Check' workflow checks their licenses (ADR 0032).
 name: Dependency Review
 
 on:

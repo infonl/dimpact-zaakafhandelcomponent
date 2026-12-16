@@ -4,7 +4,7 @@
 #
 # The license policy for the dependencies that ZAC ships, which is licensed under EUPL-1.2-or-later.
 # The 'License Check' workflow checks the licenses that the dependencies declare against this file,
-# on pull requests that change dependencies and every week. See ADR 0030.
+# on pull requests that change dependencies and every week. See ADR 0032.
 
 # Licenses that are compatible with distributing ZAC under the EUPL-1.2-or-later.
 # Strong copyleft (GPL and AGPL without a linking exception) and licenses that are not open source

@@ -13,6 +13,6 @@ fail-on-scopes:
   - runtime
   - unknown
 
-# The 'License Check' workflow checks the licenses (ADR 0030). The license data of GitHub combines every
+# The 'License Check' workflow checks the licenses (ADR 0032). The license data of GitHub combines every
 # license found anywhere in the sources of a package, which reports many compatible packages as incompatible.
 license-check: false
