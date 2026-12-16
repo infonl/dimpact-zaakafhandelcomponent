@@ -14,7 +14,6 @@ import nl.info.zac.event.Opcode.SKIPPED
 import nl.info.zac.event.Opcode.UPDATED
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.Channel
-import nl.info.zac.notification.Notification
 import nl.info.zac.notification.Resource
 import nl.info.zac.notification.ResourceInfo
 import nl.info.zac.signalering.model.Signalering
