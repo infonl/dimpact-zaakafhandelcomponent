@@ -306,12 +306,18 @@ class ReceivedNotificationRepository @Inject constructor(
             .setParameter("limit", limit)
             .resultList
             .map { it as Tuple }
-            .map { toFailedNotification(it) }
+            .let { rows ->
+                val storedHandlersById = listStoredHandlers(rows.map { it.id() })
+                rows.map { toFailedNotification(it, storedHandlersById[it.id()].orEmpty()) }
+            }
 
-    private fun toFailedNotification(row: Tuple): FailedNotification {
-        val id = (row["id_ontvangen_notificatie"] as Number).toLong()
+    private fun toFailedNotification(
+        row: Tuple,
+        storedHandlers: List<FailedNotification.StoredHandler>
+    ): FailedNotification {
+        val id = row.id()
         return try {
-            FailedNotification.Readable(toReceivedNotification(row, listHandlers(id)))
+            FailedNotification.Readable(toReceivedNotification(row, toHandlerStates(id, storedHandlers)))
         } catch (_: UnreadableReceivedNotificationException) {
             FailedNotification.Unreadable(
                 id = id,
@@ -325,29 +331,39 @@ class ReceivedNotificationRepository @Inject constructor(
                 receivedAt = row["ontvangen_op"].toZonedDateTime(),
                 lastAttemptAt = row["laatste_poging_op"]?.toZonedDateTime(),
                 attempts = (row["pogingen"] as Number).toInt(),
-                handlers = listStoredHandlers(id)
+                handlers = storedHandlers
             )
         }
     }
 
-    private fun listStoredHandlers(id: Long): List<FailedNotification.StoredHandler> =
-        entityManager.createNativeQuery(
-            """
-            SELECT handler, status, pogingen, laatste_fout FROM $HANDLER_TABLE
-            WHERE id_ontvangen_notificatie = :id ORDER BY handler
-            """
-        )
-            .setParameter("id", id)
-            .resultList
-            .map { it as Array<*> }
-            .map {
-                FailedNotification.StoredHandler(
-                    code = it[0] as String,
-                    status = it[1] as String,
-                    attempts = (it[2] as Number).toInt(),
-                    lastError = it[3] as String?
+    /**
+     * The handlers of the notifications with [ids] as stored, in one query for all of them.
+     */
+    private fun listStoredHandlers(ids: List<Long>): Map<Long, List<FailedNotification.StoredHandler>> =
+        if (ids.isEmpty()) {
+            emptyMap()
+        } else {
+            entityManager.createNativeQuery(
+                """
+                SELECT id_ontvangen_notificatie, handler, status, pogingen, laatste_fout FROM $HANDLER_TABLE
+                WHERE id_ontvangen_notificatie IN (:ids) ORDER BY id_ontvangen_notificatie, handler
+                """
+            )
+                .setParameter("ids", ids)
+                .resultList
+                .map { it as Array<*> }
+                .groupBy(
+                    keySelector = { (it[0] as Number).toLong() },
+                    valueTransform = {
+                        FailedNotification.StoredHandler(
+                            code = it[1] as String,
+                            status = it[2] as String,
+                            attempts = (it[3] as Number).toInt(),
+                            lastError = it[4] as String?
+                        )
+                    }
                 )
-            }
+        }
 
     fun countFailed(): Long =
         (entityManager.createNativeQuery("SELECT count(*) FROM $TABLE WHERE status = 'MISLUKT'").singleResult as Number)
@@ -491,27 +507,19 @@ class ReceivedNotificationRepository @Inject constructor(
     }
 
     private fun listHandlers(id: Long): List<HandlerState> =
-        entityManager.createNativeQuery(
-            """
-            SELECT handler, status, pogingen, laatste_fout FROM $HANDLER_TABLE
-            WHERE id_ontvangen_notificatie = :id
-            """
-        )
-            .setParameter("id", id)
-            .resultList
-            .map { it as Array<*> }
-            .let { rows ->
-                mappedOrUnreadable(id) {
-                    rows.map {
-                        HandlerState(
-                            name = ChangeEventHandlerName.fromCode(it[0] as String),
-                            status = HandlerStatus.valueOf(it[1] as String),
-                            attempts = (it[2] as Number).toInt(),
-                            lastError = it[3] as String?
-                        )
-                    }
-                }
+        toHandlerStates(id, listStoredHandlers(listOf(id))[id].orEmpty())
+
+    private fun toHandlerStates(id: Long, storedHandlers: List<FailedNotification.StoredHandler>): List<HandlerState> =
+        mappedOrUnreadable(id) {
+            storedHandlers.map {
+                HandlerState(
+                    name = ChangeEventHandlerName.fromCode(it.code),
+                    status = HandlerStatus.valueOf(it.status),
+                    attempts = it.attempts,
+                    lastError = it.lastError
+                )
             }
+        }
 
     private fun toReceivedNotification(row: Tuple, handlers: List<HandlerState>): ReceivedNotification {
         val id = (row["id_ontvangen_notificatie"] as Number).toLong()
@@ -542,6 +550,8 @@ class ReceivedNotificationRepository @Inject constructor(
  * Maps a stored value with [mapping]. [ChangeEventHandlerName.fromCode] throws a [NoSuchElementException] and an enum
  * `valueOf` an [IllegalArgumentException] for a value that this version of ZAC does not know.
  */
+private fun Tuple.id() = (this["id_ontvangen_notificatie"] as Number).toLong()
+
 private fun <T> mappedOrUnreadable(id: Long, mapping: () -> T): T =
     try {
         mapping()
