@@ -42,7 +42,7 @@ class KvkClientService @Inject constructor(
         }
         return Resultaat().apply {
             totaal = 0
-            resultaten = listOf()
+            resultaten = emptyList()
         }
     }
 

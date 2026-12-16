@@ -10,7 +10,7 @@
 upstreamCharts:
   openzaak:
     repository: https://maykinmedia.github.io/charts/
-    version: 1.16.0
+    version: 1.16.1
   openklant:
     repository: https://maykinmedia.github.io/charts/
     version: 1.14.2
@@ -76,7 +76,7 @@ redis:
   image: redis:8.10.5@sha256:184618d4c643e37e052b8a9903bf90f183ff31bd0d3e47ca990a33e219362dd0
 
 keycloak:
-  image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+  image: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
   # -- the URL of Keycloak in the browser, which is also the issuer of the tokens; set by scripts/kind/up.sh
   hostname: ""
   # -- the e-mail addresses of the test users and groups of the realm, which <NAME>_EMAIL_ADDRESS in
@@ -141,17 +141,17 @@ opa:
 
 officeConverter:
   # -- keep in sync with the office converter of charts/zac
-  image: gotenberg/gotenberg:9.13.0@sha256:5365650fad7b5e49bdff05b4a07486c64131c889008b0799a578c05132cded1f
+  image: gotenberg/gotenberg:9.13.1@sha256:1db41e6e3eac27763dac818a9fe8c8f7be5bc1d84663326a3aac7e1b5a500d5a
   username: zac
 
 brpPersonenMock:
   image: ghcr.io/brp-api/personen-mock:2.7.0-202612090850@sha256:d81235fbaa42b77b00d52011c570321e5def8f45d563000b99e398c220bd6dbb
 
 wiremock:
-  image: wiremock/wiremock:3.13.2@sha256:0d4ecb3e4dc8213fd7a4d37d6a78f6e6b553a6d2e15bd51b0999781282ac61b3
+  image: wiremock/wiremock:3.13.3@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
 
 greenmail:
-  image: greenmail/standalone:2.1.17@sha256:5ea864820ea8f3ab478c816690ca5c7aded46f57d063100daf28a74ec785f103
+  image: greenmail/standalone:2.1.18@sha256:11ba29c211422f2fcceeec22b963fa7cec888a6737a754bfefaf45ea5098a73a
 
 
 # -- the optional services, which the options of ./start-kind.sh switch on

@@ -60,7 +60,7 @@ import nl.info.zac.signalering.model.SignaleringSubject
 import nl.info.zac.signalering.model.SignaleringVerzondenZoekParameters
 import nl.info.zac.signalering.model.SignaleringZoekParameters
 import nl.info.zac.task.TaskService
-import nl.info.zac.time.ZonedDateTimeAdapter
+import nl.info.zac.time.NotificationDateTimeAdapter
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.websocket.event.FixedScreenEventResourceId
@@ -109,10 +109,7 @@ class NotificationReceiver @Inject constructor(
         private val REQUIRED_FIELDS = listOf("kanaal", "hoofdObject", "resource", "resourceUrl", "actie", "aanmaakdatum")
         private val CODE_FIELDS = listOf("kanaal", "resource", "actie")
 
-        /**
-         * Reads a notification as the REST layer reads its JSON bodies.
-         */
-        private val JSONB = JsonbBuilder.create(JsonbConfig().withAdapters(ZonedDateTimeAdapter()))
+        private val JSONB = JsonbBuilder.create(JsonbConfig().withAdapters(NotificationDateTimeAdapter()))
     }
 
     /**

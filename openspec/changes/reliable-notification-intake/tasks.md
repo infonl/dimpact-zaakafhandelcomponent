@@ -12,27 +12,27 @@ lands its own tests and documentation.
 
 ## 2. Idempotent inbox and detached documents (PZ-13566)
 
-- [ ] 2.1 `InboxDocumentService.create` skips a UUID that already has an inbox document or an ontkoppeld document, and
+- [x] 2.1 `InboxDocumentService.create` skips a UUID that already has an inbox document or an ontkoppeld document, and
   treats a unique-constraint race as "exists". Verify with unit tests for both skips and the race.
-- [ ] 2.2 Add an itest: a second `enkelvoudiginformatieobject create` gives `204` and one inbox document, and a late
+- [x] 2.2 Add an itest: a second `enkelvoudiginformatieobject create` gives `204` and one inbox document, and a late
   create of a detached document creates no inbox document. Verify with `./gradlew itest` on that class.
 
 ## 3. Notification parsing and unknown codes (PZ-13566)
 
-- [ ] 3.1 Add a lenient ISO 8601 date-time parser for `aanmaakdatum` and use it in the notification reader. Remove the
+- [x] 3.1 Add a lenient ISO 8601 date-time parser for `aanmaakdatum` and use it in the notification reader. Remove the
   `@JsonbDateFormat`. Verify with parameterised unit tests: 0, 3, 6 and 9 fraction digits, `Z`, `+01:00`, `+0100`,
   and rejection of a value without an offset.
-- [ ] 3.2 Add receiver tests for an unknown kanaal and an unknown actie (`204`, warning logged, no handler called).
+- [x] 3.2 Add receiver tests for an unknown kanaal and an unknown actie (`204`, warning logged, no handler called).
   Verify with `./gradlew test --tests "*NotificationReceiverTest"`.
 
 ## 4. Robust nightly due-date job (PZ-13566)
 
-- [ ] 4.1 Make `ZaakTaskDueDateEmailNotificationService` `@Transactional(SUPPORTS)` at class level. Run each zaak and
+- [x] 4.1 Make `ZaakTaskDueDateEmailNotificationService` `@Transactional(SUPPORTS)` at class level. Run each zaak and
   taak in a `try`: `NotFoundException` means skipped, any other exception means failed, and the job goes on. Add
   sent, skipped and failed counts to the completion log event. Verify by updating
   `ZaakTaskDueDateEmailNotificationServiceTest`: a deleted zaak is skipped, a failing item does not stop the job,
   and the counts are logged.
-- [ ] 4.2 Add an itest: a zaak deleted in Open Zaak but still in Solr does not stop the job, and the other e-mails
+- [x] 4.2 Add an itest: a zaak deleted in Open Zaak but still in Solr does not stop the job, and the other e-mails
   arrive in GreenMail.
 
 ## 5. Change event and handler classes (PZ-13568, refactor)

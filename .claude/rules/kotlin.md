@@ -1,7 +1,6 @@
 ---
 paths:
   - "src/**/*.kt"
-  - "src/main/java/**/*.java"
   - "build.gradle.kts"
 ---
 

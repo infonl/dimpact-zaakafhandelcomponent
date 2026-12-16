@@ -4,10 +4,8 @@
  */
 package nl.info.zac.notification
 
-import jakarta.json.bind.annotation.JsonbDateFormat
 import jakarta.json.bind.annotation.JsonbProperty
 import jakarta.json.bind.annotation.JsonbTransient
-import nl.info.client.zgw.util.DATE_TIME_FORMAT_WITH_MILLISECONDS
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import java.net.URI
@@ -35,7 +33,6 @@ data class Notification(
     var action: Action,
 
     @set:JsonbProperty("aanmaakdatum")
-    @JsonbDateFormat(DATE_TIME_FORMAT_WITH_MILLISECONDS)
     var creationDateTime: ZonedDateTime,
 
     @set:JsonbProperty("kenmerken")

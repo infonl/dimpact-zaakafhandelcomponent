@@ -439,6 +439,22 @@
   },
   "packageRules": [
     {
+      "description": [
+        "Temporary workaround: Maven Central answers Mend-hosted Renovate with HTTP 429, so look up Maven packages on Google's Maven Central mirror instead.",
+        "Remove this rule once Mend routes Maven Central through its own proxy (planned for 2027-01-19): https://github.com/renovatebot/renovate/discussions/48599"
+      ],
+      "matchDatasources": [
+        "maven"
+      ],
+      "matchPackageNames": [
+        "!/\\.gradle\\.plugin$/"
+      ],
+      "registryUrls": [
+        "https://maven-central.storage-download.googleapis.com/maven2",
+        "https://repository.jboss.org/nexus/content/groups/public-jboss"
+      ]
+    },
+    {
       "matchUpdateTypes": [
         "patch"
       ],
