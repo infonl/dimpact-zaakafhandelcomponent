@@ -520,7 +520,7 @@ solr-operator:
        # -- solr busybox image reposity
       repository: library/busybox
        # -- solr busybox image tag
-      tag: 1.38.0-glibc@sha256:99813cb178ace2cd9c6c53ee3bddef5d2f5708aa438335111d7a9e3c5e1aaebe
+      tag: 1.38.0-glibc@sha256:e4d2621adcb9d3faccbe09f959971a16c1b34e1fdeafa8b62d37f8b139abf67b
      # -- enable configuration of a solrcloud
     enabled: true
      # solr image parameters
