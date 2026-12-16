@@ -54,13 +54,6 @@ class NotificationProcessorTest : BehaviorSpec({
     val repository = InMemoryReceivedNotificationRepository()
     val signaleringMailVerzondenRepository = mockk<SignaleringMailVerzondenRepository>()
     val maxAttempts = 3
-    val notificationProcessor = NotificationProcessor(
-        receivedNotificationRepository = repository,
-        changeEventHandlers = changeEventHandlers,
-        signaleringMailVerzondenRepository = signaleringMailVerzondenRepository,
-        maxAttempts = maxAttempts,
-        failedRetentionDays = 1
-    )
     val zaakDeleted = createChangeEvent(channel = Channel.ZAKEN, resource = Resource.ZAAK, action = Action.DELETE)
     val handlersOfZaakDeleted = listOf(
         ChangeEventHandlerName.SIGNALERINGEN,
@@ -75,6 +68,14 @@ class NotificationProcessorTest : BehaviorSpec({
         handlers = handlersOfZaakDeleted
     )
     fun stored() = repository.notifications.single()
+    fun newNotificationProcessor() = NotificationProcessor(
+        receivedNotificationRepository = repository,
+        changeEventHandlers = changeEventHandlers,
+        signaleringMailVerzondenRepository = signaleringMailVerzondenRepository,
+        maxAttempts = maxAttempts,
+        failedRetentionDays = 1
+    )
+    val notificationProcessor = newNotificationProcessor()
     fun handlerStatus(name: ChangeEventHandlerName) = stored().handlers.single { it.name == name }.status
 
     context("The delay before the next attempt") {
@@ -210,7 +211,7 @@ class NotificationProcessorTest : BehaviorSpec({
             notificationProcessor.processDue()
 
             then("it is left alone") {
-                claimed shouldBe stored().id
+                claimed?.id shouldBe stored().id
                 indexingHandler.handledChangeEvents.shouldBeEmpty()
             }
         }
@@ -448,7 +449,7 @@ class NotificationProcessorTest : BehaviorSpec({
         )
         indexingHandler.failuresLeft = 1
         indexingHandler.failure = IllegalStateException("fakeInterruptedSolrCall", InterruptedException())
-        notificationProcessor.stop()
+        indexingHandler.onHandle = { notificationProcessor.stop() }
 
         `when`("the due notifications are processed") {
             notificationProcessor.processDue()
@@ -464,7 +465,7 @@ class NotificationProcessorTest : BehaviorSpec({
                     attempts shouldBe 0
                     handlers.single { it.name == ChangeEventHandlerName.INDEXING }.attempts shouldBe 0
                 }
-                repository.claimNext(NotificationProcessor.LEASE) shouldBe repository.notifications.last().id
+                repository.claimNext(NotificationProcessor.LEASE)?.id shouldBe repository.notifications.last().id
             }
 
             and("the worker claimed no further notification") {
@@ -473,17 +474,39 @@ class NotificationProcessorTest : BehaviorSpec({
             }
         }
 
-        `when`("the due notifications are processed again after the lease expired") {
+        `when`("ZAC starts again and processes the due notifications after the lease expired") {
             notificationProcessor.processDue()
             Thread.interrupted()
+            indexingHandler.onHandle = {}
             repository.now = repository.now.plus(NotificationProcessor.LEASE).plusSeconds(1)
-            notificationProcessor.processDue()
+            newNotificationProcessor().processDue()
 
             then("both are handled") {
                 repository.notifications.map { it.status } shouldBe listOf(
                     ReceivedNotificationStatus.VERWERKT,
                     ReceivedNotificationStatus.VERWERKT
                 )
+            }
+        }
+    }
+
+    given("Two stored notifications, while ZAC stops during a handler of the first one that swallows the interrupt") {
+        stubHandlers()
+        storeZaakDeleted()
+        repository.store(
+            identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeOtherMessageId", NotificationForm.KLASSIEK),
+            changeEvent = zaakDeleted,
+            changeKey = zaakDeleted.changeKey(),
+            handlers = listOf(ChangeEventHandlerName.SCREEN_EVENTS)
+        )
+        indexingHandler.onHandle = { notificationProcessor.stop() }
+
+        `when`("the due notifications are processed") {
+            notificationProcessor.processDue()
+
+            then("the worker claims no further notification, although the handler returned normally") {
+                repository.notifications.last().status shouldBe ReceivedNotificationStatus.TE_VERWERKEN
+                screenEventHandler.handledChangeEvents.size shouldBe 1
             }
         }
     }
@@ -534,6 +557,94 @@ class NotificationProcessorTest : BehaviorSpec({
 
             then("it is removed, because handling it again does not extend its retention") {
                 repository.notifications.shouldBeEmpty()
+            }
+        }
+    }
+
+    given("More stored notifications than are handled in one round") {
+        stubHandlers()
+        repeat(NotificationProcessor.MAX_NOTIFICATIONS_PER_ROUND + 1) {
+            repository.store(
+                identity = DeliveryIdentity(CLASSIC_NOTIFICATION_SOURCE, "fakeMessageId$it", NotificationForm.KLASSIEK),
+                changeEvent = zaakDeleted,
+                changeKey = zaakDeleted.changeKey(),
+                handlers = listOf(ChangeEventHandlerName.SCREEN_EVENTS)
+            )
+        }
+
+        `when`("the due notifications are processed") {
+            notificationProcessor.processDue()
+
+            then("the round ends after its maximum, so that the removal of expired notifications gets its turn") {
+                repository.notifications.count { it.status == ReceivedNotificationStatus.VERWERKT } shouldBe
+                    NotificationProcessor.MAX_NOTIFICATIONS_PER_ROUND
+                repository.notifications.last().status shouldBe ReceivedNotificationStatus.TE_VERWERKEN
+            }
+        }
+    }
+
+    given("A stored notification whose lease expires while a handler runs, after which another instance claims it") {
+        stubHandlers()
+        storeZaakDeleted()
+        var otherClaim: NotificationClaim? = null
+        indexingHandler.onHandle = {
+            repository.now = repository.now.plus(NotificationProcessor.LEASE).plusSeconds(1)
+            otherClaim = repository.claimNext(NotificationProcessor.LEASE)
+        }
+
+        `when`("the due notifications are processed") {
+            val records = captureUnitOfWorkRecords(NotificationProcessor::class) {
+                notificationProcessor.processDue()
+            }
+
+            then(
+                """
+                this instance records nothing more for it and leaves it to the other instance, so that it does not
+                overwrite the results of the other instance or end its lease
+                """
+            ) {
+                otherClaim?.id shouldBe stored().id
+                with(stored()) {
+                    status shouldBe ReceivedNotificationStatus.TE_VERWERKEN
+                    attempts shouldBe 0
+                    handlers.single { it.name == ChangeEventHandlerName.INDEXING }.attempts shouldBe 0
+                }
+                flowableHandler.handledChangeEvents.shouldBeEmpty()
+                repository.renewLease(otherClaim!!, NotificationProcessor.LEASE) shouldBe true
+            }
+
+            and("the lost lease is logged as a warning") {
+                with(records.single()) {
+                    level shouldBe Level.WARNING
+                    eventFields("NotificationLeaseLost")["receivedNotificationId"] shouldBe stored().id
+                }
+            }
+        }
+    }
+
+    given(
+        """
+        A stored notification whose indexing handler failed its last allowed attempt, while ZAC stopped before it
+        ended that attempt
+        """
+    ) {
+        stubHandlers()
+        storeZaakDeleted()
+        indexingHandler.failuresLeft = Int.MAX_VALUE
+        repeat(maxAttempts - 1) {
+            notificationProcessor.processDue()
+            repository.now = repository.now.plus(Duration.ofHours(1))
+        }
+        repository.finishAttemptFailuresLeft = 1
+        notificationProcessor.processDue()
+        repository.now = repository.now.plus(NotificationProcessor.LEASE).plusSeconds(1)
+
+        `when`("the due notifications are processed after the lease expired") {
+            notificationProcessor.processDue()
+
+            then("the indexing handler is not run again, and the notification failed for good") {
+                indexingHandler.attempts shouldBe maxAttempts
+                stored().status shouldBe ReceivedNotificationStatus.MISLUKT
             }
         }
     }

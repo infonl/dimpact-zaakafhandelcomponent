@@ -34,6 +34,9 @@ CREATE TABLE ${schema}.ontvangen_notificatie
     laatste_poging_op        TIMESTAMP WITH TIME ZONE,
     -- The lease of the ZAC instance that handles the notification; it expires when that instance stops.
     vergrendeld_tot          TIMESTAMP WITH TIME ZONE,
+    -- The token of that lease. Every write of the worker checks it, so that an instance whose lease expired while a
+    -- handler ran cannot overwrite the results of the instance that claimed the notification after it.
+    vergrendeld_door         UUID,
     CONSTRAINT pk_ontvangen_notificatie PRIMARY KEY (id_ontvangen_notificatie),
     CONSTRAINT uq_ontvangen_notificatie_bron_bericht_id UNIQUE (bron, bericht_id),
     CONSTRAINT fk_ontvangen_notificatie_tweeling_van FOREIGN KEY (tweeling_van)

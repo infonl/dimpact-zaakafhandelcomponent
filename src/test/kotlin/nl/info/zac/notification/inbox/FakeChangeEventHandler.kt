@@ -24,10 +24,18 @@ class FakeChangeEventHandler(
     var failuresLeft = 0
     var failure: Throwable = IndexingException("fakeSolrFailure")
     var usersInScope = listOf<LoggedInUser?>()
+    var attempts = 0
+
+    /**
+     * Runs at the start of each attempt, for example to stop ZAC while the handler runs.
+     */
+    var onHandle: () -> Unit = {}
 
     override fun appliesTo(changeEvent: ChangeEvent) = true
 
     override fun handle(changeEvent: ChangeEvent) {
+        attempts++
+        onHandle()
         if (failuresLeft > 0) {
             failuresLeft--
             throw failure

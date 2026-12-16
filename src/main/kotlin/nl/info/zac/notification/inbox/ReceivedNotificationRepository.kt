@@ -28,6 +28,7 @@ import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
+import java.util.UUID
 
 /**
  * Stores the received notifications and the state of their handlers. Every statement is a native one, because each
@@ -56,7 +57,8 @@ class ReceivedNotificationRepository @Inject constructor(
          * The columns of a notification that make it due at once, with a fresh number of attempts.
          */
         private const val SCHEDULE_AGAIN =
-            "status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op = now(), vergrendeld_tot = NULL"
+            "status = 'TE_VERWERKEN', pogingen = 0, volgende_poging_op = now(), vergrendeld_tot = NULL, " +
+                "vergrendeld_door = NULL"
 
         /**
          * Inserts a new delivery, or schedules again one that failed for good; a delivery that is handled or that
@@ -105,7 +107,8 @@ class ReceivedNotificationRepository @Inject constructor(
         """
 
         private const val CLAIM_QUERY = """
-            UPDATE $TABLE SET vergrendeld_tot = now() + make_interval(secs => :leaseSeconds)
+            UPDATE $TABLE
+            SET vergrendeld_tot = now() + make_interval(secs => :leaseSeconds), vergrendeld_door = CAST(:token AS UUID)
             WHERE id_ontvangen_notificatie IN (
                 SELECT id_ontvangen_notificatie FROM $TABLE
                 WHERE status = 'TE_VERWERKEN' AND volgende_poging_op <= now()
@@ -115,6 +118,18 @@ class ReceivedNotificationRepository @Inject constructor(
                 FOR UPDATE SKIP LOCKED
             )
             RETURNING id_ontvangen_notificatie
+        """
+
+        /**
+         * Holds when the notification is still claimed with the lease token. `FOR SHARE` makes a claim by another
+         * instance wait until the write that checks it is done.
+         */
+        private const val CLAIMED_WITH_TOKEN = """
+            EXISTS (
+                SELECT 1 FROM $TABLE
+                WHERE id_ontvangen_notificatie = :id AND vergrendeld_door = CAST(:token AS UUID)
+                FOR SHARE
+            )
         """
     }
 
@@ -230,15 +245,36 @@ class ReceivedNotificationRepository @Inject constructor(
      * Claims the first notification that is due, with a lease, so that no other ZAC instance handles it while this one
      * does. The lease expires when this instance stops before it finishes it.
      *
-     * @return the id of the claimed notification, or `null` when none is due
+     * @return the claimed notification, or `null` when none is due
      */
     @Transactional(REQUIRES_NEW)
-    fun claimNext(lease: Duration): Long? =
-        entityManager.createNativeQuery(CLAIM_QUERY)
+    fun claimNext(lease: Duration): NotificationClaim? {
+        val token = UUID.randomUUID()
+        return entityManager.createNativeQuery(CLAIM_QUERY)
             .setParameter("leaseSeconds", lease.seconds.toDouble())
+            .setParameter("token", token.toString())
             .resultList
             .singleOrNull()
-            ?.let { (it as Number).toLong() }
+            ?.let { NotificationClaim(id = (it as Number).toLong(), token = token) }
+    }
+
+    /**
+     * Extends the lease of [claim] by [lease] from now.
+     *
+     * @return `false` when another instance claimed the notification after the lease of [claim] expired
+     */
+    @Transactional(REQUIRES_NEW)
+    fun renewLease(claim: NotificationClaim, lease: Duration): Boolean =
+        entityManager.createNativeQuery(
+            """
+            UPDATE $TABLE SET vergrendeld_tot = now() + make_interval(secs => :leaseSeconds)
+            WHERE id_ontvangen_notificatie = :id AND vergrendeld_door = CAST(:token AS UUID)
+            """
+        )
+            .setParameter("leaseSeconds", lease.seconds.toDouble())
+            .setParameter("id", claim.id)
+            .setParameter("token", claim.token.toString())
+            .executeUpdate() == 1
 
     /**
      * @throws UnreadableReceivedNotificationException when the stored notification holds a value that cannot be mapped
@@ -349,57 +385,68 @@ class ReceivedNotificationRepository @Inject constructor(
         return scheduledIds.size
     }
 
+    /**
+     * @return `false` when another instance claimed the notification after the lease of [claim] expired
+     */
     @Transactional(REQUIRES_NEW)
-    fun recordHandlerResult(id: Long, handler: ChangeEventHandlerName, error: Throwable?) {
+    fun recordHandlerResult(claim: NotificationClaim, handler: ChangeEventHandlerName, error: Throwable?): Boolean =
         entityManager.createNativeQuery(
             """
             UPDATE $HANDLER_TABLE
             SET status = :status, pogingen = pogingen + 1, laatste_poging_op = now(), laatste_fout = :lastError
-            WHERE id_ontvangen_notificatie = :id AND handler = :handler
+            WHERE id_ontvangen_notificatie = :id AND handler = :handler AND $CLAIMED_WITH_TOKEN
             """
         )
             .setParameter("status", if (error == null) HandlerStatus.GESLAAGD.name else HandlerStatus.MISLUKT.name)
             .setParameter("lastError", error?.let { it::class.qualifiedName?.take(LAST_ERROR_MAX_LENGTH) })
-            .setParameter("id", id)
+            .setParameter("id", claim.id)
+            .setParameter("token", claim.token.toString())
             .setParameter("handler", handler.code)
-            .executeUpdate()
-    }
+            .executeUpdate() == 1
 
     /**
      * Ends an attempt: sets the [status] of the notification, counts the attempt, releases the lease and, for a
      * notification that is still to be handled, schedules the next attempt after [retryDelay].
+     *
+     * @return `false` when another instance claimed the notification after the lease of [claim] expired
      */
     @Transactional(REQUIRES_NEW)
-    fun finishAttempt(id: Long, status: ReceivedNotificationStatus, retryDelay: Duration = Duration.ZERO) {
+    fun finishAttempt(
+        claim: NotificationClaim,
+        status: ReceivedNotificationStatus,
+        retryDelay: Duration = Duration.ZERO
+    ): Boolean =
         entityManager.createNativeQuery(
             """
             UPDATE $TABLE
             SET status = :status, pogingen = pogingen + 1, laatste_poging_op = now(),
-                volgende_poging_op = now() + make_interval(secs => :retryDelaySeconds), vergrendeld_tot = NULL
-            WHERE id_ontvangen_notificatie = :id
+                volgende_poging_op = now() + make_interval(secs => :retryDelaySeconds), vergrendeld_tot = NULL,
+                vergrendeld_door = NULL
+            WHERE id_ontvangen_notificatie = :id AND vergrendeld_door = CAST(:token AS UUID)
             """
         )
             .setParameter("status", status.name)
             .setParameter("retryDelaySeconds", retryDelay.seconds.toDouble())
-            .setParameter("id", id)
-            .executeUpdate()
-    }
+            .setParameter("id", claim.id)
+            .setParameter("token", claim.token.toString())
+            .executeUpdate() == 1
 
     /**
      * Marks a notification that cannot be read as failed for good and releases its lease. It keeps the time of its
      * first failure as its last attempt, so that handling it again, which fails at once, does not extend its retention.
      */
     @Transactional(REQUIRES_NEW)
-    fun failUnreadable(id: Long) {
+    fun failUnreadable(claim: NotificationClaim) {
         entityManager.createNativeQuery(
             """
             UPDATE $TABLE
             SET status = 'MISLUKT', pogingen = pogingen + 1, laatste_poging_op = COALESCE(laatste_poging_op, now()),
-                vergrendeld_tot = NULL
-            WHERE id_ontvangen_notificatie = :id
+                vergrendeld_tot = NULL, vergrendeld_door = NULL
+            WHERE id_ontvangen_notificatie = :id AND vergrendeld_door = CAST(:token AS UUID)
             """
         )
-            .setParameter("id", id)
+            .setParameter("id", claim.id)
+            .setParameter("token", claim.token.toString())
             .executeUpdate()
     }
 
