@@ -502,7 +502,7 @@ jobs:
       matrix:
         # every shard uploads its own coverage report, so update 'after_n_builds' in codecov.yml
         # when the number of shards changes
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       BUILD_NUMBER: ${{ needs.determine-version.outputs.build-number }}
       BRANCH_NAME: ${{ needs.determine-version.outputs.branch-name }}

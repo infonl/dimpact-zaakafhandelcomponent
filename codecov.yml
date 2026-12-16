@@ -11,9 +11,9 @@ codecov:
     # Only notify Codecov after all coverage uploads of a commit have arrived, so that the reported
     # coverage includes the frontend and backend unit tests and every integration test shard:
     # 1 backend unit test report + 2 frontend unit test shards ('frontend-unit-tests' matrix) +
-    # 5 integration test shards ('itest-shard' matrix) in build-test-deploy.yml.
+    # 6 integration test shards ('itest-shard' matrix) in build-test-deploy.yml.
     # Update these numbers when the number of shards changes.
-    after_n_builds: 8
+    after_n_builds: 9
   max_report_age: off
 coverage:
   status:
@@ -31,4 +31,4 @@ flag_management:
       after_n_builds: 2
     - name: integrationtests
       # one upload per integration test shard
-      after_n_builds: 5
+      after_n_builds: 6
