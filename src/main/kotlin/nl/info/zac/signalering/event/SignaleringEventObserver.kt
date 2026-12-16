@@ -29,6 +29,7 @@ import nl.info.zac.identity.IdentityLookupSource
 import nl.info.zac.identity.IdentityService
 import nl.info.zac.log.UnitOfWorkType
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.signalering.SignaleringMailVerzondenRepository
 import nl.info.zac.signalering.SignaleringService
 import nl.info.zac.signalering.log.SignaleringEventHandled
 import nl.info.zac.signalering.log.SignaleringEventResult
@@ -45,15 +46,26 @@ import java.net.URI
 @ApplicationScoped
 @NoArgConstructor
 @AllOpen
+@Suppress("TooManyFunctions")
 class SignaleringEventObserver @Inject constructor(
     private val zgwApiService: ZgwApiService,
     private val zrcClientService: ZrcClientService,
     private val flowableTaskService: FlowableTaskService,
     private val identityService: IdentityService,
-    private val signaleringService: SignaleringService
+    private val signaleringService: SignaleringService,
+    private val signaleringMailVerzondenRepository: SignaleringMailVerzondenRepository
 ) : AbstractEventObserver<SignaleringEvent<*>>() {
     companion object {
         private val LOG = ZacLogger.getLogger(SignaleringEventObserver::class)
+
+        /**
+         * The signaleringtypes that only a change in another system causes. Each such change creates a resource with
+         * its own URL, so those URLs identify the change, also in a second notification of it.
+         */
+        private val CHANGE_EVENT_SIGNALERING_TYPES = setOf(
+            SignaleringType.Type.ZAAK_OP_NAAM,
+            SignaleringType.Type.ZAAK_DOCUMENT_TOEGEVOEGD
+        )
     }
 
     // signaleringen are sent on behalf of ZAC, and this async thread has no user session
@@ -77,17 +89,39 @@ class SignaleringEventObserver @Inject constructor(
         if (subscriptions.isDashboard) {
             signaleringService.storeSignalering(signalering)
         }
-        if (subscriptions.isMail) {
-            signaleringService.sendSignalering(signalering)
-        }
+        val isMailSent = subscriptions.isMail && sendSignaleringOnce(event, signalering)
         LOG.fine (
             event.toSignaleringEventHandled(
                 result = SignaleringEventResult.SUBSCRIPTIONS_APPLIED,
                 signalering = signalering,
                 isDashboard = subscriptions.isDashboard,
-                isMail = subscriptions.isMail
+                isMailSent = isMailSent
             )
         )
+    }
+
+    /**
+     * @return `false` if the e-mail of this change was already sent, or the mail server refused it
+     */
+    private fun sendSignaleringOnce(event: SignaleringEvent<*>, signalering: Signalering): Boolean {
+        val key = event.takeIf { it.objectType in CHANGE_EVENT_SIGNALERING_TYPES }?.let {
+            SignaleringMailVerzondenRepository.key(
+                it.objectType.name,
+                signalering.targettype.name,
+                signalering.target,
+                it.objectId.resource.toString(),
+                it.objectId.detail?.toString()
+            )
+        }
+        val isToBeSent = key == null || signaleringMailVerzondenRepository.recordIfAbsent(key)
+        if (!isToBeSent) return false
+        var isSent = false
+        try {
+            isSent = signaleringService.sendSignalering(signalering)
+        } finally {
+            if (!isSent) key?.let(signaleringMailVerzondenRepository::remove)
+        }
+        return isSent
     }
 
     private fun buildSignalering(event: SignaleringEvent<*>): Signalering? =
@@ -231,7 +265,7 @@ private fun SignaleringEvent<*>.toSignaleringEventHandled(
     result: SignaleringEventResult,
     signalering: Signalering?,
     isDashboard: Boolean = false,
-    isMail: Boolean = false
+    isMailSent: Boolean = false
 ) = SignaleringEventHandled(
     signaleringType = objectType,
     objectId = objectId.toString(),
@@ -239,5 +273,5 @@ private fun SignaleringEvent<*>.toSignaleringEventHandled(
     subjecttype = signalering?.subjecttype,
     subject = signalering?.subject,
     isDashboard = isDashboard,
-    isMail = isMail
+    isMailSent = isMailSent
 )

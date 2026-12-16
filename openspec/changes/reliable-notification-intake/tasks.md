@@ -37,23 +37,23 @@ lands its own tests and documentation.
 
 ## 5. Change event and handler classes (PZ-13568, refactor)
 
-- [ ] 5.1 Add `ChangeEvent`, the `ChangeEventHandler` interface (`name`, `appliesTo`, `handle`, `runsAfter`) and the
+- [x] 5.1 Add `ChangeEvent`, the `ChangeEventHandler` interface (`name`, `appliesTo`, `handle`, `runsAfter`) and the
   classic adapter `Notification → ChangeEvent`. Verify with unit tests for the adapter.
-- [ ] 5.2 Move each `handleXxx` of `NotificationReceiver` into its own handler class that throws instead of
+- [x] 5.2 Move each `handleXxx` of `NotificationReceiver` into its own handler class that throws instead of
   swallowing. Keep running them synchronously in the receiver for now, catching per handler. Verify that the moved
   `NotificationReceiverTest` cases pass per handler class.
-- [ ] 5.3 Indexing handler: list the taken before removing the zaak, and throw when removing fails. On a
+- [x] 5.3 Indexing handler: list the taken before removing the zaak, and throw when removing fails. On a
   zaakinformatieobject `destroy`, reindex or remove the documents that the index links to the zaak. Verify with
   unit tests for the order (`verifyOrder`), the failure and the `destroy` cases, and with an itest for a detach
   done in Open Zaak.
-- [ ] 5.4 Productaanvraag: add `ProductaanvraagClaimRepository.release`, release the claim and rethrow when handling
+- [x] 5.4 Productaanvraag: add `ProductaanvraagClaimRepository.release`, release the claim and rethrow when handling
   fails before the zaak is created, mark the claim done once the zaak exists (also when a later step fails), and treat
   a missing object as done. Update `openspec`-covered behaviour in
   `NotificationProductaanvraagIdempotencyTest` and the unit tests.
-- [ ] 5.5 Signalering e-mail once: add `signalering_mail_verzonden` (Flyway `V110`), key it on the resource and
+- [x] 5.5 Signalering e-mail once: add `signalering_mail_verzonden` (Flyway `V110`), key it on the resource and
   detail URLs of the `SignaleringEvent`, and use insert-if-absent before mailing (delete the row when sending fails). Verify with unit
   tests and an itest: the same `rol create` handled twice sends one e-mail.
-- [ ] 5.6 Add a test per handler that handles the same change event twice. Verify that every handler class has one.
+- [x] 5.6 Add a test per handler that handles the same change event twice. Verify that every handler class has one.
 
 ## 6. Inbox table and worker (PZ-13568)
 

@@ -33,7 +33,9 @@ import nl.info.zac.search.log.ReindexingFailed
 import nl.info.zac.search.log.ReindexingFailedUnexpectedly
 import nl.info.zac.search.log.SearchIndexRetryFailed
 import nl.info.zac.search.log.SearchIndexRetryRoundFailed
+import nl.info.zac.search.log.UnreadableDocumentRemovedFromIndex
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
+import nl.info.zac.search.model.zoekobject.DocumentZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.util.AllOpen
@@ -190,21 +192,47 @@ class IndexingService @Inject constructor(
         }
     }
 
+    /**
+     * Retries a removal of a document as a refresh of it, because the document may be linked to a zaak again since the
+     * removal failed: it is only removed when it no longer exists or is no longer linked to a zaak.
+     */
     private fun retryIndexing(
         key: SearchIndexRetries.Key,
         retry: SearchIndexRetries.Retry,
         zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
     ) {
-        if (retry.isRemoval) {
+        val zoekObject = when {
+            !retry.isRemoval ->
+                reindexSupportService.getConverter(key.objectType).convert(key.objectId, zaakAutorisatieGegevens)
+            key.objectType == ZoekObjectType.DOCUMENT ->
+                convertDocumentForRemovalRetry(key.objectId, retry, zaakAutorisatieGegevens)
+            else -> null
+        }
+        if (zoekObject == null && retry.isRemoval) {
             reindexSupportService.removeFromSolrIndex(key.objectId)
             searchIndexChangeNotifier.removed(key.objectType)
         } else {
-            addToSolrIndexAndNotify(
-                listOf(reindexSupportService.getConverter(key.objectType).convert(key.objectId, zaakAutorisatieGegevens)),
-                performCommit = false
-            )
+            addToSolrIndexAndNotify(listOf(zoekObject), performCommit = false)
         }
     }
+
+    /**
+     * On the last attempt a document that cannot be read from the Documenten or Zaken API is removed anyway, so that a
+     * deleted or detached document does not stay searchable when those APIs keep failing.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun convertDocumentForRemovalRetry(
+        documentId: String,
+        retry: SearchIndexRetries.Retry,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+    ): DocumentZoekObject? =
+        try {
+            documentZoekObjectConverter.convertUnlessDeleted(documentId, zaakAutorisatieGegevens)
+        } catch (runtimeException: RuntimeException) {
+            if (!searchIndexRetries.isLastAttempt(retry)) throw runtimeException
+            LOG.warning(UnreadableDocumentRemovedFromIndex, runtimeException)
+            null
+        }
 
     private fun <T> retryLaterOnFailure(objectType: ZoekObjectType, objectId: String, fn: () -> T): T =
         try {
@@ -559,6 +587,44 @@ class IndexingService @Inject constructor(
                 )
             }
         }
+
+    /**
+     * Reindexes the documents that the index links to the zaak, and removes those that are no longer linked to a zaak
+     * or no longer exist. Used when a link between a zaak and a document was deleted, because the deleted link
+     * cannot be read to find its document. Commits first, because a document that was indexed but not committed yet
+     * would otherwise not be found, and become searchable after its link was deleted.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    fun refreshInformatieobjectenIndexedForZaak(zaakUUID: UUID) {
+        reindexSupportService.softCommit()
+        val zaakAutorisatieGegevens = reindexSupportService.memoizedZaakAutorisatieGegevens()
+        val failures = reindexSupportService.listDocumentIdsIndexedForZaak(zaakUUID).mapNotNull { informatieobjectId ->
+            try {
+                refreshInformatieobject(informatieobjectId, zaakAutorisatieGegevens)
+                null
+            } catch (runtimeException: RuntimeException) {
+                runtimeException
+            }
+        }
+        failures.firstOrNull()?.let { firstFailure ->
+            failures.drop(1).forEach(firstFailure::addSuppressed)
+            throw firstFailure
+        }
+    }
+
+    private fun refreshInformatieobject(
+        informatieobjectId: String,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+    ) {
+        val zoekObject = documentZoekObjectConverter.convertUnlessDeleted(informatieobjectId, zaakAutorisatieGegevens)
+        if (zoekObject == null) {
+            remove(ZoekObjectType.DOCUMENT, informatieobjectId)
+        } else {
+            retryLaterOnFailure(ZoekObjectType.DOCUMENT, informatieobjectId) {
+                addToSolrIndexAndNotify(listOf(zoekObject), performCommit = false)
+            }
+        }
+    }
 
     fun removeZaak(zaakUUID: UUID) = remove(ZoekObjectType.ZAAK, zaakUUID.toString())
 
