@@ -334,7 +334,9 @@ adapters sees the transport.
     ends before the claim of 10 minutes is stale. A claim that is done counts as succeeded.
   - An inbox productaanvraag is created only when none exists for the object yet, so that a retry after a failure
     while removing its documents from the inbox finishes that work instead of failing on the unique constraint.
-  - A missing object is logged and counts as success.
+  - A missing object is logged and counts as success. An object that is not a productaanvraag Dimpact counts as
+    success too. Both release their claim, so that no `IN_PROGRESS` row stays behind for an object that a later
+    delivery cannot change.
   - The `…WithoutFailing` wrapper no longer swallows errors that a retry can solve.
 - **Unknown codes** keep answering `204`. Tests are added for an unknown kanaal and an unknown actie.
 
