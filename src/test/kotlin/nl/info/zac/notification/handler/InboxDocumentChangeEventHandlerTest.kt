@@ -4,6 +4,7 @@
  */
 package nl.info.zac.notification.handler
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
@@ -14,6 +15,9 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import jakarta.ws.rs.NotFoundException
+import jakarta.ws.rs.ProcessingException
+import nl.info.client.zgw.drc.DrcClientService
+import nl.info.client.zgw.drc.model.createEnkelvoudigInformatieObject
 import nl.info.zac.document.inboxdocument.InboxDocumentService
 import nl.info.zac.log.LogCapture
 import nl.info.zac.notification.Action
@@ -29,7 +33,8 @@ class InboxDocumentChangeEventHandlerTest : BehaviorSpec({
     afterEach { checkUnnecessaryStub() }
 
     val inboxDocumentService = mockk<InboxDocumentService>()
-    val inboxDocumentChangeEventHandler = InboxDocumentChangeEventHandler(inboxDocumentService)
+    val drcClientService = mockk<DrcClientService>()
+    val inboxDocumentChangeEventHandler = InboxDocumentChangeEventHandler(inboxDocumentService, drcClientService)
     val documentUuid = UUID.randomUUID()
     val documentUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUuid")
 
@@ -117,6 +122,7 @@ class InboxDocumentChangeEventHandlerTest : BehaviorSpec({
             resourceUrl = documentUrl
         )
         every { inboxDocumentService.create(documentUuid) } throws NotFoundException("fakeNotFound")
+        every { drcClientService.readEnkelvoudigInformatieobject(documentUuid) } throws NotFoundException("fakeNotFound")
 
         `when`("it is handled") {
             val records = LogCapture(ChangeEventHandler::class).use { logCapture ->
@@ -129,6 +135,50 @@ class InboxDocumentChangeEventHandlerTest : BehaviorSpec({
                     level shouldBe Level.WARNING
                     fields["handler"] shouldBe ChangeEventHandlerName.INBOX_DOCUMENTS.code
                 }
+            }
+        }
+    }
+
+    given("A change event that creates a document, while a read other than of the document gives a 404") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.INFORMATIEOBJECTEN,
+            resource = Resource.INFORMATIEOBJECT,
+            action = Action.CREATE,
+            resourceUrl = documentUrl
+        )
+        every { inboxDocumentService.create(documentUuid) } throws NotFoundException("fakeZaakinformatieobjectenNotFound")
+        every { drcClientService.readEnkelvoudigInformatieobject(documentUuid) } returns createEnkelvoudigInformatieObject()
+
+        `when`("it is handled") {
+            val notFoundException = shouldThrow<NotFoundException> {
+                inboxDocumentChangeEventHandler.handle(changeEvent)
+            }
+
+            then("the 404 reaches the caller, so that the handler is retried, because the document still exists") {
+                notFoundException.message shouldBe "fakeZaakinformatieobjectenNotFound"
+            }
+        }
+    }
+
+    given("A change event that creates a document, while both the handling and the check whether the document exists fail") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.INFORMATIEOBJECTEN,
+            resource = Resource.INFORMATIEOBJECT,
+            action = Action.CREATE,
+            resourceUrl = documentUrl
+        )
+        val processingException = ProcessingException("fakeProcessingExceptionMessage")
+        every { inboxDocumentService.create(documentUuid) } throws NotFoundException("fakeNotFound")
+        every { drcClientService.readEnkelvoudigInformatieobject(documentUuid) } throws processingException
+
+        `when`("it is handled") {
+            val notFoundException = shouldThrow<NotFoundException> {
+                inboxDocumentChangeEventHandler.handle(changeEvent)
+            }
+
+            then("the 404 reaches the caller with the failed check attached, so that the handler is retried") {
+                notFoundException.message shouldBe "fakeNotFound"
+                notFoundException.suppressed.toList() shouldBe listOf(processingException)
             }
         }
     }

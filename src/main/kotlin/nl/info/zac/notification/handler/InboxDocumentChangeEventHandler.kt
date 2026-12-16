@@ -6,6 +6,7 @@ package nl.info.zac.notification.handler
 
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
+import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.util.extractUuid
 import nl.info.zac.document.inboxdocument.InboxDocumentService
 import nl.info.zac.notification.Action
@@ -22,7 +23,8 @@ import nl.info.zac.util.NoArgConstructor
 @NoArgConstructor
 @AllOpen
 class InboxDocumentChangeEventHandler @Inject constructor(
-    private val inboxDocumentService: InboxDocumentService
+    private val inboxDocumentService: InboxDocumentService,
+    private val drcClientService: DrcClientService
 ) : ChangeEventHandler {
     override val name = ChangeEventHandlerName.INBOX_DOCUMENTS
 
@@ -39,7 +41,10 @@ class InboxDocumentChangeEventHandler @Inject constructor(
             changeEvent.resource == Resource.ZAAKINFORMATIEOBJECT -> skipWhenResourceIsGone(changeEvent) {
                 inboxDocumentService.deleteForZaakinformatieobject(uuid)
             }
-            changeEvent.action == Action.CREATE -> skipWhenResourceIsGone(changeEvent) {
+            changeEvent.action == Action.CREATE -> skipWhenResourceIsGone(
+                changeEvent,
+                isResourceGone = { isNotFound { drcClientService.readEnkelvoudigInformatieobject(uuid) } }
+            ) {
                 inboxDocumentService.create(uuid)
             }
             else -> inboxDocumentService.deleteIfExists(uuid)
