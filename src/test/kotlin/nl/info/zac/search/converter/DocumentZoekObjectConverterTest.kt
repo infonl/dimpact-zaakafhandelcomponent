@@ -382,13 +382,15 @@ class DocumentZoekObjectConverterTest : BehaviorSpec({
         val zaakInformatieobject = createZaakInformatieobjectForReads(informatieobject = URI("https://example.com/$documentUUID"))
         every { drcClientService.readEnkelvoudigInformatieobject(documentUUID) } returns enkelvoudigInformatieObject
         every { zrcClientService.listZaakinformatieobjecten(enkelvoudigInformatieObject) } returns listOf(zaakInformatieobject)
-        every { zrcClientService.readZaak(any<UUID>()) } throws NotFoundException()
+        every { zrcClientService.readZaak(any<UUID>()) } throws NotFoundException("fakeZaakNotFoundMessage")
 
         `when`("convertUnlessDeleted is called on its UUID") {
-            then("it throws, so that a document that still exists is not removed from the index") {
-                shouldThrow<NotFoundException> {
-                    documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString())
-                }
+            val notFoundException = shouldThrow<NotFoundException> {
+                documentZoekObjectConverter.convertUnlessDeleted(documentUUID.toString())
+            }
+
+            then("it throws the not found of the zaak, so that a document that still exists is not removed from the index") {
+                notFoundException.message shouldBe "fakeZaakNotFoundMessage"
             }
         }
     }

@@ -29,21 +29,21 @@ class FlowableProcessDataChangeEventHandlerTest : BehaviorSpec({
     val flowableProcessDataChangeEventHandler = FlowableProcessDataChangeEventHandler(zaakProcessService)
 
     given("A change event that deletes a zaak") {
-        val zaakUUID = UUID.randomUUID()
+        val zaakUuid = UUID.randomUUID()
         val changeEvent = createChangeEvent(
             channel = Channel.ZAKEN,
             resource = Resource.ZAAK,
             action = Action.DELETE,
-            resourceUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
+            resourceUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUuid")
         )
-        every { zaakProcessService.deleteInAllEngines(zaakUUID) } just Runs
+        every { zaakProcessService.deleteInAllEngines(zaakUuid) } just Runs
 
         `when`("it is handled twice") {
             flowableProcessDataChangeEventHandler.handle(changeEvent)
             flowableProcessDataChangeEventHandler.handle(changeEvent)
 
             then("the process data of the zaak is deleted in all engines, which is the same twice") {
-                verify(exactly = 2) { zaakProcessService.deleteInAllEngines(zaakUUID) }
+                verify(exactly = 2) { zaakProcessService.deleteInAllEngines(zaakUuid) }
             }
 
             and("it runs after the handlers that find the taken of the zaak through Flowable") {

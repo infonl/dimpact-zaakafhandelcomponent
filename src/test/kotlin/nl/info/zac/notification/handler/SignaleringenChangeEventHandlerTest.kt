@@ -46,8 +46,8 @@ class SignaleringenChangeEventHandlerTest : BehaviorSpec({
         eventingService,
         notificationEchoCorrelation
     )
-    val zaakUUID = UUID.randomUUID()
-    val zaakUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
+    val zaakUuid = UUID.randomUUID()
+    val zaakUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUuid")
 
     given("A change event that creates a rol on a zaak") {
         every { notificationEchoCorrelation.findWrite(any(), any(), any()) } returns null
@@ -88,18 +88,18 @@ class SignaleringenChangeEventHandlerTest : BehaviorSpec({
         val signaleringVerzondenZoekParameters = mutableListOf<SignaleringVerzondenZoekParameters>()
         every { signaleringService.deleteSignaleringen(capture(signaleringZoekParameters)) } returns 2
         every { signaleringService.deleteSignaleringVerzonden(capture(signaleringVerzondenZoekParameters)) } returns true
-        every { taskService.listTasksForZaak(zaakUUID) } returns listOf(task)
+        every { taskService.listTasksForZaak(zaakUuid) } returns listOf(task)
 
         `when`("it is handled") {
             signaleringenChangeEventHandler.handle(changeEvent)
 
             then("the signaleringen and the 'verzonden' records of the zaak and of its taak are deleted") {
                 signaleringZoekParameters.map { it.subjecttype to it.subject } shouldBe listOf(
-                    SignaleringSubject.ZAAK to zaakUUID.toString(),
+                    SignaleringSubject.ZAAK to zaakUuid.toString(),
                     SignaleringSubject.TAAK to "fakeTaskId"
                 )
                 signaleringVerzondenZoekParameters.map { it.subjecttype to it.subject } shouldBe listOf(
-                    SignaleringSubject.ZAAK to zaakUUID.toString(),
+                    SignaleringSubject.ZAAK to zaakUuid.toString(),
                     SignaleringSubject.TAAK to "fakeTaskId"
                 )
             }
@@ -115,13 +115,13 @@ class SignaleringenChangeEventHandlerTest : BehaviorSpec({
             resourceUrl = URI("https://example.com/zaken/api/v1/rollen/${UUID.randomUUID()}"),
             mainResourceUrl = zaakUrl
         )
-        every { signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUUID) } returns 1
+        every { signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUuid) } returns 1
 
         `when`("it is handled") {
             signaleringenChangeEventHandler.handle(changeEvent)
 
             then("the zaak signaleringen of users who are no longer behandelaar of the zaak are deleted") {
-                verify(exactly = 1) { signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUUID) }
+                verify(exactly = 1) { signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUuid) }
             }
         }
     }
@@ -136,14 +136,14 @@ class SignaleringenChangeEventHandlerTest : BehaviorSpec({
             mainResourceUrl = zaakUrl
         )
         every {
-            signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUUID)
+            signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUuid)
         } throws NotFoundException("fakeNotFound")
 
         `when`("it is handled") {
             signaleringenChangeEventHandler.handle(changeEvent)
 
             then("it succeeds without deleting signaleringen, because the zaak and its signaleringen are gone") {
-                verify(exactly = 1) { signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUUID) }
+                verify(exactly = 1) { signaleringService.deleteZaakSignaleringenOfFormerBehandelaren(zaakUuid) }
             }
         }
     }
