@@ -7,10 +7,7 @@ package nl.info.zac.notification.handler
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import jakarta.ws.rs.NotFoundException
-import jakarta.ws.rs.ProcessingException
 import nl.info.client.zgw.brc.BrcClientService
-import nl.info.client.zgw.brc.exception.BrcRuntimeException
-import nl.info.client.zgw.shared.exception.ZgwErrorException
 import nl.info.client.zgw.util.extractUuid
 import nl.info.zac.event.EventingService
 import nl.info.zac.log.ZacLogger
@@ -65,15 +62,6 @@ class ScreenEventChangeEventHandler @Inject constructor(
             brcClientService.readBesluit(besluit.extractUuid()).zaak
         } catch (notFoundException: NotFoundException) {
             LOG.fine(BesluitOfNotificationNotRead(besluit), notFoundException)
-            null
-        } catch (zgwErrorException: ZgwErrorException) {
-            LOG.warning(BesluitOfNotificationNotRead(besluit), zgwErrorException)
-            null
-        } catch (brcRuntimeException: BrcRuntimeException) {
-            LOG.warning(BesluitOfNotificationNotRead(besluit), brcRuntimeException)
-            null
-        } catch (processingException: ProcessingException) {
-            LOG.warning(BesluitOfNotificationNotRead(besluit), processingException)
             null
         }
 }

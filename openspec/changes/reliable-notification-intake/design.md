@@ -232,6 +232,17 @@ are:
   a zaak with `addOrUpdateInformatieobjectenForZaakAsync`. A failure in either is logged and is not a failed attempt,
   so a signalering can still be lost when Open Zaak is down at that moment.
 
+Each handler has a unit test that handles the same change event twice. Where a handler only delegates, that test
+proves the call, and the test of the class that owns the stored state proves that a second call leaves it the same:
+- The inbox document, signalering e-mail and productaanvraag handlers have an itest as well.
+- **Detached documents, Flowable process data and zaaktype.** The tests of `DetachedDocumentService`, `CmmnService`,
+  `BpmnService` and `ZaaktypeConfigurationBeheerService` show that the second call finds nothing to delete, or stores
+  the configuration that the first call created without a second next version.
+- **Indexing.** Solr stores a document under its id, so adding the same object again replaces it, and removing a
+  removed object removes nothing. The zaak delete has its own scenario.
+- **Besluittype, informatieobjecttype and screen events.** These handlers store nothing: they clear a cache entry and
+  tell the screens to read again. Doing that twice has the same outcome as once, so a call count is enough.
+
 The adapters for the classic notification and the CloudEvent each produce a `ChangeEvent`. Nothing below the
 adapters sees the transport.
 
@@ -345,7 +356,9 @@ adapters sees the transport.
     ends before the claim of 10 minutes is stale. A claim that is done counts as succeeded.
   - An inbox productaanvraag is created only when none exists for the object yet, so that a retry after a failure
     while removing its documents from the inbox finishes that work instead of failing on the unique constraint.
-  - A missing object is logged and counts as success.
+  - A missing object is logged and counts as success. An object that is not a productaanvraag Dimpact counts as
+    success too. Both release their claim, so that no `IN_PROGRESS` row stays behind for an object that a later
+    delivery cannot change.
   - The `…WithoutFailing` wrapper no longer swallows errors that a retry can solve.
 - **Unknown codes** keep answering `204`. Tests are added for an unknown kanaal and an unknown actie.
 

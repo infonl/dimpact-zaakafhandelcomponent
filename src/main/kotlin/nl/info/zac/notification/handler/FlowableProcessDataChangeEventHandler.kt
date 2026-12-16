@@ -38,9 +38,9 @@ class FlowableProcessDataChangeEventHandler @Inject constructor(
     override fun appliesTo(changeEvent: ChangeEvent) = changeEvent.isOf(Channel.ZAKEN, Resource.ZAAK, Action.DELETE)
 
     override fun handle(changeEvent: ChangeEvent) {
-        changeEvent.resourceUrl.extractUuid().let { zaakUUID ->
-            zaakProcessService.deleteInAllEngines(zaakUUID)
-            LOG.info(ZaakEvent.FlowableProcessDataDeleted(zaakUuid = zaakUUID))
+        changeEvent.resourceUrl.extractUuid().let { zaakUuid ->
+            zaakProcessService.deleteInAllEngines(zaakUuid)
+            LOG.info(ZaakEvent.FlowableProcessDataDeleted(zaakUuid = zaakUuid))
         }
     }
 }
