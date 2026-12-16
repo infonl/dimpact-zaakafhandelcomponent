@@ -5,7 +5,6 @@
 package nl.info.zac.signalering.log
 
 import nl.info.zac.log.LogEvent
-import nl.info.zac.signalering.model.SignaleringSubject
 import nl.info.zac.signalering.model.SignaleringType
 
 class SignaleringTypeIgnored(

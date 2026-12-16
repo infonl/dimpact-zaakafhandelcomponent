@@ -5,7 +5,6 @@
 package nl.info.zac.app.bag.model
 
 import io.kotest.core.spec.style.BehaviorSpec
-import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import nl.info.client.bag.model.createHalLink

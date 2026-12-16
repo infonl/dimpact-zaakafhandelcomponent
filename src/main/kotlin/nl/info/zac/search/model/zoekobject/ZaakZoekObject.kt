@@ -10,7 +10,6 @@ import nl.info.zac.util.NoArgConstructor
 import org.apache.solr.client.solrj.beans.Field
 import java.util.Date
 import java.util.EnumSet
-import kotlin.collections.remove
 
 @NoArgConstructor
 data class ZaakZoekObject(

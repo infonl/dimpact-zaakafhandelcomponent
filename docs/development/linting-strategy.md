@@ -52,26 +52,13 @@ data source to every cell and import `TypedMatCellDefDirective`, which infers th
 ## Testing Library rules
 
 `eslint.config.js` prefers Testing Library queries over reaching into the DOM through Angular, and
-`fromPartial` over casting an object literal through `unknown`. Older specs still break these
-rules, so they are warnings project-wide and a whole-project `npm run lint` stays green on them.
+`fromPartial` over casting an object literal through `unknown`. These rules are errors in every spec,
+so a spec that breaks them fails `npm run lint`.
 
-They are **errors on every spec file a pull request touches**, which is what
-`eslint.strict-specs.config.js` is for: a spec you edit has to meet the standard before it merges.
-The "Lint Changed Specs" workflow runs it on the changed specs; reproduce that locally with the
-same command:
-
-```bash
-cd src/main/app
-SPECS=$(git diff --name-only --diff-filter=d origin/main...HEAD -- '*.spec.ts' | sed 's|^src/main/app/||')
-npx eslint -c eslint.strict-specs.config.js --pass-on-no-patterns $SPECS
-```
-
-New specs should use `getByRole` with an accessible name, falling back to `getByLabelText` and
-`getByText` only when no role fits. Where a third-party widget renders nothing queryable —
+Use `getByRole` with an accessible name, and fall back to `getByLabelText` and `getByText` only
+when no role fits. Where a third-party widget renders nothing queryable —
 `ngx-editor` sets no role on its ProseMirror element, OpenLayers draws to a canvas, a file input
 is `display: none` — disable the rule on that line with a comment saying which widget forces it.
-
-Migrating the remaining specs so these rules can become errors everywhere is the next phase.
 
 ## Stylesheets
 
