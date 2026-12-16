@@ -58,10 +58,10 @@ need the access token of that user from Keycloak:
 ZAC_URL=https://zac.example.com
 TOKEN=$(curl --silent \
   --data client_id=zaakafhandelcomponent \
-  --data client_secret="$ZAC_CLIENT_SECRET" \
+  --data-urlencode client_secret="$ZAC_CLIENT_SECRET" \
   --data grant_type=password \
-  --data username="$BEHEERDER_USERNAME" \
-  --data password="$BEHEERDER_PASSWORD" \
+  --data-urlencode username="$BEHEERDER_USERNAME" \
+  --data-urlencode password="$BEHEERDER_PASSWORD" \
   https://keycloak.example.com/realms/zaakafhandelcomponent/protocol/openid-connect/token | jq -r .access_token)
 ```
 
