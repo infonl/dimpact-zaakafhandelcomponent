@@ -22,6 +22,15 @@
   </mat-sidenav>
 
   <mat-sidenav-content class="bpmn-modeler-page gap-16">
+    <div class="bpmn-modeler-disclaimer flex-row items-center gap-16 shrink-0">
+      <mat-icon class="warning shrink-0">warning</mat-icon>
+      <span>
+        Deze modeler is een proof of concept. Hij is nog niet volledig getest en
+        wordt nog verder ontwikkeld. Gebruik hem niet voor processen in
+        productie: er is geen ondersteuning op.
+      </span>
+    </div>
+
     <div class="bpmn-modeler-toolbar flex-row items-center gap-16">
       <p class="bpmn-modeler-file-name flex-1">
         @if (modelOpened()) {

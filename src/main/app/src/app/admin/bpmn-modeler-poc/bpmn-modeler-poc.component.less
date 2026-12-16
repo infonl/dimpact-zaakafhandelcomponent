@@ -62,6 +62,22 @@
     white-space: nowrap;
   }
 
+  .bpmn-modeler-disclaimer {
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: fade(@warning-color, 18%);
+  }
+
+  // temporary for the POC: lifted into the title bar of zac-breadcrumbs (68px from the top, 75px high) to give the modeler more room; narrower, it would cover the page title
+  @media (min-width: 1500px) {
+    .bpmn-modeler-disclaimer {
+      position: fixed;
+      top: 82px;
+      right: 16px;
+      z-index: 1;
+    }
+  }
+
   .bpmn-modeler-unsaved {
     color: @box-shadow-color;
   }
