@@ -14,7 +14,7 @@
   <a
     mat-icon-button
     [routerLink]="['/persoon', betrokkene().temporaryPersonId]"
-    title="{{ 'actie.persoon.bekijken' | translate }}"
+    [title]="'actie.persoon.bekijken' | translate"
   >
     <mat-icon>visibility</mat-icon>
   </a>
@@ -32,7 +32,7 @@
     <a
       mat-icon-button
       [routerLink]="bedrijfRouteLink()"
-      title="{{ 'actie.bedrijf.bekijken' | translate }}"
+      [title]="'actie.bedrijf.bekijken' | translate"
     >
       <mat-icon>visibility</mat-icon>
     </a>

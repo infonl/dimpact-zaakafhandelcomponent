@@ -26,6 +26,7 @@
         [matTooltipDisabled]="selectedDocuments().length > 0"
       >
         <button
+          type="button"
           mat-raised-button
           id="downloadZip_button"
           (click)="downloadAlsZip()"
@@ -60,8 +61,7 @@
               (click)="$event.stopPropagation()"
               (change)="updateAll($event)"
               [checked]="selectAll()"
-            >
-            </mat-checkbox>
+            />
           </th>
           <td
             mat-cell
@@ -76,8 +76,7 @@
               (click)="$event.stopPropagation()"
               (change)="updateSelected(document)"
               [checked]="isSelectedForZip(document)"
-            >
-            </mat-checkbox>
+            />
           </td>
         </ng-container>
 
@@ -104,9 +103,7 @@
             mat-cell
             *matCellDef="let row; dataSource: enkelvoudigInformatieObjecten"
           >
-            <zac-document-icon
-              [bestandsnaam]="row.bestandsnaam"
-            ></zac-document-icon>
+            <zac-document-icon [bestandsnaam]="row.bestandsnaam" />
           </td>
         </ng-container>
 
@@ -161,7 +158,7 @@
               }
               @if (column === "status") {
                 {{
-                  (row[column] ? "informatieobject.status." + row[column] : "")
+                  (row[column] ? `informatieobject.status.${row[column]}` : "")
                     | i18nKey
                     | translate
                     | empty
@@ -196,7 +193,7 @@
             <zac-informatie-object-indicaties
               [document]="row"
               [layout]="indicatiesLayout.COMPACT"
-            ></zac-informatie-object-indicaties>
+            />
           </td>
         </ng-container>
 
@@ -220,6 +217,7 @@
               }
               @if (isBewerkenToegestaan(row)) {
                 <button
+                  type="button"
                   mat-icon-button
                   class="bewerken"
                   (click)="bewerken(row)"
@@ -230,6 +228,7 @@
                 </button>
               }
               <button
+                type="button"
                 mat-icon-button
                 class="menu"
                 [matMenuTriggerFor]="menu"
@@ -244,7 +243,11 @@
                 !row.isBesluitDocument &&
                 !row.relatieType
               ) {
-                <button mat-menu-item (click)="documentOntkoppelen(row)">
+                <button
+                  type="button"
+                  mat-menu-item
+                  (click)="documentOntkoppelen(row)"
+                >
                   <mat-icon>link_off</mat-icon>
                   <span>{{ "actie.document.ontkoppelen" | translate }}</span>
                 </button>
@@ -254,7 +257,11 @@
                 !row.isBesluitDocument &&
                 !row.relatieType
               ) {
-                <button mat-menu-item (click)="emitDocumentMove(row)">
+                <button
+                  type="button"
+                  mat-menu-item
+                  (click)="emitDocumentMove(row)"
+                >
                   <mat-icon>move_item</mat-icon>
                   <span>{{ "actie.document.verplaatsen" | translate }}</span>
                 </button>
@@ -279,7 +286,7 @@
               "
             >
               @if (row === documentPreviewRow()) {
-                <zac-document-viewer [document]="row"></zac-document-viewer>
+                <zac-document-viewer [document]="row" />
               }
             </div>
           </td>

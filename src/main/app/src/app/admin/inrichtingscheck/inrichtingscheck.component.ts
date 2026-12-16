@@ -209,7 +209,7 @@ export function inrichtingscheckBevindingen(
 
 @Component({
   templateUrl: "./inrichtingscheck.component.html",
-  styleUrls: ["./inrichtingscheck.component.less"],
+  styleUrl: "./inrichtingscheck.component.less",
   animations: [
     trigger("detailExpand", [
       state("collapsed", style({ height: "0px", minHeight: "0" })),

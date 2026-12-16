@@ -21,10 +21,10 @@
             [aria-label]="'title.smartdocuments.form' | translate"
             (click)="$event.stopPropagation()"
             color="primary"
-          ></mat-slide-toggle>
+          />
         </div>
       </form>
-      <mat-divider class="my-3"></mat-divider>
+      <mat-divider class="my-3" />
       @if (isEnabledForZaaktype()) {
         <form class="flex-col">
           <mat-tree [dataSource]="dataSource" [treeControl]="treeControl">
@@ -39,7 +39,7 @@
                 [informationObjectTypes]="informationObjectTypes()"
                 [node]="node"
                 (selectionChange)="handleMatTreeNodeChange($event)"
-              ></smart-documents-form-item>
+              />
             </mat-tree-node>
             <mat-tree-node
               *matTreeNodeDef="let node; when: hasChild"
@@ -50,7 +50,7 @@
                 type="button"
                 mat-icon-button
                 matTreeNodeToggle
-                [attr.aria-label]="'Toggle ' + node.name"
+                [attr.aria-label]="`Toggle ${node.name}`"
               >
                 <mat-icon class="mat-icon-rtl-mirror">
                   {{

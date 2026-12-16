@@ -9,7 +9,7 @@
       <zac-zaak-indicaties
         [layout]="indicatiesLayout.EXTENDED"
         [zaak]="zaak()"
-      ></zac-zaak-indicaties>
+      />
     </div>
     <section class="flex-row space-between items-center">
       <div>
@@ -36,7 +36,7 @@
           [zaak]="zaak()"
           [zaakOpschorting]="zaakOpschorting()"
           (editCaseDetails)="editCaseDetails.emit()"
-        ></zac-zaak-details-algemeen-tab>
+        />
       </mat-tab>
       @let zaakgeometrie = zaak().zaakgeometrie;
       @if (zaakgeometrie) {
@@ -57,6 +57,7 @@
                   @let editLocatieLabel =
                     "actie.zaak.locatie.wijzigen" | translate;
                   <button
+                    type="button"
                     mat-icon-button
                     (click)="editLocationDetails.emit()"
                     [attr.aria-label]="editLocatieLabel"
@@ -67,9 +68,7 @@
                 }
               </div>
               @defer (on viewport) {
-                <zac-locatie-tonen
-                  [currentLocation]="zaakgeometrie"
-                ></zac-locatie-tonen>
+                <zac-locatie-tonen [currentLocation]="zaakgeometrie" />
               } @placeholder {
                 <div class="locatie-kaart-placeholder"></div>
               }
@@ -88,7 +87,7 @@
             <zac-zaak-details-medewerkers-tab
               [zaakUuid]="zaak().uuid"
               [canDetach]="zaak().rechten.canWijzigen"
-            ></zac-zaak-details-medewerkers-tab>
+            />
           </ng-template>
         </mat-tab>
       }
@@ -102,7 +101,7 @@
           <zac-zaak-details-gerelateerde-zaken-tab
             [gerelateerdeZaken]="zaak().gerelateerdeZaken ?? []"
             (zaakOntkoppelen)="zaakOntkoppelen.emit($event)"
-          ></zac-zaak-details-gerelateerde-zaken-tab>
+          />
         </mat-tab>
       }
 
@@ -112,7 +111,7 @@
           {{ "historie" | translate }}
         </ng-template>
         <ng-template matTabContent>
-          <zac-zaak-historie [zaak]="zaak()"></zac-zaak-historie>
+          <zac-zaak-historie [zaak]="zaak()" />
         </ng-template>
       </mat-tab>
 
@@ -123,7 +122,7 @@
             {{ "betrokkenen" | translate }}
           </ng-template>
 
-          <zac-zaak-betrokkene-list [zaak]="zaak()"></zac-zaak-betrokkene-list>
+          <zac-zaak-betrokkene-list [zaak]="zaak()" />
         </mat-tab>
       }
 
@@ -137,7 +136,7 @@
             [bagObjecten]="bagObjecten()"
             [isOntkoppelenToegestaan]="!!zaak().rechten.canBehandelen"
             (bagObjectVerwijderen)="bagObjectVerwijderen.emit($event)"
-          ></zac-zaak-details-bag-objecten-tab>
+          />
         </mat-tab>
       }
     </mat-tab-group>

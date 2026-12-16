@@ -29,7 +29,7 @@ import { GeneratedType } from "../../utils/generated-types";
 @Component({
   selector: "zac-date-range-filter",
   templateUrl: "./date-range-filter.component.html",
-  styleUrls: ["./date-range-filter.component.less"],
+  styleUrl: "./date-range-filter.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

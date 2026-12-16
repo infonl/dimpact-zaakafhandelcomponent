@@ -7,6 +7,7 @@
   <mat-icon>edit</mat-icon>
   <span class="flex-grow-1">{{ "actie.zaak.wijzigen" | translate }}</span>
   <button
+    type="button"
     mat-icon-button
     [attr.aria-label]="'actie.paneel.sluiten' | translate"
     (click)="sideNav().close()"
@@ -14,7 +15,7 @@
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <mat-drawer-container>
   <form [formGroup]="form" (ngSubmit)="onSubmit()" class="">
@@ -35,8 +36,7 @@
           key="groep"
           [options]="groups()"
           [optionDisplayValue]="groupDisplayValue"
-        >
-        </zac-select>
+        />
         <zac-select
           class="col-12 col-md-4"
           [form]="form"
@@ -57,38 +57,29 @@
           [form]="form"
           key="communicatiekanaal"
           [options]="communicationChannels()"
-        ></zac-select>
+        />
       </section>
       <section class="row">
-        <zac-date
-          class="col-12 col-md-4"
-          [form]="form"
-          key="startdatum"
-        ></zac-date>
+        <zac-date class="col-12 col-md-4" [form]="form" key="startdatum" />
         <zac-date
           class="col-12 col-md-4"
           [form]="form"
           key="einddatumGepland"
-        ></zac-date>
+        />
         <zac-date
           class="col-12 col-md-4"
           [form]="form"
           key="uiterlijkeEinddatumAfdoening"
-        ></zac-date>
+        />
         <zac-select
           class="col-12"
           [form]="form"
           key="vertrouwelijkheidaanduiding"
           [options]="confidentialityDesignations"
           optionDisplayValue="label"
-        >
-        </zac-select>
-        <zac-input class="col-12" [form]="form" key="omschrijving"> </zac-input>
-        <zac-textarea
-          class="col-12"
-          [form]="form"
-          key="toelichting"
-        ></zac-textarea>
+        />
+        <zac-input class="col-12" [form]="form" key="omschrijving" />
+        <zac-textarea class="col-12" [form]="form" key="toelichting" />
         @if (showZaakspecifiekGeautoriseerd()) {
           <zac-checkbox
             class="col-12"
@@ -101,7 +92,7 @@
             }}</mat-hint>
           </zac-checkbox>
         }
-        <zac-input class="col-12" [form]="form" key="reden"> </zac-input>
+        <zac-input class="col-12" [form]="form" key="reden" />
       </section>
     </fieldset>
     <fieldset>

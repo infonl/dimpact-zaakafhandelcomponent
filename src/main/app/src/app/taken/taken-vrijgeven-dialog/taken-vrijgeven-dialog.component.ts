@@ -24,7 +24,7 @@ import { TakenService } from "../taken.service";
 @Component({
   selector: "zac-taken-vrijgeven-dialog",
   templateUrl: "./taken-vrijgeven-dialog.component.html",
-  styleUrls: ["./taken-vrijgeven-dialog.component.less"],
+  styleUrl: "./taken-vrijgeven-dialog.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

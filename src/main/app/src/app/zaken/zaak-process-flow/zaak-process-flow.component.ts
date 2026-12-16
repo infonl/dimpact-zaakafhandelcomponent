@@ -5,8 +5,9 @@
 
 import {
   Component,
+  DOCUMENT,
   ElementRef,
-  HostListener,
+  inject,
   input,
   signal,
   viewChild,
@@ -30,7 +31,7 @@ const SCROLL_STEP = 100;
   selector: "zac-zaak-process-flow",
   templateUrl: "./zaak-process-flow.component.html",
   standalone: true,
-  styleUrls: ["./zaak-process-flow.component.less"],
+  styleUrl: "./zaak-process-flow.component.less",
   imports: [
     MatButtonModule,
     MatDividerModule,
@@ -40,6 +41,12 @@ const SCROLL_STEP = 100;
     StaticTextComponent,
     TranslatePipe,
   ],
+  host: {
+    "(document:keydown.ArrowUp)": "onArrowUp($event)",
+    "(document:keydown.ArrowDown)": "onArrowDown($event)",
+    "(document:keydown.ArrowLeft)": "onArrowLeft($event)",
+    "(document:keydown.ArrowRight)": "onArrowRight($event)",
+  },
 })
 export class ZaakProcessFlowComponent {
   readonly sideNav = input.required<MatDrawer>();
@@ -50,22 +57,20 @@ export class ZaakProcessFlowComponent {
     viewChild<ElementRef<HTMLDivElement>>("diagramContainer");
 
   protected readonly zoomLevel = signal(1);
+  private readonly document = inject(DOCUMENT);
 
-  @HostListener("document:keydown.ArrowUp", ["$event"])
   protected onArrowUp(event: Event) {
     if (this.isInteractiveElementFocused()) return;
     event.preventDefault();
     this.zoomIn();
   }
 
-  @HostListener("document:keydown.ArrowDown", ["$event"])
   protected onArrowDown(event: Event) {
     if (this.isInteractiveElementFocused()) return;
     event.preventDefault();
     this.zoomOut();
   }
 
-  @HostListener("document:keydown.ArrowLeft", ["$event"])
   protected onArrowLeft(event: Event) {
     if (this.isInteractiveElementFocused()) return;
     event.preventDefault();
@@ -75,7 +80,6 @@ export class ZaakProcessFlowComponent {
     });
   }
 
-  @HostListener("document:keydown.ArrowRight", ["$event"])
   protected onArrowRight(event: Event) {
     if (this.isInteractiveElementFocused()) return;
     event.preventDefault();
@@ -86,7 +90,7 @@ export class ZaakProcessFlowComponent {
   }
 
   private isInteractiveElementFocused(): boolean {
-    const element = document.activeElement;
+    const element = this.document.activeElement;
     if (!element) return false;
     const tag = element.tagName.toLowerCase();
     return (

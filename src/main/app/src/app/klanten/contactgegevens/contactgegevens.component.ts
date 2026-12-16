@@ -13,7 +13,7 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 
 @Component({
   selector: "zac-contactgegevens",
-  styleUrls: ["./contactgegevens.component.less"],
+  styleUrl: "./contactgegevens.component.less",
   templateUrl: "./contactgegevens.component.html",
   standalone: true,
   imports: [

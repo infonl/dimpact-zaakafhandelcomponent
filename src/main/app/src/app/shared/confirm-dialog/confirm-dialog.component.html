@@ -14,11 +14,11 @@
       {{ "actie.bevestig" | translate }}
     }
   </span>
-  <button mat-icon-button (click)="cancel()">
+  <button type="button" mat-icon-button (click)="cancel()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <div mat-dialog-content>
   <p [innerHTML]="data._melding.key | translate: data._melding.args"></p>
@@ -29,6 +29,7 @@
 
 <div mat-dialog-actions>
   <button
+    type="button"
     id="confirmButton"
     mat-raised-button
     color="primary"
@@ -37,12 +38,13 @@
   >
     @if (loading()) {
       <mat-icon>
-        <mat-spinner diameter="18"></mat-spinner>
+        <mat-spinner diameter="18" />
       </mat-icon>
     }
     {{ data.opties.bevestigLabel ?? "actie.ja" | translate }}
   </button>
   <button
+    type="button"
     id="cancelButton"
     mat-raised-button
     [disabled]="loading()"

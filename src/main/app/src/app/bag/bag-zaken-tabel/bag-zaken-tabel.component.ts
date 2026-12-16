@@ -38,7 +38,7 @@ import { ZoekenService } from "../../zoeken/zoeken.service";
 @Component({
   selector: "zac-bag-zaken-tabel",
   templateUrl: "./bag-zaken-tabel.component.html",
-  styleUrls: ["./bag-zaken-tabel.component.less"],
+  styleUrl: "./bag-zaken-tabel.component.less",
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,

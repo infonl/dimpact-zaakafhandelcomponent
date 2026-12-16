@@ -38,7 +38,7 @@ import { SingleInputFormField } from "../BaseFormField";
 @Component({
   selector: "zac-file",
   templateUrl: "./file.html",
-  styleUrls: ["./file.less"],
+  styleUrl: "./file.less",
   standalone: true,
   imports: [
     AsyncPipe,

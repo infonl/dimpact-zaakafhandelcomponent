@@ -21,12 +21,9 @@
           >clear</mat-icon
         >
       } @else {
-        <mat-datepicker-toggle
-          matSuffix
-          [for]="pickerVan"
-        ></mat-datepicker-toggle>
+        <mat-datepicker-toggle matSuffix [for]="pickerVan" />
       }
-      <mat-datepicker #pickerVan></mat-datepicker>
+      <mat-datepicker #pickerVan />
     </mat-form-field>
     <mat-form-field>
       <mat-label>{{ "zoeken.filter.tot-en-met" | translate }}</mat-label>
@@ -41,12 +38,9 @@
           >clear</mat-icon
         >
       } @else {
-        <mat-datepicker-toggle
-          matSuffix
-          [for]="pickerTM"
-        ></mat-datepicker-toggle>
+        <mat-datepicker-toggle matSuffix [for]="pickerTM" />
       }
-      <mat-datepicker #pickerTM></mat-datepicker>
+      <mat-datepicker #pickerTM />
     </mat-form-field>
   </div>
 </mat-expansion-panel>

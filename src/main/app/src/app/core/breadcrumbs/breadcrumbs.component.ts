@@ -25,7 +25,7 @@ import { Breadcrumb, breadcrumbKind, breadcrumbs } from "./route-title";
 @Component({
   selector: "zac-breadcrumbs",
   templateUrl: "./breadcrumbs.component.html",
-  styleUrls: ["./breadcrumbs.component.less"],
+  styleUrl: "./breadcrumbs.component.less",
   standalone: true,
   imports: [
     BreadcrumbTitleTemplateDirective,

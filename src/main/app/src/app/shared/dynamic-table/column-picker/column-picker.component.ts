@@ -22,7 +22,7 @@ import { ColumnPickerValue } from "./column-picker-value";
 @Component({
   selector: "zac-column-picker",
   templateUrl: "./column-picker.component.html",
-  styleUrls: ["./column-picker.component.less"],
+  styleUrl: "./column-picker.component.less",
   standalone: true,
   imports: [
     KeyValuePipe,

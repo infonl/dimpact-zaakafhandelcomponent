@@ -44,7 +44,7 @@ import { ReferentieTabelRowDirective } from "./referentie-tabel-row.directive";
 
 @Component({
   templateUrl: "./referentie-tabellen.component.html",
-  styleUrls: ["./referentie-tabellen.component.less"],
+  styleUrl: "./referentie-tabellen.component.less",
   standalone: true,
   imports: [
     MatSidenavModule,

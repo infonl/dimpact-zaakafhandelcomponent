@@ -31,7 +31,7 @@ import { KlantenService } from "../klanten.service";
 
 @Component({
   selector: "zac-persoongegevens",
-  styleUrls: ["./persoonsgegevens.component.less"],
+  styleUrl: "./persoonsgegevens.component.less",
   templateUrl: "./persoonsgegevens.component.html",
   standalone: true,
   imports: [
@@ -54,8 +54,8 @@ export class PersoonsgegevensComponent {
 
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
 
-  protected delete = output<GeneratedType<"RestPersoon">>();
-  protected edit = output<GeneratedType<"RestPersoon">>();
+  protected readonly delete = output<GeneratedType<"RestPersoon">>();
+  protected readonly edit = output<GeneratedType<"RestPersoon">>();
 
   protected readonly temporaryPersonId = computed(
     () => this.zaak().initiatorIdentificatie?.temporaryPersonId ?? "",

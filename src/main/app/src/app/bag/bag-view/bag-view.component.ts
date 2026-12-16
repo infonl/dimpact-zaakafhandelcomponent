@@ -16,7 +16,7 @@ import { BagZakenTabelComponent } from "../bag-zaken-tabel/bag-zaken-tabel.compo
 
 @Component({
   templateUrl: "./bag-view.component.html",
-  styleUrls: ["./bag-view.component.less"],
+  styleUrl: "./bag-view.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,

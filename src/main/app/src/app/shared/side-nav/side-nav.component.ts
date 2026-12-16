@@ -24,7 +24,7 @@ import { SideNavUtil } from "./side-nav.util";
 @Component({
   selector: "zac-side-nav",
   templateUrl: "./side-nav.component.html",
-  styleUrls: ["./side-nav.component.less"],
+  styleUrl: "./side-nav.component.less",
   animations: [rotate180, sideNavToggle],
   standalone: true,
   imports: [

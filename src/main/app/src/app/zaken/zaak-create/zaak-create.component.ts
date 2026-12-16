@@ -65,7 +65,7 @@ import {
 @Component({
   selector: "zac-zaak-create",
   templateUrl: "./zaak-create.component.html",
-  styleUrls: ["./zaak-create.component.less"],
+  styleUrl: "./zaak-create.component.less",
   standalone: true,
   imports: [
     BackButtonDirective,

@@ -29,7 +29,7 @@
             <zac-tekst-filter
               [value]="zoekParameters().zoeken.ZAAK_IDENTIFICATIE"
               (changed)="zoekenChanged('ZAAK_IDENTIFICATIE', $event)"
-            ></zac-tekst-filter>
+            />
           </th>
         </ng-container>
         <ng-container matColumnDef="identificatie">
@@ -60,8 +60,7 @@
               [filter]="zoekParameters().filters.ZAAK_STATUS"
               [opties]="zoekResultaat().filters.ZAAK_STATUS"
               (changed)="filterChanged('ZAAK_STATUS', $event)"
-            >
-            </zac-facet-filter>
+            />
           </th>
         </ng-container>
         <ng-container matColumnDef="status">
@@ -83,8 +82,7 @@
               [filter]="zoekParameters().filters.GROEP"
               [opties]="zoekResultaat().filters.GROEP"
               (changed)="filterChanged('GROEP', $event)"
-            >
-            </zac-facet-filter>
+            />
           </th>
         </ng-container>
         <ng-container matColumnDef="groep">
@@ -106,8 +104,7 @@
               [filter]="zoekParameters().filters.BEHANDELAAR"
               [opties]="zoekResultaat().filters.BEHANDELAAR"
               (changed)="filterChanged('BEHANDELAAR', $event)"
-            >
-            </zac-facet-filter>
+            />
           </th>
         </ng-container>
         <ng-container matColumnDef="behandelaar">
@@ -132,8 +129,7 @@
               label="startdatum"
               [range]="zoekParameters().datums.ZAAK_STARTDATUM"
               (rangeChange)="datumChanged('ZAAK_STARTDATUM', $event)"
-            >
-            </zac-date-range-filter>
+            />
           </th>
         </ng-container>
         <ng-container matColumnDef="startdatum">
@@ -159,8 +155,7 @@
               [filter]="zoekParameters().filters.ZAAKTYPE"
               [opties]="zoekResultaat().filters.ZAAKTYPE"
               (changed)="filterChanged('ZAAKTYPE', $event)"
-            >
-            </zac-facet-filter>
+            />
           </th>
         </ng-container>
         <ng-container matColumnDef="zaaktype">
@@ -180,7 +175,7 @@
             <zac-tekst-filter
               [value]="zoekParameters().zoeken.ZAAK_OMSCHRIJVING"
               (changed)="zoekenChanged('ZAAK_OMSCHRIJVING', $event)"
-            ></zac-tekst-filter>
+            />
           </th>
         </ng-container>
         <ng-container matColumnDef="omschrijving">
@@ -211,8 +206,8 @@
             <a
               mat-icon-button
               [routerLink]="['/zaken', object.identificatie]"
-              [id]="'zaakBekijken_' + object.id + '_button'"
-              title="{{ 'actie.zaak.bekijken' | translate }}"
+              [id]="`zaakBekijken_${object.id}_button`"
+              [title]="'actie.zaak.bekijken' | translate"
             >
               <mat-icon>visibility</mat-icon>
             </a>
@@ -241,7 +236,6 @@
       [pageSize]="zoekParameters().rows"
       [pageSizeOptions]="[10, 25, 50, 100]"
       (page)="pageChanged($event)"
-    >
-    </mat-paginator>
+    />
   </mat-card-content>
 </mat-card>

@@ -121,7 +121,7 @@ const GEKOPPELDE_COLUMNS = [
 @Component({
   selector: "zac-zaak-documenten",
   templateUrl: "./zaak-documenten.component.html",
-  styleUrls: ["./zaak-documenten.component.less"],
+  styleUrl: "./zaak-documenten.component.less",
   animations: [detailExpand],
   standalone: true,
   imports: [

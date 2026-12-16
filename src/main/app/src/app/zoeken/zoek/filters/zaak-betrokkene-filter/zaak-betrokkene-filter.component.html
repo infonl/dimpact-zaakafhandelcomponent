@@ -25,17 +25,14 @@
     <mat-form-field class="full-width" appearance="fill">
       <input
         matInput
-        placeholder="{{ 'bsn.vestigingsnummer.rsin' | translate }}"
+        [placeholder]="'bsn.vestigingsnummer.rsin' | translate"
         #idInput
         [value]="klantId()"
         (input)="klantId.set(idInput.value)"
         (blur)="idChanged()"
         (keyup.enter)="idChanged()"
       />
-      <mat-icon
-        [ngClass]="{ active: dialogOpen() }"
-        matSuffix
-        (click)="openDialog()"
+      <mat-icon [class.active]="dialogOpen()" matSuffix (click)="openDialog()"
         >person</mat-icon
       >
     </mat-form-field>

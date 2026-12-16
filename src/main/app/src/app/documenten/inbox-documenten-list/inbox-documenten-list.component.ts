@@ -78,7 +78,7 @@ type InboxDocumentSearch = Omit<PutBody<"/rest/inboxdocumenten">, "order"> & {
 
 @Component({
   templateUrl: "./inbox-documenten-list.component.html",
-  styleUrls: ["./inbox-documenten-list.component.less"],
+  styleUrl: "./inbox-documenten-list.component.less",
   standalone: true,
   imports: [
     RouterLink,

@@ -15,9 +15,9 @@
                   {{ field.icon }}
                 </mat-icon>
               }
-              <section style="word-break: break-word">
+              <section class="break-word">
                 @if (field.label) {
-                  <mat-label style="font-weight: bold">{{
+                  <mat-label class="font-bold">{{
                     field.label | translate
                   }}</mat-label>
                 }
@@ -113,7 +113,7 @@
           >
             @if (loading()) {
               <mat-icon>
-                <mat-spinner diameter="18"></mat-spinner>
+                <mat-spinner diameter="18" />
               </mat-icon>
             }
             {{ config().partialSubmitLabel ?? "actie.opslaan" | translate }}
@@ -127,7 +127,7 @@
         >
           @if (loading()) {
             <mat-icon>
-              <mat-spinner diameter="18"></mat-spinner>
+              <mat-spinner diameter="18" />
             </mat-icon>
           }
           {{ config().submitLabel ?? "actie.verstuur" | translate }}

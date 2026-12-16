@@ -18,7 +18,7 @@
   <input
     matInput
     autocomplete="off"
-    [ngClass]="displayValue() ? 'hide-gt-xs' : ''"
+    [class]="displayValue() ? 'hide-gt-xs' : ''"
     [formControlName]="key()"
     [maxlength]="maxlength()"
     [min]="min()"
@@ -37,15 +37,15 @@
     </button>
   }
   <span matSuffix>
-    <ng-content select="button"></ng-content>
-    <ng-content select="span"></ng-content>
-    <ng-content select="mat-icon"></ng-content>
+    <ng-content select="button" />
+    <ng-content select="span" />
+    <ng-content select="mat-icon" />
   </span>
   @if (formError()) {
     <mat-error>{{ formError() }}</mat-error>
   }
   <mat-hint>
-    <ng-content select="mat-hint"></ng-content>
+    <ng-content select="mat-hint" />
   </mat-hint>
   @if (maxlength()) {
     <mat-hint align="end">

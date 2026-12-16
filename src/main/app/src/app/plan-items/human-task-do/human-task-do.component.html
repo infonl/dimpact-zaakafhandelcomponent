@@ -8,11 +8,11 @@
   <span class="flex-grow-1">
     {{ "title.taak.starten" | translate: { taak: planItem()?.naam || "" } }}
   </span>
-  <button mat-icon-button (click)="sideNav().close()">
+  <button type="button" mat-icon-button (click)="sideNav().close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 @if (formFields().length) {
   <section class="mt-2">

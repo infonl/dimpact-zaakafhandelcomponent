@@ -5,10 +5,7 @@
 
 <div class="flex-row flex-wrap zoek-object-wrapper">
   <div class="flex-1 w33">
-    <zac-zoek-object-link
-      [zoekObject]="document()"
-      [sideNav]="sideNav()"
-    ></zac-zoek-object-link>
+    <zac-zoek-object-link [zoekObject]="document()" [sideNav]="sideNav()" />
     <zac-static-text
       label="zaaktype"
       [value]="document().zaaktypeOmschrijving"
@@ -16,7 +13,7 @@
     <zac-static-text
       label="status"
       [value]="
-        'informatieobject.status.' + document().status | i18nKey | translate
+        `informatieobject.status.${document().status}` | i18nKey | translate
       "
     />
   </div>

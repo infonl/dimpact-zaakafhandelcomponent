@@ -28,7 +28,7 @@ type ContactmomentenSearch = PutBody<"/rest/klanten/contactmomenten">;
 @Component({
   selector: "zac-klant-contactmomenten-tabel",
   templateUrl: "./klant-contactmomenten-tabel.component.html",
-  styleUrls: ["./klant-contactmomenten-tabel.component.less"],
+  styleUrl: "./klant-contactmomenten-tabel.component.less",
   standalone: true,
   imports: [
     MatCardModule,

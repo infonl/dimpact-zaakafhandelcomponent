@@ -36,7 +36,7 @@ import { BesluitIntrekkenDialogComponent } from "./besluit-intrekken-dialog/besl
 @Component({
   selector: "zac-besluit-view",
   templateUrl: "./besluit-view.component.html",
-  styleUrls: ["./besluit-view.component.less"],
+  styleUrl: "./besluit-view.component.less",
   standalone: true,
   imports: [
     MatButtonModule,

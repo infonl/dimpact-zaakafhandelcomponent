@@ -23,7 +23,7 @@ import { ZakenService } from "../zaken.service";
 @Component({
   selector: "zac-zaak-historie",
   templateUrl: "./zaak-historie.component.html",
-  styleUrls: ["./zaak-historie.component.less"],
+  styleUrl: "./zaak-historie.component.less",
   standalone: true,
   imports: [
     MatSortModule,

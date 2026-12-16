@@ -41,7 +41,7 @@ import { readFileContent } from "../file.helper";
   standalone: true,
   selector: "zac-bpmn-process-definition-item",
   templateUrl: "./bpmn-process-definition-item.component.html",
-  styleUrls: ["./bpmn-process-definition-item.component.less"],
+  styleUrl: "./bpmn-process-definition-item.component.less",
   imports: [
     MatButtonModule,
     MatCardModule,

@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NgClass } from "@angular/common";
 import {
   Component,
   computed,
@@ -38,10 +37,9 @@ import { ZoekFilters } from "./zoekfilters.model";
 @Component({
   selector: "zac-zoekopdracht",
   templateUrl: "./zoekopdracht.component.html",
-  styleUrls: ["./zoekopdracht.component.less"],
+  styleUrl: "./zoekopdracht.component.less",
   standalone: true,
   imports: [
-    NgClass,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
@@ -94,14 +92,14 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy() {
-    this.filtersChangedSubscription$.unsubscribe();
-  }
-
   ngOnInit() {
     this.filtersChangedSubscription$ = this.filtersChanged().subscribe(() => {
       this.clearActief();
     });
+  }
+
+  ngOnDestroy() {
+    this.filtersChangedSubscription$.unsubscribe();
   }
 
   protected saveSearch() {

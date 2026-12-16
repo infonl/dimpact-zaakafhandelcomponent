@@ -21,7 +21,7 @@ import { KlantZakenTabelComponent } from "../klant-zaken-tabel/klant-zaken-tabel
 
 @Component({
   templateUrl: "./bedrijf-view.component.html",
-  styleUrls: ["./bedrijf-view.component.less"],
+  styleUrl: "./bedrijf-view.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,

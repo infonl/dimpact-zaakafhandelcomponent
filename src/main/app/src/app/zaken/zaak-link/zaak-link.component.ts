@@ -72,7 +72,7 @@ const newCaseRelationOption = <T extends ZaakCreateKoppeling["relatieType"]>(
 @Component({
   selector: "zac-zaak-link",
   templateUrl: "./zaak-link.component.html",
-  styleUrls: ["./zaak-link.component.less"],
+  styleUrl: "./zaak-link.component.less",
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,

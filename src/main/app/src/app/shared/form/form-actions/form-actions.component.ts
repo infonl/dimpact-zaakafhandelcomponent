@@ -23,7 +23,7 @@ import { trackControl } from "../control-state";
 @Component({
   selector: "zac-form-actions",
   templateUrl: "./form-actions.component.html",
-  styleUrls: ["./form-actions.component.less"],
+  styleUrl: "./form-actions.component.less",
   standalone: true,
   imports: [
     MatButtonModule,

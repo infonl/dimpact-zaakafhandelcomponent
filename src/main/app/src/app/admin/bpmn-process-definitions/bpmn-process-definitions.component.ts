@@ -57,7 +57,7 @@ type Node =
 @Component({
   standalone: true,
   templateUrl: "./bpmn-process-definitions.component.html",
-  styleUrls: ["./bpmn-process-definitions.component.less"],
+  styleUrl: "./bpmn-process-definitions.component.less",
   imports: [
     MatButtonModule,
     MatCardModule,
