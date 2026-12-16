@@ -16,9 +16,8 @@ import java.net.HttpURLConnection.HTTP_OK
 
 private val SECURITY_HEADERS = mapOf(
     "Content-Security-Policy" to "default-src 'self'; script-src 'self' 'unsafe-eval'; " +
-        "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://service.pdok.nl; " +
-        "font-src 'self' data:; connect-src 'self' https://api.pdok.nl https://service.pdok.nl; " +
-        "object-src 'self'; frame-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data: https://service.pdok.nl; " +
+        "connect-src 'self' https://api.pdok.nl; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
     "X-Frame-Options" to "SAMEORIGIN",
     "X-Content-Type-Options" to "nosniff",
     "Referrer-Policy" to "same-origin",

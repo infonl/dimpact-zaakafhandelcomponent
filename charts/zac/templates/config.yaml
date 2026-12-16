@@ -47,6 +47,9 @@ data:
   {{- if .Values.catalogusDomein }}
   CATALOGUS_DOMEIN: {{ .Values.catalogusDomein }}
   {{- end }}
+  {{- with .Values.contentSecurityPolicy }}
+  CONTENT_SECURITY_POLICY: {{ . | quote }}
+  {{- end }}
   CONTEXT_URL: {{ required "Valid .Values.contextUrl entry required!" .Values.contextUrl }}
   DB_HOST: {{ required "Valid .Values.db.host entry required!" .Values.db.host }}
   DB_NAME: {{ required "Valid .Values.db.name entry required!" .Values.db.name }}
