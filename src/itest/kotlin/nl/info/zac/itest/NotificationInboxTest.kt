@@ -269,6 +269,25 @@ class NotificationInboxTest : BehaviorSpec({
         }
     }
 
+    given("A classic notification that a zaak was destroyed with its CloudEvent twin, after which the notification was removed") {
+        val zaakUuid = UUID.randomUUID()
+        val aanmaakdatum = ZonedDateTime.now(ZoneId.of("UTC"))
+        sendNotification(zaakDestroyBody(zaakUuid, aanmaakdatum))
+        sendCloudEvent(zaakUuid, UUID.randomUUID().toString(), aanmaakdatum)
+        awaitDeliveriesHandled(zaakUuid)
+        queryZacDatabase("DELETE FROM $TABLE WHERE vorm = 'KLASSIEK' AND resource_url LIKE '%/$zaakUuid'")
+
+        `when`("Open Notificaties delivers the classic notification once more") {
+            val response = sendNotification(zaakDestroyBody(zaakUuid, aanmaakdatum))
+            awaitDeliveriesHandled(zaakUuid)
+
+            then("ZAC handles it, instead of storing it as the twin of the twin that is left") {
+                response.code shouldBe HTTP_NO_CONTENT
+                readFormsAndStatuses(zaakUuid) shouldBe listOf(listOf("CLOUDEVENT", "TWEELING"), listOf("KLASSIEK", "VERWERKT"))
+            }
+        }
+    }
+
     given("Two changes of a zaak in the same second, each delivered as a classic notification and as a CloudEvent") {
         val zaakUuid = UUID.randomUUID()
         val secondStart = ZonedDateTime.now(ZoneId.of("UTC")).truncatedTo(ChronoUnit.SECONDS)

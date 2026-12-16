@@ -80,7 +80,8 @@ class ReceivedNotificationRepository @Inject constructor(
 
         /**
          * The oldest delivery of the same change in the other form that is not paired yet: not a twin itself and no
-         * twin of another delivery. Pairing one to one keeps two changes in the same second apart.
+         * twin of another delivery. Pairing one to one keeps two changes in the same second apart. A twin whose
+         * original was removed has no `tweeling_van` any more, so its status excludes it.
          */
         private const val FIND_TWIN_QUERY = """
             SELECT candidate.id_ontvangen_notificatie FROM $TABLE candidate
@@ -88,6 +89,7 @@ class ReceivedNotificationRepository @Inject constructor(
               AND candidate.vorm <> :form
               AND candidate.id_ontvangen_notificatie <> :id
               AND candidate.tweeling_van IS NULL
+              AND candidate.status <> 'TWEELING'
               AND NOT EXISTS (
                   SELECT 1 FROM $TABLE twin WHERE twin.tweeling_van = candidate.id_ontvangen_notificatie
               )
