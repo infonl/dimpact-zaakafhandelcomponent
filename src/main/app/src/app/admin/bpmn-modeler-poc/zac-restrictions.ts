@@ -248,10 +248,12 @@ export interface UnsupportedElement {
 export function groupByViolation(elements: UnsupportedElement[]) {
   const groups = new Map<string, UnsupportedElement[]>();
   for (const element of elements) {
-    groups.set(element.violation, [
-      ...(groups.get(element.violation) ?? []),
-      element,
-    ]);
+    const group = groups.get(element.violation);
+    if (group) {
+      group.push(element);
+    } else {
+      groups.set(element.violation, [element]);
+    }
   }
   return Array.from(groups, ([violation, groupElements]) => ({
     violation,

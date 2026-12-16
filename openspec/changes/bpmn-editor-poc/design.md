@@ -58,7 +58,12 @@ writes them back unchanged. The smoke spec (D5) proves this for both namespaces.
 The panel listens to `selection.changed`, `commandStack.changed` and `import.done`. For a `bpmn:ServiceTask` it shows `flowable:class`
 and the `flowable:field` list (name, a string/expression choice and the value), with add and remove. For a `bpmn:UserTask`
 it shows `flowable:assignee`, `flowable:candidateGroups`, `flowable:formKey` and
-`flowable:dueDate`. The panel lists the import warnings, except the 'unknown attribute' warnings of the edge attributes
+`flowable:dueDate`. For a `bpmn:SequenceFlow` out of a `bpmn:ExclusiveGateway` it shows the name, the condition expression
+(the body of a `bpmn:FormalExpression`; an empty input removes `conditionExpression`) and a 'Default flow' checkbox that sets
+or clears `default` on the gateway. bpmn-js itself removes the condition when a flow becomes the default flow, and clears the
+default when the default flow gets a condition, in the same undo step; Flowable ignores the condition of a default flow. A
+flow out of a task can carry a condition in Flowable, but no ZAC model uses one, so the panel shows nothing for it and the
+model keeps it unchanged. The panel lists the import warnings, except the 'unknown attribute' warnings of the edge attributes
 of D2, which bpmn-moddle reports for every edge. Every change goes through the
 `modeling` service (`updateProperties`, or `updateModdleProperties` for the `extensionElements`), so undo and redo keep
 working. A text input writes its value on blur, so one edit is one undo step. 'Veld toevoegen' writes an empty field into the model at once. The panel does not touch the Flowable Design element `static-form-key`: Flowable reads the `formKey`

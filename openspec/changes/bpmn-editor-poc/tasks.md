@@ -25,6 +25,7 @@ POC on branch `feature/PZ-13783-bpmn-editor-poc`. The user does all git. Follow 
 - [x] 3.5 Disable what Flowable 8 does not support in the replace menu, hide the group in the palette and remove the
       script task; list these elements when a model contains them (design D6).
 - [x] 3.6 Add 'Nieuw model', the confirm dialog before a model with unsaved changes is replaced, and the drag handle for the panel width (design D4).
+- [ ] 3.7 Add the panel for a sequence flow out of an exclusive gateway: name, condition expression and default flow (design D3). Check by hand with a Flowable Design model that has conditions and a default flow, such as `aanvraagGebiedsverbod.bpmn`.
 
 ## 4. Smoke check
 

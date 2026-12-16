@@ -16,7 +16,7 @@ import {
   viewChild,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormArray, FormGroup } from "@angular/forms";
+import { FormArray, FormControl, FormGroup } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatIconModule } from "@angular/material/icon";
@@ -36,6 +36,7 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../shared/confirm-dialog/confirm-dialog.component";
+import { ZacCheckbox } from "../../shared/form/checkbox/checkbox";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
@@ -51,6 +52,7 @@ import {
   textOf,
 } from "./moddle";
 import { newDiagramXml } from "./new-diagram";
+import { conditionOf, isDefaultFlow, isGatewayBranch } from "./sequence-flow";
 import {
   AttributeForm,
   DelegateField,
@@ -87,8 +89,8 @@ function errorText(error: unknown) {
 
 type CommandStackTrigger = "execute" | "undo" | "redo" | "clear" | null;
 
-interface SelectedTask {
-  type: "serviceTask" | "userTask";
+interface PanelElement {
+  type: "serviceTask" | "userTask" | "sequenceFlow";
   name: string;
 }
 
@@ -103,6 +105,7 @@ interface SelectedTask {
     MatIconModule,
     MatSidenavModule,
     SideNavComponent,
+    ZacCheckbox,
     ZacInput,
     ZacSelect,
   ],
@@ -131,7 +134,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   protected readonly unsupportedElementsOpened = computed(
     () => this.unsupportedElements().length <= MAX_UNSUPPORTED_ELEMENTS_OPENED,
   );
-  protected readonly selectedTask = signal<SelectedTask | null>(null);
+  protected readonly panelElement = signal<PanelElement | null>(null);
 
   protected readonly serviceTaskForm = new FormGroup<
     AttributeForm<typeof SERVICE_TASK_ATTRIBUTES>
@@ -145,6 +148,11 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     candidateGroups: textControl(),
     formKey: textControl(),
     dueDate: textControl(),
+  });
+  protected readonly sequenceFlowForm = new FormGroup({
+    name: textControl(),
+    condition: textControl(),
+    isDefault: new FormControl(false, { nonNullable: true }),
   });
   protected readonly fieldForms = new FormArray<FormGroup<FieldForm>>([]);
   protected readonly fieldKinds = FIELD_KINDS;
@@ -186,6 +194,9 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     this.fieldForms.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.writeFields(this.fieldForms.getRawValue()));
+    this.sequenceFlowForm.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.writeSequenceFlow());
     this.destroyRef.onDestroy(() => {
       this.modeler?.destroy();
       this.modeler = null;
@@ -235,7 +246,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     this.errorMessage.set(null);
     this.importWarnings.set([]);
     this.selectedElement = null;
-    this.refreshSelectedTask();
+    this.refreshPanel();
     await this.modeler.importXML(newDiagramXml());
     // an import keeps the zoom and scroll of the previous diagram
     const canvas = this.modeler.get<Canvas>("canvas");
@@ -308,14 +319,14 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
         ({ newSelection }) => {
           this.selectedElement =
             newSelection.length === 1 ? newSelection[0] : null;
-          this.refreshSelectedTask();
+          this.refreshPanel();
         },
       );
       this.modeler.on<{ trigger: CommandStackTrigger }>(
         "commandStack.changed",
         ({ trigger }) => {
           this.trackChange(trigger);
-          this.refreshSelectedTask();
+          this.refreshPanel();
           this.refreshUnsupportedElements();
         },
       );
@@ -391,7 +402,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     if (!this.modeler) return;
     this.errorMessage.set(null);
     this.selectedElement = null;
-    this.refreshSelectedTask();
+    this.refreshPanel();
     const previousDefinitions = this.modeler.getDefinitions();
     try {
       const { warnings } = await this.modeler.importXML(xml);
@@ -421,33 +432,42 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   private refreshUnsupportedElements() {
     if (!this.modeler) return;
-    const canvas = this.modeler.get<Canvas>("canvas");
-    this.unsupportedElements.set(
-      this.modeler
-        .get<ElementRegistry>("elementRegistry")
-        .filter((element) => !("labelTarget" in element && element.labelTarget))
-        .flatMap((element) => {
-          const businessObject: ModdleObject = element.businessObject;
-          const name = textOf(businessObject.get("name")) || element.id;
-          const violations = zacViolationsOf(businessObject);
-          if (violations.length) {
-            canvas.addMarker(element.id, UNSUPPORTED_MARKER);
-          } else {
-            canvas.removeMarker(element.id, UNSUPPORTED_MARKER);
-          }
-          return violations.map((violation) => ({
-            id: element.id,
-            name,
-            violation,
-          }));
-        }),
+    const unsupportedElements = this.modeler
+      .get<ElementRegistry>("elementRegistry")
+      .filter((element) => !("labelTarget" in element && element.labelTarget))
+      .flatMap((element) => {
+        const businessObject: ModdleObject = element.businessObject;
+        const name = textOf(businessObject.get("name")) || element.id;
+        return zacViolationsOf(businessObject).map((violation) => ({
+          id: element.id,
+          name,
+          violation,
+        }));
+      });
+    this.unsupportedElements.set(unsupportedElements);
+    this.markUnsupportedElements(
+      new Set(unsupportedElements.map((element) => element.id)),
     );
   }
 
-  private refreshSelectedTask() {
+  private markUnsupportedElements(unsupportedIds: Set<string>) {
+    if (!this.modeler) return;
+    const canvas = this.modeler.get<Canvas>("canvas");
+    for (const element of this.modeler
+      .get<ElementRegistry>("elementRegistry")
+      .getAll()) {
+      if (unsupportedIds.has(element.id)) {
+        canvas.addMarker(element.id, UNSUPPORTED_MARKER);
+      } else {
+        canvas.removeMarker(element.id, UNSUPPORTED_MARKER);
+      }
+    }
+  }
+
+  private refreshPanel() {
     const element = this.selectedElement;
     if (!element) {
-      this.selectedTask.set(null);
+      this.panelElement.set(null);
       return;
     }
     const businessObject: ModdleObject = element.businessObject;
@@ -459,7 +479,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
           { emitEvent: false },
         );
         this.syncFieldForms(delegateFieldsOf(businessObject));
-        this.selectedTask.set({ type: "serviceTask", name });
+        this.panelElement.set({ type: "serviceTask", name });
         break;
       }
       case "bpmn:UserTask":
@@ -467,10 +487,25 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
           attributeValues(USER_TASK_ATTRIBUTES, businessObject),
           { emitEvent: false },
         );
-        this.selectedTask.set({ type: "userTask", name });
+        this.panelElement.set({ type: "userTask", name });
+        break;
+      case "bpmn:SequenceFlow":
+        if (!isGatewayBranch(businessObject)) {
+          this.panelElement.set(null);
+          break;
+        }
+        this.sequenceFlowForm.setValue(
+          {
+            name: textOf(businessObject.get("name")),
+            condition: conditionOf(businessObject),
+            isDefault: isDefaultFlow(businessObject),
+          },
+          { emitEvent: false },
+        );
+        this.panelElement.set({ type: "sequenceFlow", name });
         break;
       default:
-        this.selectedTask.set(null);
+        this.panelElement.set(null);
     }
   }
 
@@ -498,6 +533,34 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     this.modeler
       .get<Modeling>("modeling")
       .updateProperties(element, properties);
+  }
+
+  // bpmn-js removes the condition of a new default flow, and the default of a flow that gets a condition, in the same undo step
+  private writeSequenceFlow() {
+    const flow = this.selectedElement;
+    if (!this.modeler || !flow || !("source" in flow) || !flow.source) return;
+    const businessObject: ModdleObject = flow.businessObject;
+    const modeling = this.modeler.get<Modeling>("modeling");
+    const { name, condition, isDefault } =
+      this.sequenceFlowForm.getRawValue();
+
+    if (textOf(name) !== textOf(businessObject.get("name"))) {
+      modeling.updateProperties(flow, { name: name || undefined });
+    }
+    if (textOf(condition) !== conditionOf(businessObject)) {
+      modeling.updateProperties(flow, {
+        conditionExpression: condition
+          ? this.modeler
+              .get<BpmnFactory>("bpmnFactory")
+              .create("bpmn:FormalExpression", { body: condition })
+          : undefined,
+      });
+    }
+    if (isDefault !== isDefaultFlow(businessObject)) {
+      modeling.updateProperties(flow.source, {
+        default: isDefault ? businessObject : undefined,
+      });
+    }
   }
 
   private writeFields(fields: DelegateField[]) {

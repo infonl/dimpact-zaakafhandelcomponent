@@ -220,7 +220,9 @@ describe("the menus of the modeler", () => {
       "connect",
     ]);
   });
+});
 
+describe("groupByViolation", () => {
   it("should group the unsupported elements per violation, in the order in which each violation first occurs", () => {
     const groups = groupByViolation([
       { id: "script1", name: "Bereken", violation: "Script task" },
