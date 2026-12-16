@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+
+suite: feature flags
+templates:
+  - templates/config.yaml
+values:
+  - ../ci/zac-chart-test-values.yaml
+tests:
+  - it: turns the BPMN modeler off by default
+    asserts:
+      - equal:
+          path: data.FEATURE_FLAG_BPMN_MODELER
+          value: "false"
+  - it: turns the BPMN modeler on when featureFlags.bpmnModeler is true
+    set:
+      featureFlags.bpmnModeler: true
+    asserts:
+      - equal:
+          path: data.FEATURE_FLAG_BPMN_MODELER
+          value: "true"

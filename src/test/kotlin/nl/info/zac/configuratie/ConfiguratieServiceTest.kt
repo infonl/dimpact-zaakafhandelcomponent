@@ -52,7 +52,8 @@ class ConfiguratieServiceTest : BehaviorSpec({
             bronOrganisatie = bronOrganisatie,
             verantwoordelijkeOrganisatie = verantwoordelijkeOrganisatie,
             catalogusDomein = catalogusDomein,
-            brpConfiguration = brpConfiguration
+            brpConfiguration = brpConfiguration,
+            isBpmnModelerEnabled = false
         )
 
         `when`("zaak tonen URL is requested") {
@@ -102,7 +103,8 @@ class ConfiguratieServiceTest : BehaviorSpec({
                         bronOrganisatie = bronOrganisatie,
                         verantwoordelijkeOrganisatie = verantwoordelijkeOrganisatie,
                         catalogusDomein = catalogusDomein,
-                        brpConfiguration = brpConfiguration
+                        brpConfiguration = brpConfiguration,
+                        isBpmnModelerEnabled = false
                     ).onStartup(Any())
                 }
             }

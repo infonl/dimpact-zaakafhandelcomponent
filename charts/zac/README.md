@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.440](https://img.shields.io/badge/Version-1.0.440-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.441](https://img.shields.io/badge/Version-1.0.441-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -281,6 +281,7 @@ git worktree remove ../zac-main
 | extraEnv | list | `[]` | Extra environment variables of the ZAC container, for example `APP_ENV` of the integration tests |
 | extraVolumeMounts | list | `[]` | Extra volume mounts of the ZAC container |
 | extraVolumes | list | `[]` | Extra volumes of the ZAC pod |
+| featureFlags.bpmnModeler | bool | `false` | Set to true to show the BPMN modeler (POC) in the admin; turned off when not set |
 | fullnameOverride | string | `""` | fullname to use |
 | gemeente.code | string | `""` |  |
 | gemeente.mail | string | `""` |  |

@@ -61,7 +61,10 @@ class ConfigurationService @Inject constructor(
     private val verantwoordelijkeOrganisatie: String,
 
     @ConfigProperty(name = ENV_VAR_ZGW_API_CLIENT_MP_REST_URL)
-    private val zgwApiClientMpRestUrl: String
+    private val zgwApiClientMpRestUrl: String,
+
+    @ConfigProperty(name = ENV_VAR_FEATURE_FLAG_BPMN_MODELER, defaultValue = "false")
+    val isBpmnModelerEnabled: Boolean
 ) {
     companion object {
         const val ENV_VAR_BRON_ORGANISATIE_RSIN = "BRON_ORGANISATIE_RSIN"
@@ -72,6 +75,7 @@ class ConfigurationService @Inject constructor(
         const val ENV_VAR_GEMEENTE_NAAM = "GEMEENTE_NAAM"
         const val ENV_VAR_GEMEENTE_CODE = "GEMEENTE_CODE"
         const val ENV_VAR_ZGW_API_CLIENT_MP_REST_URL = "ZGW_API_CLIENT_MP_REST_URL"
+        const val ENV_VAR_FEATURE_FLAG_BPMN_MODELER = "FEATURE_FLAG_BPMN_MODELER"
 
         const val OMSCHRIJVING_TAAK_DOCUMENT = "taak-document"
         const val OMSCHRIJVING_VOORWAARDEN_GEBRUIKSRECHTEN = "geen"
@@ -111,7 +115,8 @@ class ConfigurationService @Inject constructor(
                 gemeenteNaam = gemeenteNaam,
                 verantwoordelijkeOrganisatieRsin = verantwoordelijkeOrganisatie,
                 zgwApiClientMpRestUrl = zgwApiClientMpRestUrl,
-                brpConfiguration = brpConfiguration.toString()
+                brpConfiguration = brpConfiguration.toString(),
+                isBpmnModelerEnabled = isBpmnModelerEnabled
             )
         )
         bronOrganisatie.validateRSIN(ENV_VAR_BRON_ORGANISATIE_RSIN)
