@@ -4,10 +4,10 @@
  */
 package nl.info.zac.notification
 
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.IsolationMode
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.instanceOf
 import io.mockk.Runs
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
@@ -18,6 +18,8 @@ import jakarta.enterprise.inject.Instance
 import jakarta.servlet.http.HttpSession
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.Response
+import nl.info.client.zgw.shared.exception.ZgwValidationErrorException
+import nl.info.client.zgw.shared.model.createValidationZgwError
 import nl.info.zac.log.LogCapture
 import nl.info.zac.notification.handler.ChangeEventHandler
 import nl.info.zac.notification.handler.ChangeEventHandlerName
@@ -134,30 +136,34 @@ class NotificationReceiverTest : BehaviorSpec({
             every { productaanvraagChangeEventHandler.name } returns ChangeEventHandlerName.PRODUCTAANVRAAG
             every {
                 productaanvraagChangeEventHandler.handle(changeEvent)
-            } throws IllegalStateException("fakeProductaanvraagFailure")
+            } throws ZgwValidationErrorException(createValidationZgwError())
             every { screenEventChangeEventHandler.handle(changeEvent) } just Runs
             every { receivedNotificationStore.forget(productaanvraagNotification) } just Runs
 
             `when`("it is received") {
-                val (exception, records) = LogCapture(NotificationReceiver::class).use { logCapture ->
-                    shouldThrow<IllegalStateException> {
-                        notificationReceiver.notificatieReceive(httpHeaders, productaanvraagNotification)
-                    } to logCapture.records
+                val (response, records) = LogCapture(NotificationReceiver::class).use { logCapture ->
+                    notificationReceiver.notificatieReceive(httpHeaders, productaanvraagNotification) to
+                        logCapture.records
                 }
 
                 then("the handlers after it still run") {
                     verify(exactly = 1) { screenEventChangeEventHandler.handle(changeEvent) }
                 }
 
-                and("the failure reaches Open Notificaties, so that it delivers the notification again") {
-                    exception.message shouldBe "fakeProductaanvraagFailure"
+                and(
+                    """
+                    Open Notificaties gets a 500, also for a validation error of Open Zaak that the exception mapper
+                    would answer with a 400, so that it delivers the notification again
+                    """
+                ) {
+                    response.status shouldBe Response.Status.INTERNAL_SERVER_ERROR.statusCode
                 }
 
                 and("the failure is logged as a warning that names the handler") {
                     with(records.single { it.message == "Failed to handle notification" }) {
                         level shouldBe Level.WARNING
                         fields["handler"] shouldBe "productaanvraag"
-                        thrown?.message shouldBe "fakeProductaanvraagFailure"
+                        thrown shouldBe instanceOf<ZgwValidationErrorException>()
                     }
                 }
 

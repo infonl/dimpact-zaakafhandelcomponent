@@ -101,10 +101,7 @@ class NotificationReceiver @Inject constructor(
         setFunctioneelGebruiker(httpSession.get())
         LOG.info(notification.toNotificationReceived())
         return when (receivedNotificationStore.register(notification)) {
-            NotificationReceipt.FIRST -> {
-                handleFirstReceipt(notification)
-                Response.noContent().build()
-            }
+            NotificationReceipt.FIRST -> handleFirstReceipt(notification)
             NotificationReceipt.IN_PROGRESS -> {
                 LOG.info(
                     NotificationInProgressDeferred(notification.channel, notification.resourceUrl, notification.action)
@@ -121,17 +118,24 @@ class NotificationReceiver @Inject constructor(
     }
 
     /**
-     * When the handling fails, the store forgets the notification, so that the next delivery of it is handled.
+     * When the handling fails, the store forgets the notification, so that the next delivery of it is handled. A failed
+     * productaanvraag answers 500 whatever its exception, which the exception mapper could turn into a 400 that tells
+     * Open Notificaties that the notification itself is wrong.
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun handleFirstReceipt(notification: Notification) {
-        try {
+    private fun handleFirstReceipt(notification: Notification): Response {
+        val isHandled = try {
             handleNotification(notification)
         } catch (runtimeException: RuntimeException) {
             receivedNotificationStore.forget(notification)
             throw runtimeException
         }
+        if (!isHandled) {
+            receivedNotificationStore.forget(notification)
+            return Response.serverError().build()
+        }
         receivedNotificationStore.markHandled(notification)
+        return Response.noContent().build()
     }
 
     private fun readJsonObject(body: String): JsonObject? =
@@ -167,9 +171,11 @@ class NotificationReceiver @Inject constructor(
     /**
      * Runs every handler, also when an earlier one failed. Only a failure of the productaanvraag handler reaches Open
      * Notificaties, so that it delivers the notification again.
+     *
+     * @return `false` when the productaanvraag handler failed
      */
     @Suppress("TooGenericExceptionCaught")
-    private fun handleNotification(notification: Notification) {
+    private fun handleNotification(notification: Notification): Boolean {
         if (notification.channel == Channel.TEST) {
             LOG.info(TestNotificationReceived)
         }
@@ -183,7 +189,7 @@ class NotificationReceiver @Inject constructor(
                 exception.takeIf { handler.name == ChangeEventHandlerName.PRODUCTAANVRAAG }
             }
         }
-        productaanvraagFailures.firstOrNull()?.let { throw it }
+        return productaanvraagFailures.isEmpty()
     }
 
     private fun warning(handler: ChangeEventHandlerName, changeEvent: ChangeEvent, exception: RuntimeException) =
