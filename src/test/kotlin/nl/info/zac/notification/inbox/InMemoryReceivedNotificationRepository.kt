@@ -11,6 +11,7 @@ import nl.info.zac.notification.handler.ChangeEventHandlerName
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.UUID
 
 /**
  * Keeps the received notifications in memory, with the semantics of [ReceivedNotificationRepository], for unit tests
@@ -21,7 +22,8 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         val identity: DeliveryIdentity,
         var notification: ReceivedNotification,
         var nextAttemptAt: Instant,
-        var leaseUntil: Instant? = null
+        var leaseUntil: Instant? = null,
+        var leaseToken: UUID? = null
     )
 
     var now: Instant = Instant.parse("2026-01-01T12:00:00Z")
@@ -38,6 +40,14 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
      * The ids of the notifications whose next read fails in the database.
      */
     val databaseFailureIds = mutableSetOf<Long>()
+
+    /**
+     * The number of next attempts whose end fails in the database, as when ZAC stops before it ends an attempt.
+     */
+    var finishAttemptFailuresLeft = 0
+
+    private fun claimedRow(claim: NotificationClaim) =
+        rows.singleOrNull { it.notification.id == claim.id && it.leaseToken == claim.token }
 
     fun nextAttemptAt(id: Long) = rows.single { it.notification.id == id }.nextAttemptAt
 
@@ -86,18 +96,26 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         )
         row.nextAttemptAt = now
         row.leaseUntil = null
+        row.leaseToken = null
         return StoreOutcome.SCHEDULED_AGAIN
     }
 
-    override fun claimNext(lease: Duration): Long? =
+    override fun claimNext(lease: Duration): NotificationClaim? =
         rows.firstOrNull {
             it.notification.status == ReceivedNotificationStatus.TE_VERWERKEN &&
                 !it.nextAttemptAt.isAfter(now) &&
                 (it.leaseUntil == null || it.leaseUntil!!.isBefore(now))
+        }?.let { row ->
+            row.leaseUntil = now.plus(lease)
+            row.leaseToken = UUID.randomUUID()
+            NotificationClaim(row.notification.id, row.leaseToken!!)
         }
-            ?.apply { leaseUntil = now.plus(lease) }
-            ?.notification
-            ?.id
+
+    override fun renewLease(claim: NotificationClaim, lease: Duration): Boolean {
+        val row = claimedRow(claim) ?: return false
+        row.leaseUntil = now.plus(lease)
+        return true
+    }
 
     override fun find(id: Long): ReceivedNotification? {
         if (databaseFailureIds.remove(id)) throw PersistenceException("fakeDatabaseFailure")
@@ -107,8 +125,12 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         return rows.singleOrNull { it.notification.id == id }?.notification
     }
 
-    override fun recordHandlerResult(id: Long, handler: ChangeEventHandlerName, error: Throwable?) {
-        val row = rows.single { it.notification.id == id }
+    override fun recordHandlerResult(
+        claim: NotificationClaim,
+        handler: ChangeEventHandlerName,
+        error: Throwable?
+    ): Boolean {
+        val row = claimedRow(claim) ?: return false
         row.notification = row.notification.copy(
             handlers = row.notification.handlers.map {
                 if (it.name == handler) {
@@ -122,10 +144,15 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
                 }
             }
         )
+        return true
     }
 
-    override fun finishAttempt(id: Long, status: ReceivedNotificationStatus, retryDelay: Duration) {
-        val row = rows.single { it.notification.id == id }
+    override fun finishAttempt(claim: NotificationClaim, status: ReceivedNotificationStatus, retryDelay: Duration): Boolean {
+        if (finishAttemptFailuresLeft > 0) {
+            finishAttemptFailuresLeft--
+            throw PersistenceException("fakeDatabaseFailure")
+        }
+        val row = claimedRow(claim) ?: return false
         row.notification = row.notification.copy(
             status = status,
             attempts = row.notification.attempts + 1,
@@ -133,16 +160,19 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         )
         row.nextAttemptAt = now.plus(retryDelay)
         row.leaseUntil = null
+        row.leaseToken = null
+        return true
     }
 
-    override fun failUnreadable(id: Long) {
-        val row = rows.single { it.notification.id == id }
+    override fun failUnreadable(claim: NotificationClaim) {
+        val row = claimedRow(claim) ?: return
         row.notification = row.notification.copy(
             status = ReceivedNotificationStatus.MISLUKT,
             attempts = row.notification.attempts + 1,
             lastAttemptAt = row.notification.lastAttemptAt ?: now.atZone(ZoneOffset.UTC)
         )
         row.leaseUntil = null
+        row.leaseToken = null
     }
 
     override fun removeExpired(handledRetention: Duration, failedRetention: Duration): Int {
