@@ -242,6 +242,18 @@ class ClassicNotificationReaderTest : BehaviorSpec({
         }
     }
 
+    given("a notification with a kenmerk value of 1000 characters, one of which is outside the Basic Multilingual Plane") {
+        `when`("it is read") {
+            val readResult = ClassicNotificationReader.read(
+                json(zaakNotificationBody(kenmerken = "{ \"fakeKenmerk\": \"${"v".repeat(999)}\uD83D\uDE00\" }"))
+            )
+
+            then("it is valid, because the maximum length counts characters and not UTF-16 code units") {
+                readResult.shouldBeInstanceOf<NotificationReadResult.Valid>()
+            }
+        }
+    }
+
     given("a notification with kenmerken whose values are a number and booleans") {
         `when`("it is read") {
             val readResult = ClassicNotificationReader.read(
