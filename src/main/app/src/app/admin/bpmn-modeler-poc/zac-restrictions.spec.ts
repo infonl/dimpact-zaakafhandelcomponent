@@ -5,10 +5,12 @@
 
 import { BpmnModdle, ModdleElement } from "bpmn-moddle";
 import flowable from "./flowable.json";
+import { moddleObjectsIn } from "./moddle";
 import {
-  groupByViolation,
   modelErrorsOf,
   problemsOf,
+  sortByProblem,
+  withoutLoopToggles,
   zacContextPadEntries,
   zacPaletteEntries,
   zacReplaceEntries,
@@ -24,13 +26,8 @@ function modelWith(processContent: string) {
 </definitions>`;
 }
 
-function isModdleElement(value: unknown): value is ModdleElement {
-  return typeof value === "object" && value !== null && "$type" in value;
-}
-
 function childrenOf(element: ModdleElement, property: string) {
-  const children = element.get(property);
-  return Array.isArray(children) ? children.filter(isModdleElement) : [];
+  return moddleObjectsIn(element.get(property));
 }
 
 async function violationsPerElement(
@@ -56,6 +53,7 @@ describe("zacViolationsOf", () => {
       <userTask id="Behandelen" />
       <serviceTask id="Status" flowable:class="net.atos.zac.flowable.delegate.UpdateZaakJavaDelegate" />
       <exclusiveGateway id="Keuze" />
+      <inclusiveGateway id="Adviseurs" />
       <parallelGateway id="Splitsing" />
       <sequenceFlow id="Flow" sourceRef="Keuze" targetRef="Splitsing">
         <conditionExpression>\${akkoord}</conditionExpression>
@@ -70,6 +68,7 @@ describe("zacViolationsOf", () => {
       Behandelen: [],
       Status: [],
       Keuze: [],
+      Adviseurs: [],
       Splitsing: [],
       Flow: [],
       Einde: [],
@@ -77,17 +76,17 @@ describe("zacViolationsOf", () => {
     });
   });
 
-  it("should name every other element type, such as a manual task, an inclusive gateway and an intermediate event", async () => {
+  it("should name every other element type, such as a manual task, a complex gateway and an intermediate event", async () => {
     const violations = await violationsPerElement(`
       <manualTask id="Signaleringsmail" />
-      <inclusiveGateway id="Adviseurs" />
+      <complexGateway id="Adviseurs" />
       <intermediateThrowEvent id="Tussenstap" />
     `);
 
     expect(violations).toEqual({
       restrictions: [],
       Signaleringsmail: ["Manual task"],
-      Adviseurs: ["Inclusive gateway"],
+      Adviseurs: ["Complex gateway"],
       Tussenstap: ["Intermediate throw event"],
     });
   });
@@ -205,6 +204,111 @@ describe("modelErrorsOf", () => {
     ]);
   });
 
+  it("should accept a branch of an inclusive gateway without a condition, because Flowable then always takes that branch next to the others", async () => {
+    const violations = await violationsPerElement(
+      `
+      <inclusiveGateway id="Adviseurs" />
+      <endEvent id="Einde" />
+      <sequenceFlow id="Altijd" sourceRef="Adviseurs" targetRef="Einde" />
+      <sequenceFlow id="Juridisch" sourceRef="Adviseurs" targetRef="Einde">
+        <conditionExpression>\${juridischAdvies}</conditionExpression>
+      </sequenceFlow>
+    `,
+      modelErrorsOf,
+    );
+
+    expect(violations["Altijd"]).toEqual([]);
+    expect(violations["Juridisch"]).toEqual([]);
+  });
+
+  it("should reject a branch of an inclusive gateway without a condition next to a default flow, because Flowable then never takes the default flow", async () => {
+    const violations = await violationsPerElement(
+      `
+      <inclusiveGateway id="Adviseurs" default="GeenAdvies" />
+      <endEvent id="Einde" />
+      <sequenceFlow id="GeenAdvies" sourceRef="Adviseurs" targetRef="Einde" />
+      <sequenceFlow id="Altijd" sourceRef="Adviseurs" targetRef="Einde" />
+      <sequenceFlow id="Juridisch" sourceRef="Adviseurs" targetRef="Einde">
+        <conditionExpression>\${juridischAdvies}</conditionExpression>
+      </sequenceFlow>
+    `,
+      modelErrorsOf,
+    );
+
+    expect(violations["Altijd"]).toEqual([
+      "Tak van inclusive gateway zonder conditie naast een default flow",
+    ]);
+    expect(violations["GeenAdvies"]).toEqual([]);
+    expect(violations["Juridisch"]).toEqual([]);
+  });
+
+  it("should reject a multi-instance activity without a collection or a cardinality, and a standard loop, because Flowable does not run them", async () => {
+    const violations = await violationsPerElement(
+      `
+      <userTask id="ZonderCollectie">
+        <multiInstanceLoopCharacteristics isSequential="false" />
+      </userTask>
+      <userTask id="MetCollectie">
+        <multiInstanceLoopCharacteristics isSequential="true" flowable:collection="\${adviseurs}" />
+      </userTask>
+      <userTask id="MetCardinaliteit">
+        <multiInstanceLoopCharacteristics isSequential="false">
+          <loopCardinality>3</loopCardinality>
+        </multiInstanceLoopCharacteristics>
+      </userTask>
+      <userTask id="Loop">
+        <standardLoopCharacteristics />
+      </userTask>
+    `,
+      modelErrorsOf,
+    );
+
+    expect(violations["ZonderCollectie"]).toEqual([
+      "Multi-instance zonder collection of cardinality",
+    ]);
+    expect(violations["MetCollectie"]).toEqual([]);
+    expect(violations["MetCardinaliteit"]).toEqual([]);
+    expect(violations["Loop"]).toEqual([
+      "Loop: niet ondersteund door Flowable",
+    ]);
+  });
+
+  it("should reject a field without a name or without a value, in a service task and in a listener, because Flowable injects a field by its name", async () => {
+    const violations = await violationsPerElement(
+      `
+      <serviceTask id="Status" flowable:class="net.atos.zac.flowable.delegate.UpdateZaakJavaDelegate">
+        <extensionElements>
+          <flowable:field name="">
+            <flowable:string>Afgehandeld</flowable:string>
+          </flowable:field>
+          <flowable:field name="statustypeOmschrijving" />
+          <flowable:field name="resultaattypeOmschrijving">
+            <flowable:expression>\${resultaat}</flowable:expression>
+          </flowable:field>
+        </extensionElements>
+      </serviceTask>
+      <userTask id="Behandelen">
+        <extensionElements>
+          <flowable:taskListener event="complete" class="net.atos.zac.flowable.delegate.UpdateZaakJavaDelegate">
+            <flowable:field name="aantalDagen">
+              <flowable:expression> </flowable:expression>
+            </flowable:field>
+          </flowable:taskListener>
+        </extensionElements>
+      </userTask>
+    `,
+      modelErrorsOf,
+    );
+
+    expect(violations["Status"]).toEqual([
+      "Veld zonder naam",
+      "Veld 'statustypeOmschrijving' zonder waarde",
+    ]);
+    expect(violations["Behandelen"]).toEqual([
+      "Veld 'aantalDagen' zonder waarde",
+    ]);
+  });
+
   it("should accept the only branch of an exclusive gateway without a condition", async () => {
     const violations = await violationsPerElement(
       `
@@ -279,6 +383,7 @@ describe("the menus of the modeler", () => {
       "replace-with-manual-task": "manual task",
       "replace-with-script-task": "script task",
       "replace-with-inclusive-gateway": "inclusive gateway",
+      "replace-with-complex-gateway": "complex gateway",
       "replace-with-timer-start": "timer start event",
     });
 
@@ -286,6 +391,7 @@ describe("the menus of the modeler", () => {
       "replace-with-user-task",
       "replace-with-service-task",
       "replace-with-parallel-gateway",
+      "replace-with-inclusive-gateway",
     ]);
   });
 
@@ -301,6 +407,17 @@ describe("the menus of the modeler", () => {
       "replace-with-default-flow",
       "replace-with-conditional-flow",
     ]);
+  });
+
+  it("should leave out the loop toggles in the header of the replace menu, because Flowable does not run a standard loop and the panel cannot give a multi-instance activity its collection", () => {
+    const headerEntries = withoutLoopToggles({
+      "toggle-loop": "loop",
+      "toggle-parallel-mi": "parallel multi-instance",
+      "toggle-sequential-mi": "sequential multi-instance",
+      "toggle-non-interrupting": "non-interrupting",
+    });
+
+    expect(Object.keys(headerEntries)).toEqual(["toggle-non-interrupting"]);
   });
 
   it("should keep the tools of the palette and remove the elements that ZAC does not run", () => {
@@ -346,26 +463,14 @@ describe("the menus of the modeler", () => {
   });
 });
 
-describe("groupByViolation", () => {
-  it("should group the unsupported elements per violation, in the order in which each violation first occurs", () => {
-    const groups = groupByViolation([
-      { id: "script1", name: "Bereken", violation: "Script task" },
-      { id: "group1", name: "group1", violation: "Group" },
-      { id: "script2", name: "Controleer", violation: "Script task" },
+describe("sortByProblem", () => {
+  it("should put the same problems together, alphabetically, and keep the order of the model within a problem", () => {
+    const rows = sortByProblem([
+      { id: "script1", name: "Bereken", problem: "Script task" },
+      { id: "group1", name: "group1", problem: "Group" },
+      { id: "script2", name: "Controleer", problem: "Script task" },
     ]);
 
-    expect(groups).toEqual([
-      {
-        violation: "Script task",
-        elements: [
-          { id: "script1", name: "Bereken", violation: "Script task" },
-          { id: "script2", name: "Controleer", violation: "Script task" },
-        ],
-      },
-      {
-        violation: "Group",
-        elements: [{ id: "group1", name: "group1", violation: "Group" }],
-      },
-    ]);
+    expect(rows.map(({ id }) => id)).toEqual(["group1", "script1", "script2"]);
   });
 });

@@ -5,6 +5,7 @@
 
 import { BpmnModdle, ModdleElement } from "bpmn-moddle";
 import flowable from "./flowable.json";
+import { moddleObjectsIn } from "./moddle";
 import {
   conditionOf,
   hasSequenceFlowPanel,
@@ -12,13 +13,8 @@ import {
   routeOf,
 } from "./sequence-flow";
 
-function isModdleElement(value: unknown): value is ModdleElement {
-  return typeof value === "object" && value !== null && "$type" in value;
-}
-
 function childrenOf(element: ModdleElement, property: string) {
-  const children = element.get(property);
-  return Array.isArray(children) ? children.filter(isModdleElement) : [];
+  return moddleObjectsIn(element.get(property));
 }
 
 async function sequenceFlows() {
@@ -30,6 +26,8 @@ async function sequenceFlows() {
     <serviceTask id="Controleren" name="Controleren aanvraag" default="Doorgaan" />
     <userTask id="Beoordelen" name="Beoordelen aanvraag" />
     <exclusiveGateway id="Besluit" default="Geweigerd" />
+    <inclusiveGateway id="Adviseurs" default="GeenAdvies" />
+    <parallelGateway id="Splitsing" />
     <endEvent id="Einde" name="Verleend" />
     <sequenceFlow id="NaarControleren" sourceRef="Start" targetRef="Controleren" />
     <sequenceFlow id="Doorgaan" sourceRef="Controleren" targetRef="Beoordelen" />
@@ -41,6 +39,11 @@ async function sequenceFlows() {
     <sequenceFlow id="Verleend" sourceRef="Besluit" targetRef="Einde">
       <conditionExpression xsi:type="tFormalExpression"><![CDATA[\${beoordeling == 'verleend'}]]></conditionExpression>
     </sequenceFlow>
+    <sequenceFlow id="GeenAdvies" sourceRef="Adviseurs" targetRef="Einde" />
+    <sequenceFlow id="JuridischAdvies" sourceRef="Adviseurs" targetRef="Einde">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[\${juridischAdvies}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="ParallelleTak" sourceRef="Splitsing" targetRef="Einde" />
   </process>
 </definitions>`,
   );
@@ -62,6 +65,23 @@ describe("the sequence flow panel", () => {
     expect(hasSequenceFlowPanel(NaarBesluit)).toBe(true);
     expect(hasSequenceFlowPanel(Geweigerd)).toBe(true);
     expect(hasSequenceFlowPanel(Verleend)).toBe(true);
+  });
+
+  it("should be shown for a branch of an inclusive gateway, and not for a branch of a parallel gateway, which has no conditions", async () => {
+    const { GeenAdvies, JuridischAdvies, ParallelleTak } =
+      await sequenceFlows();
+
+    expect(hasSequenceFlowPanel(GeenAdvies)).toBe(true);
+    expect(hasSequenceFlowPanel(JuridischAdvies)).toBe(true);
+    expect(hasSequenceFlowPanel(ParallelleTak)).toBe(false);
+  });
+
+  it("should read the condition expression and the default flow of a branch of an inclusive gateway", async () => {
+    const { GeenAdvies, JuridischAdvies } = await sequenceFlows();
+
+    expect(conditionOf(JuridischAdvies)).toBe("${juridischAdvies}");
+    expect(isDefaultFlow(GeenAdvies)).toBe(true);
+    expect(isDefaultFlow(JuridischAdvies)).toBe(false);
   });
 
   it("should read the condition expression of a gateway branch and of a flow out of a task, and an empty text for a flow without one", async () => {

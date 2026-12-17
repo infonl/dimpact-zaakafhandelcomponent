@@ -3,22 +3,37 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ModdleObject, textOf } from "./moddle";
-
-function isModdleObject(value: unknown): value is ModdleObject {
-  return typeof value === "object" && value !== null && "$type" in value;
-}
+import { ModdleObject, isModdleObject, textOf } from "./moddle";
 
 function sourceOf(sequenceFlow: ModdleObject) {
   const source = sequenceFlow.get("sourceRef");
   return isModdleObject(source) ? source : null;
 }
 
-function isGatewayBranch(sequenceFlow: ModdleObject) {
+const GATEWAYS_WITH_CONDITIONAL_BRANCHES = [
+  "bpmn:ExclusiveGateway",
+  "bpmn:InclusiveGateway",
+];
+
+function isBranchOf(sequenceFlow: ModdleObject, gatewayTypes: string[]) {
+  const sourceType = sourceOf(sequenceFlow)?.$type;
   return (
     sequenceFlow.$type === "bpmn:SequenceFlow" &&
-    sourceOf(sequenceFlow)?.$type === "bpmn:ExclusiveGateway"
+    sourceType !== undefined &&
+    gatewayTypes.includes(sourceType)
   );
+}
+
+function isGatewayBranch(sequenceFlow: ModdleObject) {
+  return isBranchOf(sequenceFlow, GATEWAYS_WITH_CONDITIONAL_BRANCHES);
+}
+
+function isExclusiveGatewayBranch(sequenceFlow: ModdleObject) {
+  return isBranchOf(sequenceFlow, ["bpmn:ExclusiveGateway"]);
+}
+
+function isInclusiveGatewayBranch(sequenceFlow: ModdleObject) {
+  return isBranchOf(sequenceFlow, ["bpmn:InclusiveGateway"]);
 }
 
 function isActivityFlow(sequenceFlow: ModdleObject) {
@@ -52,10 +67,22 @@ function branchesOfSource(sequenceFlow: ModdleObject) {
 // Flowable takes a branch without a condition as true, so it wins over the branches after it
 export function isBranchWithoutCondition(sequenceFlow: ModdleObject) {
   return (
-    isGatewayBranch(sequenceFlow) &&
+    isExclusiveGatewayBranch(sequenceFlow) &&
     !isDefaultFlow(sequenceFlow) &&
     !conditionOf(sequenceFlow).trim() &&
     branchesOfSource(sequenceFlow).length > 1
+  );
+}
+
+// Flowable takes the default flow of an inclusive gateway only when it takes no other branch
+export function isInclusiveBranchWithoutConditionBesideDefault(
+  sequenceFlow: ModdleObject,
+) {
+  return (
+    isInclusiveGatewayBranch(sequenceFlow) &&
+    !isDefaultFlow(sequenceFlow) &&
+    !conditionOf(sequenceFlow).trim() &&
+    isModdleObject(sourceOf(sequenceFlow)?.get("default"))
   );
 }
 

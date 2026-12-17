@@ -8,11 +8,24 @@ import type { ContextPadEntries } from "diagram-js/lib/features/context-pad/Cont
 import type Palette from "diagram-js/lib/features/palette/Palette";
 import type { PaletteEntries } from "diagram-js/lib/features/palette/PaletteProvider";
 import type PopupMenu from "diagram-js/lib/features/popup-menu/PopupMenu";
-import type { PopupMenuEntries } from "diagram-js/lib/features/popup-menu/PopupMenuProvider";
-import { ModdleObject, extensionElementsOf, textOf } from "./moddle";
+import type {
+  PopupMenuEntries,
+  PopupMenuHeaderEntries,
+} from "diagram-js/lib/features/popup-menu/PopupMenuProvider";
+import {
+  ModdleObject,
+  delegateFieldOf,
+  delegateFieldsOf,
+  extensionElementsOf,
+  isModdleObject,
+  moddleObjectsIn,
+  textOf,
+} from "./moddle";
+import type { DelegateField } from "./panel-form";
 import {
   isBranchWithoutCondition,
   isConditionalFlowWithoutCondition,
+  isInclusiveBranchWithoutConditionBesideDefault,
 } from "./sequence-flow";
 
 // lower than the default 1000, so these providers edit the entries of bpmn-js
@@ -26,11 +39,15 @@ const ALLOWED_REPLACE_ENTRIES = new Set([
   "replace-with-user-task",
   "replace-with-service-task",
   "replace-with-exclusive-gateway",
+  "replace-with-inclusive-gateway",
   "replace-with-parallel-gateway",
   "replace-with-sequence-flow",
   "replace-with-default-flow",
   "replace-with-conditional-flow",
 ]);
+
+// Flowable does not run a standard loop, and the panel cannot give a multi-instance activity its collection
+const LOOP_TOGGLE_ENTRIES = ["toggle-loop", "toggle-parallel-mi", "toggle-sequential-mi"];
 
 const ALLOWED_PALETTE_CREATE_ENTRIES = new Set([
   "create.start-event",
@@ -52,6 +69,7 @@ const ALLOWED_FLOW_ELEMENT_TYPES = new Set([
   "bpmn:UserTask",
   "bpmn:ServiceTask",
   "bpmn:ExclusiveGateway",
+  "bpmn:InclusiveGateway",
   "bpmn:ParallelGateway",
   "bpmn:SequenceFlow",
 ]);
@@ -67,6 +85,12 @@ function withoutEntries<Entry>(
 
 export function zacReplaceEntries<Entry>(entries: Record<string, Entry>) {
   return withoutEntries(entries, (id) => !ALLOWED_REPLACE_ENTRIES.has(id));
+}
+
+// diagram-js passes the header entries as an object by id, where its types declare an array
+export function withoutLoopToggles<Entries extends object>(entries: Entries) {
+  for (const id of LOOP_TOGGLE_ENTRIES) Reflect.deleteProperty(entries, id);
+  return entries;
 }
 
 export function zacPaletteEntries<Entry>(entries: Record<string, Entry>) {
@@ -94,6 +118,11 @@ class ZacReplaceMenuProvider {
   getPopupMenuEntries() {
     return (entries: PopupMenuEntries): PopupMenuEntries =>
       zacReplaceEntries(entries);
+  }
+
+  getPopupMenuHeaderEntries() {
+    return (entries: PopupMenuHeaderEntries): PopupMenuHeaderEntries =>
+      withoutLoopToggles(entries);
   }
 }
 
@@ -143,15 +172,8 @@ function typeLabel(type: string) {
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
-function isModdleObject(value: unknown): value is ModdleObject {
-  return typeof value === "object" && value !== null && "$type" in value;
-}
-
 function eventDefinitionsOf(businessObject: ModdleObject) {
-  const eventDefinitions = businessObject.get("eventDefinitions");
-  return Array.isArray(eventDefinitions)
-    ? eventDefinitions.filter(isModdleObject)
-    : [];
+  return moddleObjectsIn(businessObject.get("eventDefinitions"));
 }
 
 function violationOfServiceTask(serviceTask: ModdleObject) {
@@ -218,10 +240,16 @@ const LISTENER_TYPES = new Set([
   "flowable:EventListener",
 ]);
 
+function listenersOf(businessObject: ModdleObject) {
+  return (extensionElementsOf(businessObject)?.values ?? []).filter((value) =>
+    LISTENER_TYPES.has(value.$type),
+  );
+}
+
 function listenerViolationsOf(businessObject: ModdleObject) {
-  return (extensionElementsOf(businessObject)?.values ?? [])
-    .filter((value) => LISTENER_TYPES.has(value.$type))
-    .flatMap((listener) => violationOfListener(listener) ?? []);
+  return listenersOf(businessObject).flatMap(
+    (listener) => violationOfListener(listener) ?? [],
+  );
 }
 
 /**
@@ -247,13 +275,57 @@ export function zacViolationsOf(businessObject: ModdleObject): string[] {
  * Errors in a model that the upload accepts, but that does not run as intended: stricter than BpmnModelValidator.
  */
 export function modelErrorsOf(businessObject: ModdleObject): string[] {
+  return [
+    flowErrorOf(businessObject),
+    loopErrorOf(businessObject),
+    ...fieldsOf(businessObject).map(fieldErrorOf),
+  ].filter((error) => error !== null);
+}
+
+function flowErrorOf(businessObject: ModdleObject) {
   if (isBranchWithoutCondition(businessObject)) {
-    return ["Tak van exclusive gateway zonder conditie"];
+    return "Tak van exclusive gateway zonder conditie";
+  }
+  if (isInclusiveBranchWithoutConditionBesideDefault(businessObject)) {
+    return "Tak van inclusive gateway zonder conditie naast een default flow";
   }
   if (isConditionalFlowWithoutCondition(businessObject)) {
-    return ["Conditional flow zonder conditie"];
+    return "Conditional flow zonder conditie";
   }
-  return [];
+  return null;
+}
+
+function hasText(value: unknown) {
+  return textOf(value).trim() !== "";
+}
+
+function loopErrorOf(businessObject: ModdleObject) {
+  const loop = businessObject.get("loopCharacteristics");
+  if (!isModdleObject(loop)) return null;
+  if (loop.$type !== "bpmn:MultiInstanceLoopCharacteristics") {
+    return "Loop: niet ondersteund door Flowable";
+  }
+  const cardinality = loop.get("loopCardinality");
+  const hasInput =
+    hasText(loop.get("flowable:collection")) ||
+    isModdleObject(loop.get("loopDataInputRef")) ||
+    (isModdleObject(cardinality) && hasText(cardinality.get("body")));
+  return hasInput ? null : "Multi-instance zonder collection of cardinality";
+}
+
+function fieldsOf(businessObject: ModdleObject): DelegateField[] {
+  return [
+    ...delegateFieldsOf(businessObject),
+    ...listenersOf(businessObject).flatMap((listener) =>
+      moddleObjectsIn(listener.get("fields")).map(delegateFieldOf),
+    ),
+  ];
+}
+
+function fieldErrorOf({ name, value }: DelegateField) {
+  if (!name.trim()) return "Veld zonder naam";
+  if (!value.trim()) return `Veld '${name}' zonder waarde`;
+  return null;
 }
 
 export function problemsOf(businessObject: ModdleObject): string[] {
@@ -265,26 +337,16 @@ export function problemsOf(businessObject: ModdleObject): string[] {
   ];
 }
 
-export interface UnsupportedElement {
+export interface ElementProblem {
   id: string;
   name: string;
-  violation: string;
+  problem: string;
 }
 
-export function groupByViolation<Element extends UnsupportedElement>(
-  elements: Element[],
+export function sortByProblem<Problem extends ElementProblem>(
+  problems: Problem[],
 ) {
-  const groups = new Map<string, Element[]>();
-  for (const element of elements) {
-    const group = groups.get(element.violation);
-    if (group) {
-      group.push(element);
-    } else {
-      groups.set(element.violation, [element]);
-    }
-  }
-  return Array.from(groups, ([violation, groupElements]) => ({
-    violation,
-    elements: groupElements,
-  }));
+  return [...problems].sort((left, right) =>
+    left.problem.localeCompare(right.problem),
+  );
 }

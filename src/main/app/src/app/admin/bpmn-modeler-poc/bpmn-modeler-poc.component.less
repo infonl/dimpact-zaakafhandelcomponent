@@ -79,7 +79,7 @@
   }
 
   .bpmn-modeler-unsaved {
-    color: @box-shadow-color;
+    color: var(--mat-card-subtitle-text-color);
   }
 
   .bpmn-modeler-panel-content {
@@ -136,12 +136,12 @@
   }
 
   // bpmn-js sets the stroke inline, so only !important overrides it; a connection starts with the defs of its arrow
-  .zac-unsupported.djs-shape .djs-visual > :first-child,
-  .zac-unsupported.djs-connection .djs-visual > path {
+  .zac-problem.djs-shape .djs-visual > :first-child,
+  .zac-problem.djs-connection .djs-visual > path {
     stroke: @error-color !important;
   }
 
-  // the colour of a selection in diagram-js; after the unsupported marker, so a red element turns blue
+  // the colour of a selection in diagram-js; after the problem marker, so a red element turns blue
   .zac-highlighted.djs-shape .djs-visual > :first-child,
   .zac-highlighted.djs-connection .djs-visual > path {
     stroke: var(--element-selected-outline-stroke-color) !important;

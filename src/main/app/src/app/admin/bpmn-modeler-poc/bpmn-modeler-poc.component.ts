@@ -47,11 +47,13 @@ import { ZacSelect } from "../../shared/form/select/select";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { AdminComponent } from "../admin/admin.component";
 import { readFileContent } from "../bpmn-process-definitions/file.helper";
+import { ChangeTracker, CommandStackTrigger } from "./change-tracker";
 import flowable from "./flowable.json";
 import {
   ModdleObject,
   delegateFieldsOf,
   extensionElementsOf,
+  modelElementsOf,
   relevantImportWarnings,
   replaceFields,
   textOf,
@@ -80,18 +82,18 @@ import {
   routeOf,
 } from "./sequence-flow";
 import {
-  UnsupportedElement,
-  groupByViolation,
+  ElementProblem,
   problemsOf,
+  sortByProblem,
   zacRestrictionsModule,
 } from "./zac-restrictions";
 
-const MENU_TITLE = "BPMN-modeler (POC)";
 const NEW_FILE_NAME = "nieuw-proces.bpmn";
 const MIN_PANEL_WIDTH = 280;
 const MIN_CANVAS_WIDTH = 300;
-const MAX_UNSUPPORTED_ELEMENTS_OPENED = 3;
-const UNSUPPORTED_MARKER = "zac-unsupported";
+const RESIZE_HANDLE_WIDTH = 4;
+const MAX_PROBLEMS_OPENED = 3;
+const PROBLEM_MARKER = "zac-problem";
 const HIGHLIGHTED_MARKER = "zac-highlighted";
 
 function errorText(error: unknown) {
@@ -106,8 +108,6 @@ function importWarningsOf(error: unknown): unknown[] {
     : [];
 }
 
-type CommandStackTrigger = "execute" | "undo" | "redo" | "clear" | null;
-
 type PanelElementType = "serviceTask" | "userTask" | "sequenceFlow";
 
 const PANEL_TITLES: Record<PanelElementType, string> = {
@@ -116,11 +116,10 @@ const PANEL_TITLES: Record<PanelElementType, string> = {
   sequenceFlow: "Sequence flow",
 };
 
-interface UnsupportedRow extends UnsupportedElement {
+interface ProblemRow extends ElementProblem {
   editable: boolean;
 }
 
-// the elements that the properties card can edit
 function hasPropertiesCard(businessObject: ModdleObject) {
   switch (businessObject.$type) {
     case "bpmn:ServiceTask":
@@ -173,22 +172,21 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly modelOpened = signal(false);
   protected readonly panelWidth = signal(420);
+  protected readonly minPanelWidth = MIN_PANEL_WIDTH;
+  // keeps room for the canvas when the window gets narrower
+  protected readonly maxPanelWidth = `calc(100% - ${MIN_CANVAS_WIDTH + RESIZE_HANDLE_WIDTH}px)`;
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly importWarnings = signal<string[]>([]);
-  protected readonly unsupportedElements = signal<UnsupportedRow[]>([]);
-  protected readonly unsupportedRows = computed(() =>
-    groupByViolation(this.unsupportedElements()).flatMap(
-      (group) => group.elements,
-    ),
+  protected readonly problems = signal<ProblemRow[]>([]);
+  protected readonly problemRows = computed(() =>
+    sortByProblem(this.problems()),
   );
-  private readonly unsupportedCount = computed(
-    () => this.unsupportedElements().length,
+  private readonly problemCount = computed(() => this.problems().length);
+  // opens again only when the number of problems changes, so an edit keeps the choice of the user
+  protected readonly problemsOpened = linkedSignal(
+    () => this.problemCount() <= MAX_PROBLEMS_OPENED,
   );
-  // opens again only when the number of parts changes, so an edit keeps the choice of the user
-  protected readonly unsupportedElementsOpened = linkedSignal(
-    () => this.unsupportedCount() <= MAX_UNSUPPORTED_ELEMENTS_OPENED,
-  );
-  protected readonly unsupportedColumns = ["icon", "text", "show"];
+  protected readonly problemColumns = ["icon", "text", "show"];
   protected readonly panelTitles = PANEL_TITLES;
   protected readonly panelElement = signal<PanelElement | null>(null);
 
@@ -215,11 +213,8 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   protected readonly fieldKindLabel = (kind: FieldKind) =>
     FIELD_KIND_LABELS[kind];
 
-  private readonly changeCount = signal(0);
-  private readonly savedChangeCount = signal<number | null>(0);
-  protected readonly hasChanges = computed(
-    () => this.changeCount() !== this.savedChangeCount(),
-  );
+  private readonly changes = new ChangeTracker();
+  protected readonly hasChanges = this.changes.hasChanges;
 
   private modeler: Modeler | null = null;
   private selectedElement: BpmnElement | null = null;
@@ -261,18 +256,19 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.setupMenu(MENU_TITLE);
+    this.setupMenu("title.bpmn-modeler-poc");
   }
 
   protected startPanelResize(event: PointerEvent) {
     if (!(event.target instanceof HTMLElement)) return;
     const handle = event.target;
     const startX = event.clientX;
-    const startWidth = this.panelWidth();
-    const maxWidth =
-      startWidth +
-      this.canvasElement().nativeElement.clientWidth -
-      MIN_CANVAS_WIDTH;
+    const bodyWidth = handle.parentElement?.clientWidth ?? 0;
+    const maxWidth = Math.max(
+      MIN_PANEL_WIDTH,
+      bodyWidth - RESIZE_HANDLE_WIDTH - MIN_CANVAS_WIDTH,
+    );
+    const startWidth = Math.min(this.panelWidth(), maxWidth);
     handle.setPointerCapture(event.pointerId);
     const resize = (moveEvent: PointerEvent) =>
       this.panelWidth.set(
@@ -330,24 +326,24 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   protected async save() {
     if (!this.modeler) return;
-    const errorCount = this.unsupportedElements().length;
+    const errorCount = this.problemCount();
     if (errorCount && !(await this.confirmExportWithErrors(errorCount))) return;
     this.errorMessage.set(null);
     // an edit made while the file is written is not in this file
-    const changeCountOfFile = this.changeCount();
+    const changeInFile = this.changes.currentChange();
     const { xml } = await this.modeler.saveXML({ format: true });
     if (!xml) return;
     const blob = new Blob([xml], { type: "application/xml" });
     if (!hasSaveFilePicker()) {
       this.utilService.downloadBlobResponse(blob, this.fileName());
-      this.markSaved(changeCountOfFile);
+      this.changes.markSaved(changeInFile);
       return;
     }
     try {
       const savedFileName = await saveWithFilePicker(blob, this.fileName());
       if (savedFileName === null) return;
       this.fileName.set(savedFileName);
-      this.markSaved(changeCountOfFile);
+      this.changes.markSaved(changeInFile);
     } catch (error) {
       this.errorMessage.set(
         `Het bestand kan niet worden opgeslagen: ${errorText(error)}`,
@@ -392,14 +388,14 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
         ({ trigger }) => {
           // the first edit on the starting canvas makes it a new model
           this.modelOpened.set(true);
-          this.trackChange(trigger);
+          this.changes.track(trigger);
           this.refreshPanel();
-          this.refreshUnsupportedElements();
+          this.refreshProblems();
         },
       );
-      this.modeler.on("import.done", () => this.refreshUnsupportedElements());
+      this.modeler.on("import.done", () => this.refreshProblems());
       await this.modeler.importXML(newDiagramXml());
-      this.resetChanges();
+      this.changes.reset();
       this.loading.set(false);
     } catch (error) {
       this.errorMessage.set(
@@ -445,43 +441,10 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     );
   }
 
-  private trackChange(trigger: CommandStackTrigger) {
-    switch (trigger) {
-      case "execute": {
-        const savedChangeCount = this.savedChangeCount();
-        // a new change after undo drops the saved state from the redo stack
-        if (
-          savedChangeCount !== null &&
-          this.changeCount() < savedChangeCount
-        ) {
-          this.savedChangeCount.set(null);
-        }
-        this.changeCount.update((count) => count + 1);
-        break;
-      }
-      case "redo":
-        this.changeCount.update((count) => count + 1);
-        break;
-      case "undo":
-        this.changeCount.update((count) => count - 1);
-        break;
-    }
-  }
-
-  // bpmn-js clears the command stack on import without a changed event
-  private resetChanges() {
-    this.changeCount.set(0);
-    this.markSaved(0);
-  }
-
-  private markSaved(changeCount: number) {
-    this.savedChangeCount.set(changeCount);
-  }
-
   private markModelOpened(fileName: string) {
     this.fileName.set(fileName);
     this.modelOpened.set(true);
-    this.resetChanges();
+    this.changes.reset();
   }
 
   private async importXml(xml: string, fileName: string) {
@@ -531,57 +494,56 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     if (element) canvas.addMarker(element.id, HIGHLIGHTED_MARKER);
   }
 
-  private refreshUnsupportedElements() {
+  private refreshProblems() {
     if (!this.modeler) return;
-    const unsupportedElements = this.modeler
-      .get<ElementRegistry>("elementRegistry")
-      // skips labels and the drill-down plane of a collapsed subprocess, which share the element of their shape
-      .filter((element) => element.id === element.businessObject.id)
-      .flatMap((element) => {
-        const businessObject: ModdleObject = element.businessObject;
-        const name = textOf(businessObject.get("name")) || element.id;
-        const editable = hasPropertiesCard(businessObject);
-        return problemsOf(businessObject).map((violation) => ({
-          id: element.id,
-          name,
-          violation,
-          editable,
-        }));
-      });
-    this.unsupportedElements.set(unsupportedElements);
-    // a fixed part loses its row, so its mouseleave never comes
+    const definitions: ModdleObject | undefined = this.modeler.getDefinitions();
+    if (!definitions) return;
+    const registry = this.modeler.get<ElementRegistry>("elementRegistry");
+    const problems = modelElementsOf(definitions).flatMap((businessObject) => {
+      const id = textOf(businessObject.get("id"));
+      const name = textOf(businessObject.get("name")) || id;
+      // an element without a shape has no card to open
+      const editable =
+        registry.get(id) !== undefined && hasPropertiesCard(businessObject);
+      return problemsOf(businessObject).map((problem) => ({
+        id,
+        name,
+        problem,
+        editable,
+      }));
+    });
+    this.problems.set(problems);
+    // a fixed element loses its row, so its mouseleave never comes
     if (
       this.highlightedId &&
-      !unsupportedElements.some(({ id }) => id === this.highlightedId)
+      !problems.some(({ id }) => id === this.highlightedId)
     ) {
       this.highlightElement(null);
     }
-    this.markUnsupportedElements(
-      new Set(unsupportedElements.map((element) => element.id)),
-    );
+    this.markProblemElements(new Set(problems.map(({ id }) => id)));
   }
 
-  private markUnsupportedElements(unsupportedIds: Set<string>) {
+  private markProblemElements(problemIds: Set<string>) {
     if (!this.modeler) return;
     const canvas = this.modeler.get<Canvas>("canvas");
     for (const element of this.modeler
       .get<ElementRegistry>("elementRegistry")
       .getAll()) {
-      if (unsupportedIds.has(element.id)) {
-        canvas.addMarker(element.id, UNSUPPORTED_MARKER);
+      if (problemIds.has(element.id)) {
+        canvas.addMarker(element.id, PROBLEM_MARKER);
       } else {
-        canvas.removeMarker(element.id, UNSUPPORTED_MARKER);
+        canvas.removeMarker(element.id, PROBLEM_MARKER);
       }
     }
   }
 
   private refreshPanel() {
     const element = this.selectedElement;
-    if (!element) {
+    const businessObject: ModdleObject | undefined = element?.businessObject;
+    if (!element || !businessObject || !hasPropertiesCard(businessObject)) {
       this.panelElement.set(null);
       return;
     }
-    const businessObject: ModdleObject = element.businessObject;
     const name = textOf(businessObject.get("name")) || element.id;
     switch (businessObject.$type) {
       case "bpmn:ServiceTask": {
@@ -601,10 +563,6 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
         this.panelElement.set({ type: "userTask", name });
         break;
       case "bpmn:SequenceFlow":
-        if (!hasSequenceFlowPanel(businessObject)) {
-          this.panelElement.set(null);
-          break;
-        }
         this.sequenceFlowForm.setValue(
           {
             name: textOf(businessObject.get("name")),

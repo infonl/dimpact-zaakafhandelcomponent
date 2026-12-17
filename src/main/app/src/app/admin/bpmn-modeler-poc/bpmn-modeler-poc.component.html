@@ -56,7 +56,7 @@
       <button
         mat-raised-button
         color="primary"
-        [disabled]="loading() || !hasChanges()"
+        [disabled]="loading() || !modelOpened()"
         (click)="save()"
       >
         Procesdefinitie exporteren
@@ -78,29 +78,31 @@
         class="bpmn-modeler-panel flex-col shrink-0"
         aria-label="Eigenschappen"
         [style.width.px]="panelWidth()"
+        [style.min-width.px]="minPanelWidth"
+        [style.max-width]="maxPanelWidth"
       >
         <div class="bpmn-modeler-panel-content flex-1">
           @if (errorMessage(); as message) {
             <p class="error" role="alert">{{ message }}</p>
           }
-          @if (unsupportedElements().length; as count) {
+          @if (problems().length; as count) {
             <mat-card appearance="outlined" class="bpmn-modeler-error-card">
               <mat-card-header
                 class="bpmn-modeler-error-header items-center pointer"
                 (click)="
-                  unsupportedElementsOpened.set(!unsupportedElementsOpened())
+                  problemsOpened.set(!problemsOpened())
                 "
               >
                 <button
                   mat-icon-button
                   mat-card-avatar
                   type="button"
-                  [attr.aria-expanded]="unsupportedElementsOpened()"
+                  [attr.aria-expanded]="problemsOpened()"
                   aria-label="Fouten in dit model"
                 >
                   <mat-icon>
                     {{
-                      unsupportedElementsOpened()
+                      problemsOpened()
                         ? "expand_less"
                         : "expand_more"
                     }}
@@ -114,7 +116,7 @@
                   }
                 </mat-card-title>
               </mat-card-header>
-              @if (unsupportedElementsOpened()) {
+              @if (problemsOpened()) {
                 <mat-card-content>
                   <p>
                     Model bevat
@@ -123,11 +125,11 @@
                     werkt niet goed.
                   </p>
                   <div class="table-wrapper bpmn-modeler-error-table">
-                    <table mat-table [dataSource]="unsupportedRows()">
+                    <table mat-table [dataSource]="problemRows()">
                       <ng-container matColumnDef="icon">
                         <td
                           mat-cell
-                          *matCellDef="let row; dataSource: unsupportedRows()"
+                          *matCellDef="let row; dataSource: problemRows()"
                         >
                           <mat-icon
                             outlined
@@ -140,17 +142,17 @@
                       <ng-container matColumnDef="text">
                         <td
                           mat-cell
-                          *matCellDef="let row; dataSource: unsupportedRows()"
+                          *matCellDef="let row; dataSource: problemRows()"
                           class="full-width"
                         >
                           <div>{{ row.name }}</div>
-                          <small>{{ row.violation }}</small>
+                          <small>{{ row.problem }}</small>
                         </td>
                       </ng-container>
                       <ng-container matColumnDef="show">
                         <td
                           mat-cell
-                          *matCellDef="let row; dataSource: unsupportedRows()"
+                          *matCellDef="let row; dataSource: problemRows()"
                         >
                           @if (row.editable) {
                             <mat-icon>edit</mat-icon>
@@ -159,7 +161,7 @@
                       </ng-container>
                       <tr
                         mat-row
-                        *matRowDef="let row; columns: unsupportedColumns"
+                        *matRowDef="let row; columns: problemColumns"
                         class="bpmn-modeler-error-row pointer"
                         tabindex="0"
                         [attr.aria-label]="'Bewerk ' + row.name"
@@ -187,12 +189,12 @@
             </details>
           }
 
-          @let task = panelElement();
-          @if (!task) {
+          @let panel = panelElement();
+          @if (!panel) {
             @if (modelOpened()) {
               <p>
                 Selecteer een service task, een user task of een sequence flow
-                na een exclusive gateway of een task.
+                na een exclusive of inclusive gateway of een task.
               </p>
             } @else if (!loading()) {
               <p>Open een bestand of maak een nieuw model.</p>
@@ -201,14 +203,14 @@
             <mat-card appearance="outlined">
               <mat-card-header>
                 <mat-card-title>
-                  {{ panelTitles[task.type] }}: {{ task.name }}
+                  {{ panelTitles[panel.type] }}: {{ panel.name }}
                 </mat-card-title>
-                @if (task.detail) {
-                  <mat-card-subtitle>{{ task.detail }}</mat-card-subtitle>
+                @if (panel.detail) {
+                  <mat-card-subtitle>{{ panel.detail }}</mat-card-subtitle>
                 }
               </mat-card-header>
               <mat-card-content class="bpmn-modeler-properties">
-                @switch (task.type) {
+                @switch (panel.type) {
                   @case ("serviceTask") {
                     <zac-input
                       key="delegateClass"

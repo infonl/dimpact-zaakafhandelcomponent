@@ -33,6 +33,46 @@ export function textOf(value: unknown) {
   return typeof value === "string" ? value : "";
 }
 
+export function isModdleObject(value: unknown): value is ModdleObject {
+  return typeof value === "object" && value !== null && "$type" in value;
+}
+
+export function moddleObjectsIn(value: unknown) {
+  return Array.isArray(value) ? value.filter(isModdleObject) : [];
+}
+
+const CHILD_PROPERTIES = ["participants", "flowElements", "artifacts"];
+
+function childrenOf(element: ModdleObject) {
+  const owner =
+    element.$type === "bpmn:Participant" ? element.get("processRef") : element;
+  return isModdleObject(owner)
+    ? CHILD_PROPERTIES.flatMap((property) =>
+        moddleObjectsIn(owner.get(property)),
+      )
+    : [];
+}
+
+function withDescendants(element: ModdleObject): ModdleObject[] {
+  return [element, ...childrenOf(element).flatMap(withDescendants)];
+}
+
+/**
+ * Every element of the model, also those without a shape, which bpmn-js leaves out of the diagram but the upload
+ * checks. A participant stands for its process, so a process of a participant is not listed apart.
+ */
+export function modelElementsOf(definitions: ModdleObject) {
+  const rootElements = moddleObjectsIn(definitions.get("rootElements"));
+  const processesOfParticipants = new Set(
+    rootElements
+      .flatMap((rootElement) => moddleObjectsIn(rootElement.get("participants")))
+      .map((participant) => participant.get("processRef")),
+  );
+  return rootElements
+    .filter((rootElement) => !processesOfParticipants.has(rootElement))
+    .flatMap(withDescendants);
+}
+
 function isFlowableField(value: ModdleObject) {
   return value.$type === "flowable:Field";
 }
@@ -43,19 +83,21 @@ export function extensionElementsOf(businessObject: ModdleObject) {
     | undefined;
 }
 
+export function delegateFieldOf(field: ModdleObject): DelegateField {
+  const expression = field.get("expression");
+  return {
+    name: textOf(field.get("name")),
+    kind: expression === undefined ? "string" : "expression",
+    value: textOf(expression ?? field.get("string")),
+  };
+}
+
 export function delegateFieldsOf(
   businessObject: ModdleObject,
 ): DelegateField[] {
   return (extensionElementsOf(businessObject)?.values ?? [])
     .filter(isFlowableField)
-    .map((field) => {
-      const expression = field.get("expression");
-      return {
-        name: textOf(field.get("name")),
-        kind: expression === undefined ? "string" : "expression",
-        value: textOf(expression ?? field.get("string")),
-      };
-    });
+    .map(delegateFieldOf);
 }
 
 export function replaceFields(
