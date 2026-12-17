@@ -32,6 +32,11 @@ logLevel: INFO
 # -- External URL to the zaakafhandelcomponent. (https://zaakafhandelcomponent.example.com)
 contextUrl: ""
 
+# -- Content-Security-Policy that ZAC sends, which replaces the default policy of ZAC as a whole. Leave it empty to
+# use the default, which allows only the sources that ZAC needs; see ADR-0039. A source that is missing breaks ZAC,
+# and every source that you add weakens the protection against cross-site scripting.
+contentSecurityPolicy: ""
+
 # Configuration of the ZAC database connection
 db:
    # -- database.internal or 1.2.3.4

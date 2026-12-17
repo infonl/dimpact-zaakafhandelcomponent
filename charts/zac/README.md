@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.443](https://img.shields.io/badge/Version-1.0.443-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.444](https://img.shields.io/badge/Version-1.0.444-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -272,6 +272,7 @@ git worktree remove ../zac-main
 | brpApi.protocollering.verwerking.register | string | `""` |  |
 | brpApi.url | string | `""` |  |
 | catalogusDomein | string | `"ALG"` | ZAC OpenZaak Catalogus Domein |
+| contentSecurityPolicy | string | `""` | Content-Security-Policy that ZAC sends, which replaces the default policy of ZAC as a whole. Leave it empty to use the default, which allows only the sources that ZAC needs; see ADR-0039. A source that is missing breaks ZAC, and every source that you add weakens the protection against cross-site scripting. |
 | contextUrl | string | `""` | External URL to the zaakafhandelcomponent. (https://zaakafhandelcomponent.example.com) |
 | db.host | string | `""` | database.internal or 1.2.3.4 |
 | db.name | string | `""` |  |
