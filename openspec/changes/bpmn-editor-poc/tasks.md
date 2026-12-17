@@ -69,7 +69,8 @@ POC on branch `feature/PZ-13783-bpmn-editor-poc`. The user does all git. Follow 
 - [x] 8.6 Move the tracking of unsaved changes into `ChangeTracker`, with a spec.
 - [x] 8.7 Declare `bpmn-moddle` and `diagram-js` in `package.json`, exact.
 - [x] 8.8 Code cleanups: one `isModdleObject` in `moddle.ts`, `hasPropertiesCard` as the only gate of the properties card, "problem" naming for the list, a sort instead of the grouping, the i18n key `title.bpmn-modeler-poc` for the page title, as on the other admin pages, a theme token for the '• niet opgeslagen' colour, and a minimum and maximum width for the panel (design D4).
+- [x] 8.9 Show the menu item and open the route only while `FEATURE_FLAG_BPMN_MODELER` is on, with a `canMatch` guard and specs for the guard and the menu (design D7).
 
 ## 9. Before merging
 
-- [ ] 9.1 Decide whether this branch is merged into `main`. If it is: remove or hide the menu item 'BPMN-modeler (POC)' and add the bpmn-js ADR in the same pull request (design, Risks).
+- [ ] 9.1 Decide whether this branch is merged into `main`. If it is: add the bpmn-js ADR in the same pull request; the feature flag keeps the page hidden (design D7, Risks).

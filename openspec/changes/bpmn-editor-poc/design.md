@@ -103,6 +103,10 @@ A model that already contains other parts still opens and saves unchanged. The l
 
 Not mirrored, and left to the upload: the check of delegate class names, which needs a list from the backend (iteration 1); the expression rules of `BpmnExpressionValidator`; the handlers and aggregations of a multi-instance activity; and the rule of at most one process. The loop toggles are removed by id from the header entries, which diagram-js passes as an object where its types declare an array.
 
+### D7: The feature flag hides the whole POC
+
+The menu item and the route follow `FEATURE_FLAG_BPMN_MODELER` (ADR-0038), read through `ConfiguratieService.readBpmnModelerEnabled()`. The admin menu shows 'BPMN-modeler (POC)' only while the flag is on. A `canMatch` guard on the route, not `canActivate`, so that while the flag is off the route does not match and its lazy chunk is never loaded; the URL then leads to the admin start page. The pull request that finishes the editor removes the flag (ADR-0038).
+
 ## Risks / Trade-offs
 
 - [The panel edits `flowable:formKey` but not the Flowable Design element `flowable:static-form-key`, so the two can
@@ -115,7 +119,7 @@ Not mirrored, and left to the upload: the check of delegate class names, which n
 - [Editing the fields of a service task rebuilds every `flowable:field` from the panel, so a field in attribute form (`stringValue="…"`, `expression="…"`) and other unknown attributes on a field are lost.] → No ZAC model uses them; iteration 1 keeps the existing field objects.
 - [moddle drops a reference that it cannot resolve, so a `loopDataInputRef` that names a process variable, as Flowable reads it, is gone after a save.] → The panel lists such an activity as 'Multi-instance zonder collection of cardinality', so the user sees it before exporting. No model in this repository uses a multi-instance activity; Flowable Design writes `flowable:collection`, which is kept. Iteration 1 keeps the reference as written.
 - [`zac-restrictions.ts` copies the rules of `BpmnModelValidator`, so the two can drift apart.] → Throwaway POC; iteration 1 gets the rules, and the delegate class names, from the backend.
-- [If this branch is merged into `main`, the menu item shows for every beheerder, because ZAC has no feature flag, and CLAUDE.md asks for the bpmn-js ADR in the same pull request.] → Decide before merging: keep the branch unmerged, or remove or hide the menu item and add the ADR.
+- [If this branch is merged into `main`, CLAUDE.md asks for the bpmn-js ADR in the same pull request.] → Decide before merging: keep the branch unmerged, or merge it with the ADR; the feature flag (D7) keeps the page hidden where it is off.
 
 ## Migration Plan
 

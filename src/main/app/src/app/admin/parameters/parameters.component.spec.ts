@@ -15,7 +15,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { focusManager } from "@tanstack/angular-query-experimental";
 import { screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial, receiveScreenEvent } from "src/test-helpers";
+import { createQueryOptions, fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
@@ -63,7 +63,12 @@ const configureTestingModule = () =>
         provide: UtilService,
         useValue: fromPartial<UtilService>({}),
       },
-      { provide: ConfiguratieService, useValue: {} },
+      { provide: ConfiguratieService, useValue: fromPartial<ConfiguratieService>({
+            readBpmnModelerEnabled: () => ({
+              ...createQueryOptions(false),
+              queryKey: ["bpmnModelerEnabled"],
+            }),
+          }), },
       provideRouter([]),
     ],
   }).compileComponents();

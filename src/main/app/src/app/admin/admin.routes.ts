@@ -6,6 +6,7 @@
 import { Routes } from "@angular/router";
 import { ObservedValueOf } from "rxjs";
 import { translatedTitle } from "../core/breadcrumbs/route-title";
+import { bpmnModelerEnabledGuard } from "./bpmn-modeler-poc/bpmn-modeler-enabled.guard";
 import type { BpmnModelerPocComponent } from "./bpmn-modeler-poc/bpmn-modeler-poc.component";
 import { MailtemplateResolver } from "./mailtemplate-resolver.service";
 import { ZaakafhandelParametersResolver } from "./zaakafhandel-parameters-resolver.service";
@@ -68,6 +69,7 @@ export const ADMIN_ROUTES: Routes = [
   {
     path: "bpmn-modeler-poc",
     title: translatedTitle("title.bpmn-modeler-poc"),
+    canMatch: [bpmnModelerEnabledGuard],
     loadComponent: () =>
       import("./bpmn-modeler-poc/bpmn-modeler-poc.component").then(
         (module) => module.BpmnModelerPocComponent,

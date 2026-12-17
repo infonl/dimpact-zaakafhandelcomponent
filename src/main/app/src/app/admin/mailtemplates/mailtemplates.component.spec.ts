@@ -11,7 +11,7 @@ import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { render, screen, waitFor, within } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { sleep } from "../../../../setupJest";
-import { fromPartial } from "../../../test-helpers";
+import { createQueryOptions, fromPartial } from "../../../test-helpers";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -55,7 +55,12 @@ describe(MailtemplatesComponent.name, () => {
         { provide: UtilService, useValue: utilServiceMock },
         {
           provide: ConfiguratieService,
-          useValue: {} satisfies Partial<ConfiguratieService>,
+          useValue: fromPartial<ConfiguratieService>({
+            readBpmnModelerEnabled: () => ({
+              ...createQueryOptions(false),
+              queryKey: ["bpmnModelerEnabled"],
+            }),
+          }),
         },
       ],
     });
