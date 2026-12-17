@@ -54,6 +54,14 @@ class ProductaanvraagClaimRepository @Inject constructor(
             WHERE verwerkte_productaanvraag.status = 'IN_PROGRESS'
               AND verwerkte_productaanvraag.gestart_op <
                   now() - make_interval(mins => :claimTimeoutMinutes)
+            RETURNING CAST(gestart_op AS TEXT)
+        """
+
+        private const val RELEASE_QUERY = """
+            DELETE FROM $TABLE
+            WHERE uuid_productaanvraag_object = :productaanvraagObjectUUID
+              AND status = 'IN_PROGRESS'
+              AND gestart_op = CAST(:claimedAt AS TIMESTAMP WITH TIME ZONE)
         """
 
         private const val MARK_DONE_QUERY = """
@@ -68,16 +76,32 @@ class ProductaanvraagClaimRepository @Inject constructor(
      * productaanvraag sees the claim immediately, independent of the transaction scope of the caller.
      */
     @Transactional(REQUIRES_NEW)
-    fun claim(productaanvraagObjectUUID: UUID): Boolean =
+    fun claim(productaanvraagObjectUUID: UUID): ProductaanvraagClaimToken? =
         entityManager.createNativeQuery(CLAIM_QUERY)
             .setParameter("productaanvraagObjectUUID", productaanvraagObjectUUID)
             .setParameter("claimTimeoutMinutes", claimTimeoutMinutes)
-            .executeUpdate() > 0
+            .resultList
+            .singleOrNull()
+            ?.let { ProductaanvraagClaimToken(productaanvraagObjectUUID = productaanvraagObjectUUID, claimedAt = it as String) }
 
     @Transactional(REQUIRED)
     fun markDone(productaanvraagObjectUUID: UUID) {
         entityManager.createNativeQuery(MARK_DONE_QUERY)
             .setParameter("productaanvraagObjectUUID", productaanvraagObjectUUID)
+            .executeUpdate()
+    }
+
+    /**
+     * Releases a claim that did not complete, so that the productaanvraag can be claimed again at once. A claim that
+     * is done stays, because its zaak exists, and so does a later claim that took over this one after it went stale.
+     * This function commits in its own transaction, so that the release stays when the transaction of the caller rolls
+     * back.
+     */
+    @Transactional(REQUIRES_NEW)
+    fun release(claimToken: ProductaanvraagClaimToken) {
+        entityManager.createNativeQuery(RELEASE_QUERY)
+            .setParameter("productaanvraagObjectUUID", claimToken.productaanvraagObjectUUID)
+            .setParameter("claimedAt", claimToken.claimedAt)
             .executeUpdate()
     }
 }

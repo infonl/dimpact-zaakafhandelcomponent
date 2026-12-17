@@ -30,6 +30,12 @@ notification.
 - **THEN** ZAC releases the claim, logs that the object was not found, and reports the handler as succeeded, because
   a retry cannot help
 
+#### Scenario: Object is not a productaanvraag Dimpact
+- **WHEN** ZAC claims an object that exists in the Objects API but lacks the `bron`, `type` or `aanvraaggegevens` of a
+  productaanvraag Dimpact
+- **THEN** ZAC releases the claim, creates no zaak and no inbox productaanvraag, and reports the handler as
+  succeeded, because a later delivery of the same object cannot change that
+
 ## MODIFIED Requirements
 
 ### Requirement: Duplicate notifications are acknowledged, not treated as errors

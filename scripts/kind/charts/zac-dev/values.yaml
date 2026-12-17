@@ -73,7 +73,7 @@ postgres:
       owner: selectielijst
 
 redis:
-  image: redis:8.10.5@sha256:184618d4c643e37e052b8a9903bf90f183ff31bd0d3e47ca990a33e219362dd0
+  image: redis:8.10.5@sha256:555767885445f124699156c94bedfeede420e393a97e5bdf51a11b0c22ab2d99
 
 keycloak:
   image: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
@@ -137,7 +137,7 @@ solr:
 
 opa:
   # -- keep in sync with the OPA of charts/zac
-  image: openpolicyagent/opa:1.23.2-static@sha256:b80fa434c2b3bc6ebe218cb5d49dc4569eaf9fa2c17f49240345c87e63983de3
+  image: openpolicyagent/opa:1.23.3-static@sha256:897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2
 
 officeConverter:
   # -- keep in sync with the office converter of charts/zac
@@ -145,7 +145,7 @@ officeConverter:
   username: zac
 
 brpPersonenMock:
-  image: ghcr.io/brp-api/personen-mock:2.7.0-202612090850@sha256:d81235fbaa42b77b00d52011c570321e5def8f45d563000b99e398c220bd6dbb
+  image: ghcr.io/brp-api/personen-mock:2.7.0-202612170813@sha256:249e737e511d630ec5a69356eddce9a2801d95e52c475ebd26756490acc247a8
 
 wiremock:
   image: wiremock/wiremock:3.13.3@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3

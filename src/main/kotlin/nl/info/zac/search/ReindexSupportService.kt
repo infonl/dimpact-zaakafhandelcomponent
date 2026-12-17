@@ -41,6 +41,7 @@ import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.readZaakAutorisatieGegevens
 import org.apache.solr.client.solrj.SolrClient
 import org.apache.solr.client.solrj.request.SolrQuery
+import org.apache.solr.client.solrj.util.ClientUtils
 import org.apache.solr.common.params.CursorMarkParams
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -307,6 +308,25 @@ class ReindexSupportService @Inject constructor(
         }
         runTranslatingToIndexingException {
             solrClient.deleteById(idsToBeDeleted)
+        }
+    }
+
+    internal fun listDocumentIdsIndexedForZaak(zaakUUID: UUID): List<String> {
+        val query = SolrQuery("*:*").apply {
+            setFields("id")
+            addFilterQuery("type:${ZoekObjectType.DOCUMENT}")
+            addFilterQuery("informatieobject_zaakUuid:${ClientUtils.escapeQueryChars(zaakUUID.toString())}")
+            addSort("id", SolrQuery.ORDER.asc)
+            rows = SOLR_MAX_RESULTS
+        }
+        val documentIds = mutableListOf<String>()
+        var cursorMark = CursorMarkParams.CURSOR_MARK_START
+        while (true) {
+            query.set(CursorMarkParams.CURSOR_MARK_PARAM, cursorMark)
+            val response = runTranslatingToIndexingException { solrClient.query(query) }
+            response.results.mapTo(documentIds) { it.getFieldValue("id").toString() }
+            if (cursorMark == response.nextCursorMark) return documentIds
+            cursorMark = response.nextCursorMark
         }
     }
 

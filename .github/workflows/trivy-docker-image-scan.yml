@@ -2,15 +2,24 @@
 # SPDX-FileCopyrightText: 2024 INFO.nl
 # SPDX-License-Identifier: EUPL-1.2+
 #
+# Scans the ZAC Docker image for critical and high vulnerabilities (ADR 0034): the image that 'Build, test & deploy'
+# pushes from main, and every night the 'latest' image, for vulnerabilities that become known without a change to ZAC.
 name: Trivy Docker image scan
 
 on:
   schedule:
-    - cron: "0 3 * * 1-5"
+    - cron: "0 3 * * *"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      image-ref:
+        description: "The ZAC Docker image to scan. Defaults to the 'latest' image."
+        type: string
+        required: false
+        default: ''
 
 env:
-  ZAC_IMAGE_URL: 'ghcr.io/infonl/zaakafhandelcomponent:latest'
+  ZAC_IMAGE_URL: ${{ inputs.image-ref || 'ghcr.io/infonl/zaakafhandelcomponent:latest' }}
 
 permissions:
   security-events: write
@@ -22,7 +31,7 @@ jobs:
     steps:
       - name: Pull Docker Image and resolve digest
         id: image
-        # force a fresh pull of the moving 'latest' tag and resolve it to its
+        # force a fresh pull of a moving tag such as 'latest' and resolve it to its
         # immutable digest so Trivy scans exactly this build and never a stale/cached image
         run: |
           docker pull "${ZAC_IMAGE_URL}"

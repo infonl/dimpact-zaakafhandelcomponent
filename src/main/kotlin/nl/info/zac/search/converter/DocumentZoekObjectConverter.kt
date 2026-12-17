@@ -5,6 +5,7 @@
 package nl.info.zac.search.converter
 
 import jakarta.inject.Inject
+import jakarta.ws.rs.NotFoundException
 import nl.info.client.zgw.brc.BrcClientService
 import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.drc.model.generated.EnkelvoudigInformatieObject
@@ -51,8 +52,28 @@ class DocumentZoekObjectConverter @Inject constructor(
     override fun convert(
         id: String,
         zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+    ) = convertDocument(drcClientService.readEnkelvoudigInformatieobject(UUID.fromString(id)), zaakAutorisatieGegevens)
+
+    /**
+     * As [convert], but also `null` when the document itself no longer exists, while a missing zaak or type of a
+     * document that does exist still throws.
+     */
+    fun convertUnlessDeleted(
+        id: String,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens = reindexSupportService::zaakAutorisatieGegevens
     ): DocumentZoekObject? {
-        val document = drcClientService.readEnkelvoudigInformatieobject(UUID.fromString(id))
+        val document = try {
+            drcClientService.readEnkelvoudigInformatieobject(UUID.fromString(id))
+        } catch (_: NotFoundException) {
+            return null
+        }
+        return convertDocument(document, zaakAutorisatieGegevens)
+    }
+
+    private fun convertDocument(
+        document: EnkelvoudigInformatieObject,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+    ): DocumentZoekObject? {
         val zaakInformatieobject = zrcClientService.listZaakinformatieobjecten(document).firstOrNull() ?: return null
         val zaak = zrcClientService.readZaak(zaakInformatieobject.zaakUUID)
         return convert(
