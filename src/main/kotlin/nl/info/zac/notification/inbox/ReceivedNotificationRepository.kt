@@ -49,6 +49,11 @@ class ReceivedNotificationRepository @Inject constructor(
         private const val LAST_ERROR_MAX_LENGTH = 1000
 
         /**
+         * Keeps the number of bind parameters of one statement far below the PostgreSQL limit of 32767.
+         */
+        private const val RESET_FAILED_HANDLERS_CHUNK_SIZE = 1000
+
+        /**
          * The columns of a notification that make it due at once, with a fresh number of attempts.
          */
         private const val SCHEDULE_AGAIN =
@@ -97,6 +102,12 @@ class ReceivedNotificationRepository @Inject constructor(
               )
             ORDER BY candidate.id_ontvangen_notificatie
             LIMIT 1
+        """
+
+        private const val SELECT_NOTIFICATION = """
+            SELECT id_ontvangen_notificatie, kanaal, hoofd_object, resource, resource_url, actie, aanmaakdatum,
+                   CAST(kenmerken AS TEXT) AS kenmerken, vorm, status, pogingen, ontvangen_op, laatste_poging_op
+            FROM $TABLE
         """
 
         private const val CLAIM_QUERY = """
@@ -274,17 +285,139 @@ class ReceivedNotificationRepository @Inject constructor(
      */
     fun find(id: Long): ReceivedNotification? =
         entityManager.createNativeQuery(
-            """
-            SELECT id_ontvangen_notificatie, kanaal, hoofd_object, resource, resource_url, actie, aanmaakdatum,
-                   CAST(kenmerken AS TEXT) AS kenmerken, vorm, status, pogingen, ontvangen_op, laatste_poging_op
-            FROM $TABLE WHERE id_ontvangen_notificatie = :id
-            """,
+            "$SELECT_NOTIFICATION WHERE id_ontvangen_notificatie = :id",
             Tuple::class.java
         )
             .setParameter("id", id)
             .resultList
             .singleOrNull()
             ?.let { toReceivedNotification(it as Tuple, listHandlers(id)) }
+
+    /**
+     * The notifications that failed for good, the last attempt first. A notification that cannot be mapped is listed
+     * with its values as stored instead of failing the whole list.
+     */
+    fun listFailed(offset: Int, limit: Int): List<FailedNotification> =
+        entityManager.createNativeQuery(
+            """
+            $SELECT_NOTIFICATION WHERE status = 'MISLUKT'
+            ORDER BY laatste_poging_op DESC NULLS LAST, id_ontvangen_notificatie DESC
+            OFFSET :offset LIMIT :limit
+            """,
+            Tuple::class.java
+        )
+            .setParameter("offset", offset)
+            .setParameter("limit", limit)
+            .resultList
+            .map { it as Tuple }
+            .let { rows ->
+                val storedHandlersById = listStoredHandlers(rows.map { it.id() })
+                rows.map { toFailedNotification(it, storedHandlersById[it.id()].orEmpty()) }
+            }
+
+    private fun toFailedNotification(
+        row: Tuple,
+        storedHandlers: List<FailedNotification.StoredHandler>
+    ): FailedNotification {
+        val id = row.id()
+        return try {
+            FailedNotification.Readable(toReceivedNotification(row, toHandlerStates(id, storedHandlers)))
+        } catch (_: UnreadableReceivedNotificationException) {
+            FailedNotification.Unreadable(
+                id = id,
+                form = row["vorm"] as String,
+                channel = row["kanaal"] as String,
+                resource = row["resource"] as String,
+                action = row["actie"] as String,
+                mainResourceUrl = row["hoofd_object"] as String,
+                resourceUrl = row["resource_url"] as String,
+                creationDateTime = row["aanmaakdatum"].toZonedDateTime(),
+                receivedAt = row["ontvangen_op"].toZonedDateTime(),
+                lastAttemptAt = row["laatste_poging_op"]?.toZonedDateTime(),
+                attempts = (row["pogingen"] as Number).toInt(),
+                handlers = storedHandlers
+            )
+        }
+    }
+
+    /**
+     * The handlers of the notifications with [ids] as stored, in one query for all of them.
+     */
+    private fun listStoredHandlers(ids: List<Long>): Map<Long, List<FailedNotification.StoredHandler>> =
+        if (ids.isEmpty()) {
+            emptyMap()
+        } else {
+            entityManager.createNativeQuery(
+                """
+                SELECT id_ontvangen_notificatie, handler, status, pogingen, laatste_fout FROM $HANDLER_TABLE
+                WHERE id_ontvangen_notificatie IN (:ids) ORDER BY id_ontvangen_notificatie, handler
+                """
+            )
+                .setParameter("ids", ids)
+                .resultList
+                .map { it as Array<*> }
+                .groupBy(
+                    keySelector = { (it[0] as Number).toLong() },
+                    valueTransform = {
+                        FailedNotification.StoredHandler(
+                            code = it[1] as String,
+                            status = it[2] as String,
+                            attempts = (it[3] as Number).toInt(),
+                            lastError = it[4] as String?
+                        )
+                    }
+                )
+        }
+
+    fun countFailed(): Long =
+        (entityManager.createNativeQuery("SELECT count(*) FROM $TABLE WHERE status = 'MISLUKT'").singleResult as Number)
+            .toLong()
+
+    /**
+     * Schedules a notification that failed for good again, with a fresh number of attempts; only its failed handlers
+     * run again. A notification that cannot be mapped is not scheduled, because it would fail again at once.
+     */
+    @Transactional(REQUIRES_NEW)
+    fun scheduleFailedAgain(id: Long): ScheduleAgainOutcome {
+        val notification = try {
+            find(id)
+        } catch (_: UnreadableReceivedNotificationException) {
+            return ScheduleAgainOutcome.UNREADABLE
+        }
+        return when {
+            notification == null -> ScheduleAgainOutcome.NOT_FOUND
+            scheduleAgainWhenFailed(id) -> ScheduleAgainOutcome.SCHEDULED_AGAIN
+            else -> ScheduleAgainOutcome.NOT_FAILED
+        }
+    }
+
+    /**
+     * Schedules every notification that failed for good again, as [scheduleFailedAgain] does for one. A notification
+     * that cannot be read is scheduled too and fails again at once, so its handlers keep their stored status.
+     */
+    @Transactional(REQUIRES_NEW)
+    fun scheduleAllFailedAgain(): Int {
+        val scheduledIds = entityManager.createNativeQuery(
+            "UPDATE $TABLE SET $SCHEDULE_AGAIN WHERE status = 'MISLUKT' RETURNING id_ontvangen_notificatie"
+        )
+            .resultList
+            .map { (it as Number).toLong() }
+        scheduledIds.chunked(RESET_FAILED_HANDLERS_CHUNK_SIZE).forEach { ids -> resetFailedHandlers(readableIds(ids)) }
+        return scheduledIds.size
+    }
+
+    private fun readableIds(ids: List<Long>): List<Long> {
+        val storedHandlersById = listStoredHandlers(ids)
+        return entityManager.createNativeQuery(
+            "$SELECT_NOTIFICATION WHERE id_ontvangen_notificatie IN (:ids)",
+            Tuple::class.java
+        )
+            .setParameter("ids", ids)
+            .resultList
+            .map { it as Tuple }
+            .filter { toFailedNotification(it, storedHandlersById[it.id()].orEmpty()) is FailedNotification.Readable }
+            .map { it.id() }
+    }
 
     /**
      * @return `false` when another instance claimed the notification after the lease of [claim] expired
@@ -353,8 +486,8 @@ class ReceivedNotificationRepository @Inject constructor(
 
     /**
      * Removes the notifications that were received longer than [handledRetention] ago and are no longer to be
-     * handled, except the failed ones, which stay for [failedRetention] after their last attempt so that a redelivery
-     * from Open Notificaties can still have them handled again.
+     * handled, except the failed ones, which stay for [failedRetention] after their last attempt so that a beheerder
+     * can have them handled again.
      */
     @Transactional(REQUIRED)
     fun removeExpired(handledRetention: Duration, failedRetention: Duration): Int =
@@ -378,39 +511,34 @@ class ReceivedNotificationRepository @Inject constructor(
             .executeUpdate()
     }
 
-    private fun resetFailedHandlers(id: Long) {
+    private fun resetFailedHandlers(id: Long) = resetFailedHandlers(listOf(id))
+
+    private fun resetFailedHandlers(ids: List<Long>) {
+        if (ids.isEmpty()) return
         entityManager.createNativeQuery(
             """
             UPDATE $HANDLER_TABLE SET status = 'TE_VERWERKEN', pogingen = 0
-            WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT'
+            WHERE id_ontvangen_notificatie IN (:ids) AND status = 'MISLUKT'
             """
         )
-            .setParameter("id", id)
+            .setParameter("ids", ids)
             .executeUpdate()
     }
 
     private fun listHandlers(id: Long): List<HandlerState> =
-        entityManager.createNativeQuery(
-            """
-            SELECT handler, status, pogingen, laatste_fout FROM $HANDLER_TABLE
-            WHERE id_ontvangen_notificatie = :id
-            """
-        )
-            .setParameter("id", id)
-            .resultList
-            .map { it as Array<*> }
-            .let { rows ->
-                mappedOrUnreadable(id) {
-                    rows.map {
-                        HandlerState(
-                            name = ChangeEventHandlerName.fromCode(it[0] as String),
-                            status = HandlerStatus.valueOf(it[1] as String),
-                            attempts = (it[2] as Number).toInt(),
-                            lastError = it[3] as String?
-                        )
-                    }
-                }
+        toHandlerStates(id, listStoredHandlers(listOf(id))[id].orEmpty())
+
+    private fun toHandlerStates(id: Long, storedHandlers: List<FailedNotification.StoredHandler>): List<HandlerState> =
+        mappedOrUnreadable(id) {
+            storedHandlers.map {
+                HandlerState(
+                    name = ChangeEventHandlerName.fromCode(it.code),
+                    status = HandlerStatus.valueOf(it.status),
+                    attempts = it.attempts,
+                    lastError = it.lastError
+                )
             }
+        }
 
     private fun toReceivedNotification(row: Tuple, handlers: List<HandlerState>): ReceivedNotification {
         val id = (row["id_ontvangen_notificatie"] as Number).toLong()
@@ -436,6 +564,8 @@ class ReceivedNotificationRepository @Inject constructor(
         }
     }
 }
+
+private fun Tuple.id() = (this["id_ontvangen_notificatie"] as Number).toLong()
 
 /**
  * Maps a stored value with [mapping]. [ChangeEventHandlerName.fromCode] throws a [NoSuchElementException] and an enum

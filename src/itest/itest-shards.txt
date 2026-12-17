@@ -96,6 +96,7 @@ nl.info.zac.itest.ZaaktypeConfigurationRestServiceRoundTripTest
 [shard 5]
 
 # specs annotated with @Isolate
+nl.info.zac.itest.NotificatieAdminRestServiceTest
 nl.info.zac.itest.SignaleringAdminRestServiceTest
 nl.info.zac.itest.SignaleringRestServiceTest
 

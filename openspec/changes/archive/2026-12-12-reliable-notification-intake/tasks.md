@@ -126,18 +126,22 @@ lands its own tests and documentation.
 
 ## 10. Handling failed notifications again and werkinstructie (PZ-13570)
 
-- [ ] 10.1 Add `NotificatieAdminRestService` under `/rest/admin/notificaties` (beheerder, `beheren` right):
+- [x] 10.1 Add `NotificatieAdminRestService` under `/rest/admin/notificaties` (beheerder, `beheren` right):
   `GET /mislukt` paged, `POST /{id}/opnieuw-verwerken` (`404`, `409`), `POST /mislukt/opnieuw-verwerken`. The
   reset goes through the repository and wakes the worker. Verify with unit tests, and with an itest in which a
   handler fails for good, a beheerder lists it and has it handled again, and only the failed handler runs.
-- [ ] 10.2 Write `docs/manuals/notificaties-guide/README.md`: the log event, the admin endpoints with example calls,
+- [x] 10.2 Write `docs/manuals/notificaties-guide/README.md`: the log event, the admin endpoints with example calls,
   the Open Notificaties resend for notifications that never reached ZAC, the configuration, and `NOTIFICATIONS_SOURCE`
-  before switching to CloudEvents. Verify that each documented call works as written against kind.
+  before switching to CloudEvents. Verify that each documented call works as written against kind. The token, the
+  list and the three posts ran as written against a kind stack with the ZAC image of the top layer, and answered
+  `200`, `204`, `409`, `404` and `{"aantal": 0}` as documented. The resend actions were checked in the admin of Open
+  Notificaties 1.17; they send to every matching abonnement, which the guide now says.
 
 ## 11. Integration check
 
-- [ ] 11.1 Run `./gradlew spotlessApply detektApply detekt build` and the full `./gradlew itest` on the top layer, and
-  check that every layer builds on its own (`./gradlew build -x test` per layer).
+- [x] 11.1 Run `./gradlew spotlessApply detektApply detekt build` and the full `./gradlew itest` on the top layer, and
+  check that every layer builds on its own (`./gradlew build -x test` per layer). CI ran the build, the unit tests and
+  the three itest shards on each layer with code, all green; the first layer holds only documents.
 
 ## Workflow follow-up
 
