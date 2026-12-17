@@ -62,6 +62,11 @@ keycloak:
      # -- Keycloak ZAC admin client secret
     secret: ""
 
+# Feature flags that hide an unfinished feature; see ADR-0038
+featureFlags:
+  # -- Set to true to show the BPMN modeler (POC) in the admin; turned off when not set
+  bpmnModeler: false
+
 # Council specific configuration
 gemeente:
   code: ""

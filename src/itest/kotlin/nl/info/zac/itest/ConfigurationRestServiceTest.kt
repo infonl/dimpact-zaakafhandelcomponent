@@ -201,5 +201,17 @@ class ConfigurationRestServiceTest : BehaviorSpec({
                 responseBody shouldBe "true"
             }
         }
+
+        `when`("the 'is BPMN modeler enabled' feature flag endpoint is retrieved") {
+            val response = itestHttpClient.performGetRequest(
+                url = "$ZAC_API_URI/configuratie/feature-flags/bpmn-modeler",
+                testUser = RAADPLEGER_1
+            )
+
+            then("'true' is returned because FEATURE_FLAG_BPMN_MODELER is set to true in the itest configuration") {
+                response.code shouldBe HTTP_OK
+                response.bodyAsString shouldBe "true"
+            }
+        }
     }
 })
