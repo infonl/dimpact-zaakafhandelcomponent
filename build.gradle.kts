@@ -435,6 +435,7 @@ java {
         .srcDir(srcGenerated.dir("zgw/ztc/java"))
         .srcDir(srcGenerated.dir("or/objects/java"))
         .srcDir(srcGenerated.dir("pabc/java"))
+        .srcDir(srcGenerated.dir("notificaties/consumer/java"))
 }
 
 jsonSchema2Pojo {
@@ -928,6 +929,13 @@ tasks {
         modelPackage.set("nl.info.client.pabc.model.generated")
     }
 
+    register<GenerateTask>("generateNotificatiesConsumerModels") {
+        description = "Generates the Java models of the consumer API of the ZGW Notificaties API, which ZAC implements"
+        inputSpec.set("$rootDir/src/main/resources/api-specs/notificaties/consumer-openapi.yaml")
+        outputDir.set("$rootDir/src/generated/notificaties/consumer/java")
+        modelPackage.set("nl.info.client.notificaties.model.generated")
+    }
+
     register("generateJavaClients") {
         description = "Generates Java client code for the various REST APIs"
         dependsOn(
@@ -943,7 +951,8 @@ tasks {
             "generateZgwZrcClient",
             "generateZgwZtcClient",
             "generateOrObjectsClient",
-            "generatePabcClient"
+            "generatePabcClient",
+            "generateNotificatiesConsumerModels"
         )
     }
 
