@@ -5,7 +5,10 @@
 
 import { TestBed } from "@angular/core/testing";
 import { provideRouter, Router, UrlTree } from "@angular/router";
-import { QueryClient, queryOptions } from "@tanstack/angular-query-experimental";
+import {
+  QueryClient,
+  queryOptions,
+} from "@tanstack/angular-query-experimental";
 import { fromPartial } from "src/test-helpers";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { bpmnModelerEnabledGuard } from "./bpmn-modeler-enabled.guard";

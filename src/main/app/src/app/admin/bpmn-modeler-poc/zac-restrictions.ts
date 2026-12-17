@@ -47,7 +47,11 @@ const ALLOWED_REPLACE_ENTRIES = new Set([
 ]);
 
 // Flowable does not run a standard loop, and the panel cannot give a multi-instance activity its collection
-const LOOP_TOGGLE_ENTRIES = ["toggle-loop", "toggle-parallel-mi", "toggle-sequential-mi"];
+const LOOP_TOGGLE_ENTRIES = [
+  "toggle-loop",
+  "toggle-parallel-mi",
+  "toggle-sequential-mi",
+];
 
 const ALLOWED_PALETTE_CREATE_ENTRIES = new Set([
   "create.start-event",

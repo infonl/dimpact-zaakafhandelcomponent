@@ -15,10 +15,7 @@
     opened="true"
     disableClose="true"
   >
-    <zac-side-nav
-      (mode)="menuModeChanged($event)"
-      [menu]="menu()"
-    />
+    <zac-side-nav (mode)="menuModeChanged($event)" [menu]="menu()" />
   </mat-sidenav>
 
   <mat-sidenav-content class="bpmn-modeler-page gap-16">
@@ -100,9 +97,7 @@
             <mat-card appearance="outlined" class="bpmn-modeler-error-card">
               <mat-card-header
                 class="bpmn-modeler-error-header items-center pointer"
-                (click)="
-                  problemsOpened.set(!problemsOpened())
-                "
+                (click)="problemsOpened.set(!problemsOpened())"
               >
                 <button
                   mat-icon-button
@@ -112,11 +107,7 @@
                   aria-label="Fouten in dit model"
                 >
                   <mat-icon>
-                    {{
-                      problemsOpened()
-                        ? "expand_less"
-                        : "expand_more"
-                    }}
+                    {{ problemsOpened() ? "expand_less" : "expand_more" }}
                   </mat-icon>
                 </button>
                 <mat-card-title role="alert">
@@ -230,10 +221,7 @@
                     />
 
                     <h4>Velden</h4>
-                    @for (
-                      fieldForm of fieldForms.controls;
-                      track $index
-                    ) {
+                    @for (fieldForm of fieldForms.controls; track $index) {
                       <div class="bpmn-modeler-field flex-row gap-8">
                         <zac-input
                           class="flex-1"
@@ -267,7 +255,11 @@
                         </button>
                       </div>
                     }
-                    <button mat-stroked-button type="button" (click)="addField()">
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      (click)="addField()"
+                    >
                       <mat-icon>add</mat-icon>
                       Veld toevoegen
                     </button>

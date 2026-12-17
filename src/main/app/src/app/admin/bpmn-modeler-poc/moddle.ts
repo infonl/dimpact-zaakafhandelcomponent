@@ -65,7 +65,9 @@ export function modelElementsOf(definitions: ModdleObject) {
   const rootElements = moddleObjectsIn(definitions.get("rootElements"));
   const processesOfParticipants = new Set(
     rootElements
-      .flatMap((rootElement) => moddleObjectsIn(rootElement.get("participants")))
+      .flatMap((rootElement) =>
+        moddleObjectsIn(rootElement.get("participants")),
+      )
       .map((participant) => participant.get("processRef")),
   );
   return rootElements

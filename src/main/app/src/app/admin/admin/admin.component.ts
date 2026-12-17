@@ -47,7 +47,11 @@ export abstract class AdminComponent extends ViewComponent {
         "/admin/groepen",
         "notifications_active",
       ),
-      menuLink("title.referentietabellen", "/admin/referentietabellen", "schema"),
+      menuLink(
+        "title.referentietabellen",
+        "/admin/referentietabellen",
+        "schema",
+      ),
       menuLink("title.mailtemplates", "/admin/mailtemplates", "mail"),
       menuLink("title.parameters", "/admin/parameters", "tune"),
       menuLink(
@@ -56,7 +60,13 @@ export abstract class AdminComponent extends ViewComponent {
         "design_services",
       ),
       ...(this.bpmnModelerEnabledQuery.data() === true
-        ? [menuLink("title.bpmn-modeler-poc", "/admin/bpmn-modeler-poc", "draw")]
+        ? [
+            menuLink(
+              "title.bpmn-modeler-poc",
+              "/admin/bpmn-modeler-poc",
+              "draw",
+            ),
+          ]
         : []),
       menuLink("title.inrichtingscheck", "/admin/check", "health_and_safety"),
     ];
