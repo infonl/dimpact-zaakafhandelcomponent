@@ -19,3 +19,10 @@ tests:
       - equal:
           path: data.FEATURE_FLAG_BPMN_MODELER
           value: "true"
+  - it: turns the BPMN modeler off when featureFlags is empty
+    set:
+      featureFlags: null
+    asserts:
+      - equal:
+          path: data.FEATURE_FLAG_BPMN_MODELER
+          value: "false"

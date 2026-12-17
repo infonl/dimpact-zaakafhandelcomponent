@@ -3,14 +3,14 @@
 - [x] 1.1 `ConfigurationService`: config property `FEATURE_FLAG_BPMN_MODELER` (default `false`) as `val isBpmnModelerEnabled`
 - [x] 1.2 `ZacConfigurationRead`: field `isBpmnModelerEnabled`, filled in `ConfigurationService.onStartup`
 - [x] 1.3 `ConfigurationRestService`: `GET feature-flags/bpmn-modeler`
-- [ ] 1.4 Integration test in `ConfigurationRestServiceTest` (itest): the endpoint returns `true`
+- [x] 1.4 Integration test in `ConfigurationRestServiceTest` (itest): the endpoint returns `true`
 
 ## 2. Helm
 
 - [x] 2.1 `values.yaml`: `featureFlags.bpmnModeler: false` with a `# --` doc comment
-- [x] 2.2 `templates/config.yaml`: map `FEATURE_FLAG_BPMN_MODELER`
-- [x] 2.3 `README.md`: row for `featureFlags.bpmnModeler`; `Chart.yaml` and README badge `1.0.441`
-- [x] 2.4 `tests/feature_flags_test.yaml`: default `"false"`, `"true"` when set
+- [x] 2.2 `templates/config.yaml`: map `FEATURE_FLAG_BPMN_MODELER` nil-safe
+- [x] 2.3 `README.md`: row for `featureFlags.bpmnModeler`; `Chart.yaml` and README badge one patch version up
+- [x] 2.4 `tests/feature_flags_test.yaml`: default `"false"`, `"true"` when set, `"false"` with `featureFlags: null`
 
 ## 3. Local stack
 
@@ -27,5 +27,5 @@
 
 - [x] 5.1 `./gradlew spotlessApply detektApply` and `./gradlew detekt`
 - [x] 5.2 `./gradlew generateOpenApiSpec`, then `npx tsc --project . --noEmit` and `eslint` on the changed frontend files
-- [ ] 5.3 `helm unittest charts/zac`
-- [ ] 5.4 `./gradlew itest --tests "nl.info.zac.itest.ConfigurationRestServiceTest"`
+- [x] 5.3 `helm unittest charts/zac`
+- [x] 5.4 `./gradlew itest --tests "nl.info.zac.itest.ConfigurationRestServiceTest"`
