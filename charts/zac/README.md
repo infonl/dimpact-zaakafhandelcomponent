@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.440](https://img.shields.io/badge/Version-1.0.440-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.441](https://img.shields.io/badge/Version-1.0.441-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -449,7 +449,7 @@ git worktree remove ../zac-main
 | opa.enabled | bool | `true` |  |
 | opa.image.pullPolicy | string | `"IfNotPresent"` |  |
 | opa.image.repository | string | `"docker.io/openpolicyagent/opa"` |  |
-| opa.image.tag | string | `"1.23.2-static@sha256:b80fa434c2b3bc6ebe218cb5d49dc4569eaf9fa2c17f49240345c87e63983de3"` |  |
+| opa.image.tag | string | `"1.23.3-static@sha256:897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2"` |  |
 | opa.imagePullSecrets | list | `[]` |  |
 | opa.name | string | `"opa"` |  |
 | opa.nodeSelector | object | `{}` |  |
