@@ -1,0 +1,33 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+<ng-template mat-tab-label>
+  @if (type() === "bedrijf") {
+    <mat-icon>business</mat-icon>
+  }
+  @if (type() === "persoon") {
+    <mat-icon>emoji_people</mat-icon>
+  }
+  @if (type() === "bedrijf") {
+    <span>{{ "betrokkene.bedrijf" | translate }}</span>
+  }
+  @if (type() === "persoon") {
+    <span> {{ "betrokkene.persoon" | translate }}</span>
+  }
+</ng-template>
+@if (type() === "persoon") {
+  <zac-persoon-zoek
+    [syncEnabled]="true"
+    isSelectable
+    [zaaktypeUUID]="zaaktypeUUID()"
+    (persoon)="klantGeselecteerd($event)"
+  />
+}
+@if (type() === "bedrijf") {
+  <zac-bedrijf-zoek
+    [syncEnabled]="true"
+    isSelectable
+    (bedrijf)="klantGeselecteerd($event)"
+  />
+}

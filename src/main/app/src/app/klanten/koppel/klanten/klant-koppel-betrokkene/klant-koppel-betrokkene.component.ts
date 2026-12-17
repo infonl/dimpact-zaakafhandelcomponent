@@ -31,41 +31,7 @@ import { PersoonZoekComponent } from "../../../zoek/personen/persoon-zoek.compon
     ZacSelect,
     ZacInput,
   ],
-  template: `
-    <div>
-      <form [formGroup]="form">
-        <fieldset class="pt-3">
-          <section class="row">
-            <zac-select
-              class="col-6"
-              [form]="form"
-              key="betrokkeneRoltype"
-              [options]="betrokkeneRoltypen()"
-              optionDisplayValue="naam"
-            />
-            <zac-input class="col-6" [form]="form" key="toelichting" />
-          </section>
-        </fieldset>
-      </form>
-      @if (type() === "persoon") {
-        <zac-persoon-zoek
-          [blockSearch]="!!formInvalid()"
-          [syncEnabled]="true"
-          isSelectable
-          (persoon)="klantGeselecteerd($event)"
-          [zaaktypeUUID]="zaaktypeUUID()"
-        ></zac-persoon-zoek>
-      }
-      @if (type() === "bedrijf") {
-        <zac-bedrijf-zoek
-          [blockSearch]="!!formInvalid()"
-          [syncEnabled]="true"
-          isSelectable
-          (bedrijf)="klantGeselecteerd($event)"
-        ></zac-bedrijf-zoek>
-      }
-    </div>
-  `,
+  templateUrl: "./klant-koppel-betrokkene.component.html",
 })
 export class KlantKoppelBetrokkeneComponent {
   private readonly klantenService = inject(KlantenService);
