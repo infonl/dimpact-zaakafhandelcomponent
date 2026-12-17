@@ -15,12 +15,14 @@
         />
       }
       @case ("CONTACT_DETAILS") {
-        <zac-contactgegevens
-          class="w100 flex-1"
-          [contactDetails]="zaak().zaakSpecificContactDetails!"
-          [toevoegenToegestaan]="mayAddBetrokkene()"
-          (add)="addOrEdit.emit()"
-        />
+        @if (zaak().zaakSpecificContactDetails; as contactDetails) {
+          <zac-contactgegevens
+            class="w100 flex-1"
+            [contactDetails]="contactDetails"
+            [toevoegenToegestaan]="mayAddBetrokkene()"
+            (add)="addOrEdit.emit()"
+          />
+        }
       }
       @case ("PERSON") {
         <zac-persoongegevens
