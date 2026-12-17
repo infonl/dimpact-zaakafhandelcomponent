@@ -4,22 +4,16 @@
 
 ### Code style settings
 
-#### Java
+#### Spotless
 
-1. Open your Intellij Idea settings
-2. Navigate to Editor -> Code Style -> Java
-3. From Scheme options select Import Scheme -> Eclipse XML Profile
-![code_style_settings.png](./attachments/images/code_style_settings.png)
-4. Open `./config/zac.xml` from the project root
-5. Save the configuration
-6. Install [Spotless Gradle plugin](https://plugins.jetbrains.com/plugin/18321-spotless-gradle)
-7. Open Settings and navigate to Keymap.
-8. Search for "spotless" and select "Reformat File with Spotless" action
+1. Install [Spotless Gradle plugin](https://plugins.jetbrains.com/plugin/18321-spotless-gradle)
+2. Open Settings and navigate to Keymap.
+3. Search for "spotless" and select "Reformat File with Spotless" action
 ![intellij-keymap-spotless](./attachments/images/intellij-keymap-spotless.png)
-9. Add the default Reformat (Crtl+Alt+L / ⌘⌥L) and Optimise imports (Ctrl+Alt+O / ⌘⌥O) shortcuts 
-10. Select "Remove" from the next Warning dialog for both shortcuts
+4. Add the default Reformat (Crtl+Alt+L / ⌘⌥L) and Optimise imports (Ctrl+Alt+O / ⌘⌥O) shortcuts 
+5. Select "Remove" from the next Warning dialog for both shortcuts
 ![intellij-remove-default-assignment](./attachments/images/intellij-remove-default-assignment.png)
-11. Make sure "Optimize imports on the fly" is turned off
+6. Make sure "Optimize imports on the fly" is turned off
  ![intellij-imports-on-the-fly](./attachments/images/intellij-imports-on-the-fly.png)
 
 ### Run ZAC in IntelliJ

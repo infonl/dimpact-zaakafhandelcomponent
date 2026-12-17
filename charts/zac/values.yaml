@@ -440,7 +440,7 @@ opa:
     annotations: {}
   image:
     repository: docker.io/openpolicyagent/opa
-    tag: "1.23.2-static@sha256:b80fa434c2b3bc6ebe218cb5d49dc4569eaf9fa2c17f49240345c87e63983de3"
+    tag: "1.23.3-static@sha256:897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2"
     pullPolicy: IfNotPresent
    # The settings below will be ignored when running as a sidecar (the zac values will be used instead), except for 'resources' and 'securityContext' which are always applied
   replicas: 1
@@ -665,10 +665,10 @@ solr-operator:
       image:
          # -- zookeeper-operator hooks imagePullPolicy
         pullPolicy: IfNotPresent
-         # -- zookeeper-operator hooks repository
-        repository: lachlanevenson/k8s-kubectl
+         # -- zookeeper-operator hooks repository, an image with kubectl and a shell for the scripts of the hooks
+        repository: alpine/kubectl
          # -- zookeeper-operator hooks tag
-        tag: v1.25.4@sha256:af5cea3f2e40138df90660c0c073d8b1506fb76c8602a9f48aceb5f4fb052ddc
+        tag: 1.37.4@sha256:136244cac5bf940974aaf48ff41e9a97337d1c48414609a0bdabad914f483fba
      # zookeeper-operator image parameters
     image:
        # -- zookeeper-operator imagePullPolicy
