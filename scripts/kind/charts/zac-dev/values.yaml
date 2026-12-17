@@ -145,7 +145,7 @@ officeConverter:
   username: zac
 
 brpPersonenMock:
-  image: ghcr.io/brp-api/personen-mock:2.7.0-202612170813@sha256:249e737e511d630ec5a69356eddce9a2801d95e52c475ebd26756490acc247a8
+  image: ghcr.io/brp-api/personen-mock:2.7.0-202612171448@sha256:11062da19344db39a54d3641fcdf9d509d581d75fecfd84a49de7f40c9d2c273
 
 wiremock:
   image: wiremock/wiremock:3.13.3@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
