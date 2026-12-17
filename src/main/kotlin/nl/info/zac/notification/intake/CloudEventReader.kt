@@ -118,7 +118,7 @@ class CloudEventReader @Inject constructor(
     private fun toReadResult(attributes: CloudEventAttributes): NotificationReadResult {
         val codes = TypeCodes.of(attributes.type)
         return when {
-            codes == null -> NotificationReadResult.NotHandled.also { LOG.warning(CloudEventOfUnknownTypeIgnored(attributes.type)) }
+            codes == null -> NotificationReadResult.NotHandled
             codes.channel == Channel.TEST -> NotificationReadResult.TestNotification
             attributes.mainResourceUrl == null && codes.resource != codes.channel.resourceType ->
                 NotificationReadResult.Invalid(
@@ -129,7 +129,7 @@ class CloudEventReader @Inject constructor(
                 invalidSubject("This field must be usable as a segment of a URL path.")
             else -> when (val resourceUrl = resourceUrl(codes, attributes)) {
                 null -> NotificationReadResult.NotHandled.also { LOG.warning(CloudEventWithoutResourceUrlIgnored(attributes.type)) }
-                else -> if (resourceUrl.toString().length > STORED_VALUE_MAX_LENGTH) {
+                else -> if (resourceUrl.toString().characterCount() > STORED_VALUE_MAX_LENGTH) {
                     invalidSubject("The resource URL derived from this field has more than $STORED_VALUE_MAX_LENGTH characters.")
                 } else {
                     toValid(codes, attributes, resourceUrl)
@@ -202,10 +202,6 @@ class CloudEventReader @Inject constructor(
         val dataResourceUrl: URI?,
         val kenmerken: Map<String, String>
     ) {
-        fun identity() = DeliveryIdentity(source = source, messageId = id, form = NotificationForm.CLOUDEVENT)
-
-        fun isResourceUrlDerivedFromSubject() = dataRef == null && dataResourceUrl == null
-
         companion object {
             /**
              * Reads the attributes, or gives `null` when one is missing or not valid; the readers then hold why.
@@ -249,7 +245,7 @@ class CloudEventReader @Inject constructor(
                 (data - DATA_FIELDS_THAT_ARE_NO_KENMERKEN)
                     .mapNotNull { (name, value) ->
                         value.toScalarText()?.let { text ->
-                            if (text.isEmpty() || text.length > STORED_VALUE_MAX_LENGTH) {
+                            if (text.isEmpty() || text.characterCount() > STORED_VALUE_MAX_LENGTH) {
                                 dataReader.invalid(name, "Ensure this field has 1 to $STORED_VALUE_MAX_LENGTH characters.")
                             } else {
                                 name to text
@@ -258,18 +254,20 @@ class CloudEventReader @Inject constructor(
                     }
                     .toMap()
         }
+
+        fun identity() = DeliveryIdentity(source = source, messageId = id, form = NotificationForm.CLOUDEVENT)
+
+        fun isResourceUrlDerivedFromSubject() = dataRef == null && dataResourceUrl == null
     }
 
     /**
-     * The codes in a type `nl.overheid.<kanaal>.<resource>.<actie>`. The adapters of the codes log each code that ZAC
-     * does not know.
+     * The codes in a type `nl.overheid.<kanaal>.<resource>.<actie>`. A type of another form is logged as unknown here;
+     * a code that ZAC does not know is logged by the adapter of that code.
      */
     private data class TypeCodes(val channel: Channel, val resource: Resource, val action: Action) {
         companion object {
             fun of(type: String): TypeCodes? {
-                val codes = type.takeIf { it.startsWith(TYPE_PREFIX) }?.removePrefix(TYPE_PREFIX)?.split('.')
-                    ?.takeIf { it.size == TYPE_CODE_COUNT }
-                    ?: return null
+                val codes = codesOf(type) ?: return null.also { LOG.warning(CloudEventOfUnknownTypeIgnored(type)) }
                 val channel = Channel.Adapter().adaptFromJson(codes[0])
                 val resource = Resource.Adapter().adaptFromJson(codes[1])
                 val action = Action.Adapter().adaptFromJson(codes[2])
@@ -279,14 +277,20 @@ class CloudEventReader @Inject constructor(
                     null
                 }
             }
+
+            private fun codesOf(type: String): List<String>? =
+                type.takeIf { it.startsWith(TYPE_PREFIX) }?.removePrefix(TYPE_PREFIX)?.split('.')
+                    ?.takeIf { it.size == TYPE_CODE_COUNT }
         }
     }
 }
 
 private val URI_PATH_SEGMENT_DELIMITERS = setOf('/', '?', '#')
+private val URI_DOT_SEGMENTS = setOf(".", "..")
 
 private fun String.isUriPathSegment() =
-    none { it in URI_PATH_SEGMENT_DELIMITERS } &&
+    this !in URI_DOT_SEGMENTS &&
+        none { it in URI_PATH_SEGMENT_DELIMITERS } &&
         try {
             URI("https://example.com/$this")
             true

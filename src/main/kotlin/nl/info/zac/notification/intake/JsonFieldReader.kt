@@ -89,7 +89,7 @@ class JsonFieldReader(private val json: JsonObject, private val namePrefix: Stri
  * The number of Unicode code points, as the `maxLength` of the OAS counts them, rather than the UTF-16 code units of
  * [String.length].
  */
-private fun String.characterCount() = codePointCount(0, length)
+internal fun String.characterCount() = codePointCount(0, length)
 
 private const val INVALID_URL = "Enter a valid URL."
 private const val INVALID_DATE_TIME = "Datetime has wrong format. Use an ISO 8601 date-time with an offset."
