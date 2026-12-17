@@ -320,12 +320,14 @@
             }
           </div>
         </div>
-        @if (initialized() && zaak()) {
-          <zac-zaak-documenten
-            #zaakDocumentenComponent
-            [zaak]="zaak()!"
-            (documentMoveToCase)="documentMoveToCase($event)"
-          />
+        @if (zaak(); as zaak) {
+          @if (initialized()) {
+            <zac-zaak-documenten
+              #zaakDocumentenComponent
+              [zaak]="zaak"
+              (documentMoveToCase)="documentMoveToCase($event)"
+            />
+          }
         }
         @if (!initialized()) {
           <mat-card>

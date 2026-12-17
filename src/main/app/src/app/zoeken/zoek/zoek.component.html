@@ -202,19 +202,19 @@
             @switch (zoekObjectType) {
               @case ("ZAAK") {
                 <zac-zaak-zoek-object
-                  [sideNav]="zoekenSideNav()!"
+                  [sideNav]="zoekenSideNav()"
                   [zaak]="getZaakZoekObject(zoekObject)"
                 />
               }
               @case ("TAAK") {
                 <zac-taak-zoek-object
-                  [sideNav]="zoekenSideNav()!"
+                  [sideNav]="zoekenSideNav()"
                   [taak]="getTaakZoekObject(zoekObject)"
                 />
               }
               @case ("DOCUMENT") {
                 <zac-document-zoek-object
-                  [sideNav]="zoekenSideNav()!"
+                  [sideNav]="zoekenSideNav()"
                   [document]="getDocumentZoekObject(zoekObject)"
                 />
               }
@@ -233,13 +233,13 @@
     </div>
   }
   @if (zoekType() === ZoekType.PERSONEN) {
-    <zac-persoon-zoek [sideNav]="zoekenSideNav()!" />
+    <zac-persoon-zoek [sideNav]="zoekenSideNav()" />
   }
   @if (zoekType() === ZoekType.BEDRIJVEN) {
-    <zac-bedrijf-zoek [sideNav]="zoekenSideNav()!" />
+    <zac-bedrijf-zoek [sideNav]="zoekenSideNav()" />
   }
   @if (zoekType() === ZoekType.BAG_OBJECTEN) {
-    <zac-bag-zoek [sideNav]="zoekenSideNav()!" />
+    <zac-bag-zoek [sideNav]="zoekenSideNav()" />
   }
   <mat-paginator
     [class.hide]="zoekType() !== ZoekType.ZAC"

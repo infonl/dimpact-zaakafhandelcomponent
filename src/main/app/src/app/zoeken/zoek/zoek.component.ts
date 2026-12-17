@@ -110,7 +110,7 @@ export class ZoekComponent implements AfterViewInit, OnDestroy {
     this.policyService.readBrpRechten(),
   );
 
-  readonly zoekenSideNav = input<MatSidenav>();
+  readonly zoekenSideNav = input.required<MatSidenav>();
 
   private readonly destroy$ = new Subject<void>();
 
@@ -214,11 +214,11 @@ export class ZoekComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit() {
     this.zoekenSideNav()
-      ?.openedStart.pipe(takeUntil(this.destroy$))
+      .openedStart.pipe(takeUntil(this.destroy$))
       .subscribe(() => this.zoeken());
 
     queueMicrotask(() => {
-      if (this.zoekenSideNav()?.opened) this.zoeken();
+      if (this.zoekenSideNav().opened) this.zoeken();
     });
   }
 
