@@ -32,6 +32,8 @@ export default defineConfig({
         ["list"],
         // scripts/github/comment-e2e-result.sh lists the failed scenarios of this report on the pull request
         ["json", { outputFile: "reports/results.json" }],
+        // the shards of .github/workflows/run-e2e-on-kind.yml merge these into one report
+        ["blob"],
       ]
     : [["html", { open: "never" }], ["list"]],
   use: {
