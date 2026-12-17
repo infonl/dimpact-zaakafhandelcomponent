@@ -25,6 +25,7 @@ import nl.info.zac.itest.config.ItestConfiguration.OPEN_ZAAK_EXTERNAL_URI
 import nl.info.zac.itest.config.ItestConfiguration.ROLTYPE_NAME_BEHANDELAAR
 import nl.info.zac.itest.config.ItestConfiguration.ZAAKTYPE_CMMN_TEST_2_UUID
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
+import nl.info.zac.itest.util.awaitNotificationsHandled
 import okhttp3.Headers
 import org.json.JSONObject
 import java.net.HttpURLConnection.HTTP_NO_CONTENT
@@ -47,7 +48,7 @@ class SignaleringRestServiceRolDestroyTest : BehaviorSpec({
     }
     val behandelaar = BEHANDELAAR_1_EN_BRP_ZOEKER_2
 
-    fun sendRolNotification(action: String, zaakUUID: UUID, rolUrl: String) =
+    suspend fun sendRolNotification(action: String, zaakUUID: UUID, rolUrl: String) =
         itestHttpClient.performJSONPostRequest(
             url = "$ZAC_API_URI/notificaties",
             headers = Headers.headersOf(
@@ -66,7 +67,7 @@ class SignaleringRestServiceRolDestroyTest : BehaviorSpec({
                     "aanmaakdatum" to ZonedDateTime.now(ZoneId.of("UTC")).toString()
                 )
             ).toString()
-        )
+        ).also { awaitNotificationsHandled(rolUrl) }
 
     fun readLatestSignalering() =
         itestHttpClient.performGetRequest(url = "$ZAC_API_URI/signaleringen/latest", testUser = behandelaar)

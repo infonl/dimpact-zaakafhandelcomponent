@@ -20,8 +20,8 @@ import { TranslatePipe } from "@ngx-translate/core";
 import { DialogWrite, injectDialogWrite } from "../dialog/dialog-write";
 
 @Component({
-  templateUrl: "confirm-dialog.component.html",
-  styleUrls: ["./confirm-dialog.component.less"],
+  templateUrl: "./confirm-dialog.component.html",
+  styleUrl: "./confirm-dialog.component.less",
   standalone: true,
   imports: [
     MatToolbarModule,

@@ -153,16 +153,26 @@ itests (`ItestKindStack.queryZacDatabase`).
                ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
   RETURNING id
   ```
-  The worker claims one notification at a time and claims the next one when it is done, until none is due. A lease
+  The worker claims one notification at a time and claims the next one when it is done, until none is due or it has
+  handled 100 in this round; it then starts the next round at once, so that the hourly retention job, which shares
+  its thread, also runs while notifications keep arriving. A lease
   taken for a batch would run out for the last notifications of a slow batch while they still wait, and another
   instance could then claim them.
   The row lock lasts only for this short transaction. The lease (`vergrendeld_tot`) keeps other instances away while
-  the handlers run, and expires if the instance dies. One long transaction around the handlers was rejected: the
+  the handlers run, and expires if the instance dies.
+  - The claim also writes a new token (`vergrendeld_door`). The worker renews the lease before each handler, and every
+    write of the worker checks the token. A handler can outlast the lease, because one ZGW call alone may take 300
+    seconds; another instance may then claim the notification and run the same handlers, which is safe because they
+    are idempotent. The token keeps the first instance from overwriting the results of the second or ending its
+    lease: when a write finds another token, the first instance logs that it lost the lease and leaves the
+    notification. One long transaction around the handlers was rejected: the
   handlers write to the ZAC database in their own transactions, and an external call would hold a database lock
   for its whole duration.
 - **Running the handlers.** For each claimed notification, as the system user and as one unit of work
   (`UnitOfWorkType.NOTIFICATION`):
-  - Run every handler row that is not `GESLAAGD`, in a fixed order. Catch every `Throwable`: a handler that throws an
+  - Run every handler row that is not `GESLAAGD`, in a fixed order. A handler that already failed its maximum number
+    of attempts is not run again but counts as failed, for when ZAC stopped after recording its last attempt and
+    before ending the attempt of the notification. Catch every `Throwable`: a handler that throws an
     `Error`, such as a `NoClassDefFoundError`, has a failed attempt like any other failure, so that it reaches the
     maximum instead of being claimed again after every lease.
   - Record the result per handler in `REQUIRES_NEW`.
@@ -181,7 +191,8 @@ itests (`ItestKindStack.queryZacDatabase`).
     the lease still set, and the notification is claimed again when the lease has expired.
   - The scheduled run catches every `Throwable`, because an error that escapes it stops the fixed-delay schedule for
     good.
-- **Shutdown.** When ZAC stops, the executor interrupts the worker. The worker then claims no further notification. A
+- **Shutdown.** When ZAC stops, the executor interrupts the worker. The worker then claims no further notification,
+  also when a handler swallowed the interrupt. A
   handler run that ends because of the interrupt is not counted as an attempt: the notification keeps its lease and is
   handled again after a restart, when the lease has expired.
 - **Backoff:** `min(30 s · 2^(attempt − 1), 1 h)`, with a default maximum of 10 attempts. The 9 delays between them
@@ -452,6 +463,21 @@ A UI page on top of these endpoints is a possible follow-up story.
   the inbox, signaleringen and screen events of later notifications for everyone. → Accepted: ZAC runs one replica,
   and a delay is better than a lost or doubled effect. Parallel handling is left out until a burst proves to be a
   problem.
+- **One slow call stops the queue.** A handler waits up to the read timeout of the ZGW client, 300 seconds, for one
+  call to Open Zaak. With one worker and one replica, no other notification is handled meanwhile, so screen events,
+  signaleringen, indexing and new inbox documents wait for everyone. Such a call can also outlast the lease of 5
+  minutes, because the lease is renewed only before each handler; another instance cannot take the notification
+  over, because ZAC runs one replica. → Accepted: the read timeout is reached only when Open Zaak hangs, and then the
+  other handlers would mostly fail on it too. A shorter read timeout for the worker, or parallel handling, is left
+  until it proves to be a problem.
+- **A retried signaleringen handler can lose who made the change.** The screen events handler uses up the recorded
+  ZAC write (`matchNotification`), and the signaleringen handler only looks it up (`findWrite`), so signaleringen
+  runs first. When signaleringen fails and screen events succeeds in the same attempt, the retry of signaleringen
+  finds no write and no actor, so a self-signalering, such as "zaak op naam" for a user who assigned the zaak to
+  themselves, is not suppressed. The same happens when another instance retries it, because the recorded writes are
+  kept in memory per instance. → Accepted: it needs the synchronous part of the signaleringen handler to fail, which
+  is rare, and before this change such a signalering was lost entirely. Making screen events wait for signaleringen
+  through `runsAfter` would delay the live updates of every user whenever signaleringen fails.
 - **A failing handler may block a zaak-delete handler through `runsAfter` for hours.** → The worker logs this with
   the handler. The notification ends as `MISLUKT` and a beheerder can have it handled again.
 - **CloudEvent resource URLs are derived from the ZAC configuration** and may differ from what Open Zaak uses

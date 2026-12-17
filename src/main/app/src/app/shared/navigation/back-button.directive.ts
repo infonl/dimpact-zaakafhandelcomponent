@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Directive, HostListener, inject } from "@angular/core";
+import { Directive, inject } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { fromEvent, map } from "rxjs";
@@ -21,11 +21,11 @@ export function injectCanGoBack() {
 @Directive({
   selector: "[zacBackButton]",
   standalone: true,
+  host: { "(click)": "onClick()" },
 })
 export class BackButtonDirective {
   private readonly router = inject(Router);
 
-  @HostListener("click")
   onClick() {
     if (window.navigation.canGoBack) {
       history.back();

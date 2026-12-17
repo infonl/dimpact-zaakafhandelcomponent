@@ -12,7 +12,6 @@ import {
   moveItemInArray,
   transferArrayItem,
 } from "@angular/cdk/drag-drop";
-import { NgClass } from "@angular/common";
 import {
   AfterViewInit,
   Component,
@@ -67,11 +66,10 @@ import { ZakenCardComponent } from "./zaken-card/zaken-card.component";
 
 @Component({
   templateUrl: "./dashboard.component.html",
-  styleUrls: ["./dashboard.component.less"],
+  styleUrl: "./dashboard.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,
-    NgClass,
     ReactiveFormsModule,
     CdkDropListGroup,
     CdkDropList,

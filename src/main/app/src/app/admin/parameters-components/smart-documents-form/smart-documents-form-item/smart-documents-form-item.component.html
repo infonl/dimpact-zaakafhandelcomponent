@@ -9,7 +9,7 @@
     [formControl]="checkbox"
     [checked]="informatieObjectTypeUUID() !== ''"
     (change)="clearSelectedDocumentType()"
-  ></mat-checkbox>
+  />
   <div class="flex-1">{{ node().name }}</div>
   <mat-form-field subscriptSizing="dynamic">
     <mat-label>{{
@@ -18,7 +18,7 @@
     <mat-select
       [value]="informatieObjectTypeUUID()"
       (valueChange)="selectDocumentType($event)"
-      placeholder="{{ 'informatieobject-type.kies' | translate }}"
+      [placeholder]="'informatieobject-type.kies' | translate"
     >
       <mat-option [value]="">{{
         "informatieobject-type.geen" | translate

@@ -20,7 +20,7 @@ import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak
 @Component({
   selector: "zac-zaak-verkort",
   templateUrl: "./zaak-verkort.component.html",
-  styleUrls: ["./zaak-verkort.component.less"],
+  styleUrl: "./zaak-verkort.component.less",
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,

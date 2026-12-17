@@ -48,5 +48,8 @@ class ChangeEventHandlers @Inject constructor(
     fun applyingTo(changeEvent: ChangeEvent) =
         if (changeEvent.channel == Channel.TEST) emptyList() else handlers.filter { it.appliesTo(changeEvent) }
 
-    fun named(name: ChangeEventHandlerName) = handlers.single { it.name == name }
+    /**
+     * @return the handlers with these [names], in the order in which they run
+     */
+    fun named(names: Collection<ChangeEventHandlerName>) = handlers.filter { it.name in names }
 }

@@ -77,8 +77,8 @@
           <a
             mat-icon-button
             [routerLink]="['/zaken', zaak.identificatie]"
-            [id]="'zaakBekijken_' + zaak.uuid + '_button'"
-            title="{{ 'actie.zaak.bekijken' | translate }}"
+            [id]="`zaakBekijken_${zaak.uuid}_button`"
+            [title]="'actie.zaak.bekijken' | translate"
           >
             <mat-icon>visibility</mat-icon>
           </a>
@@ -94,7 +94,7 @@
             mode="indeterminate"
             diameter="32"
             [attr.aria-label]="'msg.loading' | translate"
-          ></mat-progress-spinner>
+          />
         } @else {
           <p>
             {{ "msg.geen.gegevens.gevonden" | translate }}
@@ -104,5 +104,5 @@
     </tr>
   </table>
 
-  <mat-paginator [pageSize]="5" [hidePageSize]="true"></mat-paginator>
+  <mat-paginator [pageSize]="5" [hidePageSize]="true" />
 </div>

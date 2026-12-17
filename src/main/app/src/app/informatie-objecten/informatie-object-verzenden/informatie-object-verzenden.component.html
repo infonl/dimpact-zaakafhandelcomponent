@@ -7,6 +7,7 @@
   <mat-icon>local_post_office</mat-icon>
   <span class="flex-grow-1">{{ "actie.document.verzenden" | translate }}</span>
   <button
+    type="button"
     mat-icon-button
     [attr.aria-label]="'actie.sluiten' | translate"
     (click)="sideNav().close()"
@@ -14,7 +15,7 @@
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <form
   [formGroup]="form"

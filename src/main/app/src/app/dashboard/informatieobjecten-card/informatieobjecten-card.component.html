@@ -52,8 +52,8 @@
         <a
           mat-icon-button
           [routerLink]="['/informatieobjecten', informatieobject.identificatie]"
-          [id]="'informatieobjectBekijken_' + informatieobject.uuid + '_button'"
-          title="{{ 'actie.document.bekijken' | translate }}"
+          [id]="`informatieobjectBekijken_${informatieobject.uuid}_button`"
+          [title]="'actie.document.bekijken' | translate"
         >
           <mat-icon>visibility</mat-icon>
         </a>
@@ -68,7 +68,7 @@
             mode="indeterminate"
             diameter="32"
             [attr.aria-label]="'msg.loading' | translate"
-          ></mat-progress-spinner>
+          />
         } @else {
           <p>
             {{ "msg.geen.gegevens.gevonden" | translate }}
@@ -78,5 +78,5 @@
     </tr>
   </table>
 
-  <mat-paginator [pageSize]="5" [hidePageSize]="true"></mat-paginator>
+  <mat-paginator [pageSize]="5" [hidePageSize]="true" />
 </div>

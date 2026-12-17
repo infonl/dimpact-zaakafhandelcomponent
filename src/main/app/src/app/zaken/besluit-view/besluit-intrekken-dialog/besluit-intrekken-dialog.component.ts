@@ -32,7 +32,7 @@ type VervalRedenOption = {
 @Component({
   selector: "zac-besluit-intrekken-dialog",
   templateUrl: "./besluit-intrekken-dialog.component.html",
-  styleUrls: ["./besluit-intrekken-dialog.component.less"],
+  styleUrl: "./besluit-intrekken-dialog.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

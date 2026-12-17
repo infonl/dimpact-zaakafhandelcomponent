@@ -44,7 +44,7 @@ import { PlanItemsService } from "../plan-items.service";
 @Component({
   selector: "zac-human-task-do",
   templateUrl: "./human-task-do.component.html",
-  styleUrls: ["./human-task-do.component.less"],
+  styleUrl: "./human-task-do.component.less",
   standalone: true,
   imports: [
     MatDivider,
@@ -99,7 +99,11 @@ export class HumanTaskDoComponent implements OnInit {
     });
   }
 
-  async ngOnInit() {
+  ngOnInit() {
+    void this.addHumanTaskFields();
+  }
+
+  private async addHumanTaskFields() {
     const planItem = this.planItem();
     if (planItem?.type !== "HUMAN_TASK") {
       return;

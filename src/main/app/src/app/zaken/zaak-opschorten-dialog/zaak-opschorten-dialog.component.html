@@ -8,24 +8,20 @@
   <span class="flex-grow-1">
     {{ "actie.zaak.opschorten" | translate }}
   </span>
-  <button mat-icon-button (click)="close()">
+  <button type="button" mat-icon-button (click)="close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <form [formGroup]="form" (submit)="opschorten()">
   <mat-dialog-content>
-    <zac-input
-      [form]="form"
-      key="numberOfDays"
-      label="opschortduur"
-    ></zac-input>
+    <zac-input [form]="form" key="numberOfDays" label="opschortduur" />
     @if (data.zaak.einddatumGepland) {
-      <zac-date [form]="form" key="einddatumGepland"></zac-date>
+      <zac-date [form]="form" key="einddatumGepland" />
     }
-    <zac-date [form]="form" key="uiterlijkeEinddatumAfdoening"></zac-date>
-    <zac-textarea [form]="form" key="reason"></zac-textarea>
+    <zac-date [form]="form" key="uiterlijkeEinddatumAfdoening" />
+    <zac-textarea [form]="form" key="reason" />
   </mat-dialog-content>
   <mat-dialog-actions>
     <button
@@ -42,7 +38,7 @@
     >
       @if (suspendZaakMutation.isPending()) {
         <mat-icon>
-          <mat-spinner diameter="18"></mat-spinner>
+          <mat-spinner diameter="18" />
         </mat-icon>
       }
       {{ "actie.zaak.opschorten" | translate }}

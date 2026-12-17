@@ -101,23 +101,23 @@
       <td mat-cell *matCellDef="let row; dataSource: bedrijven()">
         @if (isSelectable()) {
           <button
+            type="button"
             mat-icon-button
             color="primary"
             (click)="selectBedrijf(row)"
-            title="{{ 'actie.selecteren' | translate }}"
+            [title]="'actie.selecteren' | translate"
           >
             <mat-icon>business</mat-icon>
           </button>
         } @else {
           <button
+            type="button"
             mat-icon-button
             (click)="openBedrijfPagina(row)"
             [id]="
-              'bedrijfBekijken_' +
-              (row.vestigingsnummer ?? row.kvkNummer) +
-              '_button'
+              `bedrijfBekijken_${row.vestigingsnummer ?? row.kvkNummer}_button`
             "
-            title="{{ 'actie.bedrijf.bekijken' | translate }}"
+            [title]="'actie.bedrijf.bekijken' | translate"
           >
             <mat-icon>visibility</mat-icon>
           </button>

@@ -47,12 +47,10 @@
       </mat-card>
       <div class="flex-1 w75">
         @if (persoon(); as persoon) {
-          <zac-klant-zaken-tabel [klant]="persoon"></zac-klant-zaken-tabel>
+          <zac-klant-zaken-tabel [klant]="persoon" />
         }
         @if (persoon()?.bsn; as bsn) {
-          <zac-klant-contactmomenten-tabel
-            [bsn]="bsn"
-          ></zac-klant-contactmomenten-tabel>
+          <zac-klant-contactmomenten-tabel [bsn]="bsn" />
         }
       </div>
     </div>

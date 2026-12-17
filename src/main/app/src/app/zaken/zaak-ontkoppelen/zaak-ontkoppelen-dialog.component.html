@@ -9,18 +9,19 @@
     {{ "title.zaak.ontkoppelen" | translate }}
   </span>
   <button
+    type="button"
     mat-icon-button
-    title="{{ 'actie.sluiten' | translate }}"
+    [title]="'actie.sluiten' | translate"
     (click)="dialogRef.close()"
   >
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <form [formGroup]="form" (submit)="ontkoppel()">
   <mat-dialog-content>
-    <zac-textarea [form]="form" key="reden"></zac-textarea>
+    <zac-textarea [form]="form" key="reden" />
   </mat-dialog-content>
   <mat-dialog-actions>
     <button
@@ -35,7 +36,7 @@
     >
       @if (ontkoppelZaakMutation.isPending()) {
         <mat-icon>
-          <mat-spinner diameter="18"></mat-spinner>
+          <mat-spinner diameter="18" />
         </mat-icon>
       }
       {{ "actie.ontkoppelen" | translate }}

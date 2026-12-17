@@ -28,7 +28,7 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 @Component({
   selector: "zac-locatie-tonen",
   templateUrl: "./zaak-locatie-tonen.component.html",
-  styleUrls: ["./zaak-locatie-tonen.component.less"],
+  styleUrl: "./zaak-locatie-tonen.component.less",
   standalone: true,
   imports: [StaticTextComponent, TranslatePipe],
 })

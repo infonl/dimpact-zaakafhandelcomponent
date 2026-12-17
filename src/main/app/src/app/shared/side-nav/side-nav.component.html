@@ -29,7 +29,7 @@
           mat-list-item
           [disabled]="menuItem.disabled"
           [activated]="menuItem.activated"
-          routerLink="{{ asLinkMenuItem(menuItem).url }}"
+          [routerLink]="asLinkMenuItem(menuItem).url"
           routerLinkActive="active"
         >
           <mat-icon
@@ -44,6 +44,7 @@
       }
       @case (menuItemType.BUTTON) {
         <button
+          type="button"
           mat-list-item
           [disabled]="menuItem.disabled"
           [activated]="activeItem() === menuItem.title"
@@ -83,10 +84,11 @@
 </mat-nav-list>
 <mat-toolbar class="toolbar-footer">
   <button
+    type="button"
     (click)="toggleMenu()"
     mat-mini-fab
     id="toggleMenuButon"
-    title="{{ 'actie.menu.aanpassen' | translate }}"
+    [title]="'actie.menu.aanpassen' | translate"
   >
     <mat-icon [@rotated180]="menuMode()">{{
       menuMode() === MenuMode.AUTO ? "menu" : "menu_open"

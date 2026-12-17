@@ -57,42 +57,46 @@ lands its own tests and documentation.
 
 ## 6. Inbox table and worker (PZ-13568)
 
-- [ ] 6.1 Add Flyway `V111__ontvangen_notificatie.sql` with both tables and indexes, including the twin columns
+- [x] 6.1 Add Flyway `V111__ontvangen_notificatie.sql` with both tables and indexes, including the twin columns
   (`vorm`, `wijzigingssleutel`, `tweeling_van`) that group 8 uses, and the JPA-free
   `ReceivedNotificationRepository` with native statements: store-if-absent (reset on `MISLUKT`), claim one notification
   with `FOR UPDATE SKIP LOCKED` and a lease, record a handler result, finish, and remove expired rows. Verify with an
   itest against the real database through the worker (rows and states queried with `queryZacDatabase`).
-- [ ] 6.2 Add the classic identity (`urn:zac:notificaties:klassiek` + SHA-256) and make the receiver store and answer
+- [x] 6.2 Add the classic identity (`urn:zac:notificaties:klassiek` + SHA-256) and make the receiver store and answer
   `204`. Remove `InMemoryReceivedNotificationStore`, `ReceivedNotificationStore`, `NotificationIdentity` and the
   `503` path. Verify with unit tests for the identity and the receiver.
-- [ ] 6.3 Add `NotificationProcessor`: a scheduled loop of 5 seconds plus a wake-up from the receiver, run as the
+- [x] 6.3 Add `NotificationProcessor`: a scheduled loop of 5 seconds plus a wake-up from the receiver, run as the
   system user per unit of work, with `runsAfter`, backoff `min(30 s · 2^(n−1), 1 h)`, the maximum number of
   attempts, a lease of 5 minutes, and a `SEVERE` log event when a notification fails for good. Verify with unit
   tests for the backoff, the maximum, `runsAfter`, a retry of only the failed handler, and lease expiry.
-- [ ] 6.4 Retention job in the same loop, hourly: remove `VERWERKT` notifications after 2 days, `MISLUKT` ones after
+- [x] 6.4 Retention job in the same loop, hourly: remove `VERWERKT` notifications after 2 days, `MISLUKT` ones after
   `max(NOTIFICATION_FAILED_RETENTION_DAYS, 2)` days, and `signalering_mail_verzonden` rows after 2 days. Verify with
   unit tests and the itest of 6.1.
-- [ ] 6.5 Configuration: `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` and `NOTIFICATION_FAILED_RETENTION_DAYS` in
+- [x] 6.5 Configuration: `NOTIFICATION_PROCESSING_MAX_ATTEMPTS` and `NOTIFICATION_FAILED_RETENTION_DAYS` in
   `.env.example`, `charts/zac/values.yaml`, `templates/config.yaml`, a helm unittest and the chart README. Verify
   with `helm unittest --strict charts/zac`.
-- [ ] 6.6 Itests: a duplicate delivery is handled once, a handler that fails while Solr is stopped is retried after
+- [x] 6.6 Itests: a duplicate delivery is handled once, a handler that fails while Solr is stopped is retried after
   Solr starts, and a restart of ZAC handles stored notifications. Update the itests that expected `503` or
-  synchronous handling.
+  synchronous handling. `NotificationInboxTest` covers the duplicate delivery and a failed handler,
+  `NotificationRecoveryTest` stops Solr and covers a notification that a stopped ZAC had claimed: its lease has
+  expired, as after a restart. The test does not restart the ZAC pod, because a restart loses the JaCoCo coverage of
+  the run and takes minutes; the worker reads only the database, so the row is all that a restart leaves.
 - [ ] 6.7 Update `docs/solution-architecture` where notification handling is described, and set ADR 0031 to
-  `accepted` if the team agrees.
+  `accepted` if the team agrees. Done: the solution architecture. Open: the team's decision on ADR 0031.
 
 ## 7. Consumer OAS contract (PZ-13570)
 
-- [ ] 7.1 Vendor the VNG consumer OAS in `src/main/resources/api-specs/notificaties/` with its source and version, and
+- [x] 7.1 Vendor the VNG consumer OAS in `src/main/resources/api-specs/notificaties/` with its source and version, and
   add a models-only generate task, wired into `generateJavaClients`. Verify that `./gradlew generateJavaClients`
   generates `Notificatie`, `Fout` and `ValidatieFout`.
-- [ ] 7.2 The receiver fills the generated `Notificatie` and answers errors as `application/problem+json`
+- [x] 7.2 The receiver fills the generated `Notificatie` and answers errors as `application/problem+json`
   (`ValidatieFout` with `invalid-params` per field, `Fout` for `403`, `415` and `500`). Remove `@Consumes`. Verify
   with unit tests per error case, including "body is not JSON".
-- [ ] 7.3 Add a name-bound response filter for `API-version: 1.0.0` on every response of the resource. Verify with a
+- [x] 7.3 Add a name-bound response filter for `API-version: 1.0.0` on every response of the resource. Verify with a
   unit test of the filter and an itest that checks the header on `204`, `400` and `403`.
-- [ ] 7.4 Update `scripts/test-data` and `scripts/productaanvraag/notify.sh` if a payload or response changed, and run
-  them against kind.
+- [x] 7.4 Update `scripts/test-data` and `scripts/productaanvraag/notify.sh` if a payload or response changed, and run
+  them against kind. No change needed: both send `application/json` with a valid body and expect `204`, which is
+  unchanged.
 
 ## 8. CloudEvents (PZ-13570)
 

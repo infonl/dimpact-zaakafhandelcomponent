@@ -9,6 +9,7 @@
     {{ "notities" | translate }}{{ aantalNotitiesSuffix() }}
   </h3>
   <button
+    type="button"
     mat-icon-button
     [attr.aria-label]="'actie.sluiten' | translate"
     (click)="sideNav().close()"
@@ -58,21 +59,23 @@
 
           <mat-card-actions class="flex-row justify-content-end">
             <button
+              type="button"
               mat-icon-button
               color="primary"
               (click)="updateNotitie(notitie)"
               id="notitieUpdate_button"
-              title="{{ 'actie.opslaan' | translate }}"
+              [title]="'actie.opslaan' | translate"
               [disabled]="bewerkteNotitieTekst().length === 0"
             >
               <mat-icon>done</mat-icon>
             </button>
             <button
+              type="button"
               mat-icon-button
               color="primary"
               (click)="annuleerUpdateNotitie()"
               id="notitieBewerkenAnnuleren_button"
-              title="{{ 'actie.annuleren' | translate }}"
+              [title]="'actie.annuleren' | translate"
             >
               <mat-icon>close</mat-icon>
             </button>
@@ -89,18 +92,20 @@
       ) {
         <mat-card-actions class="flex-row justify-content-end">
           <button
+            type="button"
             (click)="pasNotitieAan(notitie)"
             id="notitieBewerk_button"
             mat-icon-button
-            title="{{ 'actie.bewerken' | translate }}"
+            [title]="'actie.bewerken' | translate"
           >
             <mat-icon>edit</mat-icon>
           </button>
           <button
+            type="button"
             (click)="verwijderNotitie(notitie.id)"
             id="notitieVerwijder_button"
             mat-icon-button
-            title="{{ 'actie.verwijderen' | translate }}"
+            [title]="'actie.verwijderen' | translate"
           >
             <mat-icon>delete</mat-icon>
           </button>
@@ -139,7 +144,7 @@
   </form>
 } @else {
   <div class="notitie-acties">
-    <button mat-raised-button (click)="sideNav().close()">
+    <button type="button" mat-raised-button (click)="sideNav().close()">
       {{ "actie.sluiten" | translate }}
     </button>
   </div>

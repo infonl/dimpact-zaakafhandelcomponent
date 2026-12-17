@@ -74,7 +74,7 @@ type InboxProductaanvraagListParameters =
 
 @Component({
   templateUrl: "./inbox-productaanvragen-list.component.html",
-  styleUrls: ["./inbox-productaanvragen-list.component.less"],
+  styleUrl: "./inbox-productaanvragen-list.component.less",
   animations: [detailExpand],
   standalone: true,
   imports: [

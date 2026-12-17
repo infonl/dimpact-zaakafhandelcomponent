@@ -31,8 +31,8 @@ import { ZaakIdentificatieComponent } from "../../../../shared/zaak-identificati
 @Component({
   selector: "zac-zaak-details-gerelateerde-zaken-tab",
   templateUrl: "./zaak-details-gerelateerde-zaken-tab.component.html",
-  styleUrls: ["./zaak-details-gerelateerde-zaken-tab.component.less"],
-  styles: [":host { display: block; }"],
+  styleUrl: "./zaak-details-gerelateerde-zaken-tab.component.less",
+  styles: ":host { display: block; }",
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,

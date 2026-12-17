@@ -13,7 +13,7 @@
           } @else {
             <mat-icon outlined color="warn">error</mat-icon>
           }
-          <span [ngClass]="{ disabled: !humanTask.isActief }">
+          <span [class.disabled]="!humanTask.isActief">
             {{ humanTask.naam }}
           </span>
         </mat-panel-title>
@@ -24,7 +24,7 @@
           label="actief"
           labelPosition="before"
           (click)="$event.stopPropagation()"
-        ></zac-toggle>
+        />
       </mat-expansion-panel-header>
       <zac-select
         class="w33 w100-md"
@@ -33,7 +33,7 @@
         label="formulier-definitie"
         [options]="formulierDefinitieIds()"
         [optionDisplayValue]="formulierDefinitieLabel"
-      ></zac-select>
+      />
       <zac-select
         class="w33 w100-md"
         [form]="humanTask.form"
@@ -41,7 +41,7 @@
         label="groep.standaard"
         [options]="groepIds()"
         [optionDisplayValue]="groepNaam"
-      ></zac-select>
+      />
       <zac-input
         class="w33 w100-md"
         [form]="humanTask.form"
@@ -60,11 +60,11 @@
             class="w33 w100-md"
             [form]="referentieTabelForm"
             key="tabel"
-            [label]="'referentietabel.' + veld.naam | i18nKey"
+            [label]="`referentietabel.${veld.naam}` | i18nKey"
             [options]="referentieTabellenQuery.data() ?? []"
             optionDisplayValue="name"
             [compare]="compareObject"
-          ></zac-select>
+          />
         }
       }
     </mat-expansion-panel>

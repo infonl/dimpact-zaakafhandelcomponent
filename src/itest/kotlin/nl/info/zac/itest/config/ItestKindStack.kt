@@ -38,6 +38,7 @@ object ItestKindStack {
     private const val JACOCO_DEFAULT_HOST_PORT = 6300
     private const val JACOCO_AGENT_CONFIG_MAP = "jacoco-agent"
     private const val JACOCO_AGENT_FILE_NAME = "org.jacoco.agent-runtime.jar"
+    private const val POLL_INTERVAL_MILLIS = 1000L
 
     private val upScript = File("scripts/kind/up.sh")
     private val downScript = File("scripts/kind/down.sh")
@@ -162,6 +163,34 @@ object ItestKindStack {
         "sh",
         command
     ).let { JSONObject(it.substring(it.indexOf('{'))) }
+
+    /**
+     * Scales the deployment of a service of the stack, such as `solr`, and waits until it has that number of ready
+     * replicas, so that a test can see how ZAC behaves while the service is not available.
+     */
+    fun scaleDeployment(deployment: String, replicas: Int) {
+        kubectl("scale", "--namespace", NAMESPACE, "deployment/$deployment", "--replicas=$replicas")
+        if (replicas == 0) {
+            val deadline = System.nanoTime() + kubectlTimeout.inWholeNanoseconds
+            while (podNames(deployment).isNotEmpty()) {
+                check(System.nanoTime() < deadline) { "The pods of '$deployment' did not stop in time" }
+                Thread.sleep(POLL_INTERVAL_MILLIS)
+            }
+        } else {
+            kubectl(
+                "rollout",
+                "status",
+                "--namespace",
+                NAMESPACE,
+                "deployment/$deployment",
+                "--timeout=${kubectlTimeout.inWholeSeconds}s"
+            )
+        }
+    }
+
+    private fun podNames(app: String) =
+        kubectl("get", "pods", "--namespace", NAMESPACE, "--selector=app=$app", "--output=name").lines()
+            .filter { it.isNotBlank() }
 
     fun pods(): JSONArray =
         JSONObject(kubectl("get", "pods", "--namespace", NAMESPACE, "--output=json")).getJSONArray("items")

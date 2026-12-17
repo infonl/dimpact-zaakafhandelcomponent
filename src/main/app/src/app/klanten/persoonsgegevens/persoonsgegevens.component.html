@@ -30,12 +30,13 @@
               ? indicatiesLayout.COMPACT
               : indicatiesLayout.EXTENDED
           "
-        ></zac-persoon-indicaties>
+        />
         @if (
           allowedToChangeInitiatorBedrijf() ||
           allowedToChangeAndSearchInitiatorPersoon()
         ) {
           <button
+            type="button"
             mat-icon-button
             [title]="'actie.initiator.wijzigen' | translate"
             [disabled]="isDisabled()"
@@ -46,6 +47,7 @@
         }
         @if (zaak().rechten.canVerwijderenInitiator) {
           <button
+            type="button"
             mat-icon-button
             [disabled]="isDisabled()"
             [title]="'actie.ontkoppelen' | translate"
@@ -61,7 +63,7 @@
           [routerLink]="['/persoon', temporaryPersonId()]"
           [disabled]="isDisabled()"
           (click)="$event.stopPropagation()"
-          title="{{ 'actie.persoon.bekijken' | translate }}"
+          [title]="'actie.persoon.bekijken' | translate"
         >
           <mat-icon>visibility</mat-icon>
         </a>

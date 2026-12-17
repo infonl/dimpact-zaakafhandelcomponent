@@ -14,11 +14,11 @@
       {{ "title.zaken.verdelen" | translate: { aantal: data.length } }}
     </span>
   }
-  <button mat-icon-button (click)="close()">
+  <button type="button" mat-icon-button (click)="close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <mat-dialog-content>
   <form [formGroup]="form">
@@ -31,7 +31,7 @@
           optionDisplayValue="naam"
           [readonly]="noAuthorisedGroups()"
           [options]="groupsQuery.data() ?? []"
-        ></zac-auto-complete>
+        />
         @if (noAuthorisedGroups()) {
           <mat-error>{{
             "msg.error.dialog.zaken-verdelen.no-authorised-groups" | translate
@@ -63,7 +63,7 @@
                   <zac-zaak-identificatie
                     [identificatie]="zaak.identificatie"
                     [isZaakspecifiekGeautoriseerd]="true"
-                  ></zac-zaak-identificatie>
+                  />
                 </li>
               }
             </ul>
@@ -73,13 +73,14 @@
     </fieldset>
     <fieldset class="p-0">
       <section class="row">
-        <zac-input class="col-12" [form]="form" key="reden"></zac-input>
+        <zac-input class="col-12" [form]="form" key="reden" />
       </section>
     </fieldset>
   </form>
 </mat-dialog-content>
 <mat-dialog-actions>
   <button
+    type="button"
     [disabled]="isDisabled()"
     mat-raised-button
     color="primary"
@@ -88,12 +89,17 @@
   >
     @if (mutation.isPending()) {
       <mat-icon>
-        <mat-spinner diameter="18"></mat-spinner>
+        <mat-spinner diameter="18" />
       </mat-icon>
     }
     {{ "actie.verdelen" | translate }}
   </button>
-  <button [disabled]="mutation.isPending()" mat-raised-button (click)="close()">
+  <button
+    type="button"
+    [disabled]="mutation.isPending()"
+    mat-raised-button
+    (click)="close()"
+  >
     {{ "actie.annuleren" | translate }}
   </button>
 </mat-dialog-actions>

@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.441](https://img.shields.io/badge/Version-1.0.441-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.443](https://img.shields.io/badge/Version-1.0.443-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -412,6 +412,8 @@ git worktree remove ../zac-main
 | nginx.topologySpreadConstraints | list | `[]` |  |
 | nginx.useXForwardedHost | bool | `false` |  |
 | nodeSelector | object | `{}` | set node selector parameters |
+| notifications.processing.failedRetentionDays | int | `14` | Number of days ZAC keeps a notification that failed for good, counted from its last attempt, so that a redelivery from Open Notificaties can still have it handled again. ZAC keeps it for at least 2 days. |
+| notifications.processing.maxAttempts | int | `10` | Number of times ZAC tries each handler of a received notification. When a handler has failed this many times, ZAC marks the notification as failed for good. A redelivery of the notification, for example the resend in the Open Notificaties admin, then has its failed handlers handled again. |
 | notificationsSecretKey | string | `""` | API key for the ZGW Notificaties Consumer API integration; also needs to be configured in Open Notificaties |
 | objectenApi.token | string | `""` |  |
 | objectenApi.url | string | `""` |  |
@@ -450,7 +452,7 @@ git worktree remove ../zac-main
 | opa.enabled | bool | `true` |  |
 | opa.image.pullPolicy | string | `"IfNotPresent"` |  |
 | opa.image.repository | string | `"docker.io/openpolicyagent/opa"` |  |
-| opa.image.tag | string | `"1.23.2-static@sha256:b80fa434c2b3bc6ebe218cb5d49dc4569eaf9fa2c17f49240345c87e63983de3"` |  |
+| opa.image.tag | string | `"1.23.3-static@sha256:897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2"` |  |
 | opa.imagePullSecrets | list | `[]` |  |
 | opa.name | string | `"opa"` |  |
 | opa.nodeSelector | object | `{}` |  |
@@ -573,8 +575,8 @@ git worktree remove ../zac-main
 | solr-operator.zookeeper-operator.annotations | object | `{}` | annotations for zookeeper-operator |
 | solr-operator.zookeeper-operator.fullnameOverride | string | `"zookeeper-operator"` | set fullname for zookeeper-operator |
 | solr-operator.zookeeper-operator.hooks.image.pullPolicy | string | `"IfNotPresent"` | zookeeper-operator hooks imagePullPolicy |
-| solr-operator.zookeeper-operator.hooks.image.repository | string | `"lachlanevenson/k8s-kubectl"` | zookeeper-operator hooks repository |
-| solr-operator.zookeeper-operator.hooks.image.tag | string | `"v1.25.4@sha256:af5cea3f2e40138df90660c0c073d8b1506fb76c8602a9f48aceb5f4fb052ddc"` | zookeeper-operator hooks tag |
+| solr-operator.zookeeper-operator.hooks.image.repository | string | `"alpine/kubectl"` | zookeeper-operator hooks repository, an image with kubectl and a shell for the scripts of the hooks |
+| solr-operator.zookeeper-operator.hooks.image.tag | string | `"1.37.4@sha256:136244cac5bf940974aaf48ff41e9a97337d1c48414609a0bdabad914f483fba"` | zookeeper-operator hooks tag |
 | solr-operator.zookeeper-operator.image.pullPolicy | string | `"IfNotPresent"` | zookeeper-operator imagePullPolicy |
 | solr-operator.zookeeper-operator.image.repository | string | `"pravega/zookeeper-operator"` | zookeeper-operator image repository |
 | solr-operator.zookeeper-operator.image.tag | string | `"0.2.15@sha256:b2bc4042fdd8fea6613b04f2f602ba4aff1201e79ba35cd0e2df9f3327111b0e"` | zookeeper-operator image tag |

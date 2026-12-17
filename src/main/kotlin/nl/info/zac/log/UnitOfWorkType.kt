@@ -9,5 +9,6 @@ enum class UnitOfWorkType {
     WEBSOCKET_MESSAGE,
     FLOWABLE_JOB,
     CDI_EVENT,
-    COROUTINE
+    COROUTINE,
+    NOTIFICATION
 }

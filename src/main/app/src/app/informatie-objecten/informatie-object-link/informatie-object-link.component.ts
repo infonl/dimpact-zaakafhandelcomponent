@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NgClass } from "@angular/common";
 import {
   Component,
   computed,
@@ -48,11 +47,10 @@ type DocumentAction = "actie.document.koppelen" | "actie.document.verplaatsen";
 @Component({
   selector: "zac-informatie-object-link",
   templateUrl: "./informatie-object-link.component.html",
-  styleUrls: ["./informatie-object-link.component.less"],
+  styleUrl: "./informatie-object-link.component.less",
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,
-    NgClass,
     ReactiveFormsModule,
     MatButtonModule,
     MatDividerModule,

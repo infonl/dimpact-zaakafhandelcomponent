@@ -8,17 +8,17 @@
   <span class="flex-grow-1">
     {{ "dialoog.error.titel.algemeen" | translate }}
   </span>
-  <button mat-icon-button (click)="close()">
+  <button type="button" mat-icon-button (click)="close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <div mat-dialog-content>
   <div>{{ data | translate }}</div>
 </div>
 <div mat-dialog-actions>
-  <button mat-raised-button (click)="close()">
+  <button type="button" mat-raised-button (click)="close()">
     {{ "actie.sluiten" | translate }}
   </button>
 </div>

@@ -51,7 +51,7 @@ import { TakenService } from "../../taken/taken.service";
 @Component({
   selector: "zac-zaak-taken",
   templateUrl: "./zaak-taken.component.html",
-  styleUrls: ["./zaak-taken.component.less"],
+  styleUrl: "./zaak-taken.component.less",
   animations: [detailExpand],
   standalone: true,
   imports: [

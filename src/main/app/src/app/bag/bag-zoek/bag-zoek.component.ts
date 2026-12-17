@@ -51,7 +51,7 @@ type BagObjectTypeSchemas = {
 @Component({
   selector: "zac-bag-zoek",
   templateUrl: "./bag-zoek.component.html",
-  styleUrls: ["./bag-zoek.component.less"],
+  styleUrl: "./bag-zoek.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,

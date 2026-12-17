@@ -12,7 +12,7 @@ import {
   within,
 } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { flushMicrotasks, fromPartial } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { FormioCustomFunctions } from "../formio-custom-functions/formio-custom-functions";
@@ -88,8 +88,15 @@ describe(FormioWrapperComponent.name, () => {
     });
 
     describe("Bootstrap CSS loading", () => {
+      async function initialise() {
+        component.ngOnInit();
+        for (let turn = 0; turn < 5 && !component["stylesLoaded"](); turn++) {
+          await flushMicrotasks();
+        }
+      }
+
       it("should load Bootstrap CSS on init", async () => {
-        await component.ngOnInit();
+        await initialise();
 
         expect(bootstrapLoader.getBootstrapStyleSheet).toHaveBeenCalledTimes(1);
       });
@@ -100,7 +107,7 @@ describe(FormioWrapperComponent.name, () => {
           .spyOn(bootstrapLoader, "getBootstrapStyleSheet")
           .mockResolvedValue(mockSheet);
 
-        await component.ngOnInit();
+        await initialise();
 
         expect(
           mockElementRef.nativeElement.shadowRoot.adoptedStyleSheets,
@@ -110,13 +117,15 @@ describe(FormioWrapperComponent.name, () => {
       it("should not throw error when shadowRoot is null", async () => {
         mockElementRef.nativeElement.shadowRoot = null;
 
-        await expect(component.ngOnInit()).resolves.not.toThrow();
+        await initialise();
+
+        expect(component["stylesLoaded"]()).toBe(true);
       });
 
       it("should set stylesLoaded to true after initialization", async () => {
         expect(component["stylesLoaded"]()).toBe(false);
 
-        await component.ngOnInit();
+        await initialise();
 
         expect(component["stylesLoaded"]()).toBe(true);
       });
@@ -127,7 +136,7 @@ describe(FormioWrapperComponent.name, () => {
           .spyOn(bootstrapLoader, "getBootstrapStyleSheet")
           .mockRejectedValue(new Error("Failed to load"));
 
-        await component.ngOnInit();
+        await initialise();
 
         expect(consoleSpy).toHaveBeenCalledWith(
           "Failed to load Bootstrap CSS:",

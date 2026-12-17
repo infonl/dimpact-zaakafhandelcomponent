@@ -5,18 +5,20 @@
 
 <mat-toolbar color="primary">
   <button
+    type="button"
     mat-mini-fab
     color="primary"
     class="hide-gt-sm"
     [disabled]="!canGoBack()"
     aria-label="Terug"
-    title="{{ 'actie.terug' | translate }}"
+    [title]="'actie.terug' | translate"
     zacBackButton
   >
     <mat-icon>arrow_back</mat-icon>
   </button>
 
   <button
+    type="button"
     routerLink=""
     mat-mini-fab
     [matBadgeHidden]="!hasNewSignaleringen()"
@@ -24,7 +26,7 @@
     matBadgeColor="warn"
     matBadgeSize="small"
     color="primary"
-    title="{{ 'title.dashboard' | translate }}"
+    [title]="'title.dashboard' | translate"
     aria-label="Dashboard"
   >
     <mat-icon>home</mat-icon>
@@ -32,9 +34,10 @@
 
   @if (overigeRechtenQuery.data()?.canStartenZaak) {
     <button
+      type="button"
       routerLink="/zaken/create"
       mat-mini-fab
-      title="{{ 'actie.zaak.aanmaken' | translate }}"
+      [title]="'actie.zaak.aanmaken' | translate"
       [disabled]="creatingZaakCount() > 0"
       aria-label="Zaak toevoegen"
     >
@@ -44,9 +47,10 @@
 
   @if (werklijstRechtenQuery.data()?.canZakenTaken) {
     <button
+      type="button"
       [matMenuTriggerFor]="zakenMenu"
       mat-flat-button
-      [ngClass]="{ active: isCaseRouteActive() }"
+      [class.active]="isCaseRouteActive()"
       color="primary"
       aria-label="Menu voor zaken"
     >
@@ -71,9 +75,10 @@
 
   @if (werklijstRechtenQuery.data()?.canZakenTaken) {
     <button
+      type="button"
       [matMenuTriggerFor]="takenMenu"
       mat-flat-button
-      [ngClass]="{ active: isTaskRouteActive() }"
+      [class.active]="isTaskRouteActive()"
       color="primary"
       aria-label="Menu voor taken"
     >
@@ -94,6 +99,7 @@
 
   @if (werklijstRechtenQuery.data()?.canInbox) {
     <button
+      type="button"
       [matMenuTriggerFor]="inboxMenu"
       mat-flat-button
       color="primary"
@@ -134,12 +140,13 @@
       <mat-label>{{ "actie.zoeken" | translate }}</mat-label>
       <input
         matInput
-        placeholder="{{ 'msg.zoeken.trefwoorden.placeholder' | translate }}"
+        [placeholder]="'msg.zoeken.trefwoorden.placeholder' | translate"
         [formControl]="zoekenFormControl"
         (keydown.enter)="zoekenSideNav().open()"
       />
       @if (zoekenService.hasSearched()) {
         <button
+          type="button"
           mat-icon-button
           matSuffix
           [title]="'actie.zoekopdracht.wissen' | translate"
@@ -162,6 +169,7 @@
   }
   @if (overigeRechtenQuery.data()?.canZoeken) {
     <button
+      type="button"
       mat-mini-fab
       class="hide-gt-sm"
       color="primary"
@@ -173,6 +181,7 @@
   }
   @if (overigeRechtenQuery.data()?.canBeheren) {
     <button
+      type="button"
       routerLink="/admin"
       routerLinkActive="active"
       mat-icon-button
@@ -182,6 +191,7 @@
     </button>
   }
   <button
+    type="button"
     [matMenuTriggerFor]="accountMenu"
     color="primary"
     mat-flat-button
@@ -200,8 +210,9 @@
       <p class="user-name-menu" mat-menu-item disabled>
         {{ loggedInUserQuery.data()?.naam }}
       </p>
-      <mat-divider></mat-divider>
+      <mat-divider />
       <button
+        type="button"
         routerLink="/signaleringen/settings"
         mat-menu-item
         routerLinkActive="active"
@@ -218,8 +229,8 @@
         <mat-icon>logout</mat-icon>
         <span>{{ "actie.uitloggen" | translate }}</span>
       </a>
-      <mat-divider></mat-divider>
-      <zac-version></zac-version>
+      <mat-divider />
+      <zac-version />
     </mat-menu>
   </button>
 </mat-toolbar>

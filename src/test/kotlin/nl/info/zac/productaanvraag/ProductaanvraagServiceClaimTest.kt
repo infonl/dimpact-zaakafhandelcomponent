@@ -58,7 +58,7 @@ class ProductaanvraagServiceClaimTest : BehaviorSpec({
         val zaaktypeCmmnConfiguration = createZaaktypeCmmnConfiguration()
         every {
             productaanvraagClaimRepository.claim(productaanvraagObjectUuid)
-        } returns ProductaanvraagClaimToken(productaanvraagObjectUuid, "fakeClaimedAt")
+        } returns ProductaanvraagClaimResult.claimed(ProductaanvraagClaimToken(productaanvraagObjectUuid, "fakeClaimedAt"))
         every { objectsClientService.readObject(productaanvraagObjectUuid) } returns productaanvraagObject
         every {
             zaaktypeConfigurationService.listCurrentConfigurationsByProductaanvraagtype(productaanvraagType)
@@ -86,7 +86,9 @@ class ProductaanvraagServiceClaimTest : BehaviorSpec({
         clearAllMocks()
         val productaanvraagObjectUuid = UUID.randomUUID()
         val claimToken = ProductaanvraagClaimToken(productaanvraagObjectUuid, "fakeClaimedAt")
-        every { productaanvraagClaimRepository.claim(productaanvraagObjectUuid) } returns claimToken
+        every {
+            productaanvraagClaimRepository.claim(productaanvraagObjectUuid)
+        } returns ProductaanvraagClaimResult.claimed(claimToken)
         every { productaanvraagClaimRepository.release(claimToken) } just runs
         every { objectsClientService.readObject(productaanvraagObjectUuid) } throws NotImplementedError("fakeErrorMessage")
 

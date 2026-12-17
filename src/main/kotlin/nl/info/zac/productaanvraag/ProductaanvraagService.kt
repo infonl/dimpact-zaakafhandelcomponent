@@ -61,14 +61,7 @@ class ProductaanvraagService @Inject constructor(
     }
 
     fun handleProductaanvraag(productaanvraagObjectUUID: UUID) {
-        val claimToken = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
-        LOG.info(
-            ProductaanvraagReceived(
-                productaanvraagObjectUuid = productaanvraagObjectUUID,
-                isHandlingSkipped = claimToken == null
-            )
-        )
-        if (claimToken == null) return
+        val claimToken = claim(productaanvraagObjectUUID) ?: return
         var isClaimKept = false
         try {
             isClaimKept = runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
@@ -90,6 +83,22 @@ class ProductaanvraagService @Inject constructor(
             throw productaanvraagNotMarkedDoneException
         } finally {
             if (!isClaimKept) productaanvraagClaimRepository.release(claimToken)
+        }
+    }
+
+    /**
+     * @return the token of the claim, or `null` when the productaanvraag was handled before
+     * @throws ProductaanvraagClaimHeldException when another handling holds the claim
+     */
+    private fun claim(productaanvraagObjectUUID: UUID): ProductaanvraagClaimToken? {
+        val claimResult = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+        LOG.info(
+            ProductaanvraagReceived(productaanvraagObjectUuid = productaanvraagObjectUUID, claim = claimResult.claim)
+        )
+        return when (claimResult.claim) {
+            ProductaanvraagClaim.DONE -> null
+            ProductaanvraagClaim.HELD -> throw ProductaanvraagClaimHeldException(productaanvraagObjectUUID)
+            ProductaanvraagClaim.CLAIMED -> checkNotNull(claimResult.token)
         }
     }
 

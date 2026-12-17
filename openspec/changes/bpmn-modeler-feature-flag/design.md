@@ -48,7 +48,7 @@ Returns the boolean, like `brp/doelbinding-setup-enabled`. The path keeps the `f
 ## Risks / Trade-offs
 
 - [`main` has an endpoint and a query that no screen uses until the POC lands.] → Accepted: the flag is small, and the POC uses it in its next step.
-- [A short-lived flag that is not removed stays behind, as `FEATURE_FLAG_PABC_SUPPORT` did in `.env.example`.] → ADR-0035 records the flag pattern and that the pull request that finishes the feature removes the flag.
+- [A short-lived flag that is not removed stays behind, as `FEATURE_FLAG_PABC_SUPPORT` did in `.env.example`.] → ADR-0038 records the flag pattern and that the pull request that finishes the feature removes the flag.
 
 ## Migration Plan
 

@@ -57,6 +57,7 @@ Thumbs.db
 /src/generated/*
 /test-results/
 /playwright-report/
+/blob-report/
 /playwright/.cache/
 
 /screenshots/

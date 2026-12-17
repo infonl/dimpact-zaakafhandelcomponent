@@ -35,7 +35,7 @@ import { ZakenService } from "../../../zaken.service";
 @Component({
   selector: "zac-zaak-details-medewerkers-tab",
   templateUrl: "./zaak-details-medewerkers-tab.component.html",
-  styles: [":host { display: block; }"],
+  styles: ":host { display: block; }",
   standalone: true,
   imports: [
     MatTable,

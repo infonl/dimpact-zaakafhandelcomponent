@@ -4,11 +4,7 @@
   -->
 
 @if (layout() === Layout.EXTENDED) {
-  <mat-chip-listbox
-    [class]="layout().toLowerCase()"
-    selectable="false"
-    class="flex-row"
-  >
+  <mat-chip-listbox [class]="layoutClass()" selectable="false" class="flex-row">
     @for (indicatie of indicaties(); track indicatie) {
       <mat-chip-option
         selectable="false"
@@ -21,7 +17,7 @@
             {{ indicatie.icon }}
           </mat-icon>
           <span>
-            {{ "indicatie." + indicatie.naam | i18nKey | translate }}
+            {{ `indicatie.${indicatie.naam}` | i18nKey | translate }}
           </span>
         </div>
       </mat-chip-option>
@@ -30,19 +26,15 @@
 }
 
 @if (layout() === Layout.COMPACT || layout() === Layout.SEARCH) {
-  <mat-chip-listbox
-    [class]="layout().toLowerCase()"
-    selectable="false"
-    class="flex-row"
-  >
+  <mat-chip-listbox [class]="layoutClass()" selectable="false" class="flex-row">
     @for (indicatie of indicaties(); track indicatie) {
       <mat-chip-option
         selectable="false"
         [color]="indicatie.primary ? 'accent' : null"
         [highlighted]="indicatie.primary"
         [matTooltip]="
-          ('indicatie.' + indicatie.naam | i18nKey | translate) +
-          (indicatie.toelichting ? ': ' + indicatie.toelichting : '')
+          (`indicatie.${indicatie.naam}` | i18nKey | translate) +
+          (indicatie.toelichting ? `: ${indicatie.toelichting}` : '')
         "
       >
         <div class="compact">

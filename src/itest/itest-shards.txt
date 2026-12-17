@@ -12,111 +12,131 @@
 [shard 1]
 
 # specs annotated with @Isolate
-nl.info.zac.itest.MailtemplateBeheerRestServiceProtectionTest
-nl.info.zac.itest.SignaleringRestServiceSelfAssignmentTest
 nl.info.zac.itest.ZaakRestServiceTest
-nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnProcessDefinitionTest
 
 # other specs
-nl.info.zac.itest.bpmn.BpmnDelegateAuthorisationTest
-nl.info.zac.itest.bpmn.BpmnSendConfirmationEmailRestServiceTest
-nl.info.zac.itest.bpmn.BpmnUserGroupAssignTest
-nl.info.zac.itest.DetachedDocumentRestServiceBulkTest
-nl.info.zac.itest.DetachedDocumentRestServiceTest
-nl.info.zac.itest.DetachedDocumentRestServiceZaakspecifiekAutorisatieTest
-nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceTest
-nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceZaakspecifiekAutorisatieTest
-nl.info.zac.itest.InboxDocumentRestServiceTest
-nl.info.zac.itest.InboxProductaanvraagRestServiceTest
-nl.info.zac.itest.MailRestServiceTest
-nl.info.zac.itest.NotificationTest
-nl.info.zac.itest.SearchRestServiceLeesrechtTest
-nl.info.zac.itest.StaticCacheFilterTest
-nl.info.zac.itest.TaskRestServiceTest
-nl.info.zac.itest.WebDavServletTest
-nl.info.zac.itest.ZaakBesluitRestServiceTest
-nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeHoofdzaakArchiveTest
-nl.info.zac.itest.ZaakRestServiceCompleteTest
-nl.info.zac.itest.ZaakRestServiceExtensionTest
-nl.info.zac.itest.ZaakRestServiceLinkParentChildZaken
-nl.info.zac.itest.ZaakRestServiceTerminateTest
-nl.info.zac.itest.ZaakspecifiekeAutorisatieRestServiceTest
-nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnTest
-nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnUpdateTest
-nl.info.zac.itest.ZaaktypeConfigurationRestServicePagingTest
 
 [shard 2]
 
 # specs annotated with @Isolate
-nl.info.zac.itest.bpmn.BpmnProcessDefinitionRestServiceTest
-nl.info.zac.itest.IndexingAdminRestServiceTest
-nl.info.zac.itest.KlantRestServiceTest
-nl.info.zac.itest.SignaleringRestServiceRolDestroyTest
+nl.info.zac.itest.NotificationRecoveryTest
+nl.info.zac.itest.ReferenceTableRestServiceTest
 nl.info.zac.itest.SignaleringRestServiceTaakSignaleringenTest
-nl.info.zac.itest.SignaleringRestServiceZaakspecifiekAutorisatieTest
-nl.info.zac.itest.TaskRestServiceTaakAfgerondSignaleringTest
 
 # other specs
-nl.info.zac.itest.AanvullendeInformatieTaskCompleteTest
-nl.info.zac.itest.AppContainerTest
-nl.info.zac.itest.BagRestServiceTest
-nl.info.zac.itest.bpmn.BpmnSuspendResumeExtendRestServiceTest
-nl.info.zac.itest.bpmn.BpmnZaakBrondatumArchiveTest
-nl.info.zac.itest.bpmn.BpmnZaakRestServiceTest
-nl.info.zac.itest.bpmn.BpmnZaakspecifiekAutorisatieTest
 nl.info.zac.itest.bpmn.ZaakRestServiceBpmnWarningTest
-nl.info.zac.itest.DocumentCreationRestServiceTest
-nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceMoveTest
-nl.info.zac.itest.GebruikersvoorkeurenRestServiceTest
-nl.info.zac.itest.HealthCheckRestServiceTest
-nl.info.zac.itest.LargeDocumentUploadTest
-nl.info.zac.itest.LoggingTest
-nl.info.zac.itest.NoteServiceTest
-nl.info.zac.itest.NotificationZaakUpdateWebSocketListenerTest
+nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnMailTest
+nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnSmartDocumentsTest
+nl.info.zac.itest.DetachedDocumentRestServiceBulkTest
+nl.info.zac.itest.DetachedDocumentRestServiceTest
+nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceHistorieTest
+nl.info.zac.itest.IdentityRestServiceTest
+nl.info.zac.itest.MailRestServiceTest
+nl.info.zac.itest.NotificationInformatieobjectDestroyTest
+nl.info.zac.itest.NotificationTest
 nl.info.zac.itest.NotificationZaakinformatieobjectDestroyTest
-nl.info.zac.itest.SearchRestServiceZaakspecifiekAutorisatieTest
-nl.info.zac.itest.WebSocketServerEndPointTest
-nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeAfgehandeldArchiveTest
-nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeIngangsdatumBesluitArchiveTest
-nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeTermijnArchiveTest
-nl.info.zac.itest.ZaakSuspendRestServiceTest
+nl.info.zac.itest.SearchRestServiceTest
+nl.info.zac.itest.StaticCacheFilterTest
+nl.info.zac.itest.TaskRestServiceCompleteTest
+nl.info.zac.itest.TaskRestServiceTaakbehandelaarZaakspecifiekAutorisatieTest
+nl.info.zac.itest.WebDavServletTest
+nl.info.zac.itest.ZaakRestServiceHistoryTest
 
 [shard 3]
 
 # specs annotated with @Isolate
-nl.info.zac.itest.DataSourceConnectionValidationTest
 nl.info.zac.itest.MailtemplateBeheerRestServiceTest
-nl.info.zac.itest.MailtemplateKoppelingRestServiceTest
-nl.info.zac.itest.NotificationProductaanvraagCmmnTest
-nl.info.zac.itest.NotificationZaakDestroyTest
 nl.info.zac.itest.NotificationZaaktypeCompletionParametersTest
-nl.info.zac.itest.ReferenceTableRestServiceTest
+nl.info.zac.itest.SignaleringRestServiceZaakspecifiekAutorisatieTest
+
+# other specs
+nl.info.zac.itest.bpmn.BpmnDelegateAuthorisationTest
+nl.info.zac.itest.bpmn.BpmnUserGroupAssignTest
+nl.info.zac.itest.bpmn.BpmnZaakRestServiceTest
+nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnUpdateTest
+nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceZaakspecifiekAutorisatieTest
+nl.info.zac.itest.HealthCheckRestServiceTest
+nl.info.zac.itest.NotificationInboxTest
+nl.info.zac.itest.SearchRestServiceZaakspecifiekAutorisatieTest
+nl.info.zac.itest.TaskRestServiceGoedkeurenTest
+nl.info.zac.itest.ZaakKoppelenRestServiceTest
+nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeAfgehandeldArchiveTest
+nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeEigenschapArchiveTest
+nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeIngangsdatumBesluitArchiveTest
+nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeTermijnArchiveTest
+nl.info.zac.itest.ZaaktypeConfigurationRestServicePagingTest
+nl.info.zac.itest.ZaaktypeConfigurationRestServiceTest
+
+[shard 4]
+
+# specs annotated with @Isolate
+nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnProcessDefinitionTest
+nl.info.zac.itest.IndexingAdminRestServiceTest
+nl.info.zac.itest.MailtemplateBeheerRestServiceProtectionTest
+nl.info.zac.itest.MailtemplateKoppelingRestServiceTest
+nl.info.zac.itest.TaskRestServiceTaakAfgerondSignaleringTest
+
+# other specs
+nl.info.zac.itest.BagRestServiceTest
+nl.info.zac.itest.bpmn.BpmnZaakBrondatumArchiveTest
+nl.info.zac.itest.bpmn.BpmnZaakspecifiekAutorisatieTest
+nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnProductaanvraagtypeTest
+nl.info.zac.itest.ConfigurationRestServiceTest
+nl.info.zac.itest.DetachedDocumentRestServiceZaakspecifiekAutorisatieTest
+nl.info.zac.itest.GebruikersvoorkeurenRestServiceTest
+nl.info.zac.itest.InboxDocumentRestServiceTest
+nl.info.zac.itest.NoteServiceTest
+nl.info.zac.itest.NotificationProductaanvraagIdempotencyTest
+nl.info.zac.itest.WebSocketServerEndPointTest
+nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeVervaldatumBesluitArchiveTest
+nl.info.zac.itest.ZaaktypeConfigurationRestServiceRoundTripTest
+
+[shard 5]
+
+# specs annotated with @Isolate
 nl.info.zac.itest.SignaleringAdminRestServiceTest
 nl.info.zac.itest.SignaleringRestServiceTest
+
+# other specs
+nl.info.zac.itest.AppContainerTest
+nl.info.zac.itest.bpmn.BpmnSendConfirmationEmailRestServiceTest
+nl.info.zac.itest.bpmn.BpmnSuspendResumeExtendRestServiceTest
+nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceTest
+nl.info.zac.itest.InboxProductaanvraagRestServiceTest
+nl.info.zac.itest.LargeDocumentUploadTest
+nl.info.zac.itest.LoggingTest
+nl.info.zac.itest.NotificationZaakUpdateWebSocketListenerTest
+nl.info.zac.itest.PlanItemsRestServiceTest
+nl.info.zac.itest.SearchRestServiceLeesrechtTest
+nl.info.zac.itest.SignaleringRestServiceGroupInstellingenAuthorisationTest
+nl.info.zac.itest.TaskRestServiceTest
+nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeHoofdzaakArchiveTest
+nl.info.zac.itest.ZaakRestServiceCompleteTest
+nl.info.zac.itest.ZaakRestServiceExtensionTest
+nl.info.zac.itest.ZaakspecifiekeAutorisatieRestServiceTest
+nl.info.zac.itest.ZaakSuspendRestServiceTest
+
+[shard 6]
+
+# specs annotated with @Isolate
+nl.info.zac.itest.bpmn.BpmnProcessDefinitionRestServiceTest
+nl.info.zac.itest.DataSourceConnectionValidationTest
+nl.info.zac.itest.KlantRestServiceTest
+nl.info.zac.itest.NotificationProductaanvraagCmmnTest
+nl.info.zac.itest.NotificationZaakDestroyTest
+nl.info.zac.itest.SignaleringRestServiceRolDestroyTest
+nl.info.zac.itest.SignaleringRestServiceSelfAssignmentTest
 nl.info.zac.itest.ZaaktypeCmmnConfigurationRestServiceSmartDocumentsTest
 
 # other specs
+nl.info.zac.itest.AanvullendeInformatieTaskCompleteTest
 nl.info.zac.itest.bpmn.BpmnSignDocumentRestServiceTest
-nl.info.zac.itest.ConfigurationRestServiceTest
-nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceHistorieTest
-nl.info.zac.itest.IdentityRestServiceTest
-nl.info.zac.itest.NotificationInformatieobjectDestroyTest
+nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnTest
+nl.info.zac.itest.DocumentCreationRestServiceTest
+nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceMoveTest
 nl.info.zac.itest.NotificationProductaanvraagBpmnTest
-nl.info.zac.itest.NotificationProductaanvraagIdempotencyTest
-nl.info.zac.itest.PlanItemsRestServiceTest
-nl.info.zac.itest.SearchRestServiceTest
-nl.info.zac.itest.SignaleringRestServiceGroupInstellingenAuthorisationTest
-nl.info.zac.itest.TaskRestServiceCompleteTest
-nl.info.zac.itest.TaskRestServiceGoedkeurenTest
-nl.info.zac.itest.TaskRestServiceTaakbehandelaarZaakspecifiekAutorisatieTest
 nl.info.zac.itest.TaskRestServiceZaakspecifiekAutorisatieTest
-nl.info.zac.itest.ZaakKoppelenRestServiceTest
-nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeEigenschapArchiveTest
-nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeVervaldatumBesluitArchiveTest
+nl.info.zac.itest.ZaakBesluitRestServiceTest
 nl.info.zac.itest.ZaakRestServiceCreateLinkedZaakTest
-nl.info.zac.itest.ZaakRestServiceHistoryTest
-nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnSmartDocumentsTest
-nl.info.zac.itest.ZaaktypeConfigurationRestServiceTest
-nl.info.zac.itest.ZaaktypeConfigurationRestServiceRoundTripTest
-nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnProductaanvraagtypeTest
-nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnMailTest
+nl.info.zac.itest.ZaakRestServiceLinkParentChildZaken
+nl.info.zac.itest.ZaakRestServiceTerminateTest

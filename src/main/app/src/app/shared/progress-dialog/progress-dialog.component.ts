@@ -9,7 +9,7 @@ import { MatProgressBarModule } from "@angular/material/progress-bar";
 @Component({
   selector: "app-progress-dialog",
   templateUrl: "./progress-dialog.component.html",
-  styleUrls: ["./progress-dialog.component.less"],
+  styleUrl: "./progress-dialog.component.less",
   imports: [MatProgressBarModule],
 })
 export class ProgressDialogComponent {

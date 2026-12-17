@@ -8,11 +8,11 @@
   <span class="flex-grow-1">
     {{ "actie.zaak.verlengen" | translate }}
   </span>
-  <button mat-icon-button (click)="close()">
+  <button type="button" mat-icon-button (click)="close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <mat-dialog-content>
   <form [formGroup]="form" (submit)="verlengen()">
@@ -23,12 +23,15 @@
         </mat-hint>
       </zac-input>
       @if (data.zaak.einddatumGepland) {
-        <zac-date [form]="form" key="einddatumGepland"> </zac-date>
+        <zac-date [form]="form" key="einddatumGepland" />
       }
-      <zac-date [form]="form" key="uiterlijkeEinddatumAfdoening"></zac-date>
-      <zac-checkbox [form]="form" key="takenVerlengen" label="taken.verlengen">
-      </zac-checkbox>
-      <zac-input [form]="form" key="redenVerlenging" label="reden"> </zac-input>
+      <zac-date [form]="form" key="uiterlijkeEinddatumAfdoening" />
+      <zac-checkbox
+        [form]="form"
+        key="takenVerlengen"
+        label="taken.verlengen"
+      />
+      <zac-input [form]="form" key="redenVerlenging" label="reden" />
     </fieldset>
     <fieldset class="mt-4 flex-row">
       <button
@@ -43,7 +46,7 @@
       >
         @if (extendZaakMutation.isPending()) {
           <mat-icon>
-            <mat-spinner diameter="18"></mat-spinner>
+            <mat-spinner diameter="18" />
           </mat-icon>
         }
         {{ "actie.zaak.verlengen" | translate }}

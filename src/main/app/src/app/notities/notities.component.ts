@@ -55,7 +55,7 @@ function oldestFirst(
 @Component({
   selector: "zac-notities",
   templateUrl: "./notities.component.html",
-  styleUrls: ["./notities.component.less"],
+  styleUrl: "./notities.component.less",
   standalone: true,
   imports: [
     MatButtonModule,

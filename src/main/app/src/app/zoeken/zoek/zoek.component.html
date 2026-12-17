@@ -24,7 +24,7 @@
       type="button"
       matSuffix
       id="zac-button"
-      title="{{ 'actie.zoeken.zac' | translate }}"
+      [title]="'actie.zoeken.zac' | translate"
       [color]="zoekType() === ZoekType.ZAC ? 'primary' : null"
       (click)="setZoektype(ZoekType.ZAC)"
     >
@@ -36,7 +36,7 @@
         type="button"
         matSuffix
         id="personen-button"
-        title="{{ 'actie.zoeken.persoon' | translate }}"
+        [title]="'actie.zoeken.persoon' | translate"
         [color]="zoekType() === ZoekType.PERSONEN ? 'primary' : null"
         (click)="setZoektype(ZoekType.PERSONEN)"
       >
@@ -48,7 +48,7 @@
       type="button"
       matSuffix
       id="bedrijven-button"
-      title="{{ 'actie.zoeken.bedrijf' | translate }}"
+      [title]="'actie.zoeken.bedrijf' | translate"
       [color]="zoekType() === ZoekType.BEDRIJVEN ? 'primary' : null"
       (click)="setZoektype(ZoekType.BEDRIJVEN)"
     >
@@ -59,7 +59,7 @@
       type="button"
       matSuffix
       id="bagObjecten-button"
-      title="{{ 'actie.zoeken.bag-object' | translate }}"
+      [title]="'actie.zoeken.bag-object' | translate"
       [color]="zoekType() === ZoekType.BAG_OBJECTEN ? 'primary' : null"
       (click)="setZoektype(ZoekType.BAG_OBJECTEN)"
     >
@@ -101,11 +101,12 @@
           id="zoekVeld"
           matInput
           (keyup.enter)="keywordsChange()"
-          placeholder="{{ 'msg.zoeken.trefwoorden.placeholder' | translate }}"
+          [placeholder]="'msg.zoeken.trefwoorden.placeholder' | translate"
           maxlength="100"
         />
         @if (hasSearched() && zoekType() === ZoekType.ZAC) {
           <button
+            type="button"
             [title]="'actie.zoekopdracht.wissen' | translate"
             (click)="reset()"
             mat-icon-button
@@ -117,6 +118,7 @@
         }
         @if (!hasSearched() && zoekType() === ZoekType.ZAC) {
           <button
+            type="button"
             (click)="zoeken()"
             mat-icon-button
             matSuffix
@@ -127,7 +129,7 @@
           </button>
         }
         @if (isLoadingResults() && slow()) {
-          <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+          <mat-progress-bar mode="indeterminate" />
         }
       </mat-form-field>
     </div>
@@ -149,8 +151,7 @@
                   "
                   [opties]="filter.value ?? []"
                   (changed)="filterChanged(filter.key, $event)"
-                >
-                </zac-multi-facet-filter>
+                />
               }
             </div>
           }
@@ -158,7 +159,7 @@
             <zac-zaak-betrokkene-filter
               [zoekparameters]="zoekParameters()"
               (changed)="zoeken()"
-            ></zac-zaak-betrokkene-filter>
+            />
           }
           @if (
             hasZaken() ||
@@ -170,32 +171,28 @@
               label="startdatum"
               [range]="zoekParameters().datums?.STARTDATUM"
               (changed)="dateFilterChange('STARTDATUM', $event)"
-            >
-            </zac-date-filter>
+            />
           }
           @if (hasZaken() || !!zoekParameters().datums?.ZAAK_STREEFDATUM) {
             <zac-date-filter
               label="zaak.streefdatum"
               [range]="zoekParameters().datums?.ZAAK_STREEFDATUM"
               (changed)="dateFilterChange('ZAAK_STREEFDATUM', $event)"
-            >
-            </zac-date-filter>
+            />
           }
           @if (hasZaken() || !!zoekParameters().datums?.ZAAK_FATALE_DATUM) {
             <zac-date-filter
               label="zaak.fataledatum"
               [range]="zoekParameters().datums?.ZAAK_FATALE_DATUM"
               (changed)="dateFilterChange('ZAAK_FATALE_DATUM', $event)"
-            >
-            </zac-date-filter>
+            />
           }
           @if (hasZaken() || !!zoekParameters().datums?.ZAAK_EINDDATUM) {
             <zac-date-filter
               label="zaak.einddatum"
               [range]="zoekParameters().datums?.ZAAK_EINDDATUM"
               (changed)="dateFilterChange('ZAAK_EINDDATUM', $event)"
-            >
-            </zac-date-filter>
+            />
           }
         }
       </div>
@@ -206,23 +203,23 @@
               <zac-zaak-zoek-object
                 [sideNav]="zoekenSideNav()!"
                 [zaak]="getZaakZoekObject(zoekObject)"
-              ></zac-zaak-zoek-object>
+              />
             }
             @case ("TAAK") {
               <zac-taak-zoek-object
                 [sideNav]="zoekenSideNav()!"
                 [taak]="getTaakZoekObject(zoekObject)"
-              ></zac-taak-zoek-object>
+              />
             }
             @case ("DOCUMENT") {
               <zac-document-zoek-object
                 [sideNav]="zoekenSideNav()!"
                 [document]="getDocumentZoekObject(zoekObject)"
-              ></zac-document-zoek-object>
+              />
             }
           }
 
-          <mat-divider></mat-divider>
+          <mat-divider />
         }
         @if (zoekResultaat().totaal === 0 && !isLoadingResults()) {
           <p class="geen-resultaat">
@@ -233,22 +230,21 @@
     </div>
   }
   @if (zoekType() === ZoekType.PERSONEN) {
-    <zac-persoon-zoek [sideNav]="zoekenSideNav()!"> </zac-persoon-zoek>
+    <zac-persoon-zoek [sideNav]="zoekenSideNav()!" />
   }
   @if (zoekType() === ZoekType.BEDRIJVEN) {
-    <zac-bedrijf-zoek [sideNav]="zoekenSideNav()!"></zac-bedrijf-zoek>
+    <zac-bedrijf-zoek [sideNav]="zoekenSideNav()!" />
   }
   @if (zoekType() === ZoekType.BAG_OBJECTEN) {
-    <zac-bag-zoek [sideNav]="zoekenSideNav()!"></zac-bag-zoek>
+    <zac-bag-zoek [sideNav]="zoekenSideNav()!" />
   }
   <mat-paginator
-    [ngClass]="{ hide: zoekType() !== ZoekType.ZAC }"
+    [class.hide]="zoekType() !== ZoekType.ZAC"
     [length]="aantalResultaten()"
     [pageIndex]="zoekParameters().page"
     [pageSize]="zoekParameters().rows"
     [pageSizeOptions]="[10, 25, 50, 100]"
     (page)="pageChanged($event)"
     sticky
-  >
-  </mat-paginator>
+  />
 </div>

@@ -16,7 +16,7 @@ import { PersoonZoekComponent } from "../personen/persoon-zoek.component";
 @Component({
   selector: "zac-klant-zoek",
   templateUrl: "./klant-zoek.component.html",
-  styleUrls: ["./klant-zoek.component.less"],
+  styleUrl: "./klant-zoek.component.less",
   standalone: true,
   imports: [
     MatTabsModule,

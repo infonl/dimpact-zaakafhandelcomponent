@@ -130,7 +130,15 @@ def main() -> None:
         default=20,
         metavar="SECONDS",
         help="How long to wait for Open Notificaties before notifying ZAC directly (default: 20). "
-        "Keep it when Open Notificaties runs: a notification that arrives later makes ZAC answer HTTP 500.",
+        "ZAC recognises a notification that Open Notificaties delivers later, and handles the document once.",
+    )
+    parser.add_argument(
+        "--handling-timeout",
+        type=int,
+        default=30,
+        metavar="SECONDS",
+        help="How long to wait for ZAC to handle the notifications it was sent directly (default: 30). "
+        "ZAC stores a notification and answers before it handles it.",
     )
     parser.add_argument("--zac-url", default="http://localhost:8080", metavar="URL", help="ZAC base URL")
     parser.add_argument("--keycloak-url", default="http://localhost:8081", metavar="URL", help="Keycloak base URL")
@@ -163,7 +171,13 @@ def main() -> None:
             notify_zac(document_uuid, args.open_zaak_url, args.zac_url)
             print(f"  notified ZAC of {run_id}-{sequence} directly")
 
-    in_inbox = inbox_document_uuids(run_id, token_manager, args.zac_url)
+    if not in_inbox.issuperset(document_uuids):
+        print(f"Waiting up to {args.handling_timeout}s for ZAC to handle the notifications...")
+        deadline = time.monotonic() + args.handling_timeout
+        in_inbox = inbox_document_uuids(run_id, token_manager, args.zac_url)
+        while time.monotonic() < deadline and not in_inbox.issuperset(document_uuids):
+            time.sleep(1)
+            in_inbox = inbox_document_uuids(run_id, token_manager, args.zac_url)
     print(f"\nInbox documenten now in ZAC: {len(in_inbox.intersection(document_uuids))} of {args.count}")
     print(f"  {args.zac_url}/documenten/inbox")
     print(f"  {FRONTEND_DEV_URL}/documenten/inbox")

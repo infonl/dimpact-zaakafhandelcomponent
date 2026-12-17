@@ -25,7 +25,7 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
 @Component({
   selector: "zac-multi-facet-filter",
   templateUrl: "./multi-facet-filter.component.html",
-  styleUrls: ["./multi-facet-filter.component.less"],
+  styleUrl: "./multi-facet-filter.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,

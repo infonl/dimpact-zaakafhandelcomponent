@@ -7,7 +7,6 @@ package nl.info.zac.notification.handler
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
@@ -127,11 +126,13 @@ class ChangeEventHandlersTest : BehaviorSpec({
     given("The handlers") {
         handlersByName.forEach { (name, handler) -> every { handler.name } returns name }
 
-        `when`("the handler with a name is looked up") {
-            val handler = changeEventHandlers.named(ChangeEventHandlerName.INDEXING)
+        `when`("the handlers with some names are looked up") {
+            val handlers = changeEventHandlers.named(
+                listOf(ChangeEventHandlerName.SCREEN_EVENTS, ChangeEventHandlerName.INDEXING)
+            )
 
-            then("it is the handler with that name") {
-                handler shouldBeSameInstanceAs indexingChangeEventHandler
+            then("they are the handlers with those names, in the order in which they run") {
+                handlers shouldBe listOf(indexingChangeEventHandler, screenEventChangeEventHandler)
             }
         }
     }

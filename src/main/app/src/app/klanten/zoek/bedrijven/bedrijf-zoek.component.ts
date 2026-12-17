@@ -49,7 +49,7 @@ import { FormCommunicatieService } from "../form-communicatie-service";
 @Component({
   selector: "zac-bedrijf-zoek",
   templateUrl: "./bedrijf-zoek.component.html",
-  styleUrls: ["./bedrijf-zoek.component.less"],
+  styleUrl: "./bedrijf-zoek.component.less",
   standalone: true,
   imports: [
     ZacSelect,

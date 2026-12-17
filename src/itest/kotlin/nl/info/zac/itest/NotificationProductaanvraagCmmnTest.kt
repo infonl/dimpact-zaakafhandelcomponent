@@ -67,6 +67,7 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAK_PRODUCTAANVRAAG_COMBO_ID
 import nl.info.zac.itest.config.ItestConfiguration.ZAAK_PRODUCTAANVRAAG_INVALID_IDENTIFICATION
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.config.RAADPLEGER_1
+import nl.info.zac.itest.util.awaitNotificationsHandled
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringExtraneousFields
 import okhttp3.Headers
 import org.json.JSONArray
@@ -129,6 +130,7 @@ class NotificationProductaanvraagCmmnTest : BehaviorSpec({
                         )
                     ).toString()
                 )
+                awaitNotificationsHandled("$OBJECTS_BASE_URI/$OBJECT_PRODUCTAANVRAAG_1_UUID")
                 then(
                     """the response should be 'no content', a zaak should be created in OpenZaak
                         using zaaktype 'melding klein evenement' and a zaak CMMN proces should be started in ZAC"""
@@ -266,6 +268,7 @@ class NotificationProductaanvraagCmmnTest : BehaviorSpec({
                         )
                     ).toString()
                 )
+                awaitNotificationsHandled("$OBJECTS_BASE_URI/$OBJECT_PRODUCTAANVRAAG_4_UUID")
                 then(
                     """the response should be 'no content', a zaak should be created in OpenZaak,
                         and a zaak CMMN proces should be started in ZAC
@@ -364,6 +367,7 @@ class NotificationProductaanvraagCmmnTest : BehaviorSpec({
                         )
                     ).toString()
                 )
+                awaitNotificationsHandled("$OBJECTS_BASE_URI/$OBJECT_PRODUCTAANVRAAG_5_UUID")
                 then(
                     """the response should be 'no content', a zaak should be created in OpenZaak,
                     a zaak CMMN proces should be started in ZAC,
@@ -455,6 +459,7 @@ class NotificationProductaanvraagCmmnTest : BehaviorSpec({
                         )
                     ).toString()
                 )
+                awaitNotificationsHandled("$OBJECTS_BASE_URI/$OBJECT_PRODUCTAANVRAAG_2_UUID")
 
                 then(
                     "the response should be 'no content', a zaak should be created and started in ZAC"
@@ -546,6 +551,7 @@ class NotificationProductaanvraagCmmnTest : BehaviorSpec({
                         )
                     ).toString()
                 )
+                awaitNotificationsHandled("$OBJECTS_BASE_URI/$OBJECT_PRODUCTAANVRAAG_COMBO_UUID")
 
                 then(
                     """the response should be 'no content', a zaak should be created in OpenZaak
@@ -634,6 +640,7 @@ class NotificationProductaanvraagCmmnTest : BehaviorSpec({
                         )
                     ).toString()
                 )
+                awaitNotificationsHandled("$OBJECTS_BASE_URI/$OBJECT_PRODUCTAANVRAAG_VESTIGINGS_ONLY_UUID")
 
                 val getZaakResponse = itestHttpClient.performGetRequest(
                     url = "$ZAC_API_URI/zaken/zaak/id/$ZAAK_PRODUCTAANVRAAG_INVALID_IDENTIFICATION",
@@ -698,6 +705,7 @@ class NotificationProductaanvraagCmmnTest : BehaviorSpec({
                         )
                     ).toString()
                 )
+                awaitNotificationsHandled("$OBJECTS_BASE_URI/$OBJECT_PRODUCTAANVRAAG_3_UUID")
                 then(
                     """the response should be 'no content', a zaak should be created in OpenZaak
                         using zaaktype 'melding klein evenement' and a zaak CMMN proces should be started in ZAC
@@ -781,6 +789,7 @@ class NotificationProductaanvraagCmmnTest : BehaviorSpec({
                         )
                     ).toString()
                 )
+                awaitNotificationsHandled("$OBJECTS_BASE_URI/$OBJECT_PRODUCTAANVRAAG_4_UUID")
 
                 then("ZAC still responds successfully so that Open Notificaties stops redelivering") {
                     response.code shouldBe HTTP_NO_CONTENT
