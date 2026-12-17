@@ -35,7 +35,7 @@ These elements are allowed:
 - start events without an event definition, so no timer, message or signal start events
 - end events without an event definition, or with a terminate event definition
 - user tasks
-- exclusive gateways and parallel gateways
+- exclusive gateways, inclusive gateways and parallel gateways
 - sequence flows, with or without a condition, but not a condition with a `language`
 - service tasks with a `flowable:class` that is one of the ZAC delegates in [Supported functionality](#supported-functionality):
   - `net.atos.zac.flowable.delegate.ExtendZaakDelegate`

@@ -43,6 +43,7 @@ and its consequences. See [ADR-0007](0007-record-architecture-decisions-in-git-a
 | [0033](0033-attest-the-build-provenance-and-sboms-of-the-published-docker-image.md) | Attest the build provenance and SBOMs of the published Docker image | superseded | Every image pushed from `main` or a hotfix branch gets a signed build provenance and three CycloneDX SBOM attestations; the SBOMs are attached to the release. |
 | [0034](0034-scan-the-code-with-codeql-and-the-docker-images-and-helm-chart-with-trivy.md) | Scan the code with CodeQL and the Docker images and Helm chart with Trivy | accepted | CodeQL scans every pull request and push to `main`; Trivy scans the ZAC image and the Helm chart images after every change to `main` and every night, and the Dockerfile and chart for misconfigurations. |
 | [0036](0036-attest-the-build-provenance-and-sboms-of-the-docker-image-including-the-wildfly-server.md) | Attest the build provenance and SBOMs of the Docker image, including the WildFly server | accepted | Every image pushed from `main` or a hotfix branch gets a signed build provenance and four CycloneDX SBOM attestations, including the WildFly server; the SBOMs are attached to the release. |
+| [0037](0037-keep-the-zookeeper-image-of-the-zookeeper-operator-until-the-operator-is-replaced.md) | Keep the ZooKeeper image of the zookeeper-operator until the operator is replaced | accepted | The hooks of the zookeeper-operator run a maintained kubectl image; ZooKeeper keeps the pravega image, because the Adobe image needs the Adobe operator. |
 
 ## When to write an ADR
 

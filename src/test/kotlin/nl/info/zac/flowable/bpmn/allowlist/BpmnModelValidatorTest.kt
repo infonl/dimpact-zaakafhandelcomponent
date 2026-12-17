@@ -32,7 +32,7 @@ class BpmnModelValidatorTest : BehaviorSpec({
         }
     }
 
-    given("a model with a user task, gateways, a ZAC delegate and a terminate end event") {
+    given("a model with a user task, all three kinds of gateway, a ZAC delegate and a terminate end event") {
         val processDefinitionContent = bpmnContent(
             """
             <startEvent id="start"/>
@@ -42,7 +42,11 @@ class BpmnModelValidatorTest : BehaviorSpec({
               <conditionExpression><![CDATA[${'$'}{testProcess == 'assignZaak'}]]></conditionExpression>
             </sequenceFlow>
             <parallelGateway id="parallel"/>
-            <sequenceFlow id="flow3" sourceRef="parallel" targetRef="userTask"/>
+            <sequenceFlow id="flow3" sourceRef="parallel" targetRef="inclusive"/>
+            <inclusiveGateway id="inclusive"/>
+            <sequenceFlow id="flow3b" sourceRef="inclusive" targetRef="userTask">
+              <conditionExpression><![CDATA[${'$'}{selectedBehandelaars.a}]]></conditionExpression>
+            </sequenceFlow>
             <userTask id="userTask" name="Task" flowable:assignee="${'$'}{var:get(zaakBehandelaar)}"
                       flowable:candidateGroups="${'$'}{zaakGroep}">
               <extensionElements>
@@ -62,6 +66,26 @@ class BpmnModelValidatorTest : BehaviorSpec({
         )
 
         then("no violations are found") {
+            BpmnModelValidator.findViolations(processDefinitionContent).shouldBeEmpty()
+        }
+    }
+
+    given("a model with a text annotation from Flowable Design with text that is not a valid expression") {
+        val processDefinitionContent = bpmnContent(
+            """
+            <textAnnotation id="annotation" xmlns:design="http://flowable.org/design">
+              <extensionElements>
+                <design:text><![CDATA[Zaken ${'$'}{var:get(zaakBehandelaar} and ${'$'}{''.getClass()}]]></design:text>
+              </extensionElements>
+              <text>Zaken ${'$'}{var:get(zaakBehandelaar} and ${'$'}{''.getClass()}</text>
+            </textAnnotation>
+            """
+        )
+
+        then(
+            "no violations are found, because Flowable never evaluates the text of a text annotation " +
+                "or the copy of that text that Flowable Design keeps in its extension elements"
+        ) {
             BpmnModelValidator.findViolations(processDefinitionContent).shouldBeEmpty()
         }
     }
