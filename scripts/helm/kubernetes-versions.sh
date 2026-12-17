@@ -13,7 +13,7 @@
 set -euo pipefail
 
 # Only the minor version is used. Renovate updates it to a new minor version only.
-LATEST_STABLE_KUBERNETES_VERSION="v1.37.0" # latest stable Kubernetes version updated by renovate
+LATEST_STABLE_KUBERNETES_VERSION="v1.38.0" # latest stable Kubernetes version updated by renovate
 OLDER_MINOR_VERSIONS=3
 
 repository_root="$(cd "$(dirname "$0")/../.." && pwd)"
