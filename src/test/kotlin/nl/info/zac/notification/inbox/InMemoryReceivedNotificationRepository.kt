@@ -14,8 +14,9 @@ import java.time.ZoneOffset
 import java.util.UUID
 
 /**
- * Keeps the received notifications in memory, with the semantics of [ReceivedNotificationRepository], for unit tests
- * that run [NotificationProcessor] without a database. Time stands still unless a test moves [now].
+ * Keeps the received notifications in memory, with the semantics of [ReceivedNotificationRepository] apart from the
+ * pairing of twins, for unit tests that run [NotificationProcessor] without a database. Time stands still unless a test
+ * moves [now].
  */
 class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mockk()) {
     private data class Row(
@@ -54,6 +55,7 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
     override fun store(
         identity: DeliveryIdentity,
         changeEvent: ChangeEvent,
+        changeKey: String,
         handlers: List<ChangeEventHandlerName>
     ): StoreOutcome {
         val existing = rows.singleOrNull { it.identity == identity }
@@ -72,13 +74,17 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
         changeEvent: ChangeEvent,
         handlers: List<ChangeEventHandlerName>
     ): StoreOutcome {
+        val status = when {
+            handlers.isEmpty() -> ReceivedNotificationStatus.VERWERKT
+            else -> ReceivedNotificationStatus.TE_VERWERKEN
+        }
         rows += Row(
             identity = identity,
             notification = ReceivedNotification(
                 id = rows.size + 1L,
                 changeEvent = changeEvent,
                 form = identity.form,
-                status = if (handlers.isEmpty()) ReceivedNotificationStatus.VERWERKT else ReceivedNotificationStatus.TE_VERWERKEN,
+                status = status,
                 attempts = 0,
                 receivedAt = now.atZone(ZoneOffset.UTC),
                 lastAttemptAt = null,
@@ -86,7 +92,10 @@ class InMemoryReceivedNotificationRepository : ReceivedNotificationRepository(mo
             ),
             nextAttemptAt = now
         )
-        return if (handlers.isEmpty()) StoreOutcome.STORED_WITHOUT_HANDLERS else StoreOutcome.STORED
+        return when (status) {
+            ReceivedNotificationStatus.VERWERKT -> StoreOutcome.STORED_WITHOUT_HANDLERS
+            else -> StoreOutcome.STORED
+        }
     }
 
     private fun scheduleAgain(row: Row): StoreOutcome {

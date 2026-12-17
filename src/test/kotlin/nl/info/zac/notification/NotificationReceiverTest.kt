@@ -9,6 +9,7 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
+import io.mockk.MockKMatcherScope
 import io.mockk.Runs
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
@@ -21,10 +22,15 @@ import nl.info.zac.log.LogCapture
 import nl.info.zac.notification.handler.ChangeEventHandler
 import nl.info.zac.notification.handler.ChangeEventHandlerName
 import nl.info.zac.notification.handler.ChangeEventHandlers
+import nl.info.zac.notification.inbox.DeliveryIdentity
+import nl.info.zac.notification.inbox.NotificationForm
 import nl.info.zac.notification.inbox.NotificationProcessor
 import nl.info.zac.notification.inbox.ReceivedNotificationRepository
 import nl.info.zac.notification.inbox.StoreOutcome
+import nl.info.zac.notification.inbox.changeKey
 import nl.info.zac.notification.inbox.deliveryIdentity
+import nl.info.zac.notification.intake.CloudEventReader
+import nl.info.zac.notification.intake.NotificationReadResult
 import java.net.URI
 import java.time.ZonedDateTime
 import java.util.UUID
@@ -38,6 +44,7 @@ class NotificationReceiverTest : BehaviorSpec({
     val changeEventHandlers = mockk<ChangeEventHandlers>()
     val receivedNotificationRepository = mockk<ReceivedNotificationRepository>()
     val notificationProcessor = mockk<NotificationProcessor>()
+    val cloudEventReader = mockk<CloudEventReader>()
     val httpHeaders = mockk<HttpHeaders>()
     val indexingChangeEventHandler = mockk<ChangeEventHandler>()
     val screenEventChangeEventHandler = mockk<ChangeEventHandler>()
@@ -45,6 +52,7 @@ class NotificationReceiverTest : BehaviorSpec({
         changeEventHandlers = changeEventHandlers,
         receivedNotificationRepository = receivedNotificationRepository,
         notificationProcessor = notificationProcessor,
+        cloudEventReader = cloudEventReader,
         secret = SECRET
     )
     val zaakUUID = UUID.randomUUID()
@@ -69,9 +77,20 @@ class NotificationReceiverTest : BehaviorSpec({
         }
     """.trimIndent()
 
+    fun MockKMatcherScope.storeOfAnyNotification() =
+        receivedNotificationRepository.store(identity = any(), changeEvent = any(), changeKey = any(), handlers = any())
+
+    fun MockKMatcherScope.storeOfAnyNotificationWithoutHandlers() =
+        receivedNotificationRepository.store(identity = any(), changeEvent = any(), changeKey = any(), handlers = emptyList())
+
     fun givenAnAuthorizedJsonRequest(contentType: String = "application/json") {
         every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET
         every { httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns contentType
+    }
+
+    fun givenAClassicNotification(contentType: String = "application/json") {
+        givenAnAuthorizedJsonRequest(contentType)
+        every { cloudEventReader.isBinary(httpHeaders) } returns false
     }
 
     fun givenTheIndexingHandlerApplies() {
@@ -81,7 +100,7 @@ class NotificationReceiverTest : BehaviorSpec({
 
     context("Storing a notification") {
         given("A notification to which two handlers apply") {
-            givenAnAuthorizedJsonRequest()
+            givenAClassicNotification()
             val changeEvent = zaakNotification.toChangeEvent()
             val handlerNames = listOf(ChangeEventHandlerName.INDEXING, ChangeEventHandlerName.SCREEN_EVENTS)
             every {
@@ -90,7 +109,12 @@ class NotificationReceiverTest : BehaviorSpec({
             every { indexingChangeEventHandler.name } returns ChangeEventHandlerName.INDEXING
             every { screenEventChangeEventHandler.name } returns ChangeEventHandlerName.SCREEN_EVENTS
             every {
-                receivedNotificationRepository.store(zaakNotification.deliveryIdentity(), changeEvent, handlerNames)
+                receivedNotificationRepository.store(
+                    identity = zaakNotification.deliveryIdentity(),
+                    changeEvent = changeEvent,
+                    changeKey = changeEvent.changeKey(),
+                    handlers = handlerNames
+                )
             } returns StoreOutcome.STORED
             every { notificationProcessor.wakeUp() } just Runs
 
@@ -101,7 +125,12 @@ class NotificationReceiverTest : BehaviorSpec({
                     response.status shouldBe Response.Status.NO_CONTENT.statusCode
                     response.entity shouldBe null
                     verify(exactly = 1) {
-                        receivedNotificationRepository.store(zaakNotification.deliveryIdentity(), changeEvent, handlerNames)
+                        receivedNotificationRepository.store(
+                    identity = zaakNotification.deliveryIdentity(),
+                    changeEvent = changeEvent,
+                    changeKey = changeEvent.changeKey(),
+                    handlers = handlerNames
+                )
                     }
                     verify(exactly = 0) {
                         indexingChangeEventHandler.handle(any())
@@ -116,9 +145,9 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A notification posted as application/json with a charset") {
-            givenAnAuthorizedJsonRequest(contentType = "application/json; charset=utf-8")
+            givenAClassicNotification(contentType = "application/json; charset=utf-8")
             givenTheIndexingHandlerApplies()
-            every { receivedNotificationRepository.store(any(), any(), any()) } returns StoreOutcome.STORED
+            every { storeOfAnyNotification() } returns StoreOutcome.STORED
             every { notificationProcessor.wakeUp() } just Runs
 
             `when`("it is received") {
@@ -126,15 +155,15 @@ class NotificationReceiverTest : BehaviorSpec({
 
                 then("it is stored and acknowledged with 204") {
                     response.status shouldBe Response.Status.NO_CONTENT.statusCode
-                    verify(exactly = 1) { receivedNotificationRepository.store(any(), any(), any()) }
+                    verify(exactly = 1) { storeOfAnyNotification() }
                 }
             }
         }
 
         given("A notification that was received before") {
-            givenAnAuthorizedJsonRequest()
+            givenAClassicNotification()
             givenTheIndexingHandlerApplies()
-            every { receivedNotificationRepository.store(any(), any(), any()) } returns StoreOutcome.ALREADY_RECEIVED
+            every { storeOfAnyNotification() } returns StoreOutcome.ALREADY_RECEIVED
 
             `when`("Open Notificaties delivers it again") {
                 val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotificationBody)
@@ -147,9 +176,9 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A notification that failed for good") {
-            givenAnAuthorizedJsonRequest()
+            givenAClassicNotification()
             givenTheIndexingHandlerApplies()
-            every { receivedNotificationRepository.store(any(), any(), any()) } returns StoreOutcome.SCHEDULED_AGAIN
+            every { storeOfAnyNotification() } returns StoreOutcome.SCHEDULED_AGAIN
             every { notificationProcessor.wakeUp() } just Runs
 
             `when`("Open Notificaties delivers it again") {
@@ -163,10 +192,10 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A notification that cannot be stored, because the database fails") {
-            givenAnAuthorizedJsonRequest()
+            givenAClassicNotification()
             givenTheIndexingHandlerApplies()
             every {
-                receivedNotificationRepository.store(any(), any(), any())
+                storeOfAnyNotification()
             } throws IllegalStateException("fakeDatabaseFailure")
 
             `when`("it is received") {
@@ -185,11 +214,11 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A notification with a kenmerk that holds a name") {
-            givenAnAuthorizedJsonRequest()
+            givenAClassicNotification()
             val besluittypeUrl = "https://example.com/catalogi/api/v1/besluittypen/${UUID.randomUUID()}"
             every { changeEventHandlers.applyingTo(any()) } returns emptyList()
             every {
-                receivedNotificationRepository.store(any(), any(), emptyList())
+                storeOfAnyNotificationWithoutHandlers()
             } returns StoreOutcome.STORED_WITHOUT_HANDLERS
 
             `when`("it is received") {
@@ -237,7 +266,7 @@ class NotificationReceiverTest : BehaviorSpec({
 
                 then("it is refused with 403 before the body is read, and nothing is stored") {
                     response.status shouldBe Response.Status.FORBIDDEN.statusCode
-                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
+                    verify(exactly = 0) { storeOfAnyNotification() }
                 }
             }
         }
@@ -250,7 +279,7 @@ class NotificationReceiverTest : BehaviorSpec({
 
                 then("it is refused with 403 and nothing is stored") {
                     response.status shouldBe Response.Status.FORBIDDEN.statusCode
-                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
+                    verify(exactly = 0) { storeOfAnyNotification() }
                 }
             }
         }
@@ -263,7 +292,7 @@ class NotificationReceiverTest : BehaviorSpec({
 
                 then("it is refused with 415 and nothing is stored") {
                     response.status shouldBe Response.Status.UNSUPPORTED_MEDIA_TYPE.statusCode
-                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
+                    verify(exactly = 0) { storeOfAnyNotification() }
                 }
             }
         }
@@ -322,7 +351,7 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A notification that is not valid") {
-            givenAnAuthorizedJsonRequest()
+            givenAClassicNotification()
 
             `when`("it is received") {
                 val response = notificationReceiver.notificatieReceive(httpHeaders, "{}")
@@ -330,7 +359,7 @@ class NotificationReceiverTest : BehaviorSpec({
                 then("it is refused with 400, names the invalid fields, and nothing is stored") {
                     response.status shouldBe Response.Status.BAD_REQUEST.statusCode
                     response.entity.toString() shouldContain "\"name\":\"kanaal\""
-                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
+                    verify(exactly = 0) { storeOfAnyNotification() }
                 }
             }
         }
@@ -338,7 +367,7 @@ class NotificationReceiverTest : BehaviorSpec({
 
     context("Acknowledging a notification that ZAC does not handle") {
         given("A valid notification on a kanaal that ZAC does not know") {
-            givenAnAuthorizedJsonRequest()
+            givenAClassicNotification()
 
             `when`("it is received") {
                 val response = notificationReceiver.notificatieReceive(
@@ -348,13 +377,13 @@ class NotificationReceiverTest : BehaviorSpec({
 
                 then("it is acknowledged with 204 and not stored, so that Open Notificaties does not deliver it again") {
                     response.status shouldBe Response.Status.NO_CONTENT.statusCode
-                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
+                    verify(exactly = 0) { storeOfAnyNotification() }
                 }
             }
         }
 
         given("A notification on the test kanaal, with which Open Notificaties checks an abonnement") {
-            givenAnAuthorizedJsonRequest()
+            givenAClassicNotification()
 
             `when`("it is received") {
                 val response = notificationReceiver.notificatieReceive(
@@ -373,7 +402,105 @@ class NotificationReceiverTest : BehaviorSpec({
 
                 then("it is acknowledged with 204 and not stored") {
                     response.status shouldBe Response.Status.NO_CONTENT.statusCode
-                    verify(exactly = 0) { receivedNotificationRepository.store(any(), any(), any()) }
+                    verify(exactly = 0) { storeOfAnyNotification() }
+                }
+            }
+        }
+    }
+
+    context("Receiving a CloudEvent") {
+        val cloudEventIdentity = DeliveryIdentity("fakeSource", "fakeEventId", NotificationForm.CLOUDEVENT)
+        val cloudEventChangeEvent = zaakNotification.toChangeEvent()
+        val cloudEvent = NotificationReadResult.Valid(cloudEventIdentity, cloudEventChangeEvent, "fakeChangeKey")
+
+        given("A CloudEvent in structured mode") {
+            every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET
+            every {
+                httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE)
+            } returns "application/cloudevents+json; charset=utf-8"
+            every { cloudEventReader.readStructured(any()) } returns cloudEvent
+            givenTheIndexingHandlerApplies()
+            every {
+                receivedNotificationRepository.store(
+                    identity = cloudEventIdentity,
+                    changeEvent = cloudEventChangeEvent,
+                    changeKey = "fakeChangeKey",
+                    handlers = listOf(ChangeEventHandlerName.INDEXING)
+                )
+            } returns StoreOutcome.STORED
+            every { notificationProcessor.wakeUp() } just Runs
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, "{}")
+
+                then("it is stored with the identity and change key that the CloudEvent reader gives") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                    verify(exactly = 1) {
+                        receivedNotificationRepository.store(
+                            identity = cloudEventIdentity,
+                            changeEvent = cloudEventChangeEvent,
+                            changeKey = "fakeChangeKey",
+                            handlers = listOf(ChangeEventHandlerName.INDEXING)
+                        )
+                        notificationProcessor.wakeUp()
+                    }
+                }
+            }
+        }
+
+        given("A CloudEvent in binary mode, with its attributes in ce- headers and its data as the JSON body") {
+            givenAnAuthorizedJsonRequest()
+            every { cloudEventReader.isBinary(httpHeaders) } returns true
+            every { cloudEventReader.readBinary(httpHeaders, any()) } returns cloudEvent
+            givenTheIndexingHandlerApplies()
+            every { storeOfAnyNotification() } returns StoreOutcome.STORED
+            every { notificationProcessor.wakeUp() } just Runs
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, "{}")
+
+                then("it is read as a CloudEvent and stored") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                    verify(exactly = 1) {
+                        receivedNotificationRepository.store(
+                            identity = cloudEventIdentity,
+                            changeEvent = cloudEventChangeEvent,
+                            changeKey = "fakeChangeKey",
+                            handlers = any()
+                        )
+                    }
+                }
+            }
+        }
+
+        given("A CloudEvent that is the twin of a notification that ZAC received in the other form") {
+            every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET
+            every { httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns "application/cloudevents+json"
+            every { cloudEventReader.readStructured(any()) } returns cloudEvent
+            givenTheIndexingHandlerApplies()
+            every { storeOfAnyNotification() } returns StoreOutcome.TWIN
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, "{}")
+
+                then("it is acknowledged with 204, and the worker is not woken up because a twin is not handled") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                    verify(exactly = 0) { notificationProcessor.wakeUp() }
+                }
+            }
+        }
+
+        given("A CloudEvent that ZAC does not handle") {
+            every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET
+            every { httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns "application/cloudevents+json"
+            every { cloudEventReader.readStructured(any()) } returns NotificationReadResult.NotHandled
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(httpHeaders, "{}")
+
+                then("it is acknowledged with 204 and not stored, so that Open Notificaties does not deliver it again") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                    verify(exactly = 0) { storeOfAnyNotification() }
                 }
             }
         }

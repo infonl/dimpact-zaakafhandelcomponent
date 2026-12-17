@@ -25,6 +25,7 @@ one instance. [PZ-13568](https://dimpact.atlassian.net/browse/PZ-13568), from sp
 * A repeated delivery is recognised for as long as Open Notificaties can deliver it again.
 * One instance handles a notification when ZAC runs more than one instance.
 * Beheer can see which notifications failed and have them handled again.
+* One change that Open Notificaties delivers both as a classic notification and as a CloudEvent is handled once.
 * No new infrastructure.
 
 ## Considered Options
@@ -50,6 +51,29 @@ the other handlers again and needs no new infrastructure.
 * The handlers work on a change event that does not depend on the transport, so that a classic notification and a
   CloudEvent are handled in the same way.
 
+### Twins of one change
+
+Open Notificaties turns one published notification into a classic notification for one abonnement and a CloudEvent
+for another. The two deliveries share no id, so the identity of a delivery does not recognise them as one change.
+
+* For both forms, ZAC computes a `wijzigingssleutel`: the SHA-256 hex of kanaal, resource, actie, resource UUID, main
+  resource UUID and the creation time cut to the second. The time is cut because a CloudEvent carries `time` in whole
+  seconds, while a classic notification carries `aanmaakdatum` in microseconds. UUIDs are used instead of URLs,
+  because ZAC derives the URL of a CloudEvent from its `subject`.
+* In the transaction that stores a new delivery, ZAC first takes a `pg_advisory_xact_lock` on the hash of the key, so
+  that two deliveries of the same change that arrive at the same time are paired, not both handled.
+* ZAC pairs a new delivery with the oldest stored delivery that has the same key, the other form, and no twin yet. The
+  new delivery is stored with status `TWEELING` and `tweeling_van` pointing at that delivery, and it is not handled.
+  Each delivery is paired at most once, so two changes of one zaak in one second still form two pairs, and both are
+  handled.
+* When the delivery found has failed for good, the new delivery schedules that delivery again instead of being
+  stored as `TWEELING`, so that no change is left that is never handled.
+* A CloudEvent without `time` is never paired, because the time of receipt is not the time of the change.
+
+The considered alternative was to handle both deliveries and rely on the idempotent handlers. It needs no key, no lock
+and no pairing, but it runs every handler of a change twice when ZAC has an abonnement for both forms. Because a missed
+pair costs only such an idempotent second run, ZAC pairs only deliveries of different forms that carry a `time`.
+
 This ADR complements [ADR 0008](0008-update-the-ui-without-waiting-for-notifications-on-zac-initiated-changes.md).
 ZAC still sends the screen events of its own writes directly, and it still handles the notifications of those writes
 for their other effects, now through the worker.
@@ -61,6 +85,7 @@ for their other effects, now through the worker.
 * Good, because a repeated delivery is recognised in every instance and after a restart.
 * Good, because a notification that failed for good is in the database, where beheer can list it and have it handled
   again.
+* Good, because a change delivered both as a classic notification and as a CloudEvent runs its handlers once.
 * Bad, because the effects of a notification come up to a few seconds later than when the handlers ran in the
   request.
 * Bad, because every handler must be idempotent, which ZAC now tests with a test per handler that handles the same
@@ -68,6 +93,9 @@ for their other effects, now through the worker.
 * Bad, because one worker handles one notification at a time. A burst of notifications, such as a bulk import, delays
   the inbox, signaleringen and screen events of the notifications after it for every user. ZAC runs one replica, so no
   second instance shares the work.
+* Bad, because pairing twins adds a key, an advisory lock and a status to the store. A key cut to the second can pair
+  two different changes of one resource in that second; this is harmless, because both deliveries carry the same
+  codes and resource and every handler reads the current state from the ZGW APIs.
 * Bad, because ZAC no longer answers `500` or `503` to Open Notificaties for a problem in a handler, so the delivery log
   of Open Notificaties no longer shows such a problem. The logs of ZAC show it instead.
 

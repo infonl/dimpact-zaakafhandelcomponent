@@ -16,6 +16,11 @@ enum class StoreOutcome {
     STORED_WITHOUT_HANDLERS,
 
     /**
+     * Stored as the twin of the same change that ZAC received before in the other form; it is not handled.
+     */
+    TWIN,
+
+    /**
      * Received before; it is handled already or will be.
      */
     ALREADY_RECEIVED,

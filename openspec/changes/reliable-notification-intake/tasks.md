@@ -100,28 +100,28 @@ lands its own tests and documentation.
 
 ## 8. CloudEvents (PZ-13570)
 
-- [ ] 8.1 Add the CloudEvent reader for structured and binary mode (batch mode answers `415`), mapping
+- [x] 8.1 Add the CloudEvent reader for structured and binary mode (batch mode answers `415`), mapping
   `type`/`data`/`time`, and deriving the resource URL from `dataref`, from `data.resourceUrl`, or from `subject` plus
   the configured base URL for each resource. The identity is `source` + `id`. Verify with unit tests for each
   resource type, both modes, missing attributes and an unknown type.
-- [ ] 8.2 Pair a classic notification with its CloudEvent twin: `vorm`, `wijzigingssleutel` and `tweeling_van`
+- [x] 8.2 Pair a classic notification with its CloudEvent twin: `vorm`, `wijzigingssleutel` and `tweeling_van`
   (the columns are already in the migration of 6.1), an advisory lock per key, and one-to-one
   pairing with status `TWEELING`. Verify with repository itests for each order, for two changes in one second, for
   the redelivery of a twin, and for two resources in the same second.
-- [ ] 8.3 Prove that echo matching accepts a creation time cut to the second: its tolerance of 5 seconds already
+- [x] 8.3 Prove that echo matching accepts a creation time cut to the second: its tolerance of 5 seconds already
   covers it, so only a test is added. Verify with `NotificationEchoCorrelationTest`.
 
 ## 9. Real Open Notificaties in the itests (PZ-13570)
 
-- [ ] 9.1 Enable `opennotificaties` in the `itest` kind profile with the Open Zaak and Objecten workers. Set
+- [x] 9.1 Enable `opennotificaties` in the `itest` kind profile with the Open Zaak and Objecten workers. Set
   `NOTIFICATIONS_SOURCE` on Open Zaak and Objecten. In the itest stack, ZAC has two abonnementen on kanaal `zaken`,
   one classic and one with `send_cloudevents`, both filtered on bronorganisatie `100000009`, which only the chain
   itests use. Verify that `./start-kind.sh` and the itest stack come up and that the ZAC logs show both
   abonnement types arriving.
-- [ ] 9.2 Keep the hand-made posts of the other itests. Open Notificaties sends ZAC only the zaken of the chain
+- [x] 9.2 Keep the hand-made posts of the other itests. Open Notificaties sends ZAC only the zaken of the chain
   itests, so the timing of the rest of the suite does not change. A suite that waits for real notifications
   everywhere is a possible follow-up. Verify with the full `./gradlew itest`.
-- [ ] 9.3 Add chain itests: a zaak change reaches ZAC as a classic notification and as a CloudEvent, one of the two is
+- [x] 9.3 Add chain itests: a zaak change reaches ZAC as a classic notification and as a CloudEvent, one of the two is
   stored as `TWEELING`, and the change has one effect (one e-mail, one index update).
 
 ## 10. Handling failed notifications again and werkinstructie (PZ-13570)
