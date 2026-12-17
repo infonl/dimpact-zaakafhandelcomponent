@@ -68,6 +68,10 @@ through the `zac-jacoco` port of the cluster and write it to `build/jacoco/itest
 `./gradlew jacocoIntegrationTestReport` turns it into a report, which CI uploads to Codecov with the flag
 `integrationtests`.
 
+When a pull request skips the integration tests, Codecov carries their coverage forward from the parent commit.
+Codecov also counts that carried-forward coverage while the shards still run, so it reports only when the
+`send-codecov-notifications` job asks it to, after all test jobs have finished.
+
 ### Integration test timings
 
 Every integration test run writes a timing report to `build/reports/itest/timings.md`: how long starting the
@@ -93,6 +97,14 @@ Every spec has to be assigned to exactly one shard. When a shard is selected, th
 lists the specs that are missing from the file or no longer exist. Use the "Slowest specs" table of the timing
 report to keep the shards balanced when adding or moving specs. The `build-docker-image-and-run-itests` job
 combines the test results of all shards into the single `integration-test-results` check.
+
+A pull request that changes only the Angular app in `src/main/app` skips the shards, because the integration tests
+test the backend. The `build-docker-image-and-run-itests` check is then skipped too, which counts as passed. The
+shards still run when the pull request changes `src/main/app/angular.json`, `src/main/app/src/index.html` or a file
+in `src/main/app/src/static`: `AppContainerTest` checks the static 403 pages and `StaticCacheFilterTest` the script
+names in the built `index.html`. When you add an integration test that checks another file of the app, add that file
+to the `itest-paths-filter` step of the build workflow. Every push to `main` runs all shards, so an update of the
+Angular build tooling that changes the script names fails `StaticCacheFilterTest` only on `main`.
 
 The shards start together with the `build` job and start their kind stack right away. They wait for the ZAC JAR
 of the `build` job with `scripts/github/wait-for-artifact.sh` only when they build the ZAC image, so the kind

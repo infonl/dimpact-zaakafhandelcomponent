@@ -14,6 +14,9 @@ codecov:
     # 6 integration test shards ('itest-shard' matrix) in build-test-deploy.yml.
     # Update these numbers when the number of shards changes.
     after_n_builds: 9
+    # The 'send-codecov-notifications' job in build-test-deploy.yml asks Codecov to report once all test jobs have
+    # finished, because the carried-forward reports of the 'integrationtests' flag count for 'after_n_builds' too.
+    manual_trigger: true
   max_report_age: off
 coverage:
   status:
@@ -32,3 +35,6 @@ flag_management:
     - name: integrationtests
       # one upload per integration test shard
       after_n_builds: 6
+      # A pull request that changes only the Angular app skips the integration tests. Codecov then takes their
+      # coverage from the parent commit, so that the pull request still reaches 'after_n_builds'.
+      carryforward: true

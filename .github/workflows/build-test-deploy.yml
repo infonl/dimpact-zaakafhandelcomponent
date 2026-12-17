@@ -218,6 +218,9 @@ jobs:
     needs: validate-input
     outputs:
       changes-requiring-build: ${{ steps.paths-filter.outputs.changes-requiring-build }}
+      # The integration tests test the backend, so a pull request that changes only the Angular app skips them,
+      # unless it changes one of the app files that the integration tests check
+      changes-requiring-itests: ${{ steps.paths-filter.outputs.changes-requiring-build-outside-the-app == 'true' || (steps.paths-filter.outputs.changes-requiring-build == 'true' && steps.itest-paths-filter.outputs.changes-to-app-files-checked-by-itests == 'true') }}
       changes-to-e2e-tests: ${{ steps.e2e-paths-filter.outputs.changes-to-e2e-tests }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -230,7 +233,7 @@ jobs:
           predicate-quantifier: 'every'
           # Please keep this list in sync with the one in the 'codeql.yml' workflow
           filters: |
-            changes-requiring-build:
+            changes-requiring-build: &changes-requiring-build
               - '**'
               - '!*.sh'
               - '!.github/CODEOWNERS'
@@ -241,6 +244,20 @@ jobs:
               - '!src/e2e/**'
               - '!openspec/**'
               - '!renovate.json'
+            changes-requiring-build-outside-the-app:
+              - *changes-requiring-build
+              - '!src/main/app/**'
+
+      # AppContainerTest checks the static 403 pages, and StaticCacheFilterTest the script names in the built index.html
+      - name: Find changes to the app files that the integration tests check
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: itest-paths-filter
+        with:
+          filters: |
+            changes-to-app-files-checked-by-itests:
+              - 'src/main/app/angular.json'
+              - 'src/main/app/src/index.html'
+              - 'src/main/app/src/static/**'
 
       # The build skips these files, but the end-to-end tests have to run when they change
       - name: Find changes to the end-to-end tests or to the kind stack they run on
@@ -533,7 +550,7 @@ jobs:
   # that the kind stack starts while ZAC is being built, and wait for the artefacts of those jobs when they need them.
   itest-shard:
     needs: [paths-filter]
-    if: ${{ (github.event_name != 'merge_group' && needs.paths-filter.outputs.changes-requiring-build == 'true') || github.ref == 'refs/heads/main' || startsWith(github.ref_name, 'hotfix/') }}
+    if: ${{ (github.event_name != 'merge_group' && needs.paths-filter.outputs.changes-requiring-itests == 'true') || github.ref == 'refs/heads/main' || startsWith(github.ref_name, 'hotfix/') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     strategy:
@@ -803,6 +820,21 @@ jobs:
         run: |
           echo "The integration test shards finished with result '${{ needs.itest-shard.result }}'"
           exit 1
+
+  # Codecov reports only when this job asks it to ('manual_trigger' in codecov.yml). It counts the integration test
+  # coverage that it carries forward from the parent commit, so without this job it would report as soon as the unit
+  # test coverage arrives, before the integration test shards have uploaded theirs.
+  send-codecov-notifications:
+    needs: [backend-unit-tests, frontend-unit-tests, itest-shard]
+    if: ${{ !cancelled() && needs.frontend-unit-tests.result != 'skipped' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Ask Codecov to report the coverage of all test jobs
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          run_command: send-notifications
+          token: ${{ secrets.CODECOV_TOKEN }}
 
   # Runs the end-to-end tests next to the integration test shards, on kind stacks of their own: with the ZAC image of
   # the pull request when ZAC changes, and with the latest image when only the end-to-end tests or the kind stack
