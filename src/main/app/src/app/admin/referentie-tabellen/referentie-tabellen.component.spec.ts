@@ -19,7 +19,11 @@ import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { createMutationOptions, fromPartial } from "src/test-helpers";
+import {
+  createMutationOptions,
+  createQueryOptions,
+  fromPartial,
+} from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
@@ -93,7 +97,15 @@ describe(ReferentieTabellenComponent.name, () => {
         provideHttpClientTesting(),
         provideTanStackQuery(testQueryClient),
         provideRouter([]),
-        { provide: ConfiguratieService, useValue: {} },
+        {
+          provide: ConfiguratieService,
+          useValue: fromPartial<ConfiguratieService>({
+            readBpmnModelerEnabled: () => ({
+              ...createQueryOptions(false),
+              queryKey: ["bpmnModelerEnabled"],
+            }),
+          }),
+        },
       ],
     });
     fixture = view.fixture;
