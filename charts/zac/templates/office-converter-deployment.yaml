@@ -37,6 +37,17 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.office_converter.containerPort }}
+          {{- with .Values.office_converter.startupProbe }}
+          {{- if .enabled }}
+          startupProbe:
+            httpGet:
+              path: {{ .path }}
+              port: http
+            periodSeconds: {{ .periodSeconds }}
+            timeoutSeconds: {{ .timeoutSeconds }}
+            failureThreshold: {{ .failureThreshold }}
+          {{- end }}
+          {{- end }}
           {{- with .Values.office_converter.livenessProbe }}
           {{- if .enabled }}
           livenessProbe:

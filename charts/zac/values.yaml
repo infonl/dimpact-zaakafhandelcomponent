@@ -766,6 +766,15 @@ office_converter:
    # -- Container port the office-converter listens on. Gotenberg default is 3000;
    # override to 8080 if using an alternative image (e.g. kontextwork-converter).
   containerPort: 3000
+  startupProbe:
+    # -- Set to `false` for an image without a health endpoint.
+    enabled: true
+    # -- Gotenberg answers `/health` without basic authentication. Change it for an image with another health endpoint.
+    path: /health
+    periodSeconds: 2
+    timeoutSeconds: 5
+    # -- With `periodSeconds` the time the office converter gets to start before Kubernetes restarts it. The liveness and readiness probes start after it succeeds.
+    failureThreshold: 30
   livenessProbe:
     # -- Set to `false` for an image without a health endpoint.
     enabled: true
@@ -773,7 +782,7 @@ office_converter:
     path: /health
     periodSeconds: 10
     timeoutSeconds: 5
-    failureThreshold: 6
+    failureThreshold: 3
   readinessProbe:
     # -- Set to `false` for an image without a health endpoint.
     enabled: true
