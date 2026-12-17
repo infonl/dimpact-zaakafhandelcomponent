@@ -19,7 +19,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
@@ -56,12 +56,7 @@ describe(GroepSignaleringenComponent.name, () => {
         { provide: UtilService, useValue: {} satisfies Partial<UtilService> },
         {
           provide: ConfiguratieService,
-          useValue: fromPartial<ConfiguratieService>({
-            readBpmnModelerEnabled: () => ({
-              ...createQueryOptions(false),
-              queryKey: ["bpmnModelerEnabled"],
-            }),
-          }),
+          useValue: {} satisfies Partial<ConfiguratieService>,
         },
       ],
     }));

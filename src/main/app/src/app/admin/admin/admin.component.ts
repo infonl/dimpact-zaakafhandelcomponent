@@ -3,8 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, computed, inject, signal } from "@angular/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { Component, inject, signal } from "@angular/core";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
 import { ViewComponent } from "../../shared/abstract-view/view-component";
@@ -20,55 +19,53 @@ export abstract class AdminComponent extends ViewComponent {
   readonly utilService = inject(UtilService);
   readonly configuratieService = inject(ConfiguratieService);
 
-  private readonly bpmnModelerEnabledQuery = injectQuery(() =>
-    this.configuratieService.readBpmnModelerEnabled(),
-  );
-
-  protected readonly activeMenu = signal<string | null>(null);
-  protected readonly menu = computed(() => {
-    const activeMenu = this.activeMenu();
-    return activeMenu === null ? [] : this.menuItems(activeMenu);
-  });
+  protected readonly menu = signal<MenuItem[]>([]);
+  protected activeMenu = "";
 
   protected setupMenu(title: string) {
-    this.activeMenu.set(title);
-  }
-
-  private menuItems(activeMenu: string): MenuItem[] {
-    const menuLink = (title: string, url: string, icon: string) => {
-      const menuItem = new LinkMenuItem(title, url, icon);
-      menuItem.activated = activeMenu === title;
-      return menuItem;
-    };
-    return [
-      new HeaderMenuItem("actie.admin"),
-      menuLink(
+    this.activeMenu = title;
+    const menu: MenuItem[] = [];
+    menu.push(new HeaderMenuItem("actie.admin"));
+    menu.push(
+      this.getMenuLink(
         "title.signaleringen.settings.groep",
         "/admin/groepen",
         "notifications_active",
       ),
-      menuLink(
+    );
+    menu.push(
+      this.getMenuLink(
         "title.referentietabellen",
         "/admin/referentietabellen",
         "schema",
       ),
-      menuLink("title.mailtemplates", "/admin/mailtemplates", "mail"),
-      menuLink("title.parameters", "/admin/parameters", "tune"),
-      menuLink(
+    );
+    menu.push(
+      this.getMenuLink("title.mailtemplates", "/admin/mailtemplates", "mail"),
+    );
+    menu.push(
+      this.getMenuLink("title.parameters", "/admin/parameters", "tune"),
+    );
+    menu.push(
+      this.getMenuLink(
         "title.bpmn-procesdefinities",
         "/admin/bpmn-procesdefinities",
         "design_services",
       ),
-      ...(this.bpmnModelerEnabledQuery.data() === true
-        ? [
-            menuLink(
-              "title.bpmn-modeler-poc",
-              "/admin/bpmn-modeler-poc",
-              "draw",
-            ),
-          ]
-        : []),
-      menuLink("title.inrichtingscheck", "/admin/check", "health_and_safety"),
-    ];
+    );
+    menu.push(
+      this.getMenuLink(
+        "title.inrichtingscheck",
+        "/admin/check",
+        "health_and_safety",
+      ),
+    );
+    this.menu.set(menu);
+  }
+
+  private getMenuLink(title: string, url: string, icon: string) {
+    const menuItem = new LinkMenuItem(title, url, icon);
+    menuItem.activated = this.activeMenu === title;
+    return menuItem;
   }
 }

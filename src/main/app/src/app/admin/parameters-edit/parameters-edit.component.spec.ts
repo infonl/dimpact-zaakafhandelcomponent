@@ -219,10 +219,6 @@ describe(ParametersEditComponent.name, () => {
               ...createQueryOptions(false),
               queryKey: ["brpDoelbindingSetupEnabled"],
             }),
-            readBpmnModelerEnabled: () => ({
-              ...createQueryOptions(false),
-              queryKey: ["bpmnModelerEnabled"],
-            }),
           }),
         },
         {

@@ -14,11 +14,7 @@ import {
 import { fireEvent, render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import {
-  createMutationOptions,
-  createQueryOptions,
-  fromPartial,
-} from "src/test-helpers";
+import { createMutationOptions, fromPartial } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
@@ -97,15 +93,7 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
         ),
         { provide: BpmnService, useValue: bpmnService },
         { provide: UtilService, useValue: utilService },
-        {
-          provide: ConfiguratieService,
-          useValue: fromPartial<ConfiguratieService>({
-            readBpmnModelerEnabled: () => ({
-              ...createQueryOptions(false),
-              queryKey: ["bpmnModelerEnabled"],
-            }),
-          }),
-        },
+        { provide: ConfiguratieService, useValue: {} },
         { provide: FoutAfhandelingService, useValue: foutAfhandelingService },
       ],
     });
