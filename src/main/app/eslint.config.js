@@ -187,9 +187,17 @@ module.exports = defineConfig(
       [cacheInvalidation.RULE_NAME]: "error",
       [mutationCallbacks.RULE_NAME]: "error",
       "@angular-eslint/component-max-inline-declarations": "error",
+      "@angular-eslint/component-selector": [
+        "error",
+        { type: "element", prefix: "zac", style: "kebab-case" },
+      ],
       "@angular-eslint/computed-must-return": "error",
       "@angular-eslint/consistent-component-styles": "error",
       "@angular-eslint/contextual-decorator": "error",
+      "@angular-eslint/directive-selector": [
+        "error",
+        { type: "attribute", prefix: "zac", style: "camelCase" },
+      ],
       "@angular-eslint/no-async-lifecycle-method": "error",
       "@angular-eslint/no-attribute-decorator": "error",
       "@angular-eslint/no-developer-preview": "error",

@@ -239,7 +239,7 @@
                           mat-cell
                           *matCellDef="let regel; dataSource: historie"
                         >
-                          <read-more
+                          <zac-read-more
                             [text]="regel.attribuutLabel | i18nLabel"
                             [maxLength]="20"
                           />
@@ -253,7 +253,7 @@
                           mat-cell
                           *matCellDef="let regel; dataSource: historie"
                         >
-                          <read-more
+                          <zac-read-more
                             [text]="
                               regel.actie
                                 ? (`action.document.${regel.actie}`
@@ -274,7 +274,7 @@
                           mat-cell
                           *matCellDef="let regel; dataSource: historie"
                         >
-                          <read-more
+                          <zac-read-more
                             [text]="
                               regel.oudeWaarde | empty | mimetypeToExtension
                             "
@@ -290,7 +290,7 @@
                           mat-cell
                           *matCellDef="let regel; dataSource: historie"
                         >
-                          <read-more
+                          <zac-read-more
                             [text]="
                               regel.nieuweWaarde | empty | mimetypeToExtension
                             "
@@ -306,7 +306,7 @@
                           mat-cell
                           *matCellDef="let regel; dataSource: historie"
                         >
-                          <read-more
+                          <zac-read-more
                             [text]="regel.toelichting | empty"
                             [maxLength]="20"
                           />

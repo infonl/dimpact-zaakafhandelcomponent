@@ -6,7 +6,7 @@
 import { Directive, output } from "@angular/core";
 
 @Directive({
-  selector: "[DropZone]",
+  selector: "[zacDropZone]",
   host: {
     "[style.border]": "border",
     "(dragover)": "onDragOver($event)",

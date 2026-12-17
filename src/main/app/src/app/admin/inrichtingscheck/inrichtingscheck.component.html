@@ -90,7 +90,10 @@
                       dataSource: zaaktypeInrichtingschecks()
                     "
                   >
-                    <read-more [text]="row.zaaktype.doel" [maxLength]="100" />
+                    <zac-read-more
+                      [text]="row.zaaktype.doel"
+                      [maxLength]="100"
+                    />
                   </td>
                 </ng-container>
                 <ng-container matColumnDef="beginGeldigheid">

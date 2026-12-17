@@ -20,7 +20,7 @@
               [isZaakspecifiekGeautoriseerd]="row.isZaakspecifiekGeautoriseerd"
             />
           } @else if (column === "omschrijving") {
-            <read-more [text]="row.omschrijving" [maxLength]="20" />
+            <zac-read-more [text]="row.omschrijving" [maxLength]="20" />
           } @else {
             {{ row[column] | empty | datum }}
           }

@@ -13,7 +13,7 @@
         {{ "identificatie" | translate }}
       </th>
       <td mat-cell *matCellDef="let bagObjectGegevens; dataSource: dataSource">
-        <read-more
+        <zac-read-more
           [text]="bagObjectGegevens.bagObject?.identificatie"
           [maxLength]="20"
         />

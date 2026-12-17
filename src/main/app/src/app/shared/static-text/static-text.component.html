@@ -12,7 +12,7 @@
     <ng-content select="[position=content-before]" />
     <ng-content select="[position=content]">
       @if (maxLength(); as maxLength) {
-        <read-more [maxLength]="maxLength" [text]="value() | empty" />
+        <zac-read-more [maxLength]="maxLength" [text]="value() | empty" />
       } @else {
         <ng-container>{{ value() | empty }}</ng-container>
       }
