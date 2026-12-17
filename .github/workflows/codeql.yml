@@ -56,7 +56,9 @@ jobs:
     name: Analyze
     runs-on: ubuntu-26.04
     needs: paths-filter
-    if: ${{ needs.paths-filter.outputs.changes-requiring-build == 'true' }}
+    # A merge group does not check the CodeQL results, because 'Check CodeQL Status' runs only for pull requests. That
+    # required check reports only after this job ends, so an analysis here would make the merge queue wait for nothing.
+    if: ${{ needs.paths-filter.outputs.changes-requiring-build == 'true' && github.event_name != 'merge_group' }}
     permissions:
       actions: read
       contents: read
