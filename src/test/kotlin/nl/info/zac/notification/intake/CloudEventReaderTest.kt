@@ -290,6 +290,15 @@ class CloudEventReaderTest : BehaviorSpec({
                 result.changeEvent().resourceUrl.toString().length shouldBe 1000
             }
         }
+
+        `when`("it is read with a subject of as many characters outside the Basic Multilingual Plane") {
+            val subject = TWO_CODE_UNIT_CHARACTER.repeat(longestSubject.length)
+            val result = cloudEventReader.readStructured(event("nl.overheid.zaken.status.create", subject))
+
+            then("it is valid, because the length of the resource URL counts characters, not UTF-16 code units") {
+                result.changeEvent().resourceUrl.toString().let { it.codePointCount(0, it.length) } shouldBe 1000
+            }
+        }
     }
 
     given("a CloudEvent whose data has a number, a boolean and an object") {
@@ -344,16 +353,31 @@ class CloudEventReaderTest : BehaviorSpec({
         }
     }
 
-    given("a CloudEvent whose resource URL is derived from a subject that cannot be part of a URL") {
-        val cloudEvent = event(type = "nl.overheid.zaken.status.create", subject = "fake subject")
+    given("a CloudEvent whose data has a kenmerk of 1000 characters outside the Basic Multilingual Plane") {
+        val longestKenmerk = TWO_CODE_UNIT_CHARACTER.repeat(1000)
+        val cloudEvent = event(
+            type = "nl.overheid.zaken.zaak.update",
+            subject = zaakUuid.toString(),
+            data = """{ "hoofdObject": "$zaakUrl", "fakeLongest": "$longestKenmerk" }"""
+        )
 
         `when`("it is read") {
-            val result = cloudEventReader.readStructured(cloudEvent)
+            val changeEvent = cloudEventReader.readStructured(cloudEvent).changeEvent()
 
-            then("the subject is named with code invalid, instead of the CloudEvent failing as a server error") {
-                result.shouldBeInstanceOf<NotificationReadResult.Invalid>()
-                    .invalidParams.map { it.name to it.code } shouldBe listOf("subject" to InvalidParamCode.INVALID)
+            then("the kenmerk is kept, because its length counts characters, as for a classic notification") {
+                changeEvent.properties["fakeLongest"] shouldBe longestKenmerk
             }
+        }
+    }
+
+    context(
+        "a CloudEvent whose resource URL is derived from a subject that cannot be part of a URL, or that is a dot-segment " +
+            "and names no resource, gets code invalid on its subject instead of failing as a server error"
+    ) {
+        withData("fake subject", ".", "..") { subject ->
+            cloudEventReader.readStructured(event(type = "nl.overheid.zaken.status.create", subject = subject))
+                .shouldBeInstanceOf<NotificationReadResult.Invalid>()
+                .invalidParams.map { it.name to it.code } shouldBe listOf("subject" to InvalidParamCode.INVALID)
         }
     }
 
@@ -518,4 +542,20 @@ class CloudEventReaderTest : BehaviorSpec({
             }
         }
     }
+
+    given("a CloudEvent of the form nl.overheid.<kanaal>.<resource>.<actie> with an actie that ZAC does not know") {
+        `when`("it is read") {
+            val records = LogCapture(CloudEventReader::class).use { logCapture ->
+                cloudEventReader.readStructured(event("nl.overheid.zaken.zaak.archive", zaakUuid.toString())) shouldBe
+                    NotificationReadResult.NotHandled
+                logCapture.records
+            }
+
+            then("the reader logs no warning of its own, because the code of the actie is already logged as unknown") {
+                records.none { it.fields["event"] == "CloudEventOfUnknownTypeIgnored" } shouldBe true
+            }
+        }
+    }
 })
+
+private const val TWO_CODE_UNIT_CHARACTER = "\uD83D\uDE00"
