@@ -40,6 +40,10 @@ export abstract class AdminComponent extends ViewComponent {
       menuItem.activated = activeMenu === title;
       return menuItem;
     };
+    const bpmnModelerLink =
+      this.bpmnModelerEnabledQuery.data() === true
+        ? [menuLink("title.bpmn-modeler-poc", "/admin/bpmn-modeler-poc", "draw")]
+        : [];
     return [
       new HeaderMenuItem("actie.admin"),
       menuLink(
@@ -59,15 +63,7 @@ export abstract class AdminComponent extends ViewComponent {
         "/admin/bpmn-procesdefinities",
         "design_services",
       ),
-      ...(this.bpmnModelerEnabledQuery.data() === true
-        ? [
-            menuLink(
-              "title.bpmn-modeler-poc",
-              "/admin/bpmn-modeler-poc",
-              "draw",
-            ),
-          ]
-        : []),
+      ...bpmnModelerLink,
       menuLink("title.inrichtingscheck", "/admin/check", "health_and_safety"),
     ];
   }
