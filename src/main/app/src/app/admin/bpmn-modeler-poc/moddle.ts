@@ -81,8 +81,7 @@ function isFlowableField(value: ModdleObject) {
 
 export function extensionElementsOf(businessObject: ModdleObject) {
   return businessObject.get("extensionElements") as
-    | ExtensionElements
-    | undefined;
+    ExtensionElements | undefined;
 }
 
 export function delegateFieldOf(field: ModdleObject): DelegateField {
