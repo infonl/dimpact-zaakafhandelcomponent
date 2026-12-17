@@ -42,7 +42,13 @@ export abstract class AdminComponent extends ViewComponent {
     };
     const bpmnModelerLink =
       this.bpmnModelerEnabledQuery.data() === true
-        ? [menuLink("title.bpmn-modeler-poc", "/admin/bpmn-modeler-poc", "draw")]
+        ? [
+            menuLink(
+              "title.bpmn-modeler-poc",
+              "/admin/bpmn-modeler-poc",
+              "draw",
+            ),
+          ]
         : [];
     return [
       new HeaderMenuItem("actie.admin"),
