@@ -281,8 +281,10 @@ jobs:
 
       # The test jobs start together with this job and wait for the artefacts that they need, so this job builds and
       # uploads those artefacts first, and only then runs the checks of the build. The Gradle build also executes a
-      # Maven command to build the WildFly bootable JAR.
+      # Maven command to build the WildFly bootable JAR. A merge group runs no test jobs, so it skips these steps and
+      # builds everything in the one Gradle run of 'Check the build', which is faster than two.
       - name: Build the ZAC JAR
+        if: ${{ github.event_name != 'merge_group' }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             ./gradlew clean generateWildFlyBootableJar -x npmRunLint --info
@@ -291,6 +293,7 @@ jobs:
           fi
 
       - name: Upload built ZAC JAR
+        if: ${{ github.event_name != 'merge_group' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zac-jar
@@ -300,6 +303,7 @@ jobs:
 
       # The end-to-end tests generate the types of the ZAC REST API from this spec
       - name: Upload the OpenAPI spec of ZAC
+        if: ${{ github.event_name != 'merge_group' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zac-openapi-spec
@@ -307,9 +311,11 @@ jobs:
           retention-days: 1
 
       - name: Compress frontend build artefacts
+        if: ${{ github.event_name != 'merge_group' }}
         run: tar czf frontend-artefacts.tar.gz src/main/app/node_modules src/main/app/src/generated/types
 
       - name: Upload frontend build artefacts
+        if: ${{ github.event_name != 'merge_group' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-artefacts
@@ -318,6 +324,7 @@ jobs:
 
       # the integration test shards need the class files for their JaCoCo coverage report
       - name: Upload Gradle build artefacts
+        if: ${{ github.event_name != 'merge_group' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gradle-build
