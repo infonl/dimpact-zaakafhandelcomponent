@@ -40,6 +40,8 @@ permissions:
   pull-requests: write
   # Required for uploading SARIF reports
   security-events: write
+  # Required for scripts/github/wait-for-artifact.sh
+  actions: read
 
 # Only allow a single concurrent run per branch. Cancel any runs that are in progress when not on the main branch.
 concurrency:
@@ -71,7 +73,22 @@ jobs:
       tag: ${{ steps.set-hotfix-version.outputs.tag || steps.calc-version.outputs.tag }}
       release-type: ${{ steps.release-type.outputs.release-type }}
       previous-tag: ${{ steps.prev-tag.outputs.tag }}
+      branch-name: ${{ steps.gen_branch_name.outputs.BRANCH_NAME }}
+      build-number: ${{ steps.gen_build_number.outputs.BUILD_NUMBER }}
+      zac-docker-image: ${{ steps.gen_tag.outputs.ZAC_DOCKER_IMAGE }}
     steps:
+      - name: Set branch name
+        id: gen_branch_name
+        run: echo "BRANCH_NAME=${{ github.ref_name }}" | sed 's/\//_/g; s/(//g; s/)//g' >> $GITHUB_OUTPUT
+
+      - name: Set build number
+        id: gen_build_number
+        run: echo "BUILD_NUMBER=${{ steps.gen_branch_name.outputs.BRANCH_NAME }}-${{ github.run_number }}" >> $GITHUB_OUTPUT
+
+      - name: Set Docker image tag
+        id: gen_tag
+        run: echo "ZAC_DOCKER_IMAGE=${{ env.CONTAINER_REGISTRY_URL }}/${{ env.APPLICATION_NAME }}:${{ steps.gen_build_number.outputs.BUILD_NUMBER }}" >> $GITHUB_OUTPUT
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -172,6 +189,30 @@ jobs:
           echo "tag=${PREV_TAG:-}" >> "$GITHUB_OUTPUT"
           echo "Previous release tag: ${PREV_TAG:-none}"
 
+      # The integration test shards start before this job ends, so they read the settings of the ZAC image from an
+      # artifact instead of from the outputs of this job
+      - name: Write the settings of the ZAC Docker image
+        env:
+          BRANCH_NAME: ${{ steps.gen_branch_name.outputs.BRANCH_NAME }}
+          BUILD_NUMBER: ${{ steps.gen_build_number.outputs.BUILD_NUMBER }}
+          ZAC_DOCKER_IMAGE: ${{ steps.gen_tag.outputs.ZAC_DOCKER_IMAGE }}
+          NEXT_VERSION: ${{ steps.set-hotfix-version.outputs.version || steps.calc-version.outputs.version }}
+        run: |
+          {
+            echo "BRANCH_NAME=$BRANCH_NAME"
+            echo "BUILD_NUMBER=$BUILD_NUMBER"
+            echo "ZAC_DOCKER_IMAGE=$ZAC_DOCKER_IMAGE"
+            echo "NEXT_VERSION=$NEXT_VERSION"
+          } > zac-image-settings.env
+          cat zac-image-settings.env
+
+      - name: Upload the settings of the ZAC Docker image
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zac-image-settings
+          path: zac-image-settings.env
+          retention-days: 1
+
   paths-filter:
     runs-on: ubuntu-26.04
     needs: validate-input
@@ -221,24 +262,8 @@ jobs:
     timeout-minutes: 30
     needs: [paths-filter, validate-input]
     if: ${{ needs.paths-filter.outputs.changes-requiring-build == 'true' || github.ref == 'refs/heads/main' || startsWith(github.ref_name, 'hotfix/') }}
-    outputs:
-      branch_name: ${{ steps.gen_branch_name.outputs.BRANCH_NAME }}
-      build_number: ${{ steps.gen_build_number.outputs.BUILD_NUMBER }}
-      zac_docker_image: ${{ steps.gen_tag.outputs.ZAC_DOCKER_IMAGE }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set branch name
-        id: gen_branch_name
-        run: echo "BRANCH_NAME=${{ github.ref_name }}" | sed 's/\//_/g; s/(//g; s/)//g' >> $GITHUB_OUTPUT
-
-      - name: Set build number
-        id: gen_build_number
-        run: echo "BUILD_NUMBER=${{ steps.gen_branch_name.outputs.BRANCH_NAME }}-${{ github.run_number }}" >> $GITHUB_OUTPUT
-
-      - name: Set Docker image tag
-        id: gen_tag
-        run: echo "ZAC_DOCKER_IMAGE=${{ env.CONTAINER_REGISTRY_URL }}/${{ env.APPLICATION_NAME }}:${{ steps.gen_build_number.outputs.BUILD_NUMBER }}" >> $GITHUB_OUTPUT
 
       - name: Setup JDK
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -254,29 +279,31 @@ jobs:
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      # The Gradle build also executes a Maven command to build the WildFly bootable JAR.
-      - name: Gradle build
+      # The test jobs start together with this job and wait for the artefacts that they need, so this job builds and
+      # uploads those artefacts first, and only then runs the checks of the build. The Gradle build also executes a
+      # Maven command to build the WildFly bootable JAR.
+      - name: Build the ZAC JAR
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            ./gradlew clean build -x test --info
+            ./gradlew clean generateWildFlyBootableJar -x npmRunLint --info
           else
-            ./gradlew build -x test --info
+            ./gradlew generateWildFlyBootableJar -x npmRunLint --info
           fi
 
-      - name: Upload Gradle build artefacts
+      - name: Upload built ZAC JAR
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: gradle-build
+          name: zac-jar
           path: |
-            build
+            target/zaakafhandelcomponent.jar
           retention-days: 1
 
-      - name: Upload generated Java clients
+      # The end-to-end tests generate the types of the ZAC REST API from this spec
+      - name: Upload the OpenAPI spec of ZAC
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: generated-java-clients
-          path: |
-            src/generated
+          name: zac-openapi-spec
+          path: build/generated/openapi/META-INF/openapi/openapi.json
           retention-days: 1
 
       - name: Compress frontend build artefacts
@@ -289,16 +316,22 @@ jobs:
           path: frontend-artefacts.tar.gz
           retention-days: 1
 
-      - name: Upload built ZAC JAR
+      # the integration test shards need the class files for their JaCoCo coverage report
+      - name: Upload Gradle build artefacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: zac-jar
+          name: gradle-build
           path: |
-            target/zaakafhandelcomponent.jar
+            build
           retention-days: 1
 
+      # The linters, the static analysis and the compilation of the tests. The tests themselves run in other jobs.
+      - name: Check the build
+        run: ./gradlew build -x test --info
+
+  # Compiles the code itself, so that it does not wait for the 'build' job
   backend-unit-tests:
-    needs: [build, paths-filter]
+    needs: [paths-filter]
     if: ${{ (github.event_name != 'merge_group' && needs.paths-filter.outputs.changes-requiring-build == 'true') || github.ref == 'refs/heads/main' || startsWith(github.ref_name, 'hotfix/') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -326,28 +359,8 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Download Gradle build artefacts
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: gradle-build
-          path: build
-
-      - name: Download generated Java clients
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: generated-java-clients
-          path: src/generated
-
       - name: Run backend unit tests and generate the test coverage report
-        run: |
-          ./gradlew \
-          -x processResources \
-          -x classes \
-          -x generateJavaClients \
-          -x generateJsonSchema2Pojo \
-          -x generateOpenApiSpec \
-          -x npmInstall \
-          test jacocoTestReport --info
+        run: ./gradlew test jacocoTestReport --info
 
       # The OPA policy tests are unit tests of the authorisation policies, so they run here and not in the integration test stack.
       - name: Run OPA policy tests
@@ -383,9 +396,9 @@ jobs:
           directory: ./build/reports/jacoco/test
 
   # Jest is split over two shards; both run the Angular test builder on the node_modules built by the
-  # 'build' job, so this job needs neither a JDK nor Gradle.
+  # 'build' job, so this job needs neither a JDK nor Gradle. It starts together with the 'build' job and waits for them.
   frontend-unit-tests:
-    needs: [build, paths-filter]
+    needs: [paths-filter]
     if: ${{ (github.event_name != 'merge_group' && needs.paths-filter.outputs.changes-requiring-build == 'true') || github.ref == 'refs/heads/main' || startsWith(github.ref_name, 'hotfix/') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -403,6 +416,11 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+
+      - name: Wait for the frontend build artefacts of the 'build' job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/github/wait-for-artifact.sh frontend-artefacts build
 
       - name: Download frontend build artefacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -495,9 +513,10 @@ jobs:
 
   # Every shard builds the ZAC Docker image, starts its own kind cluster with the stack of 'scripts/kind' and runs
   # the specs that 'src/itest/itest-shards.txt' assigns to it. The 'build-docker-image-and-run-itests' job below
-  # combines the results of all shards.
+  # combines the results of all shards. The shards start together with the 'build' and 'determine-version' jobs, so
+  # that the kind stack starts while ZAC is being built, and wait for the artefacts of those jobs when they need them.
   itest-shard:
-    needs: [build, paths-filter, determine-version]
+    needs: [paths-filter]
     if: ${{ (github.event_name != 'merge_group' && needs.paths-filter.outputs.changes-requiring-build == 'true') || github.ref == 'refs/heads/main' || startsWith(github.ref_name, 'hotfix/') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -507,13 +526,9 @@ jobs:
       matrix:
         # every shard uploads its own coverage report, so update 'after_n_builds' in codecov.yml
         # when the number of shards changes
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
-      BUILD_NUMBER: ${{ needs.build.outputs.build_number }}
-      BRANCH_NAME: ${{ needs.build.outputs.branch_name }}
-      ZAC_DOCKER_IMAGE: ${{ needs.build.outputs.zac_docker_image }}
       GIT_COMMIT_HASH: ${{ github.sha }}
-      NEXT_VERSION: ${{ needs.determine-version.outputs.version }}
       KIND_VERSION: v0.33.0 # kind version updated by renovate
       KUBECTL_VERSION: v1.35.12 # kubectl version updated by renovate
       ZAC_ITEST_KIND_CLUSTER_NAME: zac-itest
@@ -558,8 +573,8 @@ jobs:
           chmod +x kind kubectl
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      # Bring up the kind cluster and every service but ZAC in the background while the JDK, Gradle and the ZAC
-      # Docker image are being prepared. The integration tests then install ZAC in this cluster.
+      # Bring up the kind cluster and every service but ZAC in the background while ZAC is being built and the ZAC
+      # Docker image is being prepared. The integration tests then install ZAC in this cluster.
       - name: Start the kind stack in the background
         env:
           KIND_CLUSTER_NAME: ${{ env.ZAC_ITEST_KIND_CLUSTER_NAME }}
@@ -579,13 +594,49 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
+      # This also starts the Gradle daemon that runs the integration tests
+      - name: Compile the integration tests
+        run: ./gradlew -x compileJava -x processResources -x compileKotlin -x classes itestClasses
+
+      # BRANCH_NAME, BUILD_NUMBER, ZAC_DOCKER_IMAGE and NEXT_VERSION for the steps below
+      - name: Wait for the settings of the ZAC Docker image of the 'determine-version' job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/github/wait-for-artifact.sh zac-image-settings determine-version
+
+      - name: Download the settings of the ZAC Docker image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zac-image-settings
+          path: ${{ runner.temp }}/zac-image-settings
+
+      - name: Use the settings of the ZAC Docker image
+        run: cat "$RUNNER_TEMP/zac-image-settings/zac-image-settings.env" >> "$GITHUB_ENV"
+
+      # Builds every layer of the image but the JAR, from an empty JAR, so that the build of the real image below
+      # only adds the JAR. No layer cache: the JAR layer changes with every commit, so a cache would hardly ever hit.
+      - name: Prepare the Docker image
+        run: |
+          mkdir -p target
+          touch target/zaakafhandelcomponent.jar
+          docker build --quiet \
+            --build-arg versionNumber="${NEXT_VERSION}" \
+            --build-arg branchName="${BRANCH_NAME}" \
+            --build-arg commitHash="${GIT_COMMIT_HASH}" \
+            .
+          rm target/zaakafhandelcomponent.jar
+
+      - name: Wait for the ZAC JAR of the 'build' job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/github/wait-for-artifact.sh zac-jar build
+
       - name: Download built ZAC JAR
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: zac-jar
           path: target
 
-      # No layer cache: the JAR layer changes with every commit, so a cache would hardly ever hit.
       - name: Build Docker image
         run: |
           docker build \
@@ -594,6 +645,15 @@ jobs:
             --build-arg branchName="${BRANCH_NAME}" \
             --build-arg commitHash="${GIT_COMMIT_HASH}" \
             .
+
+      # scripts/kind/up.sh loads the image again when the integration tests start, which kind skips for an image that
+      # the node already has. Loading it here takes it off the critical path while the kind stack is still starting.
+      - name: Load the Docker image into the kind node
+        run: |
+          until kind get clusters 2> /dev/null | grep -qx "$ZAC_ITEST_KIND_CLUSTER_NAME" || [ -f "$RUNNER_TEMP/kind-up.exit" ]; do
+            sleep 2
+          done
+          kind load docker-image "$ZAC_DOCKER_IMAGE" --name "$ZAC_ITEST_KIND_CLUSTER_NAME" || true
 
       - name: Wait for the kind stack
         run: |
@@ -728,19 +788,22 @@ jobs:
           echo "The integration test shards finished with result '${{ needs.itest-shard.result }}'"
           exit 1
 
-  # Runs the end-to-end tests next to the integration test shards, on a kind stack of its own: with the ZAC image of
+  # Runs the end-to-end tests next to the integration test shards, on kind stacks of their own: with the ZAC image of
   # the pull request when ZAC changes, and with the latest image when only the end-to-end tests or the kind stack
-  # change. Not a required status check yet, and no other job needs it: a failure comments on the pull request but
+  # change. Like the integration test shards, the tests start together with the 'build' job, which builds ZAC when it
+  # changes. Not a required status check yet, and no other job needs it: a failure comments on the pull request but
   # does not block the merge.
   e2e-tests:
-    needs: [build, paths-filter, determine-version]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.paths-filter.outputs.changes-to-e2e-tests == 'true')) }}
+    needs: [paths-filter, determine-version]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.paths-filter.outputs.changes-requiring-build == 'true' || needs.paths-filter.outputs.changes-to-e2e-tests == 'true') }}
     permissions:
       contents: read
       pull-requests: write
+      # for scripts/github/wait-for-artifact.sh
+      actions: read
     uses: ./.github/workflows/run-e2e-on-kind.yml
     with:
-      zac-jar-artifact: ${{ needs.build.result == 'success' && 'zac-jar' || '' }}
+      zac-jar-artifact: ${{ needs.paths-filter.outputs.changes-requiring-build == 'true' && 'zac-jar' || '' }}
       zac-version: ${{ needs.determine-version.outputs.version }}
     secrets: inherit
 
@@ -809,7 +872,7 @@ jobs:
       attestations: write
       artifact-metadata: write
     env:
-      ZAC_DOCKER_IMAGE: ${{ needs.build.outputs.zac_docker_image }}
+      ZAC_DOCKER_IMAGE: ${{ needs.determine-version.outputs.zac-docker-image }}
       NEXT_VERSION: ${{ needs.determine-version.outputs.version }}
       RELEASE_TYPE: ${{ needs.determine-version.outputs.release-type }}
     steps:

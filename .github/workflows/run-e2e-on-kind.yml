@@ -13,7 +13,9 @@ on:
         type: string
         default: "ghcr.io/infonl/zaakafhandelcomponent:latest"
       zac-jar-artifact:
-        description: "The artifact with the ZAC JAR of this run, to build the ZAC Docker image to test from"
+        description: >-
+          The artifact with the ZAC JAR of this run, to build the ZAC Docker image to test from. The tests start the
+          kind stack, and wait until the 'build' job of this run has uploaded this artifact and the OpenAPI spec of ZAC.
         type: string
         default: ""
       zac-version:
@@ -33,16 +35,24 @@ permissions:
 
 env:
   JAVA_VERSION: "25.0.5"
+  # the number of shards in the matrix of the 'playwright-kind' job
+  E2E_SHARDS: 3
 
 jobs:
+  # Every shard starts its own kind stack and runs its part of the scenarios. The 'report' job merges their reports.
   playwright-kind:
     name: "Playwright Tests on kind"
     runs-on: ubuntu-26.04
     timeout-minutes: 60
+    strategy:
+      # let the other shards finish so that all failures show up in one run
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     permissions:
       contents: read
-      # to comment on the pull request when the tests fail
-      pull-requests: write
+      # for scripts/github/wait-for-artifact.sh
+      actions: read
     env:
       ZAC_DOCKER_IMAGE: ${{ inputs.zac-docker-image || 'ghcr.io/infonl/zaakafhandelcomponent:latest' }}
       # start-kind.sh creates this cluster, and the target kind of the e2e tests reads the port of ZAC from it
@@ -72,6 +82,89 @@ jobs:
       - name: Reserve the Postgres ports of the kind stack so the kernel never uses them as ephemeral ports
         run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54330
 
+      # The stack pulls its images while ZAC is being built and the e2e dependencies and the browser are installed. Open
+      # Notificaties (-n) tells ZAC about changes in Open Zaak, so ZAC updates its search index and its screens, for
+      # example when a zaak closes or gets a new behandelaar. With the ZAC JAR of this run, the stack starts without
+      # ZAC, and the step 'Start ZAC in the kind stack' adds ZAC once its image is built.
+      - name: Start the kind stack in the background
+        env:
+          KIND_ENV_FILE: ""
+          KIND_ZAC_VALUES: scripts/kind/values/zac-e2e.yaml
+          ZAC_SOURCE: ${{ inputs.zac-jar-artifact == '' && '-z' || '' }}
+        run: |
+          nohup sh -c './start-kind.sh $ZAC_SOURCE -t -n -e; echo $? > "$RUNNER_TEMP/kind-exit-code"' \
+            < /dev/null > "$RUNNER_TEMP/kind.log" 2>&1 &
+
+      # Builds every layer of the image but the JAR, from an empty JAR, so that the build of the real image below
+      # only adds the JAR
+      - name: Prepare the ZAC Docker image
+        if: ${{ inputs.zac-jar-artifact != '' }}
+        env:
+          ZAC_VERSION: ${{ inputs.zac-version }}
+          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+          GIT_COMMIT_HASH: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p target
+          touch target/zaakafhandelcomponent.jar
+          docker build --quiet \
+            --build-arg versionNumber="${ZAC_VERSION}" \
+            --build-arg branchName="${BRANCH_NAME}" \
+            --build-arg commitHash="${GIT_COMMIT_HASH}" \
+            .
+          rm target/zaakafhandelcomponent.jar
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install the e2e dependencies and the browser
+        timeout-minutes: 20
+        run: |
+          cd src/e2e
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+
+      # The 'build' job uploads the OpenAPI spec after the JAR, so both are there after this step
+      - name: Wait for the ZAC JAR and the OpenAPI spec of the 'build' job
+        if: ${{ inputs.zac-jar-artifact != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/github/wait-for-artifact.sh zac-openapi-spec build
+
+      # The type check of the e2e tests generates the types of the ZAC REST API from this spec
+      - name: Download the OpenAPI spec of ZAC
+        if: ${{ inputs.zac-jar-artifact != '' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zac-openapi-spec
+          path: build/generated/openapi/META-INF/openapi
+
+      - name: Setup JDK
+        if: ${{ inputs.zac-jar-artifact == '' }}
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        if: ${{ inputs.zac-jar-artifact == '' }}
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Generate the OpenAPI spec of ZAC
+        if: ${{ inputs.zac-jar-artifact == '' }}
+        timeout-minutes: 20
+        run: ./gradlew generateOpenApiSpec
+
+      # These checks need no running stack, so a missing step definition fails before the wait for the stack
+      - name: Check the types, lint, run the unit tests and generate the e2e tests
+        run: |
+          cd src/e2e
+          npm run typecheck
+          npm run lint
+          npm run test:unit
+          npx bddgen
+          npx playwright test --list
+
       - name: Download the built ZAC JAR
         if: ${{ inputs.zac-jar-artifact != '' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -94,53 +187,6 @@ jobs:
             --build-arg commitHash="${GIT_COMMIT_HASH}" \
             .
 
-      # The stack pulls its images while the e2e dependencies and the browser are installed. Open Notificaties (-n) tells
-      # ZAC about changes in Open Zaak, so ZAC updates its search index and its screens, for example when a zaak closes
-      # or gets a new behandelaar.
-      - name: Start the kind stack in the background
-        env:
-          KIND_ENV_FILE: ""
-          KIND_ZAC_VALUES: scripts/kind/values/zac-e2e.yaml
-          ZAC_SOURCE: ${{ inputs.zac-jar-artifact != '' && '-l' || '-z' }}
-        run: |
-          nohup sh -c './start-kind.sh "$ZAC_SOURCE" -t -n -e; echo $? > "$RUNNER_TEMP/kind-exit-code"' \
-            < /dev/null > "$RUNNER_TEMP/kind.log" 2>&1 &
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-
-      - name: Install the e2e dependencies and the browser
-        timeout-minutes: 20
-        run: |
-          cd src/e2e
-          npm ci --ignore-scripts
-          npx playwright install --with-deps chromium
-
-      - name: Setup JDK
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: ${{ env.JAVA_VERSION }}
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-
-      # The type check of the e2e tests generates the types of the ZAC REST API from this spec
-      - name: Generate the OpenAPI spec of ZAC
-        timeout-minutes: 20
-        run: ./gradlew generateOpenApiSpec
-
-      # These checks need no running stack, so a missing step definition fails before the wait for the stack
-      - name: Check the types, lint, run the unit tests and generate the e2e tests
-        run: |
-          cd src/e2e
-          npm run typecheck
-          npm run lint
-          npm run test:unit
-          npx bddgen
-          npx playwright test --list
-
       - name: Wait for the kind stack
         timeout-minutes: 30
         run: |
@@ -148,18 +194,27 @@ jobs:
           cat "$RUNNER_TEMP/kind.log"
           exit "$(cat "$RUNNER_TEMP/kind-exit-code")"
 
+      # start-kind.sh is idempotent: it leaves the running services as they are and only adds ZAC
+      - name: Start ZAC in the kind stack
+        if: ${{ inputs.zac-jar-artifact != '' }}
+        timeout-minutes: 20
+        env:
+          KIND_ENV_FILE: ""
+          KIND_ZAC_VALUES: scripts/kind/values/zac-e2e.yaml
+        run: ./start-kind.sh -l -t -n -e 2>&1 | tee --append "$RUNNER_TEMP/kind.log"
+
       - name: Run the e2e tests
         env:
           SKIP_INSTALL: true
-        run: ./start-e2e-with-local-env.sh
+        run: ./start-e2e-with-local-env.sh --shard=${{ matrix.shard }}/${{ env.E2E_SHARDS }}
 
-      - name: Upload the Playwright report
+      - name: Upload the Playwright report of this shard
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-kind-playwright-report
-          path: src/e2e/playwright-report
-          retention-days: 7
+          name: e2e-kind-blob-report-${{ matrix.shard }}
+          path: src/e2e/blob-report
+          retention-days: 1
 
       - name: Collect the state and the logs of the kind stack
         if: ${{ failure() }}
@@ -178,8 +233,56 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: e2e-kind-diagnostics
+          name: e2e-kind-diagnostics-${{ matrix.shard }}
           path: ${{ runner.temp }}/kind-diagnostics
+          retention-days: 7
+
+  # Merges the reports of the shards into one Playwright report, and comments on the pull request when a shard failed
+  report:
+    name: "Playwright report of the tests on kind"
+    needs: [playwright-kind]
+    if: ${{ !cancelled() && needs.playwright-kind.result != 'skipped' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # to comment on the pull request when the tests fail
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install the e2e dependencies
+        run: |
+          cd src/e2e
+          npm ci --ignore-scripts
+
+      - name: Download the Playwright reports of the shards
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: e2e-kind-blob-report-*
+          path: src/e2e/all-blob-reports
+          merge-multiple: true
+
+      # scripts/github/comment-e2e-result.sh reads the failed scenarios from reports/results.json
+      - name: Merge the Playwright reports
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: reports/results.json
+        run: |
+          cd src/e2e
+          if [ -d all-blob-reports ]; then
+            npx playwright merge-reports --reporter html,json all-blob-reports
+          fi
+
+      - name: Upload the Playwright report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-kind-playwright-report
+          path: src/e2e/playwright-report
+          if-no-files-found: ignore
           retention-days: 7
 
       # The end-to-end tests are not a required check yet, so a failure would go unnoticed without this comment.
@@ -188,7 +291,7 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork }}
         env:
           GH_TOKEN: ${{ github.token }}
-          JOB_STATUS: ${{ job.status }}
+          JOB_STATUS: ${{ needs.playwright-kind.result }}
           PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
