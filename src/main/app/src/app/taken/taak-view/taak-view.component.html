@@ -18,8 +18,7 @@
     <zac-side-nav
       (mode)="menuModeChanged($event)"
       [menu]="menu()"
-      [activeItem]="activeSideAction()"
-      (activeItemChange)="activeSideAction.set($event)"
+      [(activeItem)]="activeSideAction"
     />
   </mat-drawer>
   <mat-drawer-content>
@@ -30,43 +29,39 @@
         position="end"
         (closedStart)="activeSideAction.set(null)"
       >
-        @switch (activeSideAction()) {
-          @case ("actie.taak.wijzigen") {
-            @if (taak(); as taak) {
-              <zac-taak-edit [sideNav]="actionsSidenav" [task]="taak" />
-            }
+        @let sideAction = activeSideAction();
+        @if (sideAction === "actie.taak.wijzigen") {
+          @if (taak(); as taak) {
+            <zac-taak-edit [sideNav]="actionsSidenav" [task]="taak" />
           }
-          @case ("actie.document.maken") {
-            @if (zaak(); as zaak) {
-              <zac-informatie-object-create-attended
-                [sideNav]="actionsSidenav"
-                [zaak]="zaak"
-                [taak]="taak()"
-                [smartDocumentsGroupId]="smartDocumentsGroupId()"
-                [smartDocumentsTemplateId]="smartDocumentsTemplateId()"
-                (document)="documentCreated()"
-              />
-            }
+        } @else if (sideAction === "actie.document.maken") {
+          @if (zaak(); as zaak) {
+            <zac-informatie-object-create-attended
+              [sideNav]="actionsSidenav"
+              [zaak]="zaak"
+              [taak]="taak()"
+              [smartDocumentsGroupId]="smartDocumentsGroupId()"
+              [smartDocumentsTemplateId]="smartDocumentsTemplateId()"
+              (document)="documentCreated()"
+            />
           }
-          @case ("actie.document.verplaatsen") {
-            @if (zaak(); as zaak) {
-              <zac-informatie-object-link
-                actionLabel="actie.document.verplaatsen"
-                [infoObject]="documentToMove()"
-                [sideNav]="actionsSidenav"
-                [source]="zaak.identificatie"
-              />
-            }
+        } @else if (sideAction === "actie.document.verplaatsen") {
+          @if (zaak(); as zaak) {
+            <zac-informatie-object-link
+              actionLabel="actie.document.verplaatsen"
+              [infoObject]="documentToMove()"
+              [sideNav]="actionsSidenav"
+              [source]="zaak.identificatie"
+            />
           }
-          @case ("actie.document.toevoegen") {
-            @if (taak(); as taak) {
-              <zac-informatie-object-add
-                [sideNav]="actionsSidenav"
-                [zaakUuid]="taak.zaakUuid"
-                [taakId]="taak.id"
-                (document)="updateTaakdocumenten($event)"
-              />
-            }
+        } @else if (sideAction === "actie.document.toevoegen") {
+          @if (taak(); as taak) {
+            <zac-informatie-object-add
+              [sideNav]="actionsSidenav"
+              [zaakUuid]="taak.zaakUuid"
+              [taakId]="taak.id"
+              (document)="updateTaakdocumenten($event)"
+            />
           }
         }
       </mat-drawer>

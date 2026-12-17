@@ -5,7 +5,8 @@
 
 @if (isVisible()) {
   <section class="w100 flex-1">
-    @switch (viewType()) {
+    @let initiatorViewType = viewType();
+    @switch (initiatorViewType) {
       @case ("ADD") {
         <zac-zaak-initiator-toevoegen
           class="w100 flex-1"
@@ -37,6 +38,7 @@
           (delete)="delete.emit()"
         />
       }
+      @default never;
     }
   </section>
 }
