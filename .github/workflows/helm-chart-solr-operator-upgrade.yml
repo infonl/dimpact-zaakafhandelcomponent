@@ -1,0 +1,107 @@
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+
+
+# Upgrades the Solr that the Helm chart deploys through the Solr operator, from the chart of the target branch to the
+# chart of the pull request, in a kind cluster: see scripts/helm/test-solr-operator-upgrade.sh. Neither the integration
+# tests, which run a standalone Solr, nor chart-testing, which does not enable the Solr operator, cover this.
+# A Solr upgrade cannot be undone once the new version has written to the index, so this runs before the merge.
+#
+# The workflow is path-filtered, so it must not become a required status check: it does not report on pull requests
+# that do not touch the chart.
+
+name: Helm chart Solr operator upgrade test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - charts/zac/**
+      - scripts/helm/test-solr-operator-upgrade.sh
+      - scripts/helm/solr-operator-upgrade-test-values.yaml
+      - .github/workflows/helm-chart-solr-operator-upgrade.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  solr-operator-upgrade:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    env:
+      BASE_REF: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+      CHART_AFTER: charts/zac
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check out the chart before the change
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/before" "$BASE_REF"
+          echo "CHART_BEFORE=$RUNNER_TEMP/before/charts/zac" >> "$GITHUB_ENV"
+
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3 # helm version updated by renovate
+
+      - name: Build the chart dependencies
+        run: |
+          helm repo add opentelemetry https://open-telemetry.github.io/opentelemetry-helm-charts
+          helm dependency build "$CHART_BEFORE"
+          helm dependency build "$CHART_AFTER"
+
+      # Renders the Solr parts of both charts, with the same values, and runs the test only when they differ, or when
+      # the test itself changed.
+      - name: Check whether the change touches Solr
+        id: solr-changed
+        run: |
+          # Called as standalone commands, not in a process substitution, so a failing render stops the job
+          render_solr() {
+            local manifests
+            manifests="$(helm template zac "$1" --values "$1/ci/zac-chart-test-values.yaml" \
+              --values scripts/helm/solr-operator-upgrade-test-values.yaml)"
+            grep -q '^kind: SolrCloud$' <<< "$manifests" || { echo "::error::$1 renders no SolrCloud"; return 1; }
+            awk 'BEGIN { RS = "\n---\n" } /# Source: [^ ]*solr/ { print; print "---" }' <<< "$manifests"
+            yq 'select(.kind == "Deployment" and .metadata.name == "zac")
+              | .spec.template.spec.initContainers[] | select(.name == "init-solr-zac-core")' <<< "$manifests"
+            yq '.dependencies[] | select(.name == "solr-operator")' "$1/Chart.yaml"
+          }
+          render_solr "$CHART_BEFORE" > "$RUNNER_TEMP/solr-before.yaml"
+          render_solr "$CHART_AFTER" > "$RUNNER_TEMP/solr-after.yaml"
+          test_changed="$(git diff --name-only "$BASE_REF" HEAD -- \
+            scripts/helm/test-solr-operator-upgrade.sh \
+            scripts/helm/solr-operator-upgrade-test-values.yaml \
+            .github/workflows/helm-chart-solr-operator-upgrade.yml)"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || -n "$test_changed" ]] \
+            || ! diff "$RUNNER_TEMP/solr-before.yaml" "$RUNNER_TEMP/solr-after.yaml"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The change does not touch the Solr of the chart: nothing to test."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Skip for pull requests from forks because a forked repository is not allowed to access our secrets
+      - name: Authenticate with Docker Hub
+        if: >-
+          steps.solr-changed.outputs.changed == 'true'
+          && (github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork)
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Create kind cluster
+        if: steps.solr-changed.outputs.changed == 'true'
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+
+      - name: Upgrade the Solr of the chart
+        if: steps.solr-changed.outputs.changed == 'true'
+        run: scripts/helm/test-solr-operator-upgrade.sh "$CHART_BEFORE" "$CHART_AFTER"

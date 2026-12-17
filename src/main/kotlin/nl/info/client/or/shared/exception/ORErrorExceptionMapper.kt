@@ -21,5 +21,5 @@ class ORErrorExceptionMapper : ResponseExceptionMapper<ORErrorException> {
         Response.Status.BAD_REQUEST.statusCode < status && status < Response.Status.INTERNAL_SERVER_ERROR.statusCode
 
     override fun toThrowable(response: Response) =
-        ORErrorException(response.readEntity(ORError::class.java))
+        ORErrorException(response.readEntity(ORError::class.java), response.status)
 }

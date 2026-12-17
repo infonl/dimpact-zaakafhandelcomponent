@@ -65,7 +65,6 @@ nl.info.zac.itest.bpmn.BpmnZaakBrondatumArchiveTest
 nl.info.zac.itest.bpmn.BpmnZaakRestServiceTest
 nl.info.zac.itest.bpmn.BpmnZaakspecifiekAutorisatieTest
 nl.info.zac.itest.bpmn.ZaakRestServiceBpmnWarningTest
-nl.info.zac.itest.CsvRestServiceTest
 nl.info.zac.itest.DocumentCreationRestServiceTest
 nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceMoveTest
 nl.info.zac.itest.GebruikersvoorkeurenRestServiceTest
@@ -74,6 +73,7 @@ nl.info.zac.itest.LargeDocumentUploadTest
 nl.info.zac.itest.LoggingTest
 nl.info.zac.itest.NoteServiceTest
 nl.info.zac.itest.NotificationZaakUpdateWebSocketListenerTest
+nl.info.zac.itest.NotificationZaakinformatieobjectDestroyTest
 nl.info.zac.itest.SearchRestServiceZaakspecifiekAutorisatieTest
 nl.info.zac.itest.WebSocketServerEndPointTest
 nl.info.zac.itest.ZaakRestServiceBrondatumAfleidingswijzeAfgehandeldArchiveTest

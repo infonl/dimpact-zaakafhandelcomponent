@@ -93,7 +93,6 @@ class GebruikersvoorkeurenRestServiceTest : BehaviorSpec({
                             "canInboxProductaanvragenVerwijderen",
                             "canZakenTaken",
                             "canZakenTakenVerdelen",
-                            "canZakenTakenExporteren"
                         )
                     }
                 }

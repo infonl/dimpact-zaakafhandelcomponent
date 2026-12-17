@@ -8,13 +8,10 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import jakarta.json.bind.JsonbBuilder
 import jakarta.json.bind.JsonbConfig
-import jakarta.ws.rs.ProcessingException
-import jakarta.ws.rs.WebApplicationException
+import jakarta.ws.rs.core.Response
 import nl.info.client.or.`object`.ObjectsClientService
 import nl.info.client.or.objects.model.generated.ModelObject
 import nl.info.client.or.shared.exception.ORErrorException
-import nl.info.client.or.shared.exception.ORRuntimeException
-import nl.info.client.or.shared.exception.ORValidationErrorException
 import nl.info.client.zgw.util.extractUuid
 import nl.info.zac.admin.ZaaktypeConfigurationService
 import nl.info.zac.admin.log.ProductaanvraagtypeEvent
@@ -64,15 +61,35 @@ class ProductaanvraagService @Inject constructor(
     }
 
     fun handleProductaanvraag(productaanvraagObjectUUID: UUID) {
-        val isClaimed = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
+        val claimToken = productaanvraagClaimRepository.claim(productaanvraagObjectUUID)
         LOG.info(
-            ProductaanvraagReceived(productaanvraagObjectUuid = productaanvraagObjectUUID, isHandlingSkipped = !isClaimed)
+            ProductaanvraagReceived(
+                productaanvraagObjectUuid = productaanvraagObjectUUID,
+                isHandlingSkipped = claimToken == null
+            )
         )
-        if (!isClaimed) return
-        runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
-            readProductaanvraagObject(productaanvraagObjectUUID)
-                ?.takeIf(::isProductaanvraagDimpact)
-                ?.let { handleProductaanvraagDimpactWithoutFailing(productaanvraagObjectUUID, it) }
+        if (claimToken == null) return
+        var isClaimKept = false
+        try {
+            isClaimKept = runAsLoggedInUser(PRODUCTAANVRAAG_GEBRUIKER) {
+                val productaanvraagObject = readProductaanvraagObject(productaanvraagObjectUUID)
+                if (productaanvraagObject == null || !isProductaanvraagDimpact(productaanvraagObject)) {
+                    false
+                } else {
+                    LOG.info(
+                        ProductaanvraagObjectEvent.ProductaanvraagDimpactHandlingStarted(
+                            productaanvraagObjectUuid = productaanvraagObjectUUID
+                        )
+                    )
+                    handleProductaanvraagDimpact(productaanvraagObject)
+                    true
+                }
+            }
+        } catch (productaanvraagNotMarkedDoneException: ProductaanvraagNotMarkedDoneException) {
+            isClaimKept = true
+            throw productaanvraagNotMarkedDoneException
+        } finally {
+            if (!isClaimKept) productaanvraagClaimRepository.release(claimToken)
         }
     }
 
@@ -100,24 +117,13 @@ class ProductaanvraagService @Inject constructor(
         try {
             objectsClientService.readObject(productaanvraagObjectUUID)
         } catch (orErrorException: ORErrorException) {
-            logUnreadableProductaanvraagObject(productaanvraagObjectUUID, orErrorException)
-        } catch (orValidationErrorException: ORValidationErrorException) {
-            logUnreadableProductaanvraagObject(productaanvraagObjectUUID, orValidationErrorException)
-        } catch (orRuntimeException: ORRuntimeException) {
-            logUnreadableProductaanvraagObject(productaanvraagObjectUUID, orRuntimeException)
-        } catch (webApplicationException: WebApplicationException) {
-            logUnreadableProductaanvraagObject(productaanvraagObjectUUID, webApplicationException)
-        } catch (processingException: ProcessingException) {
-            logUnreadableProductaanvraagObject(productaanvraagObjectUUID, processingException)
+            if (orErrorException.httpStatus != Response.Status.NOT_FOUND.statusCode) throw orErrorException
+            LOG.warning(
+                ProductaanvraagObjectEvent.ProductaanvraagObjectUnreadable(productaanvraagObjectUuid = productaanvraagObjectUUID),
+                orErrorException
+            )
+            null
         }
-
-    private fun logUnreadableProductaanvraagObject(productaanvraagObjectUUID: UUID, exception: RuntimeException): Nothing? {
-        LOG.warning(
-            ProductaanvraagObjectEvent.ProductaanvraagObjectUnreadable(productaanvraagObjectUuid = productaanvraagObjectUUID),
-            exception
-        )
-        return null
-    }
 
     /**
      * Checks if the required attributes defined by the 'Productaanvraag Dimpact' JSON schema are present.
@@ -130,20 +136,6 @@ class ProductaanvraagService @Inject constructor(
                 it.containsKey(PRODUCTAANVRAAG_FORMULIER_VELD_TYPE) &&
                 it.containsKey(PRODUCTAANVRAAG_FORMULIER_VELD_AANVRAAGGEGEVENS)
         }
-
-    private fun handleProductaanvraagDimpactWithoutFailing(productaanvraagObjectUUID: UUID, productaanvraagObject: ModelObject) {
-        LOG.info(
-            ProductaanvraagObjectEvent.ProductaanvraagDimpactHandlingStarted(productaanvraagObjectUuid = productaanvraagObjectUUID)
-        )
-        try {
-            handleProductaanvraagDimpact(productaanvraagObject)
-        } catch (@Suppress("TooGenericExceptionCaught") runtimeException: RuntimeException) {
-            LOG.warning(
-                ProductaanvraagObjectEvent.ProductaanvraagDimpactHandlingFailed(productaanvraagObjectUuid = productaanvraagObjectUUID),
-                runtimeException
-            )
-        }
-    }
 
     /**
      * Handles a productaanvraag-Dimpact [ModelObject]
@@ -203,6 +195,18 @@ class ProductaanvraagService @Inject constructor(
     }
 
     private fun registreerInbox(productaanvraag: ProductaanvraagDimpact, productaanvraagObject: ModelObject) {
+        val inboxProductaanvraag = buildInboxProductaanvraag(productaanvraag, productaanvraagObject)
+        if (inboxProductaanvraagService.findByProductaanvraagObjectUuid(productaanvraagObject.uuid) == null) {
+            inboxProductaanvraagService.create(inboxProductaanvraag)
+        }
+        productaanvraag.pdf?.let { deleteInboxDocument(it.extractUuid()) }
+        productaanvraag.bijlagen?.forEach { deleteInboxDocument(it.extractUuid()) }
+    }
+
+    private fun buildInboxProductaanvraag(
+        productaanvraag: ProductaanvraagDimpact,
+        productaanvraagObject: ModelObject
+    ): InboxProductaanvraag {
         val inboxProductaanvraag = InboxProductaanvraag().apply {
             productaanvraagObjectUUID = productaanvraagObject.uuid
             type = productaanvraag.type
@@ -223,11 +227,7 @@ class ProductaanvraagService @Inject constructor(
         }
         productaanvraag.pdf?.let { inboxProductaanvraag.aanvraagdocumentUUID = it.extractUuid() }
         productaanvraag.bijlagen?.let { inboxProductaanvraag.aantalBijlagen = it.size }
-
-        inboxProductaanvraagService.create(inboxProductaanvraag)
-
-        productaanvraag.pdf?.let { deleteInboxDocument(it.extractUuid()) }
-        productaanvraag.bijlagen?.forEach { deleteInboxDocument(it.extractUuid()) }
+        return inboxProductaanvraag
     }
 
     private fun deleteInboxDocument(documentUUID: UUID) {

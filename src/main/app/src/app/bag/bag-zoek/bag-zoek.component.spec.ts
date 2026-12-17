@@ -54,7 +54,7 @@ describe(BagZoekComponent.name, () => {
     onBagObject?: (bagObject: GeneratedType<"RestBagObject">) => void;
   } = {}) {
     sideNav = fromPartial<MatDrawer>({ close: jest.fn() });
-    const rendered = await render(BagZoekComponent, {
+    const view = await render(BagZoekComponent, {
       inputs: {
         sideNav,
         ...(gekoppeldeBagObjecten ? { gekoppeldeBagObjecten } : {}),
@@ -71,7 +71,7 @@ describe(BagZoekComponent.name, () => {
       ],
     });
 
-    detectChanges = rendered.detectChanges;
+    detectChanges = view.detectChanges;
     httpTestingController = TestBed.inject(HttpTestingController);
   }
 

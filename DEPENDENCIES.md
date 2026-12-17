@@ -8,10 +8,10 @@ This document lists the Docker images and versions that the corresponding versio
 - **keycloak**: 26.8.3
 - **postgis**: 17-3.4
 - **redis**: 8.10.5
-- **solr**: 9.11.0-slim
-- **openpolicyagent/opa**: 1.23.2-static
-- **brp-api/personen-mock**: 2.7.0-202612090850
-- **gotenberg**: 9.13.0
+- **solr**: 10.1.0-slim
+- **openpolicyagent/opa**: 1.23.3-static
+- **brp-api/personen-mock**: 2.7.0-202612170813
+- **gotenberg**: 9.15.0
 - **greenmail/standalone**: 2.1.18
 - **nginx/nginx-unprivileged**: 1.31.11
 

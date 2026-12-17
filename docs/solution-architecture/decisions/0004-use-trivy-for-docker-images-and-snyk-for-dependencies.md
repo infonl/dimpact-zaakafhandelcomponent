@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded-by: 0034
 date: 2025-12-01
 decision-makers: Team Genève
 tags: [security, ci, docker]

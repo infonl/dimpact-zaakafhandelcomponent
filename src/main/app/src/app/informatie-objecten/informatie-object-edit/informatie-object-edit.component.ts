@@ -74,10 +74,10 @@ export class InformatieObjectEditComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly queryClient = inject(QueryClient);
 
-  protected readonly infoObject =
+  readonly infoObject =
     input<GeneratedType<"RestEnkelvoudigInformatieObjectVersieGegevens">>();
-  protected readonly sideNav = input.required<MatDrawer>();
-  protected readonly zaakUuid = input.required<string>();
+  readonly sideNav = input.required<MatDrawer>();
+  readonly zaakUuid = input.required<string>();
 
   protected readonly document =
     output<GeneratedType<"RestEnkelvoudigInformatieobject">>();

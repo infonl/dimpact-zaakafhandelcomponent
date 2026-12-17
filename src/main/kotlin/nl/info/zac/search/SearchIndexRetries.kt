@@ -56,13 +56,15 @@ class SearchIndexRetries {
      */
     fun retryFailed(key: Key, retry: Retry) {
         val attempts = retry.attempts + 1
-        if (attempts >= MAX_ATTEMPTS) {
+        if (isLastAttempt(retry)) {
             LOG.warning(SearchIndexRetryAbandoned(zoekObjectType = key.objectType, attempts = attempts))
             retries.remove(key, retry)
         } else {
             retries.replace(key, retry, retry.copy(attempts = attempts))
         }
     }
+
+    fun isLastAttempt(retry: Retry) = retry.attempts + 1 >= MAX_ATTEMPTS
 
     fun retrySucceeded(key: Key, retry: Retry) {
         retries.remove(key, retry)

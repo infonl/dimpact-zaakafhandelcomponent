@@ -47,7 +47,7 @@ describe(MailtemplatesComponent.name, () => {
   async function renderMailtemplates() {
     utilServiceMock = { openSnackbar: jest.fn() };
 
-    const rendered = await render(MailtemplatesComponent, {
+    const view = await render(MailtemplatesComponent, {
       imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
@@ -61,7 +61,7 @@ describe(MailtemplatesComponent.name, () => {
     });
     httpTestingController = TestBed.inject(HttpTestingController);
 
-    return rendered;
+    return view;
   }
 
   async function setup({
@@ -71,7 +71,7 @@ describe(MailtemplatesComponent.name, () => {
     mailtemplates?: GeneratedType<"RestMailtemplate">[];
     koppelingen?: GeneratedType<"RestMailtemplateKoppeling">[];
   } = {}) {
-    const rendered = await renderMailtemplates();
+    const view = await renderMailtemplates();
     await respondWithMailtemplates(mailtemplates);
     httpTestingController
       .expectOne("/rest/beheer/mailtemplatekoppeling")
@@ -80,7 +80,7 @@ describe(MailtemplatesComponent.name, () => {
       expect(screen.queryByText("msg.loading")).not.toBeInTheDocument(),
     );
 
-    return rendered;
+    return view;
   }
 
   async function respondWithMailtemplates(

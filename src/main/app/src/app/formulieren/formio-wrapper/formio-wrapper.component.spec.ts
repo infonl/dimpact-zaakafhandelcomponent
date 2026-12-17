@@ -414,23 +414,23 @@ describe(FormioWrapperComponent.name, () => {
     async function renderOpenForm(
       inputs: RenderComponentOptions<FormioWrapperComponent>["inputs"] = {},
     ) {
-      const rendered = await renderFormioWrapper(inputs);
-      const textbox = await rendered.formio.findByRole("textbox", {
+      const view = await renderFormioWrapper(inputs);
+      const textbox = await view.formio.findByRole("textbox", {
         name: "Naam",
       });
-      return { ...rendered, textbox };
+      return { ...view, textbox };
     }
 
     async function renderFormWithSubmitInFlight(
       inputs: RenderComponentOptions<FormioWrapperComponent>["inputs"] = {},
     ) {
-      const rendered = await renderOpenForm(inputs);
-      await rendered.user.click(
-        rendered.formio.getByRole("button", { name: "Opslaan" }),
+      const view = await renderOpenForm(inputs);
+      await view.user.click(
+        view.formio.getByRole("button", { name: "Opslaan" }),
       );
-      rendered.fixture.componentRef.setInput("submitPending", true);
-      rendered.fixture.detectChanges();
-      return rendered;
+      view.fixture.componentRef.setInput("submitPending", true);
+      view.fixture.detectChanges();
+      return view;
     }
 
     describe("a form that is built", () => {

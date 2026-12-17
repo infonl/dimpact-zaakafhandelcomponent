@@ -26,7 +26,6 @@ import {
   injectQuery,
   QueryClient,
 } from "@tanstack/angular-query-experimental";
-import { UtilService } from "../../core/service/util.service";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { injectContactEmail } from "../../klanten/inject-contact-email";
 import { MailtemplateService } from "../../mailtemplate/mailtemplate.service";
@@ -67,11 +66,10 @@ export class MailCreateComponent implements OnInit {
   );
   private readonly mailService = inject(MailService);
   private readonly mailtemplateService = inject(MailtemplateService);
-  private readonly utilService = inject(UtilService);
   private readonly formBuilder = inject(FormBuilder);
 
-  protected readonly zaak = input.required<GeneratedType<"RestZaak">>();
-  protected readonly sideNav = input.required<MatDrawer>();
+  readonly zaak = input.required<GeneratedType<"RestZaak">>();
+  readonly sideNav = input.required<MatDrawer>();
 
   protected readonly mailVerstuurd = output<boolean>();
 

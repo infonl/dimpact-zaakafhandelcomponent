@@ -24,7 +24,7 @@ const onLoad = jest.fn();
 class TestDashboardCardComponent extends DashboardCardComponent {
   readonly columns = [];
 
-  protected onLoad() {
+  protected override onLoad() {
     onLoad();
   }
 }

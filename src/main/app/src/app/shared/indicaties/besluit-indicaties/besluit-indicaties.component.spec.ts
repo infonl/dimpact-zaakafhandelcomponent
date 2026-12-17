@@ -26,7 +26,7 @@ const makeBesluit = (
   });
 
 const setup = async (besluit: GeneratedType<"RestBesluit">) => {
-  const result = await render(BesluitIndicatiesComponent, {
+  const view = await render(BesluitIndicatiesComponent, {
     inputs: { besluit, layout: IndicatiesLayout.EXTENDED },
     providers: [
       provideTranslateService({
@@ -38,8 +38,8 @@ const setup = async (besluit: GeneratedType<"RestBesluit">) => {
       }),
     ],
   });
-  await result.fixture.whenStable();
-  return result;
+  await view.fixture.whenStable();
+  return view;
 };
 
 const chipWithTooltip = (tooltip: string) =>

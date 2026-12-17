@@ -35,14 +35,18 @@ class ProductaanvraagCmmnService @Inject constructor(
         // Unlike a BPMN process, a CMMN case does not use the result of setting up the zaak, so ZAC starts the case
         // and marks the productaanvraag as done first, and sets up the zaak and sends the confirmation of receipt after
         // that. This keeps the window in which an interrupted handling creates a second zaak as small as possible.
-        // See docs/solution-architecture/productRequestSupport.md.
-        zaakProcessService.start(
-            zaaktypeConfiguration = zaaktypeConfiguration,
-            zaak = zaak,
-            zaaktype = zaaktype,
-            processStartData = ProcessStartData(zaakData = productaanvraagObject.extractAanvraaggegevens())
-        )
-        productaanvraagClaimRepository.markDone(productaanvraagObject.uuid)
+        // Once the zaak exists, the productaanvraag is marked as done also when starting the case fails, because a
+        // retry would create a second zaak. See docs/solution-architecture/productRequestSupport.md.
+        try {
+            zaakProcessService.start(
+                zaaktypeConfiguration = zaaktypeConfiguration,
+                zaak = zaak,
+                zaaktype = zaaktype,
+                processStartData = ProcessStartData(zaakData = productaanvraagObject.extractAanvraaggegevens())
+            )
+        } finally {
+            productaanvraagClaimRepository.markDoneOnceZaakExists(productaanvraagObject.uuid)
+        }
         val productaanvraagInitiator = productaanvraagZaakService.setUpZaakFromProductaanvraag(
             zaak = zaak,
             zaaktypeConfiguration = zaaktypeConfiguration,

@@ -82,7 +82,7 @@ describe(BesluitEditComponent.name, () => {
       close: jest.fn().mockResolvedValue("close"),
     });
 
-    const rendered = await render(BesluitEditComponent, {
+    const view = await render(BesluitEditComponent, {
       bindings: [
         inputBinding("besluit", () => besluit),
         inputBinding("zaak", () =>
@@ -102,7 +102,7 @@ describe(BesluitEditComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
 
     const utilService = TestBed.inject(UtilService);

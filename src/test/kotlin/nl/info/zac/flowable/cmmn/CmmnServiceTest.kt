@@ -9,6 +9,7 @@ import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.Runs
 import io.mockk.checkUnnecessaryStub
+import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -280,6 +281,28 @@ class CmmnServiceTest : BehaviorSpec({
             then("the caller is told which key has no case definition") {
                 caseDefinitionNotFoundException.message shouldBe
                     "No case definition found for case definition key: 'fakeCaseDefinitionKey'"
+            }
+        }
+    }
+
+    given("a zaak whose case instance and history were already deleted") {
+        clearMocks(cmmnRuntimeService, cmmnHistoryService)
+        val zaakUUID = UUID.randomUUID()
+        every {
+            cmmnRuntimeService.createCaseInstanceQuery().caseInstanceBusinessKey(zaakUUID.toString()).singleResult()
+        } returns null
+        every {
+            cmmnHistoryService.createHistoricCaseInstanceQuery().caseInstanceBusinessKey(zaakUUID.toString()).list()
+        } returns emptyList()
+
+        `when`("the case is deleted again") {
+            cmmnService.deleteCase(zaakUUID)
+
+            then("nothing is deleted and nothing fails, so that deleting the Flowable data of a zaak twice is harmless") {
+                verify(exactly = 0) {
+                    cmmnRuntimeService.deleteCaseInstance(any())
+                    cmmnHistoryService.deleteHistoricCaseInstance(any())
+                }
             }
         }
     }

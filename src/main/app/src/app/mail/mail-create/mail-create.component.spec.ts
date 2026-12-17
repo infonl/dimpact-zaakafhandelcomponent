@@ -97,7 +97,7 @@ describe(MailCreateComponent.name, () => {
   async function setup(zaak: GeneratedType<"RestZaak"> = zaakMetInitiator) {
     mailVerstuurd = jest.fn();
 
-    const rendered = await render(MailCreateComponent, {
+    const view = await render(MailCreateComponent, {
       bindings: [
         inputBinding("zaak", () => zaak),
         inputBinding("sideNav", () => sideNav),
@@ -114,7 +114,7 @@ describe(MailCreateComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     openSnackbar = jest
       .spyOn(TestBed.inject(UtilService), "openSnackbar")

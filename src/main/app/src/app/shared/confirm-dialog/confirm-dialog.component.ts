@@ -56,7 +56,7 @@ export class ConfirmDialogData {
   _melding: { key: string; args?: object };
 
   constructor(
-    private translation: { key: string; args?: object } | string,
+    translation: { key: string; args?: object } | string,
     /** The write to run on confirm; without it, the dialog only asks for confirmation. */
     public write?: DialogWrite<undefined>,
     public uitleg?: string,

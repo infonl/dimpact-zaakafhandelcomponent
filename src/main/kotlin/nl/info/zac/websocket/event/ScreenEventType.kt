@@ -14,8 +14,8 @@ import nl.info.zac.event.Opcode.SKIPPED
 import nl.info.zac.event.Opcode.UPDATED
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.Channel
-import nl.info.zac.notification.Notification
 import nl.info.zac.notification.Resource
+import nl.info.zac.notification.ResourceInfo
 import nl.info.zac.signalering.model.Signalering
 import org.flowable.task.api.TaskInfo
 import java.net.URI
@@ -123,13 +123,13 @@ enum class ScreenEventType {
          * @param channel      the channel the notification came in on
          * @param mainResource the involved main resource (may be equal to the resource)
          * @param resource     the actually modified resource
-         * @param zaakOfBesluit  the zaak of a besluit, or `null` when it has none or cannot be read
+         * @param zaakOfBesluit  the zaak of a besluit, or `null` when it has none or the besluit no longer exists
          * @return the set of events that the parameters map to
          */
         fun getEvents(
             channel: Channel,
-            mainResource: Notification.ResourceInfo,
-            resource: Notification.ResourceInfo,
+            mainResource: ResourceInfo,
+            resource: ResourceInfo,
             zaakOfBesluit: (besluit: URI) -> URI? = { null }
         ): Set<ScreenEvent> {
             val events = HashSet<ScreenEvent>()
@@ -144,8 +144,8 @@ enum class ScreenEventType {
 
         private fun addBesluitenEvents(
             events: MutableSet<ScreenEvent>,
-            mainResource: Notification.ResourceInfo,
-            resource: Notification.ResourceInfo,
+            mainResource: ResourceInfo,
+            resource: ResourceInfo,
             zaakOfBesluit: (besluit: URI) -> URI?
         ) {
             when (resource.type) {
@@ -160,8 +160,8 @@ enum class ScreenEventType {
 
         private fun addInformatieobjectenEvents(
             events: MutableSet<ScreenEvent>,
-            mainResource: Notification.ResourceInfo,
-            resource: Notification.ResourceInfo
+            mainResource: ResourceInfo,
+            resource: ResourceInfo
         ) {
             when (resource.type) {
                 Resource.INFORMATIEOBJECT -> ENKELVOUDIG_INFORMATIEOBJECT.addEvent(events, resource, null)
@@ -172,8 +172,8 @@ enum class ScreenEventType {
 
         private fun addZakenEvents(
             events: MutableSet<ScreenEvent>,
-            mainResource: Notification.ResourceInfo,
-            resource: Notification.ResourceInfo
+            mainResource: ResourceInfo,
+            resource: ResourceInfo
         ) {
             when (resource.type) {
                 Resource.ZAAK -> ZAAK.addEvent(events, resource, null)
@@ -232,7 +232,7 @@ enum class ScreenEventType {
     private fun event(opcode: Opcode, eventResourceId: String) = instance(opcode, this, eventResourceId)
 
     // Allowed with all object types
-    private fun event(opcode: Opcode, resource: Notification.ResourceInfo, detail: Notification.ResourceInfo?) =
+    private fun event(opcode: Opcode, resource: ResourceInfo, detail: ResourceInfo?) =
         instance(opcode = opcode, type = this, url = resource.url, detail = detail?.url)
 
     // The following methods are not allowed, except for the object types that override them
@@ -404,8 +404,8 @@ enum class ScreenEventType {
 
     private fun addEvent(
         events: MutableSet<ScreenEvent>,
-        resource: Notification.ResourceInfo,
-        detail: Notification.ResourceInfo?
+        resource: ResourceInfo,
+        detail: ResourceInfo?
     ) {
         when (resource.action) {
             // There cannot be any websockets listeners for Opcode.CREATED, so don't send the event.

@@ -45,7 +45,7 @@ describe(TaakZoekenCardComponent.name, () => {
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
 
   async function setup() {
-    const rendered = await render(TaakZoekenCardComponent, {
+    const view = await render(TaakZoekenCardComponent, {
       inputs: { data: cardData },
       imports: [NoopAnimationsModule],
       providers: [
@@ -58,7 +58,7 @@ describe(TaakZoekenCardComponent.name, () => {
       ],
     });
 
-    fixture = rendered.fixture;
+    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     await sleep();
   }

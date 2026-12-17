@@ -139,7 +139,7 @@ Other AI tools should read the file that matches the code they change:
 - [Angular specs](.claude/rules/angular-specs.md) — `src/main/app/src/**/*.spec.ts`
 
 Conventions that a linter enforces are not repeated here; run the linters listed above and fix what they report.
-[linting-strategy.md](docs/development/linting-strategy.md) lists which conventions they cover.
+[linting-strategy.md](docs/development/linting-strategy.md) lists the checks and how to run them.
 
 ### SPDX License Headers
 All source files require an SPDX header. For `.kt`, `.ts`, `.java`, `.js` files:
@@ -240,6 +240,6 @@ Detailed guides live in `docs/development/`:
 - `documentFileSizes.md` — the two maximum document sizes and how to raise them
 - `endToEndTypeSafety.md` — type safety approach
 - `paging.md` — REST paging conventions
-- `linting-strategy.md` — what the linters check, and the stricter check on specs a pull request touches
+- `linting-strategy.md` — which checks run, and how to fix the findings that need more than the message
 - `architectureRules.md` — the ArchUnit rules for the backend layers and how to handle their frozen violations
 - `logging.md` — logging conventions and GDPR/AVG-required follow-up changes

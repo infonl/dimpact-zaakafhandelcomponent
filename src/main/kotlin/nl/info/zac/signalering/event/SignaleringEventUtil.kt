@@ -15,8 +15,8 @@ import nl.info.client.zgw.zrc.model.generated.Zaak
 import nl.info.zac.identity.model.User
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.Channel
-import nl.info.zac.notification.Notification
 import nl.info.zac.notification.Resource
+import nl.info.zac.notification.ResourceInfo
 import nl.info.zac.signalering.model.SignaleringType
 import org.flowable.task.api.TaskInfo
 import java.net.URI
@@ -41,8 +41,8 @@ fun signaleringEvent(
 
 private fun signaleringEvent(
     signaleringType: SignaleringType.Type,
-    resource: Notification.ResourceInfo,
-    detail: Notification.ResourceInfo?,
+    resource: ResourceInfo,
+    detail: ResourceInfo?,
     actorUsername: String? = null
 ) = SignaleringEvent(signaleringType, SignaleringEventId(resource.url, detail?.url), actorUsername)
 
@@ -58,8 +58,8 @@ private fun signaleringEvent(
  */
 fun getSignaleringEvents(
     channel: Channel,
-    mainResource: Notification.ResourceInfo,
-    resource: Notification.ResourceInfo,
+    mainResource: ResourceInfo,
+    resource: ResourceInfo,
     actorUsername: String? = null
 ): Set<SignaleringEvent<URI>> {
     val events = mutableSetOf<SignaleringEvent<URI>>()

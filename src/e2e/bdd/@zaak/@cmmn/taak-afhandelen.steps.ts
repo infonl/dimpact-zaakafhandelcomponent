@@ -5,6 +5,7 @@
 
 import { expect, type Page } from "@playwright/test";
 import { Then, When } from "../../fixtures";
+import { WRITE_TIMEOUT_MILLISECONDS } from "../../screens/timeouts";
 import { zaakPage } from "../../screens/zaak";
 
 function mijnTaken(page: Page) {
@@ -50,7 +51,9 @@ When(
       .getByRole("option", { name: accountOfRole("behandelaar").displayName })
       .click();
     await page.getByRole("button", { name: "Starten" }).click();
-    await expect(zaak.taak(taak)).toBeVisible();
+    await expect(zaak.taak(taak)).toBeVisible({
+      timeout: WRITE_TIMEOUT_MILLISECONDS,
+    });
   },
 );
 

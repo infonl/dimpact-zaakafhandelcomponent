@@ -56,8 +56,8 @@ export class ZaakdataComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly zakenService = inject(ZakenService);
 
-  protected readonly zaak = input.required<GeneratedType<"RestZaak">>();
-  protected readonly sideNav = input.required<MatDrawer>();
+  readonly zaak = input.required<GeneratedType<"RestZaak">>();
+  readonly sideNav = input.required<MatDrawer>();
 
   protected readonly procesVariabeleQuery = injectQuery(() =>
     this.zakenService.listProcesVariabelen(),

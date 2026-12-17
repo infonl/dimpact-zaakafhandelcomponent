@@ -432,7 +432,7 @@ opa:
     annotations: {}
   image:
     repository: docker.io/openpolicyagent/opa
-    tag: "1.23.2-static@sha256:b80fa434c2b3bc6ebe218cb5d49dc4569eaf9fa2c17f49240345c87e63983de3"
+    tag: "1.23.3-static@sha256:897ef5d4b6620fdefbf24cc2bcb82d1fddc66d0f89235f4ca723710b722323a2"
     pullPolicy: IfNotPresent
    # The settings below will be ignored when running as a sidecar (the zac values will be used instead), except for 'resources' and 'securityContext' which are always applied
   replicas: 1
@@ -482,8 +482,9 @@ solr:
 #
 
 # requires the installation of the solr-operator crds: kubectl create -f https://solr.apache.org/operator/downloads/crds/v0.10.0/all-with-dependencies.yaml
-# Helm does not upgrade CRDs, so after a solr-operator upgrade replace them by hand:
+# Helm does not upgrade CRDs, so before a solr-operator upgrade replace them by hand:
 # kubectl replace -f https://solr.apache.org/operator/downloads/crds/<version>/all-with-dependencies.yaml
+# See "Solr operator CRDs" in the README of the chart for the whole procedure.
 solr-operator:
    # -- annotations for solr-operator
   annotations: {}
@@ -519,7 +520,7 @@ solr-operator:
        # -- solr busybox image reposity
       repository: library/busybox
        # -- solr busybox image tag
-      tag: 1.38.0-glibc@sha256:99813cb178ace2cd9c6c53ee3bddef5d2f5708aa438335111d7a9e3c5e1aaebe
+      tag: 1.38.0-glibc@sha256:e4d2621adcb9d3faccbe09f959971a16c1b34e1fdeafa8b62d37f8b139abf67b
      # -- enable configuration of a solrcloud
     enabled: true
      # solr image parameters
@@ -529,7 +530,7 @@ solr-operator:
        # -- solr image repository
       repository: library/solr
        # -- solr image tag
-      tag: 9.11.0-slim@sha256:763ed9713f5a7d344c213e9e32c423823eb40406528c57a329b37240321914b5
+      tag: 10.1.0-slim@sha256:8ffda788d25e4c2a90e651a3c86b2dfd38464a784378c531c881d7dd69469739
      # -- solr memory settings
     javaMem: -Xms512m -Xmx768m
      # jobs settings
@@ -680,6 +681,8 @@ solr-operator:
       affinity: {}
        # -- annotations for zookeeper
       annotations: {}
+       # -- environment variables for zookeeper
+      env: []
        # zookeeper image parameters
       image:
          # -- zookeeper imagePullPolicy
@@ -722,7 +725,7 @@ office_converter:
    # url: ""
   image:
     repository: docker.io/gotenberg/gotenberg
-    tag: "9.13.0@sha256:5365650fad7b5e49bdff05b4a07486c64131c889008b0799a578c05132cded1f"
+    tag: "9.15.0@sha256:ac578fce188c065185f9d42e7799d989ad64c06536e166b7e890b113c48c2761"
     pullPolicy: IfNotPresent
   name: "office-converter"
   replicas: 1
@@ -821,7 +824,7 @@ nginx:
   image:
     repository: docker.io/nginx/nginx-unprivileged
     pullPolicy: IfNotPresent
-    tag: 1.31.11@sha256:fee72000710242161c828f0386162e5fe62d9f199f48ca442eaa49e6844c03a3
+    tag: 1.31.11@sha256:87cd6e890c9addbe788e5d6ca2eeef0d7eef4ae287a26ed8e7c0dce5e8e32087
   service:
     type: ClusterIP
     port: 80

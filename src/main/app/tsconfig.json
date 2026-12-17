@@ -17,10 +17,15 @@
     "useDefineForClassFields": false,
     "esModuleInterop": true,
     "strict": true,
-    "noUncheckedSideEffectImports": false
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
   },
   "angularCompilerOptions": {
     "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
     "strictTemplates": true,
     "typeCheckHostBindings": true,
     "extendedDiagnostics": {
