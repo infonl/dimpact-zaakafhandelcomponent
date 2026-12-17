@@ -744,7 +744,7 @@ jobs:
       zac-version: ${{ needs.determine-version.outputs.version }}
     secrets: inherit
 
-  # The SBOMs of the dependencies that the ZAC image ships (ADR 0033), in the same configurations as the
+  # The SBOMs of the dependencies that the ZAC image ships (ADR 0036), in the same configurations as the
   # 'License Check' workflow: the backend from Gradle and the frontend from npm without development dependencies.
   generate-sboms:
     needs: [build]
@@ -834,8 +834,8 @@ jobs:
           name: sboms
           path: sboms
 
-      # The Java dependencies inside the bootable JAR are in the backend SBOM; this SBOM lists the operating system
-      # packages and the Java runtime of the image.
+      # The libraries that ZAC builds in are in the backend SBOM and those of the WildFly server in the WildFly SBOM;
+      # this SBOM lists the operating system packages and the Java runtime of the image.
       - name: Generate the Docker image SBOM
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -843,6 +843,18 @@ jobs:
           version: v0.77.0 # trivy version updated by renovate
           format: 'cyclonedx'
           output: 'sboms/zaakafhandelcomponent-image.cdx.json'
+
+      # The WildFly Maven plugin writes a CycloneDX SBOM of the provisioned server into the 'wildfly.zip' of the
+      # bootable JAR. Image scanners do not open that zip, so they cannot list the libraries of the server.
+      - name: Extract the WildFly server SBOM from the Docker image
+        run: |
+          container_id=$(docker create "${CONTAINER_REGISTRY_URL}/${APPLICATION_NAME}@${{ steps.image.outputs.digest }}")
+          docker cp "${container_id}:/zaakafhandelcomponent.jar" "${RUNNER_TEMP}/zaakafhandelcomponent.jar"
+          docker rm "${container_id}"
+          unzip -p "${RUNNER_TEMP}/zaakafhandelcomponent.jar" wildfly.zip > "${RUNNER_TEMP}/wildfly.zip"
+          unzip -p "${RUNNER_TEMP}/wildfly.zip" sbom.cdx.json.gz | gunzip > sboms/zaakafhandelcomponent-wildfly.cdx.json
+          jq -e '.bomFormat == "CycloneDX" and (.components | length > 0)' sboms/zaakafhandelcomponent-wildfly.cdx.json > /dev/null
+          echo "The WildFly server SBOM lists $(jq '.components | length' sboms/zaakafhandelcomponent-wildfly.cdx.json) components"
 
       - name: Attest the build provenance of the Docker image
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -873,6 +885,14 @@ jobs:
           subject-name: ${{ env.CONTAINER_REGISTRY_URL }}/${{ env.APPLICATION_NAME }}
           subject-digest: ${{ steps.image.outputs.digest }}
           sbom-path: sboms/zaakafhandelcomponent-image.cdx.json
+          push-to-registry: true
+
+      - name: Attest the WildFly server SBOM of the Docker image
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.CONTAINER_REGISTRY_URL }}/${{ env.APPLICATION_NAME }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          sbom-path: sboms/zaakafhandelcomponent-wildfly.cdx.json
           push-to-registry: true
 
       - name: Upload the SBOMs for the release
