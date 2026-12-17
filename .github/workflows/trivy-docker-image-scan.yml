@@ -4,6 +4,7 @@
 #
 # Scans the ZAC Docker image for critical and high vulnerabilities (ADR 0034): the image that 'Build, test & deploy'
 # pushes from main, and every night the 'latest' image, for vulnerabilities that become known without a change to ZAC.
+# Also scans the Java libraries of the WildFly server inside the bootable JAR (ADR 0035), which the image scan cannot see.
 name: Trivy Docker image scan
 
 on:
@@ -72,3 +73,48 @@ jobs:
         with:
           sarif_file: 'trivy-results.sarif'
           category: 'trivy-docker-image'
+
+      # The bootable JAR packs the WildFly server as one 'wildfly.zip', which Trivy does not open, so the image scan
+      # above does not see the libraries of the server. The ZAC WAR is stored in the server without a '.jar' or '.war'
+      # name, so this scan skips it: Dependabot reports the vulnerabilities of the libraries that ZAC builds in.
+      - name: Extract the WildFly server from the Docker image
+        run: |
+          container_id=$(docker create "${{ steps.image.outputs.ref }}")
+          docker cp "${container_id}:/zaakafhandelcomponent.jar" zaakafhandelcomponent.jar
+          docker rm "${container_id}"
+          unzip -p zaakafhandelcomponent.jar wildfly.zip > wildfly.zip
+          unzip -q wildfly.zip -d wildfly-server
+          echo "Extracted $(find wildfly-server -name '*.jar' | wc -l) JAR files of the WildFly server"
+
+      - name: Run Trivy Vulnerability Scanner on the WildFly server
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'rootfs'
+          scan-ref: 'wildfly-server'
+          # the ZAC log filter module, whose dependencies Dependabot already reports
+          skip-dirs: '**/modules/nl'
+          version: v0.77.0 # trivy version updated by renovate
+          skip-setup-trivy: 'true'
+          format: 'sarif'
+          output: 'trivy-wildfly-results.sarif'
+          limit-severities-for-sarif: true
+          severity: 'CRITICAL,HIGH'
+
+      - name: Print Trivy WildFly server scan results to the log
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'rootfs'
+          scan-ref: 'wildfly-server'
+          skip-dirs: '**/modules/nl'
+          version: v0.77.0 # trivy version updated by renovate
+          skip-setup-trivy: 'true'
+          cache: 'false'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+
+      - name: Upload Trivy WildFly server scan results to GitHub Security Tab
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: 'trivy-wildfly-results.sarif'
+          category: 'trivy-wildfly-server'

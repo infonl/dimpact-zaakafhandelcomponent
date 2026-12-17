@@ -48,12 +48,3 @@ jobs:
           delete-orphaned-images: true
           validate: true
           token: ${{ secrets.GITHUB_TOKEN }}
-
-      # The NVD database cache image is republished daily under the ':latest' tag,
-      # which orphans the previous digest. Clean up those untagged versions too.
-      - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
-        with:
-          owner: infonl
-          package: nvd-database-cache
-          delete-untagged: true
-          token: ${{ secrets.GITHUB_TOKEN }}
