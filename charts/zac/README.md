@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.442](https://img.shields.io/badge/Version-1.0.442-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.443](https://img.shields.io/badge/Version-1.0.443-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
