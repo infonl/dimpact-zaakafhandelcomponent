@@ -66,8 +66,7 @@ export function breadcrumbs(root: ActivatedRouteSnapshot) {
       (showsSections || !isSection)
     ) {
       const details = route.data["breadcrumbDetails"] as
-        | BreadcrumbDetailsFn
-        | undefined;
+        BreadcrumbDetailsFn | undefined;
       crumbs.push({
         title: route.title,
         url:
