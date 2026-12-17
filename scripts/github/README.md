@@ -53,6 +53,18 @@ The chart tags `zaakafhandelcomponent-*` are always kept; `include-charts` only 
 `include-charts` after the workflow `Helm chart release` ran with `migrate-chart-packages`, see
 [ADR-0013](../../docs/solution-architecture/decisions/0013-publish-the-helm-chart-on-gh-pages-without-github-releases.md).
 
+# Clean up superseded caches
+
+[`clean-up-superseded-caches.py`](clean-up-superseded-caches.py) deletes the GitHub Actions cache entries that a newer
+entry of the same family has replaced: Trivy databases, CodeQL overlay databases, Jest transform caches and Gradle
+dependency and transform entries. The docstring of the script lists what it keeps. The workflow
+`Clean up superseded caches` runs it every hour. Without arguments it changes nothing and lists what it would delete:
+
+```shell
+python3 scripts/github/clean-up-superseded-caches.py           # dry run
+python3 scripts/github/clean-up-superseded-caches.py --apply   # delete
+```
+
 # License report
 
 [`license-report.py`](license-report.py) checks the licenses in CycloneDX SBOMs against the license policy in
