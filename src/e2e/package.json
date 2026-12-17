@@ -23,7 +23,7 @@
     "@types/node": "24.19.5",
     "dotenv": "18.0.10",
     "eslint": "10.17.0",
-    "eslint-plugin-playwright": "2.12.2",
+    "eslint-plugin-playwright": "2.12.3",
     "openapi-fetch": "0.17.0",
     "openapi-typescript": "7.13.0",
     "playwright-bdd": "9.2.1",
