@@ -867,9 +867,9 @@
       "matchFileNames": [
         ".github/workflows/**"
       ],
-      "allowedVersions": "< 1.36.0",
+      "allowedVersions": "< 1.38.0",
       "description": [
-        "kubectl of the kind stack, kept on the Kubernetes 1.35.x line of the next Dimpact PodiumD release"
+        "kubectl of the kind stack, kept on Kubernetes 1.37.x or older, on the same line as kindest/node"
       ]
     },
     {
@@ -900,9 +900,9 @@
       "matchDatasources": [
         "docker"
       ],
-      "allowedVersions": "< 1.36.0",
+      "allowedVersions": "< 1.38.0",
       "description": [
-        "The Kubernetes node image of the kind cluster, kept on the 1.35.x line of the next Dimpact PodiumD release"
+        "The Kubernetes node image of the kind cluster, kept on Kubernetes 1.37.x or older, on the same line as kubectl"
       ]
     },
     {
