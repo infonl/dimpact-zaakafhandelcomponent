@@ -75,7 +75,7 @@ import { TakenWerkvoorraadDatasource } from "./taken-werkvoorraad-datasource";
 
 @Component({
   templateUrl: "./taken-werkvoorraad.component.html",
-  styleUrls: ["./taken-werkvoorraad.component.less"],
+  styleUrl: "./taken-werkvoorraad.component.less",
   animations: [detailExpand],
   standalone: true,
   imports: [

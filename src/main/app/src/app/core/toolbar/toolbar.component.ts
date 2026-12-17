@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NgClass } from "@angular/common";
 import { Component, computed, effect, inject, input } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
@@ -53,10 +52,9 @@ import { ZoekenService } from "../../zoeken/zoeken.service";
 @Component({
   selector: "zac-toolbar",
   templateUrl: "./toolbar.component.html",
-  styleUrls: ["./toolbar.component.less"],
+  styleUrl: "./toolbar.component.less",
   standalone: true,
   imports: [
-    NgClass,
     ReactiveFormsModule,
     RouterLink,
     RouterLinkActive,

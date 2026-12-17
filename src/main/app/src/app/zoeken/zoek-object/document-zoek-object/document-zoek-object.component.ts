@@ -16,7 +16,7 @@ import { ZoekObjectComponent } from "../zoek-object/zoek-object-component";
 
 @Component({
   selector: "zac-document-zoek-object",
-  styleUrls: ["../zoek-object/zoek-object.component.less"],
+  styleUrl: "../zoek-object/zoek-object.component.less",
   templateUrl: "./document-zoek-object.component.html",
   standalone: true,
   imports: [

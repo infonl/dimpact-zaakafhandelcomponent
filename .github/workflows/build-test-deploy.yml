@@ -281,8 +281,10 @@ jobs:
 
       # The test jobs start together with this job and wait for the artefacts that they need, so this job builds and
       # uploads those artefacts first, and only then runs the checks of the build. The Gradle build also executes a
-      # Maven command to build the WildFly bootable JAR.
+      # Maven command to build the WildFly bootable JAR. A merge group runs no test jobs, so it skips these steps and
+      # builds everything in the one Gradle run of 'Check the build', which is faster than two.
       - name: Build the ZAC JAR
+        if: ${{ github.event_name != 'merge_group' }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             ./gradlew clean generateWildFlyBootableJar -x npmRunLint --info
@@ -291,6 +293,7 @@ jobs:
           fi
 
       - name: Upload built ZAC JAR
+        if: ${{ github.event_name != 'merge_group' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zac-jar
@@ -300,6 +303,7 @@ jobs:
 
       # The end-to-end tests generate the types of the ZAC REST API from this spec
       - name: Upload the OpenAPI spec of ZAC
+        if: ${{ github.event_name != 'merge_group' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zac-openapi-spec
@@ -307,9 +311,11 @@ jobs:
           retention-days: 1
 
       - name: Compress frontend build artefacts
+        if: ${{ github.event_name != 'merge_group' }}
         run: tar czf frontend-artefacts.tar.gz src/main/app/node_modules src/main/app/src/generated/types
 
       - name: Upload frontend build artefacts
+        if: ${{ github.event_name != 'merge_group' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-artefacts
@@ -318,6 +324,7 @@ jobs:
 
       # the integration test shards need the class files for their JaCoCo coverage report
       - name: Upload Gradle build artefacts
+        if: ${{ github.event_name != 'merge_group' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gradle-build
@@ -435,8 +442,10 @@ jobs:
         working-directory: src/main/app
         run: npm run test:scripts
 
+      # Only main saves this cache, and pull requests restore it from main, so that the 48 MB per shard of every run of
+      # a pull request does not push other entries out of the Actions cache.
       - name: Restore Jest transform cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: src/main/app/.jest-cache
           key: jest-transform-${{ runner.os }}-shard-${{ matrix.shard }}-${{ hashFiles('src/main/app/package-lock.json', 'src/main/app/jest.config.js', 'src/main/app/tsconfig.json', 'src/main/app/tsconfig.spec.json') }}-${{ github.run_id }}
@@ -447,6 +456,13 @@ jobs:
       - name: Run frontend unit tests and generate the test coverage report
         working-directory: src/main/app
         run: npm run test:report -- --shard=${{ matrix.shard }}/2
+
+      - name: Save Jest transform cache
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: src/main/app/.jest-cache
+          key: jest-transform-${{ runner.os }}-shard-${{ matrix.shard }}-${{ hashFiles('src/main/app/package-lock.json', 'src/main/app/jest.config.js', 'src/main/app/tsconfig.json', 'src/main/app/tsconfig.spec.json') }}-${{ github.run_id }}
 
       # The test results of both unit test jobs are published together by the 'run-unit-tests' job
       - name: Upload frontend unit test results

@@ -9,8 +9,8 @@ import { KlantZoekComponent } from "../../../../klanten/zoek/klanten/klant-zoek.
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 
 @Component({
-  templateUrl: "klant-zoek-dialog.component.html",
-  styleUrls: ["./klant-zoek-dialog.component.less"],
+  templateUrl: "./klant-zoek-dialog.component.html",
+  styleUrl: "./klant-zoek-dialog.component.less",
   standalone: true,
   imports: [MatDialogModule, KlantZoekComponent],
 })

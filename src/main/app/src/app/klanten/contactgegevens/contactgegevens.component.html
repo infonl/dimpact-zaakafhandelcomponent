@@ -14,6 +14,7 @@
       }}</span>
       @if (toevoegenToegestaan()) {
         <button
+          type="button"
           mat-icon-button
           [title]="'actie.initiator.koppelen' | translate"
           (click)="$event.stopPropagation(); add.emit()"

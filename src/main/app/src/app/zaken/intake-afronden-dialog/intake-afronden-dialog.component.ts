@@ -45,8 +45,8 @@ import { CustomValidators } from "../../shared/validators/customValidators";
 import { injectAfzenders } from "../inject-afzenders";
 
 @Component({
-  templateUrl: "intake-afronden-dialog.component.html",
-  styleUrls: ["./intake-afronden-dialog.component.less"],
+  templateUrl: "./intake-afronden-dialog.component.html",
+  styleUrl: "./intake-afronden-dialog.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,

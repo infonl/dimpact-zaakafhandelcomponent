@@ -74,7 +74,7 @@ import { FileFormat, FileFormatUtil } from "../model/file-format";
 
 @Component({
   templateUrl: "./informatie-object-view.component.html",
-  styleUrls: ["./informatie-object-view.component.less"],
+  styleUrl: "./informatie-object-view.component.less",
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,

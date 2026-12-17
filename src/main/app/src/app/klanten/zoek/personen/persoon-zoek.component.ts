@@ -55,7 +55,7 @@ import { FormCommunicatieService } from "../form-communicatie-service";
 @Component({
   selector: "zac-persoon-zoek",
   templateUrl: "./persoon-zoek.component.html",
-  styleUrls: ["./persoon-zoek.component.less"],
+  styleUrl: "./persoon-zoek.component.less",
   standalone: true,
   imports: [
     ZacSelect,

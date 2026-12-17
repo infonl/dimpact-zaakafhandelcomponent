@@ -9,6 +9,7 @@
     {{ "title.taken.vrijgeven" | translate }}
   </span>
   <button
+    type="button"
     mat-icon-button
     [attr.aria-label]="'actie.sluiten' | translate"
     (click)="close()"
@@ -16,13 +17,13 @@
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <form [formGroup]="form" (submit)="vrijgeven()" (cancel)="close()">
   <mat-dialog-content>
     <fieldset class="p-0">
       <section class="row">
-        <zac-input class="col-12" [form]="form" key="reden"></zac-input>
+        <zac-input class="col-12" [form]="form" key="reden" />
       </section>
     </fieldset>
     @if (data.taken.length === 1) {

@@ -9,11 +9,11 @@
     {{ "actie.procesverloop.bekijken" | translate }} —
     {{ zaak().identificatie }}
   </h3>
-  <button mat-icon-button (click)="sideNav().close()">
+  <button type="button" mat-icon-button (click)="sideNav().close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 <div class="flex-row gap-20 process-definition-details">
   <zac-static-text
     label="bpmn.process-definition.key.extended"
@@ -24,10 +24,11 @@
     [value]="zaak().bpmnProcessDefinition!.processDefinitionVersion"
   />
 </div>
-<mat-divider></mat-divider>
+<mat-divider />
 <div class="diagram-wrapper">
   <div class="diagram-controls">
     <button
+      type="button"
       mat-icon-button
       (click)="zoomIn()"
       [disabled]="zoomLevel() >= 4"
@@ -36,6 +37,7 @@
       <mat-icon>add</mat-icon>
     </button>
     <button
+      type="button"
       mat-icon-button
       (click)="resetZoom()"
       [matTooltip]="'actie.zoom.reset' | translate"
@@ -43,6 +45,7 @@
       <mat-icon>zoom_out_map</mat-icon>
     </button>
     <button
+      type="button"
       mat-icon-button
       (click)="zoomOut()"
       [disabled]="zoomLevel() <= 0.25"
@@ -50,7 +53,7 @@
     >
       <mat-icon>remove</mat-icon>
     </button>
-    <mat-divider></mat-divider>
+    <mat-divider />
     <div class="flex-row justify-center">
       <mat-icon outlined [matTooltip]="'proces.diagram.hint' | translate"
         >info</mat-icon
@@ -64,15 +67,11 @@
     role="presentation"
   >
     <img
-      [src]="'/rest/zaken/' + zaak().uuid + '/process-diagram?t=' + cacheBuster"
+      [src]="`/rest/zaken/${zaak().uuid}/process-diagram?t=${cacheBuster}`"
       [alt]="
-        zaak().bpmnProcessDefinition!.processDefinitionName +
-        ' - ' +
-        ('versie' | translate) +
-        ' ' +
-        zaak().bpmnProcessDefinition!.processDefinitionVersion
+        `${zaak().bpmnProcessDefinition!.processDefinitionName} - ${'versie' | translate} ${zaak().bpmnProcessDefinition!.processDefinitionVersion}`
       "
-      [style.transform]="'scale(' + zoomLevel() + ')'"
+      [style.transform]="`scale(${zoomLevel()})`"
       class="diagram-image"
     />
   </div>

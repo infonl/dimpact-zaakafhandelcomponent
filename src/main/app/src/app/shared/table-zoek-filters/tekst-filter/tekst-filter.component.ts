@@ -20,7 +20,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 @Component({
   selector: "zac-tekst-filter",
   templateUrl: "./tekst-filter.component.html",
-  styleUrls: ["./tekst-filter.component.less"],
+  styleUrl: "./tekst-filter.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

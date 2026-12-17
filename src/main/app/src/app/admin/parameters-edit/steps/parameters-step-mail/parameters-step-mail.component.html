@@ -16,7 +16,7 @@
               label="statusmail.type.intake"
               [options]="mailOptieValues"
               [optionDisplayValue]="mailOptieLabel"
-            ></zac-select>
+            />
           }
           @if (enabled()?.afrondenMail) {
             <zac-select
@@ -26,7 +26,7 @@
               label="statusmail.type.afronden"
               [options]="mailOptieValues"
               [optionDisplayValue]="mailOptieLabel"
-            ></zac-select>
+            />
           }
         </div>
       </mat-card-content>
@@ -56,8 +56,7 @@
               <mat-radio-button
                 (click)="chooseDefaultAfzender(zaakAfzender.form)"
                 [checked]="zaakAfzender.isDefaultMail"
-              >
-              </mat-radio-button>
+              />
             </td>
           </ng-container>
           <ng-container matColumnDef="mail">
@@ -72,7 +71,7 @@
             >
               {{
                 zaakAfzender.isSpeciaal
-                  ? ("gegevens.mail.afzender." + zaakAfzender.mail
+                  ? (`gegevens.mail.afzender.${zaakAfzender.mail}`
                     | i18nKey
                     | translate)
                   : zaakAfzender.mail
@@ -95,7 +94,7 @@
                 label="mail.antwoord"
                 [options]="replyToMails()"
                 [optionDisplayValue]="replyToDisplayValue"
-              ></zac-select>
+              />
             </td>
           </ng-container>
           <ng-container matColumnDef="id" stickyEnd>
@@ -105,7 +104,7 @@
                   mat-icon-button
                   type="button"
                   id="afzender-toevoegen"
-                  title="{{ 'actie.toevoegen' | translate }}"
+                  [title]="'actie.toevoegen' | translate"
                   aria-label="Afzender toevoegen"
                   [matMenuTriggerFor]="afzendersMenu"
                 >
@@ -113,7 +112,7 @@
                 </button>
               }
               <mat-menu #afzendersMenu="matMenu">
-                <mat-divider class="hide-gt-xs"></mat-divider>
+                <mat-divider class="hide-gt-xs" />
                 @for (afzender of addableAfzenders(); track afzender) {
                   <button
                     mat-menu-item
@@ -134,7 +133,7 @@
                   mat-icon-button
                   type="button"
                   id="afzender-verwijderen"
-                  title="{{ 'actie.verwijderen' | translate }}"
+                  [title]="'actie.verwijderen' | translate"
                   (click)="removeZaakAfzender(zaakAfzender.form)"
                 >
                   <mat-icon>delete</mat-icon>
@@ -172,7 +171,7 @@
             <mat-expansion-panel class="flex-col">
               <mat-expansion-panel-header>
                 <mat-panel-title>
-                  {{ "mail." + mail | i18nKey | translate }}
+                  {{ `mail.${mail}` | i18nKey | translate }}
                 </mat-panel-title>
               </mat-expansion-panel-header>
               <zac-select
@@ -183,7 +182,7 @@
                 [options]="mailtemplatesPerMail()[mail]"
                 optionDisplayValue="mailTemplateNaam"
                 [compare]="compareMailtemplate"
-              ></zac-select>
+              />
             </mat-expansion-panel>
           }
         </mat-accordion>
@@ -198,7 +197,7 @@
           labelPosition="before"
           [form]="form().controls.automaticEmailConfirmation"
           key="isEnabled"
-        ></zac-toggle>
+        />
       </mat-card-title>
       <mat-card-subtitle>
         {{ "gegevens.mail.ontvangstbevestiging.hint" | translate }}
@@ -216,7 +215,7 @@
               key="templateName"
               label="title.mailtemplate"
               [options]="ontvangstbevestigingTemplateNames()"
-            ></zac-select>
+            />
             <zac-select
               class="col-12"
               [form]="form().controls.automaticEmailConfirmation"
@@ -224,7 +223,7 @@
               label="mail.afzender"
               [options]="ontvangstbevestigingAfzenders()"
               [optionDisplayValue]="replyToDisplayValue"
-            ></zac-select>
+            />
             <zac-select
               class="col-12"
               [form]="form().controls.automaticEmailConfirmation"
@@ -232,7 +231,7 @@
               label="mail.antwoord"
               [options]="ontvangstbevestigingAfzenders()"
               [optionDisplayValue]="replyToDisplayValue"
-            ></zac-select>
+            />
           </section>
         </fieldset>
       </mat-card-content>

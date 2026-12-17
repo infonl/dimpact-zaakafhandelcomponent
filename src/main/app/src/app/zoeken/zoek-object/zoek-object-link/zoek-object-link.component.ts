@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, HostListener, input } from "@angular/core";
+import { Component, input } from "@angular/core";
 import { MatIconModule } from "@angular/material/icon";
 import { MatSidenav } from "@angular/material/sidenav";
 import { RouterLink } from "@angular/router";
@@ -21,7 +21,7 @@ import { ZaakZoekObject } from "../../model/zaken/zaak-zoek-object";
 
 @Component({
   selector: "zac-zoek-object-link",
-  styleUrls: ["./zoek-object-link.component.less"],
+  styleUrl: "./zoek-object-link.component.less",
   templateUrl: "./zoek-object-link.component.html",
   standalone: true,
   imports: [
@@ -33,6 +33,10 @@ import { ZaakZoekObject } from "../../model/zaken/zaak-zoek-object";
     ZaakIndicatiesComponent,
     InformatieObjectIndicatiesComponent,
   ],
+  host: {
+    "(document:keydown)": "handleKeydown($event)",
+    "(document:keyup)": "handleKeyup($event)",
+  },
 })
 export class ZoekObjectLinkComponent {
   readonly zoekObject =
@@ -44,14 +48,12 @@ export class ZoekObjectLinkComponent {
   protected indicatiesLayout = IndicatiesLayout;
   protected readonly openedFromSearchState = openedFromSearchState;
 
-  @HostListener("document:keydown", ["$event"])
   protected handleKeydown(event: KeyboardEvent) {
     if (event.key === "Control") {
       this._newtab = true;
     }
   }
 
-  @HostListener("document:keyup", ["$event"])
   protected handleKeyup(event: KeyboardEvent) {
     if (event.key === "Control") {
       this._newtab = false;

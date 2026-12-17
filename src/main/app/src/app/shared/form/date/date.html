@@ -33,13 +33,13 @@
     </button>
   }
   @if (!value()) {
-    <mat-datepicker-toggle matSuffix [for]="date"></mat-datepicker-toggle>
+    <mat-datepicker-toggle matSuffix [for]="date" />
   }
-  <mat-datepicker #date></mat-datepicker>
+  <mat-datepicker #date />
   @if (formError()) {
     <mat-error>{{ formError() }}</mat-error>
   }
   <mat-hint>
-    <ng-content select="mat-hint"></ng-content>
+    <ng-content select="mat-hint" />
   </mat-hint>
 </mat-form-field>

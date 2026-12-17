@@ -37,7 +37,7 @@ import { ZaakDetailsMedewerkersTabComponent } from "./zaak-details-medewerkers-t
 @Component({
   selector: "zac-zaak-details-card",
   templateUrl: "./zaak-details-card.component.html",
-  styleUrls: ["./zaak-details-card.component.less"],
+  styleUrl: "./zaak-details-card.component.less",
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,

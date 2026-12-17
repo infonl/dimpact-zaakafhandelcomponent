@@ -15,7 +15,7 @@ import { SingleInputFormField } from "../BaseFormField";
 @Component({
   selector: "zac-checkbox",
   templateUrl: "./checkbox.html",
-  styleUrls: ["./checkbox.less"],
+  styleUrl: "./checkbox.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

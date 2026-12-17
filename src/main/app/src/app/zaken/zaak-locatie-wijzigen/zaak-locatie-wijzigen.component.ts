@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NgClass } from "@angular/common";
 import {
   AfterViewInit,
   Component,
@@ -55,7 +54,7 @@ import { ZakenService } from "../zaken.service";
 @Component({
   selector: "zac-case-location-edit",
   templateUrl: "./zaak-locatie-wijzigen.component.html",
-  styleUrls: ["./zaak-locatie-wijzigen.component.less"],
+  styleUrl: "./zaak-locatie-wijzigen.component.less",
   standalone: true,
   imports: [
     LocationPipe,
@@ -68,7 +67,6 @@ import { ZakenService } from "../zaken.service";
     MatIconModule,
     MatInputModule,
     MatToolbarModule,
-    NgClass,
     ReactiveFormsModule,
     StaticTextComponent,
     TranslatePipe,

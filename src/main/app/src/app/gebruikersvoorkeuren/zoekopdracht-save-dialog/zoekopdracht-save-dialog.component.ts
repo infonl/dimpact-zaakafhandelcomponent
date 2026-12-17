@@ -26,7 +26,7 @@ import { GebruikersvoorkeurenService } from "../gebruikersvoorkeuren.service";
 
 @Component({
   templateUrl: "./zoekopdracht-save-dialog.component.html",
-  styleUrls: ["./zoekopdracht-save-dialog.component.less"],
+  styleUrl: "./zoekopdracht-save-dialog.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

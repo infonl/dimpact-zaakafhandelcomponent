@@ -36,7 +36,6 @@ plugins {
     alias(libs.plugins.openapi)
     alias(libs.plugins.detekt)
     alias(libs.plugins.spotless)
-    alias(libs.plugins.owasp.dependencycheck)
     alias(libs.plugins.cyclonedx)
     alias(libs.plugins.allopen)
     alias(libs.plugins.noarg)
@@ -436,6 +435,7 @@ java {
         .srcDir(srcGenerated.dir("zgw/ztc/java"))
         .srcDir(srcGenerated.dir("or/objects/java"))
         .srcDir(srcGenerated.dir("pabc/java"))
+        .srcDir(srcGenerated.dir("notificaties/consumer/java"))
 }
 
 jsonSchema2Pojo {
@@ -929,6 +929,13 @@ tasks {
         modelPackage.set("nl.info.client.pabc.model.generated")
     }
 
+    register<GenerateTask>("generateNotificatiesConsumerModels") {
+        description = "Generates the Java models of the consumer API of the ZGW Notificaties API, which ZAC implements"
+        inputSpec.set("$rootDir/src/main/resources/api-specs/notificaties/consumer-openapi.yaml")
+        outputDir.set("$rootDir/src/generated/notificaties/consumer/java")
+        modelPackage.set("nl.info.client.notificaties.model.generated")
+    }
+
     register("generateJavaClients") {
         description = "Generates Java client code for the various REST APIs"
         dependsOn(
@@ -944,7 +951,8 @@ tasks {
             "generateZgwZrcClient",
             "generateZgwZtcClient",
             "generateOrObjectsClient",
-            "generatePabcClient"
+            "generatePabcClient",
+            "generateNotificatiesConsumerModels"
         )
     }
 
@@ -1126,10 +1134,6 @@ tasks {
         group = "build"
         execGoal("clean")
     }
-
-    getByName("dependencyCheckAnalyze") {
-        // Never cache
-    }
 }
 
 // CycloneDX SBOM of the dependencies that ZAC ships, for the 'License Check' workflow (ADR 0032).
@@ -1138,98 +1142,6 @@ tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
     projectType = Component.Type.APPLICATION
     includeConfigs = listOf("runtimeClasspath", "warLib", "logFilterRuntimeClasspath")
     failOnUnresolvedDependencies = true
-}
-
-// OWASP Dependency Check configuration
-// This plugin scans all dependencies for known vulnerabilities
-dependencyCheck {
-    // Set explicit scan configurations because by default it will scan all configurations, including all test configurations
-    scanConfigurations = listOf(
-        "compileClasspath",
-        "providedCompile",
-        "providedRuntime",
-        "runtimeClasspath",
-        "warLib"
-    )
-
-    // Configure output formats - generates HTML, JSON, and SARIF reports
-    formats = listOf("HTML", "JSON", "SARIF")
-
-    // Pin the report output directory to `build/reports`. The dependency-check
-    // plugin otherwise writes into a `build/reports/dependency-check/`
-    // subdirectory, which the security scan workflow does not look in, causing
-    // the generated SARIF/JSON reports to be silently ignored.
-    outputDirectory = layout.buildDirectory.dir("reports")
-
-    // The CI workflow runs `dependencyCheckUpdate` as a dedicated, cached step
-    // before scanning, so the analysis tasks must not trigger their own NVD
-    // download. Without this, `dependencyCheckAnalyze` re-downloads from the
-    // (heavily rate-limited) NVD API, wasting its time budget and writing the
-    // data directory while it is being cached. Note: when running the scan
-    // locally, run `./gradlew dependencyCheckUpdate` once first to populate the
-    // database.
-    autoUpdate = false
-
-    // Set severity threshold - only report HIGH and CRITICAL vulnerabilities
-    failBuildOnCVSS = 7.0f
-
-    // Configure data directory (for caching in CI)
-    data.directory = "${System.getProperty("user.home")}/.gradle/dependency-check-data"
-
-    suppressionFile = "config/owasp-suppression.xml"
-
-    // Configure analyzers - disable some that might not be relevant
-    analyzers {
-        // Disable OSS Index analyzer to avoid rate limiting issues
-        // NVD database provides comprehensive vulnerability coverage
-        ossIndex { enabled = false }
-
-        // Enable/disable specific analyzers
-        assemblyEnabled = false // .NET assemblies
-        nuspecEnabled = false // NuGet packages
-        cocoapodsEnabled = false // iOS CocoaPods
-        swiftEnabled = false // Swift packages
-        bundleAuditEnabled = false // Ruby Bundle Audit
-        pyDistributionEnabled = false // Python distributions
-        pyPackageEnabled = false // Python packages
-        composerEnabled = false // PHP Composer
-        // Node.js analyzers - enabled for defense-in-depth alongside npm audit
-        nodePackage { enabled = true } // Node.js dependency analyzer
-        nodeAudit {
-            enabled = true // Node Audit analyzer for package-lock.json/yarn.lock
-            useCache = true // Cache audit results for performance
-            skipDevDependencies = true // Skip devDependencies to focus on production
-            yarnEnabled = true // Enable Yarn audit analyzer
-            pnpmEnabled = true // Enable PNPM audit analyzer
-        }
-        retirejs {
-            enabled = true // RetireJS analyzer for JavaScript vulnerabilities
-            filterNonVulnerable = true // Remove non-vulnerable JS from reports
-        }
-
-        // Keep enabled for Java/Kotlin ecosystem
-        jarEnabled = true // JAR files
-        centralEnabled = true // Maven Central
-
-        // Keep OS package analyzers disabled unless needed
-        autoconfEnabled = false
-        cmakeEnabled = false
-    }
-
-    // Configure NVD API settings (optional - improves performance)
-    val nvdApiKey = System.getenv("NVD_API_KEY")
-        ?.takeIf(String::isNotBlank)
-        ?: project.findProperty("nvdApiKey")?.toString()?.takeIf(String::isNotBlank)
-    nvd {
-        apiKey = nvdApiKey
-        // With an API key NVD allows 50 req/30s so 2s delay is safe;
-        // without a key the free-tier limit requires 16s between calls.
-        delay = if (nvdApiKey != null) 2000 else 16000
-        // Consider cached NVD data valid for 24h so daily CI runs reuse the
-        // restored cache instead of re-validating against the NVD API every run
-        // (the plugin default is 4h).
-        validForHours = 24
-    }
 }
 
 abstract class Maven : Exec() {

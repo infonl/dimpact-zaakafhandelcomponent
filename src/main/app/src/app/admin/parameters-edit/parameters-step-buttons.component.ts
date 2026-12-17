@@ -12,14 +12,12 @@ import { TranslatePipe } from "@ngx-translate/core";
   selector: "zac-parameters-step-buttons",
   standalone: true,
   imports: [MatButtonModule, MatStepperModule, TranslatePipe],
-  styles: [
-    `
-      .button-group {
-        margin-top: 16px;
-        padding: 10px;
-      }
-    `,
-  ],
+  styles: `
+    .button-group {
+      margin-top: 16px;
+      padding: 10px;
+    }
+  `,
   template: `
     <div class="button-group flex-row flex-wrap">
       @if (!isFirst()) {

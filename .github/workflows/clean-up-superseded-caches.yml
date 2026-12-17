@@ -1,0 +1,29 @@
+#
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+#
+name: Clean up superseded caches
+
+on:
+  schedule:
+    # Every hour: main writes a CodeQL database and a Jest cache per commit
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  clean-up-superseded-caches:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Delete the cache entries that a newer entry has replaced
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/github/clean-up-superseded-caches.py --apply

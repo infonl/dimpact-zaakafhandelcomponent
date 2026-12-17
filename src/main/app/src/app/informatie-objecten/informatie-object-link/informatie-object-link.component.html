@@ -6,11 +6,11 @@
 <mat-toolbar role="heading" class="gap-16">
   <mat-icon>{{ actionIcon() }}</mat-icon>
   <span class="flex-grow-1">{{ actionLabel() | translate }}</span>
-  <button mat-icon-button (click)="sideNav().close()">
+  <button type="button" mat-icon-button (click)="sideNav().close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 @if (infoObject()) {
   <div class="form">
@@ -81,14 +81,15 @@
             class="text-right"
           >
             <button
+              type="button"
               mat-icon-button
               color="primary"
-              title="{{ actionLabel() | translate }}"
+              [title]="actionLabel() | translate"
               [disabled]="isUnlinkable(row) || isLinking(row)"
               (click)="selectCase(row)"
             >
               <mat-icon
-                [ngClass]="{ disabled: isUnlinkable(row) || isLinking(row) }"
+                [class.disabled]="isUnlinkable(row) || isLinking(row)"
                 >{{ actionIcon() }}</mat-icon
               >
             </button>
@@ -99,7 +100,7 @@
         <tr
           mat-row
           *matRowDef="let row; columns: caseColumns"
-          [ngClass]="{ disabled: isUnlinkable(row) }"
+          [class.disabled]="isUnlinkable(row)"
         ></tr>
       </table>
       @if (loading()) {
@@ -112,7 +113,7 @@
       }
       @if (!loading() && foundCases().length > 0 && totalCases() > 10) {
         <p class="feedback">
-          <mat-divider class="mat-divider-wrapper"></mat-divider>
+          <mat-divider class="mat-divider-wrapper" />
           {{
             "Alleen de eerste 10 resultaten worden getoond. Scherp de zoekopdracht aan als het gewenste resultaat hier niet tussen staat."
               | translate
@@ -121,7 +122,7 @@
       }
     </div>
     <mat-action-row>
-      <button mat-raised-button (click)="sideNav().close()">
+      <button type="button" mat-raised-button (click)="sideNav().close()">
         {{ "actie.annuleren" | translate }}
       </button>
     </mat-action-row>

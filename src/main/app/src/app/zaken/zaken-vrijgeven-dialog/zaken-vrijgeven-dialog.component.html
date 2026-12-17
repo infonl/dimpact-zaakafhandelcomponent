@@ -14,17 +14,17 @@
       {{ "title.zaken.vrijgeven" | translate: { aantal: data.length } }}
     </span>
   }
-  <button mat-icon-button (click)="close()">
+  <button type="button" mat-icon-button (click)="close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <form [formGroup]="form" (submit)="vrijgeven()" (cancel)="close()">
   <mat-dialog-content>
     <fieldset class="p-0">
       <section class="row">
-        <zac-input class="col-12" [form]="form" key="reden"></zac-input>
+        <zac-input class="col-12" [form]="form" key="reden" />
       </section>
     </fieldset>
     @if (data.length === 1) {

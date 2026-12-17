@@ -25,7 +25,7 @@ import { IndicatiesComponent } from "../indicaties.component";
     TranslatePipe,
   ],
   templateUrl: "../indicaties.component.html",
-  styleUrls: ["../indicaties.component.less"],
+  styleUrl: "../indicaties.component.less",
 })
 export class InformatieObjectIndicatiesComponent extends IndicatiesComponent {
   private readonly translateService = inject(TranslateService);

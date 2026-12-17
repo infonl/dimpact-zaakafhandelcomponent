@@ -51,7 +51,7 @@ import { ZakenService } from "../zaken.service";
 @Component({
   selector: "zac-besluit-create",
   templateUrl: "./besluit-create.component.html",
-  styleUrls: ["./besluit-create.component.less"],
+  styleUrl: "./besluit-create.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

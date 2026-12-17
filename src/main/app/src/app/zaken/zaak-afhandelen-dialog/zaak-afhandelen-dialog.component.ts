@@ -56,8 +56,8 @@ import { injectAfzenders } from "../inject-afzenders";
 import { ZakenService } from "../zaken.service";
 
 @Component({
-  templateUrl: "zaak-afhandelen-dialog.component.html",
-  styleUrls: ["./zaak-afhandelen-dialog.component.less"],
+  templateUrl: "./zaak-afhandelen-dialog.component.html",
+  styleUrl: "./zaak-afhandelen-dialog.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,

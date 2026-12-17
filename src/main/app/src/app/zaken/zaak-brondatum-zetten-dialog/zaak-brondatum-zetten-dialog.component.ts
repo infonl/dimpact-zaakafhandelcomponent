@@ -45,8 +45,8 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
 @Component({
-  templateUrl: "zaak-brondatum-zetten-dialog.component.html",
-  styleUrls: ["./zaak-brondatum-zetten-dialog.component.less"],
+  templateUrl: "./zaak-brondatum-zetten-dialog.component.html",
+  styleUrl: "./zaak-brondatum-zetten-dialog.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,

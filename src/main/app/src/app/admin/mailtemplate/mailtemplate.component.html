@@ -15,10 +15,7 @@
     opened="true"
     disableClose="true"
   >
-    <zac-side-nav
-      (mode)="menuModeChanged($event)"
-      [menu]="menu()"
-    ></zac-side-nav>
+    <zac-side-nav (mode)="menuModeChanged($event)" [menu]="menu()" />
   </mat-sidenav>
   <mat-sidenav-content class="p-4">
     <form [formGroup]="form" (submit)="saveMailtemplate()" (cancel)="cancel()">
@@ -37,12 +34,12 @@
               isPlainText
               key="onderwerp"
               [variables]="variabelen()"
-            ></zac-html-editor>
+            />
             <zac-html-editor
               [form]="form"
               key="body"
               [variables]="variabelen()"
-            ></zac-html-editor>
+            />
           </fieldset>
           <fieldset>
             <mat-action-row>

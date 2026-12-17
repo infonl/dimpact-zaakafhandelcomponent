@@ -58,7 +58,7 @@ const unwrapParagraphs = new Plugin({
 @Component({
   selector: "zac-html-editor",
   templateUrl: "./html-editor.html",
-  styleUrls: ["./html-editor.less"],
+  styleUrl: "./html-editor.less",
   standalone: true,
   imports: [
     CapitalizeFirstLetterPipe,

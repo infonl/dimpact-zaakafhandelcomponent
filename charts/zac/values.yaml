@@ -33,7 +33,7 @@ logLevel: INFO
 contextUrl: ""
 
 # -- Content-Security-Policy that ZAC sends, which replaces the default policy of ZAC as a whole. Leave it empty to
-# use the default, which allows only the sources that ZAC needs; see ADR-0035. A source that is missing breaks ZAC,
+# use the default, which allows only the sources that ZAC needs; see ADR-0038. A source that is missing breaks ZAC,
 # and every source that you add weakens the protection against cross-site scripting.
 contentSecurityPolicy: ""
 

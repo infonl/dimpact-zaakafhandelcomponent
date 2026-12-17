@@ -10,9 +10,10 @@
         <mat-card-header>
           <mat-card-title>{{ "bedrijfsgegevens" | translate }}</mat-card-title>
           <button
+            type="button"
             mat-icon-button
             [disabled]="!profielOphalenMogelijk()"
-            title="{{ 'bedrijf.profiel.ophalen' | translate }}"
+            [title]="'bedrijf.profiel.ophalen' | translate"
             (click)="ophalenProfiel()"
           >
             <mat-icon outlined>other_admission</mat-icon>
@@ -120,12 +121,12 @@
 
       <div class="flex-1 w75">
         @if (bedrijf(); as bedrijf) {
-          <zac-klant-zaken-tabel [klant]="bedrijf"></zac-klant-zaken-tabel>
+          <zac-klant-zaken-tabel [klant]="bedrijf" />
         }
         @if (bedrijf()?.vestigingsnummer; as vestigingsnummer) {
           <zac-klant-contactmomenten-tabel
             [vestigingsnummer]="vestigingsnummer"
-          ></zac-klant-contactmomenten-tabel>
+          />
         }
       </div>
     </div>

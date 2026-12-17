@@ -29,15 +29,17 @@
       {{ bedrijfQuery.data()?.naam ?? "-" }}
       <div class="flex-row">
         <button
+          type="button"
           mat-icon-button
           [disabled]="!profielOphalenMogelijk()"
-          title="{{ 'bedrijf.profiel.ophalen' | translate }}"
+          [title]="'bedrijf.profiel.ophalen' | translate"
           (click)="$event.stopPropagation(); ophalenProfiel()"
         >
           <mat-icon outlined>other_admission</mat-icon>
         </button>
         @if (zaak().rechten.canToevoegenInitiatorBedrijf) {
           <button
+            type="button"
             [disabled]="bedrijfQuery.isLoading()"
             [title]="'actie.initiator.wijzigen' | translate"
             mat-icon-button
@@ -50,6 +52,7 @@
         }
         @if (zaak().rechten.canVerwijderenInitiator) {
           <button
+            type="button"
             [disabled]="bedrijfQuery.isLoading()"
             [title]="'actie.ontkoppelen' | translate"
             mat-icon-button
@@ -64,7 +67,7 @@
           <a
             mat-icon-button
             [routerLink]="bedrijfRouteLink()"
-            title="{{ 'actie.bedrijf.bekijken' | translate }}"
+            [title]="'actie.bedrijf.bekijken' | translate"
           >
             <mat-icon>visibility</mat-icon>
           </a>
