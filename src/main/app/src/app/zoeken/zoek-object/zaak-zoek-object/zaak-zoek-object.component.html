@@ -4,10 +4,7 @@
   -->
 <div class="flex-row flex-wrap zoek-object-wrapper">
   <div class="flex-1 w33">
-    <zac-zoek-object-link
-      [zoekObject]="zaak()"
-      [sideNav]="sideNav()"
-    ></zac-zoek-object-link>
+    <zac-zoek-object-link [zoekObject]="zaak()" [sideNav]="sideNav()" />
     <zac-static-text label="zaaktype" [value]="zaak().zaaktypeOmschrijving" />
     <zac-static-text label="status" [value]="zaak().statustypeOmschrijving" />
   </div>

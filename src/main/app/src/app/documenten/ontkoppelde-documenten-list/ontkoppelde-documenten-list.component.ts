@@ -90,7 +90,7 @@ type DetachedDocumentSearch = PutBody<"/rest/ontkoppeldedocumenten"> & {
 
 @Component({
   templateUrl: "./ontkoppelde-documenten-list.component.html",
-  styleUrls: ["./ontkoppelde-documenten-list.component.less"],
+  styleUrl: "./ontkoppelde-documenten-list.component.less",
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,
@@ -356,8 +356,7 @@ export class OntkoppeldeDocumentenListComponent
     );
     this.sort().active = search.sort ?? this.listParametersSort.sort;
     this.sort().direction = (search.order ?? this.listParametersSort.order) as
-      | "asc"
-      | "desc";
+      "asc" | "desc";
     this.paginator().pageIndex = search.page ?? 0;
     this.paginator().pageSize = search.maxResults ?? this.paginator().pageSize;
   }

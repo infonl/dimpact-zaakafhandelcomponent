@@ -18,7 +18,7 @@ import { SingleInputFormField } from "../BaseFormField";
 @Component({
   selector: "zac-toggle",
   templateUrl: "./toggle.html",
-  styleUrls: ["./toggle.less"],
+  styleUrl: "./toggle.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

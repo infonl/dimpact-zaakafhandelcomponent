@@ -16,7 +16,7 @@
         <read-more
           [text]="bagObjectGegevens.bagObject?.identificatie"
           [maxLength]="20"
-        ></read-more>
+        />
       </td>
     </ng-container>
     <ng-container matColumnDef="type">
@@ -25,7 +25,7 @@
       </th>
       <td mat-cell *matCellDef="let bagObjectGegevens; dataSource: dataSource">
         {{
-          "objecttype." + bagObjectGegevens.bagObject?.bagObjectType
+          `objecttype.${bagObjectGegevens.bagObject?.bagObjectType}`
             | i18nKey
             | translate
         }}
@@ -50,11 +50,7 @@
             bagObjectGegevens.bagObject?.identificatie,
           ]"
           (click)="$event.stopPropagation()"
-          [id]="
-            'bagObject_' +
-            bagObjectGegevens.bagObject?.identificatie +
-            '_button'
-          "
+          [id]="`bagObject_${bagObjectGegevens.bagObject?.identificatie}_button`"
           [title]="bekijkenLabel"
           [attr.aria-label]="bekijkenLabel"
         >
@@ -62,6 +58,7 @@
         </a>
         @if (isOntkoppelenToegestaan()) {
           <button
+            type="button"
             mat-icon-button
             (click)="bagObjectVerwijderen.emit(bagObjectGegevens)"
             [title]="ontkoppelenLabel"

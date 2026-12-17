@@ -21,15 +21,16 @@ import { DashboardCard } from "../model/dashboard-card";
 
 @Component({
   template: "",
-  styleUrls: ["./dashboard-card.component.less"],
+  styleUrl: "./dashboard-card.component.less",
   standalone: true,
 })
 export abstract class DashboardCardComponent<
-    T extends
-      GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject"> = GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">,
-    C extends readonly string[] = readonly string[],
-    D extends DashboardCard = DashboardCard,
-  >
+  T extends
+    GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject"> =
+    GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">,
+  C extends readonly string[] = readonly string[],
+  D extends DashboardCard = DashboardCard,
+>
   implements OnInit, AfterViewInit
 {
   protected readonly identityService = inject(IdentityService);

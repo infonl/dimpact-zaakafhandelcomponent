@@ -36,7 +36,7 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
 @Component({
-  templateUrl: "zaak-verlengen-dialog.component.html",
+  templateUrl: "./zaak-verlengen-dialog.component.html",
   standalone: true,
   imports: [
     ReactiveFormsModule,

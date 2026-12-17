@@ -11,7 +11,7 @@ import { ToggleSwitchOptions } from "./toggle-switch-options";
 @Component({
   selector: "zac-toggle-filter",
   templateUrl: "./toggle-filter.component.html",
-  styleUrls: ["./toggle-filter.component.less"],
+  styleUrl: "./toggle-filter.component.less",
   standalone: true,
   imports: [MatButtonModule, MatIconModule],
 })

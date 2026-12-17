@@ -3,28 +3,34 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Directive, HostBinding, HostListener, output } from "@angular/core";
+import { Directive, output } from "@angular/core";
 
 @Directive({
   selector: "[DropZone]",
+  host: {
+    "[style.border]": "border",
+    "(dragover)": "onDragOver($event)",
+    "(dragleave)": "onDragLeave($event)",
+    "(drop)": "ondrop($event)",
+  },
 })
 export class FileDragAndDropDirective {
   readonly fileDropped = output<FileList>();
-  @HostBinding("style.border") protected border = "solid transparent";
+  protected border = "solid transparent";
 
-  @HostListener("dragover", ["$event"]) public onDragOver(evt: DragEvent) {
+  public onDragOver(evt: DragEvent) {
     evt.preventDefault();
     evt.stopPropagation();
     this.border = "dotted #FF4D2A";
   }
 
-  @HostListener("dragleave", ["$event"]) public onDragLeave(evt: DragEvent) {
+  public onDragLeave(evt: DragEvent) {
     evt.preventDefault();
     evt.stopPropagation();
     this.border = "solid transparent";
   }
 
-  @HostListener("drop", ["$event"]) public ondrop(evt: DragEvent) {
+  public ondrop(evt: DragEvent) {
     evt.preventDefault();
     evt.stopPropagation();
     this.border = "solid transparent";

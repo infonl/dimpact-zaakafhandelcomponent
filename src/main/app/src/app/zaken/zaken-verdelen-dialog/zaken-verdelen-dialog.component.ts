@@ -39,8 +39,8 @@ import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZakenService } from "../zaken.service";
 
 @Component({
-  templateUrl: "zaken-verdelen-dialog.component.html",
-  styleUrls: ["./zaken-verdelen-dialog.component.less"],
+  templateUrl: "./zaken-verdelen-dialog.component.html",
+  styleUrl: "./zaken-verdelen-dialog.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+
+suite: Content-Security-Policy of ZAC
+templates:
+  - templates/config.yaml
+values:
+  - ../ci/zac-chart-test-values.yaml
+tests:
+  - it: leaves the Content-Security-Policy to the default of ZAC by default
+    asserts:
+      - notExists:
+          path: data.CONTENT_SECURITY_POLICY
+  - it: passes a configured Content-Security-Policy to ZAC
+    set:
+      contentSecurityPolicy: "default-src 'self'; img-src 'self' https://fake-map.example.com"
+    asserts:
+      - equal:
+          path: data.CONTENT_SECURITY_POLICY
+          value: "default-src 'self'; img-src 'self' https://fake-map.example.com"
+  - it: rejects a Content-Security-Policy that is not a string
+    set:
+      contentSecurityPolicy:
+        default-src: "'self'"
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/contentSecurityPolicy': got object, want string"

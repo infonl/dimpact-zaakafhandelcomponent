@@ -16,7 +16,7 @@ import { KlantZakenTabelComponent } from "../klant-zaken-tabel/klant-zaken-tabel
 
 @Component({
   templateUrl: "./persoon-view.component.html",
-  styleUrls: ["./persoon-view.component.less"],
+  styleUrl: "./persoon-view.component.less",
   standalone: true,
   imports: [
     MatSidenavModule,

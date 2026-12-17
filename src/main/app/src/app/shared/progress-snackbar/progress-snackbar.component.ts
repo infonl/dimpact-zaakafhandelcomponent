@@ -18,7 +18,7 @@ import {
   selector: "app-progress-snackbar",
   imports: [MatSnackBarLabel, MatProgressBar],
   templateUrl: "./progress-snackbar.component.html",
-  styleUrls: ["./progress-snackbar.component.less"],
+  styleUrl: "./progress-snackbar.component.less",
 })
 export class ProgressSnackbar {
   readonly snackBarRef = inject(MatSnackBarRef);

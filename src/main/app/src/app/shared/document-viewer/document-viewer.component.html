@@ -6,7 +6,8 @@
 @if (previewSrc()) {
   <div
     class="document-viewer-wrapper"
-    [ngClass]="{ pdf: isPDF(), img: isImage() }"
+    [class.pdf]="isPDF()"
+    [class.img]="isImage()"
   >
     @if (isPDF()) {
       <object

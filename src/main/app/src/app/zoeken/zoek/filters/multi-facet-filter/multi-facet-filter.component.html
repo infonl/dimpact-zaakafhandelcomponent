@@ -10,7 +10,7 @@
 >
   <mat-card-title-group>
     <mat-card-title>{{
-      "zoeken.filter." + (label() | lowercase) | i18nKey | translate
+      `zoeken.filter.${(label() | lowercase)}` | i18nKey | translate
     }}</mat-card-title>
     @if (inverse()) {
       <mat-icon (click)="invert()" class="off">toggle_on</mat-icon>
@@ -34,9 +34,9 @@
                   | translate
               "
               [maxLength]="30"
-            ></read-more>
+            />
           } @else {
-            <read-more [text]="facetWaarde.naam" [maxLength]="30"></read-more>
+            <read-more [text]="facetWaarde.naam" [maxLength]="30" />
           }
         </mat-checkbox>
         <span class="waarde">{{ facetWaarde.aantal }}</span>

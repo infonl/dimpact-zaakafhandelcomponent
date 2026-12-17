@@ -15,7 +15,7 @@ import { ZoekComponent } from "./zoeken/zoek/zoek.component";
 @Component({
   selector: "zac-root",
   templateUrl: "./app.component.html",
-  styleUrls: ["./app.component.less"],
+  styleUrl: "./app.component.less",
   imports: [
     MatProgressBar,
     MatSidenavModule,

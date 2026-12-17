@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NgClass } from "@angular/common";
 import {
   Component,
   inject,
@@ -55,10 +54,9 @@ const ROLTYPEN = [
 @Component({
   selector: "zac-zaak-betrokkene-filter",
   templateUrl: "./zaak-betrokkene-filter.component.html",
-  styleUrls: ["./zaak-betrokkene-filter.component.less"],
+  styleUrl: "./zaak-betrokkene-filter.component.less",
   standalone: true,
   imports: [
-    NgClass,
     MatCardModule,
     MatDialogModule,
     MatFormFieldModule,

@@ -16,8 +16,7 @@ export type ActiesForm = FormArray<ActieForm>;
 
 export function createActiesForm(
   userEventListenerParameters?:
-    | GeneratedType<"RestUserEventListenerParameter">[]
-    | null,
+    GeneratedType<"RestUserEventListenerParameter">[] | null,
 ): ActiesForm {
   return new FormArray(
     (userEventListenerParameters ?? []).map(

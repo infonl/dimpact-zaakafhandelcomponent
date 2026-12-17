@@ -6,11 +6,11 @@
 <mat-toolbar role="heading" class="gap-16">
   <mat-icon>add_circle</mat-icon>
   <h3 class="flex-grow-1">{{ "actie.nieuwe.versie.toevoegen" | translate }}</h3>
-  <button mat-icon-button (click)="sideNav().close()">
+  <button type="button" mat-icon-button (click)="sideNav().close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <form
   [formGroup]="form"

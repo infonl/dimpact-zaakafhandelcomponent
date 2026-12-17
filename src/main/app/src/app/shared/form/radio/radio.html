@@ -4,7 +4,7 @@
 -->
 
 <section [formGroup]="form()" class="flex-col gap-5">
-  <mat-label style="font-weight: bold" class="mb-2">
+  <mat-label class="mb-2 font-bold">
     <ng-content select="mat-label">
       {{ labelKey() | translate | capitalizeFirstLetter }}
       {{ isRequired() ? "*" : "" }}
@@ -25,6 +25,6 @@
     <mat-error>{{ formError() }}</mat-error>
   }
   <mat-hint>
-    <ng-content select="mat-hint"></ng-content>
+    <ng-content select="mat-hint" />
   </mat-hint>
 </section>

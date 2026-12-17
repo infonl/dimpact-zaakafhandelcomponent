@@ -28,7 +28,7 @@ import { ZakenService } from "../zaken.service";
 @Component({
   selector: "zac-zaak-betrokkene-list",
   templateUrl: "./zaak-betrokkene-list.component.html",
-  styleUrls: ["./zaak-betrokkene-list.component.less"],
+  styleUrl: "./zaak-betrokkene-list.component.less",
   standalone: true,
   imports: [
     MatButtonModule,

@@ -84,7 +84,7 @@ import { FormioSetupService } from "./formio/formio-setup-service";
 
 @Component({
   templateUrl: "./taak-view.component.html",
-  styleUrls: ["./taak-view.component.less"],
+  styleUrl: "./taak-view.component.less",
   standalone: true,
   imports: [
     CommonModule,
@@ -498,8 +498,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   onHardCodedFormSubmit(formGroup: FormGroup, partial = false) {
     const taak = this.taak()!;
     const taskBody:
-      | PutBody<"/rest/taken/taakdata">
-      | PatchBody<"/rest/taken/complete"> = {
+      PutBody<"/rest/taken/taakdata"> | PatchBody<"/rest/taken/complete"> = {
       ...taak,
       taakdata: {
         ...taak.taakdata,

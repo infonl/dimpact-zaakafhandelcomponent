@@ -21,7 +21,7 @@ export enum VersionLayout {
 @Component({
   selector: "zac-version",
   templateUrl: "./version.component.html",
-  styleUrls: ["./version.component.less"],
+  styleUrl: "./version.component.less",
   standalone: true,
   imports: [
     MatChipsModule,

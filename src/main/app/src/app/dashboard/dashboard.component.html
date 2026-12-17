@@ -15,10 +15,11 @@
   </mat-slide-toggle>
   @if (isEditMode()) {
     <button
+      type="button"
       [disabled]="available().length === 0"
       id="cardToevoegen_button"
       mat-icon-button
-      title="{{ 'actie.card.toevoegen' | translate }}"
+      [title]="'actie.card.toevoegen' | translate"
       aria-label="Dashboardcard toevoegen"
       [matMenuTriggerFor]="cardsMenu"
     >
@@ -29,11 +30,11 @@
   }
   <mat-menu #cardsMenu="matMenu" class="cards-menu">
     <h4 class="menu-title hide-xs">{{ "actie.card.toevoegen" | translate }}</h4>
-    <mat-divider class="hide-gt-xs"></mat-divider>
+    <mat-divider class="hide-gt-xs" />
     @for (card of available(); track card) {
-      <button mat-menu-item (click)="add(card)">
+      <button type="button" mat-menu-item (click)="add(card)">
         <mat-icon>{{ card.signaleringType ? "notifications" : "" }}</mat-icon>
-        <span>{{ "dashboard.card." + card.id | i18nKey | translate }}</span>
+        <span>{{ `dashboard.card.${card.id}` | i18nKey | translate }}</span>
       </button>
     }
   </mat-menu>
@@ -41,16 +42,16 @@
 
 <div
   class="cards"
-  [ngClass]="isEditMode() ? 'edit-mode' : 'view-mode'"
+  [class]="isEditMode() ? 'edit-mode' : 'view-mode'"
   cdkDropListGroup
 >
   @for (column of grid(); track column) {
     @if ((isEditMode() && !showHint()) || 0 < column.length) {
       <div
-        class="grid-column-{{ isEditMode() ? '3' : columnsInDashboard() }}"
+        [class]="`grid-column-${isEditMode() ? '3' : columnsInDashboard()}`"
         cdkDropList
         cdkDropListOrientation="vertical"
-        cdkDropListDisabled="{{ !isEditMode() }}"
+        [cdkDropListDisabled]="!isEditMode()"
         (cdkDropListDropped)="move($event)"
         [cdkDropListData]="column"
       >
@@ -61,7 +62,7 @@
             class="dashboard-card"
             role="region"
             [attr.aria-label]="
-              'dashboard.card.' + card?.id | i18nKey | translate
+              `dashboard.card.${card?.id}` | i18nKey | translate
             "
             cdkDrag
           >
@@ -70,15 +71,15 @@
               <mat-card-header>
                 <mat-card-title-group>
                   <mat-card-title>
-                    {{ "dashboard.card." + card.id | i18nKey | translate }}
+                    {{ `dashboard.card.${card.id}` | i18nKey | translate }}
                     @if (card.signaleringType) {
                       <mat-icon
                         class="cardtype"
-                        title="{{
-                          'signalering.type.' + card.signaleringType
+                        [title]="
+                          `signalering.type.${card.signaleringType}`
                             | i18nKey
                             | translate
-                        }}"
+                        "
                       >
                         notifications_active
                       </mat-icon>
@@ -87,10 +88,11 @@
 
                   @if (isEditMode()) {
                     <button
+                      type="button"
                       class="delete"
-                      [id]="'cardVerwijderen_' + card.id + '_button'"
+                      [id]="`cardVerwijderen_${card.id}_button`"
                       mat-icon-button
-                      title="{{ 'actie.card.verwijderen' | translate }}"
+                      [title]="'actie.card.verwijderen' | translate"
                       (click)="delete(card)"
                     >
                       <mat-icon>close</mat-icon>
@@ -102,29 +104,27 @@
                 @switch (card.type) {
                   @case (dashboardCardType.INFORMATIEOBJECTEN) {
                     @if (isSignaleringCard(card)) {
-                      <zac-informatieobjecten-card [data]="card">
-                      </zac-informatieobjecten-card>
+                      <zac-informatieobjecten-card [data]="card" />
                     }
                   }
                   @case (dashboardCardType.TAKEN) {
                     @if (isSignaleringCard(card)) {
-                      <zac-taken-card [data]="card"> </zac-taken-card>
+                      <zac-taken-card [data]="card" />
                     }
                   }
                   @case (dashboardCardType.TAAK_ZOEKEN) {
-                    <zac-taak-zoeken-card [data]="card"> </zac-taak-zoeken-card>
+                    <zac-taak-zoeken-card [data]="card" />
                   }
                   @case (dashboardCardType.ZAKEN) {
                     @if (isSignaleringCard(card)) {
-                      <zac-zaken-card [data]="card"> </zac-zaken-card>
+                      <zac-zaken-card [data]="card" />
                     }
                   }
                   @case (dashboardCardType.ZAAK_WAARSCHUWINGEN) {
-                    <zac-zaak-waarschuwingen-card [data]="card">
-                    </zac-zaak-waarschuwingen-card>
+                    <zac-zaak-waarschuwingen-card [data]="card" />
                   }
                   @case (dashboardCardType.ZAAK_ZOEKEN) {
-                    <zac-zaak-zoeken-card [data]="card"> </zac-zaak-zoeken-card>
+                    <zac-zaak-zoeken-card [data]="card" />
                   }
                 }
               </mat-card-content>

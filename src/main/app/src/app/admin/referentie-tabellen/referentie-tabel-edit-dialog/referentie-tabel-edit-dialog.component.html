@@ -8,11 +8,11 @@
   <span class="flex-grow-1">{{
     "referentietabel.wijzigen.titel" | translate
   }}</span>
-  <button mat-icon-button (click)="close()">
+  <button type="button" mat-icon-button (click)="close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <form [formGroup]="form" (submit)="submit()" (cancel)="close()">
   <mat-dialog-content>

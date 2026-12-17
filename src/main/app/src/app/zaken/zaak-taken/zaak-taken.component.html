@@ -60,7 +60,7 @@
               [color]="taskStatusChipColor(taak.data.status)"
               [highlighted]="true"
             >
-              {{ "taak.status." + taak.data.status | i18nKey | translate }}
+              {{ `taak.status.${taak.data.status}` | i18nKey | translate }}
             </mat-chip>
           </td>
         </ng-container>
@@ -130,17 +130,18 @@
                   mat-icon-button
                   [routerLink]="['/taken', row.data.id]"
                   (click)="$event.stopPropagation()"
-                  [id]="'taakBekijken_' + row.data.id + '_button'"
-                  title="{{ 'actie.taak.bekijken' | translate }}"
+                  [id]="`taakBekijken_${row.data.id}_button`"
+                  [title]="'actie.taak.bekijken' | translate"
                 >
                   <mat-icon>visibility</mat-icon>
                 </a>
               }
               @if (showAssignTaakToMe(row.data)) {
                 <button
+                  type="button"
                   mat-icon-button
-                  title="{{ 'actie.mij.toekennen' | translate }}"
-                  [id]="'kenTaakAanMijToe_' + row.data.id + '_button'"
+                  [title]="'actie.mij.toekennen' | translate"
+                  [id]="`kenTaakAanMijToe_${row.data.id}_button`"
                   [disabled]="isAssigningTaakToMe(row.data)"
                   (click)="assignTaakToMe(row.data, $event)"
                 >

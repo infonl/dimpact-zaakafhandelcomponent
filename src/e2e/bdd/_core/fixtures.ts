@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import type { APIRequestContext } from "@playwright/test";
+import { expect, type APIRequestContext } from "@playwright/test";
 import path from "node:path";
 import { test as base } from "playwright-bdd";
 import { ENV, requireZacUrl } from "../../config/env";
@@ -18,17 +18,76 @@ import { zacApiClient, type ZacApi } from "../support/zac-api";
 import { accountOrSkip, roleOfTags, sessionOf, SIGNED_OUT } from "./sessions";
 import { skipWhenBlocked } from "./tags";
 
+declare global {
+  interface Window {
+    reportContentSecurityPolicyViolation(
+      directive: string,
+      blockedUri: string,
+      documentUri: string,
+    ): Promise<void>;
+  }
+}
+
 export const coreTest = base.extend<{
   accountOfRole: (role: Role) => Account;
   apiAs: (role: Role) => Promise<ZacApi>;
   testData: TestData;
   reportServerError: (response: ServerErrorResponse) => void;
   blockedScenarios: void;
+  contentSecurityPolicyViolations: void;
 }>({
   blockedScenarios: [
     async ({ $tags }, use, testInfo) => {
       skipWhenBlocked($tags, testInfo);
       await use();
+    },
+    { auto: true },
+  ],
+
+  contentSecurityPolicyViolations: [
+    async ({ context }, use) => {
+      const violations: string[] = [];
+      if (ENV.zacUrl) {
+        const zacOrigin = new URL(ENV.zacUrl).origin;
+        // After sign-out the websocket service asks ZAC whether the user is still logged in. ZAC redirects that
+        // request to the login page of Keycloak, and the service relies on the browser blocking that redirect to
+        // detect the sign-out (see reconnectIfLoggedIn in websocket.service.ts). The browser reports the URL
+        // before the redirect.
+        const signOutProbe = `${zacOrigin}/rest/identity/loggedInUser`;
+        let signedOut = false;
+        context.on("request", (request) => {
+          if (request.url() === `${zacOrigin}/sign-out`) signedOut = true;
+        });
+        await context.exposeFunction(
+          "reportContentSecurityPolicyViolation",
+          (directive: string, blockedUri: string, documentUri: string) => {
+            if (
+              signedOut &&
+              directive === "connect-src" &&
+              blockedUri === signOutProbe
+            )
+              return;
+            violations.push(
+              `${directive} blocked ${blockedUri || "inline code"} on ${documentUri}`,
+            );
+          },
+        );
+        await context.addInitScript((origin: string) => {
+          if (window.location.origin !== origin) return;
+          document.addEventListener("securitypolicyviolation", (event) => {
+            void window.reportContentSecurityPolicyViolation(
+              event.effectiveDirective,
+              event.blockedURI,
+              event.documentURI,
+            );
+          });
+        }, zacOrigin);
+      }
+      await use();
+      expect(
+        violations,
+        "the Content-Security-Policy of ZAC blocked nothing",
+      ).toEqual([]);
     },
     { auto: true },
   ],

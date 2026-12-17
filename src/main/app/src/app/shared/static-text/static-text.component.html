@@ -6,16 +6,13 @@
 <div class="static-text">
   <span class="static-text-label">
     {{ label() | translate }}
-    <ng-content select="[position=label]"></ng-content>
+    <ng-content select="[position=label]" />
   </span>
   <div class="static-text-content">
-    <ng-content select="[position=content-before]"></ng-content>
+    <ng-content select="[position=content-before]" />
     <ng-content select="[position=content]">
       @if (maxLength(); as maxLength) {
-        <read-more
-          [maxLength]="maxLength"
-          text="{{ value() | empty }}"
-        ></read-more>
+        <read-more [maxLength]="maxLength" [text]="value() | empty" />
       } @else {
         <ng-container>{{ value() | empty }}</ng-container>
       }
@@ -24,15 +21,15 @@
       @if (showIcon()) {
         <mat-icon
           [attr.outlined]="icon.outlined"
-          [ngClass]="icon.styleClass"
+          [class]="icon.styleClass"
           (click)="iconClicked.emit()"
           class="label-icon"
-          title="{{ icon.title | translate }}"
+          [title]="icon.title | translate"
         >
           {{ icon.icon }}
         </mat-icon>
       }
     }
-    <ng-content select="[position=content-after]"></ng-content>
+    <ng-content select="[position=content-after]" />
   </div>
 </div>

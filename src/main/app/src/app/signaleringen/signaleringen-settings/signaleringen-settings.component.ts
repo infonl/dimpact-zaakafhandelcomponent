@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NgClass } from "@angular/common";
 import { Component, effect, inject } from "@angular/core";
 import { MatCardModule } from "@angular/material/card";
 import { MatCheckboxModule } from "@angular/material/checkbox";
@@ -25,11 +24,10 @@ const SETTING_PER_COLUMN = {
 
 @Component({
   templateUrl: "./signaleringen-settings.component.html",
-  styleUrls: ["./signaleringen-settings.component.less"],
+  styleUrl: "./signaleringen-settings.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,
-    NgClass,
     MatCardModule,
     MatTableModule,
     TypedMatCellDefDirective,

@@ -64,6 +64,10 @@ db:
   name: zac
   user: zac
 
+# on, so developers and the integration tests see the BPMN modeler (POC)
+featureFlags:
+  bpmnModeler: true
+
 gemeente:
   code: "9999"
   mail: gemeente-zac-test@example.com

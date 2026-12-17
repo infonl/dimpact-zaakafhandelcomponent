@@ -37,7 +37,7 @@ import { mailSelectList } from "../model/mail-utils";
 
 @Component({
   templateUrl: "./mailtemplate.component.html",
-  styleUrls: ["./mailtemplate.component.less"],
+  styleUrl: "./mailtemplate.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

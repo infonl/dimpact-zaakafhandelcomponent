@@ -31,7 +31,7 @@ import { KlantenService } from "../klanten.service";
 @Component({
   selector: "zac-bedrijfsgegevens",
   templateUrl: "./bedrijfsgegevens.component.html",
-  styleUrls: ["./bedrijfsgegevens.component.less"],
+  styleUrl: "./bedrijfsgegevens.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,
@@ -50,8 +50,8 @@ export class BedrijfsgegevensComponent {
 
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
 
-  protected delete = output<GeneratedType<"RestBedrijf"> | null>();
-  protected edit = output<GeneratedType<"RestBedrijf"> | null>();
+  protected readonly delete = output<GeneratedType<"RestBedrijf"> | null>();
+  protected readonly edit = output<GeneratedType<"RestBedrijf"> | null>();
 
   protected readonly initiatorIdentificatie = computed(
     () => this.zaak().initiatorIdentificatie!,

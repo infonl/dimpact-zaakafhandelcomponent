@@ -16,13 +16,9 @@
         [editor]="editor()"
         [toolbar]="computedToolbar()"
         [customMenuRef]="variabelenKiesMenu"
-      >
-      </ngx-editor-menu>
+      />
       <ng-template #variabelenKiesMenu>
-        <variabelen-kies-menu
-          [editor]="editor()"
-          [variabelen]="variables()"
-        ></variabelen-kies-menu>
+        <variabelen-kies-menu [editor]="editor()" [variabelen]="variables()" />
       </ng-template>
       <ngx-editor
         [editor]="editor()"
@@ -30,8 +26,7 @@
         outputFormat="html"
         [placeholder]="'mail-template-placeholder' | translate"
         [maxlength]="maxlength()"
-      >
-      </ngx-editor>
+      />
     </section>
   }
   <section
@@ -44,7 +39,7 @@
     } @else {
       <div class="mat-mdc-form-field-hint-wrapper">
         <mat-hint>
-          <ng-content select="mat-hint"></ng-content>
+          <ng-content select="mat-hint" />
         </mat-hint>
         @if (maxlength()) {
           <div class="mat-mdc-form-field-hint-spacer"></div>

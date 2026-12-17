@@ -18,7 +18,7 @@ import { injectQuery } from "@tanstack/angular-query-experimental";
 import { ReferentieTabelService } from "src/app/admin/referentie-tabel.service";
 
 @Component({
-  templateUrl: "fout-detailed-dialog.component.html",
+  templateUrl: "./fout-detailed-dialog.component.html",
   imports: [
     TranslatePipe,
     MatButtonModule,

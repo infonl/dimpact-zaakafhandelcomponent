@@ -15,10 +15,7 @@
     opened="true"
     disableClose="true"
   >
-    <zac-side-nav
-      (mode)="menuModeChanged($event)"
-      [menu]="menu()"
-    ></zac-side-nav>
+    <zac-side-nav (mode)="menuModeChanged($event)" [menu]="menu()" />
   </mat-sidenav>
   <mat-sidenav-content class="flex-col gap-20">
     <mat-card>
@@ -31,7 +28,7 @@
         <mat-card>
           <mat-card-content>
             @if (loadingZaaktypes()) {
-              <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+              <mat-progress-bar mode="indeterminate" />
             }
             <div class="table-wrapper">
               <table
@@ -93,10 +90,7 @@
                       dataSource: zaaktypeInrichtingschecks()
                     "
                   >
-                    <read-more
-                      [text]="row.zaaktype.doel"
-                      [maxLength]="100"
-                    ></read-more>
+                    <read-more [text]="row.zaaktype.doel" [maxLength]="100" />
                   </td>
                 </ng-container>
                 <ng-container matColumnDef="beginGeldigheid">
@@ -237,7 +231,7 @@
                       unCheckedIcon="error"
                       [selected]="valideFilter()"
                       (changed)="valideFilterChanged($event)"
-                    ></zac-toggle-filter>
+                    />
                   </th>
                 </ng-container>
                 <tr
@@ -271,7 +265,7 @@
               [pageSize]="pageSize"
               [hidePageSize]="true"
               (page)="pageChanged($event)"
-            ></mat-paginator>
+            />
             @if (
               zaaktypeInrichtingschecks().length === 0 && !loadingZaaktypes()
             ) {
@@ -351,7 +345,7 @@
         </mat-card-title>
       </mat-card-header>
       <mat-card-content>
-        <zac-version [layout]="versionLayout.VERBOSE"></zac-version>
+        <zac-version [layout]="versionLayout.VERBOSE" />
       </mat-card-content>
     </mat-card>
   </mat-sidenav-content>

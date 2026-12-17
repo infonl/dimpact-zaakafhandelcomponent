@@ -8,7 +8,7 @@
   @if (data.planItem) {
     <span class="flex-grow-1">
       {{
-        "planitem." + data.planItem.userEventListenerActie | i18nKey | translate
+        `planitem.${data.planItem.userEventListenerActie}` | i18nKey | translate
       }}
     </span>
   } @else {
@@ -16,11 +16,11 @@
       {{ "actie.zaak.afsluiten" | translate }}
     </span>
   }
-  <button mat-icon-button (click)="close()">
+  <button type="button" mat-icon-button (click)="close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <form [formGroup]="form" (submit)="afhandelen()">
   <mat-dialog-content>
@@ -88,7 +88,7 @@
             mat-icon-button
             type="button"
             matSuffix
-            title="{{ 'actie.contact.email.toevoegen' | translate }}"
+            [title]="'actie.contact.email.toevoegen' | translate"
             (click)="setOntvanger()"
           >
             <mat-icon>person</mat-icon>
@@ -133,7 +133,7 @@
           planItemAfhandelenMutation.isPending()
         ) {
           <mat-icon>
-            <mat-spinner diameter="18"></mat-spinner>
+            <mat-spinner diameter="18" />
           </mat-icon>
         }
         {{ "actie.zaak.afhandelen" | translate }}

@@ -82,6 +82,9 @@ export const READ_POLICY: ReadPolicyMap = {
   "/rest/configuratie/brp/doelbinding-setup-enabled": {
     static: STATIC_DEPLOYMENT,
   },
+  "/rest/configuratie/feature-flags/bpmn-modeler": {
+    static: STATIC_DEPLOYMENT,
+  },
   "/rest/configuratie/file-types": { static: STATIC_DEPLOYMENT },
   "/rest/configuratie/gemeente": { notCached: NOT_READ_HERE },
   "/rest/configuratie/gemeente/code": { static: STATIC_DEPLOYMENT },

@@ -50,7 +50,7 @@ import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak
 
 @Component({
   templateUrl: "./zaken-mijn.component.html",
-  styleUrls: ["./zaken-mijn.component.less"],
+  styleUrl: "./zaken-mijn.component.less",
   animations: [detailExpand],
   standalone: true,
   imports: [

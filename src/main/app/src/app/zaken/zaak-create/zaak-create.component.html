@@ -13,7 +13,7 @@
         [allowPersoon]="zaaktypeSettings()?.isBrpKoppelenEnabled ?? false"
         [zaaktypeUUID]="zaaktype()?.uuid"
         class="side-nav-container"
-      ></zac-klant-koppel>
+      />
     }
     @case ("actie.bag-object.koppelen") {
       <zac-bag-zoek
@@ -21,14 +21,14 @@
         isSelectable
         (bagObject)="bagObjectSelected()"
         [sideNav]="actionsSidenav()"
-      ></zac-bag-zoek>
+      />
     }
   }
 </ng-template>
 <mat-sidenav-container [class.p-2]="!koppeling()">
   @if (!hostSidenav()) {
     <mat-sidenav position="end">
-      <ng-container *ngTemplateOutlet="sideActions"></ng-container>
+      <ng-container *ngTemplateOutlet="sideActions" />
     </mat-sidenav>
   }
   <form
@@ -42,7 +42,7 @@
           <h2 id="zaak-create-title">
             {{ "actie.zaak.aanmaken" | translate }}
           </h2>
-          <ng-content></ng-content>
+          <ng-content />
         </legend>
       }
       <section class="row">
@@ -52,7 +52,7 @@
           class="col-12 col-md-6"
           [form]="form"
           [options]="caseTypes()"
-          [optionDisplayValue]="'omschrijving'"
+          optionDisplayValue="omschrijving"
         >
           <mat-hint>{{
             "zaps.step.algemeen.zaaktype.hint" | translate
@@ -64,7 +64,7 @@
           readonly
           class="col-12 col-md-6"
           [form]="form"
-          [displayValue]="'naam'"
+          displayValue="naam"
           (click)="
             !koppeling() &&
               canAddInitiator() &&
@@ -121,8 +121,7 @@
         </zac-input>
       </section>
       <section class="row">
-        <zac-date class="col-12 col-md-6" key="startdatum" [form]="form">
-        </zac-date>
+        <zac-date class="col-12 col-md-6" key="startdatum" [form]="form" />
         <zac-input
           key="bagObjecten"
           readonly
@@ -161,7 +160,7 @@
           class="col-12 col-md-6"
           [form]="form"
           [options]="groups()"
-          [optionDisplayValue]="'naam'"
+          optionDisplayValue="naam"
         >
           <mat-label>{{ "actie.zaak.toekennen.groep" | translate }}</mat-label>
         </zac-auto-complete>
@@ -189,19 +188,17 @@
           key="communicatiekanaal"
           [form]="form"
           [options]="communicationChannels()"
-        >
-        </zac-select>
+        />
         <zac-select
           class="col-12 col-md-6"
           key="vertrouwelijkheidaanduiding"
           optionDisplayValue="label"
           [form]="form"
           [options]="confidentialityNotices"
-        >
-        </zac-select>
+        />
       </section>
-      <zac-input key="omschrijving" [form]="form"> </zac-input>
-      <zac-textarea key="toelichting" [form]="form"></zac-textarea>
+      <zac-input key="omschrijving" [form]="form" />
+      <zac-textarea key="toelichting" [form]="form" />
     </fieldset>
     <fieldset>
       <mat-action-row>

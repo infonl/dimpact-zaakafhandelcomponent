@@ -72,7 +72,7 @@ const newCaseRelationOption = <T extends ZaakCreateKoppeling["relatieType"]>(
 @Component({
   selector: "zac-zaak-link",
   templateUrl: "./zaak-link.component.html",
-  styleUrls: ["./zaak-link.component.less"],
+  styleUrl: "./zaak-link.component.less",
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,
@@ -224,8 +224,8 @@ export class ZaakLinkComponent {
     const creatableCaseTypes = this.creatableCaseTypesQuery.data();
     return Boolean(
       koppeling &&
-        creatableCaseTypes &&
-        zaaktypenForKoppeling(creatableCaseTypes, koppeling).length === 0,
+      creatableCaseTypes &&
+      zaaktypenForKoppeling(creatableCaseTypes, koppeling).length === 0,
     );
   });
 
@@ -297,12 +297,12 @@ export class ZaakLinkComponent {
     } = this.formValue();
     return Boolean(
       caseNumberToSearchFor ||
-        caseDescriptionToSearchFor ||
-        caseTypeToSearchFor ||
-        this.startdatum().from ||
-        this.startdatum().through ||
-        this.einddatum().from ||
-        this.einddatum().through,
+      caseDescriptionToSearchFor ||
+      caseTypeToSearchFor ||
+      this.startdatum().from ||
+      this.startdatum().through ||
+      this.einddatum().from ||
+      this.einddatum().through,
     );
   });
 

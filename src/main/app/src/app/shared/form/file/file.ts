@@ -38,7 +38,7 @@ import { SingleInputFormField } from "../BaseFormField";
 @Component({
   selector: "zac-file",
   templateUrl: "./file.html",
-  styleUrls: ["./file.less"],
+  styleUrl: "./file.less",
   standalone: true,
   imports: [
     AsyncPipe,
@@ -53,9 +53,9 @@ import { SingleInputFormField } from "../BaseFormField";
   ],
 })
 export class ZacFile<
-    Form extends Record<string, AbstractControl>,
-    Key extends keyof Form,
-  >
+  Form extends Record<string, AbstractControl>,
+  Key extends keyof Form,
+>
   extends SingleInputFormField<Form, Key, File>
   implements OnInit, OnDestroy
 {

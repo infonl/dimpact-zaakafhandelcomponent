@@ -30,8 +30,8 @@ type ZaakDetailField = {
 @Component({
   selector: "zac-zaak-details-algemeen-tab",
   templateUrl: "./zaak-details-algemeen-tab.component.html",
-  styleUrls: ["./zaak-details-algemeen-tab.component.less"],
-  styles: [":host { display: block; }"],
+  styleUrl: "./zaak-details-algemeen-tab.component.less",
+  styles: ":host { display: block; }",
   standalone: true,
   imports: [
     LowerCasePipe,

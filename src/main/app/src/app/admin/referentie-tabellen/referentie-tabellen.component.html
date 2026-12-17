@@ -15,10 +15,7 @@
     opened="true"
     disableClose="true"
   >
-    <zac-side-nav
-      (mode)="menuModeChanged($event)"
-      [menu]="menu()"
-    ></zac-side-nav>
+    <zac-side-nav (mode)="menuModeChanged($event)" [menu]="menu()" />
   </mat-sidenav>
 
   <mat-sidenav-content class="flex-col gap-20">
@@ -30,6 +27,7 @@
           </section>
           <div class="actions-header">
             <button
+              type="button"
               mat-raised-button
               color="primary"
               (click)="openCreateDialog()"
@@ -41,7 +39,7 @@
 
         @if (tabellenQuery.isLoading()) {
           <div class="loading-shade flex-row justify-center items-center">
-            <mat-spinner diameter="40"></mat-spinner>
+            <mat-spinner diameter="40" />
           </div>
         } @else if (tabellen().length === 0) {
           <p class="no-data">{{ "msg.geen.gegevens.gevonden" | translate }}</p>
@@ -51,6 +49,7 @@
               <div class="tabel-group" [referentieTabelRow]="tabel.id">
                 <div class="tabel-row flex-row items-center gap-8">
                   <button
+                    type="button"
                     mat-icon-button
                     class="tabel-toggle"
                     [attr.aria-label]="tabel.code"
@@ -81,11 +80,10 @@
                   </span>
                   <div class="tabel-actions flex-row items-center">
                     <button
+                      type="button"
                       mat-icon-button
                       [matTooltip]="'actie.bewerken' | translate"
-                      attr.aria-label="{{ 'actie.bewerken' | translate }} {{
-                        tabel.code
-                      }}"
+                      [attr.aria-label]="`${('actie.bewerken' | translate)} ${tabel.code}`"
                       (click)="editReferentieTabel(tabel)"
                     >
                       <mat-icon>edit</mat-icon>
@@ -99,11 +97,10 @@
                       "
                     >
                       <button
+                        type="button"
                         mat-icon-button
                         [disabled]="tabel.systemTable"
-                        attr.aria-label="{{
-                          'actie.verwijderen' | translate
-                        }} {{ tabel.code }}"
+                        [attr.aria-label]="`${('actie.verwijderen' | translate)} ${tabel.code}`"
                         (click)="verwijderReferentieTabel(tabel)"
                       >
                         <mat-icon>delete</mat-icon>
@@ -116,12 +113,10 @@
                     <div
                       class="loading-shade flex-row justify-center items-center"
                     >
-                      <mat-spinner diameter="30"></mat-spinner>
+                      <mat-spinner diameter="30" />
                     </div>
                   } @else if (getLoadedTabel(tabel); as loaded) {
-                    <zac-referentie-tabel-item
-                      [tabel]="loaded"
-                    ></zac-referentie-tabel-item>
+                    <zac-referentie-tabel-item [tabel]="loaded" />
                   }
                 </div>
               </div>

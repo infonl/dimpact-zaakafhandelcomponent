@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NgClass } from "@angular/common";
 import {
   Component,
   computed,
@@ -38,7 +37,6 @@ import {
   styleUrl: "./parameters-step-humantasks.component.less",
   standalone: true,
   imports: [
-    NgClass,
     MatExpansionModule,
     MatIconModule,
     TranslatePipe,

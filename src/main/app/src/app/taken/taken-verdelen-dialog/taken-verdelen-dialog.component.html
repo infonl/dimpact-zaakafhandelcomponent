@@ -14,11 +14,11 @@
       {{ "msg.verdelen.taken" | translate: { aantal: data.taken.length } }}
     </span>
   }
-  <button mat-icon-button (click)="close()">
+  <button type="button" mat-icon-button (click)="close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <form [formGroup]="form" (submit)="verdeel()" (cancel)="close()">
   <mat-dialog-content>
@@ -31,7 +31,7 @@
           optionDisplayValue="naam"
           [readonly]="noAuthorisedGroups()"
           [options]="groupsQuery.data() ?? []"
-        ></zac-auto-complete>
+        />
         @if (noAuthorisedGroups()) {
           <mat-error>{{
             "msg.error.dialog.taken-verdelen.no-authorised-groups" | translate
@@ -43,12 +43,12 @@
           key="medewerker"
           optionDisplayValue="naam"
           [options]="users()"
-        ></zac-auto-complete>
+        />
       </section>
     </fieldset>
     <fieldset class="p-0">
       <section class="row">
-        <zac-input class="col-12" [form]="form" key="reden"></zac-input>
+        <zac-input class="col-12" [form]="form" key="reden" />
       </section>
     </fieldset>
   </mat-dialog-content>

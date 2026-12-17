@@ -290,12 +290,6 @@ data:
       gzip_disable "MSIE [1-6]\.";
       gzip_vary on;
 
-      add_header Feature-Policy "autoplay 'none'; camera 'none'" always;
-      add_header Referrer-Policy "same-origin";
-      add_header X-Content-Type-Options "nosniff";
-      add_header X-XSS-Protection "1; mode=block";
-      add_header Strict-Transport-Security max-age=15768000;
-
       error_page 502 503 504 /error-503.html;
 
       location = /error-503.html {

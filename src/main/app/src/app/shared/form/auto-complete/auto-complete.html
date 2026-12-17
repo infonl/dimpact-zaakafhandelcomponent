@@ -38,7 +38,7 @@
           "laden.generiek"
             | translate: { label: (labelKey() | translate | lowercase) }
         }}
-        <mat-spinner diameter="15" matPrefix></mat-spinner>
+        <mat-spinner diameter="15" matPrefix />
       </mat-option>
     }
     @for (option of filteredOptions(); track option) {
@@ -51,6 +51,6 @@
     <mat-error>{{ formError() }}</mat-error>
   }
   <mat-hint>
-    <ng-content select="mat-hint"></ng-content>
+    <ng-content select="mat-hint" />
   </mat-hint>
 </mat-form-field>

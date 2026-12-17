@@ -24,7 +24,7 @@ import { toI18nKey } from "../../../../shared/utils/i18n-key";
 @Component({
   selector: "smart-documents-form-item",
   templateUrl: "./smart-documents-form-item.component.html",
-  styleUrls: ["./smart-documents-form-item.component.less"],
+  styleUrl: "./smart-documents-form-item.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

@@ -31,7 +31,7 @@ import { MultiInputFormField } from "../BaseFormField";
 @Component({
   selector: "zac-documents",
   templateUrl: "./documents.html",
-  styleUrls: ["./documents.less"],
+  styleUrl: "./documents.less",
   standalone: true,
   imports: [
     I18nKeyPipe,

@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NgClass } from "@angular/common";
 import {
   Component,
   computed,
@@ -53,11 +52,10 @@ type KlantZakenZoekopdracht = {
 @Component({
   selector: "zac-klant-zaken-tabel",
   templateUrl: "./klant-zaken-tabel.component.html",
-  styleUrls: ["./klant-zaken-tabel.component.less"],
+  styleUrl: "./klant-zaken-tabel.component.less",
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,
-    NgClass,
     MatCardModule,
     MatTableModule,
     TypedMatCellDefDirective,

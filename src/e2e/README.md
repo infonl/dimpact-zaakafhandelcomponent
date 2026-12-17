@@ -132,6 +132,9 @@ such as `@slow` and `@timeout:N`, work too.
   When ZAC forgot its session, for example because a new version was deployed, it gets a new one and goes on.
 - The annotations of a scenario list every server error that ZAC answered with, also when the scenario passed. The
   Slack summary counts them, so a failure of the environment can be told from one of ZAC or the test.
+- A scenario fails when the browser blocks something on a page of ZAC because of its `Content-Security-Policy`, so a
+  screen that needs a source the policy does not allow fails a journey (see
+  [ADR-0039](../../docs/solution-architecture/decisions/0039-set-the-http-security-headers-in-wildfly.md)).
 - A scenario makes sure that the data that it needs is present. It does not rely on another scenario or on data that
   someone set up by hand. For example, the step that names a zaaktype sets up its zaakafhandelparameters when they
   are not what the journeys expect yet.

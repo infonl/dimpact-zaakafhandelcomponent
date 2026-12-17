@@ -53,7 +53,7 @@ import { MailtemplateKoppelingService } from "../mailtemplate-koppeling.service"
 
 @Component({
   templateUrl: "./mailtemplates.component.html",
-  styleUrls: ["./mailtemplates.component.less"],
+  styleUrl: "./mailtemplates.component.less",
   animations: [
     trigger("detailExpand", [
       state("collapsed", style({ height: "0px", minHeight: "0" })),

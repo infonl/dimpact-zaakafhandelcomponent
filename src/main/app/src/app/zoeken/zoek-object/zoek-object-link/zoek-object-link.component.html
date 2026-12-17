@@ -10,9 +10,7 @@
       (click)="navigate($event)"
       [routerLink]="getLink()"
       [state]="openedFromSearchState"
-      title="{{
-        'actie.' + zoekObject().type?.toLowerCase() + '.bekijken' | translate
-      }}"
+      [title]="`actie.${zoekObject().type?.toLowerCase()}.bekijken` | translate"
     >
       @if (zoekObject().type === "ZAAK") {
         <zac-zaak-identificatie
@@ -22,7 +20,7 @@
           "
         />
       } @else {
-        <read-more maxLength="25" [text]="getName()"></read-more>
+        <read-more maxLength="25" [text]="getName()" />
       }
       <mat-icon>visibility</mat-icon>
     </a>
@@ -31,12 +29,12 @@
     <zac-zaak-indicaties
       [layout]="indicatiesLayout.SEARCH"
       [zaakZoekObject]="zaakZoekObject"
-    ></zac-zaak-indicaties>
+    />
   }
   @if (zoekObject().type === "DOCUMENT") {
     <zac-informatie-object-indicaties
       [layout]="indicatiesLayout.SEARCH"
       [documentZoekObject]="documentZoekObject"
-    ></zac-informatie-object-indicaties>
+    />
   }
 </div>

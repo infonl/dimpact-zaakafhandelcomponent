@@ -25,7 +25,7 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
 @Component({
   selector: "zac-date-filter",
   templateUrl: "./date-filter.component.html",
-  styleUrls: ["./date-filter.component.less"],
+  styleUrl: "./date-filter.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

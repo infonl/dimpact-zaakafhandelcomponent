@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NgClass } from "@angular/common";
 import {
   Component,
   computed,
@@ -21,14 +20,8 @@ import { ReadMoreComponent } from "../read-more/read-more.component";
 @Component({
   selector: "zac-static-text",
   templateUrl: "./static-text.component.html",
-  styleUrls: ["./static-text.component.less"],
-  imports: [
-    NgClass,
-    MatIconModule,
-    TranslatePipe,
-    ReadMoreComponent,
-    EmptyPipe,
-  ],
+  styleUrl: "./static-text.component.less",
+  imports: [MatIconModule, TranslatePipe, ReadMoreComponent, EmptyPipe],
 })
 export class StaticTextComponent<
   T extends string | number | null | undefined = string,

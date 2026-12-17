@@ -12,7 +12,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 @Component({
   selector: "zac-zaak-initiator-toevoegen",
   templateUrl: "./zaak-initiator-toevoegen.component.html",
-  styleUrls: ["./zaak-initiator-toevoegen.component.less"],
+  styleUrl: "./zaak-initiator-toevoegen.component.less",
   standalone: true,
   imports: [MatExpansionModule, MatIconModule, MatIconButton, TranslatePipe],
 })

@@ -7,12 +7,12 @@
   <mat-toolbar role="heading" class="gap-16">
     <mat-icon>add_home_work</mat-icon>
     <h3 class="flex-grow-1">{{ "actie.bag-object.koppelen" | translate }}</h3>
-    <button mat-icon-button (click)="sideNav().close()">
+    <button type="button" mat-icon-button (click)="sideNav().close()">
       <mat-icon>close</mat-icon>
     </button></mat-toolbar
   >
 }
-<mat-divider></mat-divider>
+<mat-divider />
 
 <div class="form">
   <div class="flex-row flex-col-md gap-10 flex-wrap">
@@ -22,7 +22,7 @@
           mat-icon-button
           type="button"
           matSuffix
-          title="{{ 'zoeken' | translate }}"
+          [title]="'zoeken' | translate"
           [disabled]="trefwoordenInvalid() || loading()"
           (click)="zoek()"
         >
@@ -34,7 +34,7 @@
           id="trefwoorden"
           cdkFocusInitial
           maxlength="255"
-          placeholder="{{ 'msg.zoeken.bag-object.label' | translate }}"
+          [placeholder]="'msg.zoeken.bag-object.label' | translate"
           (keyup.enter)="!trefwoorden.valid || zoek()"
           [formControl]="trefwoorden"
         />
@@ -42,6 +42,7 @@
       </mat-form-field>
     </div>
     <button
+      type="button"
       mat-raised-button
       color="primary"
       [disabled]="trefwoordenInvalid() || loading()"
@@ -49,7 +50,7 @@
     >
       {{ "actie.zoeken" | translate }}
     </button>
-    <button mat-raised-button (click)="wissen()">
+    <button type="button" mat-raised-button (click)="wissen()">
       {{ "actie.wissen" | translate }}
     </button>
   </div>
@@ -62,14 +63,15 @@
       <td *matCellDef="let bagObject; dataSource: bagObjecten()" mat-cell>
         @if (expandable(bagObject)) {
           <button
+            type="button"
             mat-icon-button
             (click)="expand(bagObject)"
-            title="{{
+            [title]="
               (bagObject.expanded
                 ? 'actie.gerelateerde.gegevens.verbergen'
                 : 'actie.gerelateerde.gegevens.tonen'
               ) | translate
-            }}"
+            "
           >
             <mat-icon>{{
               bagObject.expanded ? "expand_more" : "chevron_right"
@@ -91,7 +93,7 @@
         {{ "type" | translate }}
       </th>
       <td *matCellDef="let bagObject; dataSource: bagObjecten()" mat-cell>
-        {{ "objecttype." + bagObject.bagObjectType | i18nKey | translate }}
+        {{ `objecttype.${bagObject.bagObjectType}` | i18nKey | translate }}
       </td>
     </ng-container>
     <ng-container matColumnDef="omschrijving">
@@ -113,7 +115,7 @@
           <span>
             {{ "bouwjaar" | translate }}:
             {{ bagObject.oorspronkelijkBouwjaar }} ({{
-              "bag-object.pand.status." + bagObject.status
+              `bag-object.pand.status.${bagObject.status}`
                 | i18nKey
                 | translate
             }})
@@ -130,20 +132,22 @@
       <td mat-cell *matCellDef="let row; dataSource: bagObjecten()">
         @if (isSelectable()) {
           <button
+            type="button"
             mat-icon-button
             color="primary"
             [disabled]="reedsGekoppeld(row)"
             (click)="selectBagObject(row)"
-            title="{{ 'actie.koppelen' | translate }}"
+            [title]="'actie.koppelen' | translate"
           >
             <mat-icon>add_home_work</mat-icon>
           </button>
         } @else {
           <button
+            type="button"
             mat-icon-button
             (click)="openBagTonenPagina(row)"
-            [id]="'bagObjectBekijken_' + row.identificatie + '_button'"
-            title="{{ 'actie.bag-object.bekijken' | translate }}"
+            [id]="`bagObjectBekijken_${row.identificatie}_button`"
+            [title]="'actie.bag-object.bekijken' | translate"
           >
             <mat-icon>visibility</mat-icon>
           </button>
@@ -152,7 +156,7 @@
     </ng-container>
     <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
     <tr
-      [ngClass]="bagObject.child ? 'child' : 'parent'"
+      [class]="bagObject.child ? 'child' : 'parent'"
       mat-row
       *matRowDef="let bagObject; columns: columns"
     ></tr>
@@ -166,7 +170,7 @@
     <p>{{ "msg.loading" | translate }}</p>
   }
   <mat-action-row class="px-3">
-    <button mat-raised-button (click)="sideNav().close()">
+    <button type="button" mat-raised-button (click)="sideNav().close()">
       {{ "actie.annuleren" | translate }}
     </button>
   </mat-action-row>

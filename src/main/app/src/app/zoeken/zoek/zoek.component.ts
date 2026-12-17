@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { KeyValuePipe, NgClass } from "@angular/common";
+import { KeyValuePipe } from "@angular/common";
 import {
   AfterViewInit,
   Component,
@@ -74,7 +74,7 @@ const GEEN_RESULTAAT: ZoekResultaat = {
 @Component({
   selector: "zac-zoeken",
   templateUrl: "./zoek.component.html",
-  styleUrls: ["./zoek.component.less"],
+  styleUrl: "./zoek.component.less",
   standalone: true,
   imports: [
     BagZoekComponent,
@@ -82,7 +82,6 @@ const GEEN_RESULTAAT: ZoekResultaat = {
     DateFilterComponent,
     DocumentZoekObjectComponent,
     KeyValuePipe,
-    NgClass,
     MatDividerModule,
     MatFormField,
     MatIcon,

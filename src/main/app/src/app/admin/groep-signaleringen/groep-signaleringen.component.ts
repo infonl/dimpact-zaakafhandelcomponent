@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NgClass } from "@angular/common";
 import {
   Component,
   effect,
@@ -36,11 +35,10 @@ import { SignaleringenSettingsBeheerService } from "../signaleringen-settings-be
 
 @Component({
   templateUrl: "./groep-signaleringen.component.html",
-  styleUrls: ["./groep-signaleringen.component.less"],
+  styleUrl: "./groep-signaleringen.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,
-    NgClass,
     MatSidenavModule,
     MatCardModule,
     MatFormFieldModule,

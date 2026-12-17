@@ -21,7 +21,7 @@
       [menu]="menu()"
       [activeItem]="activeSideAction()"
       (activeItemChange)="activeSideAction.set($event)"
-    ></zac-side-nav>
+    />
   </mat-drawer>
   <mat-drawer-content>
     <mat-drawer-container class="actions-sidenav-container">
@@ -38,8 +38,7 @@
               [infoObject]="documentNieuweVersieGegevens()"
               [zaakUuid]="zaak()?.uuid ?? ''"
               (document)="versieToegevoegd($event)"
-            >
-            </zac-informatie-object-edit>
+            />
           }
         }
       </mat-drawer>
@@ -53,7 +52,7 @@
               <zac-informatie-object-indicaties
                 [layout]="indicatiesLayout.EXTENDED"
                 [document]="infoObject()"
-              ></zac-informatie-object-indicaties>
+              />
             </mat-card-header>
 
             <mat-card-content>
@@ -99,7 +98,7 @@
                       />
                     }
                   </div>
-                  <mat-divider class="mat-divider-wrapper"></mat-divider>
+                  <mat-divider class="mat-divider-wrapper" />
 
                   <div class="flex flex-row justify-start gap-10">
                     <zac-static-text
@@ -132,7 +131,7 @@
                       <zac-document-icon
                         position="content-before"
                         [bestandsnaam]="infoObject().bestandsnaam"
-                      ></zac-document-icon>
+                      />
                       <span position="content-before">&nbsp;</span>
                     </zac-static-text>
                     <zac-static-text
@@ -146,7 +145,7 @@
                       <zac-static-text
                         label="informatieobject.status"
                         [value]="
-                          'informatieobject.status.' + infoObject().status
+                          `informatieobject.status.${infoObject().status}`
                             | i18nKey
                             | translate
                         "
@@ -173,10 +172,11 @@
                     [value]="infoObject().beschrijving"
                     class="flex-item beschrijving"
                   />
-                  <mat-divider class="mat-divider-wrapper"></mat-divider>
+                  <mat-divider class="mat-divider-wrapper" />
                   <div class="version-navigation">
                     <div class="flex-row items-center fex-wrap">
                       <button
+                        type="button"
                         [disabled]="infoObject().versie === 1"
                         mat-icon-button
                         (click)="haalVersieOp(infoObject().versie! - 1)"
@@ -185,6 +185,7 @@
                       </button>
                       <zac-static-text [value]="versieInformatie()" />
                       <button
+                        type="button"
                         [disabled]="
                           laatsteVersieInfoObject() &&
                           infoObject().versie ===
@@ -214,9 +215,7 @@
                           *matCellDef="let regel; dataSource: historie"
                           mat-cell
                         >
-                          <div
-                            matTooltip="{{ regel.datumTijd | datum: 'short' }}"
-                          >
+                          <div [matTooltip]="regel.datumTijd | datum: 'short'">
                             {{ regel.datumTijd | datum | empty }}
                           </div>
                         </td>
@@ -229,7 +228,7 @@
                           *matCellDef="let regel; dataSource: historie"
                           mat-cell
                         >
-                          <div matTooltip="{{ regel.applicatie }}">
+                          <div [matTooltip]="regel.applicatie">
                             {{ regel.door | empty }}
                           </div>
                         </td>
@@ -245,7 +244,7 @@
                           <read-more
                             [text]="regel.attribuutLabel | i18nLabel"
                             [maxLength]="20"
-                          ></read-more>
+                          />
                         </td>
                       </ng-container>
                       <ng-container matColumnDef="actie">
@@ -259,14 +258,14 @@
                           <read-more
                             [text]="
                               regel.actie
-                                ? ('action.document.' + regel.actie
+                                ? (`action.document.${regel.actie}`
                                   | i18nKey
                                   | translate
                                   | empty)
                                 : ('action.document.onbekend' | translate)
                             "
                             [maxLength]="20"
-                          ></read-more>
+                          />
                         </td>
                       </ng-container>
                       <ng-container matColumnDef="oudeWaarde">
@@ -282,7 +281,7 @@
                               regel.oudeWaarde | empty | mimetypeToExtension
                             "
                             [maxLength]="20"
-                          ></read-more>
+                          />
                         </td>
                       </ng-container>
                       <ng-container matColumnDef="nieuweWaarde">
@@ -298,7 +297,7 @@
                               regel.nieuweWaarde | empty | mimetypeToExtension
                             "
                             [maxLength]="20"
-                          ></read-more>
+                          />
                         </td>
                       </ng-container>
                       <ng-container matColumnDef="toelichting">
@@ -312,7 +311,7 @@
                           <read-more
                             [text]="regel.toelichting | empty"
                             [maxLength]="20"
-                          ></read-more>
+                          />
                         </td>
                       </ng-container>
                       <tr
@@ -353,7 +352,7 @@
                     }}</mat-card-subtitle>
                     <a
                       [routerLink]="['/zaken', zaak?.zaakIdentificatie]"
-                      [title]="zaak.zaakIdentificatie + ' openen'"
+                      [title]="`${zaak.zaakIdentificatie} openen`"
                       id="zaakDetail_button"
                       mat-icon-button
                     >
@@ -394,9 +393,7 @@
                     {{ "document.preview" | translate }}
                   </mat-panel-title>
                 </mat-expansion-panel-header>
-                <zac-document-viewer
-                  [document]="infoObject()"
-                ></zac-document-viewer>
+                <zac-document-viewer [document]="infoObject()" />
               </mat-expansion-panel>
             </div>
           }
