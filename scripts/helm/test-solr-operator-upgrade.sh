@@ -10,9 +10,10 @@
 #   2. creates the 'zac' collection with the command of the init container of the chart, adds a schema field and
 #      indexes documents
 #   3. replaces the CRDs and upgrades to the chart after the change
-#   4. checks that every Solr node runs the new Solr version and is ready, that the collection is healthy and still
-#      holds the documents and the schema field in every replica, that ZAC can still ping, index and search, and that
-#      the liveness probe of the chart succeeds on every node
+#   4. checks that every Solr node runs the new Solr version and is ready, that every ZooKeeper node runs the
+#      ZooKeeper image of the chart and is ready, that the collection is healthy and still holds the documents and the
+#      schema field in every replica, that ZAC can still ping, index and search, and that the liveness probe of the
+#      chart succeeds on every node
 #
 # The two charts may be the same, to test an install without an upgrade.
 #
@@ -94,6 +95,10 @@ solr_image_tag() {
   yq '.["solr-operator"].solr.image.tag' "$1/values.yaml"
 }
 
+zookeeper_image_tag() {
+  yq '.["solr-operator"]["zookeeper-operator"].zookeeper.image.tag' "$1/values.yaml"
+}
+
 solr_crds_url() {
   echo "https://solr.apache.org/operator/downloads/crds/v$(solr_operator_version "$1")/all-with-dependencies.yaml"
 }
@@ -141,6 +146,20 @@ solr_pods_on_update_revision() {
   kubectl get pods -l "$solr_pod_selector" -o json | jq -e --arg revision "$update_revision" '
     all(.items[] | select(.metadata.deletionTimestamp == null);
       .metadata.labels["controller-revision-hash"] == $revision)' > /dev/null
+}
+
+zookeeper_nodes_run() {
+  local image_tag="$1"
+  local replicas
+  replicas="$(kubectl get zookeepercluster "$solrcloud-solrcloud-zookeeper" -o jsonpath='{.spec.replicas}' 2> /dev/null)" \
+    || return 1
+  kubectl get pods -l "app=$solrcloud-solrcloud-zookeeper" -o json | jq -e --arg tag "$image_tag" \
+    --argjson replicas "${replicas:-0}" '
+    [.items[] | select(.metadata.deletionTimestamp == null)] as $pods
+    | ($pods | length) == $replicas
+    and all($pods[];
+      (.spec.containers[0].image | endswith($tag))
+      and any(.status.conditions[]?; .type == "Ready" and .status == "True"))' > /dev/null
 }
 
 generation_of() {
@@ -323,6 +342,8 @@ install_chart_before() {
   log "Installing the chart before the change, with Solr $image_tag"
   helm install "$release" "$chart_before" "${values[@]}" --namespace "$namespace" --wait --timeout 10m
   set_zookeeper_env
+  wait_until "ZooKeeper $(zookeeper_image_tag "$chart_before") on every node" \
+    zookeeper_nodes_run "$(zookeeper_image_tag "$chart_before")"
   wait_until "Solr $image_tag on every node" solr_nodes_run "$image_tag"
   start_solr_client
 
@@ -351,6 +372,8 @@ upgrade_to_chart_after() {
   helm upgrade "$release" "$chart_after" "${values[@]}" --namespace "$namespace" --wait --timeout 10m
   set_zookeeper_env
   wait_for_operator_reconcile "$solrcloud_generation" "$statefulset_generation"
+  wait_until "ZooKeeper $(zookeeper_image_tag "$chart_after") on every node" \
+    zookeeper_nodes_run "$(zookeeper_image_tag "$chart_after")"
   wait_until "Solr $image_tag on every node" solr_nodes_run "$image_tag"
   start_solr_client
   check_solr "$image_tag" "$document_count"
