@@ -20,6 +20,7 @@ import nl.info.zac.app.admin.notification.model.RestMisluktNotificatieListParame
 import nl.info.zac.app.admin.notification.model.RestNotificatiesOpnieuwVerwerkt
 import nl.info.zac.app.admin.notification.model.toRestMisluktNotificatie
 import nl.info.zac.app.shared.RestResultaat
+import nl.info.zac.app.shared.offset
 import nl.info.zac.notification.inbox.NotificationProcessor
 import nl.info.zac.notification.inbox.ReceivedNotificationRepository
 import nl.info.zac.notification.inbox.ScheduleAgainOutcome
@@ -51,7 +52,7 @@ class NotificatieAdminRestService @Inject constructor(
         assertPolicy(policyService.readOverigeRechten().canBeheren)
         return RestResultaat(
             results = receivedNotificationRepository.listFailed(
-                offset = (parameters.page.toLong() * parameters.rows).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                offset = parameters.offset(),
                 limit = parameters.rows
             ).map { it.toRestMisluktNotificatie() },
             resultCount = receivedNotificationRepository.countFailed()
