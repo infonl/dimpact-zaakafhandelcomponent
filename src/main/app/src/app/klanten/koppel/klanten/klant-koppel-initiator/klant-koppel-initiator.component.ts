@@ -21,37 +21,7 @@ import { PersoonZoekComponent } from "../../../zoek/personen/persoon-zoek.compon
     PersoonZoekComponent,
     BedrijfZoekComponent,
   ],
-  template: `
-    <ng-template mat-tab-label>
-      @if (type() === "bedrijf") {
-        <mat-icon>business</mat-icon>
-      }
-      @if (type() === "persoon") {
-        <mat-icon>emoji_people</mat-icon>
-      }
-      @if (type() === "bedrijf") {
-        <span>{{ "betrokkene.bedrijf" | translate }}</span>
-      }
-      @if (type() === "persoon") {
-        <span> {{ "betrokkene.persoon" | translate }}</span>
-      }
-    </ng-template>
-    @if (type() === "persoon") {
-      <zac-persoon-zoek
-        [syncEnabled]="true"
-        isSelectable
-        [zaaktypeUUID]="zaaktypeUUID()"
-        (persoon)="klantGeselecteerd($event)"
-      ></zac-persoon-zoek>
-    }
-    @if (type() === "bedrijf") {
-      <zac-bedrijf-zoek
-        [syncEnabled]="true"
-        isSelectable
-        (bedrijf)="klantGeselecteerd($event)"
-      ></zac-bedrijf-zoek>
-    }
-  `,
+  templateUrl: "./klant-koppel-initiator.component.html",
 })
 export class KlantKoppelInitiator {
   readonly type = input<"persoon" | "bedrijf">("persoon");
