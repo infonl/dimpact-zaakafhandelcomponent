@@ -13,11 +13,11 @@
       ) | translate
     }}
   </span>
-  <button mat-icon-button (click)="sideNav().close()">
+  <button type="button" mat-icon-button (click)="sideNav().close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <form [formGroup]="form" (submit)="save()" (cancel)="cancel()">
   <div class="form">
@@ -84,9 +84,9 @@
         <div class="map-container">
           <div
             #openLayersMap
-            [id]="'open-layers-map'"
+            id="open-layers-map"
             class="open-layers-map"
-            [ngClass]="{ readonly: readonly() }"
+            [class.readonly]="readonly()"
             role="region"
             [attr.aria-label]="'kaart' | translate"
           ></div>

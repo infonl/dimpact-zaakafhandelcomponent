@@ -36,7 +36,7 @@ type Geometry = GeneratedType<"RestGeometry">;
 @Component({
   selector: "zac-bag-locatie",
   templateUrl: "./bag-locatie.component.html",
-  styleUrls: ["./bag-locatie.component.less"],
+  styleUrl: "./bag-locatie.component.less",
   standalone: true,
   imports: [MatCardModule, TranslatePipe],
 })

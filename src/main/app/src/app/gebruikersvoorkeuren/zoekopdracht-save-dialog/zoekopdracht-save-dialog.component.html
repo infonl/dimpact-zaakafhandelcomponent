@@ -8,11 +8,11 @@
   <span class="flex-grow-1">
     {{ "title.zoekopdrachten.opslaan" | translate }}
   </span>
-  <button mat-icon-button (click)="close()">
+  <button type="button" mat-icon-button (click)="close()">
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <form [formGroup]="form" (submit)="opslaan()">
   <mat-dialog-content>
@@ -23,7 +23,7 @@
           [form]="form"
           key="naam"
           [options]="options"
-        ></zac-auto-complete>
+        />
       </section>
     </fieldset>
   </mat-dialog-content>

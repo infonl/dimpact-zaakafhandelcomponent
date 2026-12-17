@@ -6,7 +6,7 @@
 <mat-sidenav-container role="region" aria-labelledby="zaak-link-title">
   <mat-sidenav #newCaseSidenav position="end">
     @if (zaakCreate(); as zaakCreate) {
-      <ng-container *ngTemplateOutlet="zaakCreate.sideActions()"></ng-container>
+      <ng-container *ngTemplateOutlet="zaakCreate.sideActions()" />
     }
   </mat-sidenav>
   <mat-sidenav-content>
@@ -16,6 +16,7 @@
         {{ "actie.zaak.koppelen" | translate }}
       </h3>
       <button
+        type="button"
         mat-icon-button
         [attr.aria-label]="'actie.paneel.sluiten' | translate"
         (click)="sideNav().close()"
@@ -23,7 +24,7 @@
         <mat-icon>close</mat-icon>
       </button>
     </mat-toolbar>
-    <mat-divider></mat-divider>
+    <mat-divider />
 
     <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
       <mat-tab [label]="'zaak.koppelen.tab.bestaande-zaak' | translate">
@@ -42,15 +43,15 @@
               key="caseRelationType"
               label="zaak.koppelen.label"
               [options]="caseRelationOptionsList"
-              [optionDisplayValue]="'label'"
-            ></zac-select>
+              optionDisplayValue="label"
+            />
             @if (relationTypeUnavailableReason(); as reason) {
               <p class="feedback flex-row justify-center">
                 {{ reason | translate }}
               </p>
             } @else {
               <fieldset class="p-0">
-                <legend style="font-weight: bold" class="m-0">
+                <legend class="m-0 font-bold">
                   {{ "actie.zoeken.zaak" | translate }}
                 </legend>
                 @switch (caseRelationType()?.value) {
@@ -83,7 +84,7 @@
                   class="col-12 col-md-6"
                   [form]="form"
                   [options]="caseTypes()"
-                  [optionDisplayValue]="'omschrijving'"
+                  optionDisplayValue="omschrijving"
                 />
                 <zac-input
                   [form]="form"
@@ -119,7 +120,7 @@
                 >
                   @if (casesQuery.isFetching()) {
                     <mat-icon>
-                      <mat-spinner diameter="18"></mat-spinner>
+                      <mat-spinner diameter="18" />
                     </mat-icon>
                   }
                   {{ "actie.zoeken" | translate }}
@@ -184,6 +185,7 @@
                   class="text-right"
                 >
                   <button
+                    type="button"
                     mat-icon-button
                     color="primary"
                     disabledInteractive
@@ -227,12 +229,12 @@
           }
           @if (!casesQuery.isFetching() && totalCases() > 10) {
             <p class="feedback">
-              <mat-divider class="mat-divider-wrapper"></mat-divider>
+              <mat-divider class="mat-divider-wrapper" />
               {{ "msg.zaak.koppelen.meer-dan-10-gevonden" | translate }}
             </p>
           }
           <mat-action-row class="px-3">
-            <button mat-raised-button (click)="close()">
+            <button type="button" mat-raised-button (click)="close()">
               {{ "actie.annuleren" | translate }}
             </button>
           </mat-action-row>
@@ -256,9 +258,9 @@
                   key="relationType"
                   label="zaak.koppelen.label"
                   [options]="newCaseRelationOptionsList"
-                  [optionDisplayValue]="'label'"
+                  optionDisplayValue="label"
                   [optionDisabled]="isNewCaseRelationOptionDisabled"
-                ></zac-select>
+                />
                 @if (zaak().isDeelzaak) {
                   <p class="feedback">
                     {{
@@ -283,7 +285,7 @@
               >
                 <p>
                   {{
-                    "zaak.koppelen.nieuw.uitleg." + koppeling.relatieType
+                    `zaak.koppelen.nieuw.uitleg.${koppeling.relatieType}`
                       | i18nKey
                       | translate: { zaakID: zaak().identificatie }
                   }}

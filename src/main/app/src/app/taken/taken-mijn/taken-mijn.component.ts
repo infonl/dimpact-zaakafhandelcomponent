@@ -49,7 +49,7 @@ import { TakenMijnDatasource } from "./taken-mijn-datasource";
 
 @Component({
   templateUrl: "./taken-mijn.component.html",
-  styleUrls: ["./taken-mijn.component.less"],
+  styleUrl: "./taken-mijn.component.less",
   animations: [detailExpand],
   standalone: true,
   imports: [

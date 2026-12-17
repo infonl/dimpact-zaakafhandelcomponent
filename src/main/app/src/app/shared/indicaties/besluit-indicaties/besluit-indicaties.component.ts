@@ -19,7 +19,7 @@ import { IndicatiesComponent } from "../indicaties.component";
 @Component({
   selector: "zac-besluit-indicaties",
   templateUrl: "../indicaties.component.html",
-  styleUrls: ["../indicaties.component.less"],
+  styleUrl: "../indicaties.component.less",
   standalone: true,
   imports: [
     I18nKeyPipe,

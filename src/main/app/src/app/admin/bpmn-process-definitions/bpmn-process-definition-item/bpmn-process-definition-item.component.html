@@ -9,7 +9,7 @@
   accept=".json"
   multiple
   (change)="bpmnFormFileSelected($event)"
-  style="display: none"
+  class="hide"
 />
 <div class="process-definition-item">
   <mat-card>
@@ -50,6 +50,7 @@
           </div>
         }
         <button
+          type="button"
           class="download-definition"
           mat-icon-button
           [disabled]="downloadMutation.isPending()"
@@ -79,7 +80,12 @@
             {{ "bpmn.process-definition.card.task-forms.title" | translate }}
           </h3>
         </div>
-        <button mat-raised-button color="primary" (click)="uploadBpmnForm()">
+        <button
+          type="button"
+          mat-raised-button
+          color="primary"
+          (click)="uploadBpmnForm()"
+        >
           {{
             "bpmn.process-definition.task-forms.button.upload.title" | translate
           }}
@@ -127,20 +133,20 @@
                 <mat-icon
                   outlined
                   color="primary"
-                  matTooltip="{{
+                  [matTooltip]="
                     'bpmn.process-definition.card.task-forms.table.tooltip.uploaded'
                       | translate
-                  }}"
+                  "
                   >check_circle</mat-icon
                 >
               } @else {
                 <mat-icon
                   outlined
                   color="warn"
-                  matTooltip="{{
+                  [matTooltip]="
                     'bpmn.process-definition.card.task-forms.table.tooltip.missing'
                       | translate
-                  }}"
+                  "
                   >error</mat-icon
                 >
               }
@@ -198,6 +204,7 @@
                   "
                 >
                   <button
+                    type="button"
                     mat-icon-button
                     id="delete"
                     [disabled]="processDefinition().details?.isInUse"
@@ -238,7 +245,11 @@
               | translate
           }}
         </span>
-        <button mat-raised-button (click)="deleteAllOrphanedForms()">
+        <button
+          type="button"
+          mat-raised-button
+          (click)="deleteAllOrphanedForms()"
+        >
           {{
             "bpmn.process-definition.task-forms.orphaned.button.delete.title"
               | translate

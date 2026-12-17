@@ -53,7 +53,7 @@ import { InformatieObjectenService } from "../informatie-objecten.service";
 @Component({
   selector: "zac-informatie-object-create-attended",
   templateUrl: "./informatie-object-create-attended.component.html",
-  styleUrls: ["./informatie-object-create-attended.component.less"],
+  styleUrl: "./informatie-object-create-attended.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,
@@ -153,7 +153,7 @@ export class InformatieObjectCreateAttendedComponent
     });
   }
 
-  async ngOnInit() {
+  ngOnInit() {
     void this.queryClient
       .query(this.informatieobjecttypesQuery())
       .catch(() => undefined);

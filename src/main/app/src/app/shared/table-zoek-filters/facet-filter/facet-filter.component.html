@@ -6,10 +6,10 @@
 <mat-form-field subscriptSizing="dynamic">
   <mat-select
     panelClass="facet-filter-options"
-    id="{{ label() + '_filter' }}"
+    [id]="`${label()}_filter`"
     [aria-label]="label() | i18nKey | translate"
     (selectionChange)="change()"
-    placeholder="{{ 'filter.alle' | translate }}"
+    [placeholder]="'filter.alle' | translate"
     [formControl]="selected"
   >
     <mat-option>{{ "filter.alle" | translate }}</mat-option>
@@ -17,7 +17,7 @@
       <mat-option [value]="value.naam">
         {{
           value.naam === "-NULL-"
-            ? (label() + ".geen" | i18nKey | translate)
+            ? (`${label()}.geen` | i18nKey | translate)
             : isVertaalbaar(label())
               ? (VERTAALBARE_FACETTEN[label()] + value.naam
                 | i18nKey

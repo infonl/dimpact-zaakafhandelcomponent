@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, input, Signal } from "@angular/core";
+import { Component, computed, input, Signal } from "@angular/core";
 import { IndicatieItem } from "../model/indicatie-item";
 
 export enum IndicatiesLayout {
@@ -19,5 +19,6 @@ export enum IndicatiesLayout {
 export abstract class IndicatiesComponent {
   protected Layout = IndicatiesLayout;
   readonly layout = input.required<IndicatiesLayout>();
+  protected readonly layoutClass = computed(() => this.layout().toLowerCase());
   protected abstract readonly indicaties: Signal<IndicatieItem[]>;
 }

@@ -26,14 +26,7 @@
   @if (hasRange()) {
     <mat-icon matSuffix (click)="clearDate($event)">clear</mat-icon>
   } @else {
-    <mat-datepicker-toggle
-      matSuffix
-      [for]="datumPicker"
-    ></mat-datepicker-toggle>
+    <mat-datepicker-toggle matSuffix [for]="datumPicker" />
   }
-  <mat-date-range-picker
-    (closed)="change()"
-    disabled="false"
-    #datumPicker
-  ></mat-date-range-picker>
+  <mat-date-range-picker (closed)="change()" disabled="false" #datumPicker />
 </mat-form-field>

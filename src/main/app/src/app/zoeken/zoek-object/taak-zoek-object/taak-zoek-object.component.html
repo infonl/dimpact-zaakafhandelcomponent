@@ -5,14 +5,11 @@
 
 <div class="flex-row flex-wrap zoek-object-wrapper">
   <div class="flex-1 w33">
-    <zac-zoek-object-link
-      [zoekObject]="taak()"
-      [sideNav]="sideNav()"
-    ></zac-zoek-object-link>
+    <zac-zoek-object-link [zoekObject]="taak()" [sideNav]="sideNav()" />
     <zac-static-text label="zaaktype" [value]="taak().zaaktypeOmschrijving" />
     <zac-static-text
       label="status"
-      [value]="'taak.status.' + taak().status | i18nKey | translate"
+      [value]="`taak.status.${taak().status}` | i18nKey | translate"
     />
   </div>
   <div class="flex-1 w33">

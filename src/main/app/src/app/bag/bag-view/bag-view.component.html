@@ -52,7 +52,7 @@
                   <zac-static-text
                     label="status"
                     [value]="
-                      'bag-object.status.' + adres.nummeraanduiding.status
+                      `bag-object.status.${adres.nummeraanduiding.status}`
                         | i18nKey
                         | translate
                     "
@@ -80,7 +80,7 @@
                     <zac-static-text
                       label="status"
                       [value]="
-                        'bag-object.pand.status.' + eerstePand.status
+                        `bag-object.pand.status.${eerstePand.status}`
                           | i18nKey
                           | translate
                       "
@@ -91,8 +91,7 @@
               @if (adres.adresseerbaarObject; as adresseerbaarObject) {
                 <div class="rule title">
                   {{
-                    "adresseerbaar-object." +
-                      adresseerbaarObject.typeAdresseerbaarObject
+                    `adresseerbaar-object.${adresseerbaarObject.typeAdresseerbaarObject}`
                       | i18nKey
                       | translate
                   }}
@@ -127,7 +126,7 @@
                     <zac-static-text
                       class="w50 w100-lg"
                       label="oppervlakte"
-                      [value]="adresseerbaarObject.vboOppervlakte + ' m2'"
+                      [value]="`${adresseerbaarObject.vboOppervlakte} m2`"
                     />
                   }
                 </div>
@@ -153,7 +152,7 @@
                     <zac-static-text
                       label="status"
                       [value]="
-                        'bag-object.status.' + adresNummeraanduiding.status
+                        `bag-object.status.${adresNummeraanduiding.status}`
                           | i18nKey
                           | translate
                       "
@@ -188,7 +187,7 @@
                     <zac-static-text
                       label="status"
                       [value]="
-                        'bag-object.status.' + adresOpenbareRuimte.status
+                        `bag-object.status.${adresOpenbareRuimte.status}`
                           | i18nKey
                           | translate
                       "
@@ -217,7 +216,7 @@
                     <zac-static-text
                       label="status"
                       [value]="
-                        'bag-object.status.' + adresWoonplaats.status
+                        `bag-object.status.${adresWoonplaats.status}`
                           | i18nKey
                           | translate
                       "
@@ -251,7 +250,7 @@
                   <zac-static-text
                     label="status"
                     [value]="
-                      'bag-object.status.' + openbareRuimte.status
+                      `bag-object.status.${openbareRuimte.status}`
                         | i18nKey
                         | translate
                     "
@@ -287,7 +286,7 @@
                   <zac-static-text
                     label="status"
                     [value]="
-                      'bag-object.status.' + openbareRuimte.status
+                      `bag-object.status.${openbareRuimte.status}`
                         | i18nKey
                         | translate
                     "
@@ -315,7 +314,7 @@
                     <zac-static-text
                       label="status"
                       [value]="
-                        'bag-object.status.' + openbareRuimteWoonplaats.status
+                        `bag-object.status.${openbareRuimteWoonplaats.status}`
                           | i18nKey
                           | translate
                       "
@@ -355,7 +354,7 @@
                   <zac-static-text
                     label="status"
                     [value]="
-                      'bag-object.status.' + woonplaats.status
+                      `bag-object.status.${woonplaats.status}`
                         | i18nKey
                         | translate
                     "
@@ -449,7 +448,7 @@
                   <zac-static-text
                     label="status"
                     [value]="
-                      'bag-object.status.' + nummeraanduiding.status
+                      `bag-object.status.${nummeraanduiding.status}`
                         | i18nKey
                         | translate
                     "
@@ -480,8 +479,7 @@
                     <zac-static-text
                       label="status"
                       [value]="
-                        'bag-object.status.' +
-                          nummeraanduidingOpenbareRuimte.status
+                        `bag-object.status.${nummeraanduidingOpenbareRuimte.status}`
                           | i18nKey
                           | translate
                       "
@@ -510,7 +508,7 @@
                     <zac-static-text
                       label="status"
                       [value]="
-                        'bag-object.status.' + nummeraanduidingWoonplaats.status
+                        `bag-object.status.${nummeraanduidingWoonplaats.status}`
                           | i18nKey
                           | translate
                       "
@@ -523,11 +521,9 @@
         }
       </div>
       <div class="main-content flex-col gap-16">
-        <zac-bag-zaken-tabel
-          [BagObjectIdentificatie]="bagIdentificatie()"
-        ></zac-bag-zaken-tabel>
+        <zac-bag-zaken-tabel [BagObjectIdentificatie]="bagIdentificatie()" />
         @if (geometrie(); as geometrie) {
-          <zac-bag-locatie [bagGeometrie]="geometrie"></zac-bag-locatie>
+          <zac-bag-locatie [bagGeometrie]="geometrie" />
         }
       </div>
     </div>

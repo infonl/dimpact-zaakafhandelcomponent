@@ -11,7 +11,7 @@
           class="w100 flex-1"
           [toevoegenToegestaan]="mayAddBetrokkene()"
           (add)="addOrEdit.emit()"
-        ></zac-zaak-initiator-toevoegen>
+        />
       }
       @case ("CONTACT_DETAILS") {
         <zac-contactgegevens
@@ -19,7 +19,7 @@
           [contactDetails]="zaak().zaakSpecificContactDetails!"
           [toevoegenToegestaan]="mayAddBetrokkene()"
           (add)="addOrEdit.emit()"
-        ></zac-contactgegevens>
+        />
       }
       @case ("PERSON") {
         <zac-persoongegevens
@@ -27,7 +27,7 @@
           [zaak]="zaak()"
           (edit)="addOrEdit.emit()"
           (delete)="delete.emit()"
-        ></zac-persoongegevens>
+        />
       }
       @case ("COMPANY") {
         <zac-bedrijfsgegevens
@@ -35,7 +35,7 @@
           [zaak]="zaak()"
           (edit)="addOrEdit.emit()"
           (delete)="delete.emit()"
-        ></zac-bedrijfsgegevens>
+        />
       }
     }
   </section>

@@ -29,7 +29,7 @@ import {
   standalone: true,
   selector: "zac-referentie-tabel-item",
   templateUrl: "./referentie-tabel-item.component.html",
-  styleUrls: ["./referentie-tabel-item.component.less"],
+  styleUrl: "./referentie-tabel-item.component.less",
   imports: [
     MatTableModule,
     TypedMatCellDefDirective,

@@ -14,7 +14,7 @@ import { FoutAfhandelingService } from "./fout-afhandeling.service";
 @Component({
   selector: "zac-fout-afhandeling",
   templateUrl: "./fout-afhandeling.component.html",
-  styleUrls: ["./fout-afhandeling.component.less"],
+  styleUrl: "./fout-afhandeling.component.less",
   standalone: true,
   imports: [MatCardModule, MatIconModule, TranslatePipe],
 })

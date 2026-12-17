@@ -21,7 +21,7 @@ import { DashboardCard } from "../model/dashboard-card";
 
 @Component({
   template: "",
-  styleUrls: ["./dashboard-card.component.less"],
+  styleUrl: "./dashboard-card.component.less",
   standalone: true,
 })
 export abstract class DashboardCardComponent<

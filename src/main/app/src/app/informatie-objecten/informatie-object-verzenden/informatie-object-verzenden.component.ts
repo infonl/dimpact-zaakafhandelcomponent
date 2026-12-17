@@ -27,7 +27,7 @@ import { InformatieObjectenService } from "../informatie-objecten.service";
 @Component({
   selector: "zac-informatie-verzenden",
   templateUrl: "./informatie-object-verzenden.component.html",
-  styleUrls: ["./informatie-object-verzenden.component.less"],
+  styleUrl: "./informatie-object-verzenden.component.less",
   standalone: true,
   imports: [
     MatButtonModule,

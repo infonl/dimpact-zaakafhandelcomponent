@@ -7,7 +7,7 @@ import { inject, Pipe, PipeTransform } from "@angular/core";
 import { TranslateService } from "@ngx-translate/core";
 import { toI18nKey } from "../utils/i18n-key";
 
-// Impure, like the translate pipe, so the label updates once the translations have loaded.
+// eslint-disable-next-line @angular-eslint/no-pipe-impure -- like the translate pipe, so the label updates once the translations have loaded
 @Pipe({ name: "i18nLabel", standalone: true, pure: false })
 export class I18nLabelPipe implements PipeTransform {
   private readonly translateService = inject(TranslateService);

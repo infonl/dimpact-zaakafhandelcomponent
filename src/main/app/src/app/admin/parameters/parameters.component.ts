@@ -52,7 +52,7 @@ import {
 
 @Component({
   templateUrl: "./parameters.component.html",
-  styleUrls: ["./parameters.component.less"],
+  styleUrl: "./parameters.component.less",
   standalone: true,
   imports: [
     RouterLink,

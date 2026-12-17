@@ -9,6 +9,7 @@
     "actie.zaakspecifiek-geautoriseerde-medewerker.koppelen" | translate
   }}</span>
   <button
+    type="button"
     mat-icon-button
     [attr.aria-label]="'actie.paneel.sluiten' | translate"
     (click)="sideNav().close()"
@@ -16,7 +17,7 @@
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
-<mat-divider></mat-divider>
+<mat-divider />
 
 <mat-drawer-container>
   <form [formGroup]="form" (submit)="toevoegen()" (cancel)="sideNav().close()">
@@ -28,7 +29,7 @@
           key="groep"
           [options]="groupsQuery.data() ?? []"
           optionDisplayValue="naam"
-        ></zac-select>
+        />
         <zac-select
           class="col-12"
           [form]="form"
@@ -48,7 +49,7 @@
           [form]="form"
           key="nogEenMedewerkerKoppelen"
           label="actie.zaakspecifiek-geautoriseerde-medewerker.koppelen.nogmaals"
-        ></zac-checkbox>
+        />
       </section>
     </fieldset>
     <fieldset>

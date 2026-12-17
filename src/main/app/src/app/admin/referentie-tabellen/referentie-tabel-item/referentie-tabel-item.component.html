@@ -26,6 +26,7 @@
       <th mat-header-cell *matHeaderCellDef>
         <div class="tabel-actions flex-row items-center justify-end">
           <button
+            type="button"
             mat-raised-button
             color="primary"
             [matTooltip]="'actie.toevoegen' | translate"
@@ -46,6 +47,7 @@
             "
           >
             <button
+              type="button"
               mat-icon-button
               [disabled]="row.systemValue"
               [attr.aria-label]="'actie.bewerken' | translate"
@@ -63,6 +65,7 @@
             "
           >
             <button
+              type="button"
               mat-icon-button
               [disabled]="row.systemValue"
               [attr.aria-label]="'actie.verwijderen' | translate"

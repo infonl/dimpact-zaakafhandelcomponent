@@ -11,7 +11,7 @@ import { FileIcon } from "../../informatie-objecten/model/file-icon";
 @Component({
   selector: "zac-document-icon",
   templateUrl: "./document-icon.component.html",
-  styleUrls: ["./document-icon.component.less"],
+  styleUrl: "./document-icon.component.less",
   imports: [MatIcon],
 })
 export class DocumentIconComponent {

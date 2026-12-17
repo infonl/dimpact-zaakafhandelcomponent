@@ -90,7 +90,7 @@ type DetachedDocumentSearch = PutBody<"/rest/ontkoppeldedocumenten"> & {
 
 @Component({
   templateUrl: "./ontkoppelde-documenten-list.component.html",
-  styleUrls: ["./ontkoppelde-documenten-list.component.less"],
+  styleUrl: "./ontkoppelde-documenten-list.component.less",
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,

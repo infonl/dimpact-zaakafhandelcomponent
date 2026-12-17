@@ -42,7 +42,7 @@ import { MailService } from "../mail.service";
 @Component({
   selector: "zac-mail-create",
   templateUrl: "./mail-create.component.html",
-  styleUrls: ["./mail-create.component.less"],
+  styleUrl: "./mail-create.component.less",
   standalone: true,
   imports: [
     ReactiveFormsModule,

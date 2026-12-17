@@ -12,7 +12,7 @@ import { EmptyPipe } from "../pipes/empty.pipe";
 @Component({
   selector: "zac-zaak-identificatie",
   templateUrl: "./zaak-identificatie.component.html",
-  styleUrls: ["./zaak-identificatie.component.less"],
+  styleUrl: "./zaak-identificatie.component.less",
   imports: [MatIcon, MatTooltip, TranslatePipe, EmptyPipe],
 })
 export class ZaakIdentificatieComponent {

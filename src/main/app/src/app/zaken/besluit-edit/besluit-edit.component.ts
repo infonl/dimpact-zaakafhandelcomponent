@@ -52,7 +52,7 @@ import { ZakenService } from "../zaken.service";
 @Component({
   selector: "zac-besluit-edit",
   templateUrl: "./besluit-edit.component.html",
-  styleUrls: ["./besluit-edit.component.less"],
+  styleUrl: "./besluit-edit.component.less",
   standalone: true,
   imports: [
     MatButtonModule,

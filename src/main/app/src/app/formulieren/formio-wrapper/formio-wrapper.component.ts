@@ -9,10 +9,10 @@ import {
   Component,
   computed,
   DestroyRef,
+  DOCUMENT,
   effect,
   ElementRef,
   EventEmitter,
-  HostListener,
   inject,
   input,
   OnInit,
@@ -44,6 +44,7 @@ import { FORMIO_NL_TRANSLATIONS } from "./formio-wrapper.i18n-translations.nl";
   encapsulation: ViewEncapsulation.ShadowDom,
   standalone: true,
   imports: [FormioModule],
+  host: { "(click)": "onClickInside($event)" },
   providers: [
     {
       provide: FormioAppConfig,
@@ -74,7 +75,6 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
   readonly submissionDone = new EventEmitter<object>();
   readonly submissionError = new EventEmitter<FormioSubmitError>();
 
-  @HostListener("click", ["$event"])
   onClickInside(event: MouseEvent) {
     const path = event.composedPath() as HTMLElement[];
     const isClickInsideChoicesWidget = path.some((element) => {
@@ -88,6 +88,7 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
   readonly formioComponent = viewChild(FormioComponent);
 
   private readonly elementRef = inject(ElementRef);
+  private readonly document = inject(DOCUMENT);
   private readonly bootstrapLoader = inject(FormioBootstrapLoaderService);
   protected readonly stylesLoaded = signal(false);
 
@@ -138,7 +139,7 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
     });
   }
 
-  async ngOnInit() {
+  ngOnInit() {
     this.rebuild$
       .pipe(
         switchMap(() => {
@@ -165,8 +166,7 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
         this.evalContextReady.set(true);
       });
 
-    await this.loadBootstrapStyles();
-    this.stylesLoaded.set(true);
+    void this.loadBootstrapStyles().then(() => this.stylesLoaded.set(true));
   }
 
   ngAfterViewInit() {
@@ -184,9 +184,10 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
     )
       return;
 
-    Object.defineProperty(document, "activeElement", {
+    const ownerDocument = this.document;
+    Object.defineProperty(ownerDocument, "activeElement", {
       get() {
-        let element = originalActiveElementGetter.call(document);
+        let element = originalActiveElementGetter.call(ownerDocument);
         while (
           element &&
           element.shadowRoot &&

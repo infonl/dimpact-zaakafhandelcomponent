@@ -83,7 +83,7 @@ import { ZakenWerkvoorraadDatasource } from "./zaken-werkvoorraad-datasource";
 
 @Component({
   templateUrl: "./zaken-werkvoorraad.component.html",
-  styleUrls: ["./zaken-werkvoorraad.component.less"],
+  styleUrl: "./zaken-werkvoorraad.component.less",
   animations: [detailExpand],
   standalone: true,
   imports: [
