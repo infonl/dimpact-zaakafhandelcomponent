@@ -150,7 +150,9 @@
                       <zac-static-text
                         label="taak.status"
                         [value]="
-                          `taak.status.${taak()?.status}` | i18nKey | translate
+                          `taak.status.${taak()?.status}`
+                            | zacI18nKey
+                            | translate
                         "
                         class="flex-item"
                       />
@@ -160,12 +162,12 @@
                     >
                       <zac-static-text
                         label="creatiedatum"
-                        [value]="taak()?.creatiedatumTijd | datum"
+                        [value]="taak()?.creatiedatumTijd | zacDatum"
                         class="flex-item"
                       />
                       <zac-static-text
                         label="fataledatum"
-                        [value]="taak()?.fataledatum | datum"
+                        [value]="taak()?.fataledatum | zacDatum"
                         [icon]="fataledatumIcon()"
                         class="flex-item"
                       />
@@ -229,9 +231,9 @@
                             mat-cell
                           >
                             <div
-                              [matTooltip]="regel.datumTijd | datum: 'short'"
+                              [matTooltip]="regel.datumTijd | zacDatum: 'short'"
                             >
-                              {{ regel.datumTijd | datum | empty }}
+                              {{ regel.datumTijd | zacDatum | zacEmpty }}
                             </div>
                           </td>
                         </ng-container>
@@ -244,7 +246,7 @@
                             *matCellDef="let regel; dataSource: historieSrc"
                           >
                             <zac-read-more
-                              [text]="regel.attribuutLabel | i18nLabel"
+                              [text]="regel.attribuutLabel | zacI18nLabel"
                               [maxLength]="20"
                             />
                           </td>
@@ -259,7 +261,9 @@
                           >
                             <zac-read-more
                               [text]="
-                                regel.oudeWaarde | empty | mimetypeToExtension
+                                regel.oudeWaarde
+                                  | zacEmpty
+                                  | zacMimetypeToExtension
                               "
                               [maxLength]="20"
                             />
@@ -275,7 +279,9 @@
                           >
                             <zac-read-more
                               [text]="
-                                regel.nieuweWaarde | empty | mimetypeToExtension
+                                regel.nieuweWaarde
+                                  | zacEmpty
+                                  | zacMimetypeToExtension
                               "
                               [maxLength]="20"
                             />
@@ -290,7 +296,7 @@
                             *matCellDef="let regel; dataSource: historieSrc"
                           >
                             <zac-read-more
-                              [text]="regel.toelichting | empty"
+                              [text]="regel.toelichting | zacEmpty"
                               [maxLength]="20"
                             />
                           </td>

@@ -19,7 +19,7 @@
       }
     </mat-panel-title>
     <mat-panel-description>
-      <span>{{ persoonQuery.data()?.naam | empty }}</span>
+      <span>{{ persoonQuery.data()?.naam | zacEmpty }}</span>
       <div class="flex-row items-center">
         @if (persoonQuery.data(); as persoon) {
           <zac-persoon-indicaties
@@ -88,7 +88,7 @@
       <zac-static-text
         class="flex-1"
         label="geboortedatum"
-        [value]="persoonQuery.data()?.geboortedatum | datum"
+        [value]="persoonQuery.data()?.geboortedatum | zacDatum"
       />
       <zac-static-text
         class="flex-1"

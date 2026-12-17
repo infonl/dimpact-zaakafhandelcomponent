@@ -32,7 +32,7 @@
         {{ "startdatum" | translate }}
       </th>
       <td mat-cell *matCellDef="let object; dataSource: dataSource">
-        {{ object.startdatum | datum | empty }}
+        {{ object.startdatum | zacDatum | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="zaaktypeOmschrijving">
@@ -48,7 +48,7 @@
         {{ "omschrijving" | translate }}
       </th>
       <td mat-cell *matCellDef="let object; dataSource: dataSource">
-        {{ object.omschrijving | empty }}
+        {{ object.omschrijving | zacEmpty }}
       </td>
     </ng-container>
 

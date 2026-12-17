@@ -71,7 +71,7 @@
             mat-cell
             *matCellDef="let object; dataSource: zoekResultaat().resultaten"
           >
-            {{ object.statustypeOmschrijving | empty }}
+            {{ object.statustypeOmschrijving | zacEmpty }}
           </td>
         </ng-container>
 
@@ -93,7 +93,7 @@
             mat-cell
             *matCellDef="let object; dataSource: zoekResultaat().resultaten"
           >
-            {{ object.groepNaam | empty }}
+            {{ object.groepNaam | zacEmpty }}
           </td>
         </ng-container>
 
@@ -119,7 +119,7 @@
             mat-cell
             *matCellDef="let object; dataSource: zoekResultaat().resultaten"
           >
-            {{ object.behandelaarNaam | empty }}
+            {{ object.behandelaarNaam | zacEmpty }}
           </td>
         </ng-container>
 
@@ -144,7 +144,7 @@
             mat-cell
             *matCellDef="let object; dataSource: zoekResultaat().resultaten"
           >
-            {{ object.startdatum | datum | empty }}
+            {{ object.startdatum | zacDatum | zacEmpty }}
           </td>
         </ng-container>
 
@@ -190,7 +190,7 @@
             mat-cell
             *matCellDef="let object; dataSource: zoekResultaat().resultaten"
           >
-            {{ object.omschrijving | empty }}
+            {{ object.omschrijving | zacEmpty }}
           </td>
         </ng-container>
 

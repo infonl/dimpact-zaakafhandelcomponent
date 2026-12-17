@@ -18,7 +18,7 @@
     <ng-container matColumnDef="name">
       <th mat-header-cell *matHeaderCellDef>{{ "rij" | translate }}</th>
       <td mat-cell *matCellDef="let row; dataSource: tabel().values ?? []">
-        {{ row.name | empty }}
+        {{ row.name | zacEmpty }}
       </td>
     </ng-container>
 

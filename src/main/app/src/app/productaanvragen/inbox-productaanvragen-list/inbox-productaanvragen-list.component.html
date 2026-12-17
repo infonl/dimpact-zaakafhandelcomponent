@@ -95,7 +95,7 @@
           {{ "ontvangstdatum" | translate }}
         </th>
         <td mat-cell *matCellDef="let row; dataSource: productaanvragen()">
-          {{ row.ontvangstdatum | datum }}
+          {{ row.ontvangstdatum | zacDatum }}
         </td>
       </ng-container>
 

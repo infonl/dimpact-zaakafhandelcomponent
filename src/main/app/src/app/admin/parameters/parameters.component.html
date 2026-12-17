@@ -165,7 +165,7 @@
                 {{ "procesmodel" | translate }}
               </th>
               <td mat-cell *matCellDef="let row; dataSource: parameters">
-                {{ row.processDefinition | empty: "naam" }}
+                {{ row.processDefinition | zacEmpty: "naam" }}
               </td>
             </ng-container>
             <ng-container matColumnDef="creatiedatum">
@@ -173,7 +173,7 @@
                 {{ "creatiedatum" | translate }}
               </th>
               <td mat-cell *matCellDef="let row; dataSource: parameters">
-                {{ row.creatiedatum | datum: "short" }}
+                {{ row.creatiedatum | zacDatum: "short" }}
               </td>
             </ng-container>
             <ng-container matColumnDef="geldig">
@@ -201,7 +201,7 @@
                 {{ "begin.geldigheid" | translate }}
               </th>
               <td mat-cell *matCellDef="let row; dataSource: parameters">
-                {{ row.zaaktype.beginGeldigheid | datum }}
+                {{ row.zaaktype.beginGeldigheid | zacDatum }}
               </td>
             </ng-container>
             <ng-container matColumnDef="eindeGeldigheid">
@@ -213,7 +213,7 @@
                 {{ "einde.geldigheid" | translate }}
               </th>
               <td mat-cell *matCellDef="let row; dataSource: parameters">
-                {{ row.zaaktype.eindeGeldigheid | datum | empty }}
+                {{ row.zaaktype.eindeGeldigheid | zacDatum | zacEmpty }}
               </td>
             </ng-container>
             <ng-container matColumnDef="url" stickyEnd>

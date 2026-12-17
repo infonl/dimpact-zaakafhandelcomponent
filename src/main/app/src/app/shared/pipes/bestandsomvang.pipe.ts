@@ -7,7 +7,7 @@ import { LOCALE_ID, Pipe, PipeTransform, inject } from "@angular/core";
 import { KB_IN_BYTES, MB_IN_BYTES } from "../utils/constants";
 
 @Pipe({
-  name: "bestandsomvang",
+  name: "zacBestandsomvang",
   standalone: true,
 })
 export class BestandsomvangPipe implements PipeTransform {

@@ -163,7 +163,7 @@
                   {{ "zaaktype-omschrijving" | translate }}
                 </th>
                 <td *matCellDef="let row; dataSource: cases()" mat-cell>
-                  {{ row.zaaktypeOmschrijving | empty }}
+                  {{ row.zaaktypeOmschrijving | zacEmpty }}
                 </td>
               </ng-container>
               <ng-container matColumnDef="statustypeOmschrijving">
@@ -171,7 +171,7 @@
                   {{ "status" | translate }}
                 </th>
                 <td *matCellDef="let row; dataSource: cases()" mat-cell>
-                  {{ row?.statustypeOmschrijving | empty }}
+                  {{ row?.statustypeOmschrijving | zacEmpty }}
                 </td>
               </ng-container>
               <ng-container matColumnDef="omschrijving">
@@ -179,7 +179,7 @@
                   {{ "omschrijving" | translate }}
                 </th>
                 <td *matCellDef="let row; dataSource: cases()" mat-cell>
-                  {{ row.omschrijving | empty }}
+                  {{ row.omschrijving | zacEmpty }}
                 </td>
               </ng-container>
               <ng-container matColumnDef="acties" stickyEnd>
@@ -291,7 +291,7 @@
                 <p>
                   {{
                     `zaak.koppelen.nieuw.uitleg.${koppeling.relatieType}`
-                      | i18nKey
+                      | zacI18nKey
                       | translate: { zaakID: zaak().identificatie }
                   }}
                 </p>

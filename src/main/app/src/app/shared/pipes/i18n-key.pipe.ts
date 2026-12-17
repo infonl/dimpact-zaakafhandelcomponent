@@ -6,7 +6,7 @@
 import { Pipe, PipeTransform } from "@angular/core";
 import { toI18nKey } from "../utils/i18n-key";
 
-@Pipe({ name: "i18nKey", standalone: true })
+@Pipe({ name: "zacI18nKey", standalone: true })
 export class I18nKeyPipe implements PipeTransform {
   transform(key?: string | null) {
     return key ? toI18nKey(key) : "";

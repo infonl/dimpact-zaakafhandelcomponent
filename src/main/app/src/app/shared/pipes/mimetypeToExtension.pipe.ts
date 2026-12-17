@@ -10,7 +10,7 @@ import {
 } from "src/app/informatie-objecten/model/file-format";
 
 @Pipe({
-  name: "mimetypeToExtension",
+  name: "zacMimetypeToExtension",
   standalone: true,
 })
 export class MimetypeToExtensionPipe implements PipeTransform {

@@ -67,7 +67,7 @@
         {{ "status" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.statustypeOmschrijving | empty }}
+        {{ row.statustypeOmschrijving | zacEmpty }}
       </td>
     </ng-container>
 
@@ -93,7 +93,7 @@
         {{ "zaaktype" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.zaaktypeOmschrijving | empty }}
+        {{ row.zaaktypeOmschrijving | zacEmpty }}
       </td>
     </ng-container>
 
@@ -120,7 +120,7 @@
         {{ "behandelaar" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.behandelaarNaam | empty }}
+        {{ row.behandelaarNaam | zacEmpty }}
       </td>
     </ng-container>
 
@@ -147,7 +147,7 @@
         {{ "resultaat" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.resultaattypeOmschrijving | empty }}
+        {{ row.resultaattypeOmschrijving | zacEmpty }}
       </td>
     </ng-container>
 
@@ -168,7 +168,7 @@
         {{ "omschrijving" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        <span>{{ row.omschrijving | empty }}</span>
+        <span>{{ row.omschrijving | zacEmpty }}</span>
       </td>
     </ng-container>
 
@@ -194,7 +194,7 @@
         {{ "groep" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.groepNaam | empty }}
+        {{ row.groepNaam | zacEmpty }}
       </td>
     </ng-container>
 
@@ -211,7 +211,7 @@
         {{
           row.vertrouwelijkheidaanduiding
             ? (row.vertrouwelijkheidaanduiding
-              | vertrouwelijkaanduidingToTranslationKey
+              | zacVertrouwelijkaanduidingToTranslationKey
               | translate)
             : "-"
         }}
@@ -246,7 +246,7 @@
         {{ "communicatiekanaal" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.communicatiekanaal | empty }}
+        {{ row.communicatiekanaal | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="communicatiekanaal_filter">
@@ -282,7 +282,7 @@
         {{ "registratiedatum" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.registratiedatum | datum | empty }}
+        {{ row.registratiedatum | zacDatum | zacEmpty }}
       </td>
     </ng-container>
 
@@ -305,7 +305,7 @@
         {{ "startdatum" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.startdatum | datum | empty }}
+        {{ row.startdatum | zacDatum | zacEmpty }}
       </td>
     </ng-container>
 
@@ -328,7 +328,7 @@
         {{ "einddatum" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.einddatum | datum | empty }}
+        {{ row.einddatum | zacDatum | zacEmpty }}
       </td>
     </ng-container>
 
@@ -352,7 +352,7 @@
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
         <div class="flex-row items-center gap-10">
-          {{ row.einddatumGepland | datum | empty }}
+          {{ row.einddatumGepland | zacDatum | zacEmpty }}
           @if (isAfterDateLimit(row.einddatumGepland, row.einddatum)) {
             <mat-icon
               class="warning"
@@ -372,7 +372,7 @@
         {{ "dagen-tot-streefdatum" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.einddatumGepland | dagen | empty }}
+        {{ row.einddatumGepland | zacDagen | zacEmpty }}
       </td>
     </ng-container>
 
@@ -396,7 +396,7 @@
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
         <div class="flex-row items-center gap-10">
-          {{ row.uiterlijkeEinddatumAfdoening | datum | empty }}
+          {{ row.uiterlijkeEinddatumAfdoening | zacDatum | zacEmpty }}
           @if (
             isAfterDateLimit(row.uiterlijkeEinddatumAfdoening, row.einddatum)
           ) {
@@ -418,7 +418,7 @@
         {{ "dagen-tot-fataledatum" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.uiterlijkeEinddatumAfdoening | dagen | empty }}
+        {{ row.uiterlijkeEinddatumAfdoening | zacDagen | zacEmpty }}
       </td>
     </ng-container>
 
@@ -441,7 +441,7 @@
         {{ "archief-actiedatum" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.archiefActiedatum | datum | empty }}
+        {{ row.archiefActiedatum | zacDatum | zacEmpty }}
       </td>
     </ng-container>
 
@@ -458,7 +458,7 @@
         {{
           row.archiefNominatie
             ? (`archief-nominatie.${row.archiefNominatie}`
-              | i18nKey
+              | zacI18nKey
               | translate)
             : "-"
         }}
@@ -495,7 +495,7 @@
         {{ "toelichting" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        <span>{{ row.toelichting | slice: 0 : 350 | empty }}</span>
+        <span>{{ row.toelichting | slice: 0 : 350 | zacEmpty }}</span>
       </td>
     </ng-container>
 
@@ -530,7 +530,7 @@
         *matHeaderCellDef
         mat-sort-header="ZAAK_INDICATIES_SORT"
       >
-        {{ "indicaties" | translate | empty }}
+        {{ "indicaties" | translate | zacEmpty }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
         <zac-zaak-indicaties
@@ -581,53 +581,53 @@
               @switch (column) {
                 @case (zoekenColumn.EINDDATUM_GEPLAND) {
                   <zac-static-text
-                    [value]="row.einddatumGepland | datum"
+                    [value]="row.einddatumGepland | zacDatum"
                     [icon]="einddatumGeplandIcon"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.DAGEN_TOT_STREEFDATUM) {
                   <zac-static-text
-                    [value]="row.einddatumGepland | dagen"
+                    [value]="row.einddatumGepland | zacDagen"
                     [icon]="einddatumGeplandIcon"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.UITERLIJKE_EINDDATUM_AFDOENING) {
                   <zac-static-text
-                    [value]="row.uiterlijkeEinddatumAfdoening | datum"
+                    [value]="row.uiterlijkeEinddatumAfdoening | zacDatum"
                     [icon]="uiterlijkeEinddatumAfdoeningIcon"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.DAGEN_TOT_FATALEDATUM) {
                   <zac-static-text
-                    [value]="row.uiterlijkeEinddatumAfdoening | dagen"
+                    [value]="row.uiterlijkeEinddatumAfdoening | zacDagen"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.STARTDATUM) {
                   <zac-static-text
-                    [value]="row.startdatum | datum"
+                    [value]="row.startdatum | zacDatum"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.EINDDATUM) {
                   <zac-static-text
-                    [value]="row.einddatum | datum"
+                    [value]="row.einddatum | zacDatum"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.ZAAK_DOT_IDENTIFICATIE) {
                   <zac-static-text
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   >
                     <zac-zaak-identificatie
                       position="content"
@@ -642,21 +642,21 @@
                   <zac-static-text
                     [value]="row.groepNaam"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.REGISTRATIEDATUM) {
                   <zac-static-text
-                    [value]="row.registratiedatum | datum"
+                    [value]="row.registratiedatum | zacDatum"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.COMMUNICATIEKANAAL) {
                   <zac-static-text
                     [value]="row.communicatiekanaal"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.VERTROUWELIJKHEIDAANDUIDING) {
@@ -664,40 +664,40 @@
                     [value]="
                       row.vertrouwelijkheidaanduiding
                         ? (row.vertrouwelijkheidaanduiding
-                          | vertrouwelijkaanduidingToTranslationKey
+                          | zacVertrouwelijkaanduidingToTranslationKey
                           | translate)
                         : '-'
                     "
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.ZAAKTYPE) {
                   <zac-static-text
                     [value]="row.zaaktypeOmschrijving"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.STATUS) {
                   <zac-static-text
                     [value]="row.statustypeOmschrijving"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.BEHANDELAAR) {
                   <zac-static-text
                     [value]="row.behandelaarNaam"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.RESULTAAT) {
                   <zac-static-text
                     [value]="row.resultaattypeOmschrijving"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.ARCHIEF_NOMINATIE) {
@@ -705,38 +705,38 @@
                     [value]="
                       row.archiefNominatie
                         ? (`archief-nominatie.datum.${row.archiefNominatie}`
-                          | i18nKey
+                          | zacI18nKey
                           | translate)
                         : '-'
                     "
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.ARCHIEF_ACTIEDATUM) {
                   <zac-static-text
-                    [value]="row.archiefActiedatum | datum"
+                    [value]="row.archiefActiedatum | zacDatum"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.OMSCHRIJVING) {
                   <zac-static-text
                     [value]="row.omschrijving"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.TOELICHTING) {
                   <zac-static-text
                     [value]="row.toelichting"
                     class="flex-1 w33"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @default {
                   <zac-static-text
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                     class="flex-1 w33"
                   />
                 }

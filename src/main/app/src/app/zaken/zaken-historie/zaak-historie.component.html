@@ -10,8 +10,8 @@
         {{ "datum" | translate }}
       </th>
       <td *matCellDef="let regel; dataSource: historie" mat-cell>
-        <div [matTooltip]="regel.datumTijd | datum: 'short'">
-          {{ regel.datumTijd | datum | empty }}
+        <div [matTooltip]="regel.datumTijd | zacDatum: 'short'">
+          {{ regel.datumTijd | zacDatum | zacEmpty }}
         </div>
       </td>
     </ng-container>
@@ -20,7 +20,7 @@
         {{ "door" | translate }}
       </th>
       <td *matCellDef="let regel; dataSource: historie" mat-cell>
-        <div>{{ regel.door | empty }}</div>
+        <div>{{ regel.door | zacEmpty }}</div>
       </td>
     </ng-container>
     <ng-container matColumnDef="wijziging">
@@ -29,7 +29,7 @@
       </th>
       <td mat-cell *matCellDef="let regel; dataSource: historie">
         <zac-read-more
-          [text]="regel.attribuutLabel | i18nLabel"
+          [text]="regel.attribuutLabel | zacI18nLabel"
           [maxLength]="20"
         />
       </td>
@@ -41,7 +41,8 @@
       <td mat-cell *matCellDef="let regel; dataSource: historie">
         <zac-read-more
           [text]="
-            regel.actie && (`action.case.${regel.actie}` | i18nKey | translate)
+            regel.actie &&
+            (`action.case.${regel.actie}` | zacI18nKey | translate)
           "
           [maxLength]="20"
         />
@@ -54,11 +55,14 @@
       <td mat-cell *matCellDef="let regel; dataSource: historie">
         @if (regel.attribuutLabel === "zaakgeometrie") {
           <zac-read-more
-            [text]="regel.oudeWaarde | location | empty"
+            [text]="regel.oudeWaarde | zacLocation | zacEmpty"
             [maxLength]="20"
           />
         } @else {
-          <zac-read-more [text]="regel.oudeWaarde | empty" [maxLength]="20" />
+          <zac-read-more
+            [text]="regel.oudeWaarde | zacEmpty"
+            [maxLength]="20"
+          />
         }
       </td>
     </ng-container>
@@ -69,12 +73,17 @@
       <td mat-cell *matCellDef="let regel; dataSource: historie">
         @if (regel.attribuutLabel === "zaakgeometrie") {
           <zac-read-more
-            [text]="regel.nieuweWaarde | location | empty | mimetypeToExtension"
+            [text]="
+              regel.nieuweWaarde
+                | zacLocation
+                | zacEmpty
+                | zacMimetypeToExtension
+            "
             [maxLength]="20"
           />
         } @else {
           <zac-read-more
-            [text]="regel.nieuweWaarde | empty | mimetypeToExtension"
+            [text]="regel.nieuweWaarde | zacEmpty | zacMimetypeToExtension"
             [maxLength]="20"
           />
         }

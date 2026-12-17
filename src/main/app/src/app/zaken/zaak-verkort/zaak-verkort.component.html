@@ -28,19 +28,19 @@
     <div class="content flex flex-row flex-wrap justify-start gap-10">
       <zac-static-text
         label="status"
-        [value]="zaak().status | empty: 'naam'"
+        [value]="zaak().status | zacEmpty: 'naam'"
         class="flex-item"
       />
 
       <zac-static-text
         label="startdatum"
-        [value]="zaak().startdatum | datum"
+        [value]="zaak().startdatum | zacDatum"
         class="flex-item"
       />
 
       <zac-static-text
         label="einddatum-gepland"
-        [value]="zaak().einddatumGepland | datum"
+        [value]="zaak().einddatumGepland | zacDatum"
         [icon]="einddatumGeplandIcon()"
         class="flex-item"
       />

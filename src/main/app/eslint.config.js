@@ -211,6 +211,7 @@ module.exports = defineConfig(
       "@angular-eslint/no-pipe-impure": "error",
       "@angular-eslint/no-queries-metadata-property": "error",
       "@angular-eslint/no-uncalled-signals": "error",
+      "@angular-eslint/pipe-prefix": ["error", { prefixes: ["zac"] }],
       "@angular-eslint/prefer-host-metadata-property": "error",
       "@angular-eslint/prefer-output-readonly": "error",
       "@angular-eslint/prefer-signal-model": "error",

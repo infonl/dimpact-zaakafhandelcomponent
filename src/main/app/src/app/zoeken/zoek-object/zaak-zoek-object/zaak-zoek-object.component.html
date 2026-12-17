@@ -17,16 +17,19 @@
     />
   </div>
   <div class="flex-1 w33">
-    <zac-static-text label="startdatum" [value]="zaak().startdatum | datum" />
+    <zac-static-text
+      label="startdatum"
+      [value]="zaak().startdatum | zacDatum"
+    />
     <zac-static-text
       label="einddatum-gepland"
-      [value]="zaak().einddatumGepland | datum"
+      [value]="zaak().einddatumGepland | zacDatum"
     />
     <zac-static-text
       label="uiterlijke-einddatum-afdoening"
-      [value]="zaak().uiterlijkeEinddatumAfdoening | datum"
+      [value]="zaak().uiterlijkeEinddatumAfdoening | zacDatum"
     />
-    <zac-static-text label="einddatum" [value]="zaak().einddatum | datum" />
+    <zac-static-text label="einddatum" [value]="zaak().einddatum | zacDatum" />
   </div>
 </div>
 <div class="toelichting">
