@@ -8,7 +8,7 @@ import { TranslateService } from "@ngx-translate/core";
 import { DateInput, daysFromToday } from "../../date-time";
 
 @Pipe({
-  name: "dagen",
+  name: "zacDagen",
   standalone: true,
 })
 export class DagenPipe implements PipeTransform {

@@ -1,12 +1,12 @@
 /*
- * SPDX-FileCopyrightText: 2021 Atos
+ * SPDX-FileCopyrightText: 2021 Atos, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
 import { Pipe, PipeTransform } from "@angular/core";
 
 @Pipe({
-  name: "empty",
+  name: "zacEmpty",
   standalone: true,
 })
 export class EmptyPipe implements PipeTransform {

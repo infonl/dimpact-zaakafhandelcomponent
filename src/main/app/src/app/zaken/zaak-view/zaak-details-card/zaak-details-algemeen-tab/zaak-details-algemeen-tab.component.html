@@ -9,7 +9,9 @@
       <zac-static-text
         [label]="field.label"
         [value]="
-          field.format === 'date' ? (field.value | datum | empty) : field.value
+          field.format === 'date'
+            ? (field.value | zacDatum | zacEmpty)
+            : field.value
         "
       />
       <!-- fills the trailing action column so the next field
@@ -21,7 +23,7 @@
 
     <mat-divider class="mat-divider-wrapper full-width" />
 
-    <zac-static-text label="groep" [value]="zaak().groep?.naam | empty">
+    <zac-static-text label="groep" [value]="zaak().groep?.naam | zacEmpty">
       @if (zaak().groep?.isActive === false) {
         <em position="content-after" class="inactive-label"
           >({{ "inactief" | translate | lowercase }})</em
@@ -30,11 +32,11 @@
     </zac-static-text>
     <zac-static-text
       label="behandelaar"
-      [value]="zaak().behandelaar?.naam | empty"
+      [value]="zaak().behandelaar?.naam | zacEmpty"
     />
     <zac-static-text
       label="communicatiekanaal"
-      [value]="zaak().communicatiekanaal | empty"
+      [value]="zaak().communicatiekanaal | zacEmpty"
     />
 
     @if (zaak().rechten.canWijzigen || zaak().rechten.canToekennen) {
@@ -54,16 +56,16 @@
 
     <zac-static-text
       label="startdatum"
-      [value]="zaak().startdatum | datum | empty"
+      [value]="zaak().startdatum | zacDatum | zacEmpty"
     />
     <zac-static-text
       label="streefdatum"
-      [value]="zaak().einddatumGepland | datum | empty"
+      [value]="zaak().einddatumGepland | zacDatum | zacEmpty"
       [icon]="dateFieldIconMap().get('einddatumGepland')"
     />
     <zac-static-text
       label="fataledatum"
-      [value]="zaak().uiterlijkeEinddatumAfdoening | datum | empty"
+      [value]="zaak().uiterlijkeEinddatumAfdoening | zacDatum | zacEmpty"
       [icon]="dateFieldIconMap().get('uiterlijkeEinddatumAfdoening')"
     />
     @if (zaak().duurVerlenging || zaakOpschorting()?.duurDagen) {
@@ -100,20 +102,20 @@
       label="vertrouwelijkheidaanduiding"
       [value]="
         zaak().vertrouwelijkheidaanduiding
-          | vertrouwelijkaanduidingToTranslationKey
+          | zacVertrouwelijkaanduidingToTranslationKey
           | translate
-          | empty
+          | zacEmpty
       "
     />
     <zac-static-text
       class="full-width"
       label="omschrijving"
-      [value]="zaak().omschrijving | empty"
+      [value]="zaak().omschrijving | zacEmpty"
     />
     <zac-static-text
       class="full-width"
       label="toelichting"
-      [value]="zaak().toelichting | empty"
+      [value]="zaak().toelichting | zacEmpty"
     />
   </div>
 </div>

@@ -10,7 +10,7 @@
         {{ "documenttitel" | translate }}
       </th>
       <td mat-cell *matCellDef="let informatieobject; dataSource: dataSource">
-        {{ informatieobject.titel | empty }}
+        {{ informatieobject.titel | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="registratiedatumTijd">
@@ -22,7 +22,7 @@
         {{ "registratiedatum-tijd" | translate }}
       </th>
       <td mat-cell *matCellDef="let informatieobject; dataSource: dataSource">
-        {{ informatieobject.registratiedatumTijd | datum | empty }}
+        {{ informatieobject.registratiedatumTijd | zacDatum | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="informatieobjectTypeOmschrijving">
@@ -34,7 +34,7 @@
         {{ "informatieobject-type-omschrijving" | translate }}
       </th>
       <td mat-cell *matCellDef="let informatieobject; dataSource: dataSource">
-        {{ informatieobject.informatieobjectTypeOmschrijving | empty }}
+        {{ informatieobject.informatieobjectTypeOmschrijving | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="auteur">
@@ -42,7 +42,7 @@
         {{ "auteur" | translate }}
       </th>
       <td mat-cell *matCellDef="let informatieobject; dataSource: dataSource">
-        {{ informatieobject.auteur | empty }}
+        {{ informatieobject.auteur | zacEmpty }}
       </td>
     </ng-container>
 

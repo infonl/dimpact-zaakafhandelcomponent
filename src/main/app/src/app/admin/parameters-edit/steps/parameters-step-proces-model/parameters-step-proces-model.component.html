@@ -13,8 +13,8 @@
       )
         | translate
           : {
-              beginGeldigheid: (zaaktype().beginGeldigheid | datum),
-              eindeGeldigheid: (zaaktype().eindeGeldigheid | datum),
+              beginGeldigheid: (zaaktype().beginGeldigheid | zacDatum),
+              eindeGeldigheid: (zaaktype().eindeGeldigheid | zacDatum),
             }
     }}</small>
   </p>

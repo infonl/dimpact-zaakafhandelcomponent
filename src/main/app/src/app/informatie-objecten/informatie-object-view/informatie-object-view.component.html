@@ -71,27 +71,27 @@
                   >
                     <zac-static-text
                       label="creatiedatum"
-                      [value]="infoObject().creatiedatum | datum"
+                      [value]="infoObject().creatiedatum | zacDatum"
                       class="flex-item"
                     />
                     <zac-static-text
                       label="registratiedatum"
                       [value]="
-                        infoObject().registratiedatumTijd | datum: 'short'
+                        infoObject().registratiedatumTijd | zacDatum: 'short'
                       "
                       class="flex-item"
                     />
                     @if (infoObject().verzenddatum) {
                       <zac-static-text
                         label="verzenddatum"
-                        [value]="infoObject().verzenddatum | datum"
+                        [value]="infoObject().verzenddatum | zacDatum"
                         class="flex-item"
                       />
                     }
                     @if (infoObject().ontvangstdatum) {
                       <zac-static-text
                         label="ontvangstdatum"
-                        [value]="infoObject().ontvangstdatum | datum"
+                        [value]="infoObject().ontvangstdatum | zacDatum"
                         class="flex-item"
                       />
                     }
@@ -134,7 +134,7 @@
                     </zac-static-text>
                     <zac-static-text
                       label="bestandsomvang"
-                      [value]="infoObject().bestandsomvang | bestandsomvang"
+                      [value]="infoObject().bestandsomvang | zacBestandsomvang"
                       class="flex-item"
                     />
                   </div>
@@ -144,7 +144,7 @@
                         label="informatieobject.status"
                         [value]="
                           `informatieobject.status.${infoObject().status}`
-                            | i18nKey
+                            | zacI18nKey
                             | translate
                         "
                         class="flex-item"
@@ -154,7 +154,7 @@
                       label="vertrouwelijkheidaanduiding"
                       [value]="
                         infoObject().vertrouwelijkheidaanduiding
-                          | vertrouwelijkaanduidingToTranslationKey
+                          | zacVertrouwelijkaanduidingToTranslationKey
                           | translate
                       "
                       class="flex-item"
@@ -213,8 +213,10 @@
                           *matCellDef="let regel; dataSource: historie"
                           mat-cell
                         >
-                          <div [matTooltip]="regel.datumTijd | datum: 'short'">
-                            {{ regel.datumTijd | datum | empty }}
+                          <div
+                            [matTooltip]="regel.datumTijd | zacDatum: 'short'"
+                          >
+                            {{ regel.datumTijd | zacDatum | zacEmpty }}
                           </div>
                         </td>
                       </ng-container>
@@ -227,7 +229,7 @@
                           mat-cell
                         >
                           <div [matTooltip]="regel.applicatie">
-                            {{ regel.door | empty }}
+                            {{ regel.door | zacEmpty }}
                           </div>
                         </td>
                       </ng-container>
@@ -240,7 +242,7 @@
                           *matCellDef="let regel; dataSource: historie"
                         >
                           <zac-read-more
-                            [text]="regel.attribuutLabel | i18nLabel"
+                            [text]="regel.attribuutLabel | zacI18nLabel"
                             [maxLength]="20"
                           />
                         </td>
@@ -257,9 +259,9 @@
                             [text]="
                               regel.actie
                                 ? (`action.document.${regel.actie}`
-                                  | i18nKey
+                                  | zacI18nKey
                                   | translate
-                                  | empty)
+                                  | zacEmpty)
                                 : ('action.document.onbekend' | translate)
                             "
                             [maxLength]="20"
@@ -276,7 +278,9 @@
                         >
                           <zac-read-more
                             [text]="
-                              regel.oudeWaarde | empty | mimetypeToExtension
+                              regel.oudeWaarde
+                                | zacEmpty
+                                | zacMimetypeToExtension
                             "
                             [maxLength]="20"
                           />
@@ -292,7 +296,9 @@
                         >
                           <zac-read-more
                             [text]="
-                              regel.nieuweWaarde | empty | mimetypeToExtension
+                              regel.nieuweWaarde
+                                | zacEmpty
+                                | zacMimetypeToExtension
                             "
                             [maxLength]="20"
                           />
@@ -307,7 +313,7 @@
                           *matCellDef="let regel; dataSource: historie"
                         >
                           <zac-read-more
-                            [text]="regel.toelichting | empty"
+                            [text]="regel.toelichting | zacEmpty"
                             [maxLength]="20"
                           />
                         </td>
@@ -363,17 +369,17 @@
                     <zac-static-text
                       class="flex-1 w33"
                       label="status"
-                      [value]="zaak.zaakStatus | empty: 'naam'"
+                      [value]="zaak.zaakStatus | zacEmpty: 'naam'"
                     />
                     <zac-static-text
                       class="flex-1 w33"
                       label="startdatum"
-                      [value]="zaak.zaakStartDatum | datum"
+                      [value]="zaak.zaakStartDatum | zacDatum"
                     />
                     <zac-static-text
                       class="flex-1 w33"
                       label="einddatum-gepland"
-                      [value]="zaak.zaakEinddatumGepland | datum"
+                      [value]="zaak.zaakEinddatumGepland | zacDatum"
                     />
                   </div>
                 </mat-card-content>

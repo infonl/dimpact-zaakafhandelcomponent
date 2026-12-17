@@ -6,7 +6,7 @@
 
 <div [formGroup]="form()" class="full-width">
   <mat-checkbox [formControlName]="key()" [required]="isRequired()">
-    {{ labelKey() | translate | capitalizeFirstLetter }}
+    {{ labelKey() | translate | zacCapitalizeFirstLetter }}
   </mat-checkbox>
   @if (formError()) {
     <mat-error>{{ formError() }}</mat-error>

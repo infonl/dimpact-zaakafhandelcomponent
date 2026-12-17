@@ -33,7 +33,7 @@
         {{ "naam" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.naam | empty }}
+        {{ row.naam | zacEmpty }}
       </td>
     </ng-container>
 
@@ -102,7 +102,7 @@
         {{ "zaak-toelichting" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        <span>{{ row.zaakToelichting | slice: 0 : 350 | empty }}</span>
+        <span>{{ row.zaakToelichting | slice: 0 : 350 | zacEmpty }}</span>
       </td>
     </ng-container>
 
@@ -128,7 +128,7 @@
         {{ "zaaktype" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        <span>{{ row.zaaktypeOmschrijving | empty }}</span>
+        <span>{{ row.zaaktypeOmschrijving | zacEmpty }}</span>
       </td>
     </ng-container>
 
@@ -151,7 +151,7 @@
         {{ "creatiedatum" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.creatiedatum | datum | empty }}
+        {{ row.creatiedatum | zacDatum | zacEmpty }}
       </td>
     </ng-container>
 
@@ -175,7 +175,7 @@
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
         <div class="flex-row items-center gap-10">
-          {{ row.fataledatum | datum | empty }}
+          {{ row.fataledatum | zacDatum | zacEmpty }}
           @if (isAfterDate(row.fataledatum)) {
             <mat-icon
               [title]="'msg.datum.overschreden' | translate"
@@ -195,7 +195,7 @@
         {{ "dagen-tot-fataledatum" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.fataledatum | dagen | empty }}
+        {{ row.fataledatum | zacDagen | zacEmpty }}
       </td>
     </ng-container>
 
@@ -221,7 +221,7 @@
         {{ "groep" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        {{ row.groepNaam | empty }}
+        {{ row.groepNaam | zacEmpty }}
       </td>
     </ng-container>
 
@@ -241,7 +241,7 @@
         {{ "toelichting" | translate }}
       </th>
       <td mat-cell *matCellDef="let row; dataSource: dataSource">
-        <span>{{ row.toelichting | slice: 0 : 350 | empty }}</span>
+        <span>{{ row.toelichting | slice: 0 : 350 | zacEmpty }}</span>
       </td>
     </ng-container>
 
@@ -297,32 +297,32 @@
               @switch (column) {
                 @case (zoekenColumn.DAGEN_TOT_FATALEDATUM) {
                   <zac-static-text
-                    [value]="row.fataledatum | dagen"
+                    [value]="row.fataledatum | zacDagen"
                     [icon]="fataledatumIcon"
                     class="w33 flex-1"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.FATALEDATUM) {
                   <zac-static-text
-                    [value]="row.fataledatum | datum"
+                    [value]="row.fataledatum | zacDatum"
                     [icon]="fataledatumIcon"
                     class="w33 flex-1"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.CREATIEDATUM) {
                   <zac-static-text
-                    [value]="row.creatiedatum | datum"
+                    [value]="row.creatiedatum | zacDatum"
                     class="w33 flex-1"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.GROEP) {
                   <zac-static-text
                     [value]="row.groepNaam"
                     class="w33 flex-1"
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                   />
                 }
                 @case (zoekenColumn.NAAM) {
@@ -369,7 +369,7 @@
                 }
                 @default {
                   <zac-static-text
-                    [label]="column | i18nKey"
+                    [label]="column | zacI18nKey"
                     class="w33 flex-1"
                   />
                 }

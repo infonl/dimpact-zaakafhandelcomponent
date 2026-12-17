@@ -10,7 +10,7 @@
         {{ "naam" | translate }}
       </th>
       <td mat-cell *matCellDef="let taak; dataSource: dataSource">
-        {{ taak.naam | empty }}
+        {{ taak.naam | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="creatiedatumTijd">
@@ -18,7 +18,7 @@
         {{ "creatiedatum-tijd" | translate }}
       </th>
       <td mat-cell *matCellDef="let taak; dataSource: dataSource">
-        {{ taak.creatiedatumTijd | datum | empty }}
+        {{ taak.creatiedatumTijd | zacDatum | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="zaakIdentificatie">
@@ -41,7 +41,7 @@
         {{ "zaaktype-omschrijving" | translate }}
       </th>
       <td mat-cell *matCellDef="let taak; dataSource: dataSource">
-        {{ taak.zaaktypeOmschrijving | empty }}
+        {{ taak.zaaktypeOmschrijving | zacEmpty }}
       </td>
     </ng-container>
 

@@ -127,17 +127,17 @@
               mat-header-cell
               *matHeaderCellDef
               [matTooltip]="
-                definition.header ? (column | i18nKey | translate) : ''
+                definition.header ? (column | zacI18nKey | translate) : ''
               "
             >
-              {{ definition.header ?? column | i18nKey | translate }}
+              {{ definition.header ?? column | zacI18nKey | translate }}
             </th>
             <td
               mat-cell
               *matCellDef="let row; dataSource: enkelvoudigInformatieObjecten"
             >
               @if (column === "identificatie") {
-                {{ row[column] | empty }}
+                {{ row[column] | zacEmpty }}
               }
               @if (column === "zaakIdentificatie") {
                 <zac-zaak-identificatie
@@ -148,35 +148,35 @@
                 />
               }
               @if (column === "relatieType") {
-                {{ row[column] | empty }}
+                {{ row[column] | zacEmpty }}
               }
               @if (column === "informatieobjectTypeOmschrijving") {
-                {{ row[column] | empty }}
+                {{ row[column] | zacEmpty }}
               }
               @if (column === "bestandsomvang") {
-                {{ row[column] | bestandsomvang | empty }}
+                {{ row[column] | zacBestandsomvang | zacEmpty }}
               }
               @if (column === "status") {
                 {{
                   (row[column] ? `informatieobject.status.${row[column]}` : "")
-                    | i18nKey
+                    | zacI18nKey
                     | translate
-                    | empty
+                    | zacEmpty
                 }}
               }
               @if (column === "vertrouwelijkheidaanduiding") {
                 {{
                   row.vertrouwelijkheidaanduiding
-                    | vertrouwelijkaanduidingToTranslationKey
+                    | zacVertrouwelijkaanduidingToTranslationKey
                     | translate
-                    | empty
+                    | zacEmpty
                 }}
               }
               @if (column === "registratiedatumTijd") {
-                {{ row[column] | datum: "short" | empty }}
+                {{ row[column] | zacDatum: "short" | zacEmpty }}
               }
               @if (column === "auteur") {
-                {{ row[column] | empty }}
+                {{ row[column] | zacEmpty }}
               }
             </td>
           </ng-container>

@@ -136,7 +136,7 @@
               {{ "creatiedatum" | translate }}
             </th>
             <td mat-cell *matCellDef="let row; dataSource: dataSource">
-              {{ row.creatiedatum | datum }}
+              {{ row.creatiedatum | zacDatum }}
             </td>
           </ng-container>
 
@@ -168,7 +168,7 @@
               {{ "ontkoppeld-op" | translate }}
             </th>
             <td mat-cell *matCellDef="let row; dataSource: dataSource">
-              {{ row.ontkoppeldOp | datum: "short" }}
+              {{ row.ontkoppeldOp | zacDatum: "short" }}
             </td>
           </ng-container>
 

@@ -7,7 +7,7 @@ import { KeyValue } from "@angular/common";
 import { Pipe, PipeTransform } from "@angular/core";
 
 @Pipe({
-  name: "sort",
+  name: "zacSort",
   pure: true,
   standalone: true,
 })
