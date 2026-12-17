@@ -6,16 +6,35 @@ name: Check for conventional commits
 
 on:
   pull_request:
-    types: [opened, edited, synchronize]
+    types: [opened, edited, reopened, synchronize]
+  # A merge group has no PR title or body to check. The jobs are skipped there, which counts as passing, so these
+  # checks can be required without blocking the merge queue.
+  merge_group:
 
 permissions:
-  contents: read
-  checks: write
+  pull-requests: read
 
 jobs:
   check-for-conventional-commits:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     steps:
-      - name: check-for-cc
-        id: check-for-cc
-        uses: agenthunt/conventional-commit-checker-action@f1823f632e95a64547566dcd2c7da920e67117ad # v2.0.1
+      - name: check that the PR title follows conventional commits
+        uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  check-for-solves-footer:
+    # Renovate and other bots do not work from a Jira or GitHub issue.
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-26.04
+    steps:
+      - name: check that the PR body names the issue it solves
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          SOLVES_PATTERN='(^|[[:space:]])Solves[[:space:]]+(PZ-[0-9]+|#[0-9]+|https://github\.com/[^/[:space:]]+/[^/[:space:]]+/issues/[0-9]+)'
+          if ! printf '%s' "$PR_BODY" | grep -qE "$SOLVES_PATTERN"; then
+            echo "::error::The PR body must contain 'Solves PZ-<number>' for a Jira issue, or 'Solves #<number>' or 'Solves https://github.com/<owner>/<repo>/issues/<number>' for a GitHub issue."
+            exit 1
+          fi
