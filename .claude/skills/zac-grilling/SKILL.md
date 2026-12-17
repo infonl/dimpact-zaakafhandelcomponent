@@ -1,6 +1,6 @@
 ---
 name: zac-grilling
-description: Grill the user relentlessly about a plan, decision, or idea for ZAC (zaakafhandelcomponent), with the ZAC-specific branches (REST API, policy, migrations, Solr, Flowable, Java-to-Kotlin conversion, PR split, ADRs, tests) on the design tree. Use in this repository when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
+description: Grill the user relentlessly about a plan, decision, or idea for ZAC (zaakafhandelcomponent), with the ZAC-specific branches (REST API, policy, migrations, Solr, Flowable, PR split, ADRs, tests) on the design tree. Use in this repository when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
 ---
 
 Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
@@ -40,7 +40,6 @@ Make sure the tree visits every branch below that the plan can touch. A branch t
 - **Events and signaleringen**: which screen events, signaleringen or notifications must fire, and which must not change?
 - **Frontend**: TanStack Query for data fetching, Form.io forms, and i18n keys in `nl.json` and `en.json`.
 - **Configuration**: new environment variables in `.env.example`, the Helm chart in `charts/`, and the kind stack in `scripts/kind/`.
-- **Java code**: does the plan change a file under `src/main/java/`? Then that code is first converted to Kotlin in a separate PR with the `migrate-java-to-kotlin` skill, without functional changes, and the feature PR builds on it. The conversion never goes into the feature PR itself, because it adds complexity to that PR: the reviewer can no longer tell the translated lines from the changed behaviour. State that order as a fact, not as a question. The decision for the user is only which Java code to convert: the classes or the package the plan touches, and whether the conversion covers more than the plan needs.
 - **PR split**: how many PRs, in which order, and which one is based on which?
 - **Architecture**: does the plan add or replace a framework, library or external service, or change a layer, pattern, integration or convention? Then it needs a new ADR in the same PR.
 - **Tests**: which behaviour is proven by unit tests, which by integration tests (`src/itest/`), and which by e2e tests?

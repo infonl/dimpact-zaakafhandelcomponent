@@ -542,18 +542,6 @@ configure<SpotlessExtension> {
         leadingTabsToSpaces()
         endWithNewline()
     }
-    java {
-        target("src/main/java/**/*.java")
-
-        removeUnusedImports()
-        importOrderFile("config/importOrder.txt")
-
-        formatAnnotations()
-
-        // Latest supported version:
-        // https://github.com/diffplug/spotless/tree/main/lib-extra/src/main/resources/com/diffplug/spotless/extra/eclipse_wtp_formatter
-        eclipse(libs.versions.spotless.eclipse.formatter.get()).configFile("config/zac.xml")
-    }
     format("e2e") {
         target("$e2ePath/**/*.js", "$e2ePath/**/*.ts")
         targetExclude(
