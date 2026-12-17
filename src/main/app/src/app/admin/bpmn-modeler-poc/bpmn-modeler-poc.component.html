@@ -18,7 +18,7 @@
     <zac-side-nav
       (mode)="menuModeChanged($event)"
       [menu]="menu()"
-    ></zac-side-nav>
+    />
   </mat-sidenav>
 
   <mat-sidenav-content class="bpmn-modeler-page gap-16">
@@ -47,15 +47,26 @@
         hidden
         (change)="fileSelected($event)"
       />
-      <button mat-stroked-button [disabled]="loading()" (click)="newModel()">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="loading()"
+        (click)="newModel()"
+      >
         Nieuw model
       </button>
-      <button mat-stroked-button [disabled]="loading()" (click)="selectFile()">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="loading()"
+        (click)="selectFile()"
+      >
         Procesdefinitie importeren
       </button>
       <button
         mat-raised-button
         color="primary"
+        type="button"
         [disabled]="loading() || !modelOpened()"
         (click)="save()"
       >
@@ -120,7 +131,7 @@
                 <mat-card-content>
                   <p>
                     Model bevat
-                    {{ count === 1 ? "1 fout" : count + " fouten" }}. ZAC
+                    {{ count === 1 ? "1 fout" : `${count} fouten` }}. ZAC
                     weigert dit model mogelijk bij het uploaden, of het proces
                     werkt niet goed.
                   </p>
@@ -164,7 +175,7 @@
                         *matRowDef="let row; columns: problemColumns"
                         class="bpmn-modeler-error-row pointer"
                         tabindex="0"
-                        [attr.aria-label]="'Bewerk ' + row.name"
+                        [attr.aria-label]="`Bewerk ${row.name}`"
                         (mouseenter)="highlightElement(row.id)"
                         (mouseleave)="highlightElement(null)"
                         (click)="showElement(row.id)"
@@ -221,8 +232,7 @@
                     <h4>Velden</h4>
                     @for (
                       fieldForm of fieldForms.controls;
-                      track $index;
-                      let index = $index
+                      track $index
                     ) {
                       <div class="bpmn-modeler-field flex-row gap-8">
                         <zac-input
@@ -247,16 +257,17 @@
                         />
                         <button
                           mat-icon-button
+                          type="button"
                           [attr.aria-label]="
-                            'Verwijder veld ' + fieldForm.controls.name.value
+                            `Verwijder veld ${fieldForm.controls.name.value}`
                           "
-                          (click)="removeField(index)"
+                          (click)="removeField($index)"
                         >
                           <mat-icon>delete</mat-icon>
                         </button>
                       </div>
                     }
-                    <button mat-stroked-button (click)="addField()">
+                    <button mat-stroked-button type="button" (click)="addField()">
                       <mat-icon>add</mat-icon>
                       Veld toevoegen
                     </button>

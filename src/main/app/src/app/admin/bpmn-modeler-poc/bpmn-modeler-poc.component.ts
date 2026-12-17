@@ -7,7 +7,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  HostListener,
   OnInit,
   ViewEncapsulation,
   afterNextRender,
@@ -141,9 +140,10 @@ interface PanelElement {
 @Component({
   standalone: true,
   templateUrl: "./bpmn-modeler-poc.component.html",
-  styleUrls: ["./bpmn-modeler-poc.component.less"],
-  // bpmn-js renders its own DOM, which the emulated encapsulation of its styles would not match
+  styleUrl: "./bpmn-modeler-poc.component.less",
+  // eslint-disable-next-line @angular-eslint/use-component-view-encapsulation -- bpmn-js renders its own DOM, which the emulated encapsulation of its styles would not match, and ::ng-deep is not allowed
   encapsulation: ViewEncapsulation.None,
+  host: { "(window:beforeunload)": "warnBeforeUnload($event)" },
   imports: [
     MatButtonModule,
     MatCardModule,
@@ -292,7 +292,6 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     return !this.hasChanges() || (await this.confirmDiscardChanges()) === true;
   }
 
-  @HostListener("window:beforeunload", ["$event"])
   protected warnBeforeUnload(event: BeforeUnloadEvent) {
     if (this.hasChanges()) event.preventDefault();
   }
