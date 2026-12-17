@@ -78,7 +78,7 @@ The local stack must run ZAC with the test doubles:
 ## Linting & Formatting commands
 
 ```bash
-./gradlew spotlessApply             # Format Kotlin/Java code
+./gradlew spotlessApply             # Format Kotlin code
 ./gradlew detekt                    # Run Detekt static analysis
 ./gradlew detektApply               # Auto-fix Detekt issues
 cd src/main/app && npm run lint     # Frontend ESLint check

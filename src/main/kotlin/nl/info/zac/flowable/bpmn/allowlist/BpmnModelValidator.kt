@@ -21,6 +21,7 @@ import org.flowable.bpmn.model.FlowElement
 import org.flowable.bpmn.model.FlowableListener
 import org.flowable.bpmn.model.ImplementationType.IMPLEMENTATION_TYPE_CLASS
 import org.flowable.bpmn.model.ImplementationType.IMPLEMENTATION_TYPE_EXPRESSION
+import org.flowable.bpmn.model.InclusiveGateway
 import org.flowable.bpmn.model.ParallelGateway
 import org.flowable.bpmn.model.Process
 import org.flowable.bpmn.model.SequenceFlow
@@ -33,10 +34,10 @@ import java.nio.charset.StandardCharsets.UTF_8
 
 /**
  * Finds the parts of a BPMN process definition that ZAC does not support, so that an upload cannot run code that
- * ZAC does not provide. ZAC supports plain start events, end events, user tasks, exclusive and parallel gateways,
- * sequence flows, service tasks and listeners that run a ZAC delegate, listeners with an expression, and expressions
- * that [BpmnExpressionPolicy] allows. A condition with a language is not supported, because Flowable runs it as a
- * script, without the expression rules of the process engine.
+ * ZAC does not provide. ZAC supports plain start events, end events, user tasks, exclusive, inclusive and parallel
+ * gateways, sequence flows, service tasks and listeners that run a ZAC delegate, listeners with an expression, and
+ * expressions that [BpmnExpressionPolicy] allows. A condition with a language is not supported, because Flowable runs
+ * it as a script, without the expression rules of the process engine.
  */
 object BpmnModelValidator {
     private val DELEGATE_CLASS_NAMES = setOf(
@@ -83,7 +84,7 @@ object BpmnModelValidator {
             is SequenceFlow -> flowElement.conditionLanguage?.takeIf { it.isNotBlank() }?.let {
                 "condition with language '$it' is not allowed"
             }
-            is UserTask, is ExclusiveGateway, is ParallelGateway -> null
+            is UserTask, is ExclusiveGateway, is InclusiveGateway, is ParallelGateway -> null
             else -> "element ${flowElement.typeName()} is not allowed"
         }
 

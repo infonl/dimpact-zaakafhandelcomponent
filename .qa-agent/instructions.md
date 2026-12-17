@@ -5,7 +5,7 @@ ZAC (zaakafhandelcomponent) is a Dutch case management app for municipalities. E
 language (Dutch or English); your tests run with a Dutch browser, so look up labels in
 `src/main/app/src/assets/i18n/nl.json`, and the templates under `src/main/app/src/app/`.
 
-Backend changes in `src/main/kotlin` and `src/main/java` (Java to Kotlin conversions, package moves) are
+Backend changes in `src/main/kotlin` (refactorings, package moves) are
 usually `not-testable`, unless the PR changes what a user sees.
 
 ## Test users
