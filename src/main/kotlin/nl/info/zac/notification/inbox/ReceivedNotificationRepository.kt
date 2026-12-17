@@ -392,7 +392,8 @@ class ReceivedNotificationRepository @Inject constructor(
     }
 
     /**
-     * Schedules every notification that failed for good again, as [scheduleFailedAgain] does for one.
+     * Schedules every notification that failed for good again, as [scheduleFailedAgain] does for one. A notification
+     * that cannot be read is scheduled too and fails again at once, so its handlers keep their stored status.
      */
     @Transactional(REQUIRES_NEW)
     fun scheduleAllFailedAgain(): Int {
@@ -401,8 +402,21 @@ class ReceivedNotificationRepository @Inject constructor(
         )
             .resultList
             .map { (it as Number).toLong() }
-        scheduledIds.chunked(RESET_FAILED_HANDLERS_CHUNK_SIZE).forEach(::resetFailedHandlers)
+        scheduledIds.chunked(RESET_FAILED_HANDLERS_CHUNK_SIZE).forEach { ids -> resetFailedHandlers(readableIds(ids)) }
         return scheduledIds.size
+    }
+
+    private fun readableIds(ids: List<Long>): List<Long> {
+        val storedHandlersById = listStoredHandlers(ids)
+        return entityManager.createNativeQuery(
+            "$SELECT_NOTIFICATION WHERE id_ontvangen_notificatie IN (:ids)",
+            Tuple::class.java
+        )
+            .setParameter("ids", ids)
+            .resultList
+            .map { it as Tuple }
+            .filter { toFailedNotification(it, storedHandlersById[it.id()].orEmpty()) is FailedNotification.Readable }
+            .map { it.id() }
     }
 
     /**
@@ -500,6 +514,7 @@ class ReceivedNotificationRepository @Inject constructor(
     private fun resetFailedHandlers(id: Long) = resetFailedHandlers(listOf(id))
 
     private fun resetFailedHandlers(ids: List<Long>) {
+        if (ids.isEmpty()) return
         entityManager.createNativeQuery(
             """
             UPDATE $HANDLER_TABLE SET status = 'TE_VERWERKEN', pogingen = 0
@@ -550,12 +565,12 @@ class ReceivedNotificationRepository @Inject constructor(
     }
 }
 
+private fun Tuple.id() = (this["id_ontvangen_notificatie"] as Number).toLong()
+
 /**
  * Maps a stored value with [mapping]. [ChangeEventHandlerName.fromCode] throws a [NoSuchElementException] and an enum
  * `valueOf` an [IllegalArgumentException] for a value that this version of ZAC does not know.
  */
-private fun Tuple.id() = (this["id_ontvangen_notificatie"] as Number).toLong()
-
 private fun <T> mappedOrUnreadable(id: Long, mapping: () -> T): T =
     try {
         mapping()

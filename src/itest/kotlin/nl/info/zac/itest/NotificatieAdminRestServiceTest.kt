@@ -58,15 +58,27 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
     fun postEmpty(url: String, testUser: TestUser) =
         itestHttpClient.performPostRequest(url = url, requestBody = "".toRequestBody(null), testUser = testUser)
 
-    fun listFailedAsBeheerder(): List<JSONObject> {
+    fun listFailedPageAsBeheerder(page: Int, rows: Int): JSONObject {
         val response = itestHttpClient.performGetRequest(
-            url = "$ZAC_API_URI/admin/notificaties/mislukt?page=0&rows=100",
+            url = "$ZAC_API_URI/admin/notificaties/mislukt?page=$page&rows=$rows",
             testUser = BEHEERDER_1
         )
         response.code shouldBe HTTP_OK
-        val results = JSONObject(response.bodyAsString).getJSONArray("resultaten")
-        return (0 until results.length()).map { results.getJSONObject(it) }
+        return JSONObject(response.bodyAsString)
     }
+
+    fun JSONObject.results(): List<JSONObject> =
+        getJSONArray("resultaten").let { results -> (0 until results.length()).map { results.getJSONObject(it) } }
+
+    fun listFailedAsBeheerder(): List<JSONObject> = listFailedPageAsBeheerder(page = 0, rows = 100).results()
+
+    fun countFailedInDatabase() =
+        queryZacDatabase("SELECT count(*) FROM $TABLE WHERE status = 'MISLUKT'").single().trim().toLong()
+
+    fun setLastAttemptInDays(zaaktypeUrl: String, days: Int) =
+        queryZacDatabase(
+            "UPDATE $TABLE SET laatste_poging_op = now() + interval '$days days' WHERE resource_url = '$zaaktypeUrl'"
+        )
 
     /**
      * A handler cannot be made to fail on purpose in the itest environment, so the state that the worker leaves is set
@@ -252,6 +264,56 @@ class NotificatieAdminRestServiceTest : BehaviorSpec({
             then("it is refused with 409 and stays failed for good, because handling it again would fail at once") {
                 response.code shouldBe HTTP_CONFLICT
                 readNotification(zaaktypeUrl) shouldBe listOf("MISLUKT", "$MAX_ATTEMPTS")
+            }
+        }
+    }
+
+    given(
+        "Three notifications that failed for good with the latest last attempts of all failed notifications, the " +
+            "middle one with a failed handler whose code ZAC does not know"
+    ) {
+        val newestZaaktypeUrl = createFailedNotification()
+        val unreadableZaaktypeUrl = createFailedNotification(handlerCode = "fakeRemovedHandler")
+        val oldestZaaktypeUrl = createFailedNotification()
+        listOf(oldestZaaktypeUrl, unreadableZaaktypeUrl, newestZaaktypeUrl).forEachIndexed { index, zaaktypeUrl ->
+            setLastAttemptInDays(zaaktypeUrl, index + 1)
+        }
+
+        `when`("a beheerder lists the failed notifications one per page") {
+            val pages = listOf(0, 1, 2).map { page -> listFailedPageAsBeheerder(page = page, rows = 1) }
+
+            then(
+                "each page holds one notification, newest first, the unreadable one between the others, and the total " +
+                    "counts every failed notification, not only those of the page"
+            ) {
+                pages.map { page -> page.results().single().getString("resourceUrl") } shouldBe
+                    listOf(newestZaaktypeUrl, unreadableZaaktypeUrl, oldestZaaktypeUrl)
+                pages.map { page -> page.results().single().getBoolean("isLeesbaar") } shouldBe listOf(true, false, true)
+                pages.forEach { page -> page.getLong("totaal") shouldBe countFailedInDatabase() }
+            }
+        }
+
+        `when`("a beheerder has all failed notifications handled again") {
+            val response = postEmpty("$ZAC_API_URI/admin/notificaties/mislukt/opnieuw-verwerken", BEHEERDER_1)
+
+            then(
+                "the readable notifications are handled, and the unreadable one fails again at once while its handler " +
+                    "keeps the status and attempts that show why it failed"
+            ) {
+                response.code shouldBe HTTP_OK
+                eventually(30.seconds) {
+                    readNotification(newestZaaktypeUrl) shouldBe listOf("VERWERKT", "1")
+                    readNotification(oldestZaaktypeUrl) shouldBe listOf("VERWERKT", "1")
+                    readNotification(unreadableZaaktypeUrl) shouldBe listOf("MISLUKT", "1")
+                }
+                val handlers = listFailedAsBeheerder().single { it.getString("resourceUrl") == unreadableZaaktypeUrl }
+                    .getJSONArray("mislukteHandlers")
+                val removedHandler = (0 until handlers.length()).map { handlers.getJSONObject(it) }
+                    .single { it.getString("naam") == "fakeRemovedHandler" }
+                with(removedHandler) {
+                    getString("status") shouldBe "MISLUKT"
+                    getInt("pogingen") shouldBe MAX_ATTEMPTS
+                }
             }
         }
     }
