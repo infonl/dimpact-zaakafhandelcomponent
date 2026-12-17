@@ -9,7 +9,7 @@ import org.flowable.bpmn.constants.BpmnXMLConstants.ATTRIBUTE_ID
 import org.flowable.bpmn.constants.BpmnXMLConstants.BPMN2_NAMESPACE
 import org.flowable.bpmn.constants.BpmnXMLConstants.ELEMENT_DOCUMENTATION
 import org.flowable.bpmn.constants.BpmnXMLConstants.ELEMENT_FIELD_STRING
-import org.flowable.bpmn.constants.BpmnXMLConstants.ELEMENT_TEXT_ANNOTATION_TEXT
+import org.flowable.bpmn.constants.BpmnXMLConstants.ELEMENT_TEXT_ANNOTATION
 import org.flowable.bpmn.constants.BpmnXMLConstants.FLOWABLE_EXTENSIONS_NAMESPACE
 import org.flowable.common.engine.impl.de.odysseus.el.tree.Node
 import org.flowable.common.engine.impl.de.odysseus.el.tree.TreeBuilderException
@@ -29,7 +29,8 @@ import javax.xml.stream.XMLStreamReader
  * Checks the expressions of a BPMN process definition against [BpmnExpressionPolicy] before it is deployed.
  * Flowable evaluates expressions in many attributes and elements, such as the name of a user task and the definition
  * of a timer, so every attribute and text in the XML is checked, except the text of string fields, documentation and
- * text annotations, which Flowable never evaluates. Flowable joins the text of an element around a comment or a
+ * text annotations, including the copy of the text that Flowable Design keeps in the extension elements of a text
+ * annotation, because Flowable never evaluates them. Flowable joins the text of an element around a comment or a
  * processing instruction, so the text of an element is checked as a whole.
  */
 object BpmnExpressionValidator {
@@ -94,7 +95,7 @@ object BpmnExpressionValidator {
 
     private fun XMLStreamReader.isSkippedElement() =
         (namespaceURI == FLOWABLE_EXTENSIONS_NAMESPACE && localName == ELEMENT_FIELD_STRING) ||
-            (namespaceURI == BPMN2_NAMESPACE && localName in setOf(ELEMENT_DOCUMENTATION, ELEMENT_TEXT_ANNOTATION_TEXT))
+            (namespaceURI == BPMN2_NAMESPACE && localName in setOf(ELEMENT_DOCUMENTATION, ELEMENT_TEXT_ANNOTATION))
 
     private fun findViolations(node: Node): List<String> =
         when (node) {
