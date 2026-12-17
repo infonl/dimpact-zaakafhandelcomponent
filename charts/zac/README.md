@@ -430,7 +430,7 @@ git worktree remove ../zac-main
 | office_converter.image.tag | string | `"9.16.0@sha256:bb1516dc41ef6cfdea4a38101db56613d21238c6e7bd4cc0066c054a83634c1d"` |  |
 | office_converter.imagePullSecrets | list | `[]` |  |
 | office_converter.livenessProbe.enabled | bool | `true` | Set to `false` for an image without a health endpoint. |
-| office_converter.livenessProbe.failureThreshold | int | `6` |  |
+| office_converter.livenessProbe.failureThreshold | int | `3` |  |
 | office_converter.livenessProbe.path | string | `"/health"` | Gotenberg answers `/health` without basic authentication. Change it for an image with another health endpoint. |
 | office_converter.livenessProbe.periodSeconds | int | `10` |  |
 | office_converter.livenessProbe.timeoutSeconds | int | `5` |  |
@@ -457,6 +457,11 @@ git worktree remove ../zac-main
 | office_converter.service.annotations | object | `{}` |  |
 | office_converter.service.port | int | `80` |  |
 | office_converter.service.type | string | `"ClusterIP"` |  |
+| office_converter.startupProbe.enabled | bool | `true` | Set to `false` for an image without a health endpoint. |
+| office_converter.startupProbe.failureThreshold | int | `30` | With `periodSeconds` the time the office converter gets to start before Kubernetes restarts it. The liveness and readiness probes start after it succeeds. |
+| office_converter.startupProbe.path | string | `"/health"` | Gotenberg answers `/health` without basic authentication. Change it for an image with another health endpoint. |
+| office_converter.startupProbe.periodSeconds | int | `2` |  |
+| office_converter.startupProbe.timeoutSeconds | int | `5` |  |
 | office_converter.tolerations | list | `[]` |  |
 | office_converter.topologySpreadConstraints | list | `[]` |  |
 | office_converter.username | string | `""` | Office converter basic authentication user name. Required; the office converter rejects unauthenticated requests. |
