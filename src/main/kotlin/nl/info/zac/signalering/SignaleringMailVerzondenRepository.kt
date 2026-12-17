@@ -14,9 +14,8 @@ import jakarta.transaction.Transactional.TxType.SUPPORTS
 import nl.info.zac.database.flyway.FlywayIntegrator.Companion.SCHEMA
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import java.security.MessageDigest
+import nl.info.zac.util.sha256Hex
 import java.time.Duration
-import java.util.HexFormat
 
 /**
  * Records the signalering e-mails that a change in another system caused, so that the same change sends its e-mail
@@ -32,10 +31,7 @@ class SignaleringMailVerzondenRepository @Inject constructor(
     companion object {
         private const val TABLE = "$SCHEMA.signalering_mail_verzonden"
 
-        fun key(vararg parts: String?): String =
-            HexFormat.of().formatHex(
-                MessageDigest.getInstance("SHA-256").digest(parts.joinToString("\u0000") { it.orEmpty() }.toByteArray())
-            )
+        fun key(vararg parts: String?): String = sha256Hex(*parts)
     }
 
     /**

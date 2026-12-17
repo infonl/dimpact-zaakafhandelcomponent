@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+
+suite: Notification processing
+templates:
+  - templates/config.yaml
+values:
+  - ../ci/zac-chart-test-values.yaml
+tests:
+  - it: tries a notification 10 times and keeps a failed one 14 days by default
+    asserts:
+      - equal:
+          path: data.NOTIFICATION_PROCESSING_MAX_ATTEMPTS
+          value: "10"
+      - equal:
+          path: data.NOTIFICATION_FAILED_RETENTION_DAYS
+          value: "14"
+  - it: uses the configured number of attempts and retention days
+    set:
+      notifications:
+        processing:
+          maxAttempts: 5
+          failedRetentionDays: 30
+    asserts:
+      - equal:
+          path: data.NOTIFICATION_PROCESSING_MAX_ATTEMPTS
+          value: "5"
+      - equal:
+          path: data.NOTIFICATION_FAILED_RETENTION_DAYS
+          value: "30"

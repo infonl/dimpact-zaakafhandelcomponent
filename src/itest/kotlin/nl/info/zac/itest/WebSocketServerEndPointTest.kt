@@ -41,6 +41,7 @@ import nl.info.zac.itest.config.RAADPLEGER_1
 import nl.info.zac.itest.config.TestUser
 import nl.info.zac.itest.config.USER_WITHOUT_READ_ROLE
 import nl.info.zac.itest.util.WebSocketTestListener
+import nl.info.zac.itest.util.resendNotificationEveryFewSeconds
 import nl.info.zac.itest.util.sleepForOpenZaakUniqueConstraint
 import nl.info.zac.itest.util.todayInZac
 import okhttp3.Headers
@@ -251,7 +252,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             val webSocketTestListener = connectWebSocket()
 
             `when`("a notification is sent to ZAC that the zaak has been updated") {
-                eventually(30.seconds) {
+                eventually(resendNotificationEveryFewSeconds) {
                     sendZaakNotification()
                     webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
                 }
@@ -423,7 +424,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
                         }
 
                 `when`("the notification is sent to ZAC") {
-                    eventually(30.seconds) {
+                    eventually(resendNotificationEveryFewSeconds) {
                         sendNotification(
                             resource = notifiedResource.resource,
                             resourceUrl = notifiedResource.resourcePath
@@ -505,7 +506,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             val webSocketTestListener = connectWebSocket(testUser = BEHANDELAAR_1)
 
             `when`("a notification is sent to ZAC that the behandelaar rol of the zaak has been created") {
-                eventually(30.seconds) {
+                eventually(resendNotificationEveryFewSeconds) {
                     sendNotification(
                         resource = "rol",
                         resourceUrl = behandelaarRolUrl,
@@ -532,7 +533,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             val webSocketTestListener = connectWebSocket()
 
             `when`("notifications are sent to ZAC that the zaak and one of its rollen have been updated") {
-                eventually(30.seconds) {
+                eventually(resendNotificationEveryFewSeconds) {
                     sendZaakNotification()
                     sendRolNotification()
                     webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
@@ -553,7 +554,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             val userWithoutReadRoleWebSocketTestListener = connectWebSocket(testUser = USER_WITHOUT_READ_ROLE)
 
             `when`("a notification is sent to ZAC that the zaak has been updated") {
-                eventually(30.seconds) {
+                eventually(resendNotificationEveryFewSeconds) {
                     sendZaakNotification()
                     raadplegerWebSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
                 }
@@ -644,7 +645,7 @@ class WebSocketServerEndPointTest : BehaviorSpec({
             )
 
             `when`("a notification is sent to ZAC that the zaak has been updated") {
-                eventually(30.seconds) {
+                eventually(resendNotificationEveryFewSeconds) {
                     sendZaakNotification()
                     webSocketTestListener.screenEventsFor(SCREEN_EVENT_TYPE_ZAAK, zaakUuid).shouldNotBeEmpty()
                 }

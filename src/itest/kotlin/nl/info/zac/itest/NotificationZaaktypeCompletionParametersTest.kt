@@ -30,7 +30,9 @@ import nl.info.zac.itest.config.ZaaktypeConfigurationType.BPMN
 import nl.info.zac.itest.config.ZaaktypeConfigurationType.CMMN
 import nl.info.zac.itest.config.ZaaktypeConfigurationUnderTest
 import nl.info.zac.itest.util.WebSocketTestListener
+import nl.info.zac.itest.util.awaitNotificationsHandled
 import nl.info.zac.itest.util.queryZacDatabase
+import nl.info.zac.itest.util.resendNotificationEveryFewSeconds
 import okhttp3.Headers
 import org.json.JSONArray
 import org.json.JSONObject
@@ -66,7 +68,7 @@ class NotificationZaaktypeCompletionParametersTest : BehaviorSpec({
         ).code shouldBe HTTP_OK
     }
 
-    fun sendZaaktypeCreatedNotification(zaaktypeUuid: UUID) {
+    suspend fun sendZaaktypeCreatedNotification(zaaktypeUuid: UUID) {
         val zaaktypeUri = "$OPEN_ZAAK_BASE_URI/catalogi/api/v1/zaaktypen/$zaaktypeUuid"
         itestHttpClient.performJSONPostRequest(
             url = "$ZAC_API_URI/notificaties",
@@ -87,6 +89,7 @@ class NotificationZaaktypeCompletionParametersTest : BehaviorSpec({
                 )
             ).toString()
         ).code shouldBe HTTP_NO_CONTENT
+        awaitNotificationsHandled(zaaktypeUri)
     }
 
     fun readStoredConfiguration(zaaktypeUuid: UUID, columns: String) =
@@ -200,7 +203,7 @@ class NotificationZaaktypeCompletionParametersTest : BehaviorSpec({
                 "a notification is received that a second version of the zaaktype was published, resent until the " +
                     "websocket, which ZAC registers asynchronously, receives the event"
             ) {
-                eventually(30.seconds) {
+                eventually(resendNotificationEveryFewSeconds) {
                     sendZaaktypeCreatedNotification(zaaktypeConfigurationUnderTest.secondVersionZaaktypeUuid)
                     zaaktypeConfiguratiesWebSocketListener
                         .screenEventsFor("ZAAKTYPE_CONFIGURATIES", "zaaktype-configuraties")

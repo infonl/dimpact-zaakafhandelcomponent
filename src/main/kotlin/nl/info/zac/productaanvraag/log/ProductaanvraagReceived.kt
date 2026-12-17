@@ -5,9 +5,10 @@
 package nl.info.zac.productaanvraag.log
 
 import nl.info.zac.log.LogEvent
+import nl.info.zac.productaanvraag.ProductaanvraagClaim
 import java.util.UUID
 
 class ProductaanvraagReceived(
     val productaanvraagObjectUuid: UUID,
-    val isHandlingSkipped: Boolean
+    val claim: ProductaanvraagClaim
 ) : LogEvent("Handling productaanvraag")

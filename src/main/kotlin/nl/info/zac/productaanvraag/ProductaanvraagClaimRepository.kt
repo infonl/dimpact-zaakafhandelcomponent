@@ -57,6 +57,10 @@ class ProductaanvraagClaimRepository @Inject constructor(
             RETURNING CAST(gestart_op AS TEXT)
         """
 
+        private const val STATUS_QUERY = """
+            SELECT status FROM $TABLE WHERE uuid_productaanvraag_object = :productaanvraagObjectUUID
+        """
+
         private const val RELEASE_QUERY = """
             DELETE FROM $TABLE
             WHERE uuid_productaanvraag_object = :productaanvraagObjectUUID
@@ -74,15 +78,27 @@ class ProductaanvraagClaimRepository @Inject constructor(
     /**
      * This function commits in its own transaction. Thus a concurrent notification for the same
      * productaanvraag sees the claim immediately, independent of the transaction scope of the caller.
+     * A claim that another handling released between the two statements counts as [ProductaanvraagClaim.HELD], so that
+     * the caller tries again.
      */
     @Transactional(REQUIRES_NEW)
-    fun claim(productaanvraagObjectUUID: UUID): ProductaanvraagClaimToken? =
-        entityManager.createNativeQuery(CLAIM_QUERY)
+    fun claim(productaanvraagObjectUUID: UUID): ProductaanvraagClaimResult {
+        val claimedAt = entityManager.createNativeQuery(CLAIM_QUERY)
             .setParameter("productaanvraagObjectUUID", productaanvraagObjectUUID)
             .setParameter("claimTimeoutMinutes", claimTimeoutMinutes)
             .resultList
             .singleOrNull()
-            ?.let { ProductaanvraagClaimToken(productaanvraagObjectUUID = productaanvraagObjectUUID, claimedAt = it as String) }
+        if (claimedAt != null) {
+            return ProductaanvraagClaimResult.claimed(
+                ProductaanvraagClaimToken(productaanvraagObjectUUID = productaanvraagObjectUUID, claimedAt = claimedAt as String)
+            )
+        }
+        val status = entityManager.createNativeQuery(STATUS_QUERY)
+            .setParameter("productaanvraagObjectUUID", productaanvraagObjectUUID)
+            .resultList
+            .singleOrNull()
+        return ProductaanvraagClaimResult(if (status == "DONE") ProductaanvraagClaim.DONE else ProductaanvraagClaim.HELD)
+    }
 
     @Transactional(REQUIRED)
     fun markDone(productaanvraagObjectUUID: UUID) {

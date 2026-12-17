@@ -26,7 +26,8 @@ On submitting this form Open Formulieren creates a product request using the fol
 2. ZAC has a subscription to these Product Request notifications, which means that Open Notifications forwards the notification to ZAC.
 After receiving the notification of creating a new Product Request, the following happens in ZAC:
    1. ZAC claims the Product Request (see [Handling redelivered notifications](#handling-redelivered-notifications) below).
-      If the claim is rejected, handling stops here and ZAC responds successfully without creating a zaak.
+      If the claim is rejected, handling stops here without creating a zaak. When another handling still holds the
+      claim, the attempt fails, so that the worker tries it again later.
    2. The Product Request is retrieved from Objecten.
    3. Based on the type of Product Request, the zaaktype is determined, and a zaak is created in Open Zaak.
       Note that this entails multiple requests to Open Zaak to create the related zaak data like zaakrollen and such.
@@ -95,17 +96,20 @@ sequenceDiagram
 
 ## Handling redelivered notifications
 
-Open Notifications guarantees at-least-once delivery: when ZAC does not acknowledge a notification before the delivery
-timeout elapses, the exact same notification is sent again. Without a guard, that second delivery would create a second
-zaak, a second CMMN case or BPMN process and a second confirmation email for the same Product Request.
+Open Notifications guarantees at-least-once delivery, and ZAC stores each notification before it handles it
+([ADR 0031](decisions/0031-store-a-received-notification-before-handling-it-and-retry-each-handler-on-its-own.md)).
+ZAC recognises a second delivery of the same notification and does not store it again. Still, the productaanvraag
+handler can run more than once for one Product Request: when it is retried after a failure, or when the Product Request
+arrives in two notifications. Without a guard, that would create a second zaak, a second CMMN case or BPMN process and a
+second confirmation email for the same Product Request.
 
 To prevent this, ZAC keeps a claim per Product Request object in its own database, in the
 `verwerkte_productaanvraag` table:
 
 1. Before doing any work, ZAC claims the Product Request object UUID. The claim is a single atomic upsert, so of two
    notifications arriving at the same time - whether on the same ZAC instance or on two different ones - only one can
-   win the claim. The loser stops immediately and ZAC still responds successfully, so Open Notifications stops
-   redelivering.
+   win the claim. The loser finds the claim held by the other handling: its attempt fails without doing any work, and
+   the worker tries it again with backoff. A handling that finds the claim `DONE` does nothing and counts as handled.
 2. The claim is set to `DONE` as soon as the zaak has been created and its CMMN case or BPMN process has been started,
    and for Product Requests without a zaaktype mapping as soon as the inbox product request has been registered.
    Setting up the zaak - document pairing, role assignment, linking stakeholders and contact details - runs at a
@@ -121,30 +125,34 @@ To prevent this, ZAC keeps a claim per Product Request object in its own databas
      the claim is set to `DONE`. ZAC sends its own confirmation email last: it records the sending on the process
      instance, which exists only once the process has started, and if sending is interrupted, ZAC does not handle the
      Product Request again.
-3. A claim that was taken but never set to `DONE`, for example because ZAC was restarted halfway through, is reclaimed
-   by a later notification once it is older than `PRODUCTAANVRAAG_CLAIM_TIMEOUT_MINUTES` (10 minutes by default,
+3. When the handling fails before the zaak is created, ZAC releases the claim, so that the next attempt of the worker
+   starts over. A missing Product Request object counts as handled.
+4. A claim that was taken but never set to `DONE`, for example because ZAC was restarted halfway through, is reclaimed
+   by a later attempt once it is older than `PRODUCTAANVRAAG_CLAIM_TIMEOUT_MINUTES` (10 minutes by default,
    configurable through the ZAC Helm chart). Handling then simply starts over, without manual intervention.
+   The worker takes such a notification over after its lease of 5 minutes ends, before the claim is stale. Its
+   attempts fail on the held claim and are retried with backoff until the claim is stale.
    If the handling was interrupted after the zaak had been created, starting over creates a new zaak, and the earlier
    zaak stays without a case or process.
    A claim is released only by the handling that took it: the release checks the time at which the claim was taken. A
    handling that ran longer than the timeout therefore cannot release the claim of the handling that took over.
 
-When handling fails with an error instead of being interrupted, ZAC logs the error and answers the notification with
-an error, so Open Notifications delivers it again:
-- When the error happens before the zaak is created, ZAC releases the claim at once, so that the next delivery claims
+When handling fails with an error instead of being interrupted, ZAC logs the error and the worker tries the
+productaanvraag handler again with backoff:
+- When the error happens before the zaak is created, ZAC releases the claim at once, so that the next attempt claims
   the Product Request again and creates the zaak. This includes the case in which Open Zaak created the zaak but ZAC
-  did not get the answer, for example because of a read timeout: ZAC cannot tell that case apart, so the next delivery
+  did not get the answer, for example because of a read timeout: ZAC cannot tell that case apart, so the next attempt
   creates a second zaak, and the first stays without a case or process. That is accepted: a zaak too many is better
   for the citizen than no zaak, and closing the gap would need ZAC to look in Open Zaak for a zaak of the Product
   Request before it creates one.
 - When the error happens after the zaak is created - while starting the case or process, or while setting up a BPMN
   zaak - ZAC still sets the claim to `DONE`, because handling the Product Request again would create a second zaak.
-  The next delivery finds the claim done and does nothing. The zaak then stays without a case or process, or without
+  The next attempt finds the claim done and does nothing. The zaak then stays without a case or process, or without
   part of its set-up, and the logged error tells which.
 - When setting the claim to `DONE` itself fails after the zaak is created, ZAC keeps the claim instead of releasing it,
-  so that the next delivery does not create a second zaak at once. Once the claim is older than the timeout, a later
-  delivery reclaims it and creates a second zaak, because ZAC does not look in Open Zaak for a zaak of the Product
-  Request.
+  so that the next attempt fails on the held claim instead of creating a second zaak at once. Once the claim is older
+  than the timeout, a later attempt reclaims it and creates a second zaak, because ZAC does not look in Open Zaak for
+  a zaak of the Product Request.
 - A Product Request object that does not exist, or that is not a Product Request Dimpact, has its claim released and
   is acknowledged, because a later delivery cannot change that.
 

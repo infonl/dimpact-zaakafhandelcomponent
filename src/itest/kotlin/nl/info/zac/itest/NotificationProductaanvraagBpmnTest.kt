@@ -30,6 +30,7 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAAK_PRODUCTAANVRAAG_BPMN_IDE
 import nl.info.zac.itest.config.ItestConfiguration.ZAAK_PRODUCTAANVRAAG_BPMN_UITERLIJKE_EINDDATUM_AFDOENING
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.config.RAADPLEGER_1
+import nl.info.zac.itest.util.awaitNotificationsHandled
 import nl.info.zac.itest.util.shouldEqualJsonIgnoringExtraneousFields
 import okhttp3.Headers
 import org.json.JSONArray
@@ -87,6 +88,7 @@ class NotificationProductaanvraagBpmnTest : BehaviorSpec({
                     )
                 ).toString()
             )
+            awaitNotificationsHandled("$OBJECTS_BASE_URI/$OBJECT_PRODUCTAANVRAAG_BPMN_1_UUID")
             logger.info { "Requested product aanvraag: $OBJECT_PRODUCTAANVRAAG_BPMN_1_UUID" }
 
             then(

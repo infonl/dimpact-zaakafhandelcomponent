@@ -29,6 +29,7 @@ import nl.info.zac.itest.config.ItestConfiguration.ZAC_API_URI
 import nl.info.zac.itest.config.ItestConfiguration.ZAC_INTERNAL_ENDPOINTS_API_KEY
 import nl.info.zac.itest.config.RECORDMANAGER_1
 import nl.info.zac.itest.config.TestUser
+import nl.info.zac.itest.util.awaitNotificationsHandled
 import nl.info.zac.itest.util.sleepForOpenZaakUniqueConstraint
 import nl.info.zac.itest.util.waitForReindexToFinish
 import nl.info.zac.itest.util.zacContainerLogs
@@ -112,7 +113,7 @@ class NotificationZaakDestroyTest : BehaviorSpec({
         }
     }
 
-    fun sendZaakDestroyNotification(zaakUuid: UUID) =
+    suspend fun sendZaakDestroyNotification(zaakUuid: UUID) =
         itestHttpClient.performJSONPostRequest(
             url = "$ZAC_API_URI/notificaties",
             headers = Headers.headersOf(
@@ -131,7 +132,9 @@ class NotificationZaakDestroyTest : BehaviorSpec({
                     "aanmaakdatum" to ZonedDateTime.now(ZoneId.of("UTC")).toString()
                 )
             ).toString()
-        )
+        ).also {
+            awaitNotificationsHandled("$OPEN_ZAAK_BASE_URI/zaken/api/v1/zaken/$zaakUuid")
+        }
 
     given(
         """

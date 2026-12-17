@@ -76,6 +76,8 @@ data:
   OPA_API_CLIENT_MP_REST_URL: http://{{ include "zaakafhandelcomponent.opa.fullname" . }}:{{ .Values.opa.service.port }}
   {{- end }}
   {{- end }}
+  NOTIFICATION_FAILED_RETENTION_DAYS: {{ .Values.notifications.processing.failedRetentionDays | default 14 | quote }}
+  NOTIFICATION_PROCESSING_MAX_ATTEMPTS: {{ .Values.notifications.processing.maxAttempts | default 10 | quote }}
   OPEN_FORMS_URL: {{ required "Valid .Values.openForms.url entry required!" .Values.openForms.url }}
   PABC_API_CLIENT_MP_REST_URL: {{ .Values.pabcApi.url }}
   PRODUCTAANVRAAG_CLAIM_TIMEOUT_MINUTES: {{ .Values.productaanvraag.claimTimeoutMinutes | default 10 | quote }}

@@ -19,6 +19,7 @@ nl.info.zac.itest.ZaakRestServiceTest
 [shard 2]
 
 # specs annotated with @Isolate
+nl.info.zac.itest.NotificationRecoveryTest
 nl.info.zac.itest.ReferenceTableRestServiceTest
 nl.info.zac.itest.SignaleringRestServiceTaakSignaleringenTest
 
@@ -55,6 +56,7 @@ nl.info.zac.itest.bpmn.BpmnZaakRestServiceTest
 nl.info.zac.itest.bpmn.ZaaktypeConfigurationRestServiceBpmnUpdateTest
 nl.info.zac.itest.EnkelvoudigInformatieObjectRestServiceZaakspecifiekAutorisatieTest
 nl.info.zac.itest.HealthCheckRestServiceTest
+nl.info.zac.itest.NotificationInboxTest
 nl.info.zac.itest.SearchRestServiceZaakspecifiekAutorisatieTest
 nl.info.zac.itest.TaskRestServiceGoedkeurenTest
 nl.info.zac.itest.ZaakKoppelenRestServiceTest

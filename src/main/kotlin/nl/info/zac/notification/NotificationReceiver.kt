@@ -4,7 +4,6 @@
  */
 package nl.info.zac.notification
 
-import jakarta.enterprise.inject.Instance
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import jakarta.json.Json
@@ -15,7 +14,6 @@ import jakarta.json.JsonValue
 import jakarta.json.bind.JsonbBuilder
 import jakarta.json.bind.JsonbConfig
 import jakarta.json.bind.JsonbException
-import jakarta.servlet.http.HttpSession
 import jakarta.ws.rs.Consumes
 import jakarta.ws.rs.POST
 import jakarta.ws.rs.Path
@@ -24,15 +22,13 @@ import jakarta.ws.rs.core.Context
 import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
-import nl.info.zac.authentication.ActiveSession
-import nl.info.zac.authentication.setFunctioneelGebruiker
 import nl.info.zac.log.ZacLogger
-import nl.info.zac.notification.handler.ChangeEventHandlerName
 import nl.info.zac.notification.handler.ChangeEventHandlers
+import nl.info.zac.notification.inbox.NotificationProcessor
+import nl.info.zac.notification.inbox.ReceivedNotificationRepository
+import nl.info.zac.notification.inbox.StoreOutcome
+import nl.info.zac.notification.inbox.deliveryIdentity
 import nl.info.zac.notification.log.MalformedNotificationRejected
-import nl.info.zac.notification.log.NotificationDuplicateIgnored
-import nl.info.zac.notification.log.NotificationHandlingFailed
-import nl.info.zac.notification.log.NotificationInProgressDeferred
 import nl.info.zac.notification.log.NotificationReceived
 import nl.info.zac.notification.log.TestNotificationReceived
 import nl.info.zac.time.NotificationDateTimeAdapter
@@ -51,16 +47,13 @@ import java.io.StringReader
 @Singleton
 @NoArgConstructor
 @AllOpen
-@Suppress("TooManyFunctions")
 class NotificationReceiver @Inject constructor(
     private val changeEventHandlers: ChangeEventHandlers,
+    private val receivedNotificationRepository: ReceivedNotificationRepository,
+    private val notificationProcessor: NotificationProcessor,
 
     @ConfigProperty(name = "OPEN_NOTIFICATIONS_API_SECRET_KEY")
-    private val secret: String,
-
-    @ActiveSession
-    private val httpSession: Instance<HttpSession>,
-    private val receivedNotificationStore: ReceivedNotificationStore
+    private val secret: String
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(NotificationReceiver::class)
@@ -94,47 +87,27 @@ class NotificationReceiver @Inject constructor(
         return Response.status(Response.Status.BAD_REQUEST).build()
     }
 
+    /**
+     * Stores the notification and answers at once; [NotificationProcessor] handles it. A notification that ZAC
+     * received before is not stored again, so that it is handled once.
+     */
     fun notificatieReceive(headers: HttpHeaders, notification: Notification): Response {
         if (!isAuthenticated(headers)) {
             return Response.noContent().status(Response.Status.FORBIDDEN).build()
         }
-        setFunctioneelGebruiker(httpSession.get())
-        LOG.info(notification.toNotificationReceived())
-        return when (receivedNotificationStore.register(notification)) {
-            NotificationReceipt.FIRST -> handleFirstReceipt(notification)
-            NotificationReceipt.IN_PROGRESS -> {
-                LOG.info(
-                    NotificationInProgressDeferred(notification.channel, notification.resourceUrl, notification.action)
-                )
-                Response.status(Response.Status.SERVICE_UNAVAILABLE).build()
-            }
-            NotificationReceipt.HANDLED -> {
-                LOG.info(
-                    NotificationDuplicateIgnored(notification.channel, notification.resourceUrl, notification.action)
-                )
-                Response.noContent().build()
-            }
+        val changeEvent = notification.toChangeEvent()
+        if (changeEvent.channel == Channel.TEST) {
+            LOG.info(TestNotificationReceived)
         }
-    }
-
-    /**
-     * When the handling fails, the store forgets the notification, so that the next delivery of it is handled. A failed
-     * productaanvraag answers 500 whatever its exception, which the exception mapper could turn into a 400 that tells
-     * Open Notificaties that the notification itself is wrong.
-     */
-    @Suppress("TooGenericExceptionCaught")
-    private fun handleFirstReceipt(notification: Notification): Response {
-        val isHandled = try {
-            handleNotification(notification)
-        } catch (runtimeException: RuntimeException) {
-            receivedNotificationStore.forget(notification)
-            throw runtimeException
+        val storeOutcome = receivedNotificationRepository.store(
+            identity = notification.deliveryIdentity(),
+            changeEvent = changeEvent,
+            handlers = changeEventHandlers.applyingTo(changeEvent).map { it.name }
+        )
+        LOG.info(notification.toNotificationReceived(storeOutcome))
+        if (storeOutcome == StoreOutcome.STORED || storeOutcome == StoreOutcome.SCHEDULED_AGAIN) {
+            notificationProcessor.wakeUp()
         }
-        if (!isHandled) {
-            receivedNotificationStore.forget(notification)
-            return Response.serverError().build()
-        }
-        receivedNotificationStore.markHandled(notification)
         return Response.noContent().build()
     }
 
@@ -168,48 +141,13 @@ class NotificationReceiver @Inject constructor(
 
     private fun isAuthenticated(headers: HttpHeaders) = secret == headers.getHeaderString(HttpHeaders.AUTHORIZATION)
 
-    /**
-     * Runs every handler, also when an earlier one failed. Only a failure of the productaanvraag handler reaches Open
-     * Notificaties, so that it delivers the notification again.
-     *
-     * @return `false` when the productaanvraag handler failed
-     */
-    @Suppress("TooGenericExceptionCaught")
-    private fun handleNotification(notification: Notification): Boolean {
-        if (notification.channel == Channel.TEST) {
-            LOG.info(TestNotificationReceived)
-        }
-        val changeEvent = notification.toChangeEvent()
-        val productaanvraagFailures = changeEventHandlers.applyingTo(changeEvent).mapNotNull { handler ->
-            try {
-                handler.handle(changeEvent)
-                null
-            } catch (runtimeException: RuntimeException) {
-                warning(handler.name, changeEvent, runtimeException)
-                runtimeException.takeIf { handler.name == ChangeEventHandlerName.PRODUCTAANVRAAG }
-            }
-        }
-        return productaanvraagFailures.isEmpty()
-    }
-
-    private fun warning(handler: ChangeEventHandlerName, changeEvent: ChangeEvent, runtimeException: RuntimeException) =
-        LOG.warning(
-            NotificationHandlingFailed(
-                handler = handler.code,
-                channel = changeEvent.channel,
-                resource = changeEvent.resource,
-                resourceUrl = changeEvent.resourceUrl,
-                action = changeEvent.action
-            ),
-            runtimeException
-        )
-
-    private fun Notification.toNotificationReceived() = NotificationReceived(
+    private fun Notification.toNotificationReceived(storeOutcome: StoreOutcome) = NotificationReceived(
         channel = channel,
         mainResourceUrl = mainResourceUrl,
         resource = resource,
         resourceUrl = resourceUrl,
         action = action,
-        creationDateTime = creationDateTime
+        creationDateTime = creationDateTime,
+        storeOutcome = storeOutcome
     )
 }
