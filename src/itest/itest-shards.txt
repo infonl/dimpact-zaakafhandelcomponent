@@ -37,6 +37,7 @@ nl.info.zac.itest.NotificationInformatieobjectDestroyTest
 nl.info.zac.itest.NotificationTest
 nl.info.zac.itest.NotificationZaakinformatieobjectDestroyTest
 nl.info.zac.itest.SearchRestServiceTest
+nl.info.zac.itest.SecurityHeadersTest
 nl.info.zac.itest.StaticCacheFilterTest
 nl.info.zac.itest.TaskRestServiceCompleteTest
 nl.info.zac.itest.TaskRestServiceTaakbehandelaarZaakspecifiekAutorisatieTest
@@ -95,6 +96,7 @@ nl.info.zac.itest.ZaaktypeConfigurationRestServiceRoundTripTest
 [shard 5]
 
 # specs annotated with @Isolate
+nl.info.zac.itest.NotificatieAdminRestServiceTest
 nl.info.zac.itest.SignaleringAdminRestServiceTest
 nl.info.zac.itest.SignaleringRestServiceTest
 

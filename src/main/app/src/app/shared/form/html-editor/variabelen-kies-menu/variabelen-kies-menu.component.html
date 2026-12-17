@@ -18,7 +18,7 @@
     <tr>
       <button mat-menu-item type="button" (click)="plakExpressie(variabele)">
         {{
-          `${variabele}: ${`mailtemplate.variabele.${variabele}` | i18nKey | translate}`
+          `${variabele}: ${(`mailtemplate.variabele.${variabele}` | i18nKey | translate)}`
         }}
       </button>
     </tr>

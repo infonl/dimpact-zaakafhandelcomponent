@@ -8,9 +8,7 @@ import { Directive, input } from "@angular/core";
 import type { Observable } from "rxjs";
 
 type TableDataSource<T> =
-  | readonly T[]
-  | DataSource<T>
-  | Observable<readonly T[]>;
+  readonly T[] | DataSource<T> | Observable<readonly T[]>;
 
 /**
  * `matCellDef` exposes its row as `any`, because `CdkCellDef` carries no

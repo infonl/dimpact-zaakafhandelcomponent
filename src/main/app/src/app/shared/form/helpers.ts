@@ -67,12 +67,10 @@ export class FormHelper {
           ?.minLength?.requiredLength as number | null;
       case Validators.min.name:
         return control.validator(new FormControl(-Infinity))?.min?.min as
-          | number
-          | null;
+          number | null;
       case Validators.max.name:
         return control.validator(new FormControl(Infinity))?.max?.max as
-          | number
-          | null;
+          number | null;
       default:
         return null;
     }

@@ -50,9 +50,7 @@
             bagObjectGegevens.bagObject?.identificatie,
           ]"
           (click)="$event.stopPropagation()"
-          [id]="
-            `bagObject_${bagObjectGegevens.bagObject?.identificatie}_button`
-          "
+          [id]="`bagObject_${bagObjectGegevens.bagObject?.identificatie}_button`"
           [title]="bekijkenLabel"
           [attr.aria-label]="bekijkenLabel"
         >

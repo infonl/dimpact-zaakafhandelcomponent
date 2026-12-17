@@ -75,9 +75,11 @@
                     @if (card.signaleringType) {
                       <mat-icon
                         class="cardtype"
-                        [title]="`signalering.type.${card.signaleringType}`
+                        [title]="
+                          `signalering.type.${card.signaleringType}`
                             | i18nKey
-                            | translate"
+                            | translate
+                        "
                       >
                         notifications_active
                       </mat-icon>

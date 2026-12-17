@@ -16,6 +16,10 @@ interface RestPageParameters {
     var rows: Int
 }
 
+/**
+ * The index of the first row of the page, capped at [Int.MAX_VALUE] instead of overflowing.
+ */
+fun RestPageParameters.offset(): Int = (page.toLong() * rows).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
 fun <T> List<T>.takePage(restPageParameters: RestPageParameters): List<T> =
-    drop((restPageParameters.page.toLong() * restPageParameters.rows).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-        .take(restPageParameters.rows)
+    drop(restPageParameters.offset()).take(restPageParameters.rows)
