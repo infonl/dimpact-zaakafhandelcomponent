@@ -6,10 +6,7 @@
 import { GeneratedType } from "../../../shared/utils/generated-types";
 
 export type InitiatorViewType =
-  | "PERSON"
-  | "COMPANY"
-  | "CONTACT_DETAILS"
-  | "ADD";
+  "PERSON" | "COMPANY" | "CONTACT_DETAILS" | "ADD";
 
 type Zaak = GeneratedType<"RestZaak">;
 
@@ -32,7 +29,7 @@ export function hasZaakSpecificContactDetails(zaak: Zaak) {
   const { zaakSpecificContactDetails } = zaak;
   return Boolean(
     zaakSpecificContactDetails?.telephoneNumber ||
-      zaakSpecificContactDetails?.emailAddress,
+    zaakSpecificContactDetails?.emailAddress,
   );
 }
 
@@ -66,15 +63,15 @@ export function initiatorViewType(zaak: Zaak): InitiatorViewType {
 export function allowBedrijf(zaak: Zaak) {
   return Boolean(
     zaak.rechten.canToevoegenInitiatorBedrijf &&
-      betrokkeneKoppelingen(zaak)?.isKvkKoppelenEnabled,
+    betrokkeneKoppelingen(zaak)?.isKvkKoppelenEnabled,
   );
 }
 
 export function allowPersoon(zaak: Zaak, hasBrpSearchRight: boolean) {
   return Boolean(
     zaak.rechten.canToevoegenInitiatorPersoon &&
-      betrokkeneKoppelingen(zaak)?.isBrpKoppelenEnabled &&
-      hasBrpSearchRight,
+    betrokkeneKoppelingen(zaak)?.isBrpKoppelenEnabled &&
+    hasBrpSearchRight,
   );
 }
 
@@ -98,6 +95,6 @@ export function showBetrokkeneKoppelingen(
 
   return Boolean(
     (koppelingen?.isBrpKoppelenEnabled || koppelingen?.isKvkKoppelenEnabled) &&
-      betrokkenenCount,
+    betrokkenenCount,
   );
 }

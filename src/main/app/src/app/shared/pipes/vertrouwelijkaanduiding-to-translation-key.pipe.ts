@@ -11,9 +11,7 @@ import { toI18nKey } from "../utils/i18n-key";
   name: "vertrouwelijkaanduidingToTranslationKey",
   standalone: true,
 })
-export class VertrouwelijkaanduidingToTranslationKeyPipe
-  implements PipeTransform
-{
+export class VertrouwelijkaanduidingToTranslationKeyPipe implements PipeTransform {
   public static readonly expectedKeys = [
     "OPENBAAR",
     "BEPERKT_OPENBAAR",

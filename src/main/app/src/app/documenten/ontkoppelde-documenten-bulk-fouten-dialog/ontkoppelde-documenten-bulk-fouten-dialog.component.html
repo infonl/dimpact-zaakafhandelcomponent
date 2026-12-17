@@ -27,8 +27,7 @@
   <ul>
     @for (failure of data.mislukt; track failure.id) {
       <li>
-        <strong>{{ failure.titel }}</strong
-        >:
+        <strong>{{ failure.titel }}</strong>:
         {{
           `ontkoppelde-documenten.bulk.foutcode.${failure.foutcode === "OPEN_ZAAK_FOUT" ? `${data.actie}.` : ""}${failure.foutcode}`
             | i18nKey

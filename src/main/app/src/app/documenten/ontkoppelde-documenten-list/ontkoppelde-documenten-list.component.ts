@@ -356,8 +356,7 @@ export class OntkoppeldeDocumentenListComponent
     );
     this.sort().active = search.sort ?? this.listParametersSort.sort;
     this.sort().direction = (search.order ?? this.listParametersSort.order) as
-      | "asc"
-      | "desc";
+      "asc" | "desc";
     this.paginator().pageIndex = search.page ?? 0;
     this.paginator().pageSize = search.maxResults ?? this.paginator().pageSize;
   }

@@ -84,15 +84,15 @@ export class PersoonsgegevensComponent {
   protected allowedToChangeInitiatorBedrijf() {
     return Boolean(
       this.zaak().rechten.canToevoegenInitiatorBedrijf &&
-        this.koppelingen()?.isKvkKoppelenEnabled,
+      this.koppelingen()?.isKvkKoppelenEnabled,
     );
   }
 
   protected allowedToChangeAndSearchInitiatorPersoon() {
     return Boolean(
       this.zaak().rechten.canToevoegenInitiatorPersoon &&
-        this.koppelingen()?.isBrpKoppelenEnabled &&
-        this.brpRechtenQuery.data()?.canZoeken,
+      this.koppelingen()?.isBrpKoppelenEnabled &&
+      this.brpRechtenQuery.data()?.canZoeken,
     );
   }
 

@@ -68,9 +68,7 @@
   >
     <img
       [src]="`/rest/zaken/${zaak().uuid}/process-diagram?t=${cacheBuster}`"
-      [alt]="
-        `${zaak().bpmnProcessDefinition!.processDefinitionName} - ${'versie' | translate} ${zaak().bpmnProcessDefinition!.processDefinitionVersion}`
-      "
+      [alt]="`${zaak().bpmnProcessDefinition!.processDefinitionName} - ${('versie' | translate)} ${zaak().bpmnProcessDefinition!.processDefinitionVersion}`"
       [style.transform]="`scale(${zoomLevel()})`"
       class="diagram-image"
     />

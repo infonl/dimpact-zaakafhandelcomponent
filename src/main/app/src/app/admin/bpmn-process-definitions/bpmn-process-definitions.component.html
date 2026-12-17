@@ -116,7 +116,7 @@
                     type="button"
                     mat-icon-button
                     [disabled]="node.definition.details?.isInUse"
-                    [attr.aria-label]="`${'actie.verwijderen' | translate} ${node.name}`"
+                    [attr.aria-label]="`${('actie.verwijderen' | translate)} ${node.name}`"
                     (click)="deleteProcessDefinition(node)"
                   >
                     <mat-icon>delete</mat-icon>
