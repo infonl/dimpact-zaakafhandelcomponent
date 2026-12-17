@@ -388,14 +388,12 @@ git worktree remove ../zac-main
 | nginx.image.repository | string | `"docker.io/nginx/nginx-unprivileged"` |  |
 | nginx.image.tag | string | `"1.31.11@sha256:87cd6e890c9addbe788e5d6ca2eeef0d7eef4ae287a26ed8e7c0dce5e8e32087"` |  |
 | nginx.livenessProbe.failureThreshold | int | `3` |  |
-| nginx.livenessProbe.initialDelaySeconds | int | `60` |  |
 | nginx.livenessProbe.periodSeconds | int | `10` |  |
 | nginx.livenessProbe.successThreshold | int | `1` |  |
 | nginx.livenessProbe.timeoutSeconds | int | `5` |  |
 | nginx.podLabels | object | `{}` |  |
 | nginx.proxy_timeout | string | `"1800s"` | Read and send timeout towards ZAC. Uploading or downloading a document of hundreds of megabytes over a slow connection takes far longer than the nginx default of 60s. |
 | nginx.readinessProbe.failureThreshold | int | `3` |  |
-| nginx.readinessProbe.initialDelaySeconds | int | `30` |  |
 | nginx.readinessProbe.periodSeconds | int | `10` |  |
 | nginx.readinessProbe.successThreshold | int | `1` |  |
 | nginx.readinessProbe.timeoutSeconds | int | `5` |  |
@@ -410,6 +408,9 @@ git worktree remove ../zac-main
 | nginx.service.annotations | object | `{}` |  |
 | nginx.service.port | int | `80` |  |
 | nginx.service.type | string | `"ClusterIP"` |  |
+| nginx.startupProbe.failureThreshold | int | `30` | With `periodSeconds` the time nginx gets to start before Kubernetes restarts it. The liveness and readiness probes start after it succeeds. |
+| nginx.startupProbe.periodSeconds | int | `2` |  |
+| nginx.startupProbe.timeoutSeconds | int | `5` |  |
 | nginx.topologySpreadConstraints | list | `[]` |  |
 | nginx.useXForwardedHost | bool | `false` |  |
 | nodeSelector | object | `{}` | set node selector parameters |
@@ -428,11 +429,21 @@ git worktree remove ../zac-main
 | office_converter.image.repository | string | `"docker.io/gotenberg/gotenberg"` |  |
 | office_converter.image.tag | string | `"9.16.0@sha256:bb1516dc41ef6cfdea4a38101db56613d21238c6e7bd4cc0066c054a83634c1d"` |  |
 | office_converter.imagePullSecrets | list | `[]` |  |
+| office_converter.livenessProbe.enabled | bool | `true` | Set to `false` for an image without a health endpoint. |
+| office_converter.livenessProbe.failureThreshold | int | `6` |  |
+| office_converter.livenessProbe.path | string | `"/health"` | Gotenberg answers `/health` without basic authentication. Change it for an image with another health endpoint. |
+| office_converter.livenessProbe.periodSeconds | int | `10` |  |
+| office_converter.livenessProbe.timeoutSeconds | int | `5` |  |
 | office_converter.name | string | `"office-converter"` |  |
 | office_converter.nodeSelector | object | `{}` |  |
 | office_converter.password | string | `""` | Office converter basic authentication password. Required; the office converter rejects unauthenticated requests. |
 | office_converter.podAnnotations | object | `{}` |  |
 | office_converter.podSecurityContext.seccompProfile.type | string | `"RuntimeDefault"` |  |
+| office_converter.readinessProbe.enabled | bool | `true` | Set to `false` for an image without a health endpoint. |
+| office_converter.readinessProbe.failureThreshold | int | `3` |  |
+| office_converter.readinessProbe.path | string | `"/health"` | Gotenberg answers `/health` without basic authentication. Change it for an image with another health endpoint. |
+| office_converter.readinessProbe.periodSeconds | int | `10` |  |
+| office_converter.readinessProbe.timeoutSeconds | int | `5` |  |
 | office_converter.replicas | int | `1` |  |
 | office_converter.resources.limits.memory | string | `"1Gi"` |  |
 | office_converter.resources.requests.cpu | string | `"100m"` |  |
