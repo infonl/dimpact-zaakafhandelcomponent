@@ -46,7 +46,7 @@ object NotificationProblems {
         status = Response.Status.UNSUPPORTED_MEDIA_TYPE,
         code = "unsupported_media_type",
         title = "Unsupported media type in request.",
-        detail = "Send a notification as application/json."
+        detail = "Send a notification as application/json or as a CloudEvent."
     )
 
     fun serverError(): Response = fout(

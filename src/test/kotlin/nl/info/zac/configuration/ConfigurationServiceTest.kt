@@ -32,7 +32,8 @@ class ConfigurationServiceTest : BehaviorSpec({
         gemeenteNaam = "fakeGemeenteNaam",
         gemeenteMail = "fake@example.com",
         verantwoordelijkeOrganisatie = verantwoordelijkeOrganisatie,
-        zgwApiClientMpRestUrl = "https://example.com/zgw"
+        zgwApiClientMpRestUrl = "https://example.com/zgw",
+        isBpmnModelerEnabled = false
     )
     val configurationService = createConfigurationService()
 

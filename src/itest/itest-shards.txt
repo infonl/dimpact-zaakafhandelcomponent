@@ -12,6 +12,7 @@
 [shard 1]
 
 # specs annotated with @Isolate
+nl.info.zac.itest.NotificationChainTest
 nl.info.zac.itest.ZaakRestServiceTest
 
 # other specs

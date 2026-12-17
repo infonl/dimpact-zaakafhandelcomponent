@@ -134,7 +134,7 @@ such as `@slow` and `@timeout:N`, work too.
   Slack summary counts them, so a failure of the environment can be told from one of ZAC or the test.
 - A scenario fails when the browser blocks something on a page of ZAC because of its `Content-Security-Policy`, so a
   screen that needs a source the policy does not allow fails a journey (see
-  [ADR-0038](../../docs/solution-architecture/decisions/0038-set-the-http-security-headers-in-wildfly.md)).
+  [ADR-0039](../../docs/solution-architecture/decisions/0039-set-the-http-security-headers-in-wildfly.md)).
 - A scenario makes sure that the data that it needs is present. It does not rely on another scenario or on data that
   someone set up by hand. For example, the step that names a zaaktype sets up its zaakafhandelparameters when they
   are not what the journeys expect yet.

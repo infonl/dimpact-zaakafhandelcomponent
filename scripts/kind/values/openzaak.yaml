@@ -20,6 +20,9 @@ settings:
     resultBackend: redis://redis:6379/1
   isHttps: false
   disable2fa: true
+  # Open Notificaties turns a notification into a CloudEvent only when it has a source, and refuses the whole
+  # notification when an abonnement wants CloudEvents and the source is missing
+  notificationsSource: urn:nld:kind:openzaak
 
 # a ReadWriteOnce volume of the zac-dev chart, which also seeds it with the test documents of the test data
 persistence:

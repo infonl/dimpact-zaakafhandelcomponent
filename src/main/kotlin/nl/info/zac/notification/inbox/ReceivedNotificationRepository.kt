@@ -72,6 +72,33 @@ class ReceivedNotificationRepository @Inject constructor(
             RETURNING id_ontvangen_notificatie, xmax = 0
         """
 
+        /**
+         * Serialises the deliveries of one change among ZAC instances until the transaction ends, so that a classic
+         * notification and its CloudEvent twin that arrive at the same time are paired instead of both handled.
+         */
+        private const val LOCK_CHANGE_KEY_QUERY = """
+            SELECT count(*) FROM (SELECT pg_advisory_xact_lock(hashtextextended(:changeKey, 0))) AS change_key_lock
+        """
+
+        /**
+         * The oldest delivery of the same change in the other form that is not paired yet: not a twin itself and no
+         * twin of another delivery. Pairing one to one keeps two changes in the same second apart. A twin whose
+         * original was removed has no `tweeling_van` any more, so its status excludes it.
+         */
+        private const val FIND_TWIN_QUERY = """
+            SELECT candidate.id_ontvangen_notificatie FROM $TABLE candidate
+            WHERE candidate.wijzigingssleutel = :changeKey
+              AND candidate.vorm <> :form
+              AND candidate.id_ontvangen_notificatie <> :id
+              AND candidate.tweeling_van IS NULL
+              AND candidate.status <> 'TWEELING'
+              AND NOT EXISTS (
+                  SELECT 1 FROM $TABLE twin WHERE twin.tweeling_van = candidate.id_ontvangen_notificatie
+              )
+            ORDER BY candidate.id_ontvangen_notificatie
+            LIMIT 1
+        """
+
         private const val CLAIM_QUERY = """
             UPDATE $TABLE
             SET vergrendeld_tot = now() + make_interval(secs => :leaseSeconds), vergrendeld_door = CAST(:token AS UUID)
@@ -103,33 +130,23 @@ class ReceivedNotificationRepository @Inject constructor(
     fun store(
         identity: DeliveryIdentity,
         changeEvent: ChangeEvent,
+        changeKey: String,
         handlers: List<ChangeEventHandlerName>
     ): StoreOutcome {
-        val row = entityManager.createNativeQuery(STORE_QUERY)
-            .setParameter("source", identity.source)
-            .setParameter("messageId", identity.messageId)
-            .setParameter("form", identity.form.name)
-            .setParameter("changeKey", changeEvent.changeKey())
-            .setParameter("channel", changeEvent.channel.name)
-            .setParameter("mainResourceUrl", changeEvent.mainResourceUrl.toString())
-            .setParameter("resource", changeEvent.resource.name)
-            .setParameter("resourceUrl", changeEvent.resourceUrl.toString())
-            .setParameter("action", changeEvent.action.name)
-            .setParameter("creationDateTime", changeEvent.creationDateTime.toOffsetDateTime())
-            .setParameter("properties", changeEvent.properties.toJson())
-            .setParameter(
-                "status",
-                if (handlers.isEmpty()) ReceivedNotificationStatus.VERWERKT.name else ReceivedNotificationStatus.TE_VERWERKEN.name
-            )
-            .resultList
-            .singleOrNull() as Array<*>?
-            ?: return StoreOutcome.ALREADY_RECEIVED
+        entityManager.createNativeQuery(LOCK_CHANGE_KEY_QUERY).setParameter("changeKey", changeKey).singleResult
+        val row = insertOrScheduleAgain(identity, changeEvent, changeKey, handlers)
+            ?: return scheduleOriginalAgainWhenTwin(identity)
         val id = (row[0] as Number).toLong()
         val isInserted = row[1] as Boolean
+        val twinOf = if (isInserted) findUnpairedTwin(id, changeKey, identity.form) else null
         return when {
             !isInserted -> {
                 resetFailedHandlers(id)
                 StoreOutcome.SCHEDULED_AGAIN
+            }
+            twinOf != null -> {
+                markAsTwin(id, twinOf)
+                if (scheduleAgainWhenFailed(twinOf)) StoreOutcome.SCHEDULED_AGAIN else StoreOutcome.TWIN
             }
             handlers.isEmpty() -> StoreOutcome.STORED_WITHOUT_HANDLERS
             else -> {
@@ -137,6 +154,84 @@ class ReceivedNotificationRepository @Inject constructor(
                 StoreOutcome.STORED
             }
         }
+    }
+
+    private fun insertOrScheduleAgain(
+        identity: DeliveryIdentity,
+        changeEvent: ChangeEvent,
+        changeKey: String,
+        handlers: List<ChangeEventHandlerName>
+    ): Array<*>? = entityManager.createNativeQuery(STORE_QUERY)
+        .setParameter("source", identity.source)
+        .setParameter("messageId", identity.messageId)
+        .setParameter("form", identity.form.name)
+        .setParameter("changeKey", changeKey)
+        .setParameter("channel", changeEvent.channel.name)
+        .setParameter("mainResourceUrl", changeEvent.mainResourceUrl.toString())
+        .setParameter("resource", changeEvent.resource.name)
+        .setParameter("resourceUrl", changeEvent.resourceUrl.toString())
+        .setParameter("action", changeEvent.action.name)
+        .setParameter("creationDateTime", changeEvent.creationDateTime.toOffsetDateTime())
+        .setParameter("properties", changeEvent.properties.toJson())
+        .setParameter(
+            "status",
+            if (handlers.isEmpty()) ReceivedNotificationStatus.VERWERKT.name else ReceivedNotificationStatus.TE_VERWERKEN.name
+        )
+        .resultList
+        .singleOrNull() as Array<*>?
+
+    private fun findUnpairedTwin(id: Long, changeKey: String, form: NotificationForm): Long? =
+        entityManager.createNativeQuery(FIND_TWIN_QUERY)
+            .setParameter("changeKey", changeKey)
+            .setParameter("form", form.name)
+            .setParameter("id", id)
+            .resultList
+            .singleOrNull()
+            ?.let { (it as Number).toLong() }
+
+    private fun markAsTwin(id: Long, twinOf: Long) {
+        entityManager.createNativeQuery(
+            "UPDATE $TABLE SET status = 'TWEELING', tweeling_van = :twinOf WHERE id_ontvangen_notificatie = :id"
+        )
+            .setParameter("twinOf", twinOf)
+            .setParameter("id", id)
+            .executeUpdate()
+    }
+
+    /**
+     * A delivery that was received before and stored as a twin is, like the twin itself, a new delivery of the change
+     * of its original.
+     */
+    private fun scheduleOriginalAgainWhenTwin(identity: DeliveryIdentity): StoreOutcome {
+        val twinOf = entityManager.createNativeQuery(
+            "SELECT tweeling_van FROM $TABLE WHERE bron = :source AND bericht_id = :messageId AND status = 'TWEELING'"
+        )
+            .setParameter("source", identity.source)
+            .setParameter("messageId", identity.messageId)
+            .resultList
+            .singleOrNull()
+            ?.let { (it as Number).toLong() }
+        return if (twinOf != null && scheduleAgainWhenFailed(twinOf)) {
+            StoreOutcome.SCHEDULED_AGAIN
+        } else {
+            StoreOutcome.ALREADY_RECEIVED
+        }
+    }
+
+    /**
+     * A twin of a notification that failed for good is a new delivery of the same change, so it schedules that
+     * notification again, as a delivery of the notification itself does.
+     */
+    private fun scheduleAgainWhenFailed(id: Long): Boolean {
+        val isScheduledAgain = entityManager.createNativeQuery(
+            "UPDATE $TABLE SET $SCHEDULE_AGAIN WHERE id_ontvangen_notificatie = :id AND status = 'MISLUKT'"
+        )
+            .setParameter("id", id)
+            .executeUpdate() == 1
+        if (isScheduledAgain) {
+            resetFailedHandlers(id)
+        }
+        return isScheduledAgain
     }
 
     /**

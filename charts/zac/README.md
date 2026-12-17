@@ -272,7 +272,7 @@ git worktree remove ../zac-main
 | brpApi.protocollering.verwerking.register | string | `""` |  |
 | brpApi.url | string | `""` |  |
 | catalogusDomein | string | `"ALG"` | ZAC OpenZaak Catalogus Domein |
-| contentSecurityPolicy | string | `""` | Content-Security-Policy that ZAC sends, which replaces the default policy of ZAC as a whole. Leave it empty to use the default, which allows only the sources that ZAC needs; see ADR-0038. A source that is missing breaks ZAC, and every source that you add weakens the protection against cross-site scripting. |
+| contentSecurityPolicy | string | `""` | Content-Security-Policy that ZAC sends, which replaces the default policy of ZAC as a whole. Leave it empty to use the default, which allows only the sources that ZAC needs; see ADR-0039. A source that is missing breaks ZAC, and every source that you add weakens the protection against cross-site scripting. |
 | contextUrl | string | `""` | External URL to the zaakafhandelcomponent. (https://zaakafhandelcomponent.example.com) |
 | db.host | string | `""` | database.internal or 1.2.3.4 |
 | db.name | string | `""` |  |
@@ -282,6 +282,7 @@ git worktree remove ../zac-main
 | extraEnv | list | `[]` | Extra environment variables of the ZAC container, for example `APP_ENV` of the integration tests |
 | extraVolumeMounts | list | `[]` | Extra volume mounts of the ZAC container |
 | extraVolumes | list | `[]` | Extra volumes of the ZAC pod |
+| featureFlags.bpmnModeler | bool | `false` | Set to true to show the BPMN modeler (POC) in the admin; turned off when not set |
 | fullnameOverride | string | `""` | fullname to use |
 | gemeente.code | string | `""` |  |
 | gemeente.mail | string | `""` |  |

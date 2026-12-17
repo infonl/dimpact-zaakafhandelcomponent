@@ -38,7 +38,7 @@ object ClassicNotificationReader {
             notificatie.kanaal == TEST_CHANNEL_CODE -> NotificationReadResult.TestNotification
             else -> notificatie.toNotification()
                 ?.let { NotificationReadResult.Valid(it.deliveryIdentity(), it.toChangeEvent()) }
-                ?: NotificationReadResult.UnknownCode
+                ?: NotificationReadResult.NotHandled
         }
     }
 

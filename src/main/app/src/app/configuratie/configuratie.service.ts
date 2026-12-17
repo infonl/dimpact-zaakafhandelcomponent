@@ -57,4 +57,13 @@ export class ConfiguratieService {
       staleTime: "static", // deploy-time configuration, never refetch or invalidate
     });
   }
+
+  readBpmnModelerEnabled() {
+    return queryOptions({
+      ...this.zacQueryClient.GET(
+        "/rest/configuratie/feature-flags/bpmn-modeler",
+      ),
+      staleTime: "static",
+    });
+  }
 }

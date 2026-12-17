@@ -72,4 +72,8 @@ class ConfigurationRestService @Inject constructor(
     @Path("brp/doelbinding-setup-enabled")
     fun readBrpDoelbindingSetupEnabled(): Boolean =
         configurationService.readBrpConfiguration().isDoelbindingPerZaaktypeEnabled()
+
+    @GET
+    @Path("feature-flags/bpmn-modeler")
+    fun readBpmnModelerEnabled() = configurationService.isBpmnModelerEnabled
 }

@@ -16,5 +16,6 @@ class ZacConfigurationRead(
     val gemeenteNaam: String,
     val verantwoordelijkeOrganisatieRsin: String,
     val zgwApiClientMpRestUrl: String,
-    val brpConfiguration: String
+    val brpConfiguration: String,
+    val isBpmnModelerEnabled: Boolean
 ) : LogEvent("ZAC configuration environment variables")

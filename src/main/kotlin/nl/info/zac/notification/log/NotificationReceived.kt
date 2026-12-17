@@ -8,12 +8,14 @@ import nl.info.zac.log.LogEvent
 import nl.info.zac.notification.Action
 import nl.info.zac.notification.Channel
 import nl.info.zac.notification.Resource
+import nl.info.zac.notification.inbox.NotificationForm
 import nl.info.zac.notification.inbox.StoreOutcome
 import java.net.URI
 import java.time.ZonedDateTime
 
 @Suppress("LongParameterList")
 class NotificationReceived(
+    val form: NotificationForm,
     val channel: Channel,
     val mainResourceUrl: URI,
     val resource: Resource,

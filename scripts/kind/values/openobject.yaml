@@ -21,6 +21,9 @@ settings:
     resultBackend: redis://redis:6379/4
   isHttps: false
   disable2fa: true
+  # Open Notificaties turns a notification into a CloudEvent only when it has a source, and refuses the whole
+  # notification when an abonnement wants CloudEvents and the source is missing
+  notificationsSource: urn:nld:kind:openobject
 
 persistence:
   enabled: false

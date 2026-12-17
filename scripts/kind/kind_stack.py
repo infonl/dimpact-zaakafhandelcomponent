@@ -54,9 +54,7 @@ def environment_name(port_name):
 def effective_profiles(profiles):
     active = {profile for profile in profiles.split(",") if profile}
     if active & {"itest", "openformulieren"}:
-        active.add("objecten")
-    if "openformulieren" in active:
-        active.add("opennotificaties")
+        active.update({"objecten", "opennotificaties"})
     return active
 
 
@@ -192,6 +190,7 @@ ZAC_SETTINGS_FROM_ENVIRONMENT = [
     ("BRP_VERWERKINGSREGISTER", "brpApi.protocollering.verwerking.register", str),
     ("BRP_VERWERKINGSREGISTER_EXT_WITH_ZAAKTYPE", "brpApi.protocollering.verwerking.extendWithZaaktype", str),
     ("BRP_VERWERKING_HEADER", "brpApi.protocollering.verwerking.header", str),
+    ("FEATURE_FLAG_BPMN_MODELER", "featureFlags.bpmnModeler", as_boolean),
     ("GEMEENTE_CODE", "gemeente.code", str),
     ("GEMEENTE_MAIL", "gemeente.mail", str),
     ("GEMEENTE_NAAM", "gemeente.naam", str),

@@ -43,7 +43,7 @@ data-source add \
 /subsystem=undertow/server=default-server/http-listener=default:write-attribute(name=write-timeout,value=0)
 
 # Security headers on every response, also on the responses that Undertow writes itself, such as the redirect to
-# the login page and error pages. A reverse proxy in front of ZAC must not add them again: see ADR-0038.
+# the login page and error pages. A reverse proxy in front of ZAC must not add them again: see ADR-0039.
 # Framing is allowed for ZAC itself, because the document viewer shows a PDF preview of ZAC in an <object>.
 # An installation that needs other sources replaces the whole Content-Security-Policy with CONTENT_SECURITY_POLICY.
 /subsystem=undertow/configuration=filter/response-header=content-security-policy:add(header-name="Content-Security-Policy",header-value="${env.CONTENT_SECURITY_POLICY:default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://service.pdok.nl; connect-src 'self' https://api.pdok.nl; frame-ancestors 'self'; base-uri 'self'; form-action 'self'}")

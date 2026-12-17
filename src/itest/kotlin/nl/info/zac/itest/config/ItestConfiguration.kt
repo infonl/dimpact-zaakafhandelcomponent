@@ -39,6 +39,12 @@ object ItestConfiguration {
     const val BETROKKENE_IDENTIFICATION_TYPE_KVK = "RSIN"
     const val BETROKKENE_ROL_TOEVOEGEN_REDEN = "Toegekend door de medewerker tijdens het behandelen van de zaak"
     const val BRON_ORGANISATIE = "123443210"
+
+    /**
+     * The bronorganisatie of the zaken whose changes Open Notificaties sends to ZAC in the itests, as a classic
+     * notification and as a CloudEvent. See `scripts/kind/charts/zac-dev/files/opennotificaties/data.yaml`.
+     */
+    const val NOTIFICATION_CHAIN_BRONORGANISATIE = "100000009"
     const val CONFIG_MAX_FILE_SIZE_IN_MB = 500L
     const val CONFIG_MAX_IN_MEMORY_FILE_SIZE_IN_MB = 10L
     const val CONFIG_GEMEENTE_CODE = "9999"
