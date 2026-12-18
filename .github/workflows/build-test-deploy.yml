@@ -1146,6 +1146,16 @@ jobs:
     permissions:
       contents: read
       security-events: write
+    uses: ./.github/workflows/grype-docker-image-scan.yml
+    with:
+      image-ref: ${{ needs.build.outputs.zac_docker_image }}
+
+  scan-wildfly-server:
+    needs: [build, push-docker-image]
+    if: ${{ github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      security-events: write
     uses: ./.github/workflows/trivy-docker-image-scan.yml
     with:
       image-ref: ${{ needs.build.outputs.zac_docker_image }}

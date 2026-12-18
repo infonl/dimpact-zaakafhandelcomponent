@@ -2,9 +2,10 @@
 # SPDX-FileCopyrightText: 2024 INFO.nl
 # SPDX-License-Identifier: EUPL-1.2+
 #
-# Scans the ZAC Docker image for critical and high vulnerabilities (ADR 0034): the image that 'Build, test & deploy'
-# pushes from main, and every night the 'latest' image, for vulnerabilities that become known without a change to ZAC.
-# Also scans the Java libraries of the WildFly server inside the bootable JAR (ADR 0035), which the image scan cannot see.
+# Scans the Java libraries of the WildFly server inside the bootable JAR of the ZAC Docker image for critical and high
+# vulnerabilities (ADR 0035): the image that 'Build, test & deploy' pushes from main, and every night the 'latest'
+# image. Image scanners do not open the 'wildfly.zip' inside the JAR; the 'Grype Docker image scan' workflow scans the
+# rest of the image (ADR 0040).
 name: Trivy Docker image scan
 
 on:
@@ -29,6 +30,7 @@ permissions:
 jobs:
   trivy:
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - name: Pull Docker Image and resolve digest
         id: image
@@ -40,43 +42,9 @@ jobs:
           echo "Resolved ${ZAC_IMAGE_URL} to ${IMAGE_REF}"
           echo "ref=${IMAGE_REF}" >> "${GITHUB_OUTPUT}"
 
-      - name: Run Trivy Vulnerability Scanner
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: ${{ steps.image.outputs.ref }}
-          # pin the Trivy scanner version independently of the action wrapper so that
-          # the scanner itself stays current (e.g. for newer base image OS support)
-          version: v0.77.0 # trivy version updated by renovate
-          format: 'sarif'
-          output: 'trivy-results.sarif'
-          # limit the severities even when using Sarif
-          # or else all vulnerabilities will be reported
-          limit-severities-for-sarif: true
-          severity: 'CRITICAL,HIGH'
-
-      - name: Print Trivy Scan Results to the Log
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: ${{ steps.image.outputs.ref }}
-          version: v0.77.0 # trivy version updated by renovate
-          skip-setup-trivy: 'true'
-          cache: 'false'
-          format: 'table'
-          severity: 'CRITICAL,HIGH'
-          # never fail the workflow on findings; this step only adds human-readable
-          # visibility of what was scanned. Reuses the cached DB and layer analysis
-          # from the previous step, so the extra runtime is minimal
-          exit-code: '0'
-
-      - name: Upload Trivy Scan Results to GitHub Security Tab
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          sarif_file: 'trivy-results.sarif'
-          category: 'trivy-docker-image'
-
-      # The bootable JAR packs the WildFly server as one 'wildfly.zip', which Trivy does not open, so the image scan
-      # above does not see the libraries of the server. The ZAC WAR is stored in the server without a '.jar' or '.war'
-      # name, so this scan skips it: Dependabot reports the vulnerabilities of the libraries that ZAC builds in.
+      # The bootable JAR packs the WildFly server as one 'wildfly.zip', which image scanners do not open, so they do not
+      # see the libraries of the server. The ZAC WAR is stored in the server without a '.jar' or '.war' name, so this
+      # scan skips it: Dependabot reports the vulnerabilities of the libraries that ZAC builds in.
       - name: Extract the WildFly server from the Docker image
         run: |
           container_id=$(docker create "${{ steps.image.outputs.ref }}")
@@ -94,7 +62,6 @@ jobs:
           # the ZAC log filter module, whose dependencies Dependabot already reports
           skip-dirs: '**/modules/nl'
           version: v0.77.0 # trivy version updated by renovate
-          skip-setup-trivy: 'true'
           format: 'sarif'
           output: 'trivy-wildfly-results.sarif'
           limit-severities-for-sarif: true

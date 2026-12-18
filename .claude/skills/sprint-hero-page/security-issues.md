@@ -10,7 +10,7 @@ New and Closed count from the "Last Checked" date of each repo in the pasted tab
 
 ## Source
 
-GitHub code-scanning alerts, read-only. All tools in the repo count (CodeQL, Trivy). Reading them needs write access to the repo. The vulnerabilities of the dependencies are Dependabot alerts, not code-scanning alerts (ADR 0035); see the last lines of Output.
+GitHub code-scanning alerts, read-only. All tools in the repo count (CodeQL, Grype, Trivy). Reading them needs write access to the repo. The vulnerabilities of the dependencies are Dependabot alerts, not code-scanning alerts (ADR 0035); see the last lines of Output.
 
 ```bash
 gh api --paginate "repos/infonl/<repo>/code-scanning/alerts?per_page=100" \

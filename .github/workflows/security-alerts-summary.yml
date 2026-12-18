@@ -73,7 +73,7 @@ jobs:
                       "type": "section",
                       "text": {
                         "type": "mrkdwn",
-                        "text": "*Dependabot (dependencies):* ${{ steps.counts.outputs.dependabot }}\n*Code scanning (CodeQL, Trivy):* ${{ steps.counts.outputs.code_scanning }}"
+                        "text": "*Dependabot (dependencies):* ${{ steps.counts.outputs.dependabot }}\n*Code scanning (CodeQL, Grype, Trivy):* ${{ steps.counts.outputs.code_scanning }}"
                       }
                     },
                     {
