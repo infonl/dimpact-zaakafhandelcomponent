@@ -35,8 +35,6 @@ import java.net.URI
 import java.time.ZonedDateTime
 import java.util.UUID
 
-private const val SECRET = "fakeSecret"
-
 class NotificationReceiverTest : BehaviorSpec({
     isolationMode = IsolationMode.InstancePerTest
     afterEach { checkUnnecessaryStub() }
@@ -52,8 +50,7 @@ class NotificationReceiverTest : BehaviorSpec({
         changeEventHandlers = changeEventHandlers,
         receivedNotificationRepository = receivedNotificationRepository,
         notificationProcessor = notificationProcessor,
-        cloudEventReader = cloudEventReader,
-        secret = SECRET
+        cloudEventReader = cloudEventReader
     )
     val zaakUUID = UUID.randomUUID()
     val zaakUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUUID")
@@ -83,13 +80,12 @@ class NotificationReceiverTest : BehaviorSpec({
     fun MockKMatcherScope.storeOfAnyNotificationWithoutHandlers() =
         receivedNotificationRepository.store(identity = any(), changeEvent = any(), changeKey = any(), handlers = emptyList())
 
-    fun givenAnAuthorizedJsonRequest(contentType: String = "application/json") {
-        every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET
+    fun givenAJsonRequest(contentType: String = "application/json") {
         every { httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns contentType
     }
 
     fun givenAClassicNotification(contentType: String = "application/json") {
-        givenAnAuthorizedJsonRequest(contentType)
+        givenAJsonRequest(contentType)
         every { cloudEventReader.isBinary(httpHeaders) } returns false
     }
 
@@ -258,34 +254,8 @@ class NotificationReceiverTest : BehaviorSpec({
     }
 
     context("Refusing a request") {
-        given("A request without the authorization header") {
-            every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns null
-
-            `when`("a body is received") {
-                val response = notificationReceiver.notificatieReceive(httpHeaders, "fakeNotJson")
-
-                then("it is refused with 403 before the body is read, and nothing is stored") {
-                    response.status shouldBe Response.Status.FORBIDDEN.statusCode
-                    verify(exactly = 0) { storeOfAnyNotification() }
-                }
-            }
-        }
-
-        given("A request with a wrong authorization header") {
-            every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns "fakeWrongSecret"
-
-            `when`("a valid notification is received") {
-                val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotificationBody)
-
-                then("it is refused with 403 and nothing is stored") {
-                    response.status shouldBe Response.Status.FORBIDDEN.statusCode
-                    verify(exactly = 0) { storeOfAnyNotification() }
-                }
-            }
-        }
-
-        given("An authorized request with the content type text/plain") {
-            givenAnAuthorizedJsonRequest(contentType = "text/plain")
+        given("A request with the content type text/plain") {
+            givenAJsonRequest(contentType = "text/plain")
 
             `when`("a valid notification is received") {
                 val response = notificationReceiver.notificatieReceive(httpHeaders, zaakNotificationBody)
@@ -297,8 +267,7 @@ class NotificationReceiverTest : BehaviorSpec({
             }
         }
 
-        given("An authorized request without a content type") {
-            every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET
+        given("A request without a content type") {
             every { httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns null
 
             `when`("a valid notification is received") {
@@ -311,7 +280,7 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A body that is not JSON") {
-            givenAnAuthorizedJsonRequest()
+            givenAJsonRequest()
 
             `when`("it is received") {
                 val response = notificationReceiver.notificatieReceive(httpHeaders, "fakeNotJson")
@@ -325,7 +294,7 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A body that is a JSON array instead of an object") {
-            givenAnAuthorizedJsonRequest()
+            givenAJsonRequest()
 
             `when`("it is received") {
                 val response = notificationReceiver.notificatieReceive(httpHeaders, "[]")
@@ -338,7 +307,7 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("An empty body") {
-            givenAnAuthorizedJsonRequest()
+            givenAJsonRequest()
 
             `when`("it is received") {
                 val response = notificationReceiver.notificatieReceive(httpHeaders, null)
@@ -414,7 +383,6 @@ class NotificationReceiverTest : BehaviorSpec({
         val cloudEvent = NotificationReadResult.Valid(cloudEventIdentity, cloudEventChangeEvent, "fakeChangeKey")
 
         given("A CloudEvent in structured mode") {
-            every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET
             every {
                 httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE)
             } returns "application/cloudevents+json; charset=utf-8"
@@ -449,7 +417,7 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A CloudEvent in binary mode, with its attributes in ce- headers and its data as the JSON body") {
-            givenAnAuthorizedJsonRequest()
+            givenAJsonRequest()
             every { cloudEventReader.isBinary(httpHeaders) } returns true
             every { cloudEventReader.readBinary(httpHeaders, any()) } returns cloudEvent
             givenTheIndexingHandlerApplies()
@@ -474,7 +442,6 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A CloudEvent that is the twin of a notification that ZAC received in the other form") {
-            every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET
             every { httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns "application/cloudevents+json"
             every { cloudEventReader.readStructured(any()) } returns cloudEvent
             givenTheIndexingHandlerApplies()
@@ -491,7 +458,6 @@ class NotificationReceiverTest : BehaviorSpec({
         }
 
         given("A CloudEvent that ZAC does not handle") {
-            every { httpHeaders.getHeaderString(HttpHeaders.AUTHORIZATION) } returns SECRET
             every { httpHeaders.getHeaderString(HttpHeaders.CONTENT_TYPE) } returns "application/cloudevents+json"
             every { cloudEventReader.readStructured(any()) } returns NotificationReadResult.NotHandled
 

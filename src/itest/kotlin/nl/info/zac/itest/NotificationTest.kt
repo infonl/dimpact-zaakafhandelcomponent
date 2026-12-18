@@ -23,18 +23,17 @@ import java.time.ZonedDateTime
 class NotificationTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
 
-    given("A fake notifications payload without authentication header") {
+    given("A body that ZAC cannot read, because it is nested too deeply, without authentication header") {
         `when`("the notificaties endpoint is called") {
             val response = itestHttpClient.performJSONPostRequest(
                 url = "$ZAC_API_URI/notificaties",
                 headers = Headers.headersOf("Content-Type", "application/json"),
-                requestBodyAsString = JSONObject(
-                    mapOf(
-                        "fake" to "fake"
-                    )
-                ).toString()
+                requestBodyAsString = """{"kenmerken": {"fake": ${"[".repeat(2000)}${"]".repeat(2000)}}}"""
             )
-            then("the response is forbidden, as a Fout problem with the API-version header of the consumer OAS") {
+            then(
+                "the response is forbidden, as a Fout problem with the API-version header of the consumer OAS, " +
+                    "because the secret is checked before anything reads the body"
+            ) {
                 response.code shouldBe HTTP_FORBIDDEN
                 response.headers["Content-Type"] shouldBe "application/problem+json"
                 response.headers["API-version"] shouldBe "1.0.0"

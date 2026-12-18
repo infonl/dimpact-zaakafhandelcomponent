@@ -65,7 +65,8 @@ field. An error body SHALL NOT contain a stack trace, an exception message or th
 
 #### Scenario: Wrong secret
 - **WHEN** a client posts a notification with a missing or wrong `Authorization` header
-- **THEN** ZAC answers `403` with a `Fout` body, does not read the body and stores nothing
+- **THEN** ZAC answers `403` with a `Fout` body before any part of ZAC reads the body,
+  and stores nothing
 
 #### Scenario: Unsupported content type
 - **WHEN** a client posts with a content type that is neither `application/json` nor `application/cloudevents+json`

@@ -35,7 +35,6 @@ import nl.info.zac.notification.log.NotificationReceived
 import nl.info.zac.notification.log.TestNotificationReceived
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
-import org.eclipse.microprofile.config.inject.ConfigProperty
 import java.io.StringReader
 
 /**
@@ -46,7 +45,8 @@ import java.io.StringReader
  * (`application/cloudevents+json`) and in binary mode (`ce-` headers with a JSON body). Batch mode is not supported.
  *
  * The resource has no `@Consumes` and reads the body itself, so that every error, also a wrong content type or a body
- * that is not JSON, gets the problem details of the OAS instead of a response of RESTEasy.
+ * that is not JSON, gets the problem details of the OAS instead of a response of RESTEasy. The secret is checked
+ * before, by [nl.info.zac.notification.intake.NotificationSecretFilter].
  */
 @Path("notificaties")
 @Singleton
@@ -57,10 +57,7 @@ class NotificationReceiver @Inject constructor(
     private val changeEventHandlers: ChangeEventHandlers,
     private val receivedNotificationRepository: ReceivedNotificationRepository,
     private val notificationProcessor: NotificationProcessor,
-    private val cloudEventReader: CloudEventReader,
-
-    @ConfigProperty(name = "OPEN_NOTIFICATIONS_API_SECRET_KEY")
-    private val secret: String
+    private val cloudEventReader: CloudEventReader
 ) {
     companion object {
         private val LOG = ZacLogger.getLogger(NotificationReceiver::class)
@@ -71,15 +68,12 @@ class NotificationReceiver @Inject constructor(
     @Suppress("TooGenericExceptionCaught")
     fun notificatieReceive(@Context headers: HttpHeaders, body: String?): Response =
         try {
-            when {
-                !isAuthenticated(headers) -> NotificationProblems.forbidden()
-                else -> when (headers.getHeaderString(HttpHeaders.CONTENT_TYPE).toBaseMediaType()) {
-                    MediaType.APPLICATION_JSON -> readJsonObject(body)?.let { respondTo(read(headers, it)) }
-                        ?: rejectBodyThatIsNotJson()
-                    CLOUDEVENTS_JSON -> readJsonObject(body)?.let { respondTo(cloudEventReader.readStructured(it)) }
-                        ?: rejectBodyThatIsNotJson()
-                    else -> NotificationProblems.unsupportedMediaType()
-                }
+            when (headers.getHeaderString(HttpHeaders.CONTENT_TYPE).toBaseMediaType()) {
+                MediaType.APPLICATION_JSON -> readJsonObject(body)?.let { respondTo(read(headers, it)) }
+                    ?: rejectBodyThatIsNotJson()
+                CLOUDEVENTS_JSON -> readJsonObject(body)?.let { respondTo(cloudEventReader.readStructured(it)) }
+                    ?: rejectBodyThatIsNotJson()
+                else -> NotificationProblems.unsupportedMediaType()
             }
         } catch (exception: Exception) {
             LOG.severe(NotificationNotStored, exception)
@@ -135,8 +129,6 @@ class NotificationReceiver @Inject constructor(
         } catch (_: JsonException) {
             null
         }
-
-    private fun isAuthenticated(headers: HttpHeaders) = secret == headers.getHeaderString(HttpHeaders.AUTHORIZATION)
 
     private fun String?.toBaseMediaType() = this?.substringBefore(';')?.trim()?.lowercase()
 

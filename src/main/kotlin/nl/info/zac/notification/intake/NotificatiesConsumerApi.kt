@@ -7,7 +7,8 @@ package nl.info.zac.notification.intake
 import jakarta.ws.rs.NameBinding
 
 /**
- * Marks a resource whose responses carry the `API-version` header of the consumer OAS of the Notificaties API.
+ * Marks a resource of the consumer OAS of the Notificaties API: it is called with the secret of Open Notificaties,
+ * and its responses carry the `API-version` header of that OAS.
  */
 @NameBinding
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION)
