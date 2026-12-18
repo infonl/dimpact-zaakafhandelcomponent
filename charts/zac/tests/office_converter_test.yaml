@@ -17,3 +17,47 @@ tests:
           content:
             name: LIBREOFFICE_DENY_PRIVATE_IPS
             value: "true"
+
+  - it: probes the office converter on the health endpoint, which needs no basic authentication
+    template: templates/office-converter-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet
+          value:
+            path: /health
+            port: http
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet
+          value:
+            path: /health
+            port: http
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe.enabled
+
+  - it: holds the liveness and readiness probes back with a startup probe while the office converter starts
+    template: templates/office-converter-deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe
+          value:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            timeoutSeconds: 5
+            failureThreshold: 30
+
+  - it: leaves out a disabled probe and takes another path, for an image without the Gotenberg health endpoint
+    template: templates/office-converter-deployment.yaml
+    set:
+      office_converter.startupProbe.enabled: false
+      office_converter.livenessProbe.enabled: false
+      office_converter.readinessProbe.path: /ready
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].startupProbe
+      - notExists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /ready

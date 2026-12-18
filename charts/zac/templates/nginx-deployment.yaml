@@ -39,10 +39,29 @@ spec:
             {{- toYaml .Values.nginx.securityContext | nindent 12 }}
           image: "{{ .Values.nginx.image.repository }}:{{ .Values.nginx.image.tag }}"
           imagePullPolicy: {{ .Values.nginx.image.pullPolicy }}
+          startupProbe:
+            httpGet:
+              path: /_health/
+              port: http
+            periodSeconds: {{ .Values.nginx.startupProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.nginx.startupProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.nginx.startupProbe.failureThreshold }}
           livenessProbe:
             httpGet:
               path: /_health/
               port: http
+            periodSeconds: {{ .Values.nginx.livenessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.nginx.livenessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.nginx.livenessProbe.failureThreshold }}
+            successThreshold: {{ .Values.nginx.livenessProbe.successThreshold }}
+          readinessProbe:
+            httpGet:
+              path: /_health/
+              port: http
+            periodSeconds: {{ .Values.nginx.readinessProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.nginx.readinessProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.nginx.readinessProbe.failureThreshold }}
+            successThreshold: {{ .Values.nginx.readinessProbe.successThreshold }}
           ports:
             - name: http
               containerPort: 8080
