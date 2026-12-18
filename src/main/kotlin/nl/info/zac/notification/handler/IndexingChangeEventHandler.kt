@@ -85,14 +85,15 @@ class IndexingChangeEventHandler @Inject constructor(
         val zaakUuid = changeEvent.mainResourceUrl.extractUuid()
         when (changeEvent.resource) {
             Resource.ZAAK -> when (changeEvent.action) {
-                Action.CREATE, Action.UPDATE -> indexingService.addOrUpdateZaak(
+                Action.CREATE, Action.UPDATE -> indexingService.addOrUpdateZaakOrFail(
                     changeEvent.resourceUrl.extractUuid(),
-                    changeEvent.action == Action.UPDATE
+                    inclusiefTaken = changeEvent.action == Action.UPDATE
                 )
                 Action.DELETE -> removeZaakWithTaken(changeEvent.resourceUrl.extractUuid())
                 else -> {}
             }
-            Resource.STATUS, Resource.RESULTAAT, Resource.ZAAKOBJECT -> indexingService.addOrUpdateZaak(zaakUuid, false)
+            Resource.STATUS, Resource.RESULTAAT, Resource.ZAAKOBJECT ->
+                indexingService.addOrUpdateZaakOrFail(zaakUuid, inclusiefTaken = false)
             Resource.ROL -> handleRol(zaakUuid)
             Resource.ZAAKEIGENSCHAP -> handleZaakeigenschap(changeEvent, zaakUuid)
             Resource.ZAAKINFORMATIEOBJECT -> handleZaakinformatieobject(changeEvent, zaakUuid)
@@ -117,9 +118,9 @@ class IndexingChangeEventHandler @Inject constructor(
      * of.
      */
     private fun handleRol(zaakUuid: UUID) {
-        indexingService.addOrUpdateZaak(zaakUuid, false)
+        indexingService.addOrUpdateZaakOrFail(zaakUuid, inclusiefTaken = false)
         if (zrcClientService.isZaakspecifiekGeautoriseerd(zaakUuid)) {
-            indexingService.addOrUpdateTakenForZaak(zaakUuid)
+            indexingService.addOrUpdateTakenForZaakOrFail(zaakUuid)
             indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid)
         }
     }
@@ -134,7 +135,7 @@ class IndexingChangeEventHandler @Inject constructor(
         if (changeEvent.action != Action.DELETE && !isZaakeigenschapGeautoriseerdOrUnreadable(changeEvent, zaakUuid)) {
             return
         }
-        indexingService.addOrUpdateZaakWithTaken(zaakUuid)
+        indexingService.addOrUpdateZaakWithTakenOrFail(zaakUuid)
         indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid)
     }
 
@@ -154,7 +155,7 @@ class IndexingChangeEventHandler @Inject constructor(
      */
     private fun handleZaakinformatieobject(changeEvent: ChangeEvent, zaakUuid: UUID) {
         when (changeEvent.action) {
-            Action.CREATE -> indexingService.addOrUpdateInformatieobjectByZaakinformatieobject(
+            Action.CREATE -> indexingService.addOrUpdateInformatieobjectByZaakinformatieobjectOrFail(
                 changeEvent.resourceUrl.extractUuid()
             )
             Action.DELETE -> indexingService.refreshInformatieobjectenIndexedForZaak(zaakUuid)
@@ -165,7 +166,7 @@ class IndexingChangeEventHandler @Inject constructor(
     private fun handleInformatieobject(changeEvent: ChangeEvent) {
         val informatieobjectUuid = changeEvent.resourceUrl.extractUuid()
         when (changeEvent.action) {
-            Action.CREATE, Action.UPDATE -> indexingService.addOrUpdateInformatieobject(informatieobjectUuid)
+            Action.CREATE, Action.UPDATE -> indexingService.addOrUpdateInformatieobjectOrFail(informatieobjectUuid)
             Action.DELETE -> indexingService.removeInformatieobject(informatieobjectUuid)
             else -> {}
         }

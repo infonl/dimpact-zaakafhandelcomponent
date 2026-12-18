@@ -11,6 +11,7 @@ import jakarta.json.JsonValue
 import nl.info.zac.time.toNotificationDateTime
 import java.net.URI
 import java.net.URISyntaxException
+import java.nio.charset.StandardCharsets
 import java.time.ZonedDateTime
 import java.time.format.DateTimeParseException
 
@@ -23,15 +24,19 @@ class JsonFieldReader(private val json: JsonObject, private val namePrefix: Stri
 
     val invalidParams: List<InvalidParam> get() = collectedInvalidParams
 
-    fun requiredString(name: String, maxLength: Int = Int.MAX_VALUE): String? = when (val value = json[name]) {
-        null, JsonValue.NULL -> missing(name)
-        is JsonString -> value.string.withinLength(name, maxLength)
-        else -> invalid(name, "Not a valid string.")
-    }
+    /**
+     * @param maxBytes the maximum length in UTF-8 bytes, for a value in a database index, whose size is limited in bytes
+     */
+    fun requiredString(name: String, maxLength: Int = Int.MAX_VALUE, maxBytes: Int = Int.MAX_VALUE): String? =
+        when (val value = json[name]) {
+            null, JsonValue.NULL -> missing(name)
+            is JsonString -> value.string.checked(name, maxLength, maxBytes)
+            else -> invalid(name, "Not a valid string.")
+        }
 
     fun optionalString(name: String, maxLength: Int = Int.MAX_VALUE): String? = when (val value = json[name]) {
         null, JsonValue.NULL -> null
-        is JsonString -> value.string.withinLength(name, maxLength)
+        is JsonString -> value.string.checked(name, maxLength)
         else -> invalid(name, "Not a valid string.")
     }
 
@@ -41,11 +46,9 @@ class JsonFieldReader(private val json: JsonObject, private val namePrefix: Stri
     fun optionalUri(name: String, maxLength: Int = Int.MAX_VALUE): URI? =
         optionalString(name, maxLength)?.let { it.toAbsoluteUriOrNull() ?: invalid(name, INVALID_URL) }
 
-    fun requiredDateTime(name: String): ZonedDateTime? =
-        requiredString(name)?.let { it.toDateTimeOrNull() ?: invalid(name, INVALID_DATE_TIME) }
+    fun requiredDateTime(name: String): ZonedDateTime? = requiredString(name)?.let { dateTimeInRange(name, it) }
 
-    fun optionalDateTime(name: String): ZonedDateTime? =
-        optionalString(name)?.let { it.toDateTimeOrNull() ?: invalid(name, INVALID_DATE_TIME) }
+    fun optionalDateTime(name: String): ZonedDateTime? = optionalString(name)?.let { dateTimeInRange(name, it) }
 
     /**
      * Reads an object whose values are strings, such as `kenmerken`. A number or a boolean is read as its JSON text,
@@ -74,13 +77,17 @@ class JsonFieldReader(private val json: JsonObject, private val namePrefix: Stri
             strings.size != size -> invalid(name, "Every value must be a string.")
             strings.values.any { it.isEmpty() || it.characterCount() > maxValueLength } ->
                 invalid(name, "Every value must have 1 to $maxValueLength characters.")
+            strings.any { (key, value) -> !key.isStorableText() || !value.isStorableText() } ->
+                invalid(name, "Every key and value must be $STORABLE_TEXT.")
         }
         return strings
     }
 
-    private fun String.withinLength(name: String, maxLength: Int): String? = when {
+    private fun String.checked(name: String, maxLength: Int, maxBytes: Int = Int.MAX_VALUE): String? = when {
         isBlank() -> invalid(name, "This field may not be blank.")
         characterCount() > maxLength -> invalid(name, "Ensure this field has no more than $maxLength characters.")
+        !isStorableText() -> invalid(name, "Ensure this field is $STORABLE_TEXT.")
+        utf8ByteCount() > maxBytes -> invalid(name, "Ensure this field has no more than $maxBytes bytes in UTF-8.")
         else -> this
     }
 }
@@ -90,6 +97,31 @@ class JsonFieldReader(private val json: JsonObject, private val namePrefix: Stri
  * [String.length].
  */
 internal fun String.characterCount() = codePointCount(0, length)
+
+/**
+ * Whether PostgreSQL can store the text as it is: it has no NUL character, which PostgreSQL does not allow in text or
+ * JSONB, and no half of a UTF-16 surrogate pair, which has no UTF-8 encoding and would be stored as a `?`.
+ */
+internal fun String.isStorableText() = '\u0000' !in this && StandardCharsets.UTF_8.newEncoder().canEncode(this)
+
+private fun String.utf8ByteCount() = toByteArray(StandardCharsets.UTF_8).size
+
+internal const val STORABLE_TEXT = "text without NUL characters and unpaired UTF-16 surrogates"
+
+/**
+ * The years of an ISO 8601 date-time with four digits. A notification is about a change that has happened, so it has
+ * no date before the common era or after the year 9999, and PostgreSQL can store every date-time in these years.
+ */
+private val DATE_TIME_YEARS = 1..9999
+
+private fun JsonFieldReader.dateTimeInRange(name: String, text: String): ZonedDateTime? {
+    val dateTime = text.toDateTimeOrNull() ?: return invalid(name, INVALID_DATE_TIME)
+    return if (dateTime.year in DATE_TIME_YEARS) {
+        dateTime
+    } else {
+        invalid(name, "Ensure this date-time lies in the years ${DATE_TIME_YEARS.first} to ${DATE_TIME_YEARS.last}.")
+    }
+}
 
 private const val INVALID_URL = "Enter a valid URL."
 private const val INVALID_DATE_TIME = "Datetime has wrong format. Use an ISO 8601 date-time with an offset."
