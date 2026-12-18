@@ -6,7 +6,8 @@
 import { Component, signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatSidenavContainer } from "@angular/material/sidenav";
-import { fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { sleep } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
 import { HeaderMenuItem } from "../../shared/side-nav/menu-item/header-menu-item";
@@ -33,30 +34,46 @@ class TestAdminComponent extends AdminComponent {
     return this.menu();
   }
 
-  get testActiveMenu(): string {
-    return this.activeMenu;
+  get testActiveMenu(): string | null {
+    return this.activeMenu();
   }
 }
 
+async function createComponent(bpmnModelerEnabled: boolean) {
+  await TestBed.configureTestingModule({
+    imports: [TestAdminComponent],
+    providers: [
+      { provide: UtilService, useValue: {} },
+      {
+        provide: ConfiguratieService,
+        useValue: fromPartial<ConfiguratieService>({
+          readBpmnModelerEnabled: () => ({
+            ...createQueryOptions(bpmnModelerEnabled),
+            queryKey: ["bpmnModelerEnabled"],
+          }),
+        }),
+      },
+    ],
+  }).compileComponents();
+
+  const fixture: ComponentFixture<TestAdminComponent> =
+    TestBed.createComponent(TestAdminComponent);
+  fixture.detectChanges();
+  await sleep();
+  return fixture.componentInstance;
+}
+
+function menuLinkTitles(menu: MenuItem[]) {
+  return menu
+    .filter((item) => item instanceof LinkMenuItem)
+    .map((item) => item.title);
+}
+
 describe(AdminComponent.name, () => {
-  let fixture: ComponentFixture<TestAdminComponent>;
   let component: TestAdminComponent;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestAdminComponent],
-      providers: [
-        { provide: UtilService, useValue: {} },
-        {
-          provide: ConfiguratieService,
-          useValue: {} satisfies Partial<ConfiguratieService>,
-        },
-      ],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(TestAdminComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
+    component = await createComponent(false);
   });
 
   it("should set activeMenu to the provided title on setupMenu", () => {
@@ -79,5 +96,30 @@ describe(AdminComponent.name, () => {
     );
     expect(activeLinks).toHaveLength(1);
     expect((activeLinks[0] as LinkMenuItem).title).toBe("title.mailtemplates");
+  });
+});
+
+describe(`${AdminComponent.name} with the BPMN modeler feature flag`, () => {
+  it("should show the BPMN modeler (POC) in the menu when the feature flag is on", async () => {
+    const component = await createComponent(true);
+
+    component.callSetupMenu("title.parameters");
+
+    expect(menuLinkTitles(component.testMenu)).toContain(
+      "title.bpmn-modeler-poc",
+    );
+  });
+
+  it("should leave the BPMN modeler (POC) out of the menu when the feature flag is off", async () => {
+    const component = await createComponent(false);
+
+    component.callSetupMenu("title.parameters");
+
+    expect(menuLinkTitles(component.testMenu)).not.toContain(
+      "title.bpmn-modeler-poc",
+    );
+    expect(menuLinkTitles(component.testMenu)).toContain(
+      "title.bpmn-procesdefinities",
+    );
   });
 });

@@ -16,7 +16,7 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
@@ -96,7 +96,12 @@ describe(MailtemplateComponent.name, () => {
         { provide: UtilService, useValue: utilServiceMock },
         {
           provide: ConfiguratieService,
-          useValue: {} satisfies Partial<ConfiguratieService>,
+          useValue: fromPartial<ConfiguratieService>({
+            readBpmnModelerEnabled: () => ({
+              ...createQueryOptions(false),
+              queryKey: ["bpmnModelerEnabled"],
+            }),
+          }),
         },
         {
           provide: ActivatedRoute,

@@ -32,6 +32,7 @@ type ZaaktypeInrichtingscheck = GeneratedType<"RestZaaktypeInrichtingscheck">;
 const ZAAKTYPES_URL = "/rest/health-check/zaaktypes";
 const REFERENTIETABELLEN_URL = "/rest/health-check/referentietabellen";
 const BUILD_INFORMATIE_URL = "/rest/health-check/build-informatie";
+const BPMN_MODELER_FLAG_URL = "/rest/configuratie/feature-flags/bpmn-modeler";
 
 const VALIDE_ICON_LABEL = "health-check.zaaktype.status.valide";
 const WAARSCHUWING_ICON_LABEL = "health-check.zaaktype.status.waarschuwing";
@@ -131,6 +132,7 @@ describe(InrichtingscheckComponent.name, () => {
       isCommunicatiekanaalEformulierAanwezig,
     });
     (await expectRequest(BUILD_INFORMATIE_URL)).flush({});
+    (await expectRequest(BPMN_MODELER_FLAG_URL)).flush(false);
     await settle();
   }
 
