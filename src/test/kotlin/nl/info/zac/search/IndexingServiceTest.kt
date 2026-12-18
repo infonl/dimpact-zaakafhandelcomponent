@@ -20,6 +20,7 @@ import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
 import jakarta.enterprise.inject.Instance
+import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.ProcessingException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -1702,6 +1703,161 @@ class IndexingServiceTest : BehaviorSpec({
                 verify(exactly = 1) {
                     ctx.solrClient.addBeans(listOf(taakZoekObject))
                 }
+            }
+        }
+    }
+
+    given("A zaak with an open taak, where indexing the zaak itself to Solr fails, called via addOrUpdateZaakOrFail") {
+        val ctx = setupContext()
+        val zaakUUID = UUID.randomUUID()
+        val zaakZoekObject = createZaakZoekObject()
+
+        every { ctx.zaakZoekObjectConverter.convert(zaakUUID.toString(), any()) } returns zaakZoekObject
+        every { ctx.solrClient.addBeans(listOf(zaakZoekObject)) } throws SolrServerException("fake Solr failure")
+
+        `when`("addOrUpdateZaakOrFail is called") {
+            val indexingException = shouldThrow<IndexingException> {
+                ctx.indexingService.addOrUpdateZaakOrFail(zaakUUID, inclusiefTaken = true)
+            }
+
+            then("the Solr failure is thrown, so that the caller tries the zaak again") {
+                indexingException.cause?.message shouldBe "fake Solr failure"
+            }
+
+            then("the zaak is not left to the background retries as well, because the caller tries it again") {
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+
+            then("its taken are not indexed, because the caller tries the whole zaak again") {
+                verify(exactly = 0) { ctx.flowableTaskService.listOpenTasksForZaak(any()) }
+            }
+        }
+    }
+
+    given("A zaak that Open Zaak no longer has, called via addOrUpdateZaakOrFail") {
+        val ctx = setupContext()
+        val zaakUUID = UUID.randomUUID()
+
+        every {
+            ctx.zaakZoekObjectConverter.convert(zaakUUID.toString(), any())
+        } throws NotFoundException("fakeZaakNotFound")
+
+        `when`("addOrUpdateZaakOrFail is called") {
+            val notFoundException = shouldThrow<NotFoundException> {
+                ctx.indexingService.addOrUpdateZaakOrFail(zaakUUID, inclusiefTaken = false)
+            }
+
+            then("the not found error is thrown as it is, so that the caller can tell that the zaak is gone") {
+                notFoundException.message shouldBe "fakeZaakNotFound"
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A zaak with two open taken, the first of which fails to convert, called via addOrUpdateZaakOrFail") {
+        val ctx = setupContext()
+        val zaakUUID = UUID.randomUUID()
+        val zaakZoekObject = createZaakZoekObject()
+        val taakZoekObject = createTaakZoekObject()
+        val failingTask = mockk<Task>().apply { every { id } returns "fakeFailingTaskId" }
+        val openTask = mockk<Task>().apply { every { id } returns "fakeOpenTaskId" }
+
+        every { ctx.zaakZoekObjectConverter.convert(zaakUUID.toString(), any()) } returns zaakZoekObject
+        every { ctx.flowableTaskService.listOpenTasksForZaak(zaakUUID) } returns listOf(failingTask, openTask)
+        every {
+            ctx.taakZoekObjectConverter.convert("fakeFailingTaskId", any())
+        } throws ProcessingException("fake Open Zaak failure")
+        every { ctx.taakZoekObjectConverter.convert("fakeOpenTaskId", any()) } returns taakZoekObject
+        every { ctx.solrClient.addBeans(any<Collection<*>>()) } returns UpdateResponse()
+
+        `when`("addOrUpdateZaakOrFail is called") {
+            val processingException = shouldThrow<ProcessingException> {
+                ctx.indexingService.addOrUpdateZaakOrFail(zaakUUID, inclusiefTaken = true)
+            }
+
+            then("the failure of the first taak is thrown after the zaak and the other taak were indexed") {
+                processingException.message shouldBe "fake Open Zaak failure"
+                verify(exactly = 1) {
+                    ctx.solrClient.addBeans(listOf(zaakZoekObject))
+                    ctx.solrClient.addBeans(listOf(taakZoekObject))
+                }
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A zaak with an open and a finished taak, whose removal from Solr fails") {
+        val ctx = setupContext()
+        val zaakUUID = UUID.randomUUID()
+        val zaakZoekObject = createZaakZoekObject()
+        val taakZoekObject = createTaakZoekObject()
+        val openTask = mockk<Task>().apply {
+            every { id } returns "fakeOpenTaskId"
+            every { assignee } returns null
+        }
+        val finishedTask = mockk<HistoricTaskInstance>().apply { every { id } returns "fakeFinishedTaskId" }
+
+        every { ctx.zaakZoekObjectConverter.convert(zaakUUID.toString(), any()) } returns zaakZoekObject
+        every { ctx.flowableTaskService.listTasksForZaak(zaakUUID) } returns listOf(finishedTask, openTask)
+        every { ctx.taakZoekObjectConverter.convert("fakeOpenTaskId", any()) } returns taakZoekObject
+        every { ctx.solrClient.addBeans(any<Collection<*>>()) } returns UpdateResponse()
+        every { ctx.solrClient.deleteById("fakeFinishedTaskId") } throws SolrServerException("fake Solr failure")
+
+        `when`("addOrUpdateZaakWithTakenOrFail is called") {
+            val indexingException = shouldThrow<IndexingException> {
+                ctx.indexingService.addOrUpdateZaakWithTakenOrFail(zaakUUID)
+            }
+
+            then("the failed removal is thrown after the zaak and the open taak were indexed") {
+                indexingException.cause?.message shouldBe "fake Solr failure"
+                verify(exactly = 1) {
+                    ctx.solrClient.addBeans(listOf(zaakZoekObject))
+                    ctx.solrClient.addBeans(listOf(taakZoekObject))
+                }
+            }
+
+            then("the finished taak is not left to the background retries as well, because the caller tries it again") {
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A document whose indexing to Solr fails, called via addOrUpdateInformatieobjectOrFail") {
+        val ctx = setupContext()
+        val documentUUID = UUID.randomUUID()
+        val documentZoekObject = createDocumentZoekObject()
+
+        every { ctx.documentZoekObjectConverter.convert(documentUUID.toString()) } returns documentZoekObject
+        every { ctx.solrClient.addBeans(listOf(documentZoekObject)) } throws SolrServerException("fake Solr failure")
+
+        `when`("addOrUpdateInformatieobjectOrFail is called") {
+            val indexingException = shouldThrow<IndexingException> {
+                ctx.indexingService.addOrUpdateInformatieobjectOrFail(documentUUID)
+            }
+
+            then("the Solr failure is thrown, and the document is not left to the background retries as well") {
+                indexingException.cause?.message shouldBe "fake Solr failure"
+                ctx.searchIndexRetries.pending().shouldBeEmpty()
+            }
+        }
+    }
+
+    given("A document that the Documenten API cannot give, called via addOrUpdateInformatieobjectOrFail") {
+        val ctx = setupContext()
+        val documentUUID = UUID.randomUUID()
+
+        every {
+            ctx.documentZoekObjectConverter.convert(documentUUID.toString())
+        } throws ProcessingException("fake Documenten API failure")
+
+        `when`("addOrUpdateInformatieobjectOrFail is called") {
+            val processingException = shouldThrow<ProcessingException> {
+                ctx.indexingService.addOrUpdateInformatieobjectOrFail(documentUUID)
+            }
+
+            then("the failure is thrown instead of logged, so that the caller tries the document again") {
+                processingException.message shouldBe "fake Documenten API failure"
+                verify(exactly = 0) { ctx.solrClient.addBeans(any<Collection<*>>()) }
             }
         }
     }

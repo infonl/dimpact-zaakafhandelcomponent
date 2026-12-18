@@ -363,9 +363,71 @@ class NotificationReceiverTest : BehaviorSpec({
                 }
             }
         }
+
+        given("A body that is nested deeper than the JSON parser allows") {
+            givenAnAuthorizedJsonRequest()
+            val nestingDepth = 1001
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    "{\"kenmerken\":${"[".repeat(nestingDepth)}${"]".repeat(nestingDepth)}}"
+                )
+
+                then("it is refused with 400 and the code parse_error, as any other body that cannot be read as JSON") {
+                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                    response.entity.toString() shouldContain "\"code\":\"parse_error\""
+                    response.entity.toString() shouldContain "\"name\":\"nonFieldErrors\""
+                    response.entity.toString() shouldNotContain "nested"
+                }
+            }
+        }
+
+        given("A notification to which a handler applies, whose resourceUrl does not end in a UUID") {
+            givenAClassicNotification()
+            givenTheIndexingHandlerApplies()
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    zaakNotificationBody.replace(
+                        "\"resourceUrl\": \"$zaakUrl\"",
+                        "\"resourceUrl\": \"https://example.com/zaken/api/v1/zaken/fakeNotUuid\""
+                    )
+                )
+
+                then(
+                    "it is refused with 400 and names resourceUrl, and nothing is stored, because a handler would fail " +
+                        "to find the resource at every attempt"
+                ) {
+                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                    response.entity.toString() shouldContain "\"name\":\"resourceUrl\""
+                    response.entity.toString() shouldNotContain "\"name\":\"hoofdObject\""
+                    verify(exactly = 0) { storeOfAnyNotification() }
+                }
+            }
+        }
     }
 
     context("Acknowledging a notification that ZAC does not handle") {
+        given("A notification to which no handler applies, whose hoofdObject and resourceUrl do not end in a UUID") {
+            givenAClassicNotification()
+            every { changeEventHandlers.applyingTo(any()) } returns emptyList()
+            every { storeOfAnyNotificationWithoutHandlers() } returns StoreOutcome.STORED_WITHOUT_HANDLERS
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    zaakNotificationBody.replace(zaakUrl.toString(), "https://example.com/fakeNotUuid")
+                )
+
+                then("it is acknowledged with 204, because no handler needs to find its resource") {
+                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
+                    verify(exactly = 1) { storeOfAnyNotificationWithoutHandlers() }
+                }
+            }
+        }
+
         given("A valid notification on a kanaal that ZAC does not know") {
             givenAClassicNotification()
 

@@ -230,6 +230,30 @@ class ClassicNotificationReaderTest : BehaviorSpec({
         }
     }
 
+    given(
+        "a notification with a NUL character in a kenmerk, an unpaired surrogate in its resourceUrl and an aanmaakdatum " +
+            "in the year 999999999"
+    ) {
+        `when`("it is read") {
+            val readResult = ClassicNotificationReader.read(
+                json(
+                    zaakNotificationBody(
+                        aanmaakdatum = "\"+999999999-12-12T10:00:00Z\"",
+                        kenmerken = "{ \"fake\\u0000Kenmerk\": \"fakeValue\" }"
+                    ).replace("\"resourceUrl\": \"$zaakUrl\"", "\"resourceUrl\": \"$zaakUrl\\ud800\"")
+                )
+            )
+
+            then("each of them is named with code invalid, so that it is refused instead of failing to be stored") {
+                readResult.invalidParamNamesAndCodes() shouldContainExactlyInAnyOrder listOf(
+                    "kenmerken" to "invalid",
+                    "resourceUrl" to "invalid",
+                    "aanmaakdatum" to "invalid"
+                )
+            }
+        }
+    }
+
     given("a notification with a kenmerk value that is empty or longer than 1000 characters") {
         `when`("it is read") {
             val readResult = ClassicNotificationReader.read(

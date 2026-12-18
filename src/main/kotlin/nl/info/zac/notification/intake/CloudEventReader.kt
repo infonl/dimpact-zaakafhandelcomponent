@@ -60,6 +60,12 @@ class CloudEventReader @Inject constructor(
         private val DATA_FIELDS_THAT_ARE_NO_KENMERKEN = setOf("hoofdObject", "resourceUrl")
         private const val STORED_VALUE_MAX_LENGTH = 1000
 
+        /**
+         * The `source` and `id` are the unique index of the stored notifications, whose entries PostgreSQL limits to
+         * 2704 bytes, so together they must stay below that in their longest UTF-8 encoding.
+         */
+        private const val DELIVERY_IDENTITY_MAX_BYTES = 1000
+
         private val ZGW_RESOURCE_PATHS = mapOf(
             Resource.ZAAK to "zaken/api/v1/zaken",
             Resource.STATUS to "zaken/api/v1/statussen",
@@ -170,7 +176,9 @@ class CloudEventReader @Inject constructor(
         return NotificationReadResult.Valid(
             identity = identity,
             changeEvent = changeEvent,
-            changeKey = if (attributes.time == null) identity.unpairedChangeKey() else changeEvent.changeKey()
+            changeKey = if (attributes.time == null) identity.unpairedChangeKey() else changeEvent.changeKey(),
+            resourceUrlField = attributes.resourceUrlField(),
+            mainResourceUrlField = if (attributes.mainResourceUrl == null) attributes.resourceUrlField() else "data.hoofdObject"
         )
     }
 
@@ -208,15 +216,15 @@ class CloudEventReader @Inject constructor(
              */
             fun read(attributeReader: JsonFieldReader, dataReader: JsonFieldReader, data: JsonObject): CloudEventAttributes? {
                 val specVersion = attributeReader.requiredString("specversion")
-                val id = attributeReader.requiredString("id", maxLength = STORED_VALUE_MAX_LENGTH)
-                val source = attributeReader.requiredString("source", maxLength = STORED_VALUE_MAX_LENGTH)
+                val id = attributeReader.requiredString("id", maxBytes = DELIVERY_IDENTITY_MAX_BYTES)
+                val source = attributeReader.requiredString("source", maxBytes = DELIVERY_IDENTITY_MAX_BYTES)
                 val type = attributeReader.requiredString("type")
                 val subject = attributeReader.optionalString("subject")
                 val time = attributeReader.optionalDateTime("time")
                 val dataRef = attributeReader.optionalUri("dataref", maxLength = STORED_VALUE_MAX_LENGTH)
                 val mainResourceUrl = dataReader.optionalUri("hoofdObject", maxLength = STORED_VALUE_MAX_LENGTH)
                 val dataResourceUrl = dataReader.optionalUri("resourceUrl", maxLength = STORED_VALUE_MAX_LENGTH)
-                val kenmerken = readKenmerken(data, dataReader)
+                val kenmerken = readKenmerken(data, attributeReader, dataReader)
                 if (specVersion != null && specVersion != SPEC_VERSION) {
                     attributeReader.invalid("specversion", "Only CloudEvents of specversion $SPEC_VERSION are supported.")
                 }
@@ -238,17 +246,25 @@ class CloudEventReader @Inject constructor(
             }
 
             /**
-             * The string, number and boolean fields of the data, as text, with the same rule for their length as the
-             * kenmerken of a classic notification. An object or an array is left out.
+             * The string, number and boolean fields of the data, as text, with the same rules for their length and
+             * their characters as the kenmerken of a classic notification. An object or an array is left out. A name
+             * that cannot be stored is not repeated in the error.
              */
-            private fun readKenmerken(data: JsonObject, dataReader: JsonFieldReader): Map<String, String> =
+            private fun readKenmerken(
+                data: JsonObject,
+                attributeReader: JsonFieldReader,
+                dataReader: JsonFieldReader
+            ): Map<String, String> =
                 (data - DATA_FIELDS_THAT_ARE_NO_KENMERKEN)
                     .mapNotNull { (name, value) ->
                         value.toScalarText()?.let { text ->
-                            if (text.isEmpty() || text.characterCount() > STORED_VALUE_MAX_LENGTH) {
-                                dataReader.invalid(name, "Ensure this field has 1 to $STORED_VALUE_MAX_LENGTH characters.")
-                            } else {
-                                name to text
+                            when {
+                                !name.isStorableText() ->
+                                    attributeReader.invalid("data", "Ensure every field name is $STORABLE_TEXT.")
+                                text.isEmpty() || text.characterCount() > STORED_VALUE_MAX_LENGTH ->
+                                    dataReader.invalid(name, "Ensure this field has 1 to $STORED_VALUE_MAX_LENGTH characters.")
+                                !text.isStorableText() -> dataReader.invalid(name, "Ensure this field is $STORABLE_TEXT.")
+                                else -> name to text
                             }
                         }
                     }
@@ -258,6 +274,12 @@ class CloudEventReader @Inject constructor(
         fun identity() = DeliveryIdentity(source = source, messageId = id, form = NotificationForm.CLOUDEVENT)
 
         fun isResourceUrlDerivedFromSubject() = dataRef == null && dataResourceUrl == null
+
+        fun resourceUrlField() = when {
+            dataRef != null -> "dataref"
+            dataResourceUrl != null -> "data.resourceUrl"
+            else -> "subject"
+        }
     }
 
     /**

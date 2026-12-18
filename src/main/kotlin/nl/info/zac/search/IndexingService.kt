@@ -445,6 +445,51 @@ class IndexingService @Inject constructor(
     }
 
     /**
+     * Like [addOrUpdateZaak], for a caller that tries again itself when indexing fails, such as the handler of a
+     * notification. Every failure, to read from Open Zaak or Flowable or to write to Solr, is thrown as it is, so that
+     * the caller can tell a `404` apart; the objects are not put in [SearchIndexRetries], so that they are not tried
+     * again twice. A failed taak does not stop the other taken: the first failure is thrown after all of them.
+     */
+    fun addOrUpdateZaakOrFail(zaakUUID: UUID, inclusiefTaken: Boolean) {
+        val zaakAutorisatieGegevens = reindexSupportService.memoizedZaakAutorisatieGegevens()
+        indexZaakOrFail(zaakUUID, zaakAutorisatieGegevens)
+        if (inclusiefTaken) {
+            flowableTaskService.listOpenTasksForZaak(zaakUUID).runEachThenThrowFirstFailure {
+                indexTaakOrFail(it.id, zaakAutorisatieGegevens)
+            }
+        }
+    }
+
+    /**
+     * Like [addOrUpdateZaakWithTaken], for a caller that tries again itself when indexing fails; see
+     * [addOrUpdateZaakOrFail].
+     */
+    fun addOrUpdateZaakWithTakenOrFail(zaakUUID: UUID) {
+        val zaakAutorisatieGegevens = reindexSupportService.memoizedZaakAutorisatieGegevens()
+        indexZaakOrFail(zaakUUID, zaakAutorisatieGegevens)
+        addOrUpdateTakenForZaakOrFail(zaakUUID, zaakAutorisatieGegevens)
+    }
+
+    /**
+     * Like [addOrUpdateTakenForZaak], for a caller that tries again itself when indexing fails; see
+     * [addOrUpdateZaakOrFail].
+     */
+    fun addOrUpdateTakenForZaakOrFail(
+        zaakUUID: UUID,
+        zaakAutorisatieGegevens: ((UUID) -> ZaakAutorisatieGegevens)? = null
+    ) {
+        val resolvedZaakAutorisatieGegevens =
+            zaakAutorisatieGegevens ?: reindexSupportService.memoizedZaakAutorisatieGegevens()
+        flowableTaskService.listTasksForZaak(zaakUUID).runEachThenThrowFirstFailure {
+            if (it.isOpen()) {
+                indexTaakOrFail(it.id, resolvedZaakAutorisatieGegevens)
+            } else {
+                removeOrFail(ZoekObjectType.TAAK, it.id)
+            }
+        }
+    }
+
+    /**
      * Reindexes the zaak and, through [addOrUpdateTakenForZaak], all of its taken, sharing one memoized
      * `zaakAutorisatieGegevens` lookup between the zaak and its taken.
      */
@@ -501,11 +546,20 @@ class IndexingService @Inject constructor(
         addOrUpdateInformatieobjectenForZaak(zaakUUID)
     }
 
-    fun addOrUpdateInformatieobject(informatieobjectUUID: UUID) =
-        indexeerDirect(informatieobjectUUID.toString(), ZoekObjectType.DOCUMENT, false)
+    /**
+     * For a caller that tries again itself when indexing fails; see [addOrUpdateZaakOrFail].
+     */
+    fun addOrUpdateInformatieobjectOrFail(informatieobjectUUID: UUID) =
+        addToSolrIndexAndNotify(
+            listOf(documentZoekObjectConverter.convert(informatieobjectUUID.toString())),
+            performCommit = false
+        )
 
-    fun addOrUpdateInformatieobjectByZaakinformatieobject(zaakinformatieobjectUUID: UUID) =
-        addOrUpdateInformatieobject(
+    /**
+     * For a caller that tries again itself when indexing fails; see [addOrUpdateZaakOrFail].
+     */
+    fun addOrUpdateInformatieobjectByZaakinformatieobjectOrFail(zaakinformatieobjectUUID: UUID) =
+        addOrUpdateInformatieobjectOrFail(
             zrcClientService.readZaakinformatieobject(zaakinformatieobjectUUID).informatieobject.extractUuid()
         )
 
@@ -594,21 +648,11 @@ class IndexingService @Inject constructor(
      * cannot be read to find its document. Commits first, because a document that was indexed but not committed yet
      * would otherwise not be found, and become searchable after its link was deleted.
      */
-    @Suppress("TooGenericExceptionCaught")
     fun refreshInformatieobjectenIndexedForZaak(zaakUUID: UUID) {
         reindexSupportService.softCommit()
         val zaakAutorisatieGegevens = reindexSupportService.memoizedZaakAutorisatieGegevens()
-        val failures = reindexSupportService.listDocumentIdsIndexedForZaak(zaakUUID).mapNotNull { informatieobjectId ->
-            try {
-                refreshInformatieobject(informatieobjectId, zaakAutorisatieGegevens)
-                null
-            } catch (runtimeException: RuntimeException) {
-                runtimeException
-            }
-        }
-        failures.firstOrNull()?.let { firstFailure ->
-            failures.drop(1).forEach(firstFailure::addSuppressed)
-            throw firstFailure
+        reindexSupportService.listDocumentIdsIndexedForZaak(zaakUUID).runEachThenThrowFirstFailure { informatieobjectId ->
+            refreshInformatieobject(informatieobjectId, zaakAutorisatieGegevens)
         }
     }
 
@@ -635,13 +679,49 @@ class IndexingService @Inject constructor(
 
     private fun remove(objectType: ZoekObjectType, objectId: String) {
         try {
-            reindexSupportService.removeFromSolrIndex(objectId)
+            removeOrFail(objectType, objectId)
         } catch (indexingException: IndexingException) {
             searchIndexRetries.removalFailed(objectType, objectId)
             throw indexingException
         }
+    }
+
+    private fun removeOrFail(objectType: ZoekObjectType, objectId: String) {
+        reindexSupportService.removeFromSolrIndex(objectId)
         searchIndexRetries.succeeded(objectType, objectId)
         searchIndexChangeNotifier.removed(objectType)
+    }
+
+    private fun indexZaakOrFail(zaakUUID: UUID, zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens) =
+        addToSolrIndexAndNotify(
+            listOf(zaakZoekObjectConverter.convert(zaakUUID.toString(), zaakAutorisatieGegevens)),
+            performCommit = false
+        )
+
+    private fun indexTaakOrFail(taskID: String, zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens) =
+        addToSolrIndexAndNotify(
+            listOf(taakZoekObjectConverter.convert(taskID, zaakAutorisatieGegevens)),
+            performCommit = false
+        )
+
+    /**
+     * Runs [action] for every element, also after one failed, and then throws the first failure, with the others
+     * added as suppressed.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun <T> Iterable<T>.runEachThenThrowFirstFailure(action: (T) -> Unit) {
+        val failures = mapNotNull { element ->
+            try {
+                action(element)
+                null
+            } catch (runtimeException: RuntimeException) {
+                runtimeException
+            }
+        }
+        failures.firstOrNull()?.let { firstFailure ->
+            failures.drop(1).forEach(firstFailure::addSuppressed)
+            throw firstFailure
+        }
     }
 
     private fun addToSolrIndexAndNotify(zoekObjecten: List<ZoekObject?>, performCommit: Boolean) {
