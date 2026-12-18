@@ -78,6 +78,25 @@ resource that the handler reads SHALL count as a failed attempt.
 - **WHEN** the indexing handler reindexes a zaak that exists, and a resource that it reads for that zaak gives a `404`
 - **THEN** the attempt of the indexing handler fails and is retried
 
+### Requirement: The indexing handler fails when the search index is not updated
+The indexing handler SHALL fail when it cannot read a zaak, taak or document from Open Zaak or Flowable, or cannot
+write it to Solr, so that ZAC retries it as any failed handler. Its retry SHALL be the only retry of that change: ZAC
+SHALL NOT also queue it in the background retries of the search index. The documenten of a zaak that the handler
+reindexes after a change of its authorisation are an exception: they are reindexed in the background, because that
+can take longer than the lease of the notification, and a failure there does not fail the handler.
+
+#### Scenario: Solr is down when a zaak changes
+- **WHEN** ZAC handles a `zaken` notification of a status of a zaak that exists, while Solr is down
+- **THEN** the indexing handler fails and is retried with backoff, until Solr is up again and the zaak is indexed
+
+#### Scenario: Open Zaak does not answer when a document changes
+- **WHEN** ZAC handles a `documenten` notification of a document update, while the Documenten API does not answer
+- **THEN** the indexing handler fails and is retried
+
+#### Scenario: One taak of a zaak cannot be indexed
+- **WHEN** the indexing handler reindexes a zaak with two taken, and the first taak cannot be indexed
+- **THEN** ZAC indexes the zaak and the second taak, and the attempt of the indexing handler fails and is retried
+
 ### Requirement: A failed handler does not stop the other handlers
 ZAC SHALL run every handler of a notification once per attempt, also when an earlier handler fails. It SHALL run the
 handlers of a zaak delete in this order: signaleringen, search index, Flowable process data.

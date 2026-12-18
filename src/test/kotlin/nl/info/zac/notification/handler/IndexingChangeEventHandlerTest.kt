@@ -148,14 +148,14 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             action = Action.CREATE,
             resourceUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUuid")
         )
-        every { indexingService.addOrUpdateInformatieobject(documentUuid) } just Runs
+        every { indexingService.addOrUpdateInformatieobjectOrFail(documentUuid) } just Runs
 
         `when`("it is handled twice") {
             indexingChangeEventHandler.handle(changeEvent)
             indexingChangeEventHandler.handle(changeEvent)
 
             then("the document is indexed both times, which leaves the same index") {
-                verify(exactly = 2) { indexingService.addOrUpdateInformatieobject(documentUuid) }
+                verify(exactly = 2) { indexingService.addOrUpdateInformatieobjectOrFail(documentUuid) }
             }
         }
     }
@@ -167,13 +167,34 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             action = Action.UPDATE,
             resourceUrl = zaakUrl
         )
-        every { indexingService.addOrUpdateZaak(zaakUuid, true) } returns true
+        every { indexingService.addOrUpdateZaakOrFail(zaakUuid, true) } just Runs
 
         `when`("it is handled") {
             indexingChangeEventHandler.handle(changeEvent)
 
             then("the zaak is reindexed together with its taken") {
-                verify(exactly = 1) { indexingService.addOrUpdateZaak(zaakUuid, true) }
+                verify(exactly = 1) { indexingService.addOrUpdateZaakOrFail(zaakUuid, true) }
+            }
+        }
+    }
+
+    given("A change event that creates a status, while the search index cannot be reached") {
+        val changeEvent = createChangeEvent(
+            channel = Channel.ZAKEN,
+            resource = Resource.STATUS,
+            action = Action.CREATE,
+            resourceUrl = URI("https://example.com/zaken/api/v1/statussen/${UUID.randomUUID()}"),
+            mainResourceUrl = zaakUrl
+        )
+        every {
+            indexingService.addOrUpdateZaakOrFail(zaakUuid, false)
+        } throws IndexingException("fakeSolrFailure")
+
+        `when`("it is handled") {
+            val indexingException = shouldThrow<IndexingException> { indexingChangeEventHandler.handle(changeEvent) }
+
+            then("the failure reaches the caller, so that the zaak is indexed again at a later attempt") {
+                indexingException.message shouldBe "fakeSolrFailure"
             }
         }
     }
@@ -189,8 +210,8 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
         every { zrcClientService.listZaakeigenschappen(zaakUuid) } returns listOf(
             createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, waarde = "true")
         )
-        every { indexingService.addOrUpdateZaak(zaakUuid, false) } returns true
-        every { indexingService.addOrUpdateTakenForZaak(zaakUuid) } just Runs
+        every { indexingService.addOrUpdateZaakOrFail(zaakUuid, false) } just Runs
+        every { indexingService.addOrUpdateTakenForZaakOrFail(zaakUuid) } just Runs
         every { indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid) } just Runs
 
         `when`("it is handled") {
@@ -198,8 +219,8 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
 
             then("the taken and documenten are reindexed too, so their authorisation data is not stale") {
                 verify(exactly = 1) {
-                    indexingService.addOrUpdateZaak(zaakUuid, false)
-                    indexingService.addOrUpdateTakenForZaak(zaakUuid)
+                    indexingService.addOrUpdateZaakOrFail(zaakUuid, false)
+                    indexingService.addOrUpdateTakenForZaakOrFail(zaakUuid)
                     indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid)
                 }
             }
@@ -215,15 +236,15 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             mainResourceUrl = zaakUrl
         )
         every { zrcClientService.listZaakeigenschappen(zaakUuid) } returns emptyList()
-        every { indexingService.addOrUpdateZaak(zaakUuid, false) } returns true
+        every { indexingService.addOrUpdateZaakOrFail(zaakUuid, false) } just Runs
 
         `when`("it is handled") {
             indexingChangeEventHandler.handle(changeEvent)
 
             then("only the zaak is reindexed") {
-                verify(exactly = 1) { indexingService.addOrUpdateZaak(zaakUuid, false) }
+                verify(exactly = 1) { indexingService.addOrUpdateZaakOrFail(zaakUuid, false) }
                 verify(exactly = 0) {
-                    indexingService.addOrUpdateTakenForZaak(zaakUuid)
+                    indexingService.addOrUpdateTakenForZaakOrFail(zaakUuid)
                     indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid)
                 }
             }
@@ -242,7 +263,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
         every {
             zrcClientService.readZaakeigenschap(zaakUuid, zaakeigenschapUuid)
         } returns createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, uuid = zaakeigenschapUuid)
-        every { indexingService.addOrUpdateZaakWithTaken(zaakUuid) } just Runs
+        every { indexingService.addOrUpdateZaakWithTakenOrFail(zaakUuid) } just Runs
         every { indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid) } just Runs
 
         `when`("it is handled") {
@@ -255,7 +276,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
                 """
             ) {
                 verify(exactly = 1) {
-                    indexingService.addOrUpdateZaakWithTaken(zaakUuid)
+                    indexingService.addOrUpdateZaakWithTakenOrFail(zaakUuid)
                     indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid)
                 }
             }
@@ -280,8 +301,8 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
 
             then("neither the zaak nor its documenten are reindexed") {
                 verify(exactly = 0) {
-                    indexingService.addOrUpdateZaak(any(), any())
-                    indexingService.addOrUpdateZaakWithTaken(any())
+                    indexingService.addOrUpdateZaakOrFail(any(), any())
+                    indexingService.addOrUpdateZaakWithTakenOrFail(any())
                     indexingService.addOrUpdateInformatieobjectenForZaakAsync(any())
                 }
             }
@@ -296,7 +317,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             resourceUrl = URI("https://example.com/zaken/api/v1/zaken/$zaakUuid/zaakeigenschappen/${UUID.randomUUID()}"),
             mainResourceUrl = zaakUrl
         )
-        every { indexingService.addOrUpdateZaakWithTaken(zaakUuid) } just Runs
+        every { indexingService.addOrUpdateZaakWithTakenOrFail(zaakUuid) } just Runs
         every { indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid) } just Runs
 
         `when`("it is handled") {
@@ -309,7 +330,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
                 """
             ) {
                 verify(exactly = 1) {
-                    indexingService.addOrUpdateZaakWithTaken(zaakUuid)
+                    indexingService.addOrUpdateZaakWithTakenOrFail(zaakUuid)
                     indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid)
                 }
                 verify(exactly = 0) { zrcClientService.readZaakeigenschap(any(), any()) }
@@ -327,7 +348,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             mainResourceUrl = zaakUrl
         )
         every { zrcClientService.readZaakeigenschap(zaakUuid, zaakeigenschapUuid) } throws NotFoundException()
-        every { indexingService.addOrUpdateZaakWithTaken(zaakUuid) } just Runs
+        every { indexingService.addOrUpdateZaakWithTakenOrFail(zaakUuid) } just Runs
         every { indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid) } just Runs
 
         `when`("it is handled") {
@@ -335,7 +356,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
 
             then("the zaak, its taken and its documenten are reindexed, the same as for a deleted zaakeigenschap") {
                 verify(exactly = 1) {
-                    indexingService.addOrUpdateZaakWithTaken(zaakUuid)
+                    indexingService.addOrUpdateZaakWithTakenOrFail(zaakUuid)
                     indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid)
                 }
             }
@@ -354,7 +375,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
         every {
             zrcClientService.readZaakeigenschap(zaakUuid, zaakeigenschapUuid)
         } throws ServiceUnavailableException()
-        every { indexingService.addOrUpdateZaakWithTaken(zaakUuid) } just Runs
+        every { indexingService.addOrUpdateZaakWithTakenOrFail(zaakUuid) } just Runs
         every { indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid) } just Runs
 
         `when`("it is handled") {
@@ -362,7 +383,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
 
             then("the zaak, its taken and its documenten are reindexed anyway, instead of skipping the reindex") {
                 verify(exactly = 1) {
-                    indexingService.addOrUpdateZaakWithTaken(zaakUuid)
+                    indexingService.addOrUpdateZaakWithTakenOrFail(zaakUuid)
                     indexingService.addOrUpdateInformatieobjectenForZaakAsync(zaakUuid)
                 }
             }
@@ -396,14 +417,14 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             resourceUrl = URI("https://example.com/zaken/api/v1/rollen/${UUID.randomUUID()}"),
             mainResourceUrl = zaakUrl
         )
-        every { indexingService.addOrUpdateZaak(zaakUuid, false) } throws NotFoundException("fakeNotFound")
+        every { indexingService.addOrUpdateZaakOrFail(zaakUuid, false) } throws NotFoundException("fakeNotFound")
         every { zrcClientService.readZaak(zaakUuid) } throws NotFoundException("fakeZaakNotFound")
 
         `when`("it is handled") {
             indexingChangeEventHandler.handle(changeEvent)
 
             then("it succeeds without reindexing anything else, because a retry cannot help") {
-                verify(exactly = 0) { indexingService.addOrUpdateTakenForZaak(any()) }
+                verify(exactly = 0) { indexingService.addOrUpdateTakenForZaakOrFail(any()) }
             }
         }
     }
@@ -416,7 +437,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             resourceUrl = URI("https://example.com/zaken/api/v1/statussen/${UUID.randomUUID()}"),
             mainResourceUrl = zaakUrl
         )
-        every { indexingService.addOrUpdateZaak(zaakUuid, false) } throws NotFoundException("fakeStatustypeNotFound")
+        every { indexingService.addOrUpdateZaakOrFail(zaakUuid, false) } throws NotFoundException("fakeStatustypeNotFound")
         every { zrcClientService.readZaak(zaakUuid) } returns createZaak()
 
         `when`("it is handled") {
@@ -438,7 +459,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             mainResourceUrl = zaakUrl
         )
         every {
-            indexingService.addOrUpdateInformatieobjectByZaakinformatieobject(zaakinformatieobjectUuid)
+            indexingService.addOrUpdateInformatieobjectByZaakinformatieobjectOrFail(zaakinformatieobjectUuid)
         } throws NotFoundException("fakeNotFound")
         every {
             zrcClientService.readZaakinformatieobject(zaakinformatieobjectUuid)
@@ -449,7 +470,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
 
             then("it succeeds, because a retry cannot help") {
                 verify(exactly = 1) {
-                    indexingService.addOrUpdateInformatieobjectByZaakinformatieobject(zaakinformatieobjectUuid)
+                    indexingService.addOrUpdateInformatieobjectByZaakinformatieobjectOrFail(zaakinformatieobjectUuid)
                 }
             }
         }
@@ -464,7 +485,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             resourceUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUuid")
         )
         every {
-            indexingService.addOrUpdateInformatieobject(documentUuid)
+            indexingService.addOrUpdateInformatieobjectOrFail(documentUuid)
         } throws NotFoundException("fakeInformatieobjecttypeNotFound")
         every {
             drcClientService.readEnkelvoudigInformatieobject(documentUuid)
@@ -487,7 +508,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             action = Action.UPDATE,
             resourceUrl = URI("https://example.com/documenten/api/v1/enkelvoudiginformatieobjecten/$documentUuid")
         )
-        every { indexingService.addOrUpdateInformatieobject(documentUuid) } throws NotFoundException("fakeNotFound")
+        every { indexingService.addOrUpdateInformatieobjectOrFail(documentUuid) } throws NotFoundException("fakeNotFound")
         every {
             drcClientService.readEnkelvoudigInformatieobject(documentUuid)
         } throws NotFoundException("fakeDocumentNotFound")
@@ -509,7 +530,7 @@ class IndexingChangeEventHandlerTest : BehaviorSpec({
             resourceUrl = URI("https://example.com/zaken/api/v1/statussen/${UUID.randomUUID()}"),
             mainResourceUrl = zaakUrl
         )
-        every { indexingService.addOrUpdateZaak(zaakUuid, false) } throws NotFoundException("fakeStatustypeNotFound")
+        every { indexingService.addOrUpdateZaakOrFail(zaakUuid, false) } throws NotFoundException("fakeStatustypeNotFound")
         every { zrcClientService.readZaak(zaakUuid) } throws ServiceUnavailableException("fakeZrcUnavailable")
 
         `when`("it is handled") {

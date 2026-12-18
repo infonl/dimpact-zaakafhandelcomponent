@@ -43,6 +43,11 @@ field. An error body SHALL NOT contain a stack trace, an exception message or th
 - **THEN** ZAC answers `400` with a `ValidatieFout` whose `invalid-params` has one entry with name `nonFieldErrors`
 - **AND** the notification is not stored
 
+#### Scenario: Body is nested too deeply
+- **WHEN** a client posts a JSON body that is nested more than 1000 levels deep
+- **THEN** ZAC answers `400` with a `ValidatieFout` whose `invalid-params` has one entry with name `nonFieldErrors`
+  and code `parse_error`, as for a body that is not JSON
+
 #### Scenario: Required field is missing
 - **WHEN** a client posts a notification without `resourceUrl`
 - **THEN** ZAC answers `400` with a `ValidatieFout` with an `invalid-params` entry with name `resourceUrl` and code
@@ -58,6 +63,13 @@ field. An error body SHALL NOT contain a stack trace, an exception message or th
   `kenmerken` value that is empty or longer than 1000 characters
 - **THEN** ZAC answers `400` with an `invalid-params` entry for that field
 - **AND** the notification is not stored
+
+#### Scenario: Text that the database cannot store
+- **WHEN** a client posts a notification with a NUL character (`\u0000`) or an unpaired UTF-16 surrogate (such as
+  `\ud800`) in a string field, or in the name or the value of a kenmerk
+- **THEN** ZAC answers `400` with an `invalid-params` entry with code `invalid` for that field, `kenmerken` for a
+  kenmerk of a classic notification and `data` for the name of a CloudEvent `data` field
+- **AND** the notification is not stored, so that it is not delivered again for a failure that cannot pass
 
 #### Scenario: Kenmerk with a number or boolean value
 - **WHEN** a producer sends a classic notification with a `kenmerken` value that is a JSON number or boolean
@@ -81,7 +93,7 @@ model and the error models from it, so that a change to the OAS shows up as a bu
 
 ### Requirement: aanmaakdatum is accepted in every ISO 8601 date-time format
 ZAC SHALL accept `aanmaakdatum` (and a CloudEvent `time`) as any ISO 8601 date-time with an offset or `Z`, with 0 to 9
-fraction digits, and with an extended or basic offset.
+fraction digits, and with an extended or basic offset, in the years 1 to 9999.
 
 #### Scenario: Seconds without fraction
 - **WHEN** a notification has `aanmaakdatum` `2026-12-12T10:00:00Z`
@@ -99,6 +111,12 @@ fraction digits, and with an extended or basic offset.
 - **WHEN** a notification has `aanmaakdatum` `2026-12-12T10:00:00`, without an offset
 - **THEN** ZAC answers `400` with an `invalid-params` entry for `aanmaakdatum`
 
+#### Scenario: Year outside 1 to 9999
+- **WHEN** a notification has `aanmaakdatum` `+999999999-12-12T10:00:00Z` or `-5000-12-12T10:00:00Z`, or a CloudEvent
+  has such a `time`
+- **THEN** ZAC answers `400` with an `invalid-params` entry for that field
+- **AND** the notification is not stored
+
 ### Requirement: A notification with an unknown code is acknowledged and not handled
 ZAC SHALL answer `204` to an authenticated, valid notification whose `kanaal`, `resource` or `actie` it does not know.
 It SHALL log the unknown code and SHALL NOT store or handle the notification.
@@ -114,6 +132,28 @@ It SHALL log the unknown code and SHALL NOT store or handle the notification.
 #### Scenario: Test notification of an abonnement
 - **WHEN** Open Notificaties sends the test notification of kanaal `test` to check the callback URL
 - **THEN** ZAC answers `204`, logs it and stores nothing
+
+### Requirement: A notification that ZAC handles names its resources by UUID
+ZAC SHALL answer `400` to a notification that a handler of ZAC applies to, when the last segment of the path of its
+resource URL or its main resource URL is not a UUID, because every handler finds its resource by that UUID and would
+fail at every attempt. The ZGW APIs and the Objects API end the URL of every resource that ZAC handles in its UUID, also
+of a resource nested under its zaak, such as a zaakeigenschap. The consumer OAS of the Notificaties API only demands a
+URI; this rule is stricter on purpose. A notification that no handler applies to SHALL be accepted with any URI.
+
+#### Scenario: Classic notification with a resourceUrl without a UUID
+- **WHEN** a client posts a `zaken` notification of a zaak update whose `resourceUrl` is
+  `https://openzaak.example.com/zaken/api/v1/zaken/not-a-uuid`, or a `file:` URL
+- **THEN** ZAC answers `400` with an `invalid-params` entry for `resourceUrl` with code `invalid`
+- **AND** the notification is not stored
+
+#### Scenario: CloudEvent whose resource URL has no UUID
+- **WHEN** a CloudEvent of a handled type has a resource URL without a UUID as last segment
+- **THEN** ZAC answers `400` with an `invalid-params` entry for the attribute that gave that URL: `dataref`,
+  `data.resourceUrl`, `subject` or `data.hoofdObject`
+
+#### Scenario: Notification that no handler applies to
+- **WHEN** a client posts a notification that no handler of ZAC applies to, whose URLs do not end in a UUID
+- **THEN** ZAC answers `204`
 
 ### Requirement: The endpoint accepts NL GOV CloudEvents
 ZAC SHALL accept a CloudEvent of specversion `1.0` on `POST /rest/notificaties`, in structured mode
@@ -141,10 +181,16 @@ ZAC SHALL accept a CloudEvent of specversion `1.0` on `POST /rest/notificaties`,
 - **THEN** ZAC answers `400` with an `invalid-params` entry for each missing attribute
 
 #### Scenario: CloudEvent attribute is too long
-- **WHEN** a CloudEvent has an `id`, `source`, `dataref`, `data.hoofdObject` or `data.resourceUrl`, or a resource URL
-  derived from its `subject`, that is longer than 1000 characters
+- **WHEN** a CloudEvent has an `id` or `source` that is longer than 1000 bytes in UTF-8, or a `dataref`,
+  `data.hoofdObject` or `data.resourceUrl`, or a resource URL derived from its `subject`, that is longer than 1000
+  characters
 - **THEN** ZAC answers `400` with an `invalid-params` entry for that attribute, `subject` for a derived resource URL
 - **AND** the CloudEvent is not stored
+
+#### Scenario: CloudEvent id and source of multibyte characters
+- **WHEN** a CloudEvent has an `id` and a `source` of 1000 characters each, which take 4 bytes each in UTF-8
+- **THEN** ZAC answers `400` with an `invalid-params` entry for `id` and for `source`, because together they would not
+  fit in the database index that recognises a second delivery
 
 #### Scenario: CloudEvent kenmerk value is empty or too long
 - **WHEN** a CloudEvent has a `data` field that ZAC keeps as a kenmerk, with a value that is empty or longer than 1000

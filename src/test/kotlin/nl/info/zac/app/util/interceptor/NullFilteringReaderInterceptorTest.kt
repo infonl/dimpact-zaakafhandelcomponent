@@ -12,6 +12,7 @@ import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.ext.ReaderInterceptorContext
 import java.io.ByteArrayInputStream
@@ -146,6 +147,27 @@ class NullFilteringReaderInterceptorTest : BehaviorSpec({
 
             then("it should restore the original input and proceed") {
                 capturedInputStream shouldBe "invalid json{"
+            }
+        }
+    }
+
+    given("a JSON request whose body the resource reads as a string, such as the notification webhook") {
+        val context = mockk<ReaderInterceptorContext>()
+        var isProceedCalled = false
+
+        every { context.mediaType } returns MediaType.APPLICATION_JSON_TYPE
+        every { context.type } returns String::class.java
+        every { context.proceed() } answers { isProceedCalled = true }
+
+        `when`("the interceptor processes the request") {
+            interceptor.aroundReadFrom(context)
+
+            then(
+                "it proceeds without reading the body, so that the resource itself answers a body that is nested too " +
+                    "deeply to parse"
+            ) {
+                isProceedCalled shouldBe true
+                verify(exactly = 0) { context.inputStream }
             }
         }
     }

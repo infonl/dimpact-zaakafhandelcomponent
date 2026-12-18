@@ -19,6 +19,7 @@ import java.net.HttpURLConnection.HTTP_NO_CONTENT
 import java.net.HttpURLConnection.HTTP_UNSUPPORTED_TYPE
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.UUID
 
 class NotificationTest : BehaviorSpec({
     val itestHttpClient = ItestHttpClient()
@@ -46,6 +47,8 @@ class NotificationTest : BehaviorSpec({
     given(
         "An invalid notifications payload"
     ) {
+        val zaaktypeUuid = UUID.randomUUID()
+
         `when`(
             """the notificaties endpoint is called with a 'create zaaktype' payload with a 
                     fake resourceUrl that does not start with the 'ZGW_API_CLIENT_MP_REST_URL' environment variable"""
@@ -64,8 +67,8 @@ class NotificationTest : BehaviorSpec({
                     mapOf(
                         "kanaal" to "zaaktypen",
                         "resource" to "zaaktype",
-                        "resourceUrl" to "https://example.com/fakeResourceUrl",
-                        "hoofdObject" to "https://example.com/fakeResourceUrl",
+                        "resourceUrl" to "https://example.com/fakeResourceUrl/$zaaktypeUuid",
+                        "hoofdObject" to "https://example.com/fakeResourceUrl/$zaaktypeUuid",
                         "actie" to "create",
                         "aanmaakdatum" to ZonedDateTime.now(ZoneId.of("UTC")).toString()
                     )
