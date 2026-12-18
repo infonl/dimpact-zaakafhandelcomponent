@@ -1,0 +1,65 @@
+#
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+#
+# Scans the ZAC Docker image for critical and high vulnerabilities with Grype (ADR 0040): the image that
+# 'Build, test & deploy' pushes from main, and every night the 'latest' image, for vulnerabilities that become known
+# without a change to ZAC. The WildFly server inside the image is scanned by the 'Trivy Docker image scan' workflow.
+name: Grype Docker image scan
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      image-ref:
+        description: "The ZAC Docker image to scan. Defaults to the 'latest' image."
+        type: string
+        required: false
+        default: ''
+
+env:
+  ZAC_IMAGE_URL: ${{ inputs.image-ref || 'ghcr.io/infonl/zaakafhandelcomponent:latest' }}
+
+permissions:
+  security-events: write
+  contents: read
+
+jobs:
+  grype:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/github
+
+      - name: Pull Docker Image and resolve digest
+        id: image
+        # force a fresh pull of a moving tag such as 'latest' and resolve it to its
+        # immutable digest so Grype scans exactly this build and never a stale/cached image
+        run: |
+          docker pull "${ZAC_IMAGE_URL}"
+          IMAGE_REF=$(docker inspect --format='{{index .RepoDigests 0}}' "${ZAC_IMAGE_URL}")
+          echo "Resolved ${ZAC_IMAGE_URL} to ${IMAGE_REF}"
+          echo "ref=${IMAGE_REF}" >> "${GITHUB_OUTPUT}"
+
+      - name: Run Grype Vulnerability Scanner
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ steps.image.outputs.ref }}
+          grype-version: v0.124.0 # grype version updated by renovate
+          fail-build: false
+          output-format: sarif
+          output-file: grype-results.sarif
+
+      - name: Keep the critical and high vulnerabilities
+        run: scripts/github/keep-critical-and-high-sarif-results.sh grype-results.sarif
+
+      - name: Upload Grype Scan Results to GitHub Security Tab
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: 'grype-results.sarif'
+          category: 'grype-docker-image'

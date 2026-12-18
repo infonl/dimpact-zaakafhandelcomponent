@@ -1141,11 +1141,21 @@ jobs:
 
   # Scans the image that was just pushed, so that the GitHub Security tab shows the vulnerabilities of main (ADR 0034).
   scan-docker-image:
-    needs: [build, push-docker-image]
+    needs: [determine-version, push-docker-image]
+    if: ${{ github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/grype-docker-image-scan.yml
+    with:
+      image-ref: ${{ needs.determine-version.outputs.zac-docker-image }}
+
+  scan-wildfly-server:
+    needs: [determine-version, push-docker-image]
     if: ${{ github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
       security-events: write
     uses: ./.github/workflows/trivy-docker-image-scan.yml
     with:
-      image-ref: ${{ needs.build.outputs.zac_docker_image }}
+      image-ref: ${{ needs.determine-version.outputs.zac-docker-image }}
