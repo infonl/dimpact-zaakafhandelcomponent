@@ -1,0 +1,312 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+<mat-sidenav-container
+  class="inner-sidenav-container"
+  #sideNavContainer
+  [class]="sideNavMode()"
+  [hasBackdrop]="false"
+>
+  <mat-sidenav
+    [mode]="sideNavMode()"
+    position="start"
+    opened="true"
+    disableClose="true"
+  >
+    <zac-side-nav (mode)="menuModeChanged($event)" [menu]="menu()" />
+  </mat-sidenav>
+
+  <mat-sidenav-content class="bpmn-modeler-page gap-16">
+    <div class="bpmn-modeler-disclaimer flex-row items-center gap-16 shrink-0">
+      <mat-icon class="warning shrink-0">warning</mat-icon>
+      <span>
+        Deze BPMN-modeler is een proof of concept. Hij is nog niet volledig
+        getest en wordt nog verder ontwikkeld. Gebruik hem niet voor processen
+        in productie: er is geen ondersteuning op.
+      </span>
+    </div>
+
+    <div class="bpmn-modeler-toolbar flex-row items-center gap-16">
+      <p class="bpmn-modeler-file-name flex-1">
+        @if (modelOpened()) {
+          {{ fileName() }}
+          @if (hasChanges()) {
+            <span class="bpmn-modeler-unsaved">• niet opgeslagen</span>
+          }
+        }
+      </p>
+      <input
+        #fileInput
+        type="file"
+        accept=".bpmn"
+        hidden
+        (change)="fileSelected($event)"
+      />
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="loading()"
+        (click)="newModel()"
+      >
+        Nieuw model
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="loading()"
+        (click)="selectFile()"
+      >
+        Procesdefinitie importeren
+      </button>
+      <button
+        mat-raised-button
+        color="primary"
+        type="button"
+        [disabled]="loading() || !modelOpened()"
+        (click)="save()"
+      >
+        Procesdefinitie exporteren
+      </button>
+    </div>
+
+    <div class="bpmn-modeler-body flex-row flex-1">
+      <div #canvas class="bpmn-modeler-canvas flex-1"></div>
+
+      <div
+        class="bpmn-modeler-resize-handle shrink-0"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Breedte van het paneel aanpassen"
+        (pointerdown)="startPanelResize($event)"
+      ></div>
+
+      <aside
+        class="bpmn-modeler-panel flex-col shrink-0"
+        aria-label="Eigenschappen"
+        [style.width.px]="panelWidth()"
+        [style.min-width.px]="minPanelWidth"
+        [style.max-width]="maxPanelWidth"
+      >
+        <div class="bpmn-modeler-panel-content flex-1">
+          @if (errorMessage(); as message) {
+            <p class="error" role="alert">{{ message }}</p>
+          }
+          @if (problems().length; as count) {
+            <mat-card appearance="outlined" class="bpmn-modeler-error-card">
+              <mat-card-header
+                class="bpmn-modeler-error-header items-center pointer"
+                (click)="problemsOpened.set(!problemsOpened())"
+              >
+                <button
+                  mat-icon-button
+                  mat-card-avatar
+                  type="button"
+                  [attr.aria-expanded]="problemsOpened()"
+                  aria-label="Fouten in dit model"
+                >
+                  <mat-icon>
+                    {{ problemsOpened() ? "expand_less" : "expand_more" }}
+                  </mat-icon>
+                </button>
+                <mat-card-title role="alert">
+                  @if (count === 1) {
+                    1 fout in dit model
+                  } @else {
+                    {{ count }} fouten in dit model
+                  }
+                </mat-card-title>
+              </mat-card-header>
+              @if (problemsOpened()) {
+                <mat-card-content>
+                  <p>
+                    Model bevat
+                    {{ count === 1 ? "1 fout" : `${count} fouten` }}. ZAC
+                    weigert dit model mogelijk bij het uploaden, of het proces
+                    werkt niet goed.
+                  </p>
+                  <div class="table-wrapper bpmn-modeler-error-table">
+                    <table mat-table [dataSource]="problemRows()">
+                      <ng-container matColumnDef="icon">
+                        <td
+                          mat-cell
+                          *matCellDef="let row; dataSource: problemRows()"
+                        >
+                          <mat-icon
+                            outlined
+                            class="bpmn-modeler-error-icon error"
+                          >
+                            warning
+                          </mat-icon>
+                        </td>
+                      </ng-container>
+                      <ng-container matColumnDef="text">
+                        <td
+                          mat-cell
+                          *matCellDef="let row; dataSource: problemRows()"
+                          class="full-width"
+                        >
+                          <div>{{ row.name }}</div>
+                          <small>{{ row.problem }}</small>
+                        </td>
+                      </ng-container>
+                      <ng-container matColumnDef="show">
+                        <td
+                          mat-cell
+                          *matCellDef="let row; dataSource: problemRows()"
+                        >
+                          @if (row.editable) {
+                            <mat-icon>edit</mat-icon>
+                          }
+                        </td>
+                      </ng-container>
+                      <tr
+                        mat-row
+                        *matRowDef="let row; columns: problemColumns"
+                        class="bpmn-modeler-error-row pointer"
+                        tabindex="0"
+                        [attr.aria-label]="`Bewerk ${row.name}`"
+                        (mouseenter)="highlightElement(row.id)"
+                        (mouseleave)="highlightElement(null)"
+                        (click)="showElement(row.id)"
+                        (keydown.enter)="showElement(row.id)"
+                      ></tr>
+                    </table>
+                  </div>
+                </mat-card-content>
+              }
+            </mat-card>
+          }
+          @if (importWarnings().length) {
+            <details>
+              <summary>
+                {{ importWarnings().length }} waarschuwingen bij openen
+              </summary>
+              <ul>
+                @for (warning of importWarnings(); track $index) {
+                  <li>{{ warning }}</li>
+                }
+              </ul>
+            </details>
+          }
+
+          @let panel = panelElement();
+          @if (!panel) {
+            @if (modelOpened()) {
+              <p>
+                Selecteer een service task, een user task of een sequence flow
+                na een exclusive of inclusive gateway of een task.
+              </p>
+            } @else if (!loading()) {
+              <p>Open een bestand of maak een nieuw model.</p>
+            }
+          } @else {
+            <mat-card appearance="outlined">
+              <mat-card-header>
+                <mat-card-title>
+                  {{ panelTitles[panel.type] }}: {{ panel.name }}
+                </mat-card-title>
+                @if (panel.detail) {
+                  <mat-card-subtitle>{{ panel.detail }}</mat-card-subtitle>
+                }
+              </mat-card-header>
+              <mat-card-content class="bpmn-modeler-properties">
+                @switch (panel.type) {
+                  @case ("serviceTask") {
+                    <zac-input
+                      key="delegateClass"
+                      label="Delegate class"
+                      [form]="serviceTaskForm"
+                    />
+
+                    <h4>Velden</h4>
+                    @for (fieldForm of fieldForms.controls; track $index) {
+                      <div class="bpmn-modeler-field flex-row gap-8">
+                        <zac-input
+                          class="flex-1"
+                          key="name"
+                          label="Naam"
+                          [form]="fieldForm"
+                        />
+                        <zac-select
+                          class="flex-1"
+                          key="kind"
+                          label="Soort"
+                          [form]="fieldForm"
+                          [options]="fieldKinds"
+                          [optionDisplayValue]="fieldKindLabel"
+                        />
+                        <zac-input
+                          class="flex-1"
+                          key="value"
+                          label="Waarde"
+                          [form]="fieldForm"
+                        />
+                        <button
+                          mat-icon-button
+                          type="button"
+                          [attr.aria-label]="`Verwijder veld ${fieldForm.controls.name.value}`"
+                          (click)="removeField($index)"
+                        >
+                          <mat-icon>delete</mat-icon>
+                        </button>
+                      </div>
+                    }
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      (click)="addField()"
+                    >
+                      <mat-icon>add</mat-icon>
+                      Veld toevoegen
+                    </button>
+                  }
+                  @case ("sequenceFlow") {
+                    <zac-input
+                      key="name"
+                      label="Naam"
+                      [form]="sequenceFlowForm"
+                    />
+                    <zac-input
+                      key="condition"
+                      label="Conditie-expressie"
+                      [form]="sequenceFlowForm"
+                    />
+                    <zac-checkbox
+                      key="isDefault"
+                      label="Default flow"
+                      [form]="sequenceFlowForm"
+                    />
+                  }
+                  @case ("userTask") {
+                    <zac-input
+                      key="assignee"
+                      label="Assignee"
+                      [form]="userTaskForm"
+                    />
+                    <zac-input
+                      key="candidateGroups"
+                      label="Candidate groups"
+                      [form]="userTaskForm"
+                    />
+                    <zac-input
+                      key="formKey"
+                      label="Form key"
+                      [form]="userTaskForm"
+                    />
+                    <zac-input
+                      key="dueDate"
+                      label="Due date"
+                      [form]="userTaskForm"
+                    />
+                  }
+                }
+              </mat-card-content>
+            </mat-card>
+          }
+        </div>
+      </aside>
+    </div>
+  </mat-sidenav-content>
+</mat-sidenav-container>

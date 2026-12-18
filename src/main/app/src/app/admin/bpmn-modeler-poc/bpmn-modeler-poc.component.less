@@ -1,0 +1,160 @@
+/*
+ * SPDX-FileCopyrightText: 2026 INFO.nl
+ * SPDX-License-Identifier: EUPL-1.2+
+ */
+
+@import (less) "bpmn-js/dist/assets/diagram-js.css";
+@import (less) "bpmn-js/dist/assets/bpmn-js.css";
+@import (less) "bpmn-js/dist/assets/bpmn-font/css/bpmn.css";
+@import "../../../variables";
+
+.bpmn-modeler-page {
+  // a single global utility class loses to Material's later-injected .mat-drawer-content display
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 16px;
+  background: var(--mat-sidenav-container-background-color);
+
+  .bpmn-modeler-body {
+    min-height: 0;
+  }
+
+  .bpmn-modeler-canvas,
+  .bpmn-modeler-panel {
+    border: 1px solid @border-color;
+    background: @body-background-color;
+  }
+
+  .bpmn-modeler-canvas {
+    min-width: 0;
+  }
+
+  .bpmn-modeler-resize-handle {
+    position: relative;
+    z-index: 1;
+    width: 4px;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+
+    // a 4px strip is too narrow to grab
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 -4px;
+    }
+
+    &:hover {
+      background: @border-color;
+    }
+  }
+
+  .bpmn-modeler-panel {
+    // the width, minimum and maximum of the panel include its padding and border, so the canvas keeps its minimum
+    box-sizing: border-box;
+    padding: 16px;
+  }
+
+  .bpmn-modeler-file-name {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bpmn-modeler-disclaimer {
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: fade(@warning-color, 18%);
+  }
+
+  // temporary for the POC: lifted into the title bar of zac-breadcrumbs (68px from the top, 75px high) to give the modeler more room; narrower, it would cover the page title
+  @media (min-width: 1500px) {
+    .bpmn-modeler-disclaimer {
+      position: fixed;
+      top: 82px;
+      right: 16px;
+      z-index: 1;
+    }
+  }
+
+  .bpmn-modeler-unsaved {
+    color: var(--mat-card-subtitle-text-color);
+  }
+
+  .bpmn-modeler-panel-content {
+    overflow-y: auto;
+
+    > :first-child {
+      margin-top: 0;
+    }
+
+    > mat-card {
+      margin-bottom: 16px;
+    }
+  }
+
+  .bpmn-modeler-error-card {
+    --mat-card-outlined-outline-color: @error-color;
+  }
+
+  // a long list must not push the properties of the selected element out of view
+  .bpmn-modeler-error-table {
+    max-height: 30vh;
+    overflow-y: auto;
+  }
+
+  .bpmn-modeler-error-header {
+    padding: 4px 16px 4px 4px;
+
+    // Material gives a card avatar a bottom margin, which lifts the caret above the title
+    .mat-mdc-card-avatar {
+      margin-bottom: 0;
+    }
+
+    .mat-mdc-card-header-text {
+      margin-left: 0;
+    }
+  }
+
+  .bpmn-modeler-error-row {
+    // the same space as the global table-wrapper gives the first cell on the left
+    .mat-column-show {
+      text-align: end;
+      padding-right: 10px;
+    }
+  }
+
+  .bpmn-modeler-error-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  .bpmn-modeler-properties {
+    padding-top: 16px;
+  }
+
+  // bpmn-js sets the stroke inline, so only !important overrides it; a connection starts with the defs of its arrow
+  .zac-problem.djs-shape .djs-visual > :first-child,
+  .zac-problem.djs-connection .djs-visual > path {
+    stroke: @error-color !important;
+  }
+
+  // the colour of a selection in diagram-js; after the problem marker, so a red element turns blue
+  .zac-highlighted.djs-shape .djs-visual > :first-child,
+  .zac-highlighted.djs-connection .djs-visual > path {
+    stroke: var(--element-selected-outline-stroke-color) !important;
+  }
+
+  .bpmn-modeler-field {
+    align-items: baseline;
+
+    zac-input,
+    zac-select {
+      min-width: 0;
+    }
+  }
+}

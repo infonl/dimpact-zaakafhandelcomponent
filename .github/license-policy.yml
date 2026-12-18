@@ -68,3 +68,7 @@ allow-dependencies-licenses:
   - "pkg:npm/dialog-polyfill@0.5.6"
   # MIT (LICENCE.txt); package.json has the deprecated "licenses" field instead of "license"
   - "pkg:npm/jstimezonedetect@1.0.7"
+  # MIT with the condition that the bpmn.io watermark stays fully visible (LICENSE file); package.json says
+  # "SEE LICENSE IN LICENSE". The BPMN modeler keeps the watermark free of other elements (design D4 of the
+  # OpenSpec change bpmn-editor-poc)
+  - "pkg:npm/bpmn-js@18.33.1"
