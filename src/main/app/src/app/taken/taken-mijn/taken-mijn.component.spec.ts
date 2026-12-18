@@ -180,6 +180,23 @@ describe(TakenMijnComponent.name, () => {
     expect(screen.queryByTitle("msg.datum.overschreden")).toBeNull();
   });
 
+  it("shows the toelichting of a taak and of its zaak, columns hidden by default, in the expanded row", async () => {
+    await renderTakenMijn();
+    await showTaken([
+      fromPartial<TaakZoekObject>({
+        id: "fakeTaakId",
+        naam: "fakeTaakNaam",
+        toelichting: "fakeToelichting",
+        zaakToelichting: "fakeZaakToelichting",
+      }),
+    ]);
+
+    await user.click(screen.getByRole("row", { name: /fakeTaakNaam/ }));
+
+    expect(screen.getByText("fakeToelichting")).toBeVisible();
+    expect(screen.getByText("fakeZaakToelichting")).toBeVisible();
+  });
+
   it("brings a column hidden through the column picker back", async () => {
     await renderTakenMijn();
 
