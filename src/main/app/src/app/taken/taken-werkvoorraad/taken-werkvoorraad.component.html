@@ -397,6 +397,48 @@
                     [value]="row.behandelaarNaam"
                   />
                 }
+                @case (zoekenColumn.NAAM) {
+                  <zac-static-text
+                    [value]="row.naam"
+                    class="w33 flex-1"
+                    [label]="column | i18nKey"
+                  />
+                }
+                @case (zoekenColumn.ZAAK_IDENTIFICATIE) {
+                  <zac-static-text
+                    [value]="row.zaakIdentificatie"
+                    class="w33 flex-1"
+                    [label]="column | i18nKey"
+                  />
+                }
+                @case (zoekenColumn.ZAAK_OMSCHRIJVING) {
+                  <zac-static-text
+                    [value]="row.zaakOmschrijving"
+                    class="w33 flex-1"
+                    [label]="column | i18nKey"
+                  />
+                }
+                @case (zoekenColumn.ZAAK_TOELICHTING) {
+                  <zac-static-text
+                    [value]="row.zaakToelichting"
+                    class="w33 flex-1"
+                    [label]="column | i18nKey"
+                  />
+                }
+                @case (zoekenColumn.ZAAKTYPE_OMSCHRIJVING) {
+                  <zac-static-text
+                    [value]="row.zaaktypeOmschrijving"
+                    class="w33 flex-1"
+                    [label]="column | i18nKey"
+                  />
+                }
+                @case (zoekenColumn.TOELICHTING) {
+                  <zac-static-text
+                    [value]="row.toelichting"
+                    class="w33 flex-1"
+                    [label]="column | i18nKey"
+                  />
+                }
                 @default {
                   <zac-static-text
                     [label]="column | i18nKey"
