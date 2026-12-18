@@ -177,7 +177,7 @@
                         type="button"
                         [disabled]="infoObject().versie === 1"
                         mat-icon-button
-                        (click)="haalVorigeVersieOp()"
+                        (click)="haalAangrenzendeVersieOp(-1)"
                       >
                         <mat-icon>chevron_left</mat-icon>
                       </button>
@@ -190,7 +190,7 @@
                             laatsteVersieInfoObject()?.versie
                         "
                         mat-icon-button
-                        (click)="haalVolgendeVersieOp()"
+                        (click)="haalAangrenzendeVersieOp(1)"
                       >
                         <mat-icon>chevron_right</mat-icon>
                       </button>
