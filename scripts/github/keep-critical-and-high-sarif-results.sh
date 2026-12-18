@@ -15,12 +15,12 @@ sarif_file=$1
 filtered_file=$(mktemp)
 
 jq '.runs |= map(
-      (.tool.driver.rules |= map(select((.properties["security-severity"] // "0" | tonumber) >= 7.0)))
+      (.tool.driver.rules |= (. // [] | map(select((.properties["security-severity"] // "0" | tonumber) >= 7.0))))
       | ([.tool.driver.rules[].id]) as $rule_ids
-      | .results |= map(select(.ruleId as $rule_id | $rule_ids | index($rule_id)))
+      | .results |= (. // [] | map(select(.ruleId as $rule_id | $rule_ids | index($rule_id))))
     )' "$sarif_file" > "$filtered_file"
 mv "$filtered_file" "$sarif_file"
 
-jq -r '.runs[] | (.tool.driver.rules | map({(.id): .properties["security-severity"]}) | add // {}) as $scores
+jq -r '.runs[] | (.tool.driver.rules // [] | map({(.id): .properties["security-severity"]}) | add // {}) as $scores
   | .results[] | "\($scores[.ruleId])\t\(.ruleId)"' "$sarif_file" | sort -rn
 echo "Critical and high vulnerabilities: $(jq '[.runs[].results[]] | length' "$sarif_file")"
