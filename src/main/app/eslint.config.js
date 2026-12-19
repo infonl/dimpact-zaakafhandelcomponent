@@ -186,6 +186,7 @@ module.exports = defineConfig(
     rules: {
       [cacheInvalidation.RULE_NAME]: "error",
       [mutationCallbacks.RULE_NAME]: "error",
+      "@angular-eslint/component-max-inline-declarations": "error",
       "@angular-eslint/computed-must-return": "error",
       "@angular-eslint/consistent-component-styles": "error",
       "@angular-eslint/contextual-decorator": "error",
@@ -322,6 +323,8 @@ module.exports = defineConfig(
     extends: [testingLibrary.configs["flat/angular"]],
     languageOptions: typeScriptLanguageOptions,
     rules: {
+      // Test host components keep their template next to the test that uses it.
+      "@angular-eslint/component-max-inline-declarations": "off",
       "testing-library/no-debugging-utils": "error",
       "testing-library/no-test-id-queries": "error",
       "testing-library/prefer-explicit-assert": [
