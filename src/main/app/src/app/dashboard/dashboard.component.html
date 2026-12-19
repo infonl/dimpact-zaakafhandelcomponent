@@ -34,7 +34,7 @@
     @for (card of available(); track card) {
       <button type="button" mat-menu-item (click)="add(card)">
         <mat-icon>{{ card.signaleringType ? "notifications" : "" }}</mat-icon>
-        <span>{{ `dashboard.card.${card.id}` | i18nKey | translate }}</span>
+        <span>{{ `dashboard.card.${card.id}` | zacI18nKey | translate }}</span>
       </button>
     }
   </mat-menu>
@@ -62,7 +62,7 @@
             class="dashboard-card"
             role="region"
             [attr.aria-label]="
-              `dashboard.card.${card?.id}` | i18nKey | translate
+              `dashboard.card.${card?.id}` | zacI18nKey | translate
             "
             cdkDrag
           >
@@ -71,13 +71,13 @@
               <mat-card-header>
                 <mat-card-title-group>
                   <mat-card-title>
-                    {{ `dashboard.card.${card.id}` | i18nKey | translate }}
+                    {{ `dashboard.card.${card.id}` | zacI18nKey | translate }}
                     @if (card.signaleringType) {
                       <mat-icon
                         class="cardtype"
                         [title]="
                           `signalering.type.${card.signaleringType}`
-                            | i18nKey
+                            | zacI18nKey
                             | translate
                         "
                       >

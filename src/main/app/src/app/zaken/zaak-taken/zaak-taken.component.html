@@ -48,7 +48,7 @@
             *matCellDef="let taak; dataSource: takenDataSource"
             colspan="2"
           >
-            {{ taak.data.naam | empty }}
+            {{ taak.data.naam | zacEmpty }}
           </td>
         </ng-container>
         <ng-container matColumnDef="status">
@@ -60,7 +60,7 @@
               [color]="taskStatusChipColor(taak.data.status)"
               [highlighted]="true"
             >
-              {{ `taak.status.${taak.data.status}` | i18nKey | translate }}
+              {{ `taak.status.${taak.data.status}` | zacI18nKey | translate }}
             </mat-chip>
           </td>
         </ng-container>
@@ -69,7 +69,7 @@
             {{ "creatiedatum" | translate }}
           </th>
           <td mat-cell *matCellDef="let taak; dataSource: takenDataSource">
-            {{ taak.data.creatiedatumTijd | datum | empty }}
+            {{ taak.data.creatiedatumTijd | zacDatum | zacEmpty }}
           </td>
         </ng-container>
         <ng-container matColumnDef="toekenningsdatumTijd">
@@ -77,7 +77,7 @@
             {{ "toekenningsdatum" | translate }}
           </th>
           <td mat-cell *matCellDef="let taak; dataSource: takenDataSource">
-            {{ taak.data.toekenningsdatumTijd | datum | empty }}
+            {{ taak.data.toekenningsdatumTijd | zacDatum | zacEmpty }}
           </td>
         </ng-container>
         <ng-container matColumnDef="fataledatum">
@@ -86,7 +86,7 @@
           </th>
           <td mat-cell *matCellDef="let taak; dataSource: takenDataSource">
             <div class="flex-row items-center gap-5">
-              {{ taak.data.fataledatum | datum | empty }}
+              {{ taak.data.fataledatum | zacDatum | zacEmpty }}
               @if (
                 taak.data.status !== "AFGEROND" &&
                 isAfterDate(taak.data.fataledatum)
@@ -105,7 +105,7 @@
             {{ "groep" | translate }}
           </th>
           <td mat-cell *matCellDef="let taak; dataSource: takenDataSource">
-            {{ taak.data.groep | empty: "naam" }}
+            {{ taak.data.groep | zacEmpty: "naam" }}
             @if (taak.data.groep?.isActive === false) {
               <em class="inactive-label"
                 >({{ "inactief" | translate | lowercase }})</em
@@ -118,7 +118,7 @@
             {{ "behandelaar" | translate }}
           </th>
           <td mat-cell *matCellDef="let taak; dataSource: takenDataSource">
-            {{ taak.data.behandelaar | empty: "naam" }}
+            {{ taak.data.behandelaar | zacEmpty: "naam" }}
           </td>
         </ng-container>
         <ng-container matColumnDef="id" stickyEnd>

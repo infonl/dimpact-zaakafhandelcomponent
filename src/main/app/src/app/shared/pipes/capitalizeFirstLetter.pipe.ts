@@ -5,7 +5,7 @@
 
 import { Pipe, PipeTransform } from "@angular/core";
 @Pipe({
-  name: "capitalizeFirstLetter",
+  name: "zacCapitalizeFirstLetter",
   standalone: true,
 })
 export class CapitalizeFirstLetterPipe implements PipeTransform {

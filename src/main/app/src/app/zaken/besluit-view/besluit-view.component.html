@@ -55,22 +55,22 @@
             <zac-static-text
               class="w25 w50-md"
               label="datum"
-              [value]="besluit.datum | datum"
+              [value]="besluit.datum | zacDatum"
             />
             <zac-static-text
               class="w25 w50-md"
               label="ingangsdatum"
-              [value]="besluit.ingangsdatum | datum"
+              [value]="besluit.ingangsdatum | zacDatum"
             />
             <zac-static-text
               class="w25 w50-md"
               label="vervaldatum"
-              [value]="besluit.vervaldatum | datum"
+              [value]="besluit.vervaldatum | zacDatum"
               [icon]="besluit.vervalreden ? toolTipIcon : null"
               [matTooltip]="
                 besluit.vervalreden
                   ? (`besluit.vervalreden.${besluit.vervalreden}`
-                    | i18nKey
+                    | zacI18nKey
                     | translate)
                   : null
               "
@@ -78,7 +78,7 @@
               [attr.aria-label]="
                 besluit.vervalreden
                   ? (`besluit.vervalreden.${besluit.vervalreden}`
-                    | i18nKey
+                    | zacI18nKey
                     | translate)
                   : null
               "
@@ -87,14 +87,14 @@
               <zac-static-text
                 class="w25 w50-md"
                 label="publicatiedatum"
-                [value]="besluit.publicationDate | datum"
+                [value]="besluit.publicationDate | zacDatum"
               />
             }
             @if (besluit.besluittype?.publication?.isEnabled) {
               <zac-static-text
                 class="w25 w50-md"
                 label="uiterlijkereactiedatum"
-                [value]="besluit.lastResponseDate | datum"
+                [value]="besluit.lastResponseDate | zacDatum"
               />
             }
             <zac-static-text
@@ -136,8 +136,8 @@
                   "
                   mat-cell
                 >
-                  <div [matTooltip]="regel.datumTijd | datum: 'short'">
-                    {{ regel.datumTijd | datum | empty }}
+                  <div [matTooltip]="regel.datumTijd | zacDatum: 'short'">
+                    {{ regel.datumTijd | zacDatum | zacEmpty }}
                   </div>
                 </td>
               </ng-container>
@@ -153,7 +153,7 @@
                   mat-cell
                 >
                   <div [matTooltip]="regel.applicatie">
-                    {{ regel.door | empty }}
+                    {{ regel.door | zacEmpty }}
                   </div>
                 </td>
               </ng-container>
@@ -169,14 +169,14 @@
                   "
                 >
                   <zac-read-more
-                    [text]="regel.attribuutLabel | i18nLabel"
+                    [text]="regel.attribuutLabel | zacI18nLabel"
                     [maxLength]="20"
                   />
                 </td>
               </ng-container>
               <ng-container matColumnDef="oudeWaarde">
                 <th mat-header-cell *matHeaderCellDef>
-                  {{ "waarde.oud" | translate | mimetypeToExtension }}
+                  {{ "waarde.oud" | translate | zacMimetypeToExtension }}
                 </th>
                 <td
                   mat-cell
@@ -186,14 +186,14 @@
                   "
                 >
                   <zac-read-more
-                    [text]="regel.oudeWaarde | empty"
+                    [text]="regel.oudeWaarde | zacEmpty"
                     [maxLength]="20"
                   />
                 </td>
               </ng-container>
               <ng-container matColumnDef="nieuweWaarde">
                 <th mat-header-cell *matHeaderCellDef>
-                  {{ "waarde.nieuw" | translate | mimetypeToExtension }}
+                  {{ "waarde.nieuw" | translate | zacMimetypeToExtension }}
                 </th>
                 <td
                   mat-cell
@@ -203,7 +203,7 @@
                   "
                 >
                   <zac-read-more
-                    [text]="regel.nieuweWaarde | empty"
+                    [text]="regel.nieuweWaarde | zacEmpty"
                     [maxLength]="20"
                   />
                 </td>
@@ -220,7 +220,7 @@
                   "
                 >
                   <zac-read-more
-                    [text]="regel.toelichting | empty"
+                    [text]="regel.toelichting | zacEmpty"
                     [maxLength]="20"
                   />
                 </td>

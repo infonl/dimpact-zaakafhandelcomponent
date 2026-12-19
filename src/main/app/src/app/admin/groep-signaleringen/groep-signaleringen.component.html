@@ -48,14 +48,14 @@
                   @if (column === "subjecttype") {
                     {{
                       `signalering.subjecttype.${row[column]}`
-                        | i18nKey
+                        | zacI18nKey
                         | translate
                     }}
                   }
                   @if (column === "type") {
                     {{
                       `signalering.type.${row[column]}.group`
-                        | i18nKey
+                        | zacI18nKey
                         | translate
                     }}
                   } @else if (

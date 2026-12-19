@@ -8,7 +8,7 @@ import { GeneratedType } from "../utils/generated-types";
 import { toI18nKey } from "../utils/i18n-key";
 
 @Pipe({
-  name: "vertrouwelijkaanduidingToTranslationKey",
+  name: "zacVertrouwelijkaanduidingToTranslationKey",
   standalone: true,
 })
 export class VertrouwelijkaanduidingToTranslationKeyPipe implements PipeTransform {

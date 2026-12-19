@@ -8,7 +8,7 @@ import { LocationUtil } from "../location/location-util";
 import { GeneratedType } from "../utils/generated-types";
 
 @Pipe({
-  name: "location",
+  name: "zacLocation",
   standalone: true,
 })
 export class LocationPipe implements PipeTransform {
