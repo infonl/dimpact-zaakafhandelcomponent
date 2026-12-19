@@ -31,15 +31,13 @@
         position="end"
         (closedStart)="activeSideAction.set(null)"
       >
-        @switch (activeSideAction()) {
-          @case ("actie.nieuwe.versie.toevoegen") {
-            <zac-informatie-object-edit
-              [sideNav]="actionsSidenav"
-              [infoObject]="documentNieuweVersieGegevens()"
-              [zaakUuid]="zaak()?.uuid ?? ''"
-              (document)="versieToegevoegd($event)"
-            />
-          }
+        @if (activeSideAction() === "actie.nieuwe.versie.toevoegen") {
+          <zac-informatie-object-edit
+            [sideNav]="actionsSidenav"
+            [infoObject]="documentNieuweVersieGegevens()"
+            [zaakUuid]="zaak()?.uuid ?? ''"
+            (document)="versieToegevoegd($event)"
+          />
         }
       </mat-drawer>
       <mat-drawer-content>

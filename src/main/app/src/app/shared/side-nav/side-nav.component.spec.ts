@@ -458,7 +458,7 @@ describe(SideNavComponent.name, () => {
 
     it("should emit activeItemChange when button is clicked", async () => {
       const activeItemChangeSpy = jest.fn();
-      component["activeItemChange"].subscribe(activeItemChangeSpy);
+      component.activeItem.subscribe(activeItemChangeSpy);
 
       const buttonItem = new ButtonMenuItem(
         "test.button",
