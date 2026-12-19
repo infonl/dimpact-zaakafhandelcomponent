@@ -379,6 +379,7 @@ module.exports = defineConfig(
       "@angular-eslint/template/no-interpolation-in-attributes": "error",
       "@angular-eslint/template/no-multi-token-class-key": "error",
       "@angular-eslint/template/no-nested-tags": "error",
+      "@angular-eslint/template/no-non-null-assertion": "error",
       "@angular-eslint/template/no-outerhtml": "error",
       "@angular-eslint/template/no-positive-tabindex": "error",
       "@angular-eslint/template/prefer-at-else": "error",

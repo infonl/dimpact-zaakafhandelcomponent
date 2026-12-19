@@ -421,6 +421,7 @@ describe(ZoekComponent.name, () => {
       start();
 
       fixture = TestBed.createComponent(ZoekComponent);
+      fixture.componentRef.setInput("zoekenSideNav", sidenav(false));
       component = fixture.componentInstance;
       fixture.detectChanges();
     });
@@ -554,6 +555,7 @@ describe(ZoekComponent.name, () => {
       );
 
       fixture = TestBed.createComponent(ZoekComponent);
+      fixture.componentRef.setInput("zoekenSideNav", sidenav(false));
       fixture.detectChanges();
     });
 
@@ -574,6 +576,7 @@ describe(ZoekComponent.name, () => {
           }),
         );
         fixture = TestBed.createComponent(ZoekComponent);
+        fixture.componentRef.setInput("zoekenSideNav", sidenav(false));
         fixture.detectChanges();
       });
 

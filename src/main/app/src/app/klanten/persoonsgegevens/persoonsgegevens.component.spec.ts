@@ -322,14 +322,14 @@ describe(PersoonsgegevensComponent.name, () => {
       },
     );
 
-    it("emits the persoon when a user who may remove the initiator unlinks it", async () => {
+    it("emits delete when a user who may remove the initiator unlinks it", async () => {
       const panel = await createFixture({
         rechten: { canVerwijderenInitiator: true },
       });
 
       await user.click(within(panel).getByTitle("actie.ontkoppelen"));
 
-      expect(onDelete).toHaveBeenCalledWith(testPerson);
+      expect(onDelete).toHaveBeenCalledTimes(1);
     });
 
     it("does not offer to unlink the initiator to a user who may not remove it", async () => {

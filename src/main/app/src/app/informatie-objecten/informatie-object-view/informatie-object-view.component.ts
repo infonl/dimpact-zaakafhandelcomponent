@@ -453,6 +453,12 @@ export class InformatieObjectViewComponent
     ]);
   }
 
+  protected haalAangrenzendeVersieOp(stap: -1 | 1) {
+    const versie = this.infoObject().versie;
+    if (!versie) return;
+    this.haalVersieOp(versie + stap);
+  }
+
   protected versieToegevoegd(
     informatieobject: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {

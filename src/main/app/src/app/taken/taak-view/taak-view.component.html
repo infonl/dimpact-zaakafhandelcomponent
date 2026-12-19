@@ -320,10 +320,10 @@
             }
           </div>
         </div>
-        @if (initialized() && zaak()) {
+        @if (initialized() && zaak(); as zaak) {
           <zac-zaak-documenten
             #zaakDocumentenComponent
-            [zaak]="zaak()!"
+            [zaak]="zaak"
             (documentMoveToCase)="documentMoveToCase($event)"
           />
         }
