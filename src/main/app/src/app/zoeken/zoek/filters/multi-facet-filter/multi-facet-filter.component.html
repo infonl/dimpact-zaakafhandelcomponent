@@ -27,7 +27,7 @@
           [formControlName]="facetWaarde.naam"
         >
           @if (isVertaalbaar(label())) {
-            <read-more
+            <zac-read-more
               [text]="
                 VERTAALBARE_FACETTEN[label()] + facetWaarde.naam
                   | i18nKey
@@ -36,7 +36,7 @@
               [maxLength]="30"
             />
           } @else {
-            <read-more [text]="facetWaarde.naam" [maxLength]="30" />
+            <zac-read-more [text]="facetWaarde.naam" [maxLength]="30" />
           }
         </mat-checkbox>
         <span class="waarde">{{ facetWaarde.aantal }}</span>

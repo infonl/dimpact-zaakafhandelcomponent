@@ -6,7 +6,7 @@
 import { AfterViewInit, Directive, ElementRef, inject } from "@angular/core";
 
 @Directive({
-  selector: "[appEnhanceMatError]",
+  selector: "[zacEnhanceMatError]",
   standalone: true,
 })
 export class EnhanceMatErrorDirective implements AfterViewInit {

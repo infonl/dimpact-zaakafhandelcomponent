@@ -11,7 +11,7 @@ import { BpmnNodeRowDirective } from "./bpmn-process-definitions.directive";
 @Component({
   standalone: true,
   imports: [BpmnNodeRowDirective],
-  template: `<div [bpmnNodeRow]="key"></div>`,
+  template: `<div [zacBpmnNodeRow]="key"></div>`,
 })
 class TestHostComponent {
   key = "test-key";

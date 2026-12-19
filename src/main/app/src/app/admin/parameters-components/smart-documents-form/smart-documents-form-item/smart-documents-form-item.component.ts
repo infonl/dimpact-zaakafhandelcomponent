@@ -22,7 +22,7 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { toI18nKey } from "../../../../shared/utils/i18n-key";
 
 @Component({
-  selector: "smart-documents-form-item",
+  selector: "zac-smart-documents-form-item",
   templateUrl: "./smart-documents-form-item.component.html",
   styleUrl: "./smart-documents-form-item.component.less",
   standalone: true,

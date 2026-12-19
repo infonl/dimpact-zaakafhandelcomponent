@@ -62,7 +62,7 @@
               {{ "mail" | translate }}
             </th>
             <td mat-cell *matCellDef="let row; dataSource: dataSource">
-              <read-more
+              <zac-read-more
                 [text]="`mail.${row.mail}` | i18nKey | translate"
                 [maxLength]="100"
               />

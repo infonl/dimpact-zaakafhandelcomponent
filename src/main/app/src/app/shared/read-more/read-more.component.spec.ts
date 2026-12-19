@@ -57,9 +57,12 @@ describe(ReadMoreComponent.name, () => {
   });
 
   it("accepts maxLength as a numeric string attribute", async () => {
-    await render(`<read-more text="fakeLongText" maxLength="10"></read-more>`, {
-      imports: [ReadMoreComponent, NoopAnimationsModule],
-    });
+    await render(
+      `<zac-read-more text="fakeLongText" maxLength="10"></zac-read-more>`,
+      {
+        imports: [ReadMoreComponent, NoopAnimationsModule],
+      },
+    );
 
     expect(screen.getByText("fakeLon...")).toBeInTheDocument();
   });
