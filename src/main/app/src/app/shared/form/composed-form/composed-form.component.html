@@ -5,7 +5,7 @@
 
 <form [formGroup]="form()" (ngSubmit)="submitForm()">
   <fieldset>
-    @for (field of fields(); track field) {
+    @for (field of fields(); track field.key) {
       @if (!field.hidden) {
         <zac-composed-form-field
           [form]="form()"
