@@ -43,6 +43,14 @@ const isHeartbeat = (message: SocketMessage): message is Heartbeat =>
   providedIn: "root",
 })
 export class WebsocketService {
+  private readonly tabId = inject(TAB_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly queryClient = inject(QueryClient);
+  private readonly identityService = inject(IdentityService);
+  private readonly foutAfhandelingService = inject(FoutAfhandelingService);
+  private readonly webSocketFactory = inject(WEBSOCKET_FACTORY);
+  private readonly document = inject(DOCUMENT);
+
   private readonly PROTOCOL: string = window.location.protocol.replace(
     /^http/,
     "ws",
@@ -58,7 +66,7 @@ export class WebsocketService {
     "//" +
     this.HOST +
     "/websocket?clientId=" +
-    encodeURIComponent(inject(TAB_ID));
+    encodeURIComponent(this.tabId);
 
   /** Every screen event as it arrives; `ScreenEventSync` and `BatchProcessService` read it. */
   readonly messages$ = new Subject<GeneratedType<"ScreenEvent">>();
@@ -77,13 +85,6 @@ export class WebsocketService {
   private lastFrameAt: number | null = null;
   private readonly liveness$ = new Subject<boolean>();
 
-  private readonly destroyRef = inject(DestroyRef);
-
-  private readonly queryClient = inject(QueryClient);
-  private readonly identityService = inject(IdentityService);
-  private readonly foutAfhandelingService = inject(FoutAfhandelingService);
-  private readonly webSocketFactory = inject(WEBSOCKET_FACTORY);
-  private readonly document = inject(DOCUMENT);
   private readonly tabBecameVisible$ = fromEvent(
     this.document,
     "visibilitychange",

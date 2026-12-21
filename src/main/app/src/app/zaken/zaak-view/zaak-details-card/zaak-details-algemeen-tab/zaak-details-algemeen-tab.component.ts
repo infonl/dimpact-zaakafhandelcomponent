@@ -46,12 +46,12 @@ type ZaakDetailField = {
   ],
 })
 export class ZaakDetailsAlgemeenTabComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
   readonly zaakOpschorting = input<GeneratedType<"RestZaakOpschorting">>();
 
   readonly editCaseDetails = output<void>();
-
-  private readonly translate = inject(TranslateService);
 
   protected readonly dateFieldIconMap = computed(() =>
     this.buildDateFieldIconSet(this.zaak().einddatum),

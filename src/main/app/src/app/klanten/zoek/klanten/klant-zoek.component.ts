@@ -27,9 +27,10 @@ import { PersoonZoekComponent } from "../personen/persoon-zoek.component";
   ],
 })
 export class KlantZoekComponent {
+  private readonly policyService = inject(PolicyService);
+
   readonly klant = output<GeneratedType<"RestBedrijf" | "RestPersoon">>();
 
-  private readonly policyService = inject(PolicyService);
   protected readonly brpRechtenQuery = injectQuery(() =>
     this.policyService.readBrpRechten(),
   );

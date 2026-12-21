@@ -58,6 +58,8 @@ export class GroepSignaleringenComponent
     SignaleringenSettingsBeheerService,
   );
 
+  private readonly identityService = inject(IdentityService);
+
   protected readonly sideNavContainer =
     viewChild.required<MatSidenavContainer>("sideNavContainer");
 
@@ -73,8 +75,6 @@ export class GroepSignaleringenComponent
   protected dataSource = new MatTableDataSource<
     GeneratedType<"RestSignaleringInstellingen">
   >();
-
-  private readonly identityService = inject(IdentityService);
 
   protected readonly groepenQuery = injectQuery(() =>
     this.identityService.listGroups(),

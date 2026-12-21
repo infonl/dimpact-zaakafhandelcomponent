@@ -49,6 +49,8 @@ const SCROLL_STEP = 100;
   },
 })
 export class ZaakProcessFlowComponent {
+  private readonly document = inject(DOCUMENT);
+
   readonly sideNav = input.required<MatDrawer>();
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
   protected readonly cacheBuster = Date.now();
@@ -57,7 +59,6 @@ export class ZaakProcessFlowComponent {
     viewChild<ElementRef<HTMLDivElement>>("diagramContainer");
 
   protected readonly zoomLevel = signal(1);
-  private readonly document = inject(DOCUMENT);
 
   protected onArrowUp(event: Event) {
     if (this.isInteractiveElementFocused()) return;

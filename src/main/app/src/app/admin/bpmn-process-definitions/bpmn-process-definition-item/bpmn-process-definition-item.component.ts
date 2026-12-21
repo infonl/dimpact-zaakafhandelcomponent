@@ -68,6 +68,10 @@ import { readFileContent } from "../file.helper";
   ],
 })
 export class BpmnProcessDefinitionItemComponent {
+  private readonly dialog = inject(MatDialog);
+  private readonly bpmnService = inject(BpmnService);
+  private readonly foutAfhandelingService = inject(FoutAfhandelingService);
+
   readonly processDefinition =
     input.required<GeneratedType<"RestBpmnProcessDefinition">>();
 
@@ -93,9 +97,6 @@ export class BpmnProcessDefinitionItemComponent {
     () => !this.forceHideWarning() && this.missingForms().length !== 0,
   );
 
-  private readonly dialog = inject(MatDialog);
-  private readonly bpmnService = inject(BpmnService);
-  private readonly foutAfhandelingService = inject(FoutAfhandelingService);
   private readonly uploadProcessDefinitionFormsMutation = injectMutation(
     () => ({
       ...this.bpmnService.uploadProcessDefinitionForms(

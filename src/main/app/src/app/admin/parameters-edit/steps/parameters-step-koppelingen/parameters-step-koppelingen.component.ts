@@ -20,6 +20,8 @@ import { KoppelingenForm } from "./koppelingen-form";
   imports: [MatCardModule, TranslatePipe, ZacSelect, ZacToggle],
 })
 export class ParametersStepKoppelingenComponent {
+  private readonly referentieTabelService = inject(ReferentieTabelService);
+
   readonly form = input.required<KoppelingenForm>();
   readonly brpDoelbindingSetupEnabled = input.required<boolean>();
 
@@ -27,8 +29,6 @@ export class ParametersStepKoppelingenComponent {
   protected readonly isBrpKoppelen = this.readForm(
     ({ controls }) => controls.brpKoppelen.value,
   );
-
-  private readonly referentieTabelService = inject(ReferentieTabelService);
 
   protected readonly brpSearchValuesQuery = injectQuery(() =>
     this.referentieTabelService.listBrpSearchValues(),

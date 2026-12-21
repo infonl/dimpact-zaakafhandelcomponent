@@ -24,12 +24,13 @@ import {
   providedIn: "root",
 })
 export class InformatieObjectenService {
-  private basepath = "/rest/informatieobjecten";
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly dialog = inject(MatDialog);
+
+  private basepath = "/rest/informatieobjecten";
 
   readEnkelvoudigInformatieobject(uuid: string) {
     return {

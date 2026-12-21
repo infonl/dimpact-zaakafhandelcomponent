@@ -67,6 +67,8 @@ const ROLTYPEN = [
   ],
 })
 export class ZaakBetrokkeneFilterComponent {
+  private readonly dialog = inject(MatDialog);
+
   readonly zoekparameters =
     input.required<GeneratedType<"RestZoekParameters">>();
   readonly changed = output<void>();
@@ -83,7 +85,6 @@ export class ZaakBetrokkeneFilterComponent {
     () => this.zoekparameters().zoeken?.[this.roltype()] ?? "",
   );
   protected readonly dialogOpen = signal(false);
-  private readonly dialog = inject(MatDialog);
 
   protected openDialog(): void {
     this.dialogOpen.set(true);

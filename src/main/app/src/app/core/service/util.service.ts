@@ -31,6 +31,8 @@ export class UtilService {
   private readonly snackbar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
 
+  private readonly document = inject(DOCUMENT);
+
   readonly progress = signal<Progress | null>(null);
 
   public disable$ = new Subject<boolean>();
@@ -48,8 +50,6 @@ export class UtilService {
       map(({ matches }) => matches),
       shareReplay(),
     );
-
-  private readonly document = inject(DOCUMENT);
 
   /**
    * Check whether there is an active edit overlay on the screen eg. autocomplete or datepicker

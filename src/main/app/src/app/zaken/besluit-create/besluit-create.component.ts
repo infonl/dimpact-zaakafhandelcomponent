@@ -69,15 +69,15 @@ import { ZakenService } from "../zaken.service";
   ],
 })
 export class BesluitCreateComponent {
-  readonly zaak = input.required<GeneratedType<"RestZaak">>();
-  readonly sideNav = input.required<MatDrawer>();
-  readonly besluitVastgelegd = output<boolean>();
-
   private readonly zakenService = inject(ZakenService);
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,
   );
   private readonly formBuilder = inject(FormBuilder);
+
+  readonly zaak = input.required<GeneratedType<"RestZaak">>();
+  readonly sideNav = input.required<MatDrawer>();
+  readonly besluitVastgelegd = output<boolean>();
 
   protected readonly besluittypesQuery = injectQuery(() =>
     this.zakenService.listBesluittypes(this.zaak().zaaktype.uuid),

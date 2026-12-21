@@ -158,15 +158,15 @@ interface PanelElement {
   ],
 })
 export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
+
   protected readonly sideNavContainer =
     viewChild.required<MatSidenavContainer>("sideNavContainer");
   private readonly canvasElement =
     viewChild.required<ElementRef<HTMLElement>>("canvas");
   private readonly fileInput =
     viewChild.required<ElementRef<HTMLInputElement>>("fileInput");
-
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly dialog = inject(MatDialog);
 
   protected readonly fileName = signal(NEW_FILE_NAME);
   protected readonly loading = signal(true);

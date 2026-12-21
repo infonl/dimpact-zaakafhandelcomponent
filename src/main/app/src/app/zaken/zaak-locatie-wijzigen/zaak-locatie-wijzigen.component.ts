@@ -76,14 +76,14 @@ import { ZakenService } from "../zaken.service";
 export class CaseLocationEditComponent
   implements OnInit, AfterViewInit, OnDestroy
 {
+  private readonly zakenService = inject(ZakenService);
+  private readonly locationService = inject(LocationService);
+
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
   readonly sideNav = input.required<MatDrawer>();
   readonly locatie = output<void>();
 
   readonly openLayersMapRef = viewChild.required<ElementRef>("openLayersMap");
-
-  private readonly zakenService = inject(ZakenService);
-  private readonly locationService = inject(LocationService);
 
   markerLocatie$ = new BehaviorSubject<GeneratedType<"RestGeometry"> | null>(
     null,

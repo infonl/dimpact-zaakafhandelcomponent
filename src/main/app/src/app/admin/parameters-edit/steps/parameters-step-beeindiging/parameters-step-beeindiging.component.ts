@@ -44,13 +44,13 @@ type ZaakbeeindigingRow = {
   ],
 })
 export class ParametersStepBeeindigingComponent {
-  readonly form = input.required<ZaakbeeindigingForm>();
-  readonly zaaktypeUuid = input.required<string>();
-
   private readonly zaakafhandelParametersService = inject(
     ZaakafhandelParametersService,
   );
   private readonly utilService = inject(UtilService);
+
+  readonly form = input.required<ZaakbeeindigingForm>();
+  readonly zaaktypeUuid = input.required<string>();
 
   private readonly zaakbeeindigRedenenQuery = injectQuery(() =>
     this.zaakafhandelParametersService.listZaakbeeindigRedenen(),

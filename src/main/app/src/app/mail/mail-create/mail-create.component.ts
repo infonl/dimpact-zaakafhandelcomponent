@@ -68,6 +68,8 @@ export class MailCreateComponent implements OnInit {
   private readonly mailtemplateService = inject(MailtemplateService);
   private readonly formBuilder = inject(FormBuilder);
 
+  private readonly queryClient = inject(QueryClient);
+
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
   readonly sideNav = input.required<MatDrawer>();
 
@@ -123,8 +125,6 @@ export class MailCreateComponent implements OnInit {
   protected readonly documents = computed(
     () => this.documentsQuery.data() ?? [],
   );
-
-  private readonly queryClient = inject(QueryClient);
 
   ngOnInit() {
     this.queryClient

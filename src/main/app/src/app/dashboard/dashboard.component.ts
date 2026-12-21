@@ -98,6 +98,11 @@ import { ZakenCardComponent } from "./zaken-card/zaken-card.component";
   ],
 })
 export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly gebruikersvoorkeurenService = inject(
+    GebruikersvoorkeurenService,
+  );
+  private readonly signaleringenService = inject(SignaleringenService);
+
   readonly menuTrigger = viewChild(MatMenuTrigger);
   readonly cardElements = viewChildren<string, ElementRef<HTMLElement>>(
     "cardElement",
@@ -105,10 +110,6 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   );
 
   private readonly fetchingCount = injectIsFetching();
-  private readonly gebruikersvoorkeurenService = inject(
-    GebruikersvoorkeurenService,
-  );
-  private readonly signaleringenService = inject(SignaleringenService);
 
   private readonly dashboardCardsQuery = injectQuery(() =>
     this.gebruikersvoorkeurenService.listDashboardCards(),

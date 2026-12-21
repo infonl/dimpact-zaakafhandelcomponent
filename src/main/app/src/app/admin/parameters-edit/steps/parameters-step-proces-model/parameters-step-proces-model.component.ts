@@ -31,14 +31,15 @@ import {
   ],
 })
 export class ParametersStepProcesModelComponent {
+  private readonly zaakafhandelParametersService = inject(
+    ZaakafhandelParametersService,
+  );
+
   readonly form = input.required<ProcessModelForm>();
   readonly zaaktype = input.required<GeneratedType<"RestZaaktypeOverzicht">>();
   readonly hasStoredProcessDefinition = input(false);
   readonly isProcessDefinitionChangeable = input<boolean | null>();
 
-  private readonly zaakafhandelParametersService = inject(
-    ZaakafhandelParametersService,
-  );
   private readonly processDefinitionsQuery = injectQuery(() =>
     this.zaakafhandelParametersService.listProcessDefinitions(),
   );

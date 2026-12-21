@@ -90,26 +90,25 @@ export class ParametersEditComponent
   extends AdminComponent
   implements OnInit, DoCheck
 {
+  private readonly zaakafhandelParametersService = inject(
+    ZaakafhandelParametersService,
+  );
+  private readonly referentieTabelService = inject(ReferentieTabelService);
+  private readonly queryClient = inject(QueryClient);
+  protected readonly configuration = signal<
+    GeneratedType<"RestZaaktypeConfiguration">
+  >(inject(ActivatedRoute).snapshot.data["parameters"]);
+
   readonly sideNavContainer =
     viewChild.required<MatSidenavContainer>("sideNavContainer");
   private readonly smartDocumentsForm = viewChild(SmartDocumentsFormComponent);
 
-  private readonly zaakafhandelParametersService = inject(
-    ZaakafhandelParametersService,
-  );
-
-  private readonly referentieTabelService = inject(ReferentieTabelService);
-  private readonly queryClient = inject(QueryClient);
   private readonly formulierDefinitiesQuery = injectQuery(() =>
     this.zaakafhandelParametersService.listFormulierDefinities(),
   );
   private readonly referentieTabellenQuery = injectQuery(() =>
     this.referentieTabelService.listReferentieTabellen(),
   );
-
-  protected readonly configuration = signal<
-    GeneratedType<"RestZaaktypeConfiguration">
-  >(inject(ActivatedRoute).snapshot.data["parameters"]);
 
   private readonly brpDoelbindingSetupEnabledQuery = injectQuery(() =>
     this.configuratieService.readBrpDoelbindingSetupEnabled(),
