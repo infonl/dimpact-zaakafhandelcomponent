@@ -12,7 +12,7 @@ import { Editor } from "ngx-editor";
 import { I18nKeyPipe } from "../../../pipes/i18n-key.pipe";
 
 @Component({
-  selector: "variabelen-kies-menu",
+  selector: "zac-variabelen-kies-menu",
   templateUrl: "./variabelen-kies-menu.component.html",
   standalone: true,
   imports: [

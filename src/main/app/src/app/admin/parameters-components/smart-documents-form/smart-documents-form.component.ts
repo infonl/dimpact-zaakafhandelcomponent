@@ -51,7 +51,7 @@ interface FlatNode {
 }
 
 @Component({
-  selector: "smart-documents-form",
+  selector: "zac-smart-documents-form",
   templateUrl: "./smart-documents-form.component.html",
   styleUrl: "./smart-documents-form.component.less",
   standalone: true,

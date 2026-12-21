@@ -17,6 +17,8 @@ type TableDataSource<T> =
  * `*matCellDef="let row; dataSource: rows()"` lets the compiler infer the row
  * type from it.
  */
+// It adds an input to Material's matCellDef, so it must match that attribute.
+// eslint-disable-next-line @angular-eslint/directive-selector
 @Directive({ selector: "[matCellDef][matCellDefDataSource]" })
 export class TypedMatCellDefDirective<T> {
   readonly matCellDefDataSource = input.required<TableDataSource<T>>();

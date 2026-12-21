@@ -46,7 +46,7 @@
         } @else {
           <div class="tabellen-list">
             @for (tabel of tabellen(); track tabel.id) {
-              <div class="tabel-group" [referentieTabelRow]="tabel.id">
+              <div class="tabel-group" [zacReferentieTabelRow]="tabel.id">
                 <div class="tabel-row flex-row items-center gap-8">
                   <button
                     type="button"

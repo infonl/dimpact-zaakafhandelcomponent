@@ -7,7 +7,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 
 @Component({
-  selector: "app-progress-dialog",
+  selector: "zac-progress-dialog",
   templateUrl: "./progress-dialog.component.html",
   styleUrl: "./progress-dialog.component.less",
   imports: [MatProgressBarModule],

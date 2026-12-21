@@ -92,7 +92,7 @@
         (click)="setActief(value)"
         id="selecteerZoekopdracht"
       >
-        <read-more [text]="value.naam" [maxLength]="75" />
+        <zac-read-more [text]="value.naam" [maxLength]="75" />
         <mat-icon
           matSuffix
           (click)="deleteZoekopdracht($event, value)"

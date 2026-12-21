@@ -30,7 +30,7 @@
     <mat-card>
       <mat-card-content class="table-container">
         <div
-          DropZone
+          zacDropZone
           (fileDropped)="bpmnProcessDefinitionFileDropped($event)"
           class="flex-row items-center"
         >
@@ -67,7 +67,7 @@
             >
               <div
                 class="tree-group-row"
-                [bpmnNodeRow]="node.key"
+                [zacBpmnNodeRow]="node.key"
                 (click)="toggleNode(node)"
                 role="presentation"
               >

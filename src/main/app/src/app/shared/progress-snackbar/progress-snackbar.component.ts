@@ -15,7 +15,7 @@ import {
 } from "@angular/material/snack-bar";
 
 @Component({
-  selector: "app-progress-snackbar",
+  selector: "zac-progress-snackbar",
   imports: [MatSnackBarLabel, MatProgressBar],
   templateUrl: "./progress-snackbar.component.html",
   styleUrl: "./progress-snackbar.component.less",

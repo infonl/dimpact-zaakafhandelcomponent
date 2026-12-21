@@ -18,7 +18,10 @@
         [customMenuRef]="variabelenKiesMenu"
       />
       <ng-template #variabelenKiesMenu>
-        <variabelen-kies-menu [editor]="editor()" [variabelen]="variables()" />
+        <zac-variabelen-kies-menu
+          [editor]="editor()"
+          [variabelen]="variables()"
+        />
       </ng-template>
       <ngx-editor
         [editor]="editor()"

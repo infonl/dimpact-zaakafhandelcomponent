@@ -7,7 +7,7 @@ import { Component, computed, input, numberAttribute } from "@angular/core";
 import { MatTooltipModule } from "@angular/material/tooltip";
 
 @Component({
-  selector: "read-more",
+  selector: "zac-read-more",
   templateUrl: "./read-more.component.html",
   standalone: true,
   imports: [MatTooltipModule],
