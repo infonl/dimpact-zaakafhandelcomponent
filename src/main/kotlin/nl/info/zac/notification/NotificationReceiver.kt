@@ -105,17 +105,13 @@ class NotificationReceiver @Inject constructor(
         }
     }
 
-    /**
-     * A notification that a handler applies to, but whose resource a handler cannot find, is refused, because it would
-     * fail at every attempt. A notification that no handler applies to is stored as it is.
-     */
     private fun accept(notification: NotificationReadResult.Valid): Response {
-        val changeEvent = notification.changeEvent
-        val handlers = changeEventHandlers.applyingTo(changeEvent)
-        val urlsWithoutUuid = if (handlers.isEmpty()) emptyList() else notification.urlsWithoutUuid()
+        val urlsWithoutUuid = notification.urlsWithoutUuid()
         if (urlsWithoutUuid.isNotEmpty()) {
             return reject(urlsWithoutUuid)
         }
+        val changeEvent = notification.changeEvent
+        val handlers = changeEventHandlers.applyingTo(changeEvent)
         val storeOutcome = receivedNotificationRepository.store(
             identity = notification.identity,
             changeEvent = changeEvent,

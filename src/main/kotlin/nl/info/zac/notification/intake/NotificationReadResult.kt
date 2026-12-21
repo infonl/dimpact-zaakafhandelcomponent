@@ -24,7 +24,7 @@ sealed interface NotificationReadResult {
     ) : NotificationReadResult {
         /**
          * The handlers of ZAC find a resource by the UUID at the end of its URL, as the ZGW APIs and the Objects API
-         * build it, so a notification that a handler applies to cannot be handled without it.
+         * build it, so ZAC cannot handle a notification without it.
          */
         fun urlsWithoutUuid(): List<InvalidParam> =
             listOf(resourceUrlField to changeEvent.resourceUrl, mainResourceUrlField to changeEvent.mainResourceUrl)

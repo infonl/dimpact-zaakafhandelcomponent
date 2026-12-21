@@ -32,8 +32,8 @@ it again for a failure that cannot pass:
 - a NUL character (`\u0000`) or an unpaired UTF-16 surrogate in a field or a kenmerk;
 - an `aanmaakdatum` or CloudEvent `time` outside the years 1 to 9999;
 - a JSON body that is nested more than 1000 levels deep;
-- a resource URL or `hoofdObject` whose last path segment is not a UUID, when a handler of ZAC applies to the
-  notification. The ZGW APIs and the Objects API always end such a URL in a UUID.
+- a resource URL or `hoofdObject` whose last path segment is not a UUID, on a kanaal, resource and actie that ZAC
+  knows. The ZGW APIs and the Objects API always end such a URL in a UUID.
 
 When the search index handler cannot update the search index, because Solr, Open Zaak or Flowable does not answer, it
 fails and the worker tries it again, as any other handler. The documenten of a zaak that ZAC reindexes after a change

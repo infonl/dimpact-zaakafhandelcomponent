@@ -383,9 +383,8 @@ class NotificationReceiverTest : BehaviorSpec({
             }
         }
 
-        given("A notification to which a handler applies, whose resourceUrl does not end in a UUID") {
+        given("A notification whose resourceUrl does not end in a UUID") {
             givenAClassicNotification()
-            givenTheIndexingHandlerApplies()
 
             `when`("it is received") {
                 val response = notificationReceiver.notificatieReceive(
@@ -410,24 +409,6 @@ class NotificationReceiverTest : BehaviorSpec({
     }
 
     context("Acknowledging a notification that ZAC does not handle") {
-        given("A notification to which no handler applies, whose hoofdObject and resourceUrl do not end in a UUID") {
-            givenAClassicNotification()
-            every { changeEventHandlers.applyingTo(any()) } returns emptyList()
-            every { storeOfAnyNotificationWithoutHandlers() } returns StoreOutcome.STORED_WITHOUT_HANDLERS
-
-            `when`("it is received") {
-                val response = notificationReceiver.notificatieReceive(
-                    httpHeaders,
-                    zaakNotificationBody.replace(zaakUrl.toString(), "https://example.com/fakeNotUuid")
-                )
-
-                then("it is acknowledged with 204, because no handler needs to find its resource") {
-                    response.status shouldBe Response.Status.NO_CONTENT.statusCode
-                    verify(exactly = 1) { storeOfAnyNotificationWithoutHandlers() }
-                }
-            }
-        }
-
         given("A valid notification on a kanaal that ZAC does not know") {
             givenAClassicNotification()
 

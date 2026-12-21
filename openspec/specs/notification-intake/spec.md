@@ -134,11 +134,11 @@ It SHALL log the unknown code and SHALL NOT store or handle the notification.
 - **THEN** ZAC answers `204`, logs it and stores nothing
 
 ### Requirement: A notification that ZAC handles names its resources by UUID
-ZAC SHALL answer `400` to a notification that a handler of ZAC applies to, when the last segment of the path of its
-resource URL or its main resource URL is not a UUID, because every handler finds its resource by that UUID and would
-fail at every attempt. The ZGW APIs and the Objects API end the URL of every resource that ZAC handles in its UUID, also
-of a resource nested under its zaak, such as a zaakeigenschap. The consumer OAS of the Notificaties API only demands a
-URI; this rule is stricter on purpose. A notification that no handler applies to SHALL be accepted with any URI.
+ZAC SHALL answer `400` to a notification on a kanaal, resource and actie that ZAC knows, when the last segment of the
+path of its resource URL or its main resource URL is not a UUID, because the handlers of ZAC find a resource by that UUID
+and would fail at every attempt. The ZGW APIs and the Objects API end the URL of every resource that ZAC handles in its
+UUID, also of a resource nested under its zaak, such as a zaakeigenschap. The consumer OAS of the Notificaties API only
+demands a URI; this rule is stricter on purpose.
 
 #### Scenario: Classic notification with a resourceUrl without a UUID
 - **WHEN** a client posts a `zaken` notification of a zaak update whose `resourceUrl` is
@@ -150,10 +150,6 @@ URI; this rule is stricter on purpose. A notification that no handler applies to
 - **WHEN** a CloudEvent of a handled type has a resource URL without a UUID as last segment
 - **THEN** ZAC answers `400` with an `invalid-params` entry for the attribute that gave that URL: `dataref`,
   `data.resourceUrl`, `subject` or `data.hoofdObject`
-
-#### Scenario: Notification that no handler applies to
-- **WHEN** a client posts a notification that no handler of ZAC applies to, whose URLs do not end in a UUID
-- **THEN** ZAC answers `204`
 
 ### Requirement: The endpoint accepts NL GOV CloudEvents
 ZAC SHALL accept a CloudEvent of specversion `1.0` on `POST /rest/notificaties`, in structured mode
