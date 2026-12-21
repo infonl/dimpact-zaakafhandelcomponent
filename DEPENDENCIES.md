@@ -5,7 +5,7 @@ This document lists the Docker images and versions that the corresponding versio
 ## Core Dependencies
 
 - **postgres**: 17.12
-- **keycloak**: 26.8.3
+- **keycloak**: 26.8.4
 - **postgis**: 17-3.4
 - **redis**: 8.10.5
 - **solr**: 10.1.0-slim
