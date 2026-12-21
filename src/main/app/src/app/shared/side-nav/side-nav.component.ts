@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, input, output, signal } from "@angular/core";
+import { Component, input, model, output, signal } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
@@ -40,9 +40,8 @@ import { SideNavUtil } from "./side-nav.util";
 })
 export class SideNavComponent {
   readonly menu = input.required<MenuItem[]>();
-  readonly activeItem = input<string | null>(null);
+  readonly activeItem = model<string | null>(null);
   protected readonly mode = output<string>();
-  protected readonly activeItemChange = output<string | null>();
 
   protected readonly menuItemType = MenuItemType;
 
@@ -86,7 +85,7 @@ export class SideNavComponent {
 
   onClick(buttonMenuItem: ButtonMenuItem) {
     if (buttonMenuItem.disabled) return;
-    this.activeItemChange.emit(buttonMenuItem.title);
+    this.activeItem.set(buttonMenuItem.title);
 
     if (buttonMenuItem instanceof AsyncButtonMenuItem) {
       buttonMenuItem.disabled = true;

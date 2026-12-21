@@ -154,6 +154,46 @@ describe(TakenWerkvoorraadComponent.name, () => {
     });
   });
 
+  async function showTaken(...taken: TaakZoekObject[]) {
+    await sleep();
+    // the search query starts its request when change detection runs its effects
+    fixture.detectChanges();
+    await sleep();
+    httpTestingController.match("/rest/zoeken/list").forEach((request) =>
+      request.flush({
+        totaal: taken.length,
+        resultaten: taken,
+        filters: {},
+      }),
+    );
+    await sleep();
+    // an effect hands the response to the table
+    fixture.detectChanges();
+    await sleep();
+    // the table creates the row views in one pass and binds their cells in the next
+    fixture.detectChanges();
+    fixture.detectChanges();
+  }
+
+  it("shows the toelichting of a taak and of its zaak, columns hidden by default, in the expanded row", async () => {
+    await showTaken(
+      fromPartial<TaakZoekObject>({
+        id: "fakeTaakId",
+        naam: "fakeTaakNaam",
+        toelichting: "fakeToelichting",
+        zaakToelichting: "fakeZaakToelichting",
+        rechten: {},
+      }),
+    );
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("row", { name: /fakeTaakNaam/ }));
+
+    expect(screen.getByText("fakeToelichting")).toBeVisible();
+    expect(screen.getByText("fakeZaakToelichting")).toBeVisible();
+  });
+
   describe("assigning a taak to yourself", () => {
     let openSnackbar: jest.SpyInstance;
 
@@ -173,27 +213,6 @@ describe(TakenWerkvoorraadComponent.name, () => {
         .spyOn(TestBed.inject(UtilService), "openSnackbar")
         .mockImplementation();
     });
-
-    async function showTaken(...taken: TaakZoekObject[]) {
-      await sleep();
-      // the search query starts its request when change detection runs its effects
-      fixture.detectChanges();
-      await sleep();
-      httpTestingController.match("/rest/zoeken/list").forEach((request) =>
-        request.flush({
-          totaal: taken.length,
-          resultaten: taken,
-          filters: {},
-        }),
-      );
-      await sleep();
-      // an effect hands the response to the table
-      fixture.detectChanges();
-      await sleep();
-      // the table creates the row views in one pass and binds their cells in the next
-      fixture.detectChanges();
-      fixture.detectChanges();
-    }
 
     function assignToMeButton() {
       return screen.queryByRole("button", { name: "actie.mij.toekennen" });

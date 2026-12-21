@@ -54,23 +54,28 @@
                 <legend class="m-0 font-bold">
                   {{ "actie.zoeken.zaak" | translate }}
                 </legend>
-                @switch (caseRelationType()?.value) {
-                  @case ("HOOFDZAAK") {
-                    <p>
-                      {{
-                        "zaak.koppelen.hint.hoofdzaak-aan-deelzaak" | translate
-                      }}
-                    </p>
-                  }
-                  @case ("DEELZAAK") {
-                    <p>
-                      {{
-                        "zaak.koppelen.hint.deelzaak-aan-hoofdzaak" | translate
-                      }}
-                    </p>
-                  }
-                  @case ("GERELATEERD") {
-                    <p>{{ "zaak.koppelen.hint.gerelateerd" | translate }}</p>
+                @if (caseRelationType()?.value; as relationTypeValue) {
+                  @switch (relationTypeValue) {
+                    @case ("HOOFDZAAK") {
+                      <p>
+                        {{
+                          "zaak.koppelen.hint.hoofdzaak-aan-deelzaak"
+                            | translate
+                        }}
+                      </p>
+                    }
+                    @case ("DEELZAAK") {
+                      <p>
+                        {{
+                          "zaak.koppelen.hint.deelzaak-aan-hoofdzaak"
+                            | translate
+                        }}
+                      </p>
+                    }
+                    @case ("GERELATEERD") {
+                      <p>{{ "zaak.koppelen.hint.gerelateerd" | translate }}</p>
+                    }
+                    @default never;
                   }
                 }
                 <zac-input

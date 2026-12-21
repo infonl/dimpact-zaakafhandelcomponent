@@ -212,7 +212,8 @@
                 }
               </mat-card-header>
               <mat-card-content class="bpmn-modeler-properties">
-                @switch (panel.type) {
+                @let panelType = panel.type;
+                @switch (panelType) {
                   @case ("serviceTask") {
                     <zac-input
                       key="delegateClass"
@@ -301,6 +302,7 @@
                       [form]="userTaskForm"
                     />
                   }
+                  @default never;
                 }
               </mat-card-content>
             </mat-card>

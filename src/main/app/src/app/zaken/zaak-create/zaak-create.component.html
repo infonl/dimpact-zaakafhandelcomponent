@@ -3,26 +3,24 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 <ng-template #sideActions>
-  @switch (activeSideAction()) {
-    @case ("actie.initiator.koppelen") {
-      <zac-klant-koppel
-        (klantGegevens)="initiatorSelected($event.klant)"
-        [sideNav]="actionsSidenav()"
-        [initiator]="true"
-        [allowBedrijf]="zaaktypeSettings()?.isKvkKoppelenEnabled ?? false"
-        [allowPersoon]="zaaktypeSettings()?.isBrpKoppelenEnabled ?? false"
-        [zaaktypeUUID]="zaaktype()?.uuid"
-        class="side-nav-container"
-      />
-    }
-    @case ("actie.bag-object.koppelen") {
-      <zac-bag-zoek
-        [gekoppeldeBagObjecten]="form.controls.bagObjecten"
-        isSelectable
-        (bagObject)="bagObjectSelected()"
-        [sideNav]="actionsSidenav()"
-      />
-    }
+  @let sideAction = activeSideAction();
+  @if (sideAction === "actie.initiator.koppelen") {
+    <zac-klant-koppel
+      (klantGegevens)="initiatorSelected($event.klant)"
+      [sideNav]="actionsSidenav()"
+      [initiator]="true"
+      [allowBedrijf]="zaaktypeSettings()?.isKvkKoppelenEnabled ?? false"
+      [allowPersoon]="zaaktypeSettings()?.isBrpKoppelenEnabled ?? false"
+      [zaaktypeUUID]="zaaktype()?.uuid"
+      class="side-nav-container"
+    />
+  } @else if (sideAction === "actie.bag-object.koppelen") {
+    <zac-bag-zoek
+      [gekoppeldeBagObjecten]="form.controls.bagObjecten"
+      isSelectable
+      (bagObject)="bagObjectSelected()"
+      [sideNav]="actionsSidenav()"
+    />
   }
 </ng-template>
 <mat-sidenav-container [class.p-2]="!koppeling()">

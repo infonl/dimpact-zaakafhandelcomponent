@@ -641,10 +641,23 @@
                     [label]="column | i18nKey"
                   />
                 }
+                @case (zoekenColumn.OMSCHRIJVING) {
+                  <zac-static-text
+                    [value]="row.omschrijving"
+                    class="flex-1 w33"
+                    [label]="column | i18nKey"
+                  />
+                }
+                @case (zoekenColumn.TOELICHTING) {
+                  <zac-static-text
+                    [value]="row.toelichting"
+                    class="flex-1 w33"
+                    [label]="column | i18nKey"
+                  />
+                }
                 @default {
                   <zac-static-text
                     [label]="column | i18nKey"
-                    [value]="$any(row)[column] | translate"
                     class="flex-1 w33"
                   />
                 }

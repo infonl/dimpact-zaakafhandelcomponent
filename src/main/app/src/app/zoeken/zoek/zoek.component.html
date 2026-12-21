@@ -198,24 +198,27 @@
       </div>
       <div class="flex-col w75 flex-1">
         @for (zoekObject of zoekResultaat().resultaten; track zoekObject) {
-          @switch (zoekObject.type) {
-            @case ("ZAAK") {
-              <zac-zaak-zoek-object
-                [sideNav]="zoekenSideNav()!"
-                [zaak]="getZaakZoekObject(zoekObject)"
-              />
-            }
-            @case ("TAAK") {
-              <zac-taak-zoek-object
-                [sideNav]="zoekenSideNav()!"
-                [taak]="getTaakZoekObject(zoekObject)"
-              />
-            }
-            @case ("DOCUMENT") {
-              <zac-document-zoek-object
-                [sideNav]="zoekenSideNav()!"
-                [document]="getDocumentZoekObject(zoekObject)"
-              />
+          @if (zoekObject.type; as zoekObjectType) {
+            @switch (zoekObjectType) {
+              @case ("ZAAK") {
+                <zac-zaak-zoek-object
+                  [sideNav]="zoekenSideNav()!"
+                  [zaak]="getZaakZoekObject(zoekObject)"
+                />
+              }
+              @case ("TAAK") {
+                <zac-taak-zoek-object
+                  [sideNav]="zoekenSideNav()!"
+                  [taak]="getTaakZoekObject(zoekObject)"
+                />
+              }
+              @case ("DOCUMENT") {
+                <zac-document-zoek-object
+                  [sideNav]="zoekenSideNav()!"
+                  [document]="getDocumentZoekObject(zoekObject)"
+                />
+              }
+              @default never;
             }
           }
 
