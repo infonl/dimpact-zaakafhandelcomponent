@@ -9,8 +9,8 @@ import { By } from "@angular/platform-browser";
 import { BpmnNodeRowDirective } from "./bpmn-process-definitions.directive";
 
 @Component({
-  standalone: true,
   imports: [BpmnNodeRowDirective],
+  standalone: true,
   template: `<div [zacBpmnNodeRow]="key"></div>`,
 })
 class TestHostComponent {

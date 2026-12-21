@@ -30,9 +30,6 @@ import { MultiInputFormField } from "../BaseFormField";
 
 @Component({
   selector: "zac-documents",
-  templateUrl: "./documents.html",
-  styleUrl: "./documents.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     BestandsomvangPipe,
@@ -47,6 +44,9 @@ import { MultiInputFormField } from "../BaseFormField";
     ReactiveFormsModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./documents.html",
+  styleUrl: "./documents.less",
 })
 export class ZacDocuments<
   Form extends Record<string, AbstractControl>,

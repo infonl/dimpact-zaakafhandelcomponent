@@ -20,9 +20,6 @@ import { injectKvkProfiel, KvkProfielAanvraag } from "../inject-kvk-profiel";
 import { KlantZakenTabelComponent } from "../klant-zaken-tabel/klant-zaken-tabel.component";
 
 @Component({
-  templateUrl: "./bedrijf-view.component.html",
-  styleUrl: "./bedrijf-view.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     MatSidenavModule,
@@ -35,6 +32,9 @@ import { KlantZakenTabelComponent } from "../klant-zaken-tabel/klant-zaken-tabel
     KlantZakenTabelComponent,
     KlantContactmomentenTabelComponent,
   ],
+  standalone: true,
+  templateUrl: "./bedrijf-view.component.html",
+  styleUrl: "./bedrijf-view.component.less",
 })
 export class BedrijfViewComponent {
   private readonly route = inject(ActivatedRoute);

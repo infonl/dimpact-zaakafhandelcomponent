@@ -11,10 +11,10 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 
 @Component({
   selector: "zac-bag-openbare-ruimte-gegevens",
+  imports: [I18nKeyPipe, StaticTextComponent, TranslatePipe],
+  standalone: true,
   templateUrl: "./bag-openbare-ruimte-gegevens.component.html",
   styleUrl: "./bag-openbare-ruimte-gegevens.component.less",
-  standalone: true,
-  imports: [I18nKeyPipe, StaticTextComponent, TranslatePipe],
 })
 export class BagOpenbareRuimteGegevensComponent {
   readonly openbareRuimte =

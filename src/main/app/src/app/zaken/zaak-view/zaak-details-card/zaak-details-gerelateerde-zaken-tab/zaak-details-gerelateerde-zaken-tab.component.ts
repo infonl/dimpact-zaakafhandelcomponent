@@ -30,10 +30,6 @@ import { ZaakIdentificatieComponent } from "../../../../shared/zaak-identificati
 
 @Component({
   selector: "zac-zaak-details-gerelateerde-zaken-tab",
-  templateUrl: "./zaak-details-gerelateerde-zaken-tab.component.html",
-  styleUrl: "./zaak-details-gerelateerde-zaken-tab.component.less",
-  styles: ":host { display: block; }",
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     RouterLink,
@@ -57,6 +53,10 @@ import { ZaakIdentificatieComponent } from "../../../../shared/zaak-identificati
     TranslatePipe,
     ReadMoreComponent,
   ],
+  standalone: true,
+  templateUrl: "./zaak-details-gerelateerde-zaken-tab.component.html",
+  styleUrl: "./zaak-details-gerelateerde-zaken-tab.component.less",
+  styles: ":host { display: block; }",
 })
 export class ZaakDetailsGerelateerdeZakenTabComponent {
   readonly gerelateerdeZaken =

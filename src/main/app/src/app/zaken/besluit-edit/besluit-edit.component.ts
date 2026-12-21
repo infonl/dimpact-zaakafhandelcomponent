@@ -51,9 +51,6 @@ import { ZakenService } from "../zaken.service";
 
 @Component({
   selector: "zac-besluit-edit",
-  templateUrl: "./besluit-edit.component.html",
-  styleUrl: "./besluit-edit.component.less",
-  standalone: true,
   imports: [
     MatButtonModule,
     MatDividerModule,
@@ -68,6 +65,9 @@ import { ZakenService } from "../zaken.service";
     ZacInput,
     ZacTextarea,
   ],
+  standalone: true,
+  templateUrl: "./besluit-edit.component.html",
+  styleUrl: "./besluit-edit.component.less",
 })
 export class BesluitEditComponent implements OnInit {
   private readonly zakenService = inject(ZakenService);

@@ -45,9 +45,6 @@ import { CustomValidators } from "../../shared/validators/customValidators";
 import { injectAfzenders } from "../inject-afzenders";
 
 @Component({
-  templateUrl: "./intake-afronden-dialog.component.html",
-  styleUrl: "./intake-afronden-dialog.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     ReactiveFormsModule,
@@ -65,6 +62,9 @@ import { injectAfzenders } from "../inject-afzenders";
     MatProgressSpinnerModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./intake-afronden-dialog.component.html",
+  styleUrl: "./intake-afronden-dialog.component.less",
 })
 export class IntakeAfrondenDialogComponent implements OnDestroy {
   readonly dialogRef =

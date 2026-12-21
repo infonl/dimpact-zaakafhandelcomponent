@@ -71,9 +71,6 @@ const newCaseRelationOption = <T extends ZaakCreateKoppeling["relatieType"]>(
 
 @Component({
   selector: "zac-zaak-link",
-  templateUrl: "./zaak-link.component.html",
-  styleUrl: "./zaak-link.component.less",
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     ReactiveFormsModule,
@@ -99,6 +96,9 @@ const newCaseRelationOption = <T extends ZaakCreateKoppeling["relatieType"]>(
     NgTemplateOutlet,
     ZaakCreateComponent,
   ],
+  standalone: true,
+  templateUrl: "./zaak-link.component.html",
+  styleUrl: "./zaak-link.component.less",
 })
 export class ZaakLinkComponent {
   private readonly formBuilder = inject(FormBuilder);

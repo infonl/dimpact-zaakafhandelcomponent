@@ -31,9 +31,6 @@ import { KlantenService } from "../klanten.service";
 
 @Component({
   selector: "zac-persoongegevens",
-  styleUrl: "./persoonsgegevens.component.less",
-  templateUrl: "./persoonsgegevens.component.html",
-  standalone: true,
   imports: [
     MatExpansionModule,
     MatProgressSpinnerModule,
@@ -47,6 +44,9 @@ import { KlantenService } from "../klanten.service";
     PersoonIndicatiesComponent,
     StaticTextComponent,
   ],
+  standalone: true,
+  templateUrl: "./persoonsgegevens.component.html",
+  styleUrl: "./persoonsgegevens.component.less",
 })
 export class PersoonsgegevensComponent {
   private readonly klantenService = inject(KlantenService);

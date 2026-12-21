@@ -15,10 +15,10 @@ import { UtilService } from "../../core/service/util.service";
 import { OutsideClickDirective } from "./outside-click.directive";
 
 @Component({
+  imports: [OutsideClickDirective],
   template: `<div zacOutsideClick (zacOutsideClick)="onOutsideClick($event)">
     <span>inside</span>
   </div>`,
-  imports: [OutsideClickDirective],
 })
 class TestHostComponent {
   onOutsideClick = jest.fn();

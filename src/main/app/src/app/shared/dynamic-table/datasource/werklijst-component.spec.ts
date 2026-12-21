@@ -24,8 +24,8 @@ import { TabelGegevens } from "../model/tabel-gegevens";
 import { WerklijstComponent } from "./werklijst-component";
 
 @Component({
-  template: "",
   standalone: true,
+  template: "",
 })
 class ConcreteWerklijstComponent extends WerklijstComponent {
   readonly gebruikersvoorkeurenService = inject(GebruikersvoorkeurenService);

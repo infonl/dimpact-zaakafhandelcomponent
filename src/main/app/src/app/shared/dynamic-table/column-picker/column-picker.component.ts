@@ -21,9 +21,6 @@ import { ColumnPickerValue } from "./column-picker-value";
 
 @Component({
   selector: "zac-column-picker",
-  templateUrl: "./column-picker.component.html",
-  styleUrl: "./column-picker.component.less",
-  standalone: true,
   imports: [
     KeyValuePipe,
     MatIconButton,
@@ -35,6 +32,9 @@ import { ColumnPickerValue } from "./column-picker-value";
     TranslatePipe,
     SortPipe,
   ],
+  standalone: true,
+  templateUrl: "./column-picker.component.html",
+  styleUrl: "./column-picker.component.less",
 })
 export class ColumnPickerComponent {
   private readonly translate = inject(TranslateService);

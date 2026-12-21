@@ -23,9 +23,6 @@ import { toI18nKey } from "../../../../shared/utils/i18n-key";
 
 @Component({
   selector: "zac-smart-documents-form-item",
-  templateUrl: "./smart-documents-form-item.component.html",
-  styleUrl: "./smart-documents-form-item.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatCheckboxModule,
@@ -34,6 +31,9 @@ import { toI18nKey } from "../../../../shared/utils/i18n-key";
     MatSelectModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./smart-documents-form-item.component.html",
+  styleUrl: "./smart-documents-form-item.component.less",
 })
 export class SmartDocumentsFormItemComponent implements OnInit {
   private readonly translateService = inject(TranslateService);

@@ -19,9 +19,6 @@ import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
   selector: "zac-tekst-filter",
-  templateUrl: "./tekst-filter.component.html",
-  styleUrl: "./tekst-filter.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -29,6 +26,9 @@ import { TranslatePipe } from "@ngx-translate/core";
     MatIconModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./tekst-filter.component.html",
+  styleUrl: "./tekst-filter.component.less",
 })
 export class TekstFilterComponent {
   protected formControl = new FormControl<string | undefined>(undefined);

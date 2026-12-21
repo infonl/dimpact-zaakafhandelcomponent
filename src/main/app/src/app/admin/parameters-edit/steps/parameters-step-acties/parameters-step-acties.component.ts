@@ -10,9 +10,9 @@ import { ActiesForm } from "./acties-form";
 
 @Component({
   selector: "zac-parameters-step-acties",
-  templateUrl: "./parameters-step-acties.component.html",
-  standalone: true,
   imports: [MatExpansionModule, ZacTextarea],
+  standalone: true,
+  templateUrl: "./parameters-step-acties.component.html",
 })
 export class ParametersStepActiesComponent {
   readonly form = input.required<ActiesForm>();

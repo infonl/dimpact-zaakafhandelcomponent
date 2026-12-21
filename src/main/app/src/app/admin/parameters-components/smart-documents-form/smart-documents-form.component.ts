@@ -52,9 +52,6 @@ interface FlatNode {
 
 @Component({
   selector: "zac-smart-documents-form",
-  templateUrl: "./smart-documents-form.component.html",
-  styleUrl: "./smart-documents-form.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -67,6 +64,9 @@ interface FlatNode {
     TranslatePipe,
     SmartDocumentsFormItemComponent,
   ],
+  standalone: true,
+  templateUrl: "./smart-documents-form.component.html",
+  styleUrl: "./smart-documents-form.component.less",
 })
 export class SmartDocumentsFormComponent {
   private readonly smartDocumentsService = inject(SmartDocumentsService);

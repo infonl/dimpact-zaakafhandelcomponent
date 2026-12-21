@@ -89,9 +89,6 @@ type DetachedDocumentSearch = PutBody<"/rest/ontkoppeldedocumenten"> & {
 };
 
 @Component({
-  templateUrl: "./ontkoppelde-documenten-list.component.html",
-  styleUrl: "./ontkoppelde-documenten-list.component.less",
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     RouterLink,
@@ -132,6 +129,9 @@ type DetachedDocumentSearch = PutBody<"/rest/ontkoppeldedocumenten"> & {
     DatumPipe,
     InformatieObjectLinkComponent,
   ],
+  standalone: true,
+  templateUrl: "./ontkoppelde-documenten-list.component.html",
+  styleUrl: "./ontkoppelde-documenten-list.component.less",
 })
 export class OntkoppeldeDocumentenListComponent
   extends WerklijstComponent

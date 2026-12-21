@@ -10,10 +10,10 @@ import { ToggleSwitchOptions } from "./toggle-switch-options";
 
 @Component({
   selector: "zac-toggle-filter",
+  imports: [MatButtonModule, MatIconModule],
+  standalone: true,
   templateUrl: "./toggle-filter.component.html",
   styleUrl: "./toggle-filter.component.less",
-  standalone: true,
-  imports: [MatButtonModule, MatIconModule],
 })
 export class ToggleFilterComponent {
   readonly selected = input<ToggleSwitchOptions>(

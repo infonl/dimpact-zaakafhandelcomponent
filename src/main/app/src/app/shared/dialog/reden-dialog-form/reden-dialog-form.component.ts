@@ -31,8 +31,6 @@ export type RedenDialogData = {
 };
 
 @Component({
-  templateUrl: "./reden-dialog-form.component.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     GenericDialogComponent,
@@ -41,6 +39,8 @@ export type RedenDialogData = {
     ZacInput,
     ZacTextarea,
   ],
+  standalone: true,
+  templateUrl: "./reden-dialog-form.component.html",
 })
 export class RedenDialogFormComponent {
   private readonly dialogRef =

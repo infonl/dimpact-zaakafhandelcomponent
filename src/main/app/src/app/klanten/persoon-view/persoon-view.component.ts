@@ -15,9 +15,6 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { KlantZakenTabelComponent } from "../klant-zaken-tabel/klant-zaken-tabel.component";
 
 @Component({
-  templateUrl: "./persoon-view.component.html",
-  styleUrl: "./persoon-view.component.less",
-  standalone: true,
   imports: [
     MatSidenavModule,
     MatCardModule,
@@ -27,6 +24,9 @@ import { KlantZakenTabelComponent } from "../klant-zaken-tabel/klant-zaken-tabel
     KlantZakenTabelComponent,
     KlantContactmomentenTabelComponent,
   ],
+  standalone: true,
+  templateUrl: "./persoon-view.component.html",
+  styleUrl: "./persoon-view.component.less",
 })
 export class PersoonViewComponent {
   private readonly route = inject(ActivatedRoute);

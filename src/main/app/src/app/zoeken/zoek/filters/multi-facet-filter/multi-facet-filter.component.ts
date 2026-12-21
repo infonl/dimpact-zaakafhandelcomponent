@@ -24,9 +24,6 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
 
 @Component({
   selector: "zac-multi-facet-filter",
-  templateUrl: "./multi-facet-filter.component.html",
-  styleUrl: "./multi-facet-filter.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     LowerCasePipe,
@@ -38,6 +35,9 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
     ZacNarrowMatCheckboxDirective,
     ReadMoreComponent,
   ],
+  standalone: true,
+  templateUrl: "./multi-facet-filter.component.html",
+  styleUrl: "./multi-facet-filter.component.less",
 })
 export class MultiFacetFilterComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);

@@ -54,9 +54,6 @@ function oldestFirst(
 
 @Component({
   selector: "zac-notities",
-  templateUrl: "./notities.component.html",
-  styleUrl: "./notities.component.less",
-  standalone: true,
   imports: [
     MatButtonModule,
     MatIconModule,
@@ -73,6 +70,9 @@ function oldestFirst(
     ZacTextarea,
     ZacFormActions,
   ],
+  standalone: true,
+  templateUrl: "./notities.component.html",
+  styleUrl: "./notities.component.less",
 })
 export class NotitiesComponent {
   private readonly identityService = inject(IdentityService);

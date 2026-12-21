@@ -16,9 +16,6 @@ import { BagWoonplaatsGegevensComponent } from "../bag-woonplaats-gegevens/bag-w
 
 @Component({
   selector: "zac-bag-adres",
-  templateUrl: "./bag-adres.component.html",
-  styleUrl: "./bag-adres.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     MatCardModule,
@@ -29,6 +26,9 @@ import { BagWoonplaatsGegevensComponent } from "../bag-woonplaats-gegevens/bag-w
     BagOpenbareRuimteGegevensComponent,
     BagWoonplaatsGegevensComponent,
   ],
+  standalone: true,
+  templateUrl: "./bag-adres.component.html",
+  styleUrl: "./bag-adres.component.less",
 })
 export class BagAdresComponent {
   readonly adres = input.required<GeneratedType<"RestBagAdres">>();

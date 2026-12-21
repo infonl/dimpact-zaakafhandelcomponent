@@ -13,8 +13,8 @@ import { LinkMenuItem } from "../../shared/side-nav/menu-item/link-menu-item";
 import { MenuItem } from "../../shared/side-nav/menu-item/menu-item";
 
 @Component({
-  template: "",
   standalone: true,
+  template: "",
 })
 export abstract class AdminComponent extends ViewComponent {
   readonly utilService = inject(UtilService);

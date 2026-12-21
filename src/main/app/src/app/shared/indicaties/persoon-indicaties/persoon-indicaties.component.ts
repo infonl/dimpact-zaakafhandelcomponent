@@ -17,9 +17,6 @@ import { IndicatiesComponent } from "../indicaties.component";
 
 @Component({
   selector: "zac-persoon-indicaties",
-  templateUrl: "../indicaties.component.html",
-  styleUrl: "../indicaties.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     CommonModule,
@@ -28,6 +25,9 @@ import { IndicatiesComponent } from "../indicaties.component";
     MatTooltipModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "../indicaties.component.html",
+  styleUrl: "../indicaties.component.less",
 })
 export class PersoonIndicatiesComponent extends IndicatiesComponent {
   readonly persoon = input.required<GeneratedType<"RestPersoon">>();

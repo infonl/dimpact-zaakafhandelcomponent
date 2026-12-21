@@ -57,9 +57,6 @@ const unwrapParagraphs = new Plugin({
 
 @Component({
   selector: "zac-html-editor",
-  templateUrl: "./html-editor.html",
-  styleUrl: "./html-editor.less",
-  standalone: true,
   imports: [
     CapitalizeFirstLetterPipe,
     MatError,
@@ -70,6 +67,9 @@ const unwrapParagraphs = new Plugin({
     TranslatePipe,
     VariabelenKiesMenuComponent,
   ],
+  standalone: true,
+  templateUrl: "./html-editor.html",
+  styleUrl: "./html-editor.less",
 })
 export class ZacHtmlEditor<
   Form extends Record<string, AbstractControl>,

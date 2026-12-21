@@ -51,10 +51,6 @@ import { ZaakZoekObjectDetailsComponent } from "../zaak-zoek-object-details/zaak
 import { ZakenAfgehandeldDatasource } from "./zaken-afgehandeld-datasource";
 
 @Component({
-  templateUrl: "./zaken-afgehandeld.component.html",
-  styleUrl: "./zaken-afgehandeld.component.less",
-  animations: [detailExpand],
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     I18nKeyPipe,
@@ -83,6 +79,10 @@ import { ZakenAfgehandeldDatasource } from "./zaken-afgehandeld-datasource";
     FacetFilterComponent,
     TekstFilterComponent,
   ],
+  standalone: true,
+  templateUrl: "./zaken-afgehandeld.component.html",
+  styleUrl: "./zaken-afgehandeld.component.less",
+  animations: [detailExpand],
 })
 export class ZakenAfgehandeldComponent
   extends WerklijstComponent

@@ -50,9 +50,6 @@ type BagObjectTypeSchemas = {
 
 @Component({
   selector: "zac-bag-zoek",
-  templateUrl: "./bag-zoek.component.html",
-  styleUrl: "./bag-zoek.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     CommonModule,
@@ -70,6 +67,9 @@ type BagObjectTypeSchemas = {
     ReactiveFormsModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./bag-zoek.component.html",
+  styleUrl: "./bag-zoek.component.less",
 })
 export class BagZoekComponent {
   private readonly bagService = inject(BAGService);

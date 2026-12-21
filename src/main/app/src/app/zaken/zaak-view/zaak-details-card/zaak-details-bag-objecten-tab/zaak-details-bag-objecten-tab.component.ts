@@ -29,10 +29,6 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
 
 @Component({
   selector: "zac-zaak-details-bag-objecten-tab",
-  templateUrl: "./zaak-details-bag-objecten-tab.component.html",
-  styleUrl: "./zaak-details-bag-objecten-tab.component.less",
-  styles: ":host { display: block; }",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     RouterLink,
@@ -55,6 +51,10 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
     ReadMoreComponent,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./zaak-details-bag-objecten-tab.component.html",
+  styleUrl: "./zaak-details-bag-objecten-tab.component.less",
+  styles: ":host { display: block; }",
 })
 export class ZaakDetailsBagObjectenTabComponent {
   readonly bagObjecten =

@@ -41,9 +41,6 @@ import { MailService } from "../mail.service";
 
 @Component({
   selector: "zac-mail-create",
-  templateUrl: "./mail-create.component.html",
-  styleUrl: "./mail-create.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatToolbarModule,
@@ -59,6 +56,9 @@ import { MailService } from "../mail.service";
     ZacDocuments,
     ZacHtmlEditor,
   ],
+  standalone: true,
+  templateUrl: "./mail-create.component.html",
+  styleUrl: "./mail-create.component.less",
 })
 export class MailCreateComponent implements OnInit {
   private readonly informatieObjectenService = inject(

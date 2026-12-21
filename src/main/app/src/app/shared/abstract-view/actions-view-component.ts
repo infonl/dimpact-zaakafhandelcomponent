@@ -8,8 +8,8 @@ import { MatDrawer } from "@angular/material/sidenav";
 import { ViewComponent } from "./view-component";
 
 @Component({
-  template: "",
   standalone: true,
+  template: "",
 })
 export abstract class ActionsViewComponent extends ViewComponent {
   abstract readonly actionsSidenav: Signal<MatDrawer>;

@@ -17,8 +17,6 @@ import { FormHelper } from "../helpers";
 
 @Component({
   selector: "zac-input",
-  templateUrl: "./input.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -28,6 +26,8 @@ import { FormHelper } from "../helpers";
     TranslatePipe,
     CapitalizeFirstLetterPipe,
   ],
+  standalone: true,
+  templateUrl: "./input.html",
 })
 export class ZacInput<
   Form extends Record<string, AbstractControl>,

@@ -18,9 +18,6 @@ import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
-  templateUrl: "./fout-dialog.component.html",
-  host: { "data-dialog-id": "fout" },
-  standalone: true,
   imports: [
     MatToolbarModule,
     MatDialogTitle,
@@ -31,6 +28,9 @@ import { TranslatePipe } from "@ngx-translate/core";
     MatIconModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./fout-dialog.component.html",
+  host: { "data-dialog-id": "fout" },
 })
 export class FoutDialogComponent {
   private readonly dialogRef =

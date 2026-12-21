@@ -11,8 +11,8 @@ import { userEvent } from "@testing-library/user-event";
 import { BackButtonDirective, injectCanGoBack } from "./back-button.directive";
 
 @Component({
-  template: "<button zacBackButton>back</button>",
   imports: [BackButtonDirective],
+  template: "<button zacBackButton>back</button>",
 })
 class TestHostComponent {}
 

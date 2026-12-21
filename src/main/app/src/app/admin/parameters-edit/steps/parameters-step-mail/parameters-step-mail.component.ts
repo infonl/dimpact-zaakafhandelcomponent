@@ -34,9 +34,6 @@ import {
 
 @Component({
   selector: "zac-parameters-step-mail",
-  templateUrl: "./parameters-step-mail.component.html",
-  styleUrl: "./parameters-step-mail.component.less",
-  standalone: true,
   imports: [
     MatButtonModule,
     MatCardModule,
@@ -54,6 +51,9 @@ import {
     ZacSelect,
     ZacToggle,
   ],
+  standalone: true,
+  templateUrl: "./parameters-step-mail.component.html",
+  styleUrl: "./parameters-step-mail.component.less",
 })
 export class ParametersStepMailComponent {
   private readonly mailtemplateBeheerService = inject(

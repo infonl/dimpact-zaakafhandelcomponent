@@ -9,8 +9,8 @@ import { Subscription } from "rxjs";
 import { SideNavUtil } from "../side-nav/side-nav.util";
 
 @Component({
-  template: "",
   standalone: true,
+  template: "",
 })
 export abstract class ViewComponent implements OnDestroy {
   protected abstract readonly sideNavContainer: Signal<MatSidenavContainer>;

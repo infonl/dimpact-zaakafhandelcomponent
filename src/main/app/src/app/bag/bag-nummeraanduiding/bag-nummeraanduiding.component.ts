@@ -14,9 +14,6 @@ import { BagWoonplaatsGegevensComponent } from "../bag-woonplaats-gegevens/bag-w
 
 @Component({
   selector: "zac-bag-nummeraanduiding",
-  templateUrl: "./bag-nummeraanduiding.component.html",
-  styleUrl: "./bag-nummeraanduiding.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     MatCardModule,
@@ -25,6 +22,9 @@ import { BagWoonplaatsGegevensComponent } from "../bag-woonplaats-gegevens/bag-w
     BagOpenbareRuimteGegevensComponent,
     BagWoonplaatsGegevensComponent,
   ],
+  standalone: true,
+  templateUrl: "./bag-nummeraanduiding.component.html",
+  styleUrl: "./bag-nummeraanduiding.component.less",
 })
 export class BagNummeraanduidingComponent {
   readonly nummeraanduiding =

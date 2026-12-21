@@ -29,8 +29,8 @@ import { KlantZoekComponent } from "./klant-zoek.component";
 
 @Component({
   selector: "zac-persoon-zoek",
-  template: "",
   standalone: true,
+  template: "",
 })
 class PersoonZoekStubComponent {
   readonly isSelectable = input(false, { transform: booleanAttribute });
@@ -39,8 +39,8 @@ class PersoonZoekStubComponent {
 
 @Component({
   selector: "zac-bedrijf-zoek",
-  template: "",
   standalone: true,
+  template: "",
 })
 class BedrijfZoekStubComponent {
   readonly isSelectable = input(false, { transform: booleanAttribute });

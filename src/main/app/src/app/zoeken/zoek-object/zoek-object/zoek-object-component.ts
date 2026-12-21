@@ -7,8 +7,8 @@ import { Component, InputSignal } from "@angular/core";
 import { MatSidenav } from "@angular/material/sidenav";
 
 @Component({
-  template: "",
   standalone: true,
+  template: "",
 })
 export abstract class ZoekObjectComponent {
   abstract readonly sideNav: InputSignal<MatSidenav>;

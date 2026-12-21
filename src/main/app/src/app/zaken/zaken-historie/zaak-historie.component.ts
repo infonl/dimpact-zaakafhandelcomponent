@@ -22,9 +22,6 @@ import { ZakenService } from "../zaken.service";
 
 @Component({
   selector: "zac-zaak-historie",
-  templateUrl: "./zaak-historie.component.html",
-  styleUrl: "./zaak-historie.component.less",
-  standalone: true,
   imports: [
     MatSortModule,
     MatTableModule,
@@ -39,6 +36,9 @@ import { ZakenService } from "../zaken.service";
     MimetypeToExtensionPipe,
     ReadMoreComponent,
   ],
+  standalone: true,
+  templateUrl: "./zaak-historie.component.html",
+  styleUrl: "./zaak-historie.component.less",
 })
 export class ZaakHistorieComponent {
   private readonly zakenService = inject(ZakenService);

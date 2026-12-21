@@ -77,9 +77,6 @@ type InboxDocumentSearch = Omit<PutBody<"/rest/inboxdocumenten">, "order"> & {
 };
 
 @Component({
-  templateUrl: "./inbox-documenten-list.component.html",
-  styleUrl: "./inbox-documenten-list.component.less",
-  standalone: true,
   imports: [
     RouterLink,
     MatDrawerContainer,
@@ -111,6 +108,9 @@ type InboxDocumentSearch = Omit<PutBody<"/rest/inboxdocumenten">, "order"> & {
     DatumPipe,
     InformatieObjectLinkComponent,
   ],
+  standalone: true,
+  templateUrl: "./inbox-documenten-list.component.html",
+  styleUrl: "./inbox-documenten-list.component.less",
 })
 export class InboxDocumentenListComponent
   extends WerklijstComponent

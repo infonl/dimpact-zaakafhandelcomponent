@@ -9,10 +9,10 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 
 @Component({
   selector: "zac-bag-adresseerbaar-object-gegevens",
+  imports: [StaticTextComponent],
+  standalone: true,
   templateUrl: "./bag-adresseerbaar-object-gegevens.component.html",
   styleUrl: "./bag-adresseerbaar-object-gegevens.component.less",
-  standalone: true,
-  imports: [StaticTextComponent],
 })
 export class BagAdresseerbaarObjectGegevensComponent {
   readonly adresseerbaarObject =

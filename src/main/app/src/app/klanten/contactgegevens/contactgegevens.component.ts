@@ -13,9 +13,6 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 
 @Component({
   selector: "zac-contactgegevens",
-  styleUrl: "./contactgegevens.component.less",
-  templateUrl: "./contactgegevens.component.html",
-  standalone: true,
   imports: [
     MatExpansionModule,
     MatButtonModule,
@@ -23,6 +20,9 @@ import { GeneratedType } from "../../shared/utils/generated-types";
     TranslatePipe,
     StaticTextComponent,
   ],
+  standalone: true,
+  templateUrl: "./contactgegevens.component.html",
+  styleUrl: "./contactgegevens.component.less",
 })
 export class ContactgegevensComponent {
   readonly toevoegenToegestaan = input.required<boolean>();

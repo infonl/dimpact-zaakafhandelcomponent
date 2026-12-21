@@ -83,9 +83,6 @@ import { TakenService } from "../taken.service";
 import { FormioSetupService } from "./formio/formio-setup-service";
 
 @Component({
-  templateUrl: "./taak-view.component.html",
-  styleUrl: "./taak-view.component.less",
-  standalone: true,
   imports: [
     CommonModule,
     MatButtonModule,
@@ -117,6 +114,9 @@ import { FormioSetupService } from "./formio/formio-setup-service";
     ZaakVerkortComponent,
     ZacComposedForm,
   ],
+  standalone: true,
+  templateUrl: "./taak-view.component.html",
+  styleUrl: "./taak-view.component.less",
 })
 export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);

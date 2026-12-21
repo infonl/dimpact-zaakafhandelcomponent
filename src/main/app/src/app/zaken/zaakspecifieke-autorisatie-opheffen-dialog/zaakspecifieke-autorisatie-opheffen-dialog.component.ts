@@ -10,14 +10,14 @@ import { TranslatePipe } from "@ngx-translate/core";
 import { GenericDialogComponent } from "../../shared/dialog/generic-dialog/generic-dialog.component";
 
 @Component({
-  templateUrl: "./zaakspecifieke-autorisatie-opheffen-dialog.component.html",
-  standalone: true,
   imports: [
     GenericDialogComponent,
     MatButtonModule,
     MatDialogActions,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./zaakspecifieke-autorisatie-opheffen-dialog.component.html",
 })
 export class ZaakspecifiekeAutorisatieOpheffenDialogComponent {
   protected readonly dialogRef =

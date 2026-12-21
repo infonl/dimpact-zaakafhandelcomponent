@@ -13,8 +13,6 @@ import { GeneratedType } from "../../utils/generated-types";
 
 @Component({
   selector: "zac-facet-filter",
-  templateUrl: "./facet-filter.component.html",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     ReactiveFormsModule,
@@ -22,6 +20,8 @@ import { GeneratedType } from "../../utils/generated-types";
     MatSelectModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./facet-filter.component.html",
 })
 export class FacetFilterComponent {
   protected selected = new FormControl<string | undefined>(undefined);

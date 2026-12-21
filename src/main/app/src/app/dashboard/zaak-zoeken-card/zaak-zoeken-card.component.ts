@@ -52,12 +52,6 @@ import { DashboardCardComponent } from "../dashboard-card/dashboard-card.compone
 
 @Component({
   selector: "zac-zaak-zoeken-card",
-  templateUrl: "./zaak-zoeken-card.component.html",
-  styleUrls: [
-    "../dashboard-card/dashboard-card.component.less",
-    "./zaak-zoeken-card.component.less",
-  ],
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     MatTable,
@@ -83,6 +77,12 @@ import { DashboardCardComponent } from "../dashboard-card/dashboard-card.compone
     TranslatePipe,
     DatumPipe,
     EmptyPipe,
+  ],
+  standalone: true,
+  templateUrl: "./zaak-zoeken-card.component.html",
+  styleUrls: [
+    "../dashboard-card/dashboard-card.component.less",
+    "./zaak-zoeken-card.component.less",
   ],
 })
 export class ZaakZoekenCardComponent extends DashboardCardComponent<ZaakZoekObject> {

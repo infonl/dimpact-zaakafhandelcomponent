@@ -17,9 +17,6 @@ import { IndicatiesComponent } from "../indicaties.component";
 
 @Component({
   selector: "zac-zaak-indicaties",
-  templateUrl: "../indicaties.component.html",
-  styleUrl: "../indicaties.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     CommonModule,
@@ -28,6 +25,9 @@ import { IndicatiesComponent } from "../indicaties.component";
     MatTooltipModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "../indicaties.component.html",
+  styleUrl: "../indicaties.component.less",
 })
 export class ZaakIndicatiesComponent extends IndicatiesComponent {
   private readonly translateService = inject(TranslateService);

@@ -35,10 +35,10 @@ type Geometry = GeneratedType<"RestGeometry">;
 
 @Component({
   selector: "zac-bag-locatie",
+  imports: [MatCardModule, TranslatePipe],
+  standalone: true,
   templateUrl: "./bag-locatie.component.html",
   styleUrl: "./bag-locatie.component.less",
-  standalone: true,
-  imports: [MatCardModule, TranslatePipe],
 })
 export class BagLocatieComponent implements OnInit, AfterViewInit {
   readonly bagGeometrie = input<Geometry>();

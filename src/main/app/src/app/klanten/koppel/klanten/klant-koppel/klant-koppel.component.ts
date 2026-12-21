@@ -18,7 +18,6 @@ import { KlantKoppelInitiator } from "../klant-koppel-initiator/klant-koppel-ini
 
 @Component({
   selector: "zac-klant-koppel",
-  standalone: true,
   imports: [
     MatButtonModule,
     MatDividerModule,
@@ -30,6 +29,7 @@ import { KlantKoppelInitiator } from "../klant-koppel-initiator/klant-koppel-ini
     KlantKoppelInitiator,
     TranslatePipe,
   ],
+  standalone: true,
   templateUrl: "./klant-koppel.component.html",
 })
 export class KlantKoppelComponent {

@@ -23,10 +23,6 @@ import { SideNavUtil } from "./side-nav.util";
 
 @Component({
   selector: "zac-side-nav",
-  templateUrl: "./side-nav.component.html",
-  styleUrl: "./side-nav.component.less",
-  animations: [rotate180, sideNavToggle],
-  standalone: true,
   imports: [
     MatListModule,
     MatDividerModule,
@@ -37,6 +33,10 @@ import { SideNavUtil } from "./side-nav.util";
     RouterModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./side-nav.component.html",
+  styleUrl: "./side-nav.component.less",
+  animations: [rotate180, sideNavToggle],
 })
 export class SideNavComponent {
   readonly menu = input.required<MenuItem[]>();

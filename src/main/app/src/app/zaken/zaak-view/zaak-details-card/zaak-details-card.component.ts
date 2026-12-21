@@ -36,9 +36,6 @@ import { ZaakDetailsMedewerkersTabComponent } from "./zaak-details-medewerkers-t
 
 @Component({
   selector: "zac-zaak-details-card",
-  templateUrl: "./zaak-details-card.component.html",
-  styleUrl: "./zaak-details-card.component.less",
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     MatCard,
@@ -64,6 +61,9 @@ import { ZaakDetailsMedewerkersTabComponent } from "./zaak-details-medewerkers-t
     LocationPipe,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./zaak-details-card.component.html",
+  styleUrl: "./zaak-details-card.component.less",
 })
 export class ZaakDetailsCardComponent {
   readonly zaak = input.required<GeneratedType<"RestZaak">>();

@@ -36,9 +36,6 @@ import { MailtemplateBeheerService } from "../mailtemplate-beheer.service";
 import { mailSelectList } from "../model/mail-utils";
 
 @Component({
-  templateUrl: "./mailtemplate.component.html",
-  styleUrl: "./mailtemplate.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatSidenavModule,
@@ -51,6 +48,9 @@ import { mailSelectList } from "../model/mail-utils";
     ZacHtmlEditor,
     ZacFormActions,
   ],
+  standalone: true,
+  templateUrl: "./mailtemplate.component.html",
+  styleUrl: "./mailtemplate.component.less",
 })
 export class MailtemplateComponent extends AdminComponent {
   private readonly mailTemplateBeheerService = inject(

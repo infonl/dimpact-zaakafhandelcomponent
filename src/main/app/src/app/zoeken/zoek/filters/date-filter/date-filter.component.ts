@@ -24,9 +24,6 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
 
 @Component({
   selector: "zac-date-filter",
-  templateUrl: "./date-filter.component.html",
-  styleUrl: "./date-filter.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatExpansionModule,
@@ -36,6 +33,9 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
     MatIconModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./date-filter.component.html",
+  styleUrl: "./date-filter.component.less",
 })
 export class DateFilterComponent implements OnInit {
   readonly range = input<GeneratedType<"RestDateRange"> | undefined>({});

@@ -81,10 +81,6 @@ import { ZakenVrijgevenDialogComponent } from "../zaken-vrijgeven-dialog/zaken-v
 import { ZakenWerkvoorraadDatasource } from "./zaken-werkvoorraad-datasource";
 
 @Component({
-  templateUrl: "./zaken-werkvoorraad.component.html",
-  styleUrl: "./zaken-werkvoorraad.component.less",
-  animations: [detailExpand],
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     CdkDrag,
@@ -114,6 +110,10 @@ import { ZakenWerkvoorraadDatasource } from "./zaken-werkvoorraad-datasource";
     ZaakIndicatiesComponent,
     ZoekopdrachtComponent,
   ],
+  standalone: true,
+  templateUrl: "./zaken-werkvoorraad.component.html",
+  styleUrl: "./zaken-werkvoorraad.component.less",
+  animations: [detailExpand],
 })
 export class ZakenWerkvoorraadComponent
   extends WerklijstComponent

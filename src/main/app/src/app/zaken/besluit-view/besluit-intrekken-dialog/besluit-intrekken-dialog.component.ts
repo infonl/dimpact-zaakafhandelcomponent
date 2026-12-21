@@ -31,9 +31,6 @@ type VervalRedenOption = {
 
 @Component({
   selector: "zac-besluit-intrekken-dialog",
-  templateUrl: "./besluit-intrekken-dialog.component.html",
-  styleUrl: "./besluit-intrekken-dialog.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -47,6 +44,9 @@ type VervalRedenOption = {
     ZacInput,
     ZacFormActions,
   ],
+  standalone: true,
+  templateUrl: "./besluit-intrekken-dialog.component.html",
+  styleUrl: "./besluit-intrekken-dialog.component.less",
 })
 export class BesluitIntrekkenDialogComponent {
   private readonly dialogRef = inject(

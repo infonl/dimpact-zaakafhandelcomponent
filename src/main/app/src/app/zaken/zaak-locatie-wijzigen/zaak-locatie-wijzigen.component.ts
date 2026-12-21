@@ -53,9 +53,6 @@ import { ZakenService } from "../zaken.service";
 
 @Component({
   selector: "zac-case-location-edit",
-  templateUrl: "./zaak-locatie-wijzigen.component.html",
-  styleUrl: "./zaak-locatie-wijzigen.component.less",
-  standalone: true,
   imports: [
     LocationPipe,
     MatAutocompleteModule,
@@ -72,6 +69,9 @@ import { ZakenService } from "../zaken.service";
     TranslatePipe,
     ZacFormActions,
   ],
+  standalone: true,
+  templateUrl: "./zaak-locatie-wijzigen.component.html",
+  styleUrl: "./zaak-locatie-wijzigen.component.less",
 })
 export class CaseLocationEditComponent
   implements OnInit, AfterViewInit, OnDestroy

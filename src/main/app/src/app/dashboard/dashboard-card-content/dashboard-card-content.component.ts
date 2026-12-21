@@ -18,8 +18,6 @@ import { ZakenCardComponent } from "../zaken-card/zaken-card.component";
 
 @Component({
   selector: "zac-dashboard-card-content",
-  templateUrl: "./dashboard-card-content.component.html",
-  styleUrl: "./dashboard-card-content.component.less",
   imports: [
     InformatieobjectenCardComponent,
     TaakZoekenCardComponent,
@@ -28,6 +26,8 @@ import { ZakenCardComponent } from "../zaken-card/zaken-card.component";
     ZaakZoekenCardComponent,
     ZakenCardComponent,
   ],
+  templateUrl: "./dashboard-card-content.component.html",
+  styleUrl: "./dashboard-card-content.component.less",
 })
 export class DashboardCardContentComponent {
   readonly card = input.required<DashboardCard>();

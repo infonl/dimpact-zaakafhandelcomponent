@@ -11,10 +11,10 @@ import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
   selector: "zac-zaak-initiator-toevoegen",
+  imports: [MatExpansionModule, MatIconModule, MatIconButton, TranslatePipe],
+  standalone: true,
   templateUrl: "./zaak-initiator-toevoegen.component.html",
   styleUrl: "./zaak-initiator-toevoegen.component.less",
-  standalone: true,
-  imports: [MatExpansionModule, MatIconModule, MatIconButton, TranslatePipe],
 })
 export class ZaakInitiatorToevoegenComponent {
   readonly toevoegenToegestaan = input.required<boolean>();

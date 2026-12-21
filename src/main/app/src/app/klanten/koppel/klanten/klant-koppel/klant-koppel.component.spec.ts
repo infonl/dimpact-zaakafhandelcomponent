@@ -23,13 +23,13 @@ const fakeKlantGegevens = new KlantGegevens(
 
 @Component({
   selector: "zac-klant-koppel-initiator-persoon",
+  standalone: true,
   template: `
     <p>initiator type: {{ type() }}, zaaktypeUUID: {{ zaaktypeUUID() }}</p>
     <button type="button" (click)="klantGegevens.emit(fakeKlantGegevens)">
       select fake initiator
     </button>
   `,
-  standalone: true,
 })
 class KlantKoppelInitiatorStubComponent {
   readonly type = input<string>();
@@ -40,13 +40,13 @@ class KlantKoppelInitiatorStubComponent {
 
 @Component({
   selector: "zac-klant-koppel-betrokkene-persoon",
+  standalone: true,
   template: `
     <p>betrokkene type: {{ type() }}, zaaktypeUUID: {{ zaaktypeUUID() }}</p>
     <button type="button" (click)="klantGegevens.emit(fakeKlantGegevens)">
       select fake betrokkene
     </button>
   `,
-  standalone: true,
 })
 class KlantKoppelBetrokkeneStubComponent {
   readonly type = input<string>();

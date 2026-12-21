@@ -16,8 +16,8 @@ import { fromPartial } from "src/test-helpers";
 import { ViewComponent } from "./view-component";
 
 @Component({
-  template: "",
   standalone: true,
+  template: "",
 })
 class TestViewComponent extends ViewComponent {
   readonly updateContentMarginsMock = jest.fn();

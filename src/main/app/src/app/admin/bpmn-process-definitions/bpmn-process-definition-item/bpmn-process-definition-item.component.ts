@@ -38,10 +38,7 @@ import { BpmnService } from "../../bpmn.service";
 import { readFileContent } from "../file.helper";
 
 @Component({
-  standalone: true,
   selector: "zac-bpmn-process-definition-item",
-  templateUrl: "./bpmn-process-definition-item.component.html",
-  styleUrl: "./bpmn-process-definition-item.component.less",
   imports: [
     MatButtonModule,
     MatCardModule,
@@ -57,6 +54,9 @@ import { readFileContent } from "../file.helper";
     FileDragAndDropDirective,
     MatExpansionModule,
   ],
+  standalone: true,
+  templateUrl: "./bpmn-process-definition-item.component.html",
+  styleUrl: "./bpmn-process-definition-item.component.less",
   animations: [
     trigger("fadeSlide", [
       transition(":enter", [

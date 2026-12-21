@@ -27,9 +27,6 @@ import { ZakenService } from "../zaken.service";
 
 @Component({
   selector: "zac-zaak-betrokkene-list",
-  templateUrl: "./zaak-betrokkene-list.component.html",
-  styleUrl: "./zaak-betrokkene-list.component.less",
-  standalone: true,
   imports: [
     MatButtonModule,
     MatIconModule,
@@ -40,6 +37,9 @@ import { ZakenService } from "../zaken.service";
     ReadMoreComponent,
     BetrokkeneLinkComponent,
   ],
+  standalone: true,
+  templateUrl: "./zaak-betrokkene-list.component.html",
+  styleUrl: "./zaak-betrokkene-list.component.less",
 })
 export class ZaakBetrokkeneListComponent {
   private readonly zakenService = inject(ZakenService);

@@ -26,13 +26,13 @@ import { GeneratedType } from "../shared/utils/generated-types";
 import { NotitiesComponent } from "./notities.component";
 
 @Component({
+  imports: [NotitiesComponent],
+  standalone: true,
   template: `<zac-notities
     zaakUuid="fakeZaakUuid"
     [sideNav]="sideNav"
     [notitieRechten]="notitieRechten()"
   ></zac-notities>`,
-  standalone: true,
-  imports: [NotitiesComponent],
 })
 class TestHostComponent {
   readonly sideNav = fromPartial<MatDrawer>({ close: jest.fn() });

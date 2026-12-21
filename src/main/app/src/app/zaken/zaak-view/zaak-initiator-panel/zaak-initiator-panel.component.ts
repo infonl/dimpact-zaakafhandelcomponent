@@ -17,15 +17,15 @@ import {
 
 @Component({
   selector: "zac-zaak-initiator-panel",
-  templateUrl: "./zaak-initiator-panel.component.html",
-  styleUrl: "./zaak-initiator-panel.component.less",
-  standalone: true,
   imports: [
     ZaakInitiatorToevoegenComponent,
     ContactgegevensComponent,
     PersoonsgegevensComponent,
     BedrijfsgegevensComponent,
   ],
+  standalone: true,
+  templateUrl: "./zaak-initiator-panel.component.html",
+  styleUrl: "./zaak-initiator-panel.component.less",
 })
 export class ZaakInitiatorPanelComponent {
   readonly zaak = input.required<GeneratedType<"RestZaak">>();

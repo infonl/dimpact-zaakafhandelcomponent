@@ -51,9 +51,6 @@ import {
 } from "./zaakafhandel-parameters-list-parameters";
 
 @Component({
-  templateUrl: "./parameters.component.html",
-  styleUrl: "./parameters.component.less",
-  standalone: true,
   imports: [
     RouterLink,
     TranslatePipe,
@@ -74,6 +71,9 @@ import {
     DatumPipe,
     EmptyPipe,
   ],
+  standalone: true,
+  templateUrl: "./parameters.component.html",
+  styleUrl: "./parameters.component.less",
 })
 export class ParametersComponent extends AdminComponent implements OnInit {
   private readonly zaakafhandelParametersService = inject(

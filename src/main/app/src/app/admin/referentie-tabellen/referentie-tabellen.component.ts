@@ -43,9 +43,6 @@ import { ReferentieTabelItemComponent } from "./referentie-tabel-item/referentie
 import { ReferentieTabelRowDirective } from "./referentie-tabel-row.directive";
 
 @Component({
-  templateUrl: "./referentie-tabellen.component.html",
-  styleUrl: "./referentie-tabellen.component.less",
-  standalone: true,
   imports: [
     MatSidenavModule,
     MatCardModule,
@@ -58,6 +55,9 @@ import { ReferentieTabelRowDirective } from "./referentie-tabel-row.directive";
     ReferentieTabelItemComponent,
     ReferentieTabelRowDirective,
   ],
+  standalone: true,
+  templateUrl: "./referentie-tabellen.component.html",
+  styleUrl: "./referentie-tabellen.component.less",
 })
 export class ReferentieTabellenComponent
   extends AdminComponent

@@ -17,9 +17,6 @@ import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
-  templateUrl: "./actie-onmogelijk-dialog.component.html",
-  host: { "data-dialog-id": "actie" },
-  standalone: true,
   imports: [
     MatToolbarModule,
     MatDialogTitle,
@@ -30,6 +27,9 @@ import { TranslatePipe } from "@ngx-translate/core";
     MatIconModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./actie-onmogelijk-dialog.component.html",
+  host: { "data-dialog-id": "actie" },
 })
 export class ActieOnmogelijkDialogComponent {
   private readonly dialogRef =

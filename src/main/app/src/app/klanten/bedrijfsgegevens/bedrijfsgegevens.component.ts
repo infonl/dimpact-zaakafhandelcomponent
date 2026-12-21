@@ -30,9 +30,6 @@ import { KlantenService } from "../klanten.service";
 
 @Component({
   selector: "zac-bedrijfsgegevens",
-  templateUrl: "./bedrijfsgegevens.component.html",
-  styleUrl: "./bedrijfsgegevens.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     MatExpansionModule,
@@ -44,6 +41,9 @@ import { KlantenService } from "../klanten.service";
     TranslatePipe,
     StaticTextComponent,
   ],
+  standalone: true,
+  templateUrl: "./bedrijfsgegevens.component.html",
+  styleUrl: "./bedrijfsgegevens.component.less",
 })
 export class BedrijfsgegevensComponent {
   private readonly klantenService = inject(KlantenService);

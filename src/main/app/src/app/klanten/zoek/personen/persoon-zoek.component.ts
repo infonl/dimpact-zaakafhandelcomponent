@@ -54,9 +54,6 @@ import { FormCommunicatieService } from "../form-communicatie-service";
 
 @Component({
   selector: "zac-persoon-zoek",
-  templateUrl: "./persoon-zoek.component.html",
-  styleUrl: "./persoon-zoek.component.less",
-  standalone: true,
   imports: [
     ZacSelect,
     ZacInput,
@@ -72,6 +69,9 @@ import { FormCommunicatieService } from "../form-communicatie-service";
     EmptyPipe,
     DatumPipe,
   ],
+  standalone: true,
+  templateUrl: "./persoon-zoek.component.html",
+  styleUrl: "./persoon-zoek.component.less",
 })
 export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
   private readonly klantenService = inject(KlantenService);

@@ -34,9 +34,6 @@ import { ZakenService } from "../../../zaken.service";
 
 @Component({
   selector: "zac-zaak-details-medewerkers-tab",
-  templateUrl: "./zaak-details-medewerkers-tab.component.html",
-  styles: ":host { display: block; }",
-  standalone: true,
   imports: [
     MatTable,
     MatColumnDef,
@@ -55,6 +52,9 @@ import { ZakenService } from "../../../zaken.service";
     EmptyPipe,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./zaak-details-medewerkers-tab.component.html",
+  styles: ":host { display: block; }",
 })
 export class ZaakDetailsMedewerkersTabComponent {
   private readonly zakenService = inject(ZakenService);

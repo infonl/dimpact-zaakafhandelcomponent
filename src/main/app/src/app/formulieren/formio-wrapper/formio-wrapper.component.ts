@@ -39,12 +39,10 @@ import { FORMIO_NL_TRANSLATIONS } from "./formio-wrapper.i18n-translations.nl";
 
 @Component({
   selector: "zac-formio-wrapper",
+  imports: [FormioModule],
+  standalone: true,
   templateUrl: "./formio-wrapper.component.html",
   styleUrl: "./formio-wrapper.component.less",
-  encapsulation: ViewEncapsulation.ShadowDom,
-  standalone: true,
-  imports: [FormioModule],
-  host: { "(click)": "onClickInside($event)" },
   providers: [
     {
       provide: FormioAppConfig,
@@ -54,6 +52,8 @@ import { FORMIO_NL_TRANSLATIONS } from "./formio-wrapper.i18n-translations.nl";
       },
     },
   ],
+  encapsulation: ViewEncapsulation.ShadowDom,
+  host: { "(click)": "onClickInside($event)" },
 })
 export class FormioWrapperComponent implements OnInit, AfterViewInit {
   private readonly elementRef = inject(ElementRef);

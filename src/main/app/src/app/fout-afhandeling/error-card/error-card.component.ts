@@ -12,10 +12,10 @@ import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
   selector: "zac-error-card",
+  imports: [MatCard, MatCardContent, MatIcon, TranslatePipe],
   templateUrl: "./error-card.component.html",
   styleUrl: "./error-card.component.less",
   host: { class: "error-card-host" },
-  imports: [MatCard, MatCardContent, MatIcon, TranslatePipe],
 })
 export class ErrorCardComponent {
   readonly title = input<string | undefined>("error-card.title.default");

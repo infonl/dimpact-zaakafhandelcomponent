@@ -38,12 +38,6 @@ import { DashboardCardComponent } from "../dashboard-card/dashboard-card.compone
 
 @Component({
   selector: "zac-zaak-waarschuwingen-card",
-  templateUrl: "./zaak-waarschuwingen-card.component.html",
-  styleUrls: [
-    "../dashboard-card/dashboard-card.component.less",
-    "./zaak-waarschuwingen-card.component.less",
-  ],
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     MatTable,
@@ -69,6 +63,12 @@ import { DashboardCardComponent } from "../dashboard-card/dashboard-card.compone
     DatumPipe,
     DagenPipe,
     EmptyPipe,
+  ],
+  standalone: true,
+  templateUrl: "./zaak-waarschuwingen-card.component.html",
+  styleUrls: [
+    "../dashboard-card/dashboard-card.component.less",
+    "./zaak-waarschuwingen-card.component.less",
   ],
 })
 export class ZaakWaarschuwingenCardComponent extends DashboardCardComponent<

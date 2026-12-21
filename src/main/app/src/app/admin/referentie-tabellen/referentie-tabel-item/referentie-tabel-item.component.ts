@@ -26,10 +26,7 @@ import {
 } from "./referentie-tabel-value-dialog/referentie-tabel-value-dialog.component";
 
 @Component({
-  standalone: true,
   selector: "zac-referentie-tabel-item",
-  templateUrl: "./referentie-tabel-item.component.html",
-  styleUrl: "./referentie-tabel-item.component.less",
   imports: [
     MatTableModule,
     TypedMatCellDefDirective,
@@ -39,6 +36,9 @@ import {
     TranslatePipe,
     EmptyPipe,
   ],
+  standalone: true,
+  templateUrl: "./referentie-tabel-item.component.html",
+  styleUrl: "./referentie-tabel-item.component.less",
 })
 export class ReferentieTabelItemComponent {
   private readonly service = inject(ReferentieTabelService);

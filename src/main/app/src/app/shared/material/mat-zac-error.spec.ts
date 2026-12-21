@@ -9,9 +9,9 @@ import { By } from "@angular/platform-browser";
 import { EnhanceMatErrorDirective } from "./mat-zac-error";
 
 @Component({
+  imports: [EnhanceMatErrorDirective],
   standalone: true,
   template: `<span zacEnhanceMatError>Some error message</span>`,
-  imports: [EnhanceMatErrorDirective],
 })
 class TestHostComponent {}
 

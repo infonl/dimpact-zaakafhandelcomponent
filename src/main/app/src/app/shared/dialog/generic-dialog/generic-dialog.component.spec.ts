@@ -12,8 +12,8 @@ import userEvent from "@testing-library/user-event";
 import { GenericDialogComponent } from "./generic-dialog.component";
 
 @Component({
-  standalone: true,
   imports: [GenericDialogComponent],
+  standalone: true,
   template: `
     <zac-generic-dialog
       [titleKey]="titleKey"

@@ -20,9 +20,6 @@ import { TranslatePipe } from "@ngx-translate/core";
 import { DialogWrite, injectDialogWrite } from "../dialog/dialog-write";
 
 @Component({
-  templateUrl: "./confirm-dialog.component.html",
-  styleUrl: "./confirm-dialog.component.less",
-  standalone: true,
   imports: [
     MatToolbarModule,
     MatDialogTitle,
@@ -34,6 +31,9 @@ import { DialogWrite, injectDialogWrite } from "../dialog/dialog-write";
     MatProgressSpinnerModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./confirm-dialog.component.html",
+  styleUrl: "./confirm-dialog.component.less",
 })
 export class ConfirmDialogComponent {
   private readonly dialogRef =

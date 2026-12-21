@@ -25,9 +25,6 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { GebruikersvoorkeurenService } from "../gebruikersvoorkeuren.service";
 
 @Component({
-  templateUrl: "./zoekopdracht-save-dialog.component.html",
-  styleUrl: "./zoekopdracht-save-dialog.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -40,6 +37,9 @@ import { GebruikersvoorkeurenService } from "../gebruikersvoorkeuren.service";
     TranslatePipe,
     ZacAutoComplete,
   ],
+  standalone: true,
+  templateUrl: "./zoekopdracht-save-dialog.component.html",
+  styleUrl: "./zoekopdracht-save-dialog.component.less",
 })
 export class ZoekopdrachtSaveDialogComponent {
   private readonly dialogRef = inject(

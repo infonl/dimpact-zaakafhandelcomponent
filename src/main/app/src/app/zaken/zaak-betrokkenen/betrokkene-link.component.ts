@@ -18,9 +18,6 @@ import { BetrokkeneIdentificatie } from "../model/betrokkeneIdentificatie";
 
 @Component({
   selector: "zac-betrokkene-link",
-  templateUrl: "./betrokkene-link.component.html",
-  styleUrls: [],
-  standalone: true,
   imports: [
     MatIconAnchor,
     MatIcon,
@@ -29,6 +26,9 @@ import { BetrokkeneIdentificatie } from "../model/betrokkeneIdentificatie";
     RouterLink,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./betrokkene-link.component.html",
+  styleUrls: [],
 })
 export class BetrokkeneLinkComponent {
   private readonly klantenService = inject(KlantenService);

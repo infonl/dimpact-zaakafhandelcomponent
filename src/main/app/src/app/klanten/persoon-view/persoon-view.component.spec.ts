@@ -20,8 +20,8 @@ import { PersoonViewComponent } from "./persoon-view.component";
 
 @Component({
   selector: "zac-klant-zaken-tabel",
-  template: "<p>zaken of klant {{ klant().naam }} ({{ klant().bsn }})</p>",
   standalone: true,
+  template: "<p>zaken of klant {{ klant().naam }} ({{ klant().bsn }})</p>",
 })
 class KlantZakenTabelStubComponent {
   readonly klant = input.required<GeneratedType<"RestPersoon">>();
@@ -29,8 +29,8 @@ class KlantZakenTabelStubComponent {
 
 @Component({
   selector: "zac-klant-contactmomenten-tabel",
-  template: "<p>contactmomenten of bsn {{ bsn() }}</p>",
   standalone: true,
+  template: "<p>contactmomenten of bsn {{ bsn() }}</p>",
 })
 class KlantContactmomentenTabelStubComponent {
   readonly bsn = input.required<GeneratedType<"RestPersoon">["bsn"]>();

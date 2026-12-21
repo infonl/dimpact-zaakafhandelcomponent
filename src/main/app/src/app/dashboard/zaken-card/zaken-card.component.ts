@@ -54,12 +54,6 @@ const SORTABLE_FIELDS = [
 
 @Component({
   selector: "zac-zaken-card",
-  templateUrl: "./zaken-card.component.html",
-  styleUrls: [
-    "../dashboard-card/dashboard-card.component.less",
-    "./zaken-card.component.less",
-  ],
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     MatTable,
@@ -84,6 +78,12 @@ const SORTABLE_FIELDS = [
     TranslatePipe,
     DatumPipe,
     EmptyPipe,
+  ],
+  standalone: true,
+  templateUrl: "./zaken-card.component.html",
+  styleUrls: [
+    "../dashboard-card/dashboard-card.component.less",
+    "./zaken-card.component.less",
   ],
 })
 export class ZakenCardComponent extends DashboardCardComponent<

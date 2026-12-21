@@ -50,10 +50,6 @@ import { TakenService } from "../../taken/taken.service";
 
 @Component({
   selector: "zac-zaak-taken",
-  templateUrl: "./zaak-taken.component.html",
-  styleUrl: "./zaak-taken.component.less",
-  animations: [detailExpand],
-  standalone: true,
   imports: [
     I18nKeyPipe,
     MatCard,
@@ -78,6 +74,10 @@ import { TakenService } from "../../taken/taken.service";
     StaticTextComponent,
     LowerCasePipe,
   ],
+  standalone: true,
+  templateUrl: "./zaak-taken.component.html",
+  styleUrl: "./zaak-taken.component.less",
+  animations: [detailExpand],
 })
 export class ZaakTakenComponent implements OnInit, AfterViewInit {
   private readonly takenService = inject(TakenService);

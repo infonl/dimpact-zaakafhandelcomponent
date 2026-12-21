@@ -13,8 +13,8 @@ export enum IndicatiesLayout {
 }
 
 @Component({
-  template: "",
   standalone: true,
+  template: "",
 })
 export abstract class IndicatiesComponent {
   protected Layout = IndicatiesLayout;

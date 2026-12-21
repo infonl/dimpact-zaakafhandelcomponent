@@ -29,9 +29,6 @@ const SCROLL_STEP = 100;
 
 @Component({
   selector: "zac-zaak-process-flow",
-  templateUrl: "./zaak-process-flow.component.html",
-  standalone: true,
-  styleUrl: "./zaak-process-flow.component.less",
   imports: [
     MatButtonModule,
     MatDividerModule,
@@ -41,6 +38,9 @@ const SCROLL_STEP = 100;
     StaticTextComponent,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./zaak-process-flow.component.html",
+  styleUrl: "./zaak-process-flow.component.less",
   host: {
     "(document:keydown.ArrowUp)": "onArrowUp($event)",
     "(document:keydown.ArrowDown)": "onArrowDown($event)",

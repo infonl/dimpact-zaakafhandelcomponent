@@ -14,9 +14,9 @@ import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 
 @Component({
   selector: "zac-taak-zoek-object-details",
+  imports: [DagenPipe, DatumPipe, I18nKeyPipe, StaticTextComponent],
   templateUrl: "./taak-zoek-object-details.component.html",
   styleUrl: "./taak-zoek-object-details.component.less",
-  imports: [DagenPipe, DatumPipe, I18nKeyPipe, StaticTextComponent],
 })
 export class TaakZoekObjectDetailsComponent {
   readonly taak = input.required<TaakZoekObject>();

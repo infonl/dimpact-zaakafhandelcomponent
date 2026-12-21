@@ -20,9 +20,9 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { DashboardCard } from "../model/dashboard-card";
 
 @Component({
+  standalone: true,
   template: "",
   styleUrl: "./dashboard-card.component.less",
-  standalone: true,
 })
 export abstract class DashboardCardComponent<
   T extends

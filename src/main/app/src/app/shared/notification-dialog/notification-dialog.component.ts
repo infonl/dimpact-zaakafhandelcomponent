@@ -14,9 +14,9 @@ import {
 import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
-  templateUrl: "./notification-dialog.component.html",
-  standalone: true,
   imports: [MatDialogContent, MatDialogActions, MatButtonModule, TranslatePipe],
+  standalone: true,
+  templateUrl: "./notification-dialog.component.html",
 })
 export class NotificationDialogComponent {
   private readonly dialogRef =

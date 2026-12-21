@@ -36,9 +36,6 @@ import { ZoekFilters } from "./zoekfilters.model";
 
 @Component({
   selector: "zac-zoekopdracht",
-  templateUrl: "./zoekopdracht.component.html",
-  styleUrl: "./zoekopdracht.component.less",
-  standalone: true,
   imports: [
     MatButtonModule,
     MatIconModule,
@@ -47,6 +44,9 @@ import { ZoekFilters } from "./zoekfilters.model";
     TranslatePipe,
     ReadMoreComponent,
   ],
+  standalone: true,
+  templateUrl: "./zoekopdracht.component.html",
+  styleUrl: "./zoekopdracht.component.less",
 })
 export class ZoekopdrachtComponent implements OnInit, OnDestroy {
   private readonly gebruikersvoorkeurenService = inject(

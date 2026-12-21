@@ -208,19 +208,6 @@ export function inrichtingscheckBevindingen(
 }
 
 @Component({
-  templateUrl: "./inrichtingscheck.component.html",
-  styleUrl: "./inrichtingscheck.component.less",
-  animations: [
-    trigger("detailExpand", [
-      state("collapsed", style({ height: "0px", minHeight: "0" })),
-      state("expanded", style({ height: "*" })),
-      transition(
-        "expanded <=> collapsed",
-        animate("225ms cubic-bezier(0.4, 0.0, 0.2, 1)"),
-      ),
-    ]),
-  ],
-  standalone: true,
   imports: [
     MatSidenavModule,
     MatCardModule,
@@ -239,6 +226,19 @@ export function inrichtingscheckBevindingen(
     ToggleFilterComponent,
     VersionComponent,
     ReadMoreComponent,
+  ],
+  standalone: true,
+  templateUrl: "./inrichtingscheck.component.html",
+  styleUrl: "./inrichtingscheck.component.less",
+  animations: [
+    trigger("detailExpand", [
+      state("collapsed", style({ height: "0px", minHeight: "0" })),
+      state("expanded", style({ height: "*" })),
+      transition(
+        "expanded <=> collapsed",
+        animate("225ms cubic-bezier(0.4, 0.0, 0.2, 1)"),
+      ),
+    ]),
   ],
 })
 export class InrichtingscheckComponent extends AdminComponent {

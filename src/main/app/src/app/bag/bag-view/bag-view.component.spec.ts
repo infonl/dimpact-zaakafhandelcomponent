@@ -18,8 +18,8 @@ import { BAGViewComponent } from "./bag-view.component";
 
 @Component({
   selector: "zac-bag-zaken-tabel",
-  template: `<p>zaken of: {{ BagObjectIdentificatie() }}</p>`,
   standalone: true,
+  template: `<p>zaken of: {{ BagObjectIdentificatie() }}</p>`,
 })
 class BagZakenTabelStubComponent {
   readonly BagObjectIdentificatie = input<string>();

@@ -17,9 +17,6 @@ import { SingleInputFormField } from "../BaseFormField";
 
 @Component({
   selector: "zac-toggle",
-  templateUrl: "./toggle.html",
-  styleUrl: "./toggle.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatSlideToggleModule,
@@ -29,6 +26,9 @@ import { SingleInputFormField } from "../BaseFormField";
     TranslatePipe,
     CapitalizeFirstLetterPipe,
   ],
+  standalone: true,
+  templateUrl: "./toggle.html",
+  styleUrl: "./toggle.less",
 })
 export class ZacToggle<
   Form extends Record<string, AbstractControl>,

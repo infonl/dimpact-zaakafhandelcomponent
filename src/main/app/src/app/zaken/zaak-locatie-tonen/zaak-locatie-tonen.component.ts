@@ -27,10 +27,10 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 
 @Component({
   selector: "zac-locatie-tonen",
+  imports: [StaticTextComponent, TranslatePipe],
+  standalone: true,
   templateUrl: "./zaak-locatie-tonen.component.html",
   styleUrl: "./zaak-locatie-tonen.component.less",
-  standalone: true,
-  imports: [StaticTextComponent, TranslatePipe],
 })
 export class LocatieTonenComponent implements AfterViewInit {
   private readonly locationService = inject(LocationService);

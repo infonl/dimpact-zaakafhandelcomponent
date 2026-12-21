@@ -14,9 +14,6 @@ import { BagWoonplaatsGegevensComponent } from "../bag-woonplaats-gegevens/bag-w
 
 @Component({
   selector: "zac-bag-openbare-ruimte",
-  templateUrl: "./bag-openbare-ruimte.component.html",
-  styleUrl: "./bag-openbare-ruimte.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     MatCardModule,
@@ -25,6 +22,9 @@ import { BagWoonplaatsGegevensComponent } from "../bag-woonplaats-gegevens/bag-w
     BagOpenbareRuimteGegevensComponent,
     BagWoonplaatsGegevensComponent,
   ],
+  standalone: true,
+  templateUrl: "./bag-openbare-ruimte.component.html",
+  styleUrl: "./bag-openbare-ruimte.component.less",
 })
 export class BagOpenbareRuimteComponent {
   readonly openbareRuimte =

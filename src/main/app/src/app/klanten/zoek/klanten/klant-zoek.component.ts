@@ -15,9 +15,6 @@ import { PersoonZoekComponent } from "../personen/persoon-zoek.component";
 
 @Component({
   selector: "zac-klant-zoek",
-  templateUrl: "./klant-zoek.component.html",
-  styleUrl: "./klant-zoek.component.less",
-  standalone: true,
   imports: [
     MatTabsModule,
     MatIconModule,
@@ -25,6 +22,9 @@ import { PersoonZoekComponent } from "../personen/persoon-zoek.component";
     PersoonZoekComponent,
     BedrijfZoekComponent,
   ],
+  standalone: true,
+  templateUrl: "./klant-zoek.component.html",
+  styleUrl: "./klant-zoek.component.less",
 })
 export class KlantZoekComponent {
   private readonly policyService = inject(PolicyService);

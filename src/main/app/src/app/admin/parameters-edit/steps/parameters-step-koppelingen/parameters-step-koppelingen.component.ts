@@ -15,9 +15,9 @@ import { KoppelingenForm } from "./koppelingen-form";
 
 @Component({
   selector: "zac-parameters-step-koppelingen",
-  templateUrl: "./parameters-step-koppelingen.component.html",
-  standalone: true,
   imports: [MatCardModule, TranslatePipe, ZacSelect, ZacToggle],
+  standalone: true,
+  templateUrl: "./parameters-step-koppelingen.component.html",
 })
 export class ParametersStepKoppelingenComponent {
   private readonly referentieTabelService = inject(ReferentieTabelService);

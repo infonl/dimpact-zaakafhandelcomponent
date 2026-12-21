@@ -37,12 +37,6 @@ import { SignaleringDashboardCard } from "../model/dashboard-card";
 
 @Component({
   selector: "zac-taken-card",
-  templateUrl: "./taken-card.component.html",
-  styleUrls: [
-    "../dashboard-card/dashboard-card.component.less",
-    "./taken-card.component.less",
-  ],
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     MatTable,
@@ -67,6 +61,12 @@ import { SignaleringDashboardCard } from "../model/dashboard-card";
     TranslatePipe,
     DatumPipe,
     EmptyPipe,
+  ],
+  standalone: true,
+  templateUrl: "./taken-card.component.html",
+  styleUrls: [
+    "../dashboard-card/dashboard-card.component.less",
+    "./taken-card.component.less",
   ],
 })
 export class TakenCardComponent extends DashboardCardComponent<

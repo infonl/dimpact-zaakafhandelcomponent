@@ -28,9 +28,6 @@ import { GeneratedType } from "../../utils/generated-types";
 
 @Component({
   selector: "zac-date-range-filter",
-  templateUrl: "./date-range-filter.component.html",
-  styleUrl: "./date-range-filter.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -39,6 +36,9 @@ import { GeneratedType } from "../../utils/generated-types";
     TranslatePipe,
     CapitalizeFirstLetterPipe,
   ],
+  standalone: true,
+  templateUrl: "./date-range-filter.component.html",
+  styleUrl: "./date-range-filter.component.less",
   providers: [provideFilterDateFormats()],
 })
 export class DateRangeFilterComponent {

@@ -24,6 +24,7 @@ const fakeBedrijf = fromPartial<GeneratedType<"RestBedrijf">>({
 
 @Component({
   selector: "zac-persoon-zoek",
+  standalone: true,
   template: `
     <p>persoon-zoek zaaktypeUUID: {{ zaaktypeUUID() }}</p>
     <p>persoon-zoek syncEnabled: {{ syncEnabled() }}</p>
@@ -32,7 +33,6 @@ const fakeBedrijf = fromPartial<GeneratedType<"RestBedrijf">>({
       select fake persoon
     </button>
   `,
-  standalone: true,
 })
 class PersoonZoekStubComponent {
   readonly syncEnabled = input<boolean>();
@@ -44,6 +44,7 @@ class PersoonZoekStubComponent {
 
 @Component({
   selector: "zac-bedrijf-zoek",
+  standalone: true,
   template: `
     <p>bedrijf-zoek syncEnabled: {{ syncEnabled() }}</p>
     <p>bedrijf-zoek isSelectable: {{ isSelectable() }}</p>
@@ -51,7 +52,6 @@ class PersoonZoekStubComponent {
       select fake bedrijf
     </button>
   `,
-  standalone: true,
 })
 class BedrijfZoekStubComponent {
   readonly syncEnabled = input<boolean>();
