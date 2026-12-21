@@ -17,8 +17,8 @@
     }}</mat-label>
     <mat-select
       [value]="informatieObjectTypeUUID()"
-      (valueChange)="selectDocumentType($event)"
       [placeholder]="'informatieobject-type.kies' | translate"
+      (valueChange)="selectDocumentType($event)"
     >
       <mat-option [value]="">{{
         "informatieobject-type.geen" | translate

@@ -4,11 +4,11 @@
   ~
   -->
 
-<div [formGroup]="form()" class="full-width">
+<div class="full-width" [formGroup]="form()">
   <mat-slide-toggle
     class="flex"
-    [formControlName]="key()"
     color="primary"
+    [formControlName]="key()"
     [required]="isRequired()"
     [labelPosition]="labelPosition()"
   >

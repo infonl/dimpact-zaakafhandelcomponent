@@ -23,7 +23,7 @@
   <mat-dialog-content>
     <fieldset class="p-0">
       <section class="row">
-        <zac-input class="col-12" [form]="form" key="reden" />
+        <zac-input class="col-12" key="reden" [form]="form" />
       </section>
     </fieldset>
     @if (data.taken.length === 1) {
@@ -38,10 +38,10 @@
   </mat-dialog-content>
   <mat-dialog-actions>
     <zac-form-actions
-      [form]="form"
-      [mutation]="mutation"
       disableAfterSuccess
       submitLabel="actie.vrijgeven"
+      [form]="form"
+      [mutation]="mutation"
     />
   </mat-dialog-actions>
 </form>

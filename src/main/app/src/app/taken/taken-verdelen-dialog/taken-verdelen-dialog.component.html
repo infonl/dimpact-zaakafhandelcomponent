@@ -26,9 +26,9 @@
       <section class="row">
         <zac-auto-complete
           class="col-12"
-          [form]="form"
           key="groep"
           optionDisplayValue="naam"
+          [form]="form"
           [readonly]="noAuthorisedGroups()"
           [options]="groupsQuery.data() ?? []"
         />
@@ -39,25 +39,25 @@
         }
         <zac-auto-complete
           class="col-12"
-          [form]="form"
           key="medewerker"
           optionDisplayValue="naam"
+          [form]="form"
           [options]="users()"
         />
       </section>
     </fieldset>
     <fieldset class="p-0">
       <section class="row">
-        <zac-input class="col-12" [form]="form" key="reden" />
+        <zac-input class="col-12" key="reden" [form]="form" />
       </section>
     </fieldset>
   </mat-dialog-content>
   <mat-dialog-actions>
     <zac-form-actions
-      [form]="form"
-      [mutation]="mutation"
       disableAfterSuccess
       submitLabel="actie.verdelen"
+      [form]="form"
+      [mutation]="mutation"
     />
   </mat-dialog-actions>
 </form>

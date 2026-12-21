@@ -18,27 +18,27 @@
 <mat-divider />
 
 <form
+  class="mt-2"
   [formGroup]="form"
   (submit)="submit()"
   (cancel)="sideNav().close()"
-  class="mt-2"
 >
   <fieldset>
     <p [innerHTML]="'msg.document.verzenden.post.uitleg' | translate"></p>
     <zac-documents
-      [form]="form"
       key="documenten"
+      [form]="form"
       [options]="documentenQuery.data() ?? []"
     />
-    <zac-date [form]="form" key="verzenddatum" />
-    <zac-textarea [form]="form" key="toelichting" />
+    <zac-date key="verzenddatum" [form]="form" />
+    <zac-textarea key="toelichting" [form]="form" />
   </fieldset>
   <fieldset>
     <mat-action-row>
       <zac-form-actions
+        submitLabel="actie.verzenden"
         [form]="form"
         [mutation]="verzendenMutation"
-        submitLabel="actie.verzenden"
       />
     </mat-action-row>
   </fieldset>

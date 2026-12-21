@@ -6,20 +6,20 @@
   @let sideAction = activeSideAction();
   @if (sideAction === "actie.initiator.koppelen") {
     <zac-klant-koppel
-      (klantGegevens)="initiatorSelected($event.klant)"
+      class="side-nav-container"
       [sideNav]="actionsSidenav()"
       [initiator]="true"
       [allowBedrijf]="zaaktypeSettings()?.isKvkKoppelenEnabled ?? false"
       [allowPersoon]="zaaktypeSettings()?.isBrpKoppelenEnabled ?? false"
       [zaaktypeUUID]="zaaktype()?.uuid"
-      class="side-nav-container"
+      (klantGegevens)="initiatorSelected($event.klant)"
     />
   } @else if (sideAction === "actie.bag-object.koppelen") {
     <zac-bag-zoek
-      [gekoppeldeBagObjecten]="form.controls.bagObjecten"
       isSelectable
-      (bagObject)="bagObjectSelected()"
+      [gekoppeldeBagObjecten]="form.controls.bagObjecten"
       [sideNav]="actionsSidenav()"
+      (bagObject)="bagObjectSelected()"
     />
   }
 </ng-template>
@@ -31,8 +31,8 @@
   }
   <form
     [formGroup]="form"
-    (ngSubmit)="formSubmit()"
     [attr.aria-labelledby]="koppeling() ? 'zaak-create-title' : null"
+    (ngSubmit)="formSubmit()"
   >
     <fieldset>
       @if (koppeling()) {
@@ -48,9 +48,9 @@
           subscriptSizing="dynamic"
           key="zaaktype"
           class="col-12 col-md-6"
+          optionDisplayValue="omschrijving"
           [form]="form"
           [options]="caseTypes()"
-          optionDisplayValue="omschrijving"
         >
           <mat-hint>{{
             "zaps.step.algemeen.zaaktype.hint" | translate
@@ -61,8 +61,8 @@
           label="initiator"
           readonly
           class="col-12 col-md-6"
-          [form]="form"
           displayValue="naam"
+          [form]="form"
           (click)="
             !koppeling() &&
               canAddInitiator() &&
@@ -156,9 +156,9 @@
         <zac-auto-complete
           key="groep"
           class="col-12 col-md-6"
+          optionDisplayValue="naam"
           [form]="form"
           [options]="groups()"
-          optionDisplayValue="naam"
         >
           <mat-label>{{ "actie.zaak.toekennen.groep" | translate }}</mat-label>
         </zac-auto-complete>

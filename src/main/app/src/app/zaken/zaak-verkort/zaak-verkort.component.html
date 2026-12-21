@@ -14,10 +14,10 @@
       /></mat-card-title>
       <mat-card-subtitle>{{ zaak().zaaktype.omschrijving }}</mat-card-subtitle>
       <a
-        [routerLink]="['/zaken', zaak().identificatie]"
-        [title]="`${zaak().identificatie} openen`"
         id="zaakDetail_button"
         mat-icon-button
+        [routerLink]="['/zaken', zaak().identificatie]"
+        [title]="`${zaak().identificatie} openen`"
       >
         <mat-icon>visibility</mat-icon>
       </a>
@@ -28,21 +28,21 @@
     <div class="content flex flex-row flex-wrap justify-start gap-10">
       <zac-static-text
         label="status"
-        [value]="zaak().status | zacEmpty: 'naam'"
         class="flex-item"
+        [value]="zaak().status | zacEmpty: 'naam'"
       />
 
       <zac-static-text
         label="startdatum"
-        [value]="zaak().startdatum | zacDatum"
         class="flex-item"
+        [value]="zaak().startdatum | zacDatum"
       />
 
       <zac-static-text
         label="einddatum-gepland"
+        class="flex-item"
         [value]="zaak().einddatumGepland | zacDatum"
         [icon]="einddatumGeplandIcon()"
-        class="flex-item"
       />
 
       <zac-static-text

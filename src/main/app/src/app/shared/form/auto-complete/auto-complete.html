@@ -5,10 +5,10 @@
   -->
 
 <mat-form-field
-  [formGroup]="form()"
   class="full-width"
-  [subscriptSizing]="subscriptSizing()"
   appearance="fill"
+  [formGroup]="form()"
+  [subscriptSizing]="subscriptSizing()"
 >
   <mat-label>
     <ng-content select="mat-label">
@@ -22,12 +22,12 @@
     [formControlName]="key()"
   />
   @if (!value()) {
-    <button mat-icon-button matSuffix [disabled]="disabled()" type="button">
+    <button mat-icon-button matSuffix type="button" [disabled]="disabled()">
       <mat-icon>search</mat-icon>
     </button>
   }
   @if (!disabled() && value()) {
-    <button mat-icon-button matSuffix (click)="reset()" type="button">
+    <button mat-icon-button matSuffix type="button" (click)="reset()">
       <mat-icon>clear</mat-icon>
     </button>
   }

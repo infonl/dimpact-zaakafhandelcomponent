@@ -6,24 +6,24 @@
 <div class="referentie-tabel-item">
   <table mat-table [dataSource]="tabel().values ?? []">
     <ng-container matColumnDef="index">
-      <th mat-header-cell *matHeaderCellDef>#</th>
+      <th *matHeaderCellDef mat-header-cell>#</th>
       <td
-        mat-cell
         *matCellDef="let row; index as i; dataSource: tabel().values ?? []"
+        mat-cell
       >
         {{ i + 1 }}
       </td>
     </ng-container>
 
     <ng-container matColumnDef="name">
-      <th mat-header-cell *matHeaderCellDef>{{ "rij" | translate }}</th>
-      <td mat-cell *matCellDef="let row; dataSource: tabel().values ?? []">
+      <th *matHeaderCellDef mat-header-cell>{{ "rij" | translate }}</th>
+      <td *matCellDef="let row; dataSource: tabel().values ?? []" mat-cell>
         {{ row.name | zacEmpty }}
       </td>
     </ng-container>
 
     <ng-container matColumnDef="actions" stickyEnd>
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <div class="tabel-actions flex-row items-center justify-end">
           <button
             type="button"
@@ -36,7 +36,7 @@
           </button>
         </div>
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: tabel().values ?? []">
+      <td *matCellDef="let row; dataSource: tabel().values ?? []" mat-cell>
         <div class="tabel-actions flex-row items-center justify-end">
           <span
             [matTooltip]="
@@ -78,8 +78,8 @@
       </td>
     </ng-container>
 
-    <tr mat-header-row *matHeaderRowDef="columns"></tr>
-    <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    <tr *matHeaderRowDef="columns" mat-header-row></tr>
+    <tr *matRowDef="let row; columns: columns" mat-row></tr>
   </table>
 
   @if ((tabel().values?.length ?? 0) === 0) {

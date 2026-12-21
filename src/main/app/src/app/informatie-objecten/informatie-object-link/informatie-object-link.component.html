@@ -15,9 +15,9 @@
 @if (infoObject()) {
   <div class="form">
     <p>{{ intro() }}</p>
-    <form [formGroup]="form" (submit)="searchCases()" class="mt-2">
+    <form class="mt-2" [formGroup]="form" (submit)="searchCases()">
       <fieldset class="p-0">
-        <zac-input [form]="form" key="caseSearch" label="zaak.identificatie" />
+        <zac-input key="caseSearch" label="zaak.identificatie" [form]="form" />
       </fieldset>
       <fieldset class="p-0">
         <mat-action-row>
@@ -37,7 +37,7 @@
     </form>
 
     <div class="table-wrapper">
-      <table mat-table [dataSource]="cases" matSort>
+      <table mat-table matSort [dataSource]="cases">
         <ng-container matColumnDef="identificatie">
           <th *matHeaderCellDef mat-header-cell>
             {{ "zaak.identificatie" | translate }}
@@ -74,10 +74,10 @@
           </td>
         </ng-container>
         <ng-container matColumnDef="acties" stickyEnd>
-          <th mat-header-cell *matHeaderCellDef></th>
+          <th *matHeaderCellDef mat-header-cell></th>
           <td
-            mat-cell
             *matCellDef="let row; dataSource: cases"
+            mat-cell
             class="text-right"
           >
             <button
@@ -96,10 +96,10 @@
           </td>
         </ng-container>
 
-        <tr mat-header-row *matHeaderRowDef="caseColumns; sticky: true"></tr>
+        <tr *matHeaderRowDef="caseColumns; sticky: true" mat-header-row></tr>
         <tr
-          mat-row
           *matRowDef="let row; columns: caseColumns"
+          mat-row
           [class.disabled]="isUnlinkable(row)"
         ></tr>
       </table>

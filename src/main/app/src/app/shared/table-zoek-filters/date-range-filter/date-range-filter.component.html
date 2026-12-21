@@ -28,5 +28,5 @@
   } @else {
     <mat-datepicker-toggle matSuffix [for]="datumPicker" />
   }
-  <mat-date-range-picker (closed)="change()" disabled="false" #datumPicker />
+  <mat-date-range-picker #datumPicker disabled="false" (closed)="change()" />
 </mat-form-field>

@@ -18,33 +18,33 @@
 <mat-divider />
 
 <form
+  class="mt-2"
   [formGroup]="form"
   (submit)="formSubmit()"
   (cancel)="sideNav().close()"
-  class="mt-2"
 >
   <fieldset>
     <zac-select
-      [form]="form"
       key="groep"
+      [form]="form"
       [options]="groups()"
       [optionDisplayValue]="groupDisplayValue"
     />
     <zac-select
-      [form]="form"
       key="behandelaar"
-      [options]="users()"
       optionDisplayValue="naam"
+      [form]="form"
+      [options]="users()"
     />
-    <zac-textarea [form]="form" key="reden" />
+    <zac-textarea key="reden" [form]="form" />
   </fieldset>
   <fieldset>
     <mat-action-row>
       <zac-form-actions
-        [form]="form"
-        [mutation]="mutation"
         disableAfterSuccess
         submitLabel="actie.wijzigen"
+        [form]="form"
+        [mutation]="mutation"
       />
     </mat-action-row>
   </fieldset>

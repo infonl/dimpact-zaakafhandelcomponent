@@ -3,14 +3,14 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
 -->
 
-<section [formGroup]="form()" class="flex-col gap-5">
+<section class="flex-col gap-5" [formGroup]="form()">
   <mat-label class="mb-2 font-bold">
     <ng-content select="mat-label">
       {{ labelKey() | translate | zacCapitalizeFirstLetter }}
       {{ isRequired() ? "*" : "" }}
     </ng-content>
   </mat-label>
-  <mat-radio-group [formControlName]="key()" class="flex flex-col gap-5">
+  <mat-radio-group class="flex flex-col gap-5" [formControlName]="key()">
     @for (option of availableOptions(); track option) {
       <mat-radio-button
         [required]="isRequired()"

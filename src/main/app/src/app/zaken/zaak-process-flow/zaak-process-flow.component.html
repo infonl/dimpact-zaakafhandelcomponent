@@ -31,26 +31,26 @@
     <button
       type="button"
       mat-icon-button
-      (click)="zoomIn()"
       [disabled]="zoomLevel() >= 4"
       [matTooltip]="'actie.zoom.in' | translate"
+      (click)="zoomIn()"
     >
       <mat-icon>add</mat-icon>
     </button>
     <button
       type="button"
       mat-icon-button
-      (click)="resetZoom()"
       [matTooltip]="'actie.zoom.reset' | translate"
+      (click)="resetZoom()"
     >
       <mat-icon>zoom_out_map</mat-icon>
     </button>
     <button
       type="button"
       mat-icon-button
-      (click)="zoomOut()"
       [disabled]="zoomLevel() <= 0.25"
       [matTooltip]="'actie.zoom.out' | translate"
+      (click)="zoomOut()"
     >
       <mat-icon>remove</mat-icon>
     </button>
@@ -64,10 +64,11 @@
   <div
     #diagramContainer
     class="diagram-container flex-row flex-1 items-center justify-center"
-    (click)="zoomIn()"
     role="presentation"
+    (click)="zoomIn()"
   >
     <img
+      class="diagram-image"
       [src]="`/rest/zaken/${zaak().uuid}/process-diagram?t=${cacheBuster}`"
       [alt]="
         processDefinition
@@ -75,7 +76,6 @@
           : ''
       "
       [style.transform]="`scale(${zoomLevel()})`"
-      class="diagram-image"
     />
   </div>
 </div>

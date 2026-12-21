@@ -6,20 +6,20 @@
 <form [formGroup]="formGroup" (submit)="zoekPersonen()">
   <fieldset class="py-3">
     <section class="row">
-      <zac-input class="col-6" [form]="formGroup" type="number" key="bsn" />
-      <zac-date class="col-6" [form]="formGroup" key="geboortedatum" />
+      <zac-input class="col-6" type="number" key="bsn" [form]="formGroup" />
+      <zac-date class="col-6" key="geboortedatum" [form]="formGroup" />
     </section>
     <section class="row">
-      <zac-input class="col-5" [form]="formGroup" key="voornamen" />
-      <zac-input class="col-2" [form]="formGroup" key="voorvoegsel" />
-      <zac-input class="col-5" [form]="formGroup" key="geslachtsnaam" />
+      <zac-input class="col-5" key="voornamen" [form]="formGroup" />
+      <zac-input class="col-2" key="voorvoegsel" [form]="formGroup" />
+      <zac-input class="col-5" key="geslachtsnaam" [form]="formGroup" />
     </section>
     <section class="row">
-      <zac-input class="col-6" [form]="formGroup" key="postcode" />
-      <zac-input class="col-6" [form]="formGroup" key="huisnummer" />
+      <zac-input class="col-6" key="postcode" [form]="formGroup" />
+      <zac-input class="col-6" key="huisnummer" [form]="formGroup" />
     </section>
     <section class="row">
-      <zac-input class="col-6" [form]="formGroup" key="straat" />
+      <zac-input class="col-6" key="straat" [form]="formGroup" />
       <!-- no gemeenten to choose from, type in the code yourself if required -->
       @if (brpGemeenten().length) {
         <zac-select
@@ -33,8 +33,8 @@
       } @else {
         <zac-input
           class="col-6"
-          [form]="formGroup"
           key="gemeenteVanInschrijving"
+          [form]="formGroup"
         >
           <button
             mat-icon-button
@@ -60,7 +60,7 @@
       >
         {{ "actie.zoeken" | translate }}
       </button>
-      <button mat-raised-button (click)="clearFormAndData()" type="reset">
+      <button mat-raised-button type="reset" (click)="clearFormAndData()">
         {{ "actie.wissen" | translate }}
       </button>
     </mat-action-row>
@@ -68,7 +68,7 @@
 </form>
 
 <div class="table-wrapper">
-  <table mat-table [dataSource]="personen()" matSort>
+  <table mat-table matSort [dataSource]="personen()">
     <ng-container matColumnDef="bsn">
       <th *matHeaderCellDef mat-header-cell mat-sort-header>
         {{ "bsn" | translate }}
@@ -102,15 +102,15 @@
       </td>
     </ng-container>
     <ng-container matColumnDef="acties" stickyEnd>
-      <th mat-header-cell *matHeaderCellDef></th>
-      <td mat-cell *matCellDef="let row; dataSource: personen()">
+      <th *matHeaderCellDef mat-header-cell></th>
+      <td *matCellDef="let row; dataSource: personen()" mat-cell>
         @if (isSelectable()) {
           <button
             type="button"
             mat-icon-button
             color="primary"
-            (click)="selectPersoon(row)"
             [title]="'actie.selecteren' | translate"
+            (click)="selectPersoon(row)"
           >
             <mat-icon>emoji_people</mat-icon>
           </button>
@@ -118,16 +118,16 @@
           <button
             type="button"
             mat-icon-button
-            (click)="openPersoonPagina(row)"
             [title]="'actie.persoon.bekijken' | translate"
+            (click)="openPersoonPagina(row)"
           >
             <mat-icon>visibility</mat-icon>
           </button>
         }
       </td>
     </ng-container>
-    <tr mat-header-row *matHeaderRowDef="persoonColumns; sticky: true"></tr>
-    <tr mat-row *matRowDef="let row; columns: persoonColumns"></tr>
+    <tr *matHeaderRowDef="persoonColumns; sticky: true" mat-header-row></tr>
+    <tr *matRowDef="let row; columns: persoonColumns" mat-row></tr>
   </table>
   @if (personen().length === 0 && !loading()) {
     <p>

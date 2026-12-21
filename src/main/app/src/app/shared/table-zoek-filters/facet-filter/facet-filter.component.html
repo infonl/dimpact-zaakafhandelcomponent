@@ -8,9 +8,9 @@
     panelClass="facet-filter-options"
     [id]="`${label()}_filter`"
     [aria-label]="label() | zacI18nKey | translate"
-    (selectionChange)="change()"
     [placeholder]="'filter.alle' | translate"
     [formControl]="selected"
+    (selectionChange)="change()"
   >
     <mat-option>{{ "filter.alle" | translate }}</mat-option>
     @for (value of getFilters(); track value) {

@@ -8,9 +8,9 @@
     matInput
     placeholder="..."
     [attr.aria-label]="label() | translate"
+    [formControl]="formControl"
     (blur)="change()"
     (keyup.enter)="change()"
-    [formControl]="formControl"
   />
   <mat-icon matSuffix (click)="change()">search</mat-icon>
 </mat-form-field>

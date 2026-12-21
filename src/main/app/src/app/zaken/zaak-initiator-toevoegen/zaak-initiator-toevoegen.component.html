@@ -12,9 +12,9 @@
       @if (toevoegenToegestaan()) {
         <button
           type="button"
-          (click)="add.emit()"
-          [title]="'actie.initiator.koppelen' | translate"
           mat-icon-button
+          [title]="'actie.initiator.koppelen' | translate"
+          (click)="add.emit()"
         >
           <mat-icon>person_add_alt_1</mat-icon>
         </button>

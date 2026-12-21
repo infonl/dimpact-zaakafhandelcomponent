@@ -12,10 +12,10 @@
     @if (isPDF()) {
       <object
         type="application/pdf"
-        [data]="previewSrc()"
-        [title]="document().titel"
         height="600px"
         width="100%"
+        [data]="previewSrc()"
+        [title]="document().titel"
       ></object>
     }
 

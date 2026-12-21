@@ -8,31 +8,31 @@
   @switch (column) {
     @case (zoekenColumn.DAGEN_TOT_FATALEDATUM) {
       <zac-static-text
+        class="w33 flex-1"
         [value]="row.fataledatum | zacDagen"
         [icon]="fataledatumIcon()"
-        class="w33 flex-1"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.FATALEDATUM) {
       <zac-static-text
+        class="w33 flex-1"
         [value]="row.fataledatum | zacDatum"
         [icon]="fataledatumIcon()"
-        class="w33 flex-1"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.CREATIEDATUM) {
       <zac-static-text
-        [value]="row.creatiedatum | zacDatum"
         class="w33 flex-1"
+        [value]="row.creatiedatum | zacDatum"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.GROEP) {
       <zac-static-text
-        [value]="row.groepNaam"
         class="w33 flex-1"
+        [value]="row.groepNaam"
         [label]="column | zacI18nKey"
       />
     }
@@ -45,48 +45,48 @@
     }
     @case (zoekenColumn.NAAM) {
       <zac-static-text
-        [value]="row.naam"
         class="w33 flex-1"
+        [value]="row.naam"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.ZAAK_IDENTIFICATIE) {
       <zac-static-text
-        [value]="row.zaakIdentificatie"
         class="w33 flex-1"
+        [value]="row.zaakIdentificatie"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.ZAAK_OMSCHRIJVING) {
       <zac-static-text
-        [value]="row.zaakOmschrijving"
         class="w33 flex-1"
+        [value]="row.zaakOmschrijving"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.ZAAK_TOELICHTING) {
       <zac-static-text
-        [value]="row.zaakToelichting"
         class="w33 flex-1"
+        [value]="row.zaakToelichting"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.ZAAKTYPE_OMSCHRIJVING) {
       <zac-static-text
-        [value]="row.zaaktypeOmschrijving"
         class="w33 flex-1"
+        [value]="row.zaaktypeOmschrijving"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.TOELICHTING) {
       <zac-static-text
-        [value]="row.toelichting"
         class="w33 flex-1"
+        [value]="row.toelichting"
         [label]="column | zacI18nKey"
       />
     }
     @default {
-      <zac-static-text [label]="column | zacI18nKey" class="w33 flex-1" />
+      <zac-static-text class="w33 flex-1" [label]="column | zacI18nKey" />
     }
   }
 }

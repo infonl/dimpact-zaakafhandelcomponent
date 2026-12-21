@@ -31,24 +31,24 @@
     }
 
     <fieldset class="p-0">
-      <zac-date [form]="form" key="vervaldatum" label="vervaldatum" />
+      <zac-date key="vervaldatum" label="vervaldatum" [form]="form" />
       <zac-select
-        [form]="form"
         key="vervalreden"
         label="besluit.vervalreden"
-        [options]="vervalRedenen"
         optionDisplayValue="label"
+        [form]="form"
+        [options]="vervalRedenen"
       />
-      <zac-input [form]="form" key="toelichting" label="toelichting" />
+      <zac-input key="toelichting" label="toelichting" [form]="form" />
     </fieldset>
   </mat-dialog-content>
 
   <mat-dialog-actions>
     <zac-form-actions
-      [form]="form"
-      [mutation]="mutation"
       disableAfterSuccess
       submitLabel="actie.besluit.intrekken"
+      [form]="form"
+      [mutation]="mutation"
     />
   </mat-dialog-actions>
 </form>

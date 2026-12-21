@@ -13,72 +13,72 @@
 <mat-divider />
 
 <form
+  class="mt-2"
   [formGroup]="form"
   (submit)="submit()"
   (cancel)="resetAndClose()"
-  class="mt-2"
 >
   <fieldset>
     <section class="row">
       <zac-file
         class="col-12"
-        [form]="form"
         key="bestand"
         label="bestandsnaam"
+        [form]="form"
       />
-      <zac-input class="col-12" [form]="form" key="titel" />
-      <zac-input class="col-12" [form]="form" key="beschrijving" />
+      <zac-input class="col-12" key="titel" [form]="form" />
+      <zac-input class="col-12" key="beschrijving" [form]="form" />
       <zac-select
         class="col-12 col-md-6"
-        [form]="form"
         key="informatieobjectType"
-        [options]="informatieObjectTypes()"
         optionDisplayValue="omschrijving"
+        [form]="form"
+        [options]="informatieObjectTypes()"
       />
       <zac-select
         class="col-12 col-md-6"
-        [form]="form"
         key="vertrouwelijkheidaanduiding"
+        optionDisplayValue="label"
+        [form]="form"
         [options]="vertrouwelijkheidsAanduidingen"
-        optionDisplayValue="label"
       />
       <zac-select
         class="col-12 col-md-6"
-        [form]="form"
         key="status"
-        [options]="informatieobjectStatussen"
         optionDisplayValue="label"
+        [form]="form"
+        [options]="informatieobjectStatussen"
       />
-      <zac-date class="col-12 col-md-6" [form]="form" key="creatiedatum" />
-      <zac-input class="col-12 col-md-6" [form]="form" key="auteur" />
+      <zac-date class="col-12 col-md-6" key="creatiedatum" [form]="form" />
+      <zac-input class="col-12 col-md-6" key="auteur" [form]="form" />
       <zac-select
         class="col-12 col-md-6"
-        [form]="form"
         key="taal"
-        [options]="talenQuery.data() ?? []"
         optionDisplayValue="naam"
+        [form]="form"
+        [options]="talenQuery.data() ?? []"
       />
-      <zac-date class="col-12 col-md-6" [form]="form" key="ontvangstdatum">
+      <zac-date class="col-12 col-md-6" key="ontvangstdatum" [form]="form">
         <mat-hint>{{
           "msg.document.ontvangstdatum.hint" | translate
         }}</mat-hint>
       </zac-date>
-      <zac-date class="col-12 col-md-6" [form]="form" key="verzenddatum" />
+      <zac-date class="col-12 col-md-6" key="verzenddatum" [form]="form" />
       <zac-checkbox
         class="col-12 col-md-6"
-        [form]="form"
         key="addOtherInfoObject"
         label="actie.document.toevoegen.nogmaals"
+        [form]="form"
       />
     </section>
   </fieldset>
   <fieldset>
     <mat-action-row>
       <zac-form-actions
-        [form]="form"
-        [mutation]="createDocumentMutation"
         disableAfterSuccess
         submitLabel="actie.toevoegen"
+        [form]="form"
+        [mutation]="createDocumentMutation"
       />
     </mat-action-row>
   </fieldset>

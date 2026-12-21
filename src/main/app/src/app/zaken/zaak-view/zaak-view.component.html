@@ -6,8 +6,8 @@
 <mat-drawer-container
   #sideNavContainer
   class="inner-sidenav-container"
-  [class]="sideNavMode()"
   xmlns="http://www.w3.org/1999/html"
+  [class]="sideNavMode()"
   [hasBackdrop]="false"
 >
   <mat-drawer
@@ -17,9 +17,9 @@
     [mode]="sideNavMode()"
   >
     <zac-side-nav
-      (mode)="menuModeChanged($event)"
       [menu]="menu()"
       [activeItem]="sideActions.activeAction()"
+      (mode)="menuModeChanged($event)"
       (activeItemChange)="menuItemChanged($event)"
     />
   </mat-drawer>
@@ -37,29 +37,29 @@
           @defer (on immediate) {
             <zac-klant-koppel
               [sideNav]="actionsSidenav"
-              (klantGegevens)="initiatorGeselecteerd($event.klant)"
               [initiator]="true"
               [allowBedrijf]="allowBedrijf()"
               [allowPersoon]="allowPersoon()"
               [zaaktypeUUID]="zaak.zaaktype.uuid"
+              (klantGegevens)="initiatorGeselecteerd($event.klant)"
             />
           }
         } @else if (activeAction === "actie.betrokkene.koppelen") {
           @defer (on immediate) {
             <zac-klant-koppel
-              (klantGegevens)="betrokkeneGeselecteerd($event)"
               [sideNav]="actionsSidenav"
               [zaaktypeUUID]="zaak.zaaktype.uuid"
               [allowBedrijf]="allowBedrijf()"
               [allowPersoon]="allowPersoon()"
+              (klantGegevens)="betrokkeneGeselecteerd($event)"
             />
           }
         } @else if (activeAction === "actie.bag-object.koppelen") {
           @defer (on immediate) {
             <zac-bag-zoek
+              isSelectable
               [gekoppeldeBagObjecten]="gekoppeldeBagObjecten()"
               [sideNav]="actionsSidenav"
-              isSelectable
               (bagObject)="adresGeselecteerd($event)"
             />
           }
@@ -120,34 +120,34 @@
         ) {
           @defer (on immediate) {
             <zac-human-task-do
-              (done)="sideActions.reset()"
               [sideNav]="actionsSidenav"
               [zaak]="zaak"
               [planItem]="sideActions.actiefPlanItem()"
+              (done)="sideActions.reset()"
             />
           }
         } @else if (activeAction === "actie.mail.versturen") {
           @defer (on immediate) {
             <zac-mail-create
-              (mailVerstuurd)="sideActions.reset()"
               [sideNav]="actionsSidenav"
               [zaak]="zaak"
+              (mailVerstuurd)="sideActions.reset()"
             />
           }
         } @else if (activeAction === "actie.ontvangstbevestiging.versturen") {
           @defer (on immediate) {
             <zac-ontvangstbevestiging
-              (ontvangstBevestigd)="sideActions.reset()"
               [sideNav]="actionsSidenav"
               [zaak]="zaak"
+              (ontvangstBevestigd)="sideActions.reset()"
             />
           }
         } @else if (activeAction === "actie.besluit.vastleggen") {
           @defer (on immediate) {
             <zac-besluit-create
-              (besluitVastgelegd)="sideActions.reset()"
               [sideNav]="actionsSidenav"
               [zaak]="zaak"
+              (besluitVastgelegd)="sideActions.reset()"
             />
           }
         } @else if (
@@ -156,10 +156,10 @@
         ) {
           @defer (on immediate) {
             <zac-besluit-edit
-              (besluitGewijzigd)="sideActions.reset()"
               [sideNav]="actionsSidenav"
               [besluit]="besluit"
               [zaak]="zaak"
+              (besluitGewijzigd)="sideActions.reset()"
             />
           }
         } @else if (activeAction === "actie.document.verplaatsen") {
@@ -232,7 +232,7 @@
               />
             }
 
-            <zac-zaak-taken [zaak]="zaak" class="flex-col flex-1" />
+            <zac-zaak-taken class="flex-col flex-1" [zaak]="zaak" />
           </div>
           <zac-zaak-documenten
             #zaakDocumentenComponent

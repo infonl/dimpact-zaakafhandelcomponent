@@ -19,8 +19,8 @@
 </button>
 <button
   mat-raised-button
-  [disabled]="isPending()"
   type="button"
+  [disabled]="isPending()"
   (click)="onCancel($event)"
 >
   {{ cancelLabel() | translate }}

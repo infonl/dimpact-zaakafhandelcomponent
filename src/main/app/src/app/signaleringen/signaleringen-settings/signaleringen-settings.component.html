@@ -16,10 +16,10 @@
       >
         @for (column of columns; track column) {
           <ng-container [matColumnDef]="column">
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               {{ `signalering.${column}` | zacI18nKey | translate }}
             </th>
-            <td mat-cell *matCellDef="let row; dataSource: dataSource">
+            <td *matCellDef="let row; dataSource: dataSource" mat-cell>
               @if (column === "type" || column === "subjecttype") {
                 {{
                   `signalering.${column}.${row[column]}`
@@ -33,20 +33,20 @@
                 typeof row[settingPerColumn[column]] === "boolean"
               ) {
                 <mat-checkbox
-                  (click)="$event.stopPropagation()"
-                  (change)="changed(row, column, $event.checked)"
                   [checked]="row[settingPerColumn[column]]"
                   [id]="`${row.type}_${column}_checkbox`"
                   [aria-label]="`actie.signalering.${column}` | translate"
                   [title]="`actie.signalering.${column}` | translate"
+                  (click)="$event.stopPropagation()"
+                  (change)="changed(row, column, $event.checked)"
                 />
               }
             </td>
           </ng-container>
         }
-        <tr mat-header-row *matHeaderRowDef="columns"></tr>
-        <tr mat-row *matRowDef="let row; columns: columns"></tr>
-        <tr mat-row *matNoDataRow>
+        <tr *matHeaderRowDef="columns" mat-header-row></tr>
+        <tr *matRowDef="let row; columns: columns" mat-row></tr>
+        <tr *matNoDataRow mat-row>
           <td [colSpan]="columns.length">
             {{ "msg.geen.gegevens.gevonden" | translate }}
           </td>

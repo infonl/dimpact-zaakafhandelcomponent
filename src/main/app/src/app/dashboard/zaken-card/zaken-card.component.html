@@ -4,16 +4,16 @@
   -->
 
 <div class="table-wrapper">
-  <table mat-table [dataSource]="dataSource" matSort>
+  <table mat-table matSort [dataSource]="dataSource">
     <ng-container matColumnDef="identificatie">
       <th
-        mat-header-cell
         *matHeaderCellDef
+        mat-header-cell
         mat-sort-header="ZAAK_IDENTIFICATIE"
       >
         {{ "zaak.identificatie" | translate }}
       </th>
-      <td mat-cell *matCellDef="let zaak; dataSource: dataSource">
+      <td *matCellDef="let zaak; dataSource: dataSource" mat-cell>
         <zac-zaak-identificatie
           [identificatie]="zaak.identificatie"
           [isZaakspecifiekGeautoriseerd]="zaak.isZaakspecifiekGeautoriseerd"
@@ -21,33 +21,33 @@
       </td>
     </ng-container>
     <ng-container matColumnDef="startdatum">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header="ZAAK_STARTDATUM">
+      <th *matHeaderCellDef mat-header-cell mat-sort-header="ZAAK_STARTDATUM">
         {{ "startdatum" | translate }}
       </th>
-      <td mat-cell *matCellDef="let zaak; dataSource: dataSource">
+      <td *matCellDef="let zaak; dataSource: dataSource" mat-cell>
         {{ zaak.startdatum | zacDatum | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="zaaktype">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header="ZAAK_ZAAKTYPE">
+      <th *matHeaderCellDef mat-header-cell mat-sort-header="ZAAK_ZAAKTYPE">
         {{ "zaaktype" | translate }}
       </th>
-      <td mat-cell *matCellDef="let zaak; dataSource: dataSource">
+      <td *matCellDef="let zaak; dataSource: dataSource" mat-cell>
         {{ zaak.zaaktype }}
       </td>
     </ng-container>
     <ng-container matColumnDef="omschrijving">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header="ZAAK_OMSCHRIJVING">
+      <th *matHeaderCellDef mat-header-cell mat-sort-header="ZAAK_OMSCHRIJVING">
         {{ "omschrijving" | translate }}
       </th>
-      <td mat-cell *matCellDef="let zaak; dataSource: dataSource">
+      <td *matCellDef="let zaak; dataSource: dataSource" mat-cell>
         {{ zaak.omschrijving | zacEmpty }}
       </td>
     </ng-container>
 
     <ng-container matColumnDef="url" stickyEnd id="zaakButtons">
-      <th mat-header-cell *matHeaderCellDef></th>
-      <td mat-cell *matCellDef="let zaak; dataSource: dataSource">
+      <th *matHeaderCellDef mat-header-cell></th>
+      <td *matCellDef="let zaak; dataSource: dataSource" mat-cell>
         <a
           mat-icon-button
           [routerLink]="['/zaken', zaak.identificatie]"
@@ -58,9 +58,9 @@
         </a>
       </td>
     </ng-container>
-    <tr mat-header-row *matHeaderRowDef="columns"></tr>
-    <tr mat-row *matRowDef="let row; columns: columns"></tr>
-    <tr class="mat-row" *matNoDataRow>
+    <tr *matHeaderRowDef="columns" mat-header-row></tr>
+    <tr *matRowDef="let row; columns: columns" mat-row></tr>
+    <tr *matNoDataRow class="mat-row">
       <td class="mat-cell dashboard-empty-cell" colspan="5">
         @if (zakenQuery.isLoading()) {
           <mat-progress-spinner

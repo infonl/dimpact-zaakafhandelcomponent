@@ -8,19 +8,19 @@
     class="mode-slider"
     color="primary"
     id="dashboardEdit_toggle"
-    [formControl]="editMode"
     aria-label="Dashboard aanpassen"
+    [formControl]="editMode"
   >
     {{ "actie.dashboard.wijzigen" | translate }}
   </mat-slide-toggle>
   @if (isEditMode()) {
     <button
       type="button"
-      [disabled]="available().length === 0"
       id="cardToevoegen_button"
       mat-icon-button
-      [title]="'actie.card.toevoegen' | translate"
       aria-label="Dashboardcard toevoegen"
+      [disabled]="available().length === 0"
+      [title]="'actie.card.toevoegen' | translate"
       [matMenuTriggerFor]="cardsMenu"
     >
       <mat-icon>dashboard_customize</mat-icon>
@@ -42,18 +42,18 @@
 
 <div
   class="cards"
-  [class]="isEditMode() ? 'edit-mode' : 'view-mode'"
   cdkDropListGroup
+  [class]="isEditMode() ? 'edit-mode' : 'view-mode'"
 >
   @for (column of grid(); track column) {
     @if ((isEditMode() && !showHint()) || 0 < column.length) {
       <div
-        [class]="`grid-column-${isEditMode() ? '3' : columnsInDashboard()}`"
         cdkDropList
         cdkDropListOrientation="vertical"
+        [class]="`grid-column-${isEditMode() ? '3' : columnsInDashboard()}`"
         [cdkDropListDisabled]="!isEditMode()"
-        (cdkDropListDropped)="move($event)"
         [cdkDropListData]="column"
+        (cdkDropListDropped)="move($event)"
       >
         @for (card of column; track card) {
           <mat-card
@@ -61,12 +61,12 @@
             appearance="raised"
             class="dashboard-card"
             role="region"
+            cdkDrag
             [attr.aria-label]="
               `dashboard.card.${card?.id}` | zacI18nKey | translate
             "
-            cdkDrag
           >
-            <div class="placeholder" *cdkDragPlaceholder></div>
+            <div *cdkDragPlaceholder class="placeholder"></div>
             @if (card) {
               <mat-card-header>
                 <mat-card-title-group>
@@ -90,8 +90,8 @@
                     <button
                       type="button"
                       class="delete"
-                      [id]="`cardVerwijderen_${card.id}_button`"
                       mat-icon-button
+                      [id]="`cardVerwijderen_${card.id}_button`"
                       [title]="'actie.card.verwijderen' | translate"
                       (click)="delete(card)"
                     >

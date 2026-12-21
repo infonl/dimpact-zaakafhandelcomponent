@@ -40,9 +40,9 @@
         @if (zaak().rechten.canToevoegenInitiatorBedrijf) {
           <button
             type="button"
+            mat-icon-button
             [disabled]="bedrijfQuery.isLoading()"
             [title]="'actie.initiator.wijzigen' | translate"
-            mat-icon-button
             (click)="
               $event.stopPropagation(); edit.emit(bedrijfQuery.data() ?? null)
             "
@@ -53,9 +53,9 @@
         @if (zaak().rechten.canVerwijderenInitiator) {
           <button
             type="button"
+            mat-icon-button
             [disabled]="bedrijfQuery.isLoading()"
             [title]="'actie.ontkoppelen' | translate"
-            mat-icon-button
             (click)="
               $event.stopPropagation(); delete.emit(bedrijfQuery.data() ?? null)
             "

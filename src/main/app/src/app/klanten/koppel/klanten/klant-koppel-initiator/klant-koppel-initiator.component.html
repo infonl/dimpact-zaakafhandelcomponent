@@ -18,16 +18,16 @@
 </ng-template>
 @if (type() === "persoon") {
   <zac-persoon-zoek
-    [syncEnabled]="true"
     isSelectable
+    [syncEnabled]="true"
     [zaaktypeUUID]="zaaktypeUUID()"
     (persoon)="klantGeselecteerd($event)"
   />
 }
 @if (type() === "bedrijf") {
   <zac-bedrijf-zoek
-    [syncEnabled]="true"
     isSelectable
+    [syncEnabled]="true"
     (bedrijf)="klantGeselecteerd($event)"
   />
 }

@@ -8,29 +8,29 @@
       <section class="row">
         <zac-select
           class="col-6"
-          [form]="form"
           key="betrokkeneRoltype"
-          [options]="betrokkeneRoltypen()"
           optionDisplayValue="naam"
+          [form]="form"
+          [options]="betrokkeneRoltypen()"
         />
-        <zac-input class="col-6" [form]="form" key="toelichting" />
+        <zac-input class="col-6" key="toelichting" [form]="form" />
       </section>
     </fieldset>
   </form>
   @if (type() === "persoon") {
     <zac-persoon-zoek
+      isSelectable
       [blockSearch]="!!formInvalid()"
       [syncEnabled]="true"
-      isSelectable
-      (persoon)="klantGeselecteerd($event)"
       [zaaktypeUUID]="zaaktypeUUID()"
+      (persoon)="klantGeselecteerd($event)"
     />
   }
   @if (type() === "bedrijf") {
     <zac-bedrijf-zoek
+      isSelectable
       [blockSearch]="!!formInvalid()"
       [syncEnabled]="true"
-      isSelectable
       (bedrijf)="klantGeselecteerd($event)"
     />
   }

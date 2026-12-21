@@ -49,16 +49,16 @@
     }
     @if (!data.zaak.resultaat) {
       <zac-select
-        [form]="form"
         key="resultaattype"
         label="resultaat"
-        [options]="resultaattypesQuery.data() ?? []"
         optionDisplayValue="naam"
+        [form]="form"
+        [options]="resultaattypesQuery.data() ?? []"
       />
     }
-    <zac-input [form]="form" key="toelichting" />
+    <zac-input key="toelichting" [form]="form" />
     @if (resultaattype()?.isDatumKenmerkVerplicht) {
-      <zac-date [form]="form" key="brondatum">
+      <zac-date key="brondatum" [form]="form">
         <mat-label>{{
           brondatumLabel() || ("zaak.brondatum" | translate)
         }}</mat-label>
@@ -76,15 +76,15 @@
     }
     @if (sendMail()) {
       <zac-select
-        [form]="form"
         key="verzender"
-        [options]="afzendersQuery.data() ?? []"
         optionDisplayValue="mail"
         suffix="suffix"
+        [form]="form"
+        [options]="afzendersQuery.data() ?? []"
       />
     }
     @if (sendMail()) {
-      <zac-input [form]="form" key="ontvanger">
+      <zac-input key="ontvanger" [form]="form">
         @if (contactEmailAddress()) {
           <button
             mat-icon-button
@@ -143,11 +143,11 @@
     }
     <button
       mat-raised-button
+      type="button"
       [disabled]="
         afsluitenMutation.isPending() || planItemAfhandelenMutation.isPending()
       "
       (click)="close()"
-      type="button"
     >
       {{ "actie.annuleren" | translate }}
     </button>

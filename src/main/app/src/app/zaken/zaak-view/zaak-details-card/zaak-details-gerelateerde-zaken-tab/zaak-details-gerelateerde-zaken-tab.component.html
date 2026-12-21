@@ -10,10 +10,10 @@
   <table mat-table [dataSource]="gerelateerdeZaken()">
     @for (column of gerelateerdeZaakColumns; track column) {
       <ng-container [matColumnDef]="column">
-        <th mat-header-cell *matHeaderCellDef>
+        <th *matHeaderCellDef mat-header-cell>
           {{ `gerelateerde.zaak.${column}` | zacI18nKey | translate }}
         </th>
-        <td mat-cell *matCellDef="let row; dataSource: gerelateerdeZaken()">
+        <td *matCellDef="let row; dataSource: gerelateerdeZaken()" mat-cell>
           @if (column === "identificatie") {
             <zac-zaak-identificatie
               [identificatie]="row.identificatie"
@@ -28,16 +28,16 @@
       </ng-container>
     }
     <ng-container matColumnDef="actions" stickyEnd>
-      <th mat-header-cell *matHeaderCellDef></th>
-      <td mat-cell *matCellDef="let row; dataSource: gerelateerdeZaken()">
+      <th *matHeaderCellDef mat-header-cell></th>
+      <td *matCellDef="let row; dataSource: gerelateerdeZaken()" mat-cell>
         @if (row.rechten?.canLezen) {
           <a
             mat-icon-button
             [routerLink]="['/zaken', row.identificatie]"
-            (click)="$event.stopPropagation()"
             [id]="`zaakBekijken_${row.identificatie}_button`"
             [title]="bekijkenLabel"
             [attr.aria-label]="bekijkenLabel"
+            (click)="$event.stopPropagation()"
           >
             <mat-icon>visibility</mat-icon>
           </a>
@@ -46,10 +46,10 @@
           <button
             type="button"
             mat-icon-button
-            (click)="zaakOntkoppelen.emit(row)"
             [id]="`zaakOntkoppelen_${row.identificatie}_button`"
             [title]="ontkoppelenLabel"
             [attr.aria-label]="ontkoppelenLabel"
+            (click)="zaakOntkoppelen.emit(row)"
           >
             <mat-icon>link_off</mat-icon>
           </button>
@@ -57,12 +57,12 @@
       </td>
     </ng-container>
     <tr
-      mat-header-row
       *matHeaderRowDef="gerelateerdeZaakColumnsWithAction"
+      mat-header-row
     ></tr>
     <tr
-      mat-row
       *matRowDef="let row; columns: gerelateerdeZaakColumnsWithAction"
+      mat-row
     ></tr>
   </table>
 </div>

@@ -20,8 +20,8 @@
       <section class="row">
         <zac-auto-complete
           class="col-12"
-          [form]="form"
           key="naam"
+          [form]="form"
           [options]="options"
         />
       </section>
@@ -32,22 +32,22 @@
       mat-raised-button
       type="submit"
       color="primary"
+      id="opslaan_button"
       [disabled]="
         !formValid() ||
         formPristine() ||
         mutation.isPending() ||
         mutation.isSuccess()
       "
-      id="opslaan_button"
     >
       {{ submitLabel() | translate }}
     </button>
     <button
       mat-raised-button
       type="button"
-      (click)="close()"
-      [disabled]="mutation.isPending()"
       id="dialogClose_button"
+      [disabled]="mutation.isPending()"
+      (click)="close()"
     >
       {{ "actie.annuleren" | translate }}
     </button>

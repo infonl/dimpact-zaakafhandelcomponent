@@ -4,18 +4,18 @@
   -->
 
 <mat-sidenav-container
-  class="inner-sidenav-container"
   #sideNavContainer
+  class="inner-sidenav-container"
   [class]="sideNavMode()"
   [hasBackdrop]="false"
 >
   <mat-sidenav
-    [mode]="sideNavMode()"
     position="start"
     opened="true"
     disableClose="true"
+    [mode]="sideNavMode()"
   >
-    <zac-side-nav (mode)="menuModeChanged($event)" [menu]="menu()" />
+    <zac-side-nav [menu]="menu()" (mode)="menuModeChanged($event)" />
   </mat-sidenav>
   <mat-sidenav-content class="flex-col gap-20">
     @if (form(); as form) {

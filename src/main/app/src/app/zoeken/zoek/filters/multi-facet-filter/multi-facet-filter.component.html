@@ -13,9 +13,9 @@
       `zoeken.filter.${(label() | lowercase)}` | zacI18nKey | translate
     }}</mat-card-title>
     @if (inverse()) {
-      <mat-icon (click)="invert()" class="off">toggle_on</mat-icon>
+      <mat-icon class="off" (click)="invert()">toggle_on</mat-icon>
     } @else {
-      <mat-icon (click)="invert()" class="on">toggle_off</mat-icon>
+      <mat-icon class="on" (click)="invert()">toggle_off</mat-icon>
     }
   </mat-card-title-group>
   <mat-card-content>
@@ -23,8 +23,8 @@
       <div class="flex-row space-between">
         <mat-checkbox
           zacNarrowMatCheckbox
-          (change)="checkboxChange()"
           [formControlName]="facetWaarde.naam"
+          (change)="checkboxChange()"
         >
           @if (isVertaalbaar(label())) {
             <zac-read-more

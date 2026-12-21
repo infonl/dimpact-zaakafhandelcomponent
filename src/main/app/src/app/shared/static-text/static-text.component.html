@@ -20,11 +20,11 @@
     @if (icon(); as icon) {
       @if (showIcon()) {
         <mat-icon
+          class="label-icon"
           [attr.outlined]="icon.outlined"
           [class]="icon.styleClass"
-          (click)="iconClicked.emit()"
-          class="label-icon"
           [title]="icon.title | translate"
+          (click)="iconClicked.emit()"
         >
           {{ icon.icon }}
         </mat-icon>
