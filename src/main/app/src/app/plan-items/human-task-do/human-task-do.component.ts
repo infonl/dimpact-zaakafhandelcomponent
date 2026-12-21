@@ -204,11 +204,11 @@ export class HumanTaskDoComponent implements OnInit {
 
   private updateUserOptions(users: GeneratedType<"RestUser">[]) {
     this.formFields.update((fields) =>
-      fields.map((field) => {
-        if (field.type === "auto-complete" && field.key === "user")
-          field.options = users;
-        return field;
-      }),
+      fields.map((field) =>
+        field.type === "auto-complete" && field.key === "user"
+          ? { ...field, options: users }
+          : field,
+      ),
     );
   }
 

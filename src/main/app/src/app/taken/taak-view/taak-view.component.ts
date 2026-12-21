@@ -592,11 +592,13 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     const control = this.form.get("bijlagen");
     if (!control) return;
     const newAttachments = [...(control.value ?? []), informatieobject];
-    this.formFields().forEach((field) => {
-      if (field.type === "documents" && field.key === "bijlagen") {
-        field.options = newAttachments;
-      }
-    });
+    this.formFields.update((fields) =>
+      fields.map((field) =>
+        field.type === "documents" && field.key === "bijlagen"
+          ? { ...field, options: newAttachments }
+          : field,
+      ),
+    );
     control.setValue(newAttachments as never);
   }
 
