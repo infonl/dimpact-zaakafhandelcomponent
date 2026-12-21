@@ -17,7 +17,7 @@
             {{ indicatie.icon }}
           </mat-icon>
           <span>
-            {{ `indicatie.${indicatie.naam}` | i18nKey | translate }}
+            {{ `indicatie.${indicatie.naam}` | zacI18nKey | translate }}
           </span>
         </div>
       </mat-chip-option>
@@ -33,7 +33,7 @@
         [color]="indicatie.primary ? 'accent' : null"
         [highlighted]="indicatie.primary"
         [matTooltip]="
-          (`indicatie.${indicatie.naam}` | i18nKey | translate) +
+          (`indicatie.${indicatie.naam}` | zacI18nKey | translate) +
           (indicatie.toelichting ? `: ${indicatie.toelichting}` : '')
         "
       >

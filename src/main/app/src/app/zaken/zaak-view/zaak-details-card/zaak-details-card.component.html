@@ -50,7 +50,7 @@
               <div class="flex flex-row space-between">
                 <zac-static-text
                   label="coordinates"
-                  [value]="zaakgeometrie | location"
+                  [value]="zaakgeometrie | zacLocation"
                   class="flex-item"
                 />
                 @if (zaak().rechten.canWijzigenLocatie) {

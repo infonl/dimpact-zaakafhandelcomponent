@@ -101,7 +101,7 @@
       }
       <zac-static-text
         label="type"
-        [value]="bedrijfQuery.data()?.type | i18nKey | translate"
+        [value]="bedrijfQuery.data()?.type | zacI18nKey | translate"
       />
       @if (profiel()) {
         <zac-static-text label="rsin" [value]="profiel()?.rsin" />

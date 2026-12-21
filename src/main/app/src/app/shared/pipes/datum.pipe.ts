@@ -7,7 +7,7 @@ import { LOCALE_ID, Pipe, PipeTransform, inject } from "@angular/core";
 import { DateInput, DisplayFormat, formatForDisplay } from "../../date-time";
 
 @Pipe({
-  name: "datum",
+  name: "zacDatum",
   standalone: true,
 })
 export class DatumPipe implements PipeTransform {

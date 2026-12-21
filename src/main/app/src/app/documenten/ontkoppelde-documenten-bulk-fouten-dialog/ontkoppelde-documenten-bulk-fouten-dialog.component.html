@@ -8,7 +8,7 @@
   <span role="heading" aria-level="2" class="flex-grow-1">
     {{
       `ontkoppelde-documenten.bulk.fouten.${data.actie}${data.nietsVerwerkt ? ".titel.niets-verwerkt" : ".titel"}`
-        | i18nKey
+        | zacI18nKey
         | translate
     }}
   </span>
@@ -30,7 +30,7 @@
         <strong>{{ failure.titel }}</strong>:
         {{
           `ontkoppelde-documenten.bulk.foutcode.${failure.foutcode === "OPEN_ZAAK_FOUT" ? `${data.actie}.` : ""}${failure.foutcode}`
-            | i18nKey
+            | zacI18nKey
             | translate
         }}
       </li>

@@ -85,7 +85,7 @@
         {{ "identificatie" | translate }}
       </th>
       <td *matCellDef="let bagObject; dataSource: bagObjecten()" mat-cell>
-        {{ bagObject.identificatie | empty }}
+        {{ bagObject.identificatie | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="type">
@@ -93,7 +93,7 @@
         {{ "type" | translate }}
       </th>
       <td *matCellDef="let bagObject; dataSource: bagObjecten()" mat-cell>
-        {{ `objecttype.${bagObject.bagObjectType}` | i18nKey | translate }}
+        {{ `objecttype.${bagObject.bagObjectType}` | zacI18nKey | translate }}
       </td>
     </ng-container>
     <ng-container matColumnDef="omschrijving">
@@ -116,7 +116,7 @@
             {{ "bouwjaar" | translate }}:
             {{ bagObject.oorspronkelijkBouwjaar }} ({{
               `bag-object.pand.status.${bagObject.status}`
-                | i18nKey
+                | zacI18nKey
                 | translate
             }})
           </span>

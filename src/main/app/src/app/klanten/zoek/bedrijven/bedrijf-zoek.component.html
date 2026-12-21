@@ -60,7 +60,7 @@
         {{ "naam" | translate }}
       </th>
       <td *matCellDef="let bedrijf; dataSource: bedrijven()" mat-cell>
-        {{ bedrijf.naam | empty }}
+        {{ bedrijf.naam | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="kvk">
@@ -68,7 +68,7 @@
         {{ "kvk" | translate }}
       </th>
       <td *matCellDef="let bedrijf; dataSource: bedrijven()" mat-cell>
-        {{ bedrijf.kvkNummer | empty }}
+        {{ bedrijf.kvkNummer | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="vestigingsnummer">
@@ -76,7 +76,7 @@
         {{ "vestigingsnummer" | translate }}
       </th>
       <td *matCellDef="let bedrijf; dataSource: bedrijven()" mat-cell>
-        {{ bedrijf.vestigingsnummer | empty }}
+        {{ bedrijf.vestigingsnummer | zacEmpty }}
       </td>
     </ng-container>
     <ng-container matColumnDef="type">
@@ -84,7 +84,7 @@
         {{ "type" | translate }}
       </th>
       <td *matCellDef="let bedrijf; dataSource: bedrijven()" mat-cell>
-        {{ bedrijf.type | empty | titlecase }}
+        {{ bedrijf.type | zacEmpty | titlecase }}
       </td>
     </ng-container>
     <ng-container matColumnDef="adres">
@@ -92,7 +92,7 @@
         {{ "adres" | translate }}
       </th>
       <td *matCellDef="let bedrijf; dataSource: bedrijven()" mat-cell>
-        {{ bedrijf.adres?.volledigAdres | empty }}
+        {{ bedrijf.adres?.volledigAdres | zacEmpty }}
       </td>
     </ng-container>
 

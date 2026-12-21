@@ -11,7 +11,7 @@
     @for (column of gerelateerdeZaakColumns; track column) {
       <ng-container [matColumnDef]="column">
         <th mat-header-cell *matHeaderCellDef>
-          {{ `gerelateerde.zaak.${column}` | i18nKey | translate }}
+          {{ `gerelateerde.zaak.${column}` | zacI18nKey | translate }}
         </th>
         <td mat-cell *matCellDef="let row; dataSource: gerelateerdeZaken()">
           @if (column === "identificatie") {
@@ -22,7 +22,7 @@
           } @else if (column === "omschrijving") {
             <zac-read-more [text]="row.omschrijving" [maxLength]="20" />
           } @else {
-            {{ row[column] | empty | datum }}
+            {{ row[column] | zacEmpty | zacDatum }}
           }
         </td>
       </ng-container>

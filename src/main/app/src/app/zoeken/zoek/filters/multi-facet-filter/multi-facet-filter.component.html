@@ -10,7 +10,7 @@
 >
   <mat-card-title-group>
     <mat-card-title>{{
-      `zoeken.filter.${(label() | lowercase)}` | i18nKey | translate
+      `zoeken.filter.${(label() | lowercase)}` | zacI18nKey | translate
     }}</mat-card-title>
     @if (inverse()) {
       <mat-icon (click)="invert()" class="off">toggle_on</mat-icon>
@@ -30,7 +30,7 @@
             <zac-read-more
               [text]="
                 VERTAALBARE_FACETTEN[label()] + facetWaarde.naam
-                  | i18nKey
+                  | zacI18nKey
                   | translate
               "
               [maxLength]="30"

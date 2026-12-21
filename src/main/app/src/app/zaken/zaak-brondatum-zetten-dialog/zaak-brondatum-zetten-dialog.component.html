@@ -8,7 +8,9 @@
   @if (data.planItem) {
     <span class="flex-grow-1">
       {{
-        `planitem.${data.planItem.userEventListenerActie}` | i18nKey | translate
+        `planitem.${data.planItem.userEventListenerActie}`
+          | zacI18nKey
+          | translate
       }}
     </span>
   } @else {

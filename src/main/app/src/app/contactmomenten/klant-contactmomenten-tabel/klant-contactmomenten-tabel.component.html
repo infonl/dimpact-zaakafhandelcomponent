@@ -18,7 +18,7 @@
             mat-cell
             *matCellDef="let contactmoment; dataSource: contactmomenten()"
           >
-            {{ contactmoment.registratiedatum | datum: "short" | empty }}
+            {{ contactmoment.registratiedatum | zacDatum: "short" | zacEmpty }}
           </td>
         </ng-container>
 
@@ -30,7 +30,7 @@
             mat-cell
             *matCellDef="let contactmoment; dataSource: contactmomenten()"
           >
-            {{ contactmoment.kanaal | empty }}
+            {{ contactmoment.kanaal | zacEmpty }}
           </td>
         </ng-container>
 
@@ -42,7 +42,7 @@
             mat-cell
             *matCellDef="let contactmoment; dataSource: contactmomenten()"
           >
-            {{ contactmoment.initiatiefnemer | empty }}
+            {{ contactmoment.initiatiefnemer | zacEmpty }}
           </td>
         </ng-container>
 
@@ -54,7 +54,7 @@
             mat-cell
             *matCellDef="let contactmoment; dataSource: contactmomenten()"
           >
-            {{ contactmoment.medewerker | empty }}
+            {{ contactmoment.medewerker | zacEmpty }}
           </td>
         </ng-container>
 
@@ -66,7 +66,7 @@
             mat-cell
             *matCellDef="let contactmoment; dataSource: contactmomenten()"
           >
-            {{ contactmoment.tekst | empty }}
+            {{ contactmoment.tekst | zacEmpty }}
           </td>
         </ng-container>
 

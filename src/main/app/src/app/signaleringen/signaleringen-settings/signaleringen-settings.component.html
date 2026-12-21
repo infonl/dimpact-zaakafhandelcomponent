@@ -17,12 +17,14 @@
         @for (column of columns; track column) {
           <ng-container [matColumnDef]="column">
             <th mat-header-cell *matHeaderCellDef>
-              {{ `signalering.${column}` | i18nKey | translate }}
+              {{ `signalering.${column}` | zacI18nKey | translate }}
             </th>
             <td mat-cell *matCellDef="let row; dataSource: dataSource">
               @if (column === "type" || column === "subjecttype") {
                 {{
-                  `signalering.${column}.${row[column]}` | i18nKey | translate
+                  `signalering.${column}.${row[column]}`
+                    | zacI18nKey
+                    | translate
                 }}
               }
               @if (

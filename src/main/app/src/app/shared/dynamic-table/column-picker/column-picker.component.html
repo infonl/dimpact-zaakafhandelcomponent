@@ -15,7 +15,7 @@
 </button>
 <mat-menu #menu="matMenu">
   <mat-selection-list (selectionChange)="selectionChanged($event)">
-    @for (column of columns() | keyvalue | sort: "value"; track column) {
+    @for (column of columns() | keyvalue | zacSort: "value"; track column) {
       <mat-list-option
         (click)="$event.stopPropagation()"
         [selected]="isSelected(column.key)"

@@ -79,7 +79,7 @@
               {{ "creatiedatum" | translate }}
             </th>
             <td mat-cell *matCellDef="let row; dataSource: documenten()">
-              {{ row.creatiedatum | datum }}
+              {{ row.creatiedatum | zacDatum }}
             </td>
           </ng-container>
 
