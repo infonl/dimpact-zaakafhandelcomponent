@@ -134,7 +134,7 @@
                     </zac-static-text>
                     <zac-static-text
                       label="bestandsomvang"
-                      [value]="infoObject().bestandsomvang! | bestandsomvang"
+                      [value]="infoObject().bestandsomvang | bestandsomvang"
                       class="flex-item"
                     />
                   </div>
@@ -177,7 +177,7 @@
                         type="button"
                         [disabled]="infoObject().versie === 1"
                         mat-icon-button
-                        (click)="haalVersieOp(infoObject().versie! - 1)"
+                        (click)="haalAangrenzendeVersieOp(-1)"
                       >
                         <mat-icon>chevron_left</mat-icon>
                       </button>
@@ -190,7 +190,7 @@
                             laatsteVersieInfoObject()?.versie
                         "
                         mat-icon-button
-                        (click)="haalVersieOp(infoObject().versie! + 1)"
+                        (click)="haalAangrenzendeVersieOp(1)"
                       >
                         <mat-icon>chevron_right</mat-icon>
                       </button>

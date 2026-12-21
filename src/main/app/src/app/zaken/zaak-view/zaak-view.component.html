@@ -67,12 +67,14 @@
           }
         }
         @if (activeAction === "actie.zaak.wijzigen") {
-          @defer (on immediate) {
-            <zac-case-details-edit
-              [zaak]="zaak"
-              [loggedInUser]="loggedInUser.data()!"
-              [sideNav]="actionsSidenav"
-            />
+          @if (loggedInUser.data(); as loggedInUser) {
+            @defer (on immediate) {
+              <zac-case-details-edit
+                [zaak]="zaak"
+                [loggedInUser]="loggedInUser"
+                [sideNav]="actionsSidenav"
+              />
+            }
           }
         }
         @if (
@@ -108,7 +110,7 @@
           @defer (on immediate) {
             <zac-informatie-object-add
               [sideNav]="actionsSidenav"
-              [zaakUuid]="zaak!.uuid"
+              [zaakUuid]="zaak.uuid"
             />
           }
         }
@@ -159,13 +161,15 @@
           }
         }
         @if (activeAction === "actie.besluit.wijzigen") {
-          @defer (on immediate) {
-            <zac-besluit-edit
-              (besluitGewijzigd)="sideActions.reset()"
-              [sideNav]="actionsSidenav"
-              [besluit]="teWijzigenBesluit()!"
-              [zaak]="zaak"
-            />
+          @if (teWijzigenBesluit(); as besluit) {
+            @defer (on immediate) {
+              <zac-besluit-edit
+                (besluitGewijzigd)="sideActions.reset()"
+                [sideNav]="actionsSidenav"
+                [besluit]="besluit"
+                [zaak]="zaak"
+              />
+            }
           }
         }
         @if (activeAction === "actie.document.verplaatsen") {
