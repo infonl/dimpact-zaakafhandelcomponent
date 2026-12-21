@@ -8,12 +8,7 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 
 @Component({
   selector: "read-more",
-  template: ` @if (showTooltip()) {
-      <div matTooltip="{{ text() }}" [innerHTML]="subText()"></div>
-    }
-    @if (!showTooltip()) {
-      <div [innerHTML]="text()"></div>
-    }`,
+  templateUrl: "./read-more.component.html",
   standalone: true,
   imports: [MatTooltipModule],
 })
