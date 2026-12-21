@@ -584,7 +584,6 @@ class SearchServiceTest : BehaviorSpec({
         every { solrClient.query(capture(solrParamsSlot), SolrRequest.METHOD.POST) } returns queryResponse
         every { queryResponse.results } returns solrDocumentList
         every { solrDocumentList.size } returns 0
-        every { solrDocumentList.size } returns 0
         every { solrDocumentList.iterator() } returns mutableListOf<SolrDocument>().iterator()
         every { solrDocumentList.numFound } returns 0
         every { queryResponse.facetFields } returns emptyList()
@@ -624,7 +623,6 @@ class SearchServiceTest : BehaviorSpec({
         every { solrClient.query(capture(solrParamsSlot), SolrRequest.METHOD.POST) } returns queryResponse
         every { queryResponse.results } returns solrDocumentList
         every { solrDocumentList.size } returns 0
-        every { solrDocumentList.size } returns 0
         every { solrDocumentList.iterator() } returns mutableListOf<SolrDocument>().iterator()
         every { solrDocumentList.numFound } returns 0
         every { queryResponse.facetFields } returns emptyList()
@@ -660,7 +658,6 @@ class SearchServiceTest : BehaviorSpec({
         every { solrClient.query(capture(solrParamsSlot), SolrRequest.METHOD.POST) } returns queryResponse
         every { queryResponse.results } returns solrDocumentList
         every { solrDocumentList.size } returns 0
-        every { solrDocumentList.size } returns 0
         every { solrDocumentList.iterator() } returns mutableListOf<SolrDocument>().iterator()
         every { solrDocumentList.numFound } returns 0
         every { queryResponse.facetFields } returns emptyList()
@@ -693,7 +690,6 @@ class SearchServiceTest : BehaviorSpec({
         every { policyService.readLeesrollen() } returns leesrollen
         every { solrClient.query(capture(solrParamsSlot), SolrRequest.METHOD.POST) } returns queryResponse
         every { queryResponse.results } returns solrDocumentList
-        every { solrDocumentList.size } returns 0
         every { solrDocumentList.size } returns 0
         every { solrDocumentList.iterator() } returns mutableListOf<SolrDocument>().iterator()
         every { solrDocumentList.numFound } returns 0
