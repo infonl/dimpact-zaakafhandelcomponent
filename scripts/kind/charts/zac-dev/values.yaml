@@ -108,8 +108,8 @@ keycloak:
     ZAC_GROUP_BRP_ZOEKERS_TEST_2_EMAIL_ADDRESS: test-group-brp-zoekers-test-2@example.com
 
 pabc:
-  apiImage: ghcr.io/platform-autorisatie-beheer-component/pabc-api:2.1.0@sha256:7e4f906ea46ba4eace1997a074099a5a54038e38901890d486d117583861a61d
-  migrationsImage: ghcr.io/platform-autorisatie-beheer-component/pabc-migrations:2.1.0@sha256:75640f1ee9dc6a155800a31457574b9c36eb0cd41827c45333b9f39d05c94abb
+  apiImage: ghcr.io/platform-autorisatie-beheer-component/pabc-api:2.1.1@sha256:c1b307f7c72e7cbafd438a928b55ed14e0d384a14490c886a710d44ad34ef736
+  migrationsImage: ghcr.io/platform-autorisatie-beheer-component/pabc-migrations:2.1.1@sha256:8a56a8e5135da7cdbc2d079adbdb9b115a8d835450ed5a71420eaaaf1aaa0d72
   # -- the settings of PABC, next to its database connection; the client secrets are those of the Keycloak realm
   env:
     ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
