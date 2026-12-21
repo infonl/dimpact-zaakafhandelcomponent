@@ -38,6 +38,7 @@ import org.apache.solr.client.solrj.request.SolrQuery
 import org.apache.solr.common.params.SimpleParams
 import java.io.IOException
 import java.time.format.DateTimeFormatter.ISO_INSTANT
+import java.util.Locale
 
 @ApplicationScoped
 @AllOpen
@@ -200,20 +201,9 @@ class SearchService @Inject constructor(
         }
 
     private fun getFilterQueriesForZoekenParameters(zoekParameters: ZoekParameters): List<String> =
-        zoekParameters.getZoeken().mapNotNull { (searchField, text) ->
-            if (text.isNotBlank()) {
-                val queryText = if (
-                    searchField == ZoekVeld.ZAAK_IDENTIFICATIE || searchField == ZoekVeld.TAAK_ZAAK_ID
-                ) {
-                    "(*${encoded(text)}* OR *${encoded(text.uppercase())}* OR *${encoded(text.lowercase())})"
-                } else {
-                    "(${encoded(text)})"
-                }
-                "${searchField.veld}:$queryText"
-            } else {
-                null
-            }
-        }
+        zoekParameters.getZoeken()
+            .filterValues { it.isNotBlank() }
+            .map { (searchField, text) -> searchField.toFilterQuery(text) }
 
     private fun isSystemWork() = LoggedInUserProvider.systemUser.get()
 
@@ -263,3 +253,23 @@ class SearchService @Inject constructor(
                 .keys
         }
 }
+
+// Splits a searched text into the words that are searched as part of a longer word. Only letters and digits remain,
+// so no word holds a character of the Solr query syntax.
+private val NON_WORD_CHARACTERS = Regex("[^\\p{L}\\p{N}]+")
+
+private fun ZoekVeld.toFilterQuery(text: String): String {
+    val wholeWordsQuery = "$veld:(${encoded(text)})"
+    val words = text.lowercase(Locale.ROOT).split(NON_WORD_CHARACTERS).filter { it.isNotEmpty() }
+    return when {
+        this == ZoekVeld.ZAAK_IDENTIFICATIE || this == ZoekVeld.TAAK_ZAAK_ID ->
+            "$veld:(*${encoded(text)}* OR *${encoded(text.uppercase())}* OR *${encoded(text.lowercase())})"
+        woorddeelVeld == null || words.isEmpty() -> wholeWordsQuery
+        // The whole-words query stays as an alternative, so that the stop words it ignores do not have to occur as
+        // part of a word, and no row that it finds is lost.
+        else -> "($wholeWordsQuery OR (${toWordsOrWordPartsQuery(words)}))"
+    }
+}
+
+private fun ZoekVeld.toWordsOrWordPartsQuery(words: List<String>) =
+    words.joinToString(" AND ") { "($veld:$it OR $woorddeelVeld:*$it*)" }

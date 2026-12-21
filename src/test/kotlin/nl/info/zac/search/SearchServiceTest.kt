@@ -6,6 +6,7 @@
 package nl.info.zac.search
 
 import io.kotest.core.spec.style.BehaviorSpec
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldInclude
 import io.kotest.matchers.string.shouldNotInclude
@@ -43,6 +44,7 @@ import org.apache.solr.common.params.SolrParams
 import java.time.LocalDate
 import java.util.EnumMap
 
+@Suppress("LargeClass")
 class SearchServiceTest : BehaviorSpec({
     val solrClient = mockk<HttpJettySolrClient>()
     val solrClientFactory = mockk<SolrClientFactory> {
@@ -70,7 +72,7 @@ class SearchServiceTest : BehaviorSpec({
     }
 
     given("A logged-in user authorised for all zaaktypes and two objects of type ZAAK in the search index") {
-        val zaakDescriptionSearchField = "fakeZaakDescription"
+        val zaakDescriptionSearchField = "fakeZaak-Description"
         val behandelaarFilterValue1 = "fakeBehandelaarFilterValue1"
         val behandelaarFilterValue2 = "fakeBehandelaarFilterValue2"
         val zaakType1 = "fakeZaaktype1"
@@ -141,7 +143,9 @@ class SearchServiceTest : BehaviorSpec({
                         "-({!terms f=zaaktypeOmschrijving separator='\n' v=\$zaaktypenZonderZaakspecifiekGeautoriseerd} " +
                             "AND zaakspecifiekGeautoriseerd:true AND -zaakGeautoriseerdeMedewerkers:\"fakeUsername\")",
                         "type:ZAAK",
-                        "zaak_omschrijving:($zaakDescriptionSearchField)",
+                        "(zaak_omschrijving:(fakeZaak\\-Description) OR (" +
+                            "(zaak_omschrijving:fakezaak OR zaak_omschrijving_rev:*fakezaak*) AND " +
+                            "(zaak_omschrijving:description OR zaak_omschrijving_rev:*description*)))",
                         "startdatum:[1999-12-31T23:00:00Z TO 2000-02-01T23:00:00Z}",
                         """{!tag=ZAAKTYPE}zaaktypeOmschrijving:("$zaakType1" OR "$zaakType2")""",
                         """{!tag=BEHANDELAAR}behandelaarNaam:("$behandelaarFilterValue1" OR "$behandelaarFilterValue2")"""
@@ -505,6 +509,59 @@ class SearchServiceTest : BehaviorSpec({
                 with(solrParamsSlot.captured) {
                     get("sort") shouldBe "created desc,zaak_identificatie desc,id desc"
                 }
+            }
+        }
+    }
+
+    given("A user searches a text in a search field") {
+        val queryResponse = mockk<QueryResponse>()
+        val solrDocumentList = mockk<SolrDocumentList>()
+        val solrParamsSlot = slot<SolrParams>()
+
+        every { loggedInUserInstance.get() } returns createLoggedInUser()
+        every { policyService.readLeesrollen() } returns leesrollen
+        every { solrClient.query(capture(solrParamsSlot), SolrRequest.METHOD.POST) } returns queryResponse
+        every { queryResponse.results } returns solrDocumentList
+        every { solrDocumentList.size } returns 0
+        every { solrDocumentList.iterator() } returns mutableListOf<SolrDocument>().iterator()
+        every { solrDocumentList.numFound } returns 0
+        every { queryResponse.facetFields } returns emptyList()
+
+        `when`("the field is the free-text field that holds all text") {
+            zoekService.search(
+                createZoekParameters(zoekObjectType = ZoekObjectType.ZAAK).apply {
+                    addZoekVeld(ZoekVeld.ALLE, "Regressie")
+                }
+            )
+
+            then("each word also matches as part of a word in the unstemmed copy of all text") {
+                solrParamsSlot.captured.getParams("fq").toList() shouldContain
+                    "(text:(Regressie) OR ((text:regressie OR text_rev:*regressie*)))"
+            }
+        }
+
+        `when`("the field holds whole values, such as the identificatie of an initiator") {
+            zoekService.search(
+                createZoekParameters(zoekObjectType = ZoekObjectType.ZAAK).apply {
+                    addZoekVeld(ZoekVeld.ZAAK_INITIATOR, "fakeInitiator")
+                }
+            )
+
+            then("only the whole value matches") {
+                solrParamsSlot.captured.getParams("fq").toList() shouldContain
+                    "zaak_initiatorIdentificatie:(fakeInitiator)"
+            }
+        }
+
+        `when`("the text of a free-text field holds no letters or digits") {
+            zoekService.search(
+                createZoekParameters(zoekObjectType = ZoekObjectType.ZAAK).apply {
+                    addZoekVeld(ZoekVeld.ZAAK_OMSCHRIJVING, "-")
+                }
+            )
+
+            then("only whole words match, because there is no word to match as part of a word") {
+                solrParamsSlot.captured.getParams("fq").toList() shouldContain "zaak_omschrijving:(\\-)"
             }
         }
     }

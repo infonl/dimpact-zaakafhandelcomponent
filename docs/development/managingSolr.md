@@ -99,8 +99,8 @@ by running the Solr schema update which was created.
 ## Trigger a reindex on a running environment, without a restart
 
 A Solr schema update that adds fields but deliberately reindexes nothing at startup (an empty
-`teHerindexerenZoekObjectTypes`, as used by `SolrSchemaV8` and `SolrSchemaV9`) leaves the new fields empty on
-existing documents until a reindex is run by hand. That reindex needs no extra tooling:
+`teHerindexerenZoekObjectTypes`, as used by `SolrSchemaV8`, `SolrSchemaV9` and `SolrSchemaV10`) leaves the new
+fields empty on existing documents until a reindex is run by hand. That reindex needs no extra tooling:
 `IndexingAdminRestService` exposes it as an internal endpoint.
 
 - `GET /rest/internal/indexeren/herindexeren/{type}` reindexes one `ZoekObjectType` (`ZAAK`, `TAAK` or
@@ -113,6 +113,12 @@ API key checked by `ZacApiKeyAuthFilter`.
 
 Reindex per type rather than all at once, in the order `ZAAK`, `TAAK`, `DOCUMENT`, so that a long-running
 document reindex does not delay the zaak rows, which are the ones users notice first.
+
+### Deployment prerequisite for searching part of a word
+
+`SolrSchemaV10` adds an unstemmed copy of the free-text search fields, so that a searched word also finds the
+words that it is part of: 'regressie' finds 'Regressietest'. Until the reindex above has run, existing rows
+have no such copy, and a search finds them on whole words only, as before.
 
 ### Deployment prerequisites for zaakspecifieke autorisatie
 
