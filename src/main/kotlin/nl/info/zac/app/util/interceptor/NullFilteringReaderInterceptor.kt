@@ -25,6 +25,9 @@ import java.nio.charset.StandardCharsets
  * non-nullable properties, which causes a NullPointerException. By removing null values from
  * the JSON before deserialization, these properties are treated as absent and retain their
  * default values (if any) or trigger proper validation errors.
+ *
+ * A body that a resource reads as a [String] is left as it is: it is not deserialized, and the resource handles a body
+ * that is not valid JSON itself.
  */
 @Provider
 class NullFilteringReaderInterceptor : ReaderInterceptor {
@@ -34,7 +37,7 @@ class NullFilteringReaderInterceptor : ReaderInterceptor {
 
     @Suppress("ReturnCount")
     override fun aroundReadFrom(context: ReaderInterceptorContext): Any {
-        if (context.mediaType?.toString()?.contains(MediaType.APPLICATION_JSON) != true) {
+        if (context.mediaType?.toString()?.contains(MediaType.APPLICATION_JSON) != true || context.type == String::class.java) {
             return context.proceed()
         }
         val jsonString = context.inputStream.bufferedReader(StandardCharsets.UTF_8).use { it.readText() }

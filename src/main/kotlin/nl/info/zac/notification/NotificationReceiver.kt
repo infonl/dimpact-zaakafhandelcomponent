@@ -106,12 +106,17 @@ class NotificationReceiver @Inject constructor(
     }
 
     private fun accept(notification: NotificationReadResult.Valid): Response {
+        val urlsWithoutUuid = notification.urlsWithoutUuid()
+        if (urlsWithoutUuid.isNotEmpty()) {
+            return reject(urlsWithoutUuid)
+        }
         val changeEvent = notification.changeEvent
+        val handlers = changeEventHandlers.applyingTo(changeEvent)
         val storeOutcome = receivedNotificationRepository.store(
             identity = notification.identity,
             changeEvent = changeEvent,
             changeKey = notification.changeKey,
-            handlers = changeEventHandlers.applyingTo(changeEvent).map { it.name }
+            handlers = handlers.map { it.name }
         )
         LOG.info(changeEvent.toNotificationReceived(notification.identity.form, storeOutcome))
         if (storeOutcome == StoreOutcome.STORED || storeOutcome == StoreOutcome.SCHEDULED_AGAIN) {
@@ -129,10 +134,14 @@ class NotificationReceiver @Inject constructor(
         return NotificationProblems.invalid(invalidParams)
     }
 
+    /**
+     * The JSON parser throws a [RuntimeException] that is no [JsonException] for a body that is nested too deeply.
+     */
+    @Suppress("TooGenericExceptionCaught")
     private fun readJsonObject(body: String?): JsonObject? =
         try {
             body?.let { Json.createReader(StringReader(it)).use { reader -> reader.readObject() } }
-        } catch (_: JsonException) {
+        } catch (_: RuntimeException) {
             null
         }
 

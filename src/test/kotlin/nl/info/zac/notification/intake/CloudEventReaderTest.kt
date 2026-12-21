@@ -370,6 +370,107 @@ class CloudEventReaderTest : BehaviorSpec({
         }
     }
 
+    given("a CloudEvent with a NUL character in its id and source, in a kenmerk and in the name of a kenmerk") {
+        val cloudEvent = event(
+            type = "nl.overheid.zaken.zaak.update",
+            subject = zaakUuid.toString(),
+            data = """{ "hoofdObject": "$zaakUrl", "fakeKenmerk": "fake\u0000Value", "fake\u0000Name": "fakeValue" }"""
+        ).toString()
+            .replace("\"fakeEventId\"", "\"fake\\u0000EventId\"")
+            .replace("fakeOpenZaak\"", "fake\\u0000OpenZaak\"")
+
+        `when`("it is read") {
+            val result = cloudEventReader.readStructured(json(cloudEvent))
+
+            then(
+                "each of them is named with code invalid, without repeating the name that cannot be stored, so that " +
+                    "it is refused instead of failing to be stored"
+            ) {
+                result.shouldBeInstanceOf<NotificationReadResult.Invalid>()
+                    .invalidParams.map { it.name to it.code } shouldContainExactlyInAnyOrder listOf(
+                        "id" to InvalidParamCode.INVALID,
+                        "source" to InvalidParamCode.INVALID,
+                        "data.fakeKenmerk" to InvalidParamCode.INVALID,
+                        "data" to InvalidParamCode.INVALID
+                    )
+            }
+        }
+    }
+
+    given("a CloudEvent whose id and source have characters of four bytes in UTF-8") {
+        fun eventWithIdAndSourceOf(characterCount: Int) = json(
+            event(type = "nl.overheid.zaken.zaak.update", subject = zaakUuid.toString()).toString()
+                .replace("\"fakeEventId\"", "\"${TWO_CODE_UNIT_CHARACTER.repeat(characterCount)}\"")
+                .replace(
+                    "\"urn:nld:oin:00000000000000000000:systeem:fakeOpenZaak\"",
+                    "\"${TWO_CODE_UNIT_CHARACTER.repeat(characterCount)}\""
+                )
+        )
+
+        `when`("each has 1000 of them") {
+            val result = cloudEventReader.readStructured(eventWithIdAndSourceOf(1000))
+
+            then("both are named with code invalid, because together they do not fit in the index of the delivery") {
+                result.shouldBeInstanceOf<NotificationReadResult.Invalid>()
+                    .invalidParams.map { it.name to it.code } shouldContainExactlyInAnyOrder listOf(
+                        "id" to InvalidParamCode.INVALID,
+                        "source" to InvalidParamCode.INVALID
+                    )
+            }
+        }
+
+        `when`("each has 250 of them, which is 1000 bytes") {
+            val result = cloudEventReader.readStructured(eventWithIdAndSourceOf(250))
+
+            then("it is valid") {
+                result.shouldBeInstanceOf<NotificationReadResult.Valid>()
+            }
+        }
+    }
+
+    context("the field that gave a URL is named when that URL does not end in a UUID") {
+        val notUuid = "fakeNotUuid"
+        withData(
+            nameFn = { it.first },
+            Triple("a resource URL derived from the subject", event("nl.overheid.zaken.status.create", notUuid), "subject"),
+            Triple(
+                "a dataref",
+                event(
+                    "nl.overheid.zaken.status.create",
+                    UUID.randomUUID().toString(),
+                    extra = """"dataref": "${ZGW_API_BASE_URL}zaken/api/v1/statussen/$notUuid","""
+                ),
+                "dataref"
+            ),
+            Triple(
+                "a data.resourceUrl",
+                event(
+                    "nl.overheid.zaken.status.create",
+                    UUID.randomUUID().toString(),
+                    data = """{ "hoofdObject": "$zaakUrl", "resourceUrl": "${ZGW_API_BASE_URL}zaken/api/v1/statussen/$notUuid" }"""
+                ),
+                "data.resourceUrl"
+            ),
+            Triple(
+                "a data.hoofdObject",
+                event(
+                    "nl.overheid.zaken.status.create",
+                    UUID.randomUUID().toString(),
+                    data = """{ "hoofdObject": "${ZGW_API_BASE_URL}zaken/api/v1/zaken/$notUuid" }"""
+                ),
+                "data.hoofdObject"
+            ),
+            Triple(
+                "a zaak without hoofdObject, whose resource is its main resource",
+                event("nl.overheid.zaken.zaak.update", notUuid, data = "{}"),
+                "subject"
+            )
+        ) { (_, cloudEvent, expectedField) ->
+            cloudEventReader.readStructured(cloudEvent).shouldBeInstanceOf<NotificationReadResult.Valid>()
+                .urlsWithoutUuid().map { it.name to it.code } shouldBe listOf(expectedField to InvalidParamCode.INVALID)
+        }
+    }
+
     context(
         "a CloudEvent whose resource URL is derived from a subject that cannot be part of a URL, or that is a dot-segment " +
             "and names no resource, gets code invalid on its subject instead of failing as a server error"

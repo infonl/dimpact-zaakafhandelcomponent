@@ -25,8 +25,21 @@ Some results of a handler are not a failure:
   worker tries it again later. So a handling that a restart of ZAC interrupted is picked up once the claim is stale
   (after 10 minutes by default). ZAC creates at most one zaak per productaanvraag.
 
-ZAC refuses a notification with a URL, or a CloudEvent with an `id` or `source`, of more than 1000 characters with
-`400`, because it cannot store it.
+ZAC refuses with `400` a notification that it can never store or handle, so that Open Notificaties does not deliver
+it again for a failure that cannot pass:
+
+- a URL of more than 1000 characters, or a CloudEvent with an `id` or `source` of more than 1000 bytes in UTF-8;
+- a NUL character (`\u0000`) or an unpaired UTF-16 surrogate in a field or a kenmerk;
+- an `aanmaakdatum` or CloudEvent `time` outside the years 1 to 9999;
+- a JSON body that is nested more than 1000 levels deep;
+- a resource URL or `hoofdObject` whose last path segment is not a UUID, on a kanaal, resource and actie that ZAC
+  knows. The ZGW APIs and the Objects API always end such a URL in a UUID.
+
+When the search index handler cannot update the search index, because Solr, Open Zaak or Flowable does not answer, it
+fails and the worker tries it again, as any other handler. The documenten of a zaak that ZAC reindexes after a change
+of the zaakspecifieke autorisatie are an exception: ZAC reindexes them in the background, and retries a failure there
+in the background too, for about an hour and not after a restart of ZAC. Such a failure does not make the
+notification fail.
 
 ZAC recognises a notification that Open Notificaties delivers again, and does not handle it twice. When ZAC receives
 the same change as a classic notification and as a CloudEvent, it handles it once.

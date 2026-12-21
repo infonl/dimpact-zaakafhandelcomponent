@@ -363,6 +363,49 @@ class NotificationReceiverTest : BehaviorSpec({
                 }
             }
         }
+
+        given("A body that is nested deeper than the JSON parser allows") {
+            givenAnAuthorizedJsonRequest()
+            val nestingDepth = 1001
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    "{\"kenmerken\":${"[".repeat(nestingDepth)}${"]".repeat(nestingDepth)}}"
+                )
+
+                then("it is refused with 400 and the code parse_error, as any other body that cannot be read as JSON") {
+                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                    response.entity.toString() shouldContain "\"code\":\"parse_error\""
+                    response.entity.toString() shouldContain "\"name\":\"nonFieldErrors\""
+                    response.entity.toString() shouldNotContain "nested"
+                }
+            }
+        }
+
+        given("A notification whose resourceUrl does not end in a UUID") {
+            givenAClassicNotification()
+
+            `when`("it is received") {
+                val response = notificationReceiver.notificatieReceive(
+                    httpHeaders,
+                    zaakNotificationBody.replace(
+                        "\"resourceUrl\": \"$zaakUrl\"",
+                        "\"resourceUrl\": \"https://example.com/zaken/api/v1/zaken/fakeNotUuid\""
+                    )
+                )
+
+                then(
+                    "it is refused with 400 and names resourceUrl, and nothing is stored, because a handler would fail " +
+                        "to find the resource at every attempt"
+                ) {
+                    response.status shouldBe Response.Status.BAD_REQUEST.statusCode
+                    response.entity.toString() shouldContain "\"name\":\"resourceUrl\""
+                    response.entity.toString() shouldNotContain "\"name\":\"hoofdObject\""
+                    verify(exactly = 0) { storeOfAnyNotification() }
+                }
+            }
+        }
     }
 
     context("Acknowledging a notification that ZAC does not handle") {
