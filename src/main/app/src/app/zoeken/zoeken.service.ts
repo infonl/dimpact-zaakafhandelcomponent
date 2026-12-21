@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable, signal } from "@angular/core";
+import { inject, Service, signal } from "@angular/core";
 import { Subject } from "rxjs";
 import { PathParameters, PutBody } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
@@ -19,9 +19,7 @@ type FindLinkableZakenParams = PathParameters<
 
 export const LINKABLE_ZAKEN_PAGINATION_SIZE = 10;
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class ZoekenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
 

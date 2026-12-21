@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { FormField } from "../../shared/form/composed-form/form-field.types";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { AanvullendeInformatieTaskForm } from "./model/aanvullende-informatie-task-form";
@@ -15,9 +15,7 @@ import { ExternAdviesMailTaskForm } from "./model/extern-advies-mail-task-form";
 import { ExternAdviesVastleggenTaskForm } from "./model/extern-advies-vastleggen-task-form";
 import { GoedkeurenTaskForm } from "./model/goedkeuren-task-form";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class TaakFormulierenService {
   private readonly goedkeurenTaskForm = inject(GoedkeurenTaskForm);
   private readonly aanvullendeInformatieTaskForm = inject(

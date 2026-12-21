@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import type { ExtendedComponentSchema, FormioForm } from "@formio/angular";
 import { TranslateService } from "@ngx-translate/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
@@ -76,9 +76,7 @@ const ROW_LINKS: Record<string, RowLink> = {
   [KNOWN_ZAC_FIELDS.GEKOZEN_DOCUMENTEN_NIET_ONDERTEKEND]: DOCUMENT_ROW_LINK,
 };
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class FormioSetupService {
   readonly utilService = inject(UtilService);
   private readonly zakenService = inject(ZakenService);

@@ -4,7 +4,7 @@
  */
 
 import { HttpErrorResponse } from "@angular/common/http";
-import { Injectable, InjectionToken, inject } from "@angular/core";
+import { InjectionToken, Service, inject } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
@@ -53,9 +53,7 @@ export const RELOAD_PAGE = new InjectionToken<() => void>("RELOAD_PAGE", {
   factory: () => () => window.location.reload(),
 });
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class FoutAfhandelingService {
   private readonly reloadPage = inject(RELOAD_PAGE);
   private readonly router = inject(Router);

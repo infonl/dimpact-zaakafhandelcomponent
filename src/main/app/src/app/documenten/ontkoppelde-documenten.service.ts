@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { UtilService } from "../core/service/util.service";
 import { PutBody } from "../shared/http/http-client";
@@ -14,9 +14,7 @@ import {
   OntkoppeldeDocumentenBulkFoutenDialogData,
 } from "./ontkoppelde-documenten-bulk-fouten-dialog/ontkoppelde-documenten-bulk-fouten-dialog.component";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class OntkoppeldeDocumentenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);

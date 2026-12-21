@@ -4,7 +4,7 @@
  */
 
 import { BreakpointObserver, Breakpoints } from "@angular/cdk/layout";
-import { DOCUMENT, inject, Injectable, signal, Signal } from "@angular/core";
+import { DOCUMENT, inject, Service, signal, Signal } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { TranslateService } from "@ngx-translate/core";
@@ -22,9 +22,7 @@ export type Progress = {
   description: string;
 };
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class UtilService {
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly translate = inject(TranslateService);

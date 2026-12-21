@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { TranslateService } from "@ngx-translate/core";
 import {
@@ -21,7 +21,7 @@ import {
  * live here; callers pass the dynamic values and the write, and handle
  * `afterClosed()`.
  */
-@Injectable({ providedIn: "root" })
+@Service()
 export class DocumentDialogService {
   private readonly dialog = inject(MatDialog);
   private readonly translateService = inject(TranslateService);

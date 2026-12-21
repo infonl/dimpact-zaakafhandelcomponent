@@ -8,7 +8,7 @@ import {
   HttpEventType,
   HttpHeaders,
 } from "@angular/common/http";
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { FetchOptions, FetchResponse } from "openapi-fetch";
 import type {
   FilterKeys,
@@ -75,9 +75,7 @@ export type IsRequired<T> = keyof T extends never
 export type ArgsTuple<T> =
   IsRequired<T> extends true ? [parameters: T] : [parameters?: T];
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class HttpClient {
   private readonly http = inject(AngularHttp);
 

@@ -3,16 +3,14 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 import {
   ActivatedRouteSnapshot,
   DetachedRouteHandle,
   RouteReuseStrategy,
 } from "@angular/router";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class RouteReuseStrategyService extends RouteReuseStrategy {
   handlers: { [key: string]: DetachedRouteHandle } = {};
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { DestroyRef, inject, Injectable } from "@angular/core";
+import { DestroyRef, inject, Service } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
@@ -26,7 +26,7 @@ const DOCUMENT_NOTICE_SECONDS = 7;
  * Applies `SCREEN_EVENT_MAP` to every screen event, and shows the change toast for changes by others.
  * After a lost connection it reads every cached read again, because the events of that gap are lost.
  */
-@Injectable({ providedIn: "root" })
+@Service()
 export class ScreenEventSync {
   private readonly queryClient = inject(QueryClient);
   private readonly translate = inject(TranslateService);

@@ -4,7 +4,7 @@
  */
 import { Location } from "@angular/common";
 import { HttpErrorResponse } from "@angular/common/http";
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { type CreateMutationOptions } from "@tanstack/angular-query-experimental";
@@ -20,9 +20,7 @@ import {
   NotificationDialogData,
 } from "../shared/notification-dialog/notification-dialog.component";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class InformatieObjectenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);

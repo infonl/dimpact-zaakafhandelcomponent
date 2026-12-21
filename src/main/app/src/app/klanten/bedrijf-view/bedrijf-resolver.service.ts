@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { ActivatedRouteSnapshot } from "@angular/router";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import {
@@ -14,9 +14,7 @@ import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.
 import { BetrokkeneIdentificatie } from "../../zaken/model/betrokkeneIdentificatie";
 import { KlantenService } from "../klanten.service";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class BedrijfResolverService {
   private readonly klantenService = inject(KlantenService);
   private readonly foutAfhandelingService = inject(FoutAfhandelingService);

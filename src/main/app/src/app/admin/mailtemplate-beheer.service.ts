@@ -4,7 +4,7 @@
  */
 
 import { HttpErrorResponse } from "@angular/common/http";
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { Router } from "@angular/router";
 import { type CreateMutationOptions } from "@tanstack/angular-query-experimental";
 import { UtilService } from "../core/service/util.service";
@@ -12,9 +12,7 @@ import { PostBody } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class MailtemplateBeheerService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);

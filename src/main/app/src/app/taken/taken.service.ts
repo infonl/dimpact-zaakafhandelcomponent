@@ -4,7 +4,7 @@
  */
 
 import { Location } from "@angular/common";
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { Router } from "@angular/router";
 import { UtilService } from "../core/service/util.service";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
@@ -14,9 +14,7 @@ import {
 } from "../shared/navigation/navigation-origin";
 import { GeneratedType } from "../shared/utils/generated-types";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class TakenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);

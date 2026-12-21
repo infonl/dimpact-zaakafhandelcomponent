@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { Validators } from "@angular/forms";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { defer } from "rxjs";
@@ -25,9 +25,7 @@ import { ZakenService } from "../../../zaken/zaken.service";
 import { OptionValue } from "../taak.utils";
 import { AbstractTaskForm } from "./abstract-task-form";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
   private readonly mailtemplateService = inject(MailtemplateService);
   private readonly zakenService = inject(ZakenService);

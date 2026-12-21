@@ -3,13 +3,11 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class MailtemplateService {
   private readonly zacQueryClient = inject(ZacQueryClient);
 

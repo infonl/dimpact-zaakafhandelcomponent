@@ -3,13 +3,11 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { queryOptions } from "@tanstack/angular-query-experimental";
 import { StaleTimes, ZacQueryClient } from "../shared/http/zac-query-client";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class ConfiguratieService {
   private readonly zacQueryClient = inject(ZacQueryClient);
 

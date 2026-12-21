@@ -3,12 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class SignaleringenSettingsService {
   private readonly zacQueryClient = inject(ZacQueryClient);
 

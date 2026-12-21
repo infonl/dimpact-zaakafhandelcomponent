@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { TranslateService } from "@ngx-translate/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
@@ -104,7 +104,7 @@ function absentAsEmpty<T>(
   }) as T;
 }
 
-@Injectable({ providedIn: "root" })
+@Service()
 export class FormioCustomFunctions {
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,

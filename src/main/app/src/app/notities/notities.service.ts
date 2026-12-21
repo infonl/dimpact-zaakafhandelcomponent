@@ -3,16 +3,14 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
 type Notitie = GeneratedType<"RestNote">;
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class NotitieService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly queryClient = inject(QueryClient);

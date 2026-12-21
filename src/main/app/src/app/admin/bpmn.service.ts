@@ -4,7 +4,7 @@
  */
 
 import { HttpErrorResponse, HttpResponse } from "@angular/common/http";
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import {
   mutationOptions,
   QueryClient,
@@ -18,9 +18,7 @@ import { extractAttachmentFilename } from "./bpmn-process-definitions/file.helpe
 
 const PROCESS_DEFINITIONS_PATH = "/rest/bpmn-process-definitions";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class BpmnService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);

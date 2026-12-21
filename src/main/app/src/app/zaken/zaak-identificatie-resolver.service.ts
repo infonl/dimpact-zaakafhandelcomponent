@@ -3,14 +3,12 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Injectable, inject } from "@angular/core";
+import { Service, inject } from "@angular/core";
 import { ActivatedRouteSnapshot } from "@angular/router";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { ZakenService } from "./zaken.service";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class ZaakIdentificatieResolver {
   private readonly zakenService = inject(ZakenService);
   private readonly queryClient = inject(QueryClient);

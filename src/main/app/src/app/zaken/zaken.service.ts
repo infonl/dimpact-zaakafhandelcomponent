@@ -4,7 +4,7 @@
  */
 
 import { HttpErrorResponse } from "@angular/common/http";
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { Router } from "@angular/router";
 import {
   type CreateMutationOptions,
@@ -48,9 +48,7 @@ type ZaakDetailsUpdateVariables = Pick<
   zaak: ZaakDetailsUpdate;
 };
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class ZakenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);

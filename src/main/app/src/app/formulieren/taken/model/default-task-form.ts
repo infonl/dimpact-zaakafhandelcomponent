@@ -3,15 +3,13 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 import { Validators } from "@angular/forms";
 import { FormField } from "../../../shared/form/composed-form/form-field.types";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { AbstractTaskForm } from "./abstract-task-form";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class DefaultTaskForm extends AbstractTaskForm {
   async requestForm(): Promise<FormField[]> {
     return [

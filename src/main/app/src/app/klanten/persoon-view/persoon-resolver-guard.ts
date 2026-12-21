@@ -3,12 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 import { CanMatch, Route, UrlSegment } from "@angular/router";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class PersoonResolverGuard implements CanMatch {
   private readonly uuidRegex =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; //allowing UUID version (v1–v8)

@@ -4,15 +4,13 @@
  */
 
 import { HttpClient } from "@angular/common/http";
-import { Injectable, inject } from "@angular/core";
+import { Service, inject } from "@angular/core";
 import { Observable } from "rxjs";
 import { catchError, mergeMap } from "rxjs/operators";
 import { environment } from "src/environments/environment";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class LocationService {
   private readonly http = inject(HttpClient);
   private readonly foutAfhandelingService = inject(FoutAfhandelingService);

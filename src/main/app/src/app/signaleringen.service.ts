@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable, signal } from "@angular/core";
+import { inject, Service, signal } from "@angular/core";
 import { type DateInput, now } from "./date-time";
 import { PutBody } from "./shared/http/http-client";
 import { ZacQueryClient } from "./shared/http/zac-query-client";
@@ -12,9 +12,7 @@ import { GeneratedType } from "./shared/utils/generated-types";
 
 const DASHBOARD_OPENED = "dashboardOpened";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class SignaleringenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   // TODO instead of session storage use userpreferences in a db

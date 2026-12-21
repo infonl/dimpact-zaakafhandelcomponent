@@ -3,11 +3,9 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class FormioBootstrapLoaderService {
   private styleSheetPromise: Promise<CSSStyleSheet> | null = null;
 
