@@ -35,17 +35,16 @@ import { DagenPipe } from "../../shared/pipes/dagen.pipe";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
-import { StaticTextComponent } from "../../shared/static-text/static-text.component";
 import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-range-filter/date-range-filter.component";
 import { FacetFilterComponent } from "../../shared/table-zoek-filters/facet-filter/facet-filter.component";
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekenService } from "../../zoeken/zoeken.service";
+import { ZaakZoekObjectDetailsComponent } from "../zaak-zoek-object-details/zaak-zoek-object-details.component";
 import { ZakenMijnDatasource } from "./zaken-mijn-datasource";
 
 import { detailExpand } from "../../shared/animations/animations";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
-import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 
 @Component({
@@ -55,7 +54,6 @@ import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,
-    I18nKeyPipe,
     CdkDrag,
     CdkDropList,
     SlicePipe,
@@ -76,7 +74,7 @@ import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak
     DatumPipe,
     EmptyPipe,
     VertrouwelijkaanduidingToTranslationKeyPipe,
-    StaticTextComponent,
+    ZaakZoekObjectDetailsComponent,
     DateRangeFilterComponent,
     FacetFilterComponent,
     TekstFilterComponent,
@@ -96,7 +94,6 @@ export class ZakenMijnComponent
   readonly sort = viewChild.required(MatSort);
   readonly table = viewChild.required(MatTable);
   readonly expandedRow = signal<ZaakZoekObject | null>(null);
-  readonly zoekenColumn = ZoekenColumn;
 
   einddatumGeplandIcon = new TextIcon(
     DateConditionals.provideFormControlValue(DateConditionals.isExceeded),

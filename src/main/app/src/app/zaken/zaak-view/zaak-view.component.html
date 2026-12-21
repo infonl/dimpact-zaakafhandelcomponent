@@ -44,8 +44,7 @@
               [zaaktypeUUID]="zaak.zaaktype.uuid"
             />
           }
-        }
-        @if (activeAction === "actie.betrokkene.koppelen") {
+        } @else if (activeAction === "actie.betrokkene.koppelen") {
           @defer (on immediate) {
             <zac-klant-koppel
               (klantGegevens)="betrokkeneGeselecteerd($event)"
@@ -55,8 +54,7 @@
               [allowPersoon]="allowPersoon()"
             />
           }
-        }
-        @if (activeAction === "actie.bag-object.koppelen") {
+        } @else if (activeAction === "actie.bag-object.koppelen") {
           @defer (on immediate) {
             <zac-bag-zoek
               [gekoppeldeBagObjecten]="gekoppeldeBagObjecten()"
@@ -65,19 +63,18 @@
               (bagObject)="adresGeselecteerd($event)"
             />
           }
-        }
-        @if (activeAction === "actie.zaak.wijzigen") {
-          @if (loggedInUser.data(); as loggedInUser) {
-            @defer (on immediate) {
-              <zac-case-details-edit
-                [zaak]="zaak"
-                [loggedInUser]="loggedInUser"
-                [sideNav]="actionsSidenav"
-              />
-            }
+        } @else if (
+          activeAction === "actie.zaak.wijzigen" && loggedInUser.data();
+          as loggedInUser
+        ) {
+          @defer (on immediate) {
+            <zac-case-details-edit
+              [zaak]="zaak"
+              [loggedInUser]="loggedInUser"
+              [sideNav]="actionsSidenav"
+            />
           }
-        }
-        @if (
+        } @else if (
           activeAction ===
           "actie.zaakspecifiek-geautoriseerde-medewerker.koppelen"
         ) {
@@ -87,8 +84,7 @@
               [sideNav]="actionsSidenav"
             />
           }
-        }
-        @if (activeAction === "actie.zaak.locatie.koppelen") {
+        } @else if (activeAction === "actie.zaak.locatie.koppelen") {
           @defer (on immediate) {
             <zac-case-location-edit
               [zaak]="zaak"
@@ -96,8 +92,7 @@
               (locatie)="sideActions.reset()"
             />
           }
-        }
-        @if (activeAction === "actie.document.maken") {
+        } @else if (activeAction === "actie.document.maken") {
           @defer (on immediate) {
             <zac-informatie-object-create-attended
               [sideNav]="actionsSidenav"
@@ -105,16 +100,14 @@
               (document)="documentCreated()"
             />
           }
-        }
-        @if (activeAction === "actie.document.toevoegen") {
+        } @else if (activeAction === "actie.document.toevoegen") {
           @defer (on immediate) {
             <zac-informatie-object-add
               [sideNav]="actionsSidenav"
               [zaakUuid]="zaak.uuid"
             />
           }
-        }
-        @if (activeAction === "actie.document.verzenden") {
+        } @else if (activeAction === "actie.document.verzenden") {
           @defer (on immediate) {
             <zac-informatie-verzenden
               [sideNav]="actionsSidenav"
@@ -122,8 +115,9 @@
               (documentSent)="sideActions.reset()"
             />
           }
-        }
-        @if (activeAction === (sideActions.actiefPlanItem()?.naam ?? "none")) {
+        } @else if (
+          activeAction === (sideActions.actiefPlanItem()?.naam ?? "none")
+        ) {
           @defer (on immediate) {
             <zac-human-task-do
               (done)="sideActions.reset()"
@@ -132,8 +126,7 @@
               [planItem]="sideActions.actiefPlanItem()"
             />
           }
-        }
-        @if (activeAction === "actie.mail.versturen") {
+        } @else if (activeAction === "actie.mail.versturen") {
           @defer (on immediate) {
             <zac-mail-create
               (mailVerstuurd)="sideActions.reset()"
@@ -141,8 +134,7 @@
               [zaak]="zaak"
             />
           }
-        }
-        @if (activeAction === "actie.ontvangstbevestiging.versturen") {
+        } @else if (activeAction === "actie.ontvangstbevestiging.versturen") {
           @defer (on immediate) {
             <zac-ontvangstbevestiging
               (ontvangstBevestigd)="sideActions.reset()"
@@ -150,8 +142,7 @@
               [zaak]="zaak"
             />
           }
-        }
-        @if (activeAction === "actie.besluit.vastleggen") {
+        } @else if (activeAction === "actie.besluit.vastleggen") {
           @defer (on immediate) {
             <zac-besluit-create
               (besluitVastgelegd)="sideActions.reset()"
@@ -159,20 +150,19 @@
               [zaak]="zaak"
             />
           }
-        }
-        @if (activeAction === "actie.besluit.wijzigen") {
-          @if (teWijzigenBesluit(); as besluit) {
-            @defer (on immediate) {
-              <zac-besluit-edit
-                (besluitGewijzigd)="sideActions.reset()"
-                [sideNav]="actionsSidenav"
-                [besluit]="besluit"
-                [zaak]="zaak"
-              />
-            }
+        } @else if (
+          activeAction === "actie.besluit.wijzigen" && teWijzigenBesluit();
+          as besluit
+        ) {
+          @defer (on immediate) {
+            <zac-besluit-edit
+              (besluitGewijzigd)="sideActions.reset()"
+              [sideNav]="actionsSidenav"
+              [besluit]="besluit"
+              [zaak]="zaak"
+            />
           }
-        }
-        @if (activeAction === "actie.document.verplaatsen") {
+        } @else if (activeAction === "actie.document.verplaatsen") {
           @defer (on immediate) {
             <zac-informatie-object-link
               actionLabel="actie.document.verplaatsen"
@@ -181,8 +171,7 @@
               [source]="zaak.identificatie"
             />
           }
-        }
-        @if (activeAction === "actie.zaak.koppelen") {
+        } @else if (activeAction === "actie.zaak.koppelen") {
           @defer (on immediate) {
             <zac-zaak-link
               [zaak]="zaak"
@@ -190,16 +179,14 @@
               (zaakLinked)="sideActions.reset()"
             />
           }
-        }
-        @if (
+        } @else if (
           activeAction === "actie.zaakdata.bekijken" ||
           activeAction === "actie.zaakdata.archief"
         ) {
           @defer (on immediate) {
             <zac-zaakdata [sideNav]="actionsSidenav" [zaak]="zaak" />
           }
-        }
-        @if (activeAction === "notities") {
+        } @else if (activeAction === "notities") {
           @defer (on immediate) {
             <zac-notities
               [sideNav]="actionsSidenav"
@@ -207,8 +194,7 @@
               [notitieRechten]="notitieRechtenQuery.data()"
             />
           }
-        }
-        @if (activeAction === "actie.procesverloop.bekijken") {
+        } @else if (activeAction === "actie.procesverloop.bekijken") {
           @defer (on immediate) {
             <zac-zaak-process-flow
               class="flex-col flex-fill-col"

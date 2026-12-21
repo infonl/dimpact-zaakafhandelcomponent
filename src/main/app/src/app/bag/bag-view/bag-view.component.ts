@@ -8,10 +8,13 @@ import { MatCardModule } from "@angular/material/card";
 import { MatSidenavModule } from "@angular/material/sidenav";
 import { ActivatedRoute } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { StaticTextComponent } from "../../shared/static-text/static-text.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { BagAdresComponent } from "../bag-adres/bag-adres.component";
 import { BagLocatieComponent } from "../bag-locatie/bag-locatie.component";
+import { BagNummeraanduidingComponent } from "../bag-nummeraanduiding/bag-nummeraanduiding.component";
+import { BagOpenbareRuimteComponent } from "../bag-openbare-ruimte/bag-openbare-ruimte.component";
+import { BagWoonplaatsGegevensComponent } from "../bag-woonplaats-gegevens/bag-woonplaats-gegevens.component";
 import { BagZakenTabelComponent } from "../bag-zaken-tabel/bag-zaken-tabel.component";
 
 @Component({
@@ -19,13 +22,16 @@ import { BagZakenTabelComponent } from "../bag-zaken-tabel/bag-zaken-tabel.compo
   styleUrl: "./bag-view.component.less",
   standalone: true,
   imports: [
-    I18nKeyPipe,
     MatCardModule,
     MatSidenavModule,
     TranslatePipe,
     StaticTextComponent,
     BagZakenTabelComponent,
     BagLocatieComponent,
+    BagAdresComponent,
+    BagOpenbareRuimteComponent,
+    BagNummeraanduidingComponent,
+    BagWoonplaatsGegevensComponent,
   ],
 })
 export class BAGViewComponent implements OnInit {

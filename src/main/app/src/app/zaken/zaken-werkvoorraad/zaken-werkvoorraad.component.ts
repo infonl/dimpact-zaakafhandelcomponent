@@ -53,7 +53,6 @@ import { DagenPipe } from "../../shared/pipes/dagen.pipe";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
-import { StaticTextComponent } from "../../shared/static-text/static-text.component";
 import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-range-filter/date-range-filter.component";
 import { FacetFilterComponent } from "../../shared/table-zoek-filters/facet-filter/facet-filter.component";
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
@@ -61,6 +60,7 @@ import { DateConditionals } from "../../shared/utils/date-conditionals";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekenService } from "../../zoeken/zoeken.service";
+import { ZaakZoekObjectDetailsComponent } from "../zaak-zoek-object-details/zaak-zoek-object-details.component";
 import { ZakenService } from "../zaken.service";
 
 import { ActivatedRoute } from "@angular/router";
@@ -75,7 +75,6 @@ import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruike
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { PutBody } from "../../shared/http/http-client";
-import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { ZakenVerdelenDialogComponent } from "../zaken-verdelen-dialog/zaken-verdelen-dialog.component";
 import { ZakenVrijgevenDialogComponent } from "../zaken-vrijgeven-dialog/zaken-vrijgeven-dialog.component";
@@ -88,7 +87,6 @@ import { ZakenWerkvoorraadDatasource } from "./zaken-werkvoorraad-datasource";
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,
-    I18nKeyPipe,
     CdkDrag,
     CdkDropList,
     ColumnPickerComponent,
@@ -109,7 +107,7 @@ import { ZakenWerkvoorraadDatasource } from "./zaken-werkvoorraad-datasource";
     TypedMatCellDefDirective,
     RouterLink,
     SlicePipe,
-    StaticTextComponent,
+    ZaakZoekObjectDetailsComponent,
     TekstFilterComponent,
     TranslatePipe,
     VertrouwelijkaanduidingToTranslationKeyPipe,
@@ -177,7 +175,6 @@ export class ZakenWerkvoorraadComponent
   private readonly sort = viewChild.required(MatSort);
   private readonly table = viewChild.required(MatTable);
   protected readonly expandedRow = signal<ZaakZoekObject | null>(null);
-  protected readonly zoekenColumn = ZoekenColumn;
 
   protected einddatumGeplandIcon = new TextIcon(
     DateConditionals.provideFormControlValue(DateConditionals.isExceeded),

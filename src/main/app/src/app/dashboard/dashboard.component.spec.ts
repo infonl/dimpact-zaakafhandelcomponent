@@ -21,6 +21,7 @@ import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../setupJest";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { toI18nKey } from "../shared/utils/i18n-key";
+import { DashboardCardContentComponent } from "./dashboard-card-content/dashboard-card-content.component";
 import { DashboardComponent } from "./dashboard.component";
 import { InformatieobjectenCardComponent } from "./informatieobjecten-card/informatieobjecten-card.component";
 import { DashboardCard } from "./model/dashboard-card";
@@ -141,7 +142,7 @@ describe(DashboardComponent.name, () => {
     cardInstellingen?: GeneratedType<"RestDashboardCardInstelling">[];
     signaleringTypen?: GeneratedType<"Type">[];
   } = {}) {
-    TestBed.overrideComponent(DashboardComponent, {
+    TestBed.overrideComponent(DashboardCardContentComponent, {
       remove: {
         imports: [
           InformatieobjectenCardComponent,

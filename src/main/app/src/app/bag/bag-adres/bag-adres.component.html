@@ -1,0 +1,117 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+@let bagAdres = adres();
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>{{ "objecttype.adres" | translate }}</mat-card-title>
+    @if (bagAdres.omschrijving) {
+      <mat-card-subtitle>{{ bagAdres.omschrijving }}</mat-card-subtitle>
+    }
+  </mat-card-header>
+  <mat-card-content>
+    <div class="rule"></div>
+    <div class="content flex-row flex-wrap">
+      @if (adresRegels(); as adresRegels) {
+        <zac-static-text label="adres" [value]="adresRegels" />
+      }
+      @if (bagAdres.panden?.[0]?.oorspronkelijkBouwjaar) {
+        <zac-static-text
+          label="bouwjaar"
+          [value]="bagAdres.panden[0].oorspronkelijkBouwjaar"
+        />
+      }
+      @if (
+        bagAdres.adresseerbaarObject?.typeAdresseerbaarObject ===
+          "VERBLIJFSOBJECT" && bagAdres.adresseerbaarObject.vboOppervlakte
+      ) {
+        <zac-static-text
+          label="oppervlakte"
+          [value]="bagAdres.adresseerbaarObject.vboOppervlakte"
+        />
+      }
+      @if (
+        bagAdres.adresseerbaarObject?.typeAdresseerbaarObject ===
+          "VERBLIJFSOBJECT" && bagAdres.adresseerbaarObject.vboDoel
+      ) {
+        <zac-static-text
+          label="gebruiksdoel"
+          [value]="bagAdres.adresseerbaarObject.vboDoel"
+        />
+      }
+      @if (bagAdres.nummeraanduiding?.status) {
+        <zac-static-text
+          label="status"
+          [value]="
+            `bag-object.status.${bagAdres.nummeraanduiding.status}`
+              | zacI18nKey
+              | translate
+          "
+        />
+      }
+    </div>
+    @if (bagAdres.panden?.[0]; as eerstePand) {
+      <div class="rule title">
+        {{ "objecttype.pand" | translate }}
+      </div>
+      <div class="content flex-row flex-wrap">
+        @if (eerstePand.identificatie) {
+          <zac-static-text
+            label="identificatie"
+            [value]="eerstePand.identificatie"
+          />
+        }
+        @if (eerstePand.oorspronkelijkBouwjaar) {
+          <zac-static-text
+            label="bouwjaar"
+            [value]="eerstePand.oorspronkelijkBouwjaar"
+          />
+        }
+        @if (eerstePand.status) {
+          <zac-static-text
+            label="status"
+            [value]="
+              `bag-object.pand.status.${eerstePand.status}`
+                | zacI18nKey
+                | translate
+            "
+          />
+        }
+      </div>
+    }
+    @if (bagAdres.adresseerbaarObject; as adresseerbaarObject) {
+      <div class="rule title">
+        {{
+          `adresseerbaar-object.${adresseerbaarObject.typeAdresseerbaarObject}`
+            | zacI18nKey
+            | translate
+        }}
+      </div>
+      <zac-bag-adresseerbaar-object-gegevens
+        [adresseerbaarObject]="adresseerbaarObject"
+      />
+    }
+    @if (bagAdres.nummeraanduiding; as nummeraanduiding) {
+      <div class="rule title">
+        {{ "objecttype.nummeraanduiding" | translate }}
+      </div>
+      <zac-bag-nummeraanduiding-gegevens
+        [nummeraanduiding]="nummeraanduiding"
+      />
+    }
+    @if (bagAdres.openbareRuimte; as openbareRuimte) {
+      <div class="rule title">
+        {{ "objecttype.openbare-ruimte" | translate }}
+      </div>
+      <zac-bag-openbare-ruimte-gegevens [openbareRuimte]="openbareRuimte" />
+    }
+    @if (bagAdres.woonplaats; as woonplaats) {
+      <div class="rule title">
+        {{ "objecttype.woonplaats" | translate }}
+      </div>
+      <zac-bag-woonplaats-gegevens [woonplaats]="woonplaats" />
+    }
+  </mat-card-content>
+</mat-card>

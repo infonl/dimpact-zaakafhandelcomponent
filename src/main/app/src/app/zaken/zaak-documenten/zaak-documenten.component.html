@@ -138,44 +138,36 @@
             >
               @if (column === "identificatie") {
                 {{ row[column] | zacEmpty }}
-              }
-              @if (column === "zaakIdentificatie") {
+              } @else if (column === "zaakIdentificatie") {
                 <zac-zaak-identificatie
                   [identificatie]="row[column]"
                   [isZaakspecifiekGeautoriseerd]="
                     row.isZaakspecifiekGeautoriseerd
                   "
                 />
-              }
-              @if (column === "relatieType") {
+              } @else if (column === "relatieType") {
                 {{ row[column] | zacEmpty }}
-              }
-              @if (column === "informatieobjectTypeOmschrijving") {
+              } @else if (column === "informatieobjectTypeOmschrijving") {
                 {{ row[column] | zacEmpty }}
-              }
-              @if (column === "bestandsomvang") {
+              } @else if (column === "bestandsomvang") {
                 {{ row[column] | zacBestandsomvang | zacEmpty }}
-              }
-              @if (column === "status") {
+              } @else if (column === "status") {
                 {{
                   (row[column] ? `informatieobject.status.${row[column]}` : "")
                     | zacI18nKey
                     | translate
                     | zacEmpty
                 }}
-              }
-              @if (column === "vertrouwelijkheidaanduiding") {
+              } @else if (column === "vertrouwelijkheidaanduiding") {
                 {{
                   row.vertrouwelijkheidaanduiding
                     | zacVertrouwelijkaanduidingToTranslationKey
                     | translate
                     | zacEmpty
                 }}
-              }
-              @if (column === "registratiedatumTijd") {
+              } @else if (column === "registratiedatumTijd") {
                 {{ row[column] | zacDatum: "short" | zacEmpty }}
-              }
-              @if (column === "auteur") {
+              } @else if (column === "auteur") {
                 {{ row[column] | zacEmpty }}
               }
             </td>

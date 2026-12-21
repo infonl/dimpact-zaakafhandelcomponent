@@ -1,0 +1,33 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+@let dashboardCard = card();
+@switch (dashboardCard.type) {
+  @case (dashboardCardType.INFORMATIEOBJECTEN) {
+    @if (isSignaleringCard(dashboardCard)) {
+      <zac-informatieobjecten-card [data]="dashboardCard" />
+    }
+  }
+  @case (dashboardCardType.TAKEN) {
+    @if (isSignaleringCard(dashboardCard)) {
+      <zac-taken-card [data]="dashboardCard" />
+    }
+  }
+  @case (dashboardCardType.TAAK_ZOEKEN) {
+    <zac-taak-zoeken-card [data]="dashboardCard" />
+  }
+  @case (dashboardCardType.ZAKEN) {
+    @if (isSignaleringCard(dashboardCard)) {
+      <zac-zaken-card [data]="dashboardCard" />
+    }
+  }
+  @case (dashboardCardType.ZAAK_WAARSCHUWINGEN) {
+    <zac-zaak-waarschuwingen-card [data]="dashboardCard" />
+  }
+  @case (dashboardCardType.ZAAK_ZOEKEN) {
+    <zac-zaak-zoeken-card [data]="dashboardCard" />
+  }
+  @default never;
+}

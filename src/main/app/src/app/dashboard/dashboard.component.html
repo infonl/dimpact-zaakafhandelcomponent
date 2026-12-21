@@ -101,33 +101,7 @@
                 </mat-card-title-group>
               </mat-card-header>
               <mat-card-content class="dashboard-card-content">
-                @switch (card.type) {
-                  @case (dashboardCardType.INFORMATIEOBJECTEN) {
-                    @if (isSignaleringCard(card)) {
-                      <zac-informatieobjecten-card [data]="card" />
-                    }
-                  }
-                  @case (dashboardCardType.TAKEN) {
-                    @if (isSignaleringCard(card)) {
-                      <zac-taken-card [data]="card" />
-                    }
-                  }
-                  @case (dashboardCardType.TAAK_ZOEKEN) {
-                    <zac-taak-zoeken-card [data]="card" />
-                  }
-                  @case (dashboardCardType.ZAKEN) {
-                    @if (isSignaleringCard(card)) {
-                      <zac-zaken-card [data]="card" />
-                    }
-                  }
-                  @case (dashboardCardType.ZAAK_WAARSCHUWINGEN) {
-                    <zac-zaak-waarschuwingen-card [data]="card" />
-                  }
-                  @case (dashboardCardType.ZAAK_ZOEKEN) {
-                    <zac-zaak-zoeken-card [data]="card" />
-                  }
-                  @default never;
-                }
+                <zac-dashboard-card-content [card]="card" />
               </mat-card-content>
             }
           </mat-card>

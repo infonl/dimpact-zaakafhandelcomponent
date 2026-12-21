@@ -1,0 +1,36 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+<div class="content flex-row flex-wrap">
+  @if (adresseerbaarObject().identificatie) {
+    <zac-static-text
+      label="identificatie"
+      [value]="adresseerbaarObject().identificatie"
+    />
+  }
+  @if (
+    adresseerbaarObject().typeAdresseerbaarObject === "VERBLIJFSOBJECT" &&
+    adresseerbaarObject().vboDoel
+  ) {
+    <zac-static-text
+      class="w50 w100-lg"
+      label="gebruiksdoel"
+      [value]="adresseerbaarObject().vboDoel"
+    />
+  }
+  @if (adresseerbaarObject().status) {
+    <zac-static-text label="status" [value]="adresseerbaarObject().status" />
+  }
+  @if (
+    adresseerbaarObject().typeAdresseerbaarObject === "VERBLIJFSOBJECT" &&
+    adresseerbaarObject().vboOppervlakte
+  ) {
+    <zac-static-text
+      class="w50 w100-lg"
+      label="oppervlakte"
+      [value]="`${adresseerbaarObject().vboOppervlakte} m2`"
+    />
+  }
+</div>

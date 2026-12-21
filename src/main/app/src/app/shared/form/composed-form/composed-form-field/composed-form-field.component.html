@@ -1,0 +1,98 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+@let formField = field();
+@let fieldType = formField.type;
+@switch (fieldType) {
+  @case ("plain-text") {
+    <section class="flex flex-row items-center gap-5">
+      @if (formField.icon) {
+        <mat-icon>
+          {{ formField.icon }}
+        </mat-icon>
+      }
+      <section class="break-word">
+        @if (formField.label) {
+          <mat-label class="font-bold">{{
+            formField.label | translate
+          }}</mat-label>
+        }
+        <div [innerHTML]="formValue()?.[formField.key] | translate"></div>
+      </section>
+    </section>
+  }
+  @case ("input") {
+    <zac-input
+      [form]="form()"
+      [key]="formField.key"
+      [label]="formField.label"
+    />
+  }
+  @case ("date") {
+    <zac-date [form]="form()" [key]="formField.key" [label]="formField.label" />
+  }
+  @case ("select") {
+    <zac-select
+      [form]="form()"
+      [key]="formField.key"
+      [label]="formField.label"
+      [options]="formField.options"
+      [optionDisplayValue]="formField.optionDisplayValue"
+    />
+  }
+  @case ("textarea") {
+    <zac-textarea
+      [form]="form()"
+      [key]="formField.key"
+      [label]="formField.label"
+    />
+  }
+  @case ("auto-complete") {
+    <zac-auto-complete
+      [form]="form()"
+      [key]="formField.key"
+      [label]="formField.label"
+      [options]="formField.options"
+      [optionDisplayValue]="formField.optionDisplayValue"
+    />
+  }
+  @case ("documents") {
+    <zac-documents
+      [form]="form()"
+      [key]="formField.key"
+      [label]="formField.label"
+      [options]="formField.options"
+      [readonly]="formField.readonly || readonly()"
+      [viewDocumentInNewTab]="formField.viewDocumentInNewTab ?? false"
+    />
+  }
+  @case ("radio") {
+    <zac-radio
+      [form]="form()"
+      [key]="formField.key"
+      [label]="formField.label"
+      [options]="formField.options"
+      [optionDisplayValue]="formField.optionDisplayValue"
+    />
+  }
+  @case ("checkbox") {
+    <zac-checkbox
+      [form]="form()"
+      [key]="formField.key"
+      [label]="formField.label"
+    />
+  }
+  @case ("html-editor") {
+    @defer (on immediate) {
+      <zac-html-editor
+        [form]="form()"
+        [key]="formField.key"
+        [label]="formField.label"
+        [variables]="formField.variables ?? []"
+      />
+    }
+  }
+  @default never;
+}

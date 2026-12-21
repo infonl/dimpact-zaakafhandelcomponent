@@ -51,18 +51,13 @@ import { I18nKeyPipe } from "../shared/pipes/i18n-key.pipe";
 import { SessionStorageUtil } from "../shared/storage/session-storage.util";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { SignaleringenService } from "../signaleringen.service";
-import { InformatieobjectenCardComponent } from "./informatieobjecten-card/informatieobjecten-card.component";
+import { DashboardCardContentComponent } from "./dashboard-card-content/dashboard-card-content.component";
 import {
   DashboardCard,
   SignaleringDashboardCard,
 } from "./model/dashboard-card";
 import { DashboardCardId } from "./model/dashboard-card-id";
 import { DashboardCardType } from "./model/dashboard-card-type";
-import { TaakZoekenCardComponent } from "./taak-zoeken-card/taak-zoeken-card.component";
-import { TakenCardComponent } from "./taken-card/taken-card.component";
-import { ZaakWaarschuwingenCardComponent } from "./zaak-waarschuwingen-card/zaak-waarschuwingen-card.component";
-import { ZaakZoekenCardComponent } from "./zaak-zoeken-card/zaak-zoeken-card.component";
-import { ZakenCardComponent } from "./zaken-card/zaken-card.component";
 
 @Component({
   templateUrl: "./dashboard.component.html",
@@ -89,12 +84,7 @@ import { ZakenCardComponent } from "./zaken-card/zaken-card.component";
     MatCardContent,
     MatIcon,
     TranslatePipe,
-    InformatieobjectenCardComponent,
-    TaakZoekenCardComponent,
-    TakenCardComponent,
-    ZaakWaarschuwingenCardComponent,
-    ZaakZoekenCardComponent,
-    ZakenCardComponent,
+    DashboardCardContentComponent,
   ],
 })
 export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -172,11 +162,6 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     ),
   ];
 
-  dashboardCardType = DashboardCardType;
-  protected readonly isSignaleringCard = (
-    card: DashboardCard,
-  ): card is SignaleringDashboardCard =>
-    card instanceof SignaleringDashboardCard;
   editMode = new FormControl(false);
   private readonly readEditMode = trackControl(signal(this.editMode));
   protected readonly isEditMode = this.readEditMode(

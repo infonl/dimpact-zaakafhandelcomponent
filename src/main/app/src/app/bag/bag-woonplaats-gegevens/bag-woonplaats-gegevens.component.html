@@ -1,0 +1,24 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+<div class="content flex-row flex-wrap">
+  @if (woonplaats().identificatie) {
+    <zac-static-text
+      label="identificatie"
+      [value]="woonplaats().identificatie"
+    />
+  }
+  @if (woonplaats().naam) {
+    <zac-static-text label="naam" [value]="woonplaats().naam" />
+  }
+  @if (woonplaats().status) {
+    <zac-static-text
+      label="status"
+      [value]="
+        `bag-object.status.${woonplaats().status}` | zacI18nKey | translate
+      "
+    />
+  }
+</div>

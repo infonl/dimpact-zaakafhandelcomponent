@@ -379,6 +379,10 @@ module.exports = defineConfig(
     rules: {
       "@angular-eslint/template/button-has-type": "error",
       "@angular-eslint/template/conditional-complexity": "error",
+      "@angular-eslint/template/cyclomatic-complexity": [
+        "error",
+        { maxComplexity: 15 },
+      ],
       "@angular-eslint/template/no-any": "error",
       "@angular-eslint/template/no-duplicate-attributes": [
         "error",

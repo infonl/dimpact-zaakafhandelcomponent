@@ -8,14 +8,11 @@
     <div class="full-width title">
       @if (zoekType() === ZoekType.ZAC) {
         {{ "actie.zoeken.zac" | translate }}
-      }
-      @if (zoekType() === ZoekType.PERSONEN) {
+      } @else if (zoekType() === ZoekType.PERSONEN) {
         {{ "actie.zoeken.persoon" | translate }}
-      }
-      @if (zoekType() === ZoekType.BEDRIJVEN) {
+      } @else if (zoekType() === ZoekType.BEDRIJVEN) {
         {{ "actie.zoeken.bedrijf" | translate }}
-      }
-      @if (zoekType() === ZoekType.BAG_OBJECTEN) {
+      } @else if (zoekType() === ZoekType.BAG_OBJECTEN) {
         {{ "actie.zoeken.bag-object" | translate }}
       }
     </div>
@@ -104,7 +101,7 @@
           [placeholder]="'msg.zoeken.trefwoorden.placeholder' | translate"
           maxlength="100"
         />
-        @if (hasSearched() && zoekType() === ZoekType.ZAC) {
+        @if (hasSearched()) {
           <button
             type="button"
             [title]="'actie.zoekopdracht.wissen' | translate"
@@ -115,8 +112,7 @@
           >
             <mat-icon>close</mat-icon>
           </button>
-        }
-        @if (!hasSearched() && zoekType() === ZoekType.ZAC) {
+        } @else {
           <button
             type="button"
             (click)="zoeken()"
@@ -133,8 +129,6 @@
         }
       </mat-form-field>
     </div>
-  }
-  @if (zoekType() === ZoekType.ZAC) {
     <div class="flex-row gap-10">
       <div class="zoek-filters flex-col w25 flex-1 gap-10">
         @for (revisie of [filterRevisie()]; track revisie) {
@@ -198,29 +192,10 @@
       </div>
       <div class="flex-col w75 flex-1">
         @for (zoekObject of zoekResultaat().resultaten; track zoekObject) {
-          @if (zoekObject.type; as zoekObjectType) {
-            @switch (zoekObjectType) {
-              @case ("ZAAK") {
-                <zac-zaak-zoek-object
-                  [sideNav]="zoekenSideNav()"
-                  [zaak]="getZaakZoekObject(zoekObject)"
-                />
-              }
-              @case ("TAAK") {
-                <zac-taak-zoek-object
-                  [sideNav]="zoekenSideNav()"
-                  [taak]="getTaakZoekObject(zoekObject)"
-                />
-              }
-              @case ("DOCUMENT") {
-                <zac-document-zoek-object
-                  [sideNav]="zoekenSideNav()"
-                  [document]="getDocumentZoekObject(zoekObject)"
-                />
-              }
-              @default never;
-            }
-          }
+          <zac-zoek-resultaat
+            [zoekObject]="zoekObject"
+            [sideNav]="zoekenSideNav()"
+          />
 
           <mat-divider />
         }
@@ -231,14 +206,11 @@
         }
       </div>
     </div>
-  }
-  @if (zoekType() === ZoekType.PERSONEN) {
+  } @else if (zoekType() === ZoekType.PERSONEN) {
     <zac-persoon-zoek [sideNav]="zoekenSideNav()" />
-  }
-  @if (zoekType() === ZoekType.BEDRIJVEN) {
+  } @else if (zoekType() === ZoekType.BEDRIJVEN) {
     <zac-bedrijf-zoek [sideNav]="zoekenSideNav()" />
-  }
-  @if (zoekType() === ZoekType.BAG_OBJECTEN) {
+  } @else if (zoekType() === ZoekType.BAG_OBJECTEN) {
     <zac-bag-zoek [sideNav]="zoekenSideNav()" />
   }
   <mat-paginator

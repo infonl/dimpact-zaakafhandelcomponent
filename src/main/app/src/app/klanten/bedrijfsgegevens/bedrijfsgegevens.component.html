@@ -81,18 +81,12 @@
         label="bedrijfsnaam"
         [value]="bedrijfQuery.data()?.naam"
       />
-      @if (initiatorIdentificatie().kvkNummer) {
-        <zac-static-text
-          label="kvknummer"
-          [value]="initiatorIdentificatie().kvkNummer"
-        />
-      } @else {
-        <zac-static-text
-          label="kvknummer"
-          [icon]="warningIcon"
-          [value]="'msg.error.kvk.unknown' | translate"
-        />
-      }
+      @let kvkNummer = initiatorIdentificatie().kvkNummer;
+      <zac-static-text
+        label="kvknummer"
+        [icon]="kvkNummer ? null : warningIcon"
+        [value]="kvkNummer || ('msg.error.kvk.unknown' | translate)"
+      />
       @if (initiatorIdentificatie().vestigingsnummer) {
         <zac-static-text
           label="vestigingsnummer"
@@ -158,26 +152,20 @@
           </div>
         }
       </div>
-      @if (profiel()) {
+      @if (profiel(); as profiel) {
         <zac-static-text
           label="totaal-werkzame-personen"
-          [value]="profiel()?.totaalWerkzamePersonen"
+          [value]="profiel.totaalWerkzamePersonen"
         />
-      }
-      @if (profiel()) {
         <zac-static-text
           label="hoofdactiviteit"
-          [value]="profiel()?.sbiHoofdActiviteit"
+          [value]="profiel.sbiHoofdActiviteit"
         />
-      }
-      @if (profiel()) {
         <zac-static-text
           label="activiteiten"
-          [value]="profiel()?.sbiActiviteiten?.join(',\r\n')"
+          [value]="profiel.sbiActiviteiten?.join(',\r\n')"
         />
-      }
-      @if (profiel()) {
-        <zac-static-text label="website" [value]="profiel()?.website" />
+        <zac-static-text label="website" [value]="profiel.website" />
       }
       @if (profiel()?.rechtsvorm) {
         <zac-static-text label="rechtsvorm" [value]="profiel()?.rechtsvorm" />
