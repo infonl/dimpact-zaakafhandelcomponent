@@ -130,6 +130,8 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     InformatieObjectenService,
   );
 
+  private readonly queryClient = inject(QueryClient);
+
   readonly actionsSidenav = viewChild.required<MatDrawer>("actionsSidenav");
   readonly sideNavContainer =
     viewChild.required<MatSidenavContainer>("sideNavContainer");
@@ -209,8 +211,6 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
       this.updateTaakdataMutation.isPending() ||
       this.completeTaakMutation.isPending(),
   );
-
-  private readonly queryClient = inject(QueryClient);
 
   private readonly taakIdToReread = signal<string | null>(null);
   private routedTaak?: GeneratedType<"RestTask">;

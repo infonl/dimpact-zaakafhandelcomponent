@@ -33,11 +33,11 @@ import { GeneratedType } from "../../shared/utils/generated-types";
   imports: [StaticTextComponent, TranslatePipe],
 })
 export class LocatieTonenComponent implements AfterViewInit {
+  private readonly locationService = inject(LocationService);
+
   readonly currentLocation = input.required<GeneratedType<"RestGeometry">>();
 
   readonly openLayersMapRef = viewChild.required<ElementRef>("openLayersMap");
-
-  private readonly locationService = inject(LocationService);
 
   protected readonly nearestAddress = signal<AddressResult | undefined>(
     undefined,

@@ -198,6 +198,7 @@ module.exports = defineConfig(
         "error",
         { type: "attribute", prefix: "zac", style: "camelCase" },
       ],
+      "@angular-eslint/inject-at-top": "error",
       "@angular-eslint/no-async-lifecycle-method": "error",
       "@angular-eslint/no-attribute-decorator": "error",
       "@angular-eslint/no-developer-preview": "error",

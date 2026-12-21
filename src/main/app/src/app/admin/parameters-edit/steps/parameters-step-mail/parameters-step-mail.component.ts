@@ -56,8 +56,6 @@ import {
   ],
 })
 export class ParametersStepMailComponent {
-  readonly form = input.required<MailForm>();
-
   private readonly mailtemplateBeheerService = inject(
     MailtemplateBeheerService,
   );
@@ -65,6 +63,8 @@ export class ParametersStepMailComponent {
   private readonly zaakafhandelParametersService = inject(
     ZaakafhandelParametersService,
   );
+
+  readonly form = input.required<MailForm>();
 
   private readonly mailtemplatesQuery = injectQuery(() =>
     this.mailtemplateBeheerService.listKoppelbareMailtemplates(),

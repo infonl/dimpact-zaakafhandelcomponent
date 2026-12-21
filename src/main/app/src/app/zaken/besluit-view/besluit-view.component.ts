@@ -60,13 +60,13 @@ import { BesluitIntrekkenDialogComponent } from "./besluit-intrekken-dialog/besl
   ],
 })
 export class BesluitViewComponent {
-  readonly besluiten = input.required<GeneratedType<"RestBesluit">[]>();
-  readonly readonly = input.required<boolean>();
-  readonly besluitWijzigen = output<GeneratedType<"RestBesluit">>();
-
   private readonly zakenService = inject(ZakenService);
   private readonly dialog = inject(MatDialog);
   private readonly formBuilder = inject(FormBuilder);
+
+  readonly besluiten = input.required<GeneratedType<"RestBesluit">[]>();
+  readonly readonly = input.required<boolean>();
+  readonly besluitWijzigen = output<GeneratedType<"RestBesluit">>();
 
   readonly indicatiesLayout = IndicatiesLayout;
 

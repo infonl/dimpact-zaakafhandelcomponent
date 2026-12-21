@@ -47,15 +47,15 @@ import {
   ],
 })
 export class ParametersStepHumantasksComponent {
-  readonly form = input.required<HumanTasksForm>();
-  readonly zaaktypeOmschrijving = input.required<string>();
-
   private readonly zaakafhandelParametersService = inject(
     ZaakafhandelParametersService,
   );
   private readonly referentieTabelService = inject(ReferentieTabelService);
   private readonly identityService = inject(IdentityService);
   private readonly utilService = inject(UtilService);
+
+  readonly form = input.required<HumanTasksForm>();
+  readonly zaaktypeOmschrijving = input.required<string>();
 
   protected readonly formulierDefinitiesQuery = injectQuery(() =>
     this.zaakafhandelParametersService.listFormulierDefinities(),

@@ -49,6 +49,11 @@ import { ZoekFilters } from "./zoekfilters.model";
   ],
 })
 export class ZoekopdrachtComponent implements OnInit, OnDestroy {
+  private readonly gebruikersvoorkeurenService = inject(
+    GebruikersvoorkeurenService,
+  );
+  private readonly dialog = inject(MatDialog);
+
   readonly werklijst = input.required<GeneratedType<"Werklijst">>();
   readonly zoekFilters = input.required<ZoekFilters>();
   readonly zoekopdracht = output<GeneratedType<"RestZoekopdracht"> | null>();
@@ -59,10 +64,6 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
   protected readonly actieveFilters = signal(false);
   private filtersChangedSubscription$!: Subscription;
   private appliedZoekopdrachtId: number | null = null;
-  private readonly gebruikersvoorkeurenService = inject(
-    GebruikersvoorkeurenService,
-  );
-  private readonly dialog = inject(MatDialog);
   private readonly zoekopdrachtenQuery = injectQuery(() =>
     this.gebruikersvoorkeurenService.listZoekOpdrachten(this.werklijst()),
   );

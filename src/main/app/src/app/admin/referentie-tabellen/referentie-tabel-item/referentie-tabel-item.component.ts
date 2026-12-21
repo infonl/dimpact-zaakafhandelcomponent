@@ -41,12 +41,12 @@ import {
   ],
 })
 export class ReferentieTabelItemComponent {
+  private readonly service = inject(ReferentieTabelService);
+  private readonly dialog = inject(MatDialog);
+
   readonly tabel = input.required<GeneratedType<"RestReferenceTable">>();
 
   protected readonly columns = ["index", "name", "actions"] as const;
-
-  private readonly service = inject(ReferentieTabelService);
-  private readonly dialog = inject(MatDialog);
 
   private readonly deleteValueIntent = computed(() =>
     this.service.deleteReferentieTabelValue(this.tabel()),

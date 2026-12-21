@@ -23,11 +23,11 @@ export const LINKABLE_ZAKEN_PAGINATION_SIZE = 10;
   providedIn: "root",
 })
 export class ZoekenService {
+  private readonly zacQueryClient = inject(ZacQueryClient);
+
   public readonly trefwoorden = signal<string | null>(null);
   public readonly hasSearched = signal(false);
   public reset$ = new Subject<void>();
-
-  private readonly zacQueryClient = inject(ZacQueryClient);
 
   list(body: PutBody<"/rest/zoeken/list">) {
     return this.zacQueryClient.PUT_QUERY("/rest/zoeken/list", body);

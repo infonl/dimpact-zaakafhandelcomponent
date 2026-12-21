@@ -45,11 +45,11 @@ type Zaaktype = Pick<
   ],
 })
 export class ParametersStepAlgemeenComponent {
+  private readonly identityService = inject(IdentityService);
+
   readonly form = input.required<AlgemeenForm>();
   readonly zaaktype = input.required<Zaaktype>();
   readonly isZaakspecifiekAutoriseerbaar = input(false);
-
-  private readonly identityService = inject(IdentityService);
 
   private readonly groepenQuery = injectQuery(() => {
     const omschrijving = this.zaaktype().omschrijving ?? "";

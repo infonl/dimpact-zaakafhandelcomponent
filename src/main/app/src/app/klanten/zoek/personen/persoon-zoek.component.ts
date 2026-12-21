@@ -80,6 +80,8 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
   private readonly configuratieService = inject(ConfiguratieService);
   private readonly formCommunicationService = inject(FormCommunicatieService);
 
+  private readonly queryClient = inject(QueryClient);
+
   readonly persoon = output<GeneratedType<"RestPersoon">>();
   readonly isSelectable = input(false, { transform: booleanAttribute });
   readonly zaaktypeUUID = input<string | null | undefined>(null);
@@ -181,8 +183,6 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
   protected readonly brpGemeenten = computed(
     () => this.brpGemeentenQuery.data() || [],
   );
-
-  private readonly queryClient = inject(QueryClient);
 
   constructor() {
     this.formGroup.valueChanges

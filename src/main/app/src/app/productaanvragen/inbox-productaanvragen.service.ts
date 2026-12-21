@@ -12,9 +12,10 @@ import { ZacQueryClient } from "../shared/http/zac-query-client";
   providedIn: "root",
 })
 export class InboxProductaanvragenService {
-  private basepath = "/rest/inbox-productaanvragen";
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);
+
+  private basepath = "/rest/inbox-productaanvragen";
 
   list(body: PutBody<"/rest/inbox-productaanvragen">) {
     return this.zacQueryClient.PUT_QUERY("/rest/inbox-productaanvragen", body);

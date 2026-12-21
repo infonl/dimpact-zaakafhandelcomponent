@@ -74,6 +74,8 @@ export class InformatieObjectLinkComponent {
   private readonly translate = inject(TranslateService);
   private readonly formBuilder = inject(FormBuilder);
 
+  private readonly queryClient = inject(QueryClient);
+
   readonly infoObject = input<GeneratedType<
     | "RestDetachedDocument"
     | "RestInboxDocument"
@@ -182,8 +184,6 @@ export class InformatieObjectLinkComponent {
     onError: (_error, { ids }) =>
       this.bulkLinkFinished.emit({ notLinkedIds: ids }),
   }));
-
-  private readonly queryClient = inject(QueryClient);
 
   constructor() {
     effect(() => {

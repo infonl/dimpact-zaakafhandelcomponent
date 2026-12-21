@@ -20,14 +20,14 @@ import { TabelGegevens } from "../model/tabel-gegevens";
   standalone: true,
 })
 export abstract class WerklijstComponent implements OnInit {
+  protected readonly queryClient = inject(QueryClient);
+
   abstract gebruikersvoorkeurenService: GebruikersvoorkeurenService;
   abstract route: ActivatedRoute;
   protected readonly aantalPerPagina = signal(0);
   protected readonly pageSizeOptions = signal([0]);
   protected readonly werklijstRechten =
     signal<GeneratedType<"RestWerklijstRechten"> | null>(null);
-
-  protected readonly queryClient = inject(QueryClient);
 
   private readonly updateAantalPerPaginaMutation = injectMutation(() =>
     this.gebruikersvoorkeurenService.updateAantalPerPagina(),

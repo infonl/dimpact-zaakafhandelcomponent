@@ -75,6 +75,11 @@ export class BpmnProcessDefinitionsComponent
   extends AdminComponent
   implements OnInit
 {
+  private readonly dialog = inject(MatDialog);
+  private readonly bpmnService = inject(BpmnService);
+  private readonly foutAfhandelingService = inject(FoutAfhandelingService);
+  private readonly injector = inject(Injector);
+
   readonly sideNavContainer =
     viewChild.required<MatSidenavContainer>("sideNavContainer");
   readonly nodeRows = viewChildren(BpmnNodeRowDirective);
@@ -103,11 +108,6 @@ export class BpmnProcessDefinitionsComponent
 
   hasChild = (_: number, node: Node): node is BpmnProcessDefinitionGroupNode =>
     "definition" in node;
-
-  private readonly dialog = inject(MatDialog);
-  private readonly bpmnService = inject(BpmnService);
-  private readonly foutAfhandelingService = inject(FoutAfhandelingService);
-  private readonly injector = inject(Injector);
 
   private readonly uploadMutation = injectMutation(() => ({
     ...this.bpmnService.uploadProcessDefinitionQuery(),

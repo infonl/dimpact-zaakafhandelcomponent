@@ -7,8 +7,9 @@ import { Directive, ElementRef, inject, input } from "@angular/core";
 
 @Directive({ selector: "[zacReferentieTabelRow]", standalone: true })
 export class ReferentieTabelRowDirective {
+  readonly element = inject(ElementRef<HTMLElement>);
+
   readonly tabelId = input.required<number | null | undefined>({
     alias: "zacReferentieTabelRow",
   });
-  readonly element = inject(ElementRef<HTMLElement>);
 }

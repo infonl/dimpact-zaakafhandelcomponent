@@ -23,11 +23,12 @@ import { AbstractTaskForm } from "./abstract-task-form";
 export class ExternAdviesMailTaskForm extends AbstractTaskForm {
   private readonly mailtemplateService = inject(MailtemplateService);
   private readonly zakenService = inject(ZakenService);
-  private readonly prefillContactEmail = injectContactEmailPrefill();
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,
   );
   private readonly queryClient = inject(QueryClient);
+
+  private readonly prefillContactEmail = injectContactEmailPrefill();
 
   async requestForm(zaak: GeneratedType<"RestZaak">): Promise<FormField[]> {
     const replyToControl = this.formBuilder.control<string | null>(null);

@@ -34,8 +34,9 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,
   );
-  private readonly prefillContactEmail = injectContactEmailPrefill();
   private readonly queryClient = inject(QueryClient);
+
+  private readonly prefillContactEmail = injectContactEmailPrefill();
 
   async requestForm(
     zaak: GeneratedType<"RestZaak">,

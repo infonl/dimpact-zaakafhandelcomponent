@@ -40,12 +40,12 @@ import { GeneratedType } from "../../../../shared/utils/generated-types";
   ],
 })
 export class MultiFacetFilterComponent implements OnInit {
+  private readonly formBuilder = inject(FormBuilder);
+
   readonly filter = input.required<GeneratedType<"FilterParameters">>();
   readonly opties = input.required<GeneratedType<"FilterResultaat">[]>();
   readonly label = input.required<string>();
   readonly changed = output<GeneratedType<"FilterParameters">>();
-
-  private readonly formBuilder = inject(FormBuilder);
 
   protected formGroup = this.formBuilder.group<{
     [key: string]: FormControl<boolean | null>;

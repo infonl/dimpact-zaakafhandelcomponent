@@ -88,6 +88,15 @@ import {
   ],
 })
 export class ZaakCreateComponent {
+  private readonly zakenService = inject(ZakenService);
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly identityService = inject(IdentityService);
+  private readonly translateService = inject(TranslateService);
+  private readonly router = inject(Router);
+  private readonly klantenService = inject(KlantenService);
+  private readonly referentieTabelService = inject(ReferentieTabelService);
+  private readonly queryClient = inject(QueryClient);
+
   readonly koppeling = input<ZaakCreateKoppeling | null>(null);
   /**
    * Drawer of the embedding component in which the pickers open, instead of the drawer of this component.
@@ -97,15 +106,6 @@ export class ZaakCreateComponent {
   readonly zaakCreated = output<string>();
   readonly cancelled = output<void>();
 
-  private readonly zakenService = inject(ZakenService);
-  private readonly formBuilder = inject(FormBuilder);
-  private readonly identityService = inject(IdentityService);
-  private readonly translateService = inject(TranslateService);
-  private readonly router = inject(Router);
-  private readonly klantenService = inject(KlantenService);
-  private readonly referentieTabelService = inject(ReferentieTabelService);
-
-  private readonly queryClient = inject(QueryClient);
   static DEFAULT_CHANNEL = "E-formulier";
 
   private readonly ownSidenav = viewChild(MatSidenav);

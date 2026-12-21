@@ -56,6 +56,12 @@ import { FORMIO_NL_TRANSLATIONS } from "./formio-wrapper.i18n-translations.nl";
   ],
 })
 export class FormioWrapperComponent implements OnInit, AfterViewInit {
+  private readonly elementRef = inject(ElementRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly bootstrapLoader = inject(FormioBootstrapLoaderService);
+  private readonly customFunctions = inject(FormioCustomFunctions);
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly form = input<unknown>();
   readonly zaak = input<GeneratedType<"RestZaak">>();
   readonly taak = input<GeneratedType<"RestTask">>();
@@ -87,14 +93,9 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
 
   readonly formioComponent = viewChild(FormioComponent);
 
-  private readonly elementRef = inject(ElementRef);
-  private readonly document = inject(DOCUMENT);
-  private readonly bootstrapLoader = inject(FormioBootstrapLoaderService);
   protected readonly stylesLoaded = signal(false);
 
   private static activeElementPatched = false;
-  private readonly customFunctions = inject(FormioCustomFunctions);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly rebuild$ = new ReplaySubject<void>(1);
   protected readonly evalContext = signal<Record<string, unknown>>({});
   protected readonly evalContextReady = signal(false);

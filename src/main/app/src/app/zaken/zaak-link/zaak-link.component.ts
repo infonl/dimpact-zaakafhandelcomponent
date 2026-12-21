@@ -101,15 +101,15 @@ const newCaseRelationOption = <T extends ZaakCreateKoppeling["relatieType"]>(
   ],
 })
 export class ZaakLinkComponent {
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly zoekenService = inject(ZoekenService);
+  private readonly zakenService = inject(ZakenService);
+
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
   readonly sideNav = input.required<MatDrawer>();
   readonly zaakLinked = output<void>();
 
   protected readonly zaakCreate = viewChild(ZaakCreateComponent);
-
-  private readonly formBuilder = inject(FormBuilder);
-  private readonly zoekenService = inject(ZoekenService);
-  private readonly zakenService = inject(ZakenService);
 
   protected readonly koppelZaakMutation = injectMutation(() => ({
     ...this.zakenService.koppelZaakMutation(),

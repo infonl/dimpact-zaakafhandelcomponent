@@ -63,6 +63,10 @@ export class ReferentieTabellenComponent
   extends AdminComponent
   implements OnInit
 {
+  private readonly service = inject(ReferentieTabelService);
+  private readonly dialog = inject(MatDialog);
+  private readonly queryClient = inject(QueryClient);
+
   protected readonly sideNavContainer =
     viewChild.required<MatSidenavContainer>("sideNavContainer");
 
@@ -71,9 +75,6 @@ export class ReferentieTabellenComponent
   private readonly scrollToId = signal<number | null>(null);
   private readonly rows = viewChildren(ReferentieTabelRowDirective);
 
-  private readonly service = inject(ReferentieTabelService);
-  private readonly dialog = inject(MatDialog);
-  private readonly queryClient = inject(QueryClient);
   private readonly deleteReferentieTabelMutation = injectMutation(() => ({
     ...this.service.deleteReferentieTabel(),
     onSuccess: (_response, tabel) => {
