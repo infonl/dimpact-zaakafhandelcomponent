@@ -1735,7 +1735,7 @@ In het zoekpaneel kan gekozen worden voor vier categorieën: zaken, personen, be
 Een zoekopdracht begint met het invullen van één of meer zoektermen in het ‘Zoeken’ veld. Hierbij kunnen onder andere de volgende hulpmiddelen gebruikt worden:
 
 - Zoeken met booleaanse operatoren AND (&& of +), OR en NOT (!) Voorbeeld: bbq + park geeft alleen resultaten waarin beide woorden voorkomen
-- Zoeken met \* wildcard in een zoekterm. Voorbeeld: fees\* vindt feest en feessie
+- Een zoekterm vindt ook de woorden waar de zoekterm een deel van is. Voorbeeld: regressie vindt ook Regressietest, en vergunning vindt ook bouwvergunning
 
 Na het uitvoeren van de zoekopdracht kunnen de resultaten gefilterd worden op de zaak-, taak- of documentkenmerken die aan de linkerkant van het panel met checkboxen beschikbaar zijn. Het aanvinken van een optie filtert direct de zoekresultaten.
 

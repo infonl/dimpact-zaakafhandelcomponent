@@ -560,6 +560,97 @@ class SearchRestServiceTest : BehaviorSpec({
         }
     }
 
+    context("Searching free-text fields for part of a word") {
+        given(
+            """
+            A zaak whose description holds a compound word and a word that Dutch stemming shortens, has been indexed,
+            and a logged-in raadpleger
+            """.trimIndent()
+        ) {
+            val zaakDescription = "Zoekregressietest bouwvergunning $now"
+            val (zaakIdentification, _) = zaakHelper.createZaak(
+                zaakDescription = zaakDescription,
+                zaaktypeUuid = ZAAKTYPE_CMMN_TEST_2_UUID,
+                indexZaak = true,
+                testUser = BEHEERDER_1
+            )
+
+            fun searchZaken(zoekVeld: String, text: String) = itestHttpClient.performPutRequest(
+                url = "$ZAC_API_URI/zoeken/list",
+                requestBodyAsString = """
+                    {
+                        "alleenMijnZaken": false,
+                        "alleenOpenstaandeZaken": true,
+                        "alleenAfgeslotenZaken": false,
+                        "alleenMijnTaken": false,
+                        "zoeken": { "$zoekVeld": "$text" },
+                        "filters": {},
+                        "datums": {},
+                        "rows": 10,
+                        "page": 0,
+                        "type": "ZAAK"
+                    }
+                """.trimIndent(),
+                testUser = RAADPLEGER_1
+            )
+
+            val onlyTheZaak = """
+                {
+                  "resultaten" : [ {
+                    "identificatie" : "$zaakIdentification",
+                    "omschrijving" : "$zaakDescription"
+                  } ],
+                  "totaal" : 1
+                }
+            """.trimIndent()
+
+            `when`("the zaak description is searched for a word that is part of a compound word in it") {
+                val response = searchZaken("ZAAK_OMSCHRIJVING", "regressie $now")
+
+                then("the zaak is found") {
+                    response.code shouldBe HTTP_OK
+                    response.bodyAsString shouldEqualJsonIgnoringOrderAndExtraneousFields onlyTheZaak
+                }
+            }
+
+            `when`("the zaak description is searched for the end of a word that Dutch stemming shortens") {
+                val response = searchZaken("ZAAK_OMSCHRIJVING", "vergunning $now")
+
+                then("the zaak is found") {
+                    response.code shouldBe HTTP_OK
+                    response.bodyAsString shouldEqualJsonIgnoringOrderAndExtraneousFields onlyTheZaak
+                }
+            }
+
+            `when`("all text is searched for a word that is part of a compound word in the zaak description") {
+                val response = searchZaken("ALLE", "REGRESSIE $now")
+
+                then("the zaak is found, whatever the case of the searched word") {
+                    response.code shouldBe HTTP_OK
+                    response.bodyAsString shouldEqualJsonIgnoringOrderAndExtraneousFields onlyTheZaak
+                }
+            }
+
+            `when`("the zaak description is searched for its whole words and a stop word that it does not contain") {
+                val response = searchZaken("ZAAK_OMSCHRIJVING", "de zoekregressietest $now")
+
+                then("the zaak is found, because a search on whole words ignores the stop word") {
+                    response.code shouldBe HTTP_OK
+                    response.bodyAsString shouldEqualJsonIgnoringOrderAndExtraneousFields onlyTheZaak
+                }
+            }
+
+            `when`("the zaak description is searched for a word that it does not contain") {
+                val response = searchZaken("ZAAK_OMSCHRIJVING", "omgevingsvergunning $now")
+
+                then("no zaak is found") {
+                    response.code shouldBe HTTP_OK
+                    response.bodyAsString shouldEqualJsonIgnoringOrderAndExtraneousFields """{ "totaal" : 0 }"""
+                }
+            }
+        }
+    }
+
     context("Listing zaken for information object type") {
         given(
             """Two zaken have been created, each with a different zaaktype, and have been indexed, 
