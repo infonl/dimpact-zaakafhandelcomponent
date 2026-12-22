@@ -29,7 +29,7 @@
 ## 5. Verify
 
 - [x] 5.1 `npm ci` without peer dependency conflicts
-- [ ] 5.2 `tsc --project .`, `npm run lint` and the full Jest suite with `ng test` pass. Fix specs that hang on `whenStable()`
+- [x] 5.2 `tsc --project .`, `npm run lint` and the full Jest suite with `ng test` pass. Fix specs that hang on `whenStable()`
 - [ ] 5.3 Runtime check in the local stack: global loading indicator, zaken and taken werkvoorraad (assign/vrijgeven), a zaak view and a taak view, devtools in dev mode
 - [ ] 5.4 Reload the page: the persisted cache still restores
 - [ ] 5.5 Production build: initial total close to `main`

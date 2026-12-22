@@ -51,10 +51,6 @@ export function cacheZaakViewReads(zaak: GeneratedType<"RestZaak">) {
     [],
   );
   testQueryClient.setQueryData(
-    zakenService.readOpschortingZaak(zaakUuid).queryKey,
-    fromPartial<GeneratedType<"RestZaakOpschorting">>({}),
-  );
-  testQueryClient.setQueryData(
     zakenService.listBesluittypes(zaak.zaaktype.uuid).queryKey,
     [],
   );

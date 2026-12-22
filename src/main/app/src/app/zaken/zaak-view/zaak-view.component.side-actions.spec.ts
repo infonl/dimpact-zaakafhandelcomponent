@@ -396,6 +396,8 @@ describe(ZaakViewComponent.name, () => {
   describe("the BAG object koppelen side action", () => {
     it("makes the BAG search selectable", async () => {
       mockActivatedRoute.data.next({ zaak });
+      fixture.detectChanges();
+      await sleep();
       sideActions.activeAction.set("actie.bag-object.koppelen");
       fixture.detectChanges();
       await fixture.whenStable();
@@ -420,6 +422,8 @@ describe(ZaakViewComponent.name, () => {
         }),
       ]);
       mockActivatedRoute.data.next({ zaak });
+      fixture.detectChanges();
+      await sleep();
       sideActions.activeAction.set("actie.bag-object.koppelen");
       fixture.detectChanges();
       await fixture.whenStable();

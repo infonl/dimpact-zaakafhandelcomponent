@@ -21,7 +21,7 @@ import { of, ReplaySubject } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
-import { testQueryClient } from "../../../../setupJest";
+import { sleep, testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { InformatieObjectCreateAttendedComponent } from "../../informatie-objecten/informatie-object-create-attended/informatie-object-create-attended.component";
@@ -235,6 +235,10 @@ describe(ZaakViewComponent.name, () => {
     TestBed.inject(MatDialog);
 
     cacheZaakViewReads(zaak);
+    testQueryClient.setQueryData(
+      zakenService.readOpschortingZaak(zaak.uuid).queryKey,
+      fromPartial<GeneratedType<"RestZaakOpschorting">>({}),
+    );
     fixture = TestBed.createComponent(ZaakViewComponent);
     loader = TestbedHarnessEnvironment.loader(fixture);
     sideActions = fixture.debugElement.injector.get(ZaakSideActionService);
@@ -260,6 +264,7 @@ describe(ZaakViewComponent.name, () => {
 
     beforeEach(() => {
       mockActivatedRoute.data.next({ zaak: opschortenZaak });
+      fixture.detectChanges();
     });
 
     it("should show the button", async () => {
@@ -277,6 +282,7 @@ describe(ZaakViewComponent.name, () => {
             hasEerdereOpschorting: true,
           },
         });
+        fixture.detectChanges();
       });
 
       it("should not show the button", async () => {
@@ -301,6 +307,7 @@ describe(ZaakViewComponent.name, () => {
 
     beforeEach(() => {
       mockActivatedRoute.data.next({ zaak: hervattenZaak });
+      fixture.detectChanges();
     });
 
     it("should show the button", async () => {
@@ -321,6 +328,7 @@ describe(ZaakViewComponent.name, () => {
             },
           },
         });
+        fixture.detectChanges();
       });
 
       it("should not show the button", async () => {
@@ -339,6 +347,7 @@ describe(ZaakViewComponent.name, () => {
             isOpgeschort: false,
           },
         });
+        fixture.detectChanges();
       });
 
       it("should not show the button", async () => {
@@ -357,6 +366,7 @@ describe(ZaakViewComponent.name, () => {
             isProcesGestuurd: true,
           },
         });
+        fixture.detectChanges();
       });
 
       it("should not show the button", async () => {
@@ -548,6 +558,8 @@ describe(ZaakViewComponent.name, () => {
 
     it("should show the button when the brondatumZetten right is true and the afleidingswijze is EIGENSCHAP", async () => {
       mockActivatedRoute.data.next({ zaak: brondatumZettenZaak });
+      fixture.detectChanges();
+      await sleep();
 
       const button = await loader.getHarness(
         MatNavListItemHarness.with({
@@ -567,6 +579,8 @@ describe(ZaakViewComponent.name, () => {
           },
         },
       });
+      fixture.detectChanges();
+      await sleep();
 
       const button = await loader.getHarnessOrNull(
         MatNavListItemHarness.with({
@@ -591,6 +605,8 @@ describe(ZaakViewComponent.name, () => {
           }),
         },
       });
+      fixture.detectChanges();
+      await sleep();
 
       const button = await loader.getHarnessOrNull(
         MatNavListItemHarness.with({
@@ -604,6 +620,8 @@ describe(ZaakViewComponent.name, () => {
       mockActivatedRoute.data.next({
         zaak: { ...brondatumZettenZaak, resultaat: null },
       });
+      fixture.detectChanges();
+      await sleep();
 
       const button = await loader.getHarnessOrNull(
         MatNavListItemHarness.with({
@@ -615,6 +633,8 @@ describe(ZaakViewComponent.name, () => {
 
     it("should open the dialog with the zaak data when clicked", async () => {
       mockActivatedRoute.data.next({ zaak: brondatumZettenZaak });
+      fixture.detectChanges();
+      await sleep();
       const dialog = TestBed.inject(MatDialog);
 
       const button = await loader.getHarness(
@@ -632,6 +652,8 @@ describe(ZaakViewComponent.name, () => {
 
     it("should not show a snackbar when the dialog closes without a result", async () => {
       mockActivatedRoute.data.next({ zaak: brondatumZettenZaak });
+      fixture.detectChanges();
+      await sleep();
       const snackbarSpy = jest.spyOn(utilService, "openSnackbar");
       jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of(undefined));
 
@@ -683,6 +705,8 @@ describe(ZaakViewComponent.name, () => {
         );
 
       mockActivatedRoute.data.next({ zaak: baseZaak });
+      fixture.detectChanges();
+      await sleep();
 
       const subheader = await loader.getHarness(
         MatSubheaderHarness.with({ text: "actie.zaak.acties" }),
@@ -705,6 +729,8 @@ describe(ZaakViewComponent.name, () => {
           },
         },
       });
+      fixture.detectChanges();
+      await sleep();
 
       const subheader = await loader.getHarness(
         MatSubheaderHarness.with({ text: "actie.zaak.acties" }),
@@ -718,6 +744,8 @@ describe(ZaakViewComponent.name, () => {
         .mockReturnValue(planItemsQuery([]));
 
       mockActivatedRoute.data.next({ zaak: baseZaak });
+      fixture.detectChanges();
+      await sleep();
 
       const subheader = await loader.getHarnessOrNull(
         MatSubheaderHarness.with({ text: "actie.zaak.acties" }),
@@ -948,7 +976,8 @@ describe(ZaakViewComponent.name, () => {
         .mockReturnValue(createQueryOptions([]) as never);
 
       mockActivatedRoute.data.next({ zaak: zaakWithEveryPanel });
-      fixture.detectChanges();
+      // The mail panels release a pending task only in a later change detection.
+      fixture.autoDetectChanges();
     });
 
     it.each(panelsOpenedFromTheMenu)(
@@ -959,7 +988,6 @@ describe(ZaakViewComponent.name, () => {
         );
 
         await button.click();
-        fixture.detectChanges();
 
         expect(await loader.getChildLoader(panel)).toBeTruthy();
       },
