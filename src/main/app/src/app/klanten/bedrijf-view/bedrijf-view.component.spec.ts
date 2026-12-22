@@ -355,7 +355,7 @@ describe(BedrijfViewComponent.name, () => {
   });
 
   describe("profiel ophalen button", () => {
-    it("is enabled when vestigingsnummer is present", async () => {
+    it("is enabled when vestigingsnummer is present", () => {
       routeDataSubject.next({
         bedrijf: makeBedrijf({
           type: "RECHTSPERSOON",
@@ -366,7 +366,7 @@ describe(BedrijfViewComponent.name, () => {
       expect(profielOphalenButton()).toBeEnabled();
     });
 
-    it("is enabled when type is RECHTSPERSOON with kvkNummer", async () => {
+    it("is enabled when type is RECHTSPERSOON with kvkNummer", () => {
       routeDataSubject.next({
         bedrijf: makeBedrijf({
           type: "RECHTSPERSOON",
@@ -378,7 +378,7 @@ describe(BedrijfViewComponent.name, () => {
       expect(profielOphalenButton()).toBeEnabled();
     });
 
-    it("is disabled when vestigingsnummer is absent and no kvkNummer", async () => {
+    it("is disabled when vestigingsnummer is absent and no kvkNummer", () => {
       routeDataSubject.next({
         bedrijf: makeBedrijf({
           vestigingsnummer: undefined,

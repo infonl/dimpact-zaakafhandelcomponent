@@ -354,7 +354,7 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   protected openPersoonPagina(persoon: GeneratedType<"RestPersoon">) {
-    this.sideNav()?.close();
+    void this.sideNav()?.close();
     void this.router.navigate(["/persoon/", persoon.temporaryPersonId]);
   }
 

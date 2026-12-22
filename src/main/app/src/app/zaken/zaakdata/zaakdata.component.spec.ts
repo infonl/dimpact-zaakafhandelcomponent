@@ -85,7 +85,7 @@ describe(ZaakdataComponent.name, () => {
     zakenService = TestBed.inject(ZakenService);
     jest.spyOn(zakenService, "listProcesVariabelen").mockReturnValue({
       queryKey: ["procesvariabelen"],
-      queryFn: async () => [],
+      queryFn: () => Promise.resolve([]),
     } as never);
   });
 

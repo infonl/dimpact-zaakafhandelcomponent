@@ -186,7 +186,7 @@ export function configureFormioSetupServiceTestBed() {
       provideQueryClient(testQueryClient),
       provideTranslateService(),
     ],
-  }).compileComponents();
+  });
 
   return {
     formioSetupService: TestBed.inject(FormioSetupService),

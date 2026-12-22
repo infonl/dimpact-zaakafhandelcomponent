@@ -305,7 +305,7 @@ export class InboxProductaanvragenListComponent
   protected aanmakenZaak(
     inboxProductaanvraag: GeneratedType<"RestInboxProductaanvraag">,
   ) {
-    this.router.navigateByUrl("zaken/create", {
+    void this.router.navigateByUrl("zaken/create", {
       state: { inboxProductaanvraag },
     });
   }

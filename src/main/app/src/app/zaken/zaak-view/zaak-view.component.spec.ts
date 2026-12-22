@@ -163,23 +163,27 @@ describe(ZaakViewComponent.name, () => {
     jest.spyOn(KlantenService.prototype, "readPersoon").mockReturnValue(
       queryOptions({
         queryKey: ["fakePersoon"],
-        queryFn: async () =>
-          fromPartial<GeneratedType<"RestPersoon">>({
-            naam: "fakePersoonNaam",
-            indicaties: [],
-          }),
+        queryFn: () =>
+          Promise.resolve(
+            fromPartial<GeneratedType<"RestPersoon">>({
+              naam: "fakePersoonNaam",
+              indicaties: [],
+            }),
+          ),
       }) as ReturnType<KlantenService["readPersoon"]>,
     );
     jest.spyOn(KlantenService.prototype, "readBedrijf").mockReturnValue(
       queryOptions({
         queryKey: ["fakeBedrijf"],
-        queryFn: async () =>
-          fromPartial<GeneratedType<"RestBedrijf">>({
-            naam: "fakeBedrijfNaam",
-            identificatieType: "VN",
-            vestigingsnummer: "fakeVestigingsnummer",
-            kvkNummer: "fakeKvkNummer",
-          }),
+        queryFn: () =>
+          Promise.resolve(
+            fromPartial<GeneratedType<"RestBedrijf">>({
+              naam: "fakeBedrijfNaam",
+              identificatieType: "VN",
+              vestigingsnummer: "fakeVestigingsnummer",
+              kvkNummer: "fakeKvkNummer",
+            }),
+          ),
       }) as ReturnType<KlantenService["readBedrijf"]>,
     );
 
@@ -192,7 +196,7 @@ describe(ZaakViewComponent.name, () => {
   });
 
   describe("content margins", () => {
-    it("updates them once the view is initialised, also when the menu is already final on the first effect pass", async () => {
+    it("updates them once the view is initialised, also when the menu is already final on the first effect pass", () => {
       jest
         .spyOn(TestBed.inject(PolicyService), "readBrpRechten")
         .mockReturnValue(
@@ -280,7 +284,7 @@ describe(ZaakViewComponent.name, () => {
             "/rest/notities/zaken/{uuid}",
             { path: { uuid: zaak.uuid } },
           ],
-          queryFn: async () => notitiesOnServer,
+          queryFn: () => Promise.resolve(notitiesOnServer),
           staleTime: StaleTimes.Long,
         }) as ReturnType<NotitieService["listNotities"]>,
       );

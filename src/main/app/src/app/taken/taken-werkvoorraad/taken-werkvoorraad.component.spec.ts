@@ -62,7 +62,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
     data: of(mockRouteData),
   });
 
-  beforeEach(async () => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [TakenWerkvoorraadComponent, NoopAnimationsModule],
       providers: [

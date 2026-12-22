@@ -32,7 +32,7 @@ describe("INVALIDATION_MAP", () => {
     const rule = INVALIDATION_MAP[endpoint] as Parameters<
       typeof applyRule<typeof context>
     >[1];
-    applyRule(testQueryClient, rule, context);
+    void applyRule(testQueryClient, rule, context);
   }
 
   const documentList = (zaakUUID: string) => [
@@ -119,7 +119,7 @@ describe("INVALIDATION_MAP", () => {
         typeof applyRule<unknown>
       >[1];
 
-      applyRule(
+      void applyRule(
         client,
         rule,
         fromPartial({
@@ -506,7 +506,7 @@ describe("INVALIDATION_MAP", () => {
     const client = new QueryClient();
     const invalidateQueries = jest.spyOn(client, "invalidateQueries");
 
-    applyRule(
+    void applyRule(
       client,
       INVALIDATION_MAP["PUT /rest/zaken/lijst/verdelen"],
       fromPartial({}),

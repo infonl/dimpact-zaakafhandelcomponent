@@ -173,14 +173,11 @@ const typeScriptLanguageOptions = {
 const typeCheckedRulesNotYetOn = Object.fromEntries(
   [
     "array-type",
-    "await-thenable",
     "consistent-type-definitions",
     "dot-notation",
     "no-base-to-string",
     "no-deprecated",
     "no-extraneous-class",
-    "no-floating-promises",
-    "no-misused-promises",
     "no-misused-spread",
     "no-non-null-assertion",
     "no-unnecessary-condition",
@@ -194,16 +191,11 @@ const typeCheckedRulesNotYetOn = Object.fromEntries(
     "no-unsafe-enum-comparison",
     "no-unsafe-member-access",
     "no-unsafe-return",
-    "only-throw-error",
     "prefer-literal-enum-member",
     "prefer-nullish-coalescing",
     "prefer-optional-chain",
-    "prefer-promise-reject-errors",
-    "require-await",
     "restrict-plus-operands",
     "restrict-template-expressions",
-    "return-await",
-    "use-unknown-in-catch-callback-variable",
   ].map((rule) => [`@typescript-eslint/${rule}`, "off"]),
 );
 
@@ -408,6 +400,8 @@ module.exports = defineConfig(
     rules: {
       // expect(service.method) only reads the mock, it never calls the method without its object.
       "@typescript-eslint/unbound-method": "off",
+      // Specs reject with HttpErrorResponse, as the app does. It implements Error but does not extend it.
+      "@typescript-eslint/prefer-promise-reject-errors": "off",
       // Test host components keep their template next to the test that uses it.
       "@angular-eslint/component-max-inline-declarations": "off",
       "testing-library/no-debugging-utils": "error",

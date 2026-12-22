@@ -14,6 +14,6 @@ import { serializeDatesWithLocalOffset } from "./app/date-time";
 serializeDatesWithLocalOffset();
 registerLocaleData(localeNl, "nl-NL");
 
-bootstrapApplication(AppComponent, appConfig).catch((err) =>
+bootstrapApplication(AppComponent, appConfig).catch((err: unknown) =>
   console.error(err),
 );

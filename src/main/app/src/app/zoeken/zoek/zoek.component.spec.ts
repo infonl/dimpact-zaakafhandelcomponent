@@ -113,7 +113,7 @@ describe(ZoekComponent.name, () => {
       httpTestingController.expectNone(ZOEKEN_URL);
     });
 
-    it("renders without errors when the sidenav is open and there are no trefwoorden", async () => {
+    it("renders without errors when the sidenav is open and there are no trefwoorden", () => {
       const fixture = TestBed.createComponent(ZoekComponent);
       fixture.componentRef.setInput("zoekenSideNav", sidenav(true));
 
@@ -543,7 +543,7 @@ describe(ZoekComponent.name, () => {
     let fixture: ComponentFixture<ZoekComponent>;
     let policyService: PolicyService;
 
-    beforeEach(async () => {
+    beforeEach(() => {
       start();
       policyService = TestBed.inject(PolicyService);
 

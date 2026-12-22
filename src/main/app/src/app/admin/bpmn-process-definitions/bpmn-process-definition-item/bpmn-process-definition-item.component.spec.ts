@@ -89,7 +89,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     | "deleteProcessDefinitionForms"
     | "downloadProcessDefinitionZip"
   >;
-  let foutAfhandelingService: Pick<FoutAfhandelingService, "foutAfhandelen">;
+  let foutAfhandelingService: Pick<FoutAfhandelingService, "openFoutDialog">;
   let uploadProcessDefinitionFormsMutation: ReturnType<
     typeof createMutationOptions<
       object,
@@ -180,7 +180,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
         .fn()
         .mockReturnValue(downloadProcessDefinitionZipMutation),
     };
-    foutAfhandelingService = { foutAfhandelen: jest.fn() };
+    foutAfhandelingService = { openFoutDialog: jest.fn() };
   });
 
   afterEach(() => {
@@ -376,14 +376,15 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
   });
 
   it("reports a task form that cannot be read", async () => {
-    const error = new Error("read error");
-    (readFileContent as jest.Mock).mockRejectedValue(error);
+    (readFileContent as jest.Mock).mockRejectedValue(new Error("read error"));
     await setup();
 
     await user.upload(fileInput(), new File(["bad"], "bad.json"));
     await sleep();
 
-    expect(foutAfhandelingService.foutAfhandelen).toHaveBeenCalledWith(error);
+    expect(foutAfhandelingService.openFoutDialog).toHaveBeenCalledWith(
+      "dialoog.error.body.technisch",
+    );
   });
 
   it("uploads dropped task forms", async () => {
@@ -437,14 +438,15 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
   });
 
   it("reports a dropped task form that cannot be read", async () => {
-    const error = new Error("read error");
-    (readFileContent as jest.Mock).mockRejectedValue(error);
+    (readFileContent as jest.Mock).mockRejectedValue(new Error("read error"));
     await setup();
 
     dropFiles(new File(["bad"], "bad.json"));
     await sleep();
 
-    expect(foutAfhandelingService.foutAfhandelen).toHaveBeenCalledWith(error);
+    expect(foutAfhandelingService.openFoutDialog).toHaveBeenCalledWith(
+      "dialoog.error.body.technisch",
+    );
   });
 
   it("asks for confirmation naming the task form to delete", async () => {

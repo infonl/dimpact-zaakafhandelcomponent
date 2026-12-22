@@ -17,7 +17,7 @@ export function paginatorLanguageInitializerFactory(
         LOCATION_INITIALIZED,
         Promise.resolve(null),
       );
-      locationInitialized.then(() => {
+      void locationInitialized.then(() => {
         translateService.addLangs(["nl", "en"]);
         translateService.setFallbackLang("nl");
         const browserLanguage = translateService.getBrowserLang();

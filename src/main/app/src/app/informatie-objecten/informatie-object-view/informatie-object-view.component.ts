@@ -446,7 +446,7 @@ export class InformatieObjectViewComponent
   }
 
   protected haalVersieOp(versie: number) {
-    this.router.navigate([
+    void this.router.navigate([
       "/informatie-objecten",
       this.infoObject().uuid,
       versie,

@@ -53,7 +53,7 @@ describe.each([
   });
 
   it("requests the server error texts", async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => [] });
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve([]) });
 
     await renderErrorPage();
 
@@ -66,7 +66,8 @@ describe.each([
   it("shows each server error text as a paragraph", async () => {
     fetchMock.mockResolvedValue({
       ok: true,
-      json: async () => ["fakeServerErrorText1", "fakeServerErrorText2"],
+      json: () =>
+        Promise.resolve(["fakeServerErrorText1", "fakeServerErrorText2"]),
     });
 
     await renderErrorPage();
@@ -78,7 +79,7 @@ describe.each([
   it("shows a server error text as plain text and not as HTML", async () => {
     fetchMock.mockResolvedValue({
       ok: true,
-      json: async () => ['<img src="x" alt="fakeImage">'],
+      json: () => Promise.resolve(['<img src="x" alt="fakeImage">']),
     });
 
     await renderErrorPage();
@@ -110,7 +111,7 @@ describe.each([
   it("shows the server error texts after its own message", async () => {
     fetchMock.mockResolvedValue({
       ok: true,
-      json: async () => ["fakeServerErrorText"],
+      json: () => Promise.resolve(["fakeServerErrorText"]),
     });
 
     await renderErrorPage();

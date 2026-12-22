@@ -178,21 +178,25 @@ export class MultiInputFormField<
 
   constructor() {
     super();
-    effect(async () => {
-      const options = this.options();
-
-      this.isLoading.set(true);
-
-      try {
-        const result =
-          options instanceof Observable
-            ? await lastValueFrom(options.pipe(takeUntil(this.destroy$)))
-            : options;
-        this.availableOptions.set([...result]);
-      } finally {
-        this.isLoading.set(false);
-      }
+    effect(() => {
+      void this.loadOptions(this.options());
     });
+  }
+
+  private async loadOptions(
+    options: ReadonlyArray<Option> | Observable<ReadonlyArray<Option>>,
+  ) {
+    this.isLoading.set(true);
+
+    try {
+      const result =
+        options instanceof Observable
+          ? await lastValueFrom(options.pipe(takeUntil(this.destroy$)))
+          : options;
+      this.availableOptions.set([...result]);
+    } finally {
+      this.isLoading.set(false);
+    }
   }
 
   // Needs to be an arrow function in order to de-link the reference to `this`

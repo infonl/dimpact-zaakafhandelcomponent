@@ -106,9 +106,7 @@ describe(PersoonsgegevensComponent.name, () => {
     klantenServiceMock.readPersoon = jest.fn().mockReturnValue(
       queryOptions({
         queryKey: ["fakeUnknownPersoon"],
-        queryFn: async () => {
-          throw new Error("Person not found");
-        },
+        queryFn: () => Promise.reject(new Error("Person not found")),
       }),
     );
 
@@ -148,12 +146,12 @@ describe(PersoonsgegevensComponent.name, () => {
       klantenServiceMock.readPersoon = jest.fn().mockReturnValue(
         queryOptions({
           queryKey: personQueryKey,
-          queryFn: async () => personWithContactInfo,
+          queryFn: () => Promise.resolve(personWithContactInfo),
         }),
       );
       await testQueryClient.query({
         queryKey: personQueryKey,
-        queryFn: async () => personWithContactInfo,
+        queryFn: () => Promise.resolve(personWithContactInfo),
       });
     });
 
@@ -237,7 +235,7 @@ describe(PersoonsgegevensComponent.name, () => {
       klantenServiceMock.readPersoon = jest.fn().mockReturnValue(
         queryOptions({
           queryKey: ["fakePersoonKey"],
-          queryFn: async () => testPerson,
+          queryFn: () => Promise.resolve(testPerson),
         }),
       );
     });

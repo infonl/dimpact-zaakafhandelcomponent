@@ -31,7 +31,7 @@ describe("SessionStorageService", () => {
     });
     TestBed.configureTestingModule({
       providers: [SessionStorageUtil],
-    }).compileComponents();
+    });
     TestBed.inject(SessionStorageUtil);
   });
 

@@ -172,10 +172,10 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
     return formFields;
   }
 
-  async handleForm(
+  handleForm(
     taak: GeneratedType<"RestTask">,
     zaak: GeneratedType<"RestZaak">,
-  ): Promise<FormField[]> {
+  ): Promise<FormField[]> | FormField[] {
     const datumGevraagdControl = this.formBuilder.control(
       taak.taakdata?.["datumGevraagd"],
     );

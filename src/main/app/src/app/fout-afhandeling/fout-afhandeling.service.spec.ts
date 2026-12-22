@@ -50,7 +50,7 @@ describe("FoutAfhandelingService", () => {
   it("should return an observable error message when openFoutDialog is called", async () => {
     const errorText = "fakeErrorMessage";
     const error$ = service.openFoutDialog(errorText);
-    const errorMessage = await firstValueFrom(error$).catch((r) => r);
+    const errorMessage = await firstValueFrom(error$).catch((r: unknown) => r);
     expect(errorMessage).toEqual(errorText);
   });
 
@@ -64,7 +64,7 @@ describe("FoutAfhandelingService", () => {
       status: 500,
     });
     const error$ = service.httpErrorAfhandelen(errorResponse);
-    const errorMessage = await firstValueFrom(error$).catch((r) => r);
+    const errorMessage = await firstValueFrom(error$).catch((r: unknown) => r);
     expect(errorMessage).toEqual(
       `${translatedErrorMessage}: ${exceptionMessage}`,
     );
@@ -80,7 +80,7 @@ describe("FoutAfhandelingService", () => {
     });
 
     const error$ = service.httpErrorAfhandelen(errorResponse);
-    const errorMessage = await firstValueFrom(error$).catch((r) => r);
+    const errorMessage = await firstValueFrom(error$).catch((r: unknown) => r);
 
     expect(errorMessage).toEqual(translatedErrorMessage);
   });
@@ -97,7 +97,7 @@ describe("FoutAfhandelingService", () => {
     });
 
     const error$ = service.httpErrorAfhandelen(errorResponse);
-    const errorMessage = await firstValueFrom(error$).catch((r) => r);
+    const errorMessage = await firstValueFrom(error$).catch((r: unknown) => r);
 
     expect(errorMessage).toEqual(
       `${translatedErrorMessage}: ${exceptionDetail}`,
@@ -123,7 +123,7 @@ describe("FoutAfhandelingService", () => {
     } as Parameters<FoutAfhandelingService["foutAfhandelen"]>[0];
 
     const error$ = service.foutAfhandelen(validationError);
-    const errorMessage = await firstValueFrom(error$).catch((r) => r);
+    const errorMessage = await firstValueFrom(error$).catch((r: unknown) => r);
 
     // The violation message and the generic title both pass through TranslateService,
     // and openFoutDetailedDialog rejects with `${title}: ${details}`.
@@ -140,7 +140,7 @@ describe("FoutAfhandelingService", () => {
     it("reloads the page, so that ZAC logs the user in again", async () => {
       const errorMessage = await firstValueFrom(
         service.foutAfhandelen(loggedOutError),
-      ).catch((reason) => reason);
+      ).catch((reason: unknown) => reason);
 
       expect(errorMessage).toBe("User logged out");
       expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalledTimes(1);
@@ -151,7 +151,7 @@ describe("FoutAfhandelingService", () => {
 
       const errorMessage = await firstValueFrom(
         service.foutAfhandelen(loggedOutError),
-      ).catch((reason) => reason);
+      ).catch((reason: unknown) => reason);
 
       expect(errorMessage).toBe("User logged out");
       expect(TestBed.inject(RELOAD_PAGE)).not.toHaveBeenCalled();

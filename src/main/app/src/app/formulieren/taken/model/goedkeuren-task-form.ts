@@ -22,7 +22,9 @@ export class GoedkeurenTaskForm extends AbstractTaskForm {
   );
   private readonly queryClient = inject(QueryClient);
 
-  async requestForm(zaak: GeneratedType<"RestZaak">): Promise<FormField[]> {
+  requestForm(
+    zaak: GeneratedType<"RestZaak">,
+  ): Promise<FormField[]> | FormField[] {
     const documentenQuery =
       this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
         zaakUUID: zaak.uuid,

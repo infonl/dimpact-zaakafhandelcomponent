@@ -17,11 +17,11 @@ export abstract class AbstractTaskForm {
   abstract requestForm(
     zaak: GeneratedType<"RestZaak">,
     planItem?: GeneratedType<"RestPlanItem">,
-  ): Promise<FormField[]>;
+  ): Promise<FormField[]> | FormField[];
   abstract handleForm(
     taak: GeneratedType<"RestTask">,
     zaak?: GeneratedType<"RestZaak">,
-  ): Promise<FormField[]>;
+  ): Promise<FormField[]> | FormField[];
 
   /**
    * Called once the task is completed. Forms whose fields depend on what completing did -

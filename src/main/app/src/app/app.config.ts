@@ -139,7 +139,7 @@ export const appConfig: ApplicationConfig = {
       // @ts-expect-error -- window object extension
       window.__TANSTACK_QUERY_CLIENT__ = queryClient;
 
-      persistQueryClient({
+      void persistQueryClient({
         queryClient,
         persister: createAsyncStoragePersister({
           storage: window.sessionStorage,

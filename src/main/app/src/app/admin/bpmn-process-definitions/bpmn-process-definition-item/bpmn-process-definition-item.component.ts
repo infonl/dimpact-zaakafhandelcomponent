@@ -153,7 +153,10 @@ export class BpmnProcessDefinitionItemComponent {
       ),
     ).then(
       (forms) => this.uploadProcessDefinitionFormsMutation.mutate(forms),
-      (error) => this.foutAfhandelingService.foutAfhandelen(error),
+      () =>
+        this.foutAfhandelingService.openFoutDialog(
+          "dialoog.error.body.technisch",
+        ),
     );
   }
 

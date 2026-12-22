@@ -132,7 +132,7 @@ describe(IdentityComponent.name, () => {
     expect(cards).toHaveLength(2);
   });
 
-  it("renders the h1 heading for Rollen per zaaktype", async () => {
+  it("renders the h1 heading for Rollen per zaaktype", () => {
     setup(makeLoggedInUser());
 
     expect(
@@ -140,7 +140,7 @@ describe(IdentityComponent.name, () => {
     ).toBeInTheDocument();
   });
 
-  it("renders group code elements inside the Groepen list", async () => {
+  it("renders group code elements inside the Groepen list", () => {
     setup(makeLoggedInUser({ groupIds: ["my-group"] }));
 
     expect(
@@ -148,7 +148,7 @@ describe(IdentityComponent.name, () => {
     ).toBeInTheDocument();
   });
 
-  it("renders role code elements inside the Rollen list", async () => {
+  it("renders role code elements inside the Rollen list", () => {
     setup(makeLoggedInUser({ functionalRoles: ["ROLE_ADMIN"] }));
 
     expect(

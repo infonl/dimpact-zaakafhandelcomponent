@@ -31,7 +31,9 @@ import { GeneratedType } from "../../../shared/utils/generated-types";
 import { AbstractTaskForm } from "./abstract-task-form";
 
 class TestForm extends AbstractTaskForm {
-  async requestForm(_zaak: GeneratedType<"RestZaak">): Promise<FormField[]> {
+  requestForm(
+    _zaak: GeneratedType<"RestZaak">,
+  ): Promise<FormField[]> | FormField[] {
     return [
       {
         type: "input",
@@ -107,7 +109,9 @@ class TestForm extends AbstractTaskForm {
     ];
   }
 
-  async handleForm(_taak: GeneratedType<"RestTask">): Promise<FormField[]> {
+  handleForm(
+    _taak: GeneratedType<"RestTask">,
+  ): Promise<FormField[]> | FormField[] {
     return [];
   }
 }

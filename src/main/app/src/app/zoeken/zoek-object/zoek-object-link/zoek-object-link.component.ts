@@ -102,7 +102,7 @@ export class ZoekObjectLinkComponent {
 
   protected navigate(event: Event) {
     if (!this._newtab) {
-      this.sideNav().close();
+      void this.sideNav().close();
     }
     event.stopPropagation();
   }

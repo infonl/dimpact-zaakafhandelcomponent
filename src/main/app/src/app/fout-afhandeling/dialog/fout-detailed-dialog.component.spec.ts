@@ -52,14 +52,14 @@ function setup(
 }
 
 describe(FoutDetailedDialogComponent.name, () => {
-  it("shows the waarschuwing it is given above the error", async () => {
+  it("shows the waarschuwing it is given above the error", () => {
     setup(false, [], "fakeWaarschuwing");
 
     expect(screen.getByText("fakeWaarschuwing")).toBeInTheDocument();
     expect(screen.getByText("warning")).toBeInTheDocument();
   });
 
-  it("shows the general title when it is given no title of its own", async () => {
+  it("shows the general title when it is given no title of its own", () => {
     setup(false);
 
     expect(
@@ -67,7 +67,7 @@ describe(FoutDetailedDialogComponent.name, () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the title it is given instead of the general one", async () => {
+  it("shows the title it is given instead of the general one", () => {
     setup(false, [], "fakeWaarschuwing", "fakeTitel");
 
     expect(screen.getByText("fakeTitel")).toBeInTheDocument();

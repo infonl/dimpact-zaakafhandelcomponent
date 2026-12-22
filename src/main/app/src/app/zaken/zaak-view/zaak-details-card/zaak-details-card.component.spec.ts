@@ -295,7 +295,7 @@ describe(ZaakDetailsCardComponent.name, () => {
       ).toBeGreaterThan(0);
     });
 
-    it("re-emits editCaseDetails from the algemeen tab", async () => {
+    it("re-emits editCaseDetails from the algemeen tab", () => {
       const editCaseDetails = jest.fn();
       renderCard({
         zaak: { ...zaak, rechten: { ...zaak.rechten, canWijzigen: true } },

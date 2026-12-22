@@ -122,7 +122,7 @@ describe(ZaakCreateComponent.name, () => {
         MatIcon,
         MatLabel,
       ],
-    }).compileComponents();
+    });
 
     identityService = TestBed.inject(IdentityService);
     const queryClient = TestBed.inject(QueryClient);
@@ -217,7 +217,9 @@ describe(ZaakCreateComponent.name, () => {
     );
 
     router = TestBed.inject(Router);
-    jest.spyOn(router, "navigate").mockImplementation(async () => true);
+    jest
+      .spyOn(router, "navigate")
+      .mockImplementation(() => Promise.resolve(true));
 
     fixture = TestBed.createComponent(ZaakCreateComponent);
     loader = TestbedHarnessEnvironment.loader(fixture);

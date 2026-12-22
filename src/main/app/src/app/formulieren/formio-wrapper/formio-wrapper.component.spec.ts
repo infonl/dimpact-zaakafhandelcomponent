@@ -46,7 +46,7 @@ describe(FormioWrapperComponent.name, () => {
             },
           },
         ],
-      }).compileComponents();
+      });
 
       component = TestBed.inject(FormioWrapperComponent);
       bootstrapLoader = TestBed.inject(FormioBootstrapLoaderService);
@@ -365,12 +365,12 @@ describe(FormioWrapperComponent.name, () => {
     beforeEach(() => {
       jest.spyOn(navigator, "language", "get").mockReturnValue("nl-NL");
       prepareFormContext = jest.fn(
-        async (
+        (
           _form: unknown,
           _taakdata: Record<string, unknown>,
           contextZaak?: object,
           contextTaak?: object,
-        ) => ({ zaak: contextZaak, taak: contextTaak }),
+        ) => Promise.resolve({ zaak: contextZaak, taak: contextTaak }),
       );
       asContextValue = jest.fn((value: unknown) => value);
     });

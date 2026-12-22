@@ -108,5 +108,21 @@ describe(BedrijfResolverService.name, () => {
 
       expect(spy).not.toHaveBeenCalled();
     });
+
+    it("stops the navigation when the bedrijf cannot be read, and leaves the error dialog to the query client", async () => {
+      const error = new Error("read error");
+      jest.spyOn(queryClient, "query").mockRejectedValue(error);
+
+      await expect(
+        bedrijfResolverService.resolve(
+          fromPartial({
+            get paramMap() {
+              return convertToParamMap({ id: kvkNummer });
+            },
+          }),
+        ),
+      ).rejects.toBe(error);
+      expect(foutAfhandelingService.openFoutDialog).not.toHaveBeenCalled();
+    });
   });
 });

@@ -159,7 +159,11 @@ export class BpmnProcessDefinitionsComponent
       .then((content) =>
         this.uploadMutation.mutate({ content, filename: file.name }),
       )
-      .catch((error) => this.foutAfhandelingService.foutAfhandelen(error));
+      .catch(() =>
+        this.foutAfhandelingService.openFoutDialog(
+          "dialoog.error.body.technisch",
+        ),
+      );
   }
 
   protected deleteProcessDefinition(processDefinition: {
