@@ -38,6 +38,8 @@ import { FormioCustomFunctions } from "../formio-custom-functions/formio-custom-
 import { FormioBootstrapLoaderService } from "./formio-bootstrap-loader.service";
 import { FORMIO_NL_TRANSLATIONS } from "./formio-wrapper.i18n-translations.nl";
 
+const SELF_HOSTED_FORMIO_LIBRARIES_URL = "/assets/vendor/formio";
+
 @Component({
   selector: "zac-formio-wrapper",
   templateUrl: "./formio-wrapper.component.html",
@@ -112,7 +114,7 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
 
   constructor() {
     // The Content-Security-Policy of ZAC only allows scripts from ZAC itself, not from the CDN of Form.io.
-    Formio.cdn.setOverrideUrl("flatpickr-formio", "/assets/vendor/formio");
+    Formio.cdn.setBaseUrl(SELF_HOSTED_FORMIO_LIBRARIES_URL);
 
     effect(() => {
       const form = this.form();
