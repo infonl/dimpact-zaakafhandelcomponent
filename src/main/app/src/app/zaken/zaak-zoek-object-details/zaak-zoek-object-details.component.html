@@ -1,0 +1,122 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+@let row = zaak();
+@for (column of columns(); track column) {
+  @switch (column) {
+    @case (zoekenColumn.EINDDATUM_GEPLAND) {
+      <zac-static-text
+        [value]="row.einddatumGepland | zacDatum"
+        [icon]="einddatumGeplandIcon()"
+        class="flex-1 w33"
+        [label]="column | zacI18nKey"
+      />
+    }
+    @case (zoekenColumn.DAGEN_TOT_STREEFDATUM) {
+      <zac-static-text
+        [value]="row.einddatumGepland | zacDagen"
+        [icon]="dagenTotStreefdatumIcon()"
+        class="flex-1 w33"
+        [label]="column | zacI18nKey"
+      />
+    }
+    @case (zoekenColumn.UITERLIJKE_EINDDATUM_AFDOENING) {
+      <zac-static-text
+        [value]="row.uiterlijkeEinddatumAfdoening | zacDatum"
+        [icon]="uiterlijkeEinddatumAfdoeningIcon()"
+        class="flex-1 w33"
+        [label]="column | zacI18nKey"
+      />
+    }
+    @case (zoekenColumn.DAGEN_TOT_FATALEDATUM) {
+      <zac-static-text
+        [value]="row.uiterlijkeEinddatumAfdoening | zacDagen"
+        class="flex-1 w33"
+        [label]="column | zacI18nKey"
+      />
+    }
+    @case (zoekenColumn.STARTDATUM) {
+      <zac-static-text
+        [value]="row.startdatum | zacDatum"
+        class="flex-1 w33"
+        [label]="column | zacI18nKey"
+      />
+    }
+    @case (zoekenColumn.EINDDATUM) {
+      <zac-static-text
+        [value]="row.einddatum | zacDatum"
+        class="flex-1 w33"
+        [label]="column | zacI18nKey"
+      />
+    }
+    @case (zoekenColumn.REGISTRATIEDATUM) {
+      <zac-static-text
+        [value]="row.registratiedatum | zacDatum"
+        class="flex-1 w33"
+        [label]="column | zacI18nKey"
+      />
+    }
+    @case (zoekenColumn.ARCHIEF_ACTIEDATUM) {
+      <zac-static-text
+        [value]="row.archiefActiedatum | zacDatum"
+        class="flex-1 w33"
+        [label]="column | zacI18nKey"
+      />
+    }
+    @case (zoekenColumn.ZAAK_DOT_IDENTIFICATIE) {
+      <zac-static-text class="flex-1 w33" [label]="column | zacI18nKey">
+        <zac-zaak-identificatie
+          position="content"
+          [identificatie]="row.identificatie"
+          [isZaakspecifiekGeautoriseerd]="row.isZaakspecifiekGeautoriseerd"
+        />
+      </zac-static-text>
+    }
+    @case (zoekenColumn.VERTROUWELIJKHEIDAANDUIDING) {
+      <zac-static-text
+        [value]="
+          row.vertrouwelijkheidaanduiding
+            ? (row.vertrouwelijkheidaanduiding
+              | zacVertrouwelijkaanduidingToTranslationKey
+              | translate)
+            : '-'
+        "
+        class="flex-1 w33"
+        [label]="column | zacI18nKey"
+      />
+    }
+    @case (zoekenColumn.ARCHIEF_NOMINATIE) {
+      <zac-static-text
+        [value]="
+          row.archiefNominatie
+            ? (`archief-nominatie.datum.${row.archiefNominatie}`
+              | zacI18nKey
+              | translate)
+            : '-'
+        "
+        class="flex-1 w33"
+        [label]="column | zacI18nKey"
+      />
+    }
+    @case (zoekenColumn.INDICATIES) {
+      <div class="static-text" [class]="indicatiesClass()">
+        <span class="static-text-label">{{ "indicaties" | translate }}</span>
+        <div class="static-text-content">
+          <zac-zaak-indicaties
+            [layout]="indicatiesLayout.COMPACT"
+            [zaakZoekObject]="row"
+          />
+        </div>
+      </div>
+    }
+    @default {
+      <zac-static-text
+        [value]="textValues[column]?.(row)"
+        class="flex-1 w33"
+        [label]="column | zacI18nKey"
+      />
+    }
+  }
+}

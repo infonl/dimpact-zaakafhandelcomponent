@@ -1,0 +1,28 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+@if (zoekObject().type; as zoekObjectType) {
+  @switch (zoekObjectType) {
+    @case ("ZAAK") {
+      <zac-zaak-zoek-object
+        [sideNav]="sideNav()"
+        [zaak]="getZaakZoekObject(zoekObject())"
+      />
+    }
+    @case ("TAAK") {
+      <zac-taak-zoek-object
+        [sideNav]="sideNav()"
+        [taak]="getTaakZoekObject(zoekObject())"
+      />
+    }
+    @case ("DOCUMENT") {
+      <zac-document-zoek-object
+        [sideNav]="sideNav()"
+        [document]="getDocumentZoekObject(zoekObject())"
+      />
+    }
+    @default never;
+  }
+}

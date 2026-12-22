@@ -1,0 +1,58 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+@let bagOpenbareRuimte = openbareRuimte();
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>{{
+      "objecttype.openbare-ruimte" | translate
+    }}</mat-card-title>
+    @if (bagOpenbareRuimte.omschrijving) {
+      <mat-card-subtitle>{{
+        bagOpenbareRuimte.omschrijving
+      }}</mat-card-subtitle>
+    }
+  </mat-card-header>
+  <mat-card-content>
+    <div class="rule"></div>
+    <div class="content flex-row flex-wrap">
+      @if (bagOpenbareRuimte.naam) {
+        <zac-static-text label="naam" [value]="bagOpenbareRuimte.naam" />
+      }
+      @if (bagOpenbareRuimte.status) {
+        <zac-static-text
+          label="status"
+          [value]="
+            `bag-object.status.${bagOpenbareRuimte.status}`
+              | zacI18nKey
+              | translate
+          "
+        />
+      }
+      @if (bagOpenbareRuimte.woonplaatsNaam) {
+        <zac-static-text
+          label="woonplaats"
+          [value]="bagOpenbareRuimte.woonplaatsNaam"
+        />
+      }
+      @if (bagOpenbareRuimte.typeWeergave) {
+        <zac-static-text
+          label="type"
+          [value]="bagOpenbareRuimte.typeWeergave"
+        />
+      }
+    </div>
+    <div class="rule title">
+      {{ "objecttype.openbare-ruimte" | translate }}
+    </div>
+    <zac-bag-openbare-ruimte-gegevens [openbareRuimte]="bagOpenbareRuimte" />
+    @if (bagOpenbareRuimte.woonplaats; as woonplaats) {
+      <div class="rule title">
+        {{ "objecttype.woonplaats" | translate }}
+      </div>
+      <zac-bag-woonplaats-gegevens [woonplaats]="woonplaats" />
+    }
+  </mat-card-content>
+</mat-card>

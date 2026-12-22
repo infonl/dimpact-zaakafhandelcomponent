@@ -5,100 +5,14 @@
 
 <form [formGroup]="form()" (ngSubmit)="submitForm()">
   <fieldset>
-    @for (field of fields(); track field) {
+    @for (field of fields(); track field.key) {
       @if (!field.hidden) {
-        @let fieldType = field.type;
-        @switch (fieldType) {
-          @case ("plain-text") {
-            <section class="flex flex-row items-center gap-5">
-              @if (field.icon) {
-                <mat-icon>
-                  {{ field.icon }}
-                </mat-icon>
-              }
-              <section class="break-word">
-                @if (field.label) {
-                  <mat-label class="font-bold">{{
-                    field.label | translate
-                  }}</mat-label>
-                }
-                <div [innerHTML]="formValue()?.[field.key] | translate"></div>
-              </section>
-            </section>
-          }
-          @case ("input") {
-            <zac-input
-              [form]="form()"
-              [key]="field.key"
-              [label]="field.label"
-            />
-          }
-          @case ("date") {
-            <zac-date [form]="form()" [key]="field.key" [label]="field.label" />
-          }
-          @case ("select") {
-            <zac-select
-              [form]="form()"
-              [key]="field.key"
-              [label]="field.label"
-              [options]="field.options"
-              [optionDisplayValue]="field.optionDisplayValue"
-            />
-          }
-          @case ("textarea") {
-            <zac-textarea
-              [form]="form()"
-              [key]="field.key"
-              [label]="field.label"
-            />
-          }
-          @case ("auto-complete") {
-            <zac-auto-complete
-              [form]="form()"
-              [key]="field.key"
-              [label]="field.label"
-              [options]="field.options"
-              [optionDisplayValue]="field.optionDisplayValue"
-            />
-          }
-          @case ("documents") {
-            <zac-documents
-              [form]="form()"
-              [key]="field.key"
-              [label]="field.label"
-              [options]="field.options"
-              [readonly]="field.readonly || readonly()"
-              [viewDocumentInNewTab]="field.viewDocumentInNewTab ?? false"
-            />
-          }
-          @case ("radio") {
-            <zac-radio
-              [form]="form()"
-              [key]="field.key"
-              [label]="field.label"
-              [options]="field.options"
-              [optionDisplayValue]="field.optionDisplayValue"
-            />
-          }
-          @case ("checkbox") {
-            <zac-checkbox
-              [form]="form()"
-              [key]="field.key"
-              [label]="field.label"
-            />
-          }
-          @case ("html-editor") {
-            @defer (on immediate) {
-              <zac-html-editor
-                [form]="form()"
-                [key]="field.key"
-                [label]="field.label"
-                [variables]="field.variables ?? []"
-              />
-            }
-          }
-          @default never;
-        }
+        <zac-composed-form-field
+          [form]="form()"
+          [field]="field"
+          [formValue]="formValue()"
+          [readonly]="readonly()"
+        />
       }
     }
   </fieldset>

@@ -28,6 +28,7 @@ import { UtilService } from "../../core/service/util.service";
 
 import { WebsocketService } from "../../core/websocket/websocket.service";
 import { IdentityService } from "../../identity/identity.service";
+import { ColumnPickerValue } from "../../shared/dynamic-table/column-picker/column-picker-value";
 import { TabelGegevens } from "../../shared/dynamic-table/model/tabel-gegevens";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -84,6 +85,27 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       naam: "testuser-1",
       groupIds: ["groupA", "groupB"],
     });
+    fixture.detectChanges();
+  }
+
+  async function showZaken(...zaken: ZaakZoekObject[]) {
+    await sleep();
+    // the search query starts its request when change detection runs its effects
+    fixture.detectChanges();
+    await sleep();
+    httpTestingController.match("/rest/zoeken/list").forEach((request) =>
+      request.flush({
+        totaal: zaken.length,
+        resultaten: zaken,
+        filters: {},
+      }),
+    );
+    await sleep();
+    // an effect hands the response to the table
+    fixture.detectChanges();
+    await sleep();
+    // the table creates the row views in one pass and binds their cells in the next
+    fixture.detectChanges();
     fixture.detectChanges();
   }
 
@@ -169,27 +191,6 @@ describe(ZakenWerkvoorraadComponent.name, () => {
         behandelaarGebruikersnaam: "",
         rechten: { canToekennen: true },
       });
-
-    async function showZaken(...zaken: ZaakZoekObject[]) {
-      await sleep();
-      // the search query starts its request when change detection runs its effects
-      fixture.detectChanges();
-      await sleep();
-      httpTestingController.match("/rest/zoeken/list").forEach((request) =>
-        request.flush({
-          totaal: zaken.length,
-          resultaten: zaken,
-          filters: {},
-        }),
-      );
-      await sleep();
-      // an effect hands the response to the table
-      fixture.detectChanges();
-      await sleep();
-      // the table creates the row views in one pass and binds their cells in the next
-      fixture.detectChanges();
-      fixture.detectChanges();
-    }
 
     function assignToMeButton() {
       return screen.queryByRole("button", { name: "actie.mij.toekennen" });
@@ -313,6 +314,93 @@ describe(ZakenWerkvoorraadComponent.name, () => {
           hidden: true,
         }),
       ).toBeEnabled();
+    });
+  });
+
+  describe("a row that changes while it is expanded and selected", () => {
+    const zaakZoekObject = () =>
+      fromPartial<ZaakZoekObject>({
+        id: "fakeZaakUuid",
+        identificatie: "ZAAK-1",
+        groepId: "groupA",
+        groepNaam: "fakeOudeGroep",
+        behandelaarNaam: "fakeOudeBehandelaar",
+        behandelaarGebruikersnaam: "user2",
+        rechten: { canToekennen: true },
+      });
+
+    async function showExpandedAndSelectedZaak() {
+      await setup();
+      const columns = component["defaultColumns"]();
+      columns.set(ZoekenColumn.GROEP, ColumnPickerValue.HIDDEN);
+      columns.set(ZoekenColumn.BEHANDELAAR, ColumnPickerValue.HIDDEN);
+      component["dataSource"].updateColumns(columns);
+      await showZaken(zaakZoekObject());
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("row", { name: /ZAAK-1/ }));
+      await user.click(
+        screen.getByRole("checkbox", { name: "actie.selecteren" }),
+      );
+      fixture.detectChanges();
+      expect(screen.getByText("fakeOudeBehandelaar")).toBeVisible();
+    }
+
+    function expectRowStillExpandedAndSelected() {
+      expect(component["expandedRow"]()).toBe(component["dataSource"].data[0]);
+      expect(
+        screen.getByRole("checkbox", { name: "actie.deselecteren" }),
+      ).toBeChecked();
+    }
+
+    it("shows the new groep and behandelaar in the expanded row once the zaak is verdeeld", async () => {
+      await showExpandedAndSelectedZaak();
+      const subscribe = jest
+        .spyOn(component["batchProcessService"], "subscribe")
+        .mockImplementation(() => undefined);
+      jest
+        .spyOn(component["batchProcessService"], "showProgress")
+        .mockImplementation(() => undefined);
+      jest.spyOn(component["dialog"], "open").mockReturnValue(
+        fromPartial<MatDialogRef<unknown>>({
+          beforeClosed: () =>
+            of({
+              groep: { id: "groupB", naam: "fakeNieuweGroep" },
+              medewerker: { username: "user3", naam: "fakeNieuweBehandelaar" },
+            }),
+        }),
+      );
+      component["openVerdelenScherm"]();
+
+      subscribe.mock.calls[0][0].progressSubscription.onNotification?.(
+        "fakeZaakUuid",
+        fromPartial<GeneratedType<"ScreenEvent">>({ opcode: "UPDATED" }),
+      );
+      fixture.detectChanges();
+      fixture.detectChanges();
+
+      expect(screen.getByText("fakeNieuweGroep")).toBeVisible();
+      expect(screen.getByText("fakeNieuweBehandelaar")).toBeVisible();
+      expectRowStillExpandedAndSelected();
+    });
+
+    it("shows the new behandelaar in the expanded row once the zaak is assigned to yourself", async () => {
+      await showExpandedAndSelectedZaak();
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.mij.toekennen" }));
+      await sleep();
+      httpTestingController.expectOne("/rest/zaken/lijst/toekennen/mij").flush(
+        fromPartial<GeneratedType<"RestZaakOverzicht">>({
+          behandelaar: { username: "user1", naam: "testuser-1" },
+        }),
+      );
+      await sleep();
+      fixture.detectChanges();
+      fixture.detectChanges();
+
+      expect(screen.getByText("testuser-1")).toBeVisible();
+      expectRowStillExpandedAndSelected();
     });
   });
 
@@ -634,9 +722,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       jest
         .spyOn(component["dataSource"], "load")
         .mockImplementation(() => undefined);
-      jest
-        .spyOn(component["dataSource"], "data", "get")
-        .mockReturnValue([eersteZaak, tweedeZaak]);
+      component["dataSource"]["showRows"]([eersteZaak, tweedeZaak]);
       jest
         .spyOn(component["dialog"], "open")
         .mockImplementation((_component, config) => {
@@ -677,23 +763,17 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       await sleep();
     }
 
-    beforeEach(() => {
-      eersteZaak.groepId = "groupA";
-      eersteZaak.behandelaarGebruikersnaam = "user2";
-      tweedeZaak.groepId = "groupA";
-      tweedeZaak.behandelaarGebruikersnaam = "user2";
-    });
-
     it("shows the new groep and behandelaar on the row of a zaak as soon as ZAC reports it", async () => {
       await startBatch();
 
       emit("UPDATED", "ZAKEN_VERDELEN", "zaak-1");
 
-      expect(eersteZaak).toMatchObject({
+      const [eersteRij, tweedeRij] = component["dataSource"].data;
+      expect(eersteRij).toMatchObject({
         groepId: "groupB",
         behandelaarGebruikersnaam: "user3",
       });
-      expect(tweedeZaak.behandelaarGebruikersnaam).toBe("user2");
+      expect(tweedeRij.behandelaarGebruikersnaam).toBe("user2");
     });
 
     it("leaves the row of a skipped zaak as it is", async () => {
@@ -701,7 +781,9 @@ describe(ZakenWerkvoorraadComponent.name, () => {
 
       emit("SKIPPED", "ZAKEN_VERDELEN", "zaak-1");
 
-      expect(eersteZaak.behandelaarGebruikersnaam).toBe("user2");
+      expect(component["dataSource"].data[0].behandelaarGebruikersnaam).toBe(
+        "user2",
+      );
     });
 
     it("does not update a row from a ZAAK_ROLLEN event of a rol notification", async () => {
@@ -709,7 +791,9 @@ describe(ZakenWerkvoorraadComponent.name, () => {
 
       emit("UPDATED", "ZAAK_ROLLEN", "zaak-1");
 
-      expect(eersteZaak.behandelaarGebruikersnaam).toBe("user2");
+      expect(component["dataSource"].data[0].behandelaarGebruikersnaam).toBe(
+        "user2",
+      );
     });
 
     it("does not end the batch when every zaak is reported but the final event has not arrived", async () => {

@@ -15,20 +15,11 @@ import {
 import { FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { MatButton } from "@angular/material/button";
 import { MatExpansionPanelActionRow } from "@angular/material/expansion";
-import { MatLabel } from "@angular/material/form-field";
 import { MatIcon } from "@angular/material/icon";
 import { MatProgressSpinner } from "@angular/material/progress-spinner";
 import { TranslatePipe } from "@ngx-translate/core";
-import { ZacAutoComplete } from "../auto-complete/auto-complete";
-import { ZacCheckbox } from "../checkbox/checkbox";
 import { trackControl } from "../control-state";
-import { ZacDate } from "../date/date";
-import { ZacDocuments } from "../documents/documents";
-import { ZacHtmlEditor } from "../html-editor/html-editor";
-import { ZacInput } from "../input/input";
-import { ZacRadio } from "../radio/radio";
-import { ZacSelect } from "../select/select";
-import { ZacTextarea } from "../textarea/textarea";
+import { ZacComposedFormField } from "./composed-form-field/composed-form-field.component";
 import { Form, FormConfig, FormField } from "./form-field.types";
 
 @Component({
@@ -39,19 +30,10 @@ import { Form, FormConfig, FormField } from "./form-field.types";
     MatButton,
     MatExpansionPanelActionRow,
     MatIcon,
-    MatLabel,
     MatProgressSpinner,
     ReactiveFormsModule,
     TranslatePipe,
-    ZacAutoComplete,
-    ZacCheckbox,
-    ZacDate,
-    ZacDocuments,
-    ZacHtmlEditor,
-    ZacInput,
-    ZacRadio,
-    ZacSelect,
-    ZacTextarea,
+    ZacComposedFormField,
   ],
 })
 export class ZacComposedForm<F extends Form> implements DoCheck {

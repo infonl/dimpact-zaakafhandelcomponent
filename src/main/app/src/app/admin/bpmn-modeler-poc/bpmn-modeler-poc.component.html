@@ -111,11 +111,7 @@
                   </mat-icon>
                 </button>
                 <mat-card-title role="alert">
-                  @if (count === 1) {
-                    1 fout in dit model
-                  } @else {
-                    {{ count }} fouten in dit model
-                  }
+                  {{ count === 1 ? "1 fout" : `${count} fouten` }} in dit model
                 </mat-card-title>
               </mat-card-header>
               @if (problemsOpened()) {

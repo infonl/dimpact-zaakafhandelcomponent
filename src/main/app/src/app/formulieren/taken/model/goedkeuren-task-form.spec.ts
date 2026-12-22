@@ -577,9 +577,13 @@ describe(GoedkeurenTaskForm.name, () => {
           taakdata: { ondertekenen: "doc-uuid-1;doc-uuid-2" },
         });
 
-        await formulier.onTaskCompleted(completedTaak, form, fields);
+        const completedFields = await formulier.onTaskCompleted(
+          completedTaak,
+          form,
+          fields,
+        );
 
-        const field = fields.find((f) => f.key === "ondertekenen");
+        const field = completedFields.find((f) => f.key === "ondertekenen");
         expect("options" in field! ? field.options : []).toEqual([
           signedDocument,
         ]);
@@ -589,7 +593,7 @@ describe(GoedkeurenTaskForm.name, () => {
       it("should do nothing when the form has no ondertekenen field", async () => {
         const form = new FormGroup({});
 
-        await formulier.onTaskCompleted(mockTaak, form, []);
+        expect(await formulier.onTaskCompleted(mockTaak, form, [])).toEqual([]);
 
         expect(
           informatieObjectenService.listEnkelvoudigInformatieobjecten,

@@ -27,11 +27,14 @@ export abstract class AbstractTaskForm {
 
   /**
    * Called once the task is completed. Forms whose fields depend on what completing did -
-   * signing a document, for instance - should update them here. Does nothing by default.
+   * signing a document, for instance - should return the changed fields here. Returns the
+   * same fields by default.
    */
   onTaskCompleted(
     _taak: GeneratedType<"RestTask">,
     _form: FormGroup,
-    _formFields: FormField[],
-  ): Promise<void> | void {}
+    formFields: FormField[],
+  ): Promise<FormField[]> | FormField[] {
+    return formFields;
+  }
 }

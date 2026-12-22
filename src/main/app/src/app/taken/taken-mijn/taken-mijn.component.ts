@@ -30,20 +30,19 @@ import { TextIcon } from "../../shared/edit/text-icon";
 import { DagenPipe } from "../../shared/pipes/dagen.pipe";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
-import { StaticTextComponent } from "../../shared/static-text/static-text.component";
 import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-range-filter/date-range-filter.component";
 import { FacetFilterComponent } from "../../shared/table-zoek-filters/facet-filter/facet-filter.component";
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
 import { DateConditionals } from "../../shared/utils/date-conditionals";
 import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 import { ZoekenService } from "../../zoeken/zoeken.service";
+import { TaakZoekObjectDetailsComponent } from "../taak-zoek-object-details/taak-zoek-object-details.component";
 
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werklijst-component";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
-import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { TakenMijnDatasource } from "./taken-mijn-datasource";
 
@@ -54,7 +53,6 @@ import { TakenMijnDatasource } from "./taken-mijn-datasource";
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,
-    I18nKeyPipe,
     DragDropModule,
     MatTableModule,
     TypedMatCellDefDirective,
@@ -74,7 +72,7 @@ import { TakenMijnDatasource } from "./taken-mijn-datasource";
     DateRangeFilterComponent,
     ZoekopdrachtComponent,
     ColumnPickerComponent,
-    StaticTextComponent,
+    TaakZoekObjectDetailsComponent,
   ],
 })
 export class TakenMijnComponent
@@ -90,7 +88,6 @@ export class TakenMijnComponent
   readonly sort = viewChild.required(MatSort);
   readonly table = viewChild.required(MatTable);
   readonly expandedRow = signal<TaakZoekObject | null>(null);
-  readonly zoekenColumn = ZoekenColumn;
 
   fataledatumIcon: TextIcon = new TextIcon(
     DateConditionals.provideFormControlValue(DateConditionals.isExceeded),

@@ -58,8 +58,6 @@ import { PatchBody } from "../../shared/http/http-client";
 import { DagenPipe } from "../../shared/pipes/dagen.pipe";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
-import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
-import { StaticTextComponent } from "../../shared/static-text/static-text.component";
 import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-range-filter/date-range-filter.component";
 import { FacetFilterComponent } from "../../shared/table-zoek-filters/facet-filter/facet-filter.component";
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
@@ -68,6 +66,7 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 import { ZoekenService } from "../../zoeken/zoeken.service";
+import { TaakZoekObjectDetailsComponent } from "../taak-zoek-object-details/taak-zoek-object-details.component";
 import { TakenVerdelenDialogComponent } from "../taken-verdelen-dialog/taken-verdelen-dialog.component";
 import { TakenVrijgevenDialogComponent } from "../taken-vrijgeven-dialog/taken-vrijgeven-dialog.component";
 import { TakenService } from "../taken.service";
@@ -80,7 +79,6 @@ import { TakenWerkvoorraadDatasource } from "./taken-werkvoorraad-datasource";
   standalone: true,
   imports: [
     ZaakIdentificatieComponent,
-    I18nKeyPipe,
     CdkDrag,
     CdkDropList,
     DagenPipe,
@@ -100,7 +98,7 @@ import { TakenWerkvoorraadDatasource } from "./taken-werkvoorraad-datasource";
     TypedMatCellDefDirective,
     RouterLink,
     SlicePipe,
-    StaticTextComponent,
+    TaakZoekObjectDetailsComponent,
     TekstFilterComponent,
     TranslatePipe,
     ZoekopdrachtComponent,
@@ -136,7 +134,6 @@ export class TakenWerkvoorraadComponent
   private readonly sort = viewChild.required(MatSort);
   private readonly table = viewChild.required(MatTable);
   protected readonly expandedRow = signal<TaakZoekObject | null>(null);
-  protected readonly zoekenColumn = ZoekenColumn;
 
   protected fataledatumIcon = new TextIcon(
     DateConditionals.provideFormControlValue(DateConditionals.isExceeded),
@@ -160,11 +157,10 @@ export class TakenWerkvoorraadComponent
     onSuccess: ({ behandelaar }, { taakId }) => {
       if (!behandelaar) return;
 
-      const assignedTaak = this.dataSource.data.find(({ id }) => id === taakId);
-      if (!assignedTaak) return;
-
-      assignedTaak.behandelaarNaam = behandelaar.naam;
-      assignedTaak.behandelaarGebruikersnaam = behandelaar.username;
+      this.updateRow(taakId, {
+        behandelaarNaam: behandelaar.naam,
+        behandelaarGebruikersnaam: behandelaar.username,
+      });
     },
   }));
 
@@ -300,6 +296,18 @@ export class TakenWerkvoorraadComponent
     this.dataSource.filtersChanged();
   }
 
+  private updateRow(id: string, changes: Partial<TaakZoekObject>) {
+    const replacedRow = this.dataSource.replaceRow(id, changes);
+    if (!replacedRow) return;
+
+    const { previous, current } = replacedRow;
+    if (this.expandedRow() === previous) this.expandedRow.set(current);
+    if (this.selection.isSelected(previous)) {
+      this.selection.deselect(previous);
+      this.selection.select(current);
+    }
+  }
+
   private handleAssignOrReleaseWorkflow<T>(
     dialogComponent: ComponentType<T>,
     release = false,
@@ -320,15 +328,12 @@ export class TakenWerkvoorraadComponent
           if (event.opcode === "SKIPPED") skippedTakenCount++;
           if (event.opcode !== "UPDATED") return;
 
-          const taak = this.dataSource.data.find((task) => task.id === id);
-          if (!taak) return;
-
-          taak.groepNaam = this.toekenning?.groep?.naam ?? taak.groepNaam;
-          taak.groepID = this.toekenning?.groep?.id ?? taak.groepID;
-
-          taak.behandelaarGebruikersnaam =
-            this.toekenning?.medewerker?.username;
-          taak.behandelaarNaam = this.toekenning?.medewerker?.naam;
+          const { groep, medewerker } = this.toekenning ?? {};
+          this.updateRow(id, {
+            ...(groep && { groepID: groep.id, groepNaam: groep.naam }),
+            behandelaarGebruikersnaam: medewerker?.username,
+            behandelaarNaam: medewerker?.naam,
+          });
         },
       },
       finalSubscription: {

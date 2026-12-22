@@ -198,10 +198,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     ...this.takenService.complete(),
     onSuccess: (task) => {
       this.initSaved(task);
-      if (!task.formulierDefinitieId) return;
-      void this.taakFormulierenService
-        .getAngularTaskForm(task.formulierDefinitieId)
-        .onTaskCompleted(task, this.form, this.formFields());
+      void this.updateFormFieldsAfterCompletion(task);
     },
     onError: () => this.lastSubmitFailed.set(true),
   }));
@@ -550,6 +547,18 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     this.updateTaakdataMutation.mutate(taak);
   }
 
+  private async updateFormFieldsAfterCompletion(
+    taak: GeneratedType<"RestTask">,
+  ) {
+    if (!taak.formulierDefinitieId) return;
+    const build = this.formBuild;
+    const formFields = await this.taakFormulierenService
+      .getAngularTaskForm(taak.formulierDefinitieId)
+      .onTaskCompleted(taak, this.form, this.formFields());
+    if (build !== this.formBuild) return;
+    this.formFields.set(formFields);
+  }
+
   private initSaved(taak: GeneratedType<"RestTask">) {
     this.formTaak = taak;
     this.form.markAsPristine();
@@ -592,11 +601,13 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     const control = this.form.get("bijlagen");
     if (!control) return;
     const newAttachments = [...(control.value ?? []), informatieobject];
-    this.formFields().forEach((field) => {
-      if (field.type === "documents" && field.key === "bijlagen") {
-        field.options = newAttachments;
-      }
-    });
+    this.formFields.update((fields) =>
+      fields.map((field) =>
+        field.type === "documents" && field.key === "bijlagen"
+          ? { ...field, options: newAttachments }
+          : field,
+      ),
+    );
     control.setValue(newAttachments as never);
   }
 

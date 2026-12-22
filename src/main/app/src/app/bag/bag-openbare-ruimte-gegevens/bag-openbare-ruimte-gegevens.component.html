@@ -1,0 +1,24 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+<div class="content flex-row flex-wrap">
+  @if (openbareRuimte().identificatie) {
+    <zac-static-text
+      label="identificatie"
+      [value]="openbareRuimte().identificatie"
+    />
+  }
+  @if (openbareRuimte().naam) {
+    <zac-static-text label="naam" [value]="openbareRuimte().naam" />
+  }
+  @if (openbareRuimte().status) {
+    <zac-static-text
+      label="status"
+      [value]="
+        `bag-object.status.${openbareRuimte().status}` | zacI18nKey | translate
+      "
+    />
+  }
+</div>

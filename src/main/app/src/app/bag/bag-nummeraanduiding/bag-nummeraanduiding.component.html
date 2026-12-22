@@ -1,0 +1,73 @@
+<!--
+  ~ SPDX-FileCopyrightText: 2026 INFO.nl
+  ~ SPDX-License-Identifier: EUPL-1.2+
+  -->
+
+@let bagNummeraanduiding = nummeraanduiding();
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>{{
+      "objecttype.nummeraanduiding" | translate
+    }}</mat-card-title>
+    @if (bagNummeraanduiding.omschrijving) {
+      <mat-card-subtitle>{{
+        bagNummeraanduiding.omschrijving
+      }}</mat-card-subtitle>
+    }
+  </mat-card-header>
+  <mat-card-content>
+    <div class="rule"></div>
+    <div class="content flex-row flex-wrap">
+      <zac-static-text
+        label="huisnummer"
+        [value]="bagNummeraanduiding.huisnummer"
+      />
+      @if (bagNummeraanduiding.huisletter) {
+        <zac-static-text
+          label="huisletter"
+          [value]="bagNummeraanduiding.huisletter"
+        />
+      }
+      @if (bagNummeraanduiding.huisnummertoevoeging) {
+        <zac-static-text
+          label="huisnummertoevoeging"
+          [value]="bagNummeraanduiding.huisnummertoevoeging"
+        />
+      }
+      @if (bagNummeraanduiding.openbareRuimte?.naam) {
+        <zac-static-text
+          label="straat"
+          [value]="bagNummeraanduiding.openbareRuimte.naam"
+        />
+      }
+      @if (bagNummeraanduiding.woonplaats?.naam) {
+        <zac-static-text
+          label="woonplaats"
+          [value]="bagNummeraanduiding.woonplaats.naam"
+        />
+      }
+      @if (bagNummeraanduiding.status) {
+        <zac-static-text
+          label="status"
+          [value]="
+            `bag-object.status.${bagNummeraanduiding.status}`
+              | zacI18nKey
+              | translate
+          "
+        />
+      }
+    </div>
+    @if (bagNummeraanduiding.openbareRuimte; as openbareRuimte) {
+      <div class="rule title">
+        {{ "objecttype.openbare-ruimte" | translate }}
+      </div>
+      <zac-bag-openbare-ruimte-gegevens [openbareRuimte]="openbareRuimte" />
+    }
+    @if (bagNummeraanduiding.woonplaats; as woonplaats) {
+      <div class="rule title">
+        {{ "objecttype.woonplaats" | translate }}
+      </div>
+      <zac-bag-woonplaats-gegevens [woonplaats]="woonplaats" />
+    }
+  </mat-card-content>
+</mat-card>
