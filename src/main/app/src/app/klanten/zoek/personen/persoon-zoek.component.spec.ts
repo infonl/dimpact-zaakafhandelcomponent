@@ -95,7 +95,10 @@ describe(PersoonZoekComponent.name, () => {
         },
       ],
     );
-    testQueryClient.setQueryData(klantenService.listAuthorisedBrpGemeenten().queryKey, []);
+    testQueryClient.setQueryData(
+      klantenService.listAuthorisedBrpGemeenten().queryKey,
+      [],
+    );
     jest
       .spyOn(klantenService, "listPersonen")
       .mockReturnValue(

@@ -32,10 +32,7 @@ import { MatTabsModule } from "@angular/material/tabs";
 import { MatToolbar } from "@angular/material/toolbar";
 import { MatTooltip } from "@angular/material/tooltip";
 import { TranslatePipe } from "@ngx-translate/core";
-import {
-  injectMutation,
-  injectQuery,
-} from "@tanstack/angular-query";
+import { injectMutation, injectQuery } from "@tanstack/angular-query";
 import { ZacAutoComplete } from "src/app/shared/form/auto-complete/auto-complete";
 import { trackControl } from "src/app/shared/form/control-state";
 import { ZacInput } from "src/app/shared/form/input/input";

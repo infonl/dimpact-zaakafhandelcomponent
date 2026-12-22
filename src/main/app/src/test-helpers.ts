@@ -18,10 +18,7 @@ import { TestBed } from "@angular/core/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import type {
-  CreateMutationOptions,
-  QueryKey,
-} from "@tanstack/angular-query";
+import type { CreateMutationOptions, QueryKey } from "@tanstack/angular-query";
 import {
   injectMutation,
   provideTanStackQuery,

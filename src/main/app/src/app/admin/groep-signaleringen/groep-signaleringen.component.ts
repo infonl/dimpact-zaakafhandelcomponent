@@ -21,10 +21,7 @@ import {
 } from "@angular/material/sidenav";
 import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { TranslatePipe } from "@ngx-translate/core";
-import {
-  injectMutation,
-  injectQuery,
-} from "@tanstack/angular-query";
+import { injectMutation, injectQuery } from "@tanstack/angular-query";
 import { IdentityService } from "../../identity/identity.service";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";

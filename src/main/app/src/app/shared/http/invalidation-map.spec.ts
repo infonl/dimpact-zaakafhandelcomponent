@@ -3,10 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import {
-  QueryClient,
-  type QueryKey,
-} from "@tanstack/angular-query";
+import { QueryClient, type QueryKey } from "@tanstack/angular-query";
 import { testQueryClient } from "../../../../setupJest";
 import { fromPartial } from "../../../test-helpers";
 import { applyRule } from "./invalidation";

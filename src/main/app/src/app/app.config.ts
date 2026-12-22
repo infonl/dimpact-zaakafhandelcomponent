@@ -40,10 +40,7 @@ import {
   TranslateLoader,
   TranslateService,
 } from "@ngx-translate/core";
-import {
-  provideTanStackQuery,
-  QueryClient,
-} from "@tanstack/angular-query";
+import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
 import { withDevtools } from "@tanstack/angular-query-devtools";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { persistQueryClient } from "@tanstack/query-persist-client-core";

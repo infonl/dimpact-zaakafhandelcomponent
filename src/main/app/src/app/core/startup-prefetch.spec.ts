@@ -5,10 +5,7 @@
 
 import { ApplicationInitStatus } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import {
-  provideTanStackQuery,
-  QueryClient,
-} from "@tanstack/angular-query";
+import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
 import { waitFor } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../setupJest";

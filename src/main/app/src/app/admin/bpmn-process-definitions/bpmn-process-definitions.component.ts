@@ -26,10 +26,7 @@ import {
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatTreeModule } from "@angular/material/tree";
 import { TranslatePipe } from "@ngx-translate/core";
-import {
-  injectMutation,
-  injectQuery,
-} from "@tanstack/angular-query";
+import { injectMutation, injectQuery } from "@tanstack/angular-query";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import {
   ConfirmDialogComponent,

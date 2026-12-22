@@ -53,10 +53,7 @@ import {
 import { MatTooltip } from "@angular/material/tooltip";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import {
-  injectIsMutating,
-  injectMutation,
-} from "@tanstack/angular-query";
+import { injectIsMutating, injectMutation } from "@tanstack/angular-query";
 import { merge } from "rxjs";
 import { map, startWith } from "rxjs/operators";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";

@@ -6,10 +6,7 @@
 import { Component, inject, OnInit, signal } from "@angular/core";
 import { PageEvent } from "@angular/material/paginator";
 import { ActivatedRoute } from "@angular/router";
-import {
-  injectMutation,
-  QueryClient,
-} from "@tanstack/angular-query";
+import { injectMutation, QueryClient } from "@tanstack/angular-query";
 import { GebruikersvoorkeurenService } from "../../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 
 import { GeneratedType } from "../../utils/generated-types";

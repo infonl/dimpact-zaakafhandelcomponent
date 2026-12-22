@@ -31,10 +31,7 @@ import {
   RouterLinkActive,
 } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import {
-  injectIsMutating,
-  injectQuery,
-} from "@tanstack/angular-query";
+import { injectIsMutating, injectQuery } from "@tanstack/angular-query";
 import { filter, map } from "rxjs";
 import { isAfter } from "../../date-time";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";

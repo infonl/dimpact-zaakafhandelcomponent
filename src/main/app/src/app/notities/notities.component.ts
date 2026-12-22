@@ -33,10 +33,7 @@ import { MatInputModule } from "@angular/material/input";
 import { MatDrawer } from "@angular/material/sidenav";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import {
-  injectMutation,
-  injectQuery,
-} from "@tanstack/angular-query";
+import { injectMutation, injectQuery } from "@tanstack/angular-query";
 import { IdentityService } from "../identity/identity.service";
 import { ZacFormActions } from "../shared/form/form-actions/form-actions.component";
 import { ZacTextarea } from "../shared/form/textarea/textarea";

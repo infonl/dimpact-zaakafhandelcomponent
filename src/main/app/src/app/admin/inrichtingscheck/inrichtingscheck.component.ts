@@ -27,10 +27,7 @@ import {
 import { MatSortModule, Sort } from "@angular/material/sort";
 import { MatTableModule } from "@angular/material/table";
 import { TranslatePipe } from "@ngx-translate/core";
-import {
-  injectQuery,
-  keepPreviousData,
-} from "@tanstack/angular-query";
+import { injectQuery, keepPreviousData } from "@tanstack/angular-query";
 import { debounceTime, distinctUntilChanged } from "rxjs";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
