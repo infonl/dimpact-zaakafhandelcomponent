@@ -60,8 +60,6 @@
     <ng-content select="mat-hint" />
   </mat-hint>
   @if (maxlength()) {
-    <mat-hint align="end">
-      {{ valueLength() }} / {{ maxlength() }}
-    </mat-hint>
+    <mat-hint align="end"> {{ valueLength() }} / {{ maxlength() }} </mat-hint>
   }
 </mat-form-field>
