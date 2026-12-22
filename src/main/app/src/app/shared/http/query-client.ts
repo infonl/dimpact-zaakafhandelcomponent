@@ -10,7 +10,7 @@ import {
   notifyManager,
   QueryCache,
   QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import {
   FoutAfhandelingService,
   isLoggedOut,
@@ -64,7 +64,7 @@ export type ZacMutationMeta = ZacMeta & {
   ) => unknown;
 };
 
-declare module "@tanstack/angular-query-experimental" {
+declare module "@tanstack/angular-query" {
   interface Register {
     queryMeta: ZacMeta;
     mutationMeta: ZacMutationMeta;

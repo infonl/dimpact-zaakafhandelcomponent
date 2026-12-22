@@ -14,7 +14,7 @@ import { PageEvent } from "@angular/material/paginator";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
@@ -57,7 +57,7 @@ describe(WerklijstComponent.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         provideRouter([]),
         {
           provide: ActivatedRoute,

@@ -19,7 +19,7 @@ import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 import { PolicyService } from "../../policy/policy.service";
 import { IndicatiesLayout } from "../../shared/indicaties/indicaties.component";
 import { PersoonIndicatiesComponent } from "../../shared/indicaties/persoon-indicaties/persoon-indicaties.component";

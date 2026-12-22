@@ -34,7 +34,7 @@ import {
   injectMutation,
   injectQuery,
   QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "src/app/shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { ReferentieTabelService } from "../../admin/referentie-tabel.service";

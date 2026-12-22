@@ -12,7 +12,7 @@ import { TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
 import { MatSidenav } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { Subject } from "rxjs";
 import { testQueryClient } from "../../../../../setupJest";
 import { fromPartial } from "../../../../test-helpers";
@@ -111,7 +111,7 @@ describe(ZaakBetrokkenenService.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         { provide: FoutAfhandelingService, useValue: { foutAfhandelen } },
         ZaakSideActionService,
         ZaakBetrokkenenService,

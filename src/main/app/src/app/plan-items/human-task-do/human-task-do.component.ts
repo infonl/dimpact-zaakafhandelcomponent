@@ -27,7 +27,7 @@ import {
   injectMutation,
   injectQuery,
   QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { FoutAfhandelingService } from "src/app/fout-afhandeling/fout-afhandeling.service";
 import { toApiDate } from "../../date-time";
 import { TaakFormulierenService } from "../../formulieren/taken/taak-formulieren.service";

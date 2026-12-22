@@ -18,8 +18,8 @@ import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   type MutationFunctionContext,
-  provideQueryClient,
-} from "@tanstack/angular-query-experimental";
+  provideTanStackQuery,
+} from "@tanstack/angular-query";
 import { EMPTY } from "rxjs";
 import { fromPartial, runMutationOnSuccess } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../setupJest";
@@ -41,7 +41,7 @@ describe(ZakenService.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     });
 

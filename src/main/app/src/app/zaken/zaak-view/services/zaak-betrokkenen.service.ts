@@ -4,7 +4,7 @@
  */
 
 import { inject, Injectable } from "@angular/core";
-import { injectMutation } from "@tanstack/angular-query-experimental";
+import { injectMutation } from "@tanstack/angular-query";
 import { KlantGegevens } from "../../../klanten/model/klanten/klant-gegevens";
 import { dialogWrite } from "../../../shared/dialog/dialog-write";
 import { GeneratedType } from "../../../shared/utils/generated-types";

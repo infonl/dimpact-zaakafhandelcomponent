@@ -19,7 +19,7 @@ import { MatButtonHarness } from "@angular/material/button/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { fromPartial } from "../../../test-helpers";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -48,7 +48,7 @@ async function setup(zoekopdrachten: GeneratedType<"RestZoekopdracht">[] = []) {
       provideZonelessChangeDetection(),
       provideHttpClient(withXhr(), withInterceptorsFromDi()),
       provideHttpClientTesting(),
-      provideTanStackQuery(testQueryClient),
+      provideTanStackQuery(() => testQueryClient),
       {
         provide: MAT_DIALOG_DATA,
         useValue: {

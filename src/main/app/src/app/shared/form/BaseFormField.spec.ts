@@ -7,7 +7,7 @@ import { Component, Type } from "@angular/core";
 import { FormControl, FormGroup } from "@angular/forms";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import { MutationObserver } from "@tanstack/angular-query-experimental";
+import { MutationObserver } from "@tanstack/angular-query";
 import { render, screen, waitFor } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { testQueryClient } from "../../../../setupJest";

@@ -34,10 +34,7 @@ import { MatSortModule, Sort } from "@angular/material/sort";
 import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { RouterModule } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import {
-  injectMutation,
-  injectQuery,
-} from "@tanstack/angular-query-experimental";
+import { injectMutation, injectQuery } from "@tanstack/angular-query";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

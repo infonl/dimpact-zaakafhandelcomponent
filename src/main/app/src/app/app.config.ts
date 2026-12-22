@@ -40,11 +40,8 @@ import {
   TranslateLoader,
   TranslateService,
 } from "@ngx-translate/core";
-import {
-  provideTanStackQuery,
-  QueryClient,
-} from "@tanstack/angular-query-experimental";
-import { withDevtools } from "@tanstack/angular-query-experimental/devtools";
+import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
+import { withDevtools } from "@tanstack/angular-query-devtools";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { persistQueryClient } from "@tanstack/query-persist-client-core";
 import { APP_ROUTES } from "./app.routes";
@@ -122,7 +119,7 @@ export const appConfig: ApplicationConfig = {
       return initializerFn();
     }),
     provideTanStackQuery(
-      QUERY_CLIENT,
+      () => inject(QUERY_CLIENT),
       withDevtools(() => ({
         loadDevtools: isDevMode(),
         buttonPosition: "bottom-left",

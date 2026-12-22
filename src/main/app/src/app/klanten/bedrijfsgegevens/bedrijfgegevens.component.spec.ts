@@ -8,9 +8,7 @@ import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { HttpTestingController } from "@angular/common/http/testing";
 import { ComponentRef } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatIconHarness } from "@angular/material/icon/testing";
-import { MatProgressSpinnerHarness } from "@angular/material/progress-spinner/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
@@ -98,10 +96,10 @@ describe(BedrijfsgegevensComponent.name, () => {
     fixture.detectChanges();
   });
 
+  // Not through a harness: a harness waits for the read of the bedrijf, which these tests leave open
   describe("while loading", () => {
-    it("should show a spinner", async () => {
-      const spinner = await loader.getHarnessOrNull(MatProgressSpinnerHarness);
-      expect(spinner).toBeTruthy();
+    it("should show a spinner", () => {
+      expect(screen.getByRole("progressbar")).toBeInTheDocument();
     });
   });
 
@@ -119,21 +117,15 @@ describe(BedrijfsgegevensComponent.name, () => {
       );
       fixture.detectChanges();
 
-      const button = await loader.getHarnessOrNull(
-        MatButtonHarness.with({
-          selector: '[title="actie.initiator.wijzigen"]',
-        }),
-      );
-      expect(button).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "actie.initiator.wijzigen" }),
+      ).toBeInTheDocument();
     });
 
     it("should not show the edit button when toevoegenInitiatorBedrijf is false", async () => {
-      const button = await loader.getHarnessOrNull(
-        MatButtonHarness.with({
-          selector: '[title="actie.initiator.wijzigen"]',
-        }),
-      );
-      expect(button).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "actie.initiator.wijzigen" }),
+      ).not.toBeInTheDocument();
     });
 
     it("should show the delete button when verwijderenInitiator is true", async () => {
@@ -149,17 +141,15 @@ describe(BedrijfsgegevensComponent.name, () => {
       );
       fixture.detectChanges();
 
-      const button = await loader.getHarnessOrNull(
-        MatButtonHarness.with({ selector: '[title="actie.ontkoppelen"]' }),
-      );
-      expect(button).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "actie.ontkoppelen" }),
+      ).toBeInTheDocument();
     });
 
     it("should not show the delete button when verwijderenInitiator is false", async () => {
-      const button = await loader.getHarnessOrNull(
-        MatButtonHarness.with({ selector: '[title="actie.ontkoppelen"]' }),
-      );
-      expect(button).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "actie.ontkoppelen" }),
+      ).not.toBeInTheDocument();
     });
   });
 

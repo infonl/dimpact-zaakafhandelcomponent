@@ -4,7 +4,7 @@
  */
 
 import { inject, Service } from "@angular/core";
-import { queryOptions } from "@tanstack/angular-query-experimental";
+import { queryOptions } from "@tanstack/angular-query";
 import { StaleTimes, ZacQueryClient } from "../shared/http/zac-query-client";
 
 @Service()

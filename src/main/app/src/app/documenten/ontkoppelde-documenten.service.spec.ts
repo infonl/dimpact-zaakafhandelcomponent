@@ -17,8 +17,8 @@ import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   type MutationFunctionContext,
-  provideQueryClient,
-} from "@tanstack/angular-query-experimental";
+  provideTanStackQuery,
+} from "@tanstack/angular-query";
 import { testQueryClient } from "../../../setupJest";
 import {
   fromPartial,
@@ -42,7 +42,7 @@ describe(OntkoppeldeDocumentenService.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     });
 

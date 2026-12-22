@@ -18,7 +18,7 @@ import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
 import { MatToolbarModule } from "@angular/material/toolbar";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectMutation } from "@tanstack/angular-query-experimental";
+import { injectMutation } from "@tanstack/angular-query";
 import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { trackControl } from "../../shared/form/control-state";
 import { GeneratedType } from "../../shared/utils/generated-types";

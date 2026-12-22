@@ -36,7 +36,7 @@ import {
   QueryClient,
   injectMutation,
   injectQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { from } from "rxjs";
 import { ZaakDocumentenComponent } from "src/app/zaken/zaak-documenten/zaak-documenten.component";
 import { mapStringToDocumentenStrings } from "../../documenten/document-utils";

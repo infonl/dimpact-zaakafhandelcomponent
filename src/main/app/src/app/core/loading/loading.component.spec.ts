@@ -11,10 +11,7 @@ import { MatProgressBarHarness } from "@angular/material/progress-bar/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  injectMutation,
-  provideQueryClient,
-} from "@tanstack/angular-query-experimental";
+import { injectMutation, provideTanStackQuery } from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { Progress, UtilService } from "../service/util.service";
@@ -25,8 +22,9 @@ describe(LoadingComponent.name, () => {
   let loader: HarnessLoader;
   let utilService: UtilService;
 
-  const progressBarMode = async () =>
-    loader.getHarness(MatProgressBarHarness).then((b) => b.getMode());
+  // A harness waits for the running query or mutation to settle, which these never do
+  const progressBarMode = () =>
+    screen.getByRole("progressbar").getAttribute("mode");
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -39,7 +37,7 @@ describe(LoadingComponent.name, () => {
             progress: signal<Progress | null>(null),
           } satisfies Pick<UtilService, "progress">,
         },
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     }).compileComponents();
 
@@ -116,7 +114,7 @@ describe(LoadingComponent.name, () => {
       await sleep();
       fixture.detectChanges();
 
-      expect(await progressBarMode()).toBe("indeterminate");
+      expect(progressBarMode()).toBe("indeterminate");
     });
 
     it("should show the progress instead of the indeterminate bar of the mutation that carries it", async () => {
@@ -132,7 +130,7 @@ describe(LoadingComponent.name, () => {
       });
       fixture.detectChanges();
 
-      expect(await progressBarMode()).toBe("determinate");
+      expect(progressBarMode()).toBe("determinate");
     });
 
     it("should show a query progress bar while fetching", async () => {
@@ -147,7 +145,7 @@ describe(LoadingComponent.name, () => {
       await sleep();
       fixture.detectChanges();
 
-      expect(await progressBarMode()).toBe("query");
+      expect(progressBarMode()).toBe("query");
     });
   });
 });

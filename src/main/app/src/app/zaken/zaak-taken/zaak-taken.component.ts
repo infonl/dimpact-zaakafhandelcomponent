@@ -29,10 +29,7 @@ import { MatSort, MatSortHeader, MatSortModule } from "@angular/material/sort";
 import { MatTableDataSource, MatTableModule } from "@angular/material/table";
 import { RouterLink } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import {
-  injectMutation,
-  injectQuery,
-} from "@tanstack/angular-query-experimental";
+import { injectMutation, injectQuery } from "@tanstack/angular-query";
 import { DateConditionals } from "src/app/shared/utils/date-conditionals";
 import { DateInput } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";

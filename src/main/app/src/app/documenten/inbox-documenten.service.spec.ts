@@ -12,8 +12,8 @@ import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   type MutationFunctionContext,
-  provideQueryClient,
-} from "@tanstack/angular-query-experimental";
+  provideTanStackQuery,
+} from "@tanstack/angular-query";
 import { testQueryClient } from "../../../setupJest";
 import { fromPartial, runMutationOnSuccess } from "../../test-helpers";
 import { UtilService } from "../core/service/util.service";
@@ -32,7 +32,7 @@ describe(InboxDocumentenService.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     });
 

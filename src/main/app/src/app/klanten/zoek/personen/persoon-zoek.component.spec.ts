@@ -18,7 +18,7 @@ import { MatSidenav } from "@angular/material/sidenav";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { Subject } from "rxjs";
@@ -74,7 +74,7 @@ describe(PersoonZoekComponent.name, () => {
             notifyItemSelected,
           },
         },
-        provideTanStackQuery(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     }).compileComponents();
 
@@ -94,6 +94,10 @@ describe(PersoonZoekComponent.name, () => {
           voorvoegsel: "NON",
         },
       ],
+    );
+    testQueryClient.setQueryData(
+      klantenService.listAuthorisedBrpGemeenten().queryKey,
+      [],
     );
     jest
       .spyOn(klantenService, "listPersonen")

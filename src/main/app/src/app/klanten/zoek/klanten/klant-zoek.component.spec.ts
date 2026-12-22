@@ -20,7 +20,7 @@ import { MatTabGroupHarness } from "@angular/material/tabs/testing";
 import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService, TranslatePipe } from "@ngx-translate/core";
-import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { PolicyService } from "../../../policy/policy.service";
@@ -73,7 +73,7 @@ describe(KlantZoekComponent.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
-        provideTanStackQuery(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     })
       .overrideComponent(KlantZoekComponent, {

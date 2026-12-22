@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import type { Query } from "@tanstack/angular-query-experimental";
+import type { Query } from "@tanstack/angular-query";
 import type { Paths } from "./http-client";
 
 /**

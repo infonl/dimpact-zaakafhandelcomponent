@@ -5,7 +5,7 @@
 
 import { HttpErrorResponse } from "@angular/common/http";
 import { TestBed } from "@angular/core/testing";
-import { MutationObserver } from "@tanstack/angular-query-experimental";
+import { MutationObserver } from "@tanstack/angular-query";
 import { of } from "rxjs";
 import { fromPartial } from "../../../test-helpers";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";

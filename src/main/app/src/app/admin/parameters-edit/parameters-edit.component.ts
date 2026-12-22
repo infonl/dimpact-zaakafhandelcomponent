@@ -26,7 +26,7 @@ import {
   injectMutation,
   injectQuery,
   QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { trackControl } from "../../shared/form/control-state";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";

@@ -18,7 +18,7 @@ import {
 import { AbstractControl, FormGroup, Validators } from "@angular/forms";
 import { SubscriptSizing } from "@angular/material/form-field";
 import { TranslateService } from "@ngx-translate/core";
-import { injectIsMutating } from "@tanstack/angular-query-experimental";
+import { injectIsMutating } from "@tanstack/angular-query";
 import { lastValueFrom, Observable, Subject, takeUntil } from "rxjs";
 import { toI18nKey } from "../utils/i18n-key";
 import { CustomValidators } from "../validators/customValidators";

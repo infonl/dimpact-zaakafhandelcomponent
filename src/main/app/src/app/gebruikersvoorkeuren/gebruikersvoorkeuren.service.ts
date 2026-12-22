@@ -4,7 +4,7 @@
  */
 
 import { inject, Service } from "@angular/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query";
 import { UtilService } from "../core/service/util.service";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";

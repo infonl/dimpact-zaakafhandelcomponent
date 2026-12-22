@@ -7,7 +7,7 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { type MutationFunctionContext } from "@tanstack/angular-query-experimental";
+import { type MutationFunctionContext } from "@tanstack/angular-query";
 import { sleep, testQueryClient } from "../../../setupJest";
 import {
   fromPartial,

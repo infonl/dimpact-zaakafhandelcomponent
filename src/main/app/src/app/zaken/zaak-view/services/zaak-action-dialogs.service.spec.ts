@@ -12,7 +12,7 @@ import { TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { MatSidenav } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { firstValueFrom, Subject } from "rxjs";
 import { sleep, testQueryClient } from "../../../../../setupJest";
 import { fromPartial } from "../../../../test-helpers";
@@ -66,7 +66,7 @@ describe(ZaakActionDialogsService.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         ZaakSideActionService,
         ZaakActionDialogsService,
       ],

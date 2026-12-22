@@ -12,7 +12,7 @@ import {
 import "@angular/compiler";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import "@testing-library/jest-dom";
 import {
   provideZacDateAdapter,
@@ -185,7 +185,7 @@ beforeEach(() => {
       provideHttpClientTesting(),
       provideRouter([]),
       provideZacDateAdapter(),
-      provideQueryClient(testQueryClient),
+      provideTanStackQuery(() => testQueryClient),
     ],
   });
 });

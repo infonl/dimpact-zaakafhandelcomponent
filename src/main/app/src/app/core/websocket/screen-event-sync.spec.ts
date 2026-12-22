@@ -6,10 +6,7 @@
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  QueryObserver,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery, QueryObserver } from "@tanstack/angular-query";
 import { of, Subject } from "rxjs";
 import { clearQueryClient } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
@@ -62,7 +59,7 @@ describe(ScreenEventSync.name, () => {
     openSnackbarAction = jest.fn(() => of());
     TestBed.configureTestingModule({
       providers: [
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         {
           provide: WebsocketService,
           useValue: { messages$: new Subject(), reconnected$, disconnected$ },

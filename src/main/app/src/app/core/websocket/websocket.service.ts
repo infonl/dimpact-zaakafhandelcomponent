@@ -6,7 +6,7 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { DOCUMENT, DestroyRef, Service, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query";
 import {
   EMPTY,
   Subject,

@@ -9,7 +9,7 @@ import {
   mutationOptions,
   QueryClient,
   queryOptions,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { UtilService } from "../core/service/util.service";
 import { PathParameters } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";

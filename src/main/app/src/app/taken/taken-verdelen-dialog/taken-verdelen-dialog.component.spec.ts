@@ -21,10 +21,7 @@ import { MatToolbarHarness } from "@angular/material/toolbar/testing";
 import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  mutationOptions,
-  provideTanStackQuery,
-} from "@tanstack/angular-query-experimental";
+import { mutationOptions, provideTanStackQuery } from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { fromPartial, reconnectWebsocket } from "src/test-helpers";
@@ -73,7 +70,7 @@ async function setup(
       provideZoneChangeDetection(),
       provideHttpClient(withXhr(), withInterceptorsFromDi()),
       provideHttpClientTesting(),
-      provideTanStackQuery(testQueryClient),
+      provideTanStackQuery(() => testQueryClient),
       { provide: MAT_DIALOG_DATA, useValue: data },
       { provide: MatDialogRef, useValue: dialogRef },
     ],

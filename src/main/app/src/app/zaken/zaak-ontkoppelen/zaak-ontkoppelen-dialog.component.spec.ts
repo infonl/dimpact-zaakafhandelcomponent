@@ -124,7 +124,7 @@ describe(ZaakOntkoppelenDialogComponent.name, () => {
       .expectOne("/rest/zaken/zaak/ontkoppel")
       .flush(null, { status: 500, statusText: "Server Error" });
     await sleep();
-    await fixture.whenStable();
+    await sleep();
     fixture.detectChanges();
 
     expect(dialogRef.close).not.toHaveBeenCalled();

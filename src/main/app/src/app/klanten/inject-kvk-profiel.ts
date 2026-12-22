@@ -5,7 +5,7 @@
 
 import { HttpErrorResponse } from "@angular/common/http";
 import { computed, inject, signal } from "@angular/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 import { KlantenService } from "./klanten.service";
 
 export type KvkProfielAanvraag =

@@ -44,7 +44,7 @@ import {
   injectIsFetching,
   injectMutation,
   injectQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { GebruikersvoorkeurenService } from "../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { trackControl } from "../shared/form/control-state";
 import { I18nKeyPipe } from "../shared/pipes/i18n-key.pipe";

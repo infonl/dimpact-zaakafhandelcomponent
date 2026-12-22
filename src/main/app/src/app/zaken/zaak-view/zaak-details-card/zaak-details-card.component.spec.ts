@@ -17,7 +17,7 @@ import { MatTabGroupHarness } from "@angular/material/tabs/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { within } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
@@ -62,12 +62,11 @@ describe(ZaakDetailsCardComponent.name, () => {
   };
 
   // each tab label renders its mat-icon ligature before the translation key
-  const tabLabels = async () => {
-    const tabGroup = await loader.getHarness(MatTabGroupHarness);
-    const tabs = await tabGroup.getTabs();
-    const labels = await Promise.all(tabs.map((tab) => tab.getLabel()));
-    return labels.map((label) => label.split(/\s+/).pop());
-  };
+  // Not through a harness: a harness waits for the reads of the tab contents, which these tests leave open
+  const tabLabels = () =>
+    screen()
+      .getAllByRole("tab")
+      .map((tab) => tab.textContent?.trim().split(/\s+/).pop());
 
   const locatieEditButton = () =>
     screen().queryByRole("button", { name: "actie.zaak.locatie.wijzigen" });
@@ -105,7 +104,7 @@ describe(ZaakDetailsCardComponent.name, () => {
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideRouter([]),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     }).compileComponents();
 
@@ -166,7 +165,7 @@ describe(ZaakDetailsCardComponent.name, () => {
     it("shows only the always-present tabs for a bare zaak", async () => {
       renderCard();
 
-      expect(await tabLabels()).toEqual(["gegevens.algemeen", "historie"]);
+      expect(tabLabels()).toEqual(["gegevens.algemeen", "historie"]);
     });
 
     it("adds the locatie tab when the zaak has a zaakgeometrie", async () => {
@@ -179,7 +178,7 @@ describe(ZaakDetailsCardComponent.name, () => {
         },
       });
 
-      expect(await tabLabels()).toContain("locatie");
+      expect(tabLabels()).toContain("locatie");
     });
 
     it("adds the gerelateerdeZaken tab when the zaak has related zaken", async () => {
@@ -195,25 +194,25 @@ describe(ZaakDetailsCardComponent.name, () => {
         },
       });
 
-      expect(await tabLabels()).toContain("gerelateerde-zaken");
+      expect(tabLabels()).toContain("gerelateerde-zaken");
     });
 
     it("adds the medewerkers tab when the zaak is zaakspecifiek geautoriseerd", async () => {
       renderCard({ zaak: { ...zaak, isZaakspecifiekGeautoriseerd: true } });
 
-      expect(await tabLabels()).toContain("medewerkers");
+      expect(tabLabels()).toContain("medewerkers");
     });
 
     it("does not add the medewerkers tab when the zaak is not zaakspecifiek geautoriseerd", async () => {
       renderCard({ zaak: { ...zaak, isZaakspecifiekGeautoriseerd: false } });
 
-      expect(await tabLabels()).not.toContain("medewerkers");
+      expect(tabLabels()).not.toContain("medewerkers");
     });
 
     it("adds the betrokkenen tab when betrokkene koppelingen are configured", async () => {
       renderCard({ showBetrokkeneKoppelingen: true });
 
-      expect(await tabLabels()).toContain("betrokkenen");
+      expect(tabLabels()).toContain("betrokkenen");
     });
 
     it("adds the bagObjecten tab when bag objecten are linked", async () => {
@@ -229,7 +228,7 @@ describe(ZaakDetailsCardComponent.name, () => {
         ],
       });
 
-      expect(await tabLabels()).toContain("bag-objecten");
+      expect(tabLabels()).toContain("bag-objecten");
     });
   });
   describe("locatie tab", () => {

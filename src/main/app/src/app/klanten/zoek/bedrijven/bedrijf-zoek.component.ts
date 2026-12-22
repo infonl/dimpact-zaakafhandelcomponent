@@ -25,7 +25,7 @@ import { MatSortModule } from "@angular/material/sort";
 import { MatTableModule } from "@angular/material/table";
 import { Router } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 import { Subject, takeUntil } from "rxjs";
 import { TypedMatCellDefDirective } from "../../../shared/directives/typed-mat-cell-def.directive";
 import { trackControl } from "../../../shared/form/control-state";

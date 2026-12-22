@@ -7,7 +7,7 @@ import { DestroyRef, inject, Service } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
 import { TranslateService } from "@ngx-translate/core";
-import { Query, QueryClient } from "@tanstack/angular-query-experimental";
+import { Query, QueryClient } from "@tanstack/angular-query";
 import { forkJoin } from "rxjs";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { read, ReadTarget, search } from "../../shared/http/invalidation";

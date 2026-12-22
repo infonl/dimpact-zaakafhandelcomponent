@@ -11,7 +11,7 @@ import {
 import { TestBed } from "@angular/core/testing";
 import { convertToParamMap } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query";
 import {
   KVK_LENGTH,
   VESTIGINGSNUMMER_LENGTH,

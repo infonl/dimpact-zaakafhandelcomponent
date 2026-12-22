@@ -21,7 +21,7 @@ import { MatInputHarness } from "@angular/material/input/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { screen, waitFor, within } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { of } from "rxjs";
@@ -92,7 +92,7 @@ describe("HumanTaskDoComponent", () => {
         IdentityService,
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     }).compileComponents();
 
@@ -638,7 +638,8 @@ describe("HumanTaskDoComponent", () => {
           "/rest/identity/zaaktype/fakeZaaktypeOmschrijving/behandelaar-groups",
         )
         .flush(null, { status: 403, statusText: "Forbidden" });
-      await initialise();
+      await sleep();
+      fixture.detectChanges();
 
       expect(openFoutDialogSpy).not.toHaveBeenCalled();
     });

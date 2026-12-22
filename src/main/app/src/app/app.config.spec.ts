@@ -8,7 +8,7 @@ import { Provider } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatPaginatorIntl } from "@angular/material/paginator";
 import { provideTranslateService } from "@ngx-translate/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query";
 import { waitFor } from "@testing-library/angular";
 import { clearQueryClient } from "src/test-helpers";
 import { appConfig } from "./app.config";

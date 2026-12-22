@@ -31,10 +31,7 @@ import {
   MatTreeModule,
 } from "@angular/material/tree";
 import { TranslatePipe } from "@ngx-translate/core";
-import {
-  injectMutation,
-  injectQuery,
-} from "@tanstack/angular-query-experimental";
+import { injectMutation, injectQuery } from "@tanstack/angular-query";
 import { InformatieObjectenService } from "src/app/informatie-objecten/informatie-objecten.service";
 import { trackControl } from "src/app/shared/form/control-state";
 import { GeneratedType } from "src/app/shared/utils/generated-types";

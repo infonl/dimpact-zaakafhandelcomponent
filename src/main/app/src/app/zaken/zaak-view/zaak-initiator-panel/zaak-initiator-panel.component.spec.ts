@@ -9,10 +9,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  queryOptions,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery, queryOptions } from "@tanstack/angular-query";
 import { within } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
@@ -90,7 +87,7 @@ describe(ZaakInitiatorPanelComponent.name, () => {
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideRouter([]),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     }).compileComponents();
 
@@ -122,7 +119,6 @@ describe(ZaakInitiatorPanelComponent.name, () => {
         }),
       );
 
-      await fixture.whenStable();
       fixture.detectChanges();
       await new Promise((resolve) => setTimeout(resolve, 0));
       fixture.detectChanges();
@@ -144,7 +140,6 @@ describe(ZaakInitiatorPanelComponent.name, () => {
         }),
       );
 
-      await fixture.whenStable();
       fixture.detectChanges();
       await new Promise((resolve) => setTimeout(resolve, 0));
       fixture.detectChanges();

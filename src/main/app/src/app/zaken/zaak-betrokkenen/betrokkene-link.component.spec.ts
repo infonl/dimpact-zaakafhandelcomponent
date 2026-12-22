@@ -8,10 +8,7 @@ import { inputBinding } from "@angular/core";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  queryOptions,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery, queryOptions } from "@tanstack/angular-query";
 import { render, screen } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
@@ -65,7 +62,7 @@ const setup = (
       provideTranslateService(),
       provideHttpClient(withXhr()),
       provideRouter([]),
-      provideQueryClient(testQueryClient),
+      provideTanStackQuery(() => testQueryClient),
     ],
   });
 

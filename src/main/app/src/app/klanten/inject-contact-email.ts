@@ -4,7 +4,7 @@
  */
 
 import { computed, effect, inject, Signal } from "@angular/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { KlantenService } from "./klanten.service";
 

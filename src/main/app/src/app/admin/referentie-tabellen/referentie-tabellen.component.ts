@@ -28,7 +28,7 @@ import {
   injectMutation,
   injectQuery,
   QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

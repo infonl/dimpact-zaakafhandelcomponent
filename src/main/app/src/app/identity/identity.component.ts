@@ -6,7 +6,7 @@
 import { Component, computed, inject } from "@angular/core";
 import { MatCardModule } from "@angular/material/card";
 import { MatListModule } from "@angular/material/list";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 import { IdentityService } from "./identity.service";
 
 @Component({

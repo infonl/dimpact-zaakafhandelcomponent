@@ -11,7 +11,7 @@ import {
   QueryClient,
   injectIsFetching,
   injectIsMutating,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { UtilService } from "../service/util.service";
 
 @Component({

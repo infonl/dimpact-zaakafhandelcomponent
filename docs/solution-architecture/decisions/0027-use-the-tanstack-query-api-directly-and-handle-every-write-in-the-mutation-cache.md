@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded-by: 0042
 date: 2026-12-01
 decision-makers: Team Genève
 tags: [frontend, caching, tanstack-query]

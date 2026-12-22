@@ -5,7 +5,7 @@
 
 import { effect, inject } from "@angular/core";
 import { AbstractControl } from "@angular/forms";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { ZakenService } from "./zaken.service";
 

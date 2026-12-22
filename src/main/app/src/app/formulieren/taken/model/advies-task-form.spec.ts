@@ -7,7 +7,7 @@ import { provideHttpClient, withXhr } from "@angular/common/http";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 
 import { testQueryClient } from "../../../../../setupJest";
 import { createQueryOptions, fromPartial } from "../../../../test-helpers";
@@ -31,7 +31,7 @@ describe(AdviesTaskForm.name, () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         provideHttpClient(withXhr()),
         provideRouter([]),
       ],

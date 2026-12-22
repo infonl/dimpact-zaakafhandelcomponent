@@ -9,7 +9,7 @@ import { MatDialogModule, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../../../setupJest";
@@ -33,7 +33,7 @@ describe(KlantZoekDialog.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr()),
         provideRouter([]),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         { provide: MatDialogRef, useValue: { close: closeDialog } },
       ],
     }).compileComponents();

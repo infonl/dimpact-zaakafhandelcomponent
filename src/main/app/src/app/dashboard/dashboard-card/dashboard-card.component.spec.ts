@@ -5,7 +5,7 @@
 
 import { Component } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { IdentityService } from "../../identity/identity.service";
@@ -36,7 +36,7 @@ describe(DashboardCardComponent.name, () => {
     await TestBed.configureTestingModule({
       imports: [TestDashboardCardComponent],
       providers: [
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         {
           provide: IdentityService,
           useValue: fromPartial<IdentityService>({
