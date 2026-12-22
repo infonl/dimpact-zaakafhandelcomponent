@@ -20,7 +20,7 @@ import { GeneratedType } from "../shared/utils/generated-types";
 import { toI18nKey } from "../shared/utils/i18n-key";
 
 function withI18nKeySuffix(afzender: GeneratedType<"RestZaakAfzender">) {
-  if (!afzender?.suffix) return afzender;
+  if (!afzender.suffix) return afzender;
   return { ...afzender, suffix: toI18nKey(afzender.suffix) };
 }
 

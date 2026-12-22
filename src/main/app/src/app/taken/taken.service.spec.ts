@@ -110,7 +110,7 @@ describe(TakenService.name, () => {
 
       await runMutationOnSuccess(
         service.toekennenAanIngelogdeMedewerker(),
-        undefined,
+        fromPartial({ zaakUuid: "fakeZaakUuid" }),
         fromPartial<GeneratedType<"RestTask">>({
           behandelaar: { naam: "fakeBehandelaarNaam" },
         }),
@@ -138,7 +138,7 @@ describe(TakenService.name, () => {
 
       await runMutationOnSuccess(
         service.toekennenAanIngelogdeMedewerkerVanuitLijst(),
-        undefined,
+        fromPartial({ zaakUuid: "fakeZaakUuid" }),
         fromPartial<GeneratedType<"RestTask">>({
           behandelaar: { naam: "fakeBehandelaarNaam" },
         }),

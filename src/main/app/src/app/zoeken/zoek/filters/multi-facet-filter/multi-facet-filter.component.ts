@@ -69,9 +69,9 @@ export class MultiFacetFilterComponent implements OnInit {
   ngOnInit(): void {
     const filter = this.filter();
     this.inverse.set(
-      filter?.inverse === true || String(filter?.inverse) === "true",
+      filter.inverse === true || String(filter.inverse) === "true",
     );
-    this.selected = filter?.values ?? [];
+    this.selected = filter.values;
     this.opties().forEach((value) => {
       this.formGroup.addControl(
         value.naam,
@@ -95,18 +95,12 @@ export class MultiFacetFilterComponent implements OnInit {
   }
 
   protected isVertaalbaar(veld: string): boolean {
-    return (
-      this.VERTAALBARE_FACETTEN[
-        veld as keyof typeof this.VERTAALBARE_FACETTEN
-      ] !== undefined
-    );
+    return veld in this.VERTAALBARE_FACETTEN;
   }
 
   protected invert() {
     this.inverse.update((inverse) => !inverse);
-    if (
-      this.opties().some(({ naam }) => this.formGroup.controls[naam]?.value)
-    ) {
+    if (this.opties().some(({ naam }) => this.formGroup.get([naam])?.value)) {
       this.checkboxChange();
     }
   }

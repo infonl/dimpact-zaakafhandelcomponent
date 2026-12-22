@@ -244,7 +244,7 @@ describe(AanvullendeInformatieTaskForm.name, () => {
         const fields = await requestForm(mockZaak);
 
         const field = fields.find((f) => f.key === "verzender");
-        expect((field?.control?.value as { mail: string })?.mail).toBe(
+        expect((field?.control?.value as { mail: string }).mail).toBe(
           "default@example.com",
         );
       });
@@ -762,9 +762,7 @@ describe(AanvullendeInformatieTaskForm.name, () => {
         const fields = await formulier.handleForm(taakWithData, opgeschortZaak);
 
         const field = fields.find((f) => f.key === "zaakHervatten");
-        expect((field?.control?.value as { value: string })?.value).toBe(
-          "true",
-        );
+        expect((field?.control?.value as { value: string }).value).toBe("true");
       });
 
       it("should show zaakHervatten on AFGEROND taak when taakdata zaakHervatten is true", async () => {

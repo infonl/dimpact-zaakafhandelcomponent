@@ -56,6 +56,7 @@ export class AdviesTaskForm extends AbstractTaskForm {
       }),
     );
 
+    const tabellen: Partial<typeof taak.tabellen> = taak.tabellen;
     const adviesControl = this.formBuilder.control(taak.taakdata?.["advies"], [
       Validators.required,
     ]);
@@ -80,7 +81,7 @@ export class AdviesTaskForm extends AbstractTaskForm {
       {
         type: "radio",
         key: "advies",
-        options: taak.tabellen?.["ADVIES"] ?? [],
+        options: tabellen["ADVIES"] ?? [],
         control: adviesControl,
       },
     ];

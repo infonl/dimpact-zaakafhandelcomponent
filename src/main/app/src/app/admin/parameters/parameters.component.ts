@@ -155,7 +155,7 @@ export class ParametersComponent extends AdminComponent implements OnInit {
   }) {
     const { event, filter } = options;
     this.updateFilterParameters({
-      [filter]: typeof event === "object" ? event?.value : event,
+      [filter]: typeof event === "object" ? event.value : event,
       page: 0,
     });
   }

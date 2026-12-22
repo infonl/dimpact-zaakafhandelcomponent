@@ -107,7 +107,7 @@ export function buildZaakMenu(
     menu.push(
       ...[...planItems.humanTask]
         .sort((humanTaskA, humanTaskB) =>
-          (humanTaskA.naam ?? "").localeCompare(humanTaskB.naam ?? ""),
+          humanTaskA.naam.localeCompare(humanTaskB.naam),
         )
         .map(
           (planItem) =>

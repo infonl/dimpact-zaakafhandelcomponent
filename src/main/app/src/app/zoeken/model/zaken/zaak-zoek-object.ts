@@ -50,5 +50,5 @@ export type ZaakZoekObject =
     aantalOpenstaandeTaken: number;
     rechten: GeneratedType<"RestZaakRechten">;
     indicaties: GeneratedType<"ZaakIndicatie">[];
-    betrokkenen: Record<GeneratedType<"OmschrijvingGeneriekEnum">, string[]>;
+    betrokkenen?: Record<GeneratedType<"OmschrijvingGeneriekEnum">, string[]>;
   };

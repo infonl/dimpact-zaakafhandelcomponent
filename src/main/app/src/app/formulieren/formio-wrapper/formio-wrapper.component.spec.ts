@@ -148,13 +148,10 @@ describe(FormioWrapperComponent.name, () => {
 
     describe(FormioWrapperComponent.prototype.onClickInside.name, () => {
       it("should stop propagation when clicking inside a .choices widget (to prevent closing)", () => {
-        const mockChoicesElement = {
-          classList: {
-            contains: (className: string) => className === "choices",
-          },
-        };
+        const choicesElement = document.createElement("div");
+        choicesElement.classList.add("choices");
         const event = fromPartial<MouseEvent>({
-          composedPath: () => [mockChoicesElement],
+          composedPath: () => [choicesElement, document, window],
           stopPropagation: jest.fn(),
         });
 
@@ -164,13 +161,8 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should NOT stop propagation when clicking outside the widget (to allow closing)", () => {
-        const mockOtherElement = {
-          classList: {
-            contains: () => false,
-          },
-        };
         const event = fromPartial<MouseEvent>({
-          composedPath: () => [mockOtherElement],
+          composedPath: () => [document.createElement("div")],
           stopPropagation: jest.fn(),
         });
 

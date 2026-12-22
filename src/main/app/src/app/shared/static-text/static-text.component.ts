@@ -38,6 +38,6 @@ export class StaticTextComponent<
   readonly iconClicked = output<void>();
 
   protected readonly showIcon = computed(() =>
-    Boolean(this.icon()?.showIcon?.(new FormControl(this.value()))),
+    Boolean(this.icon()?.showIcon(new FormControl(this.value()))),
   );
 }

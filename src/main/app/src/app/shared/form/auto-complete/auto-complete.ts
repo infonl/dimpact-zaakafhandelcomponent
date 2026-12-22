@@ -68,7 +68,7 @@ export class ZacAutoComplete<
         this.filteredOptions.set(
           options.filter((option) =>
             this.displayWith(option)
-              ?.toLowerCase()
+              .toLowerCase()
               .includes(valueToFilter.toLowerCase()),
           ),
         );

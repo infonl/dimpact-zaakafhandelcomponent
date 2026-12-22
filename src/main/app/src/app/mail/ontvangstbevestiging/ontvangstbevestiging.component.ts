@@ -125,9 +125,9 @@ export class OntvangstbevestigingComponent implements OnInit {
         ),
       )
       .then((mailtemplate) => {
-        this.form.controls.onderwerp.setValue(mailtemplate?.onderwerp);
-        this.form.controls.body.setValue(mailtemplate?.body);
-        this.variables.set(mailtemplate?.variabelen ?? []);
+        this.form.controls.onderwerp.setValue(mailtemplate.onderwerp);
+        this.form.controls.body.setValue(mailtemplate.body);
+        this.variables.set(mailtemplate.variabelen ?? []);
       })
       .catch(() => undefined);
   }

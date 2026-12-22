@@ -62,7 +62,7 @@ export class LocatieTonenComponent implements AfterViewInit {
     effect(() => {
       const currentLocation = this.currentLocation();
       untracked(() => {
-        if (this.viewInitialized && currentLocation) {
+        if (this.viewInitialized) {
           this.setLocation(currentLocation);
         }
       });
@@ -73,10 +73,7 @@ export class LocatieTonenComponent implements AfterViewInit {
     setTimeout(() => {
       this.locationMap.setTarget(this.openLayersMapRef().nativeElement);
       this.viewInitialized = true;
-      const currentLocation = this.currentLocation();
-      if (currentLocation) {
-        this.setLocation(currentLocation);
-      }
+      this.setLocation(this.currentLocation());
     }, 0);
   }
 
@@ -85,7 +82,7 @@ export class LocatieTonenComponent implements AfterViewInit {
 
     switch (geometry?.type) {
       case "POINT": {
-        if (!geometry?.point) return;
+        if (!geometry.point) return;
 
         const coordinate = LocationUtil.pointToCoordinate(geometry.point);
         this.locationMap.addMarker(coordinate);

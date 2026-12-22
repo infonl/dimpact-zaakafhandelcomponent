@@ -90,7 +90,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
       expect(
         screen
           .getAllByRole("option")
-          .map((option) => option.textContent?.trim()),
+          .map((option) => option.textContent.trim()),
       ).toEqual([
         "betrokkene-roltype.alle",
         "betrokkene-roltype.initiator",

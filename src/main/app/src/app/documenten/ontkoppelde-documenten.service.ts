@@ -86,14 +86,14 @@ export class OntkoppeldeDocumentenService {
     selectedDocuments: GeneratedType<"RestDetachedDocument">[],
     args: object = {},
   ) {
-    const aantal = result.verwerkt?.length ?? 0;
+    const aantal = result.verwerkt.length;
     if (aantal > 0) {
       this.utilService.openSnackbar(
         `msg.ontkoppelde-documenten.bulk.${actie}.uitgevoerd${aantal === 1 ? ".enkelvoud" : ""}`,
         { aantal, ...args },
       );
     }
-    if (result.mislukt?.length) {
+    if (result.mislukt.length) {
       this.dialog.open(OntkoppeldeDocumentenBulkFoutenDialogComponent, {
         data: {
           actie,

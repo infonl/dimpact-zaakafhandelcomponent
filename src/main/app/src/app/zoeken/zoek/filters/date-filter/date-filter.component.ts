@@ -55,8 +55,8 @@ export class DateFilterComponent implements OnInit {
 
   ngOnInit() {
     const range = this.currentRange();
-    this.startDate.setValue(fromApiDate(range?.from));
-    this.endDate.setValue(fromApiDate(range?.through));
+    this.startDate.setValue(fromApiDate(range.from));
+    this.endDate.setValue(fromApiDate(range.through));
   }
 
   protected change() {
@@ -70,7 +70,7 @@ export class DateFilterComponent implements OnInit {
     control: FormControl<PickedDate | null>,
   ) {
     const range = this.currentRange();
-    if (range?.[property]) {
+    if (range[property]) {
       range[property] = toApiDate(control.value) ?? undefined;
     } else {
       this.currentRange.set({
@@ -82,6 +82,6 @@ export class DateFilterComponent implements OnInit {
 
   protected expanded() {
     const range = this.currentRange();
-    return !!range?.from || !!range?.through;
+    return !!range.from || !!range.through;
   }
 }

@@ -230,28 +230,28 @@ export class SmartDocumentsFormComponent {
     parentGroupId,
     informatieObjectTypeUUID,
   }: TemplateMapping) {
-    let nodeUpdated = false;
-
-    this.dataSource.data.forEach((node) => {
-      (
-        node.templates as {
-          id: string;
-          parentGroupId: string;
-          informatieObjectTypeUUID: string;
-        }[]
-      )?.forEach((templateNode) => {
-        if (
+    const changedNodes = this.dataSource.data
+      .flatMap(
+        (node) =>
+          (node.templates as
+            | {
+                id: string;
+                parentGroupId: string;
+                informatieObjectTypeUUID: string;
+              }[]
+            | undefined) ?? [],
+      )
+      .filter(
+        (templateNode) =>
           templateNode.id === id &&
-          templateNode.parentGroupId === parentGroupId
-        ) {
-          templateNode.informatieObjectTypeUUID =
-            informatieObjectTypeUUID || "";
-          nodeUpdated = true;
-        }
-      });
-    });
+          templateNode.parentGroupId === parentGroupId,
+      );
 
-    if (!nodeUpdated) {
+    for (const templateNode of changedNodes) {
+      templateNode.informatieObjectTypeUUID = informatieObjectTypeUUID || "";
+    }
+
+    if (!changedNodes.length) {
       throw new Error(
         `Node not found: ${JSON.stringify({ id, parentGroupId })}`,
       );

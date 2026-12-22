@@ -170,8 +170,8 @@ export class CaseDetailsEditComponent implements OnInit {
     group: GeneratedType<"RestGroup">,
   ): string =>
     group.isActive === false
-      ? `${group.naam ?? ""} (${this.translateService.instant("inactief").toLowerCase()})`
-      : (group.naam ?? "");
+      ? `${group.naam} (${this.translateService.instant("inactief").toLowerCase()})`
+      : group.naam;
   private readonly communicationChannelsQuery = injectQuery(() =>
     this.referentieTabelService.listCommunicatiekanalen(),
   );

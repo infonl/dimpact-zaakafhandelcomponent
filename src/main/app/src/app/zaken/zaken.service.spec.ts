@@ -58,7 +58,7 @@ describe(ZakenService.name, () => {
     it("names the behandelaar the zaak was assigned to", async () => {
       await runMutationOnSuccess(
         service.toekennenAanIngelogdeMedewerkerVanuitLijst(),
-        undefined,
+        fromPartial({ zaakUUID: "fakeZaakUuid" }),
         fromPartial<GeneratedType<"RestZaakOverzicht">>({
           behandelaar: { naam: "fakeBehandelaarNaam" },
         }),
@@ -73,7 +73,7 @@ describe(ZakenService.name, () => {
     it("still confirms the assignment when the response names no behandelaar", async () => {
       await runMutationOnSuccess(
         service.toekennenAanIngelogdeMedewerkerVanuitLijst(),
-        undefined,
+        fromPartial({ zaakUUID: "fakeZaakUuid" }),
         fromPartial<GeneratedType<"RestZaakOverzicht">>({}),
       );
 

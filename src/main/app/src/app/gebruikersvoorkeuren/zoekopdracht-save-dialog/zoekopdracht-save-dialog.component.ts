@@ -114,7 +114,7 @@ export class ZoekopdrachtSaveDialogComponent {
     if (!naam) return undefined;
     const needle = naam.toLowerCase().trim();
     return this.data.zoekopdrachten.find(
-      (value) => value.naam?.toLowerCase() === needle,
+      (value) => value.naam.toLowerCase() === needle,
     );
   }
 }

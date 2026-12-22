@@ -115,7 +115,7 @@ describe(BesluitIntrekkenDialogComponent.name, () => {
     await user.click(screen.getByLabelText("Besluit.vervalreden"));
 
     expect(
-      screen.getAllByRole("option").map((option) => option.textContent?.trim()),
+      screen.getAllByRole("option").map((option) => option.textContent.trim()),
     ).toEqual([
       "besluit.vervalreden.ingetrokken-overheid",
       "besluit.vervalreden.ingetrokken-belanghebbende",

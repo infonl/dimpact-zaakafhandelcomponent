@@ -98,7 +98,7 @@ describe(TakenMijnComponent.name, () => {
   function columnHeaderNames() {
     return screen
       .getAllByRole("columnheader")
-      .map((header) => header.textContent?.trim());
+      .map((header) => header.textContent.trim());
   }
 
   it("names the filter of the zaak of a taak after its column, so that a screen reader user knows what it filters", async () => {
@@ -277,6 +277,9 @@ describe(`${TakenMijnComponent.name} column filters`, () => {
     );
 
     expect(search).toMatchObject(expectedSearchFor(toelichtingFilter));
-    expect(search.datums?.TAAK_CREATIEDATUM?.from ?? null).toBeNull();
+    expect(search).not.toHaveProperty(
+      "datums.TAAK_CREATIEDATUM.from",
+      expect.anything(),
+    );
   });
 });

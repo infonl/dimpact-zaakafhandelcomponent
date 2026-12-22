@@ -450,8 +450,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
       if (
         zaak?.zaaktype.zaakafhandelparameters?.smartDocuments
           .isEnabledGlobally &&
-        zaak?.zaaktype?.zaakafhandelparameters.smartDocuments
-          .isEnabledForZaaktype
+        zaak.zaaktype.zaakafhandelparameters.smartDocuments.isEnabledForZaaktype
       ) {
         menu.push(
           new ButtonMenuItem(
@@ -599,7 +598,11 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
     const control = this.form.get("bijlagen");
     if (!control) return;
-    const newAttachments = [...(control.value ?? []), informatieobject];
+    const newAttachments = [
+      ...((control.value as
+        GeneratedType<"RestEnkelvoudigInformatieobject">[] | null) ?? []),
+      informatieobject,
+    ];
     this.formFields.update((fields) =>
       fields.map((field) =>
         field.type === "documents" && field.key === "bijlagen"

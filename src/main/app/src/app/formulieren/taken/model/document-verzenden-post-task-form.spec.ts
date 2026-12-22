@@ -466,19 +466,6 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         ).toBe(true);
       });
 
-      it("should mark verzenddatum readonly when rechten is missing", async () => {
-        const fields = await formulier.handleForm(
-          fromPartial<GeneratedType<"RestTask">>({
-            ...baseTaak,
-            rechten: undefined,
-          }),
-        );
-
-        expect(
-          fields.find((field) => field.key === "verzenddatum")?.readonly,
-        ).toBe(true);
-      });
-
       it("should keep verzenddatum editable when task is OPEN and user can wijzigen", async () => {
         const fields = await formulier.handleForm(baseTaak);
 

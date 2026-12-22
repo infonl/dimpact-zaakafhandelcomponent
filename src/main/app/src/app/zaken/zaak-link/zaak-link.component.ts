@@ -356,7 +356,7 @@ export class ZaakLinkComponent {
   ): boolean {
     return (
       this.koppelZaakMutation.isPending() &&
-      this.koppelZaakMutation.variables()?.teKoppelenZaakUuid === row.id
+      this.koppelZaakMutation.variables().teKoppelenZaakUuid === row.id
     );
   }
 

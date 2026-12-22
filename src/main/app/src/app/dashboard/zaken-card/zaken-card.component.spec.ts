@@ -128,7 +128,7 @@ describe(ZakenCardComponent.name, () => {
     expect(headers[1]).toHaveTextContent("startdatum");
     expect(headers[2]).toHaveTextContent("zaaktype");
     expect(headers[3]).toHaveTextContent("omschrijving");
-    expect(headers[4].textContent?.trim()).toBe("");
+    expect(headers[4].textContent.trim()).toBe("");
   });
 
   it("asks for the first page of the most recent signaleringen", async () => {

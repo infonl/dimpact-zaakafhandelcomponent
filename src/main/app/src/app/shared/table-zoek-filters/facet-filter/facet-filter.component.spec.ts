@@ -55,7 +55,7 @@ describe(FacetFilterComponent.name, () => {
     await user.click(select());
     return screen
       .getAllByRole("option")
-      .map((option) => option.textContent?.trim());
+      .map((option) => option.textContent.trim());
   };
 
   describe("the select", () => {

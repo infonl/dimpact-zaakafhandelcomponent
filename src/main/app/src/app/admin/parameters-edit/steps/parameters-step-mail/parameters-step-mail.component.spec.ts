@@ -201,7 +201,7 @@ describe(ParametersStepMailComponent.name, () => {
       );
 
       expect(
-        screen.getAllByRole("menuitem").map((item) => item.textContent?.trim()),
+        screen.getAllByRole("menuitem").map((item) => item.textContent.trim()),
       ).toEqual(["other@example.com"]);
     });
 
@@ -282,14 +282,12 @@ describe(ParametersStepMailComponent.name, () => {
   });
 
   describe("mailtemplate koppelingen without a chosen template", () => {
-    it("leaves out a mail whose template is undefined", async () => {
+    it("leaves out a mail whose template was set back to none, which the select reports as undefined", async () => {
       const form = await setup();
       const [mail] = Object.keys(
         form.controls.mailtemplateKoppelingen.controls,
       );
-      form.controls.mailtemplateKoppelingen.controls[mail].setValue(
-        undefined as unknown as null,
-      );
+      form.controls.mailtemplateKoppelingen.controls[mail].setValue(undefined);
 
       expect(toMailtemplateKoppelingen(form)).toEqual([]);
     });

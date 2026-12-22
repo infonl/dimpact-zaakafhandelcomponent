@@ -140,7 +140,7 @@ describe(InboxDocumentenListComponent.name, () => {
 
   afterEach(() => {
     httpTestingController
-      ?.match(() => true)
+      .match(() => true)
       .forEach((request) => request.flush([]));
   });
 

@@ -55,12 +55,12 @@ describe(ColumnPickerComponent.name, () => {
   };
 
   const optionNames = () =>
-    screen.getAllByRole("option").map((option) => option.textContent?.trim());
+    screen.getAllByRole("option").map((option) => option.textContent.trim());
 
   const selectedOptionNames = () =>
     screen
       .getAllByRole("option", { selected: true })
-      .map((option) => option.textContent?.trim());
+      .map((option) => option.textContent.trim());
 
   describe("the menu", () => {
     it("lists the translated non-sticky columns, sorted by their translation", async () => {

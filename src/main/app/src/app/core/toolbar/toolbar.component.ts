@@ -119,7 +119,7 @@ export class ToolbarComponent {
   protected readonly medewerkerNaamToolbar = computed(() =>
     this.loggedInUserQuery
       .data()
-      ?.naam?.split(" ")
+      ?.naam.split(" ")
       .filter(Boolean)
       .map(([firstLetter]) => firstLetter)
       .join(""),

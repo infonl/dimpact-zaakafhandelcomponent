@@ -116,7 +116,7 @@ describe(ZaakDetailsMedewerkersTabComponent.name, () => {
 
     const rows = screen().getAllByRole("row").slice(1);
     expect(
-      rows.map((row) => row.textContent?.replace(/\s+/g, " ").trim()),
+      rows.map((row) => row.textContent.replace(/\s+/g, " ").trim()),
     ).toEqual([
       "Anna de Vries Behandelaar",
       "Emma Jansen Zaakspecifiek geautoriseerde medewerker",

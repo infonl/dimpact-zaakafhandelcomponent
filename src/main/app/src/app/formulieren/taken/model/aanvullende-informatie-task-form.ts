@@ -290,7 +290,7 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
     zaak: GeneratedType<"RestZaak">,
     taak: GeneratedType<"RestTask">,
   ) {
-    if (taak?.status === "AFGEROND" || !taak?.rechten.canWijzigen) {
+    if (taak.status === "AFGEROND" || !taak.rechten.canWijzigen) {
       return taak.taakdata?.["zaakHervatten"] === "true";
     }
     return Boolean(zaak.isOpgeschort && zaak.rechten.canBehandelen);

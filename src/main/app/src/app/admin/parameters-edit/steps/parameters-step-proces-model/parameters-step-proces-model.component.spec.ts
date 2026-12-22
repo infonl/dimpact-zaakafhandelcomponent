@@ -100,7 +100,7 @@ describe(ParametersStepProcesModelComponent.name, () => {
   async function offeredProcessDefinitions() {
     await user.click(screen.getByRole("combobox", { name: /procesmodel/i }));
     return (await screen.findAllByRole("option")).map((option) =>
-      option.textContent?.trim(),
+      option.textContent.trim(),
     );
   }
 

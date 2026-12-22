@@ -142,7 +142,7 @@ describe(ParametersStepHumantasksComponent.name, () => {
     expect(
       screen
         .getAllByText(/^(Taak 1|Uitstel aanvragen|Verlenging aanvragen)$/)
-        .map((title) => title.textContent?.trim()),
+        .map((title) => title.textContent.trim()),
     ).toEqual(["Taak 1", "Uitstel aanvragen", "Verlenging aanvragen"]);
   });
 

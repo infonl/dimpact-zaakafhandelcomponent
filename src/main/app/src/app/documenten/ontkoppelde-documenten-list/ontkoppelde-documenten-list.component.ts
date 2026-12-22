@@ -254,8 +254,8 @@ export class OntkoppeldeDocumentenListComponent
     ...this.ontkoppeldeDocumentenService.deleteOntkoppeldeDocumenten(),
     onSuccess: (result) =>
       this.reloadKeepingSelected(
-        result.mislukt?.map(({ id }) => id!) ?? [],
-        result.verwerkt ?? [],
+        result.mislukt.map(({ id }) => id!),
+        result.verwerkt,
       ),
     onError: (_error, { ids }) => this.reloadKeepingSelected(ids, []),
   }));
@@ -503,10 +503,8 @@ export class OntkoppeldeDocumentenListComponent
       this.sort().direction = this.listParameters.order as SortDirection;
       this.paginator().pageIndex = 0;
       this.filterChange.emit();
-    } else if (actieveZoekopdracht === null) {
-      this.resetSearch();
     } else {
-      this.filterChange.emit();
+      this.resetSearch();
     }
   }
 
@@ -538,8 +536,8 @@ export class OntkoppeldeDocumentenListComponent
   }
 
   protected readonly compareUser = (
-    user1: GeneratedType<"RestUser">,
-    user2: GeneratedType<"RestUser">,
+    user1: GeneratedType<"RestUser"> | null,
+    user2: GeneratedType<"RestUser"> | null,
   ) => {
     return user1?.username === user2?.username;
   };

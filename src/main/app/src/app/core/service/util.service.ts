@@ -200,7 +200,7 @@ export class UtilService {
         return a === b;
       case "object":
         return keysToCompareOn.some((key) => {
-          if (a === null || a === undefined) return false;
+          if (a === null) return false;
           if (b === null || b === undefined) return false;
 
           return (

@@ -61,7 +61,8 @@ export class ScreenEventSync {
 
   async apply(event: GeneratedType<"ScreenEvent">) {
     // an event type of a newer ZAC, sent to a tab that was opened before the deploy
-    const rule = SCREEN_EVENT_MAP[event.objectType];
+    const rules: Partial<typeof SCREEN_EVENT_MAP> = SCREEN_EVENT_MAP;
+    const rule = rules[event.objectType];
     if (!rule || rule.none) return;
     const context = {
       id: event.objectId.resource,

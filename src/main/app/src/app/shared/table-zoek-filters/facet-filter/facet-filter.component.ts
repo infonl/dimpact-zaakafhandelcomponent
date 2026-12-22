@@ -39,7 +39,7 @@ export class FacetFilterComponent {
 
   constructor() {
     effect(() => {
-      const firstValue = this.filter()?.values?.[0] ?? null;
+      const firstValue = this.filter()?.values[0] ?? null;
       untracked(() => this.selected.setValue(firstValue));
     });
   }

@@ -184,8 +184,8 @@ describe(ZacInput.name, () => {
       await input.setValue("This is too long for the maxlength");
 
       const control = component.form().controls.name;
-      expect(control?.errors?.["maxlength"]).toBeTruthy();
-      expect(control?.errors?.["maxlength"]).toBeTruthy();
+      expect(control.errors?.["maxlength"]).toBeTruthy();
+      expect(control.errors?.["maxlength"]).toBeTruthy();
     });
 
     it("rejects a value of only spaces when the field is required", async () => {
@@ -336,7 +336,7 @@ describe(ZacInput.name, () => {
       fixture.detectChanges();
 
       const clearButton = await loader.getHarness(MatButtonHarness);
-      await clearButton?.click();
+      await clearButton.click();
       fixture.detectChanges();
 
       expect(component.form().controls.name.value).toBeNull();

@@ -125,6 +125,6 @@ export class OpenLayersLocationMap {
   }
 
   currentZoom(): number | undefined {
-    return this.map.getView()?.getZoom();
+    return this.map.getView().getZoom();
   }
 }

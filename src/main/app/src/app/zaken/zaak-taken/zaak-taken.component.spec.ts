@@ -122,7 +122,7 @@ describe(ZaakTakenComponent.name, () => {
 
   function taaknamenInRowOrder() {
     return taakRows().map((row) =>
-      within(row).getAllByRole("cell")[0].textContent?.trim(),
+      within(row).getAllByRole("cell")[0].textContent.trim(),
     );
   }
 

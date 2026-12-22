@@ -187,7 +187,7 @@ describe(CaseDetailsEditComponent.name, () => {
 
   describe("communicatiekanaal options", () => {
     const communicationChannelOptions = () =>
-      screen.getAllByRole("option").map((option) => option.textContent?.trim());
+      screen.getAllByRole("option").map((option) => option.textContent.trim());
 
     const openCommunicationChannelSelect = async () => {
       await userEvent

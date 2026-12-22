@@ -226,7 +226,7 @@ export class FormioSetupService {
         this.formioChangeData?.[component.refreshOn]
           ? this.queryClient.query(
               this.zacQueryClient.GET("/rest/identity/groups/{groupId}/users", {
-                path: { groupId: this.formioChangeData?.[component.refreshOn] },
+                path: { groupId: this.formioChangeData[component.refreshOn] },
               }),
             )
           : Promise.resolve([]),

@@ -218,7 +218,7 @@ export class InformatieObjectAddComponent {
       .pipe(takeUntilDestroyed())
       .subscribe((value) => {
         this.form.controls.titel.setValue(
-          value?.name?.replace(/\.[^/.]+$/, "") || "",
+          value?.name.replace(/\.[^/.]+$/, "") || "",
         );
       });
 
