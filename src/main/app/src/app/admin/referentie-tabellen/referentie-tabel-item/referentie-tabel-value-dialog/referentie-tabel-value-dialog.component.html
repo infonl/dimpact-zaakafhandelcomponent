@@ -14,13 +14,13 @@
 
 <form [formGroup]="form" (submit)="submit()" (cancel)="close()">
   <mat-dialog-content>
-    <zac-input [form]="form" key="name" label="value" />
+    <zac-input key="name" label="value" [form]="form" />
   </mat-dialog-content>
   <mat-dialog-actions>
     <zac-form-actions
+      submitLabel="actie.opslaan"
       [form]="form"
       [mutation]="mutation"
-      submitLabel="actie.opslaan"
     />
   </mat-dialog-actions>
 </form>

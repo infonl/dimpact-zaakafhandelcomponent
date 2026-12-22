@@ -4,18 +4,18 @@
   -->
 
 <mat-sidenav-container
-  class="inner-sidenav-container"
   #sideNavContainer
+  class="inner-sidenav-container"
   [class]="sideNavMode()"
   [hasBackdrop]="false"
 >
   <mat-sidenav
-    [mode]="sideNavMode()"
     position="start"
     opened="true"
     disableClose="true"
+    [mode]="sideNavMode()"
   >
-    <zac-side-nav (mode)="menuModeChanged($event)" [menu]="menu()" />
+    <zac-side-nav [menu]="menu()" (mode)="menuModeChanged($event)" />
   </mat-sidenav>
 
   <mat-sidenav-content class="bpmn-modeler-page gap-16">
@@ -103,8 +103,8 @@
                   mat-icon-button
                   mat-card-avatar
                   type="button"
-                  [attr.aria-expanded]="problemsOpened()"
                   aria-label="Fouten in dit model"
+                  [attr.aria-expanded]="problemsOpened()"
                 >
                   <mat-icon>
                     {{ problemsOpened() ? "expand_less" : "expand_more" }}
@@ -126,8 +126,8 @@
                     <table mat-table [dataSource]="problemRows()">
                       <ng-container matColumnDef="icon">
                         <td
-                          mat-cell
                           *matCellDef="let row; dataSource: problemRows()"
+                          mat-cell
                         >
                           <mat-icon
                             outlined
@@ -139,8 +139,8 @@
                       </ng-container>
                       <ng-container matColumnDef="text">
                         <td
-                          mat-cell
                           *matCellDef="let row; dataSource: problemRows()"
+                          mat-cell
                           class="full-width"
                         >
                           <div>{{ row.name }}</div>
@@ -149,8 +149,8 @@
                       </ng-container>
                       <ng-container matColumnDef="show">
                         <td
-                          mat-cell
                           *matCellDef="let row; dataSource: problemRows()"
+                          mat-cell
                         >
                           @if (row.editable) {
                             <mat-icon>edit</mat-icon>
@@ -158,8 +158,8 @@
                         </td>
                       </ng-container>
                       <tr
-                        mat-row
                         *matRowDef="let row; columns: problemColumns"
+                        mat-row
                         class="bpmn-modeler-error-row pointer"
                         tabindex="0"
                         [attr.aria-label]="`Bewerk ${row.name}`"

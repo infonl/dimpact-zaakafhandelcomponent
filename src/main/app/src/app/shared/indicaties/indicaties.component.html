@@ -4,7 +4,7 @@
   -->
 
 @if (layout() === Layout.EXTENDED) {
-  <mat-chip-listbox [class]="layoutClass()" selectable="false" class="flex-row">
+  <mat-chip-listbox selectable="false" class="flex-row" [class]="layoutClass()">
     @for (indicatie of indicaties(); track indicatie) {
       <mat-chip-option
         selectable="false"
@@ -26,7 +26,7 @@
 }
 
 @if (layout() === Layout.COMPACT || layout() === Layout.SEARCH) {
-  <mat-chip-listbox [class]="layoutClass()" selectable="false" class="flex-row">
+  <mat-chip-listbox selectable="false" class="flex-row" [class]="layoutClass()">
     @for (indicatie of indicaties(); track indicatie) {
       <mat-chip-option
         selectable="false"

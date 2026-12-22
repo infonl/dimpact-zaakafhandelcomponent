@@ -7,8 +7,8 @@
   <mat-card-header class="flex-row space-between items-center">
     <mat-card-title>{{ "taken" | translate }}</mat-card-title>
     <mat-slide-toggle
-      [formControl]="toonAfgerondeTaken"
       color="primary"
+      [formControl]="toonAfgerondeTaken"
       (change)="filterTakenOpStatus()"
       >{{ "toon-afgeronde-taken" | translate }}</mat-slide-toggle
     >
@@ -16,14 +16,14 @@
   <mat-card-content>
     <div class="table-wrapper case-details-fixed-height">
       <table
+        #takenSort="matSort"
         mat-table
         matSort
         multiTemplateDataRows
-        #takenSort="matSort"
         [dataSource]="takenDataSource"
       >
         <ng-container matColumnDef="collapse">
-          <th mat-header-cell *matHeaderCellDef>
+          <th *matHeaderCellDef mat-header-cell>
             @if (allTakenExpanded()) {
               <mat-icon
                 [attr.aria-label]="'actie.alles.inklappen' | translate"
@@ -40,22 +40,22 @@
           </th>
         </ng-container>
         <ng-container matColumnDef="naam">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          <th *matHeaderCellDef mat-header-cell mat-sort-header>
             {{ "naam" | translate }}
           </th>
           <td
-            mat-cell
             *matCellDef="let taak; dataSource: takenDataSource"
+            mat-cell
             colspan="2"
           >
             {{ taak.data.naam | zacEmpty }}
           </td>
         </ng-container>
         <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          <th *matHeaderCellDef mat-header-cell mat-sort-header>
             {{ "status" | translate }}
           </th>
-          <td mat-cell *matCellDef="let taak; dataSource: takenDataSource">
+          <td *matCellDef="let taak; dataSource: takenDataSource" mat-cell>
             <mat-chip
               [color]="taskStatusChipColor(taak.data.status)"
               [highlighted]="true"
@@ -65,26 +65,26 @@
           </td>
         </ng-container>
         <ng-container matColumnDef="creatiedatumTijd">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          <th *matHeaderCellDef mat-header-cell mat-sort-header>
             {{ "creatiedatum" | translate }}
           </th>
-          <td mat-cell *matCellDef="let taak; dataSource: takenDataSource">
+          <td *matCellDef="let taak; dataSource: takenDataSource" mat-cell>
             {{ taak.data.creatiedatumTijd | zacDatum | zacEmpty }}
           </td>
         </ng-container>
         <ng-container matColumnDef="toekenningsdatumTijd">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          <th *matHeaderCellDef mat-header-cell mat-sort-header>
             {{ "toekenningsdatum" | translate }}
           </th>
-          <td mat-cell *matCellDef="let taak; dataSource: takenDataSource">
+          <td *matCellDef="let taak; dataSource: takenDataSource" mat-cell>
             {{ taak.data.toekenningsdatumTijd | zacDatum | zacEmpty }}
           </td>
         </ng-container>
         <ng-container matColumnDef="fataledatum">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          <th *matHeaderCellDef mat-header-cell mat-sort-header>
             {{ "fataledatum" | translate }}
           </th>
-          <td mat-cell *matCellDef="let taak; dataSource: takenDataSource">
+          <td *matCellDef="let taak; dataSource: takenDataSource" mat-cell>
             <div class="flex-row items-center gap-5">
               {{ taak.data.fataledatum | zacDatum | zacEmpty }}
               @if (
@@ -92,8 +92,8 @@
                 isAfterDate(taak.data.fataledatum)
               ) {
                 <mat-icon
-                  [title]="'msg.datum.overschreden' | translate"
                   class="error list-icon"
+                  [title]="'msg.datum.overschreden' | translate"
                   >warning</mat-icon
                 >
               }
@@ -101,10 +101,10 @@
           </td>
         </ng-container>
         <ng-container matColumnDef="groep">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          <th *matHeaderCellDef mat-header-cell mat-sort-header>
             {{ "groep" | translate }}
           </th>
-          <td mat-cell *matCellDef="let taak; dataSource: takenDataSource">
+          <td *matCellDef="let taak; dataSource: takenDataSource" mat-cell>
             {{ taak.data.groep | zacEmpty: "naam" }}
             @if (taak.data.groep?.isActive === false) {
               <em class="inactive-label"
@@ -114,24 +114,24 @@
           </td>
         </ng-container>
         <ng-container matColumnDef="behandelaar">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>
+          <th *matHeaderCellDef mat-header-cell mat-sort-header>
             {{ "behandelaar" | translate }}
           </th>
-          <td mat-cell *matCellDef="let taak; dataSource: takenDataSource">
+          <td *matCellDef="let taak; dataSource: takenDataSource" mat-cell>
             {{ taak.data.behandelaar | zacEmpty: "naam" }}
           </td>
         </ng-container>
         <ng-container matColumnDef="id" stickyEnd>
-          <th mat-header-cell *matHeaderCellDef></th>
-          <td mat-cell *matCellDef="let row; dataSource: takenDataSource">
+          <th *matHeaderCellDef mat-header-cell></th>
+          <td *matCellDef="let row; dataSource: takenDataSource" mat-cell>
             <div class="flex-row">
               @if (row.data.rechten.canLezen) {
                 <a
                   mat-icon-button
                   [routerLink]="['/taken', row.data.id]"
-                  (click)="$event.stopPropagation()"
                   [id]="`taakBekijken_${row.data.id}_button`"
                   [title]="'actie.taak.bekijken' | translate"
+                  (click)="$event.stopPropagation()"
                 >
                   <mat-icon>visibility</mat-icon>
                 </a>
@@ -154,8 +154,8 @@
 
         <ng-container matColumnDef="expandedTaakDetail">
           <td
-            mat-cell
             *matCellDef="let row; dataSource: takenDataSource"
+            mat-cell
             colspan="9"
           >
             <div [@detailExpand]="row.expanded ? 'expanded' : 'collapsed'">
@@ -181,23 +181,23 @@
           </td>
         </ng-container>
         <tr
-          mat-header-row
           *matHeaderRowDef="['collapse'].concat(takenColumnsToDisplay)"
+          mat-header-row
         ></tr>
         <tr
-          mat-row
           *matRowDef="let row; columns: takenColumnsToDisplay"
+          mat-row
           class="row"
           [class.expanded-row]="row.expanded"
           [attr.aria-expanded]="row.expanded ? 'true' : 'false'"
           (click)="expandTaak(row)"
         ></tr>
         <tr
-          mat-row
           *matRowDef="let row; columns: ['expandedTaakDetail']"
+          mat-row
           class="collapsed-row"
         ></tr>
-        <tr class="mat-row" *matNoDataRow>
+        <tr *matNoDataRow class="mat-row">
           <td class="mat-cell" colspan="9">
             @if (takenQuery.isPending()) {
               <p>

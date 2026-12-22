@@ -50,8 +50,8 @@
               <div class="flex flex-row space-between">
                 <zac-static-text
                   label="coordinates"
-                  [value]="zaakgeometrie | zacLocation"
                   class="flex-item"
+                  [value]="zaakgeometrie | zacLocation"
                 />
                 @if (zaak().rechten.canWijzigenLocatie) {
                   @let editLocatieLabel =
@@ -59,9 +59,9 @@
                   <button
                     type="button"
                     mat-icon-button
-                    (click)="editLocationDetails.emit()"
                     [attr.aria-label]="editLocatieLabel"
                     [title]="editLocatieLabel"
+                    (click)="editLocationDetails.emit()"
                   >
                     <mat-icon>edit</mat-icon>
                   </button>

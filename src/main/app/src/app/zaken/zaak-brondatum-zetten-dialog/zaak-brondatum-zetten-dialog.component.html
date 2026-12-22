@@ -26,7 +26,7 @@
 
 <form [formGroup]="form" (submit)="afhandelen()">
   <mat-dialog-content>
-    <zac-date [form]="form" key="brondatum">
+    <zac-date key="brondatum" [form]="form">
       <mat-label>{{
         brondatumLabel || ("zaak.brondatum" | translate)
       }}</mat-label>
@@ -57,12 +57,12 @@
     </button>
     <button
       mat-raised-button
+      type="button"
       [disabled]="
         brondatumZettenMutation.isPending() ||
         planItemAfhandelenMutation.isPending()
       "
       (click)="close()"
-      type="button"
     >
       {{ "actie.annuleren" | translate }}
     </button>

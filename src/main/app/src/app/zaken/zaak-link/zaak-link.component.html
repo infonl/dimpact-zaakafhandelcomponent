@@ -39,11 +39,11 @@
               </p>
             </legend>
             <zac-select
-              [form]="form"
               key="caseRelationType"
               label="zaak.koppelen.label"
-              [options]="caseRelationOptionsList"
               optionDisplayValue="label"
+              [form]="form"
+              [options]="caseRelationOptionsList"
             />
             @if (relationTypeUnavailableReason(); as reason) {
               <p class="feedback flex-row justify-center">
@@ -79,34 +79,34 @@
                   }
                 }
                 <zac-input
-                  [form]="form"
                   label="zaak.identificatie"
                   key="caseNumberToSearchFor"
+                  [form]="form"
                 />
                 <zac-auto-complete
                   key="caseTypeToSearchFor"
                   label="zaaktype"
                   class="col-12 col-md-6"
+                  optionDisplayValue="omschrijving"
                   [form]="form"
                   [options]="caseTypes()"
-                  optionDisplayValue="omschrijving"
                 />
                 <zac-input
-                  [form]="form"
                   label="zoek-veld.zaak-omschrijving"
                   key="caseDescriptionToSearchFor"
+                  [form]="form"
                 />
                 <div class="row">
                   <zac-date-range-filter
                     class="col-6 full-width-fields"
-                    [showLabel]="true"
                     label="startdatum"
+                    [showLabel]="true"
                     [(range)]="startdatum"
                   />
                   <zac-date-range-filter
                     class="col-6 full-width-fields"
-                    [showLabel]="true"
                     label="einddatum"
+                    [showLabel]="true"
                     [(range)]="einddatum"
                   />
                 </div>
@@ -183,10 +183,10 @@
                 </td>
               </ng-container>
               <ng-container matColumnDef="acties" stickyEnd>
-                <th mat-header-cell *matHeaderCellDef></th>
+                <th *matHeaderCellDef mat-header-cell></th>
                 <td
-                  mat-cell
                   *matCellDef="let row; dataSource: cases()"
+                  mat-cell
                   class="text-right"
                 >
                   <button
@@ -209,12 +209,12 @@
               </ng-container>
 
               <tr
-                mat-header-row
                 *matHeaderRowDef="caseColumns; sticky: true"
+                mat-header-row
               ></tr>
               <tr
-                mat-row
                 *matRowDef="let row; columns: caseColumns"
+                mat-row
                 [class.disabled]="!!row.nietKoppelbaarReden"
               ></tr>
             </table>
@@ -259,11 +259,11 @@
                   </p>
                 </legend>
                 <zac-select
-                  [form]="newCaseForm"
                   key="relationType"
                   label="zaak.koppelen.label"
-                  [options]="newCaseRelationOptionsList"
                   optionDisplayValue="label"
+                  [form]="newCaseForm"
+                  [options]="newCaseRelationOptionsList"
                   [optionDisabled]="isNewCaseRelationOptionDisabled"
                 />
                 @if (zaak().isDeelzaak) {

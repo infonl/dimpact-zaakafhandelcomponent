@@ -17,21 +17,21 @@
 <mat-divider />
 
 <form
+  class="mt-2"
   [formGroup]="form"
   (submit)="submit()"
   (cancel)="sideNav().close()"
-  class="mt-2"
 >
   <fieldset>
     <zac-select
-      [form]="form"
       key="besluit"
-      [options]="besluittypesQuery.data() ?? []"
       optionDisplayValue="naam"
+      [form]="form"
+      [options]="besluittypesQuery.data() ?? []"
     />
-    <zac-date [form]="form" key="ingangsdatum" />
-    <zac-date [form]="form" key="vervaldatum" />
-    <zac-textarea [form]="form" key="toelichting" />
+    <zac-date key="ingangsdatum" [form]="form" />
+    <zac-date key="vervaldatum" [form]="form" />
+    <zac-textarea key="toelichting" [form]="form" />
   </fieldset>
   @let publicatie = publication();
   @if (publicatie?.isEnabled) {
@@ -40,7 +40,7 @@
       <div class="mb-2">
         {{ "besluit.publicatie.indicatie.koptitel" | translate }}
       </div>
-      <zac-date [form]="form" key="publicatiedatum" />
+      <zac-date key="publicatiedatum" [form]="form" />
       @if ((publicatie.publicationTermDays ?? 0) <= 1) {
         <div class="mb-2">
           {{
@@ -63,19 +63,19 @@
           }}
         </div>
       }
-      <zac-date [form]="form" key="uiterlijkereactiedatum" />
+      <zac-date key="uiterlijkereactiedatum" [form]="form" />
     </fieldset>
   }
   <fieldset>
-    <zac-documents [form]="form" key="documenten" [options]="documents()" />
+    <zac-documents key="documenten" [form]="form" [options]="documents()" />
   </fieldset>
   <fieldset>
     <mat-action-row>
       <zac-form-actions
-        [form]="form"
-        [mutation]="createBesluitMutation"
         submitLabel="actie.aanmaken"
         disableAfterSuccess
+        [form]="form"
+        [mutation]="createBesluitMutation"
       />
     </mat-action-row>
   </fieldset>

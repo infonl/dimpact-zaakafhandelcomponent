@@ -4,7 +4,7 @@
   ~
   -->
 
-<div [formGroup]="form()" class="full-width">
+<div class="full-width" [formGroup]="form()">
   <mat-label>
     <ng-content select="mat-label">
       {{ labelKey() | translate | zacCapitalizeFirstLetter }}
@@ -24,9 +24,9 @@
         />
       </ng-template>
       <ngx-editor
+        outputFormat="html"
         [editor]="editor()"
         [formControlName]="key()"
-        outputFormat="html"
         [placeholder]="'mail-template-placeholder' | translate"
         [maxlength]="maxlength()"
       />

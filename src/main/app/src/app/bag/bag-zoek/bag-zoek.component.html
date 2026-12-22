@@ -35,8 +35,8 @@
           cdkFocusInitial
           maxlength="255"
           [placeholder]="'msg.zoeken.bag-object.label' | translate"
-          (keyup.enter)="!trefwoorden.valid || zoek()"
           [formControl]="trefwoorden"
+          (keyup.enter)="!trefwoorden.valid || zoek()"
         />
         <mat-hint align="end">{{ trefwoordenLength() }}/255</mat-hint>
       </mat-form-field>
@@ -57,7 +57,7 @@
 </div>
 
 <div class="table-wrapper">
-  <table mat-table [dataSource]="bagObjecten()" matSort>
+  <table mat-table matSort [dataSource]="bagObjecten()">
     <ng-container matColumnDef="expand">
       <th *matHeaderCellDef mat-header-cell mat-sort-header></th>
       <td *matCellDef="let bagObject; dataSource: bagObjecten()" mat-cell>
@@ -65,13 +65,13 @@
           <button
             type="button"
             mat-icon-button
-            (click)="expand(bagObject)"
             [title]="
               (bagObject.expanded
                 ? 'actie.gerelateerde.gegevens.verbergen'
                 : 'actie.gerelateerde.gegevens.tonen'
               ) | translate
             "
+            (click)="expand(bagObject)"
           >
             <mat-icon>{{
               bagObject.expanded ? "expand_more" : "chevron_right"
@@ -128,16 +128,16 @@
       </td>
     </ng-container>
     <ng-container matColumnDef="acties" stickyEnd>
-      <th mat-header-cell *matHeaderCellDef></th>
-      <td mat-cell *matCellDef="let row; dataSource: bagObjecten()">
+      <th *matHeaderCellDef mat-header-cell></th>
+      <td *matCellDef="let row; dataSource: bagObjecten()" mat-cell>
         @if (isSelectable()) {
           <button
             type="button"
             mat-icon-button
             color="primary"
             [disabled]="reedsGekoppeld(row)"
-            (click)="selectBagObject(row)"
             [title]="'actie.koppelen' | translate"
+            (click)="selectBagObject(row)"
           >
             <mat-icon>add_home_work</mat-icon>
           </button>
@@ -145,20 +145,20 @@
           <button
             type="button"
             mat-icon-button
-            (click)="openBagTonenPagina(row)"
             [id]="`bagObjectBekijken_${row.identificatie}_button`"
             [title]="'actie.bag-object.bekijken' | translate"
+            (click)="openBagTonenPagina(row)"
           >
             <mat-icon>visibility</mat-icon>
           </button>
         }
       </td>
     </ng-container>
-    <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+    <tr *matHeaderRowDef="columns; sticky: true" mat-header-row></tr>
     <tr
-      [class]="bagObject.child ? 'child' : 'parent'"
-      mat-row
       *matRowDef="let bagObject; columns: columns"
+      mat-row
+      [class]="bagObject.child ? 'child' : 'parent'"
     ></tr>
   </table>
   @if (bagObjecten().length === 0 && !loading()) {

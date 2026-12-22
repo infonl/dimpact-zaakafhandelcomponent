@@ -5,11 +5,11 @@
 
 <button
   type="button"
+  mat-icon-button
+  [matMenuTriggerFor]="menu"
+  [title]="'actie.kolommen.wijzig' | translate"
   (menuClosed)="updateColumns()"
   (menuOpened)="menuOpened()"
-  [matMenuTriggerFor]="menu"
-  mat-icon-button
-  [title]="'actie.kolommen.wijzig' | translate"
 >
   <mat-icon>view_column</mat-icon>
 </button>
@@ -17,9 +17,9 @@
   <mat-selection-list (selectionChange)="selectionChanged($event)">
     @for (column of columns() | keyvalue | zacSort: "value"; track column) {
       <mat-list-option
-        (click)="$event.stopPropagation()"
         [selected]="isSelected(column.key)"
         [value]="column.key"
+        (click)="$event.stopPropagation()"
       >
         {{ column.value }}
       </mat-list-option>

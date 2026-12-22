@@ -9,10 +9,10 @@
     mat-mini-fab
     color="primary"
     class="hide-gt-sm"
-    [disabled]="!canGoBack()"
     aria-label="Terug"
-    [title]="'actie.terug' | translate"
     zacBackButton
+    [disabled]="!canGoBack()"
+    [title]="'actie.terug' | translate"
   >
     <mat-icon>arrow_back</mat-icon>
   </button>
@@ -21,13 +21,13 @@
     type="button"
     routerLink=""
     mat-mini-fab
-    [matBadgeHidden]="!hasNewSignaleringen()"
     matBadge="!"
     matBadgeColor="warn"
     matBadgeSize="small"
     color="primary"
-    [title]="'title.dashboard' | translate"
     aria-label="Dashboard"
+    [matBadgeHidden]="!hasNewSignaleringen()"
+    [title]="'title.dashboard' | translate"
   >
     <mat-icon>home</mat-icon>
   </button>
@@ -37,9 +37,9 @@
       type="button"
       routerLink="/zaken/create"
       mat-mini-fab
+      aria-label="Zaak toevoegen"
       [title]="'actie.zaak.aanmaken' | translate"
       [disabled]="creatingZaakCount() > 0"
-      aria-label="Zaak toevoegen"
     >
       <mat-icon>create_new_folder</mat-icon>
     </button>
@@ -48,11 +48,11 @@
   @if (werklijstRechtenQuery.data()?.canZakenTaken) {
     <button
       type="button"
-      [matMenuTriggerFor]="zakenMenu"
       mat-flat-button
-      [class.active]="isCaseRouteActive()"
       color="primary"
       aria-label="Menu voor zaken"
+      [matMenuTriggerFor]="zakenMenu"
+      [class.active]="isCaseRouteActive()"
     >
       <mat-icon>arrow_drop_down</mat-icon>
       {{ "zaken" | translate }}
@@ -76,11 +76,11 @@
   @if (werklijstRechtenQuery.data()?.canZakenTaken) {
     <button
       type="button"
-      [matMenuTriggerFor]="takenMenu"
       mat-flat-button
-      [class.active]="isTaskRouteActive()"
       color="primary"
       aria-label="Menu voor taken"
+      [matMenuTriggerFor]="takenMenu"
+      [class.active]="isTaskRouteActive()"
     >
       {{ "taken" | translate }}
       <mat-icon>arrow_drop_down</mat-icon>
@@ -100,11 +100,11 @@
   @if (werklijstRechtenQuery.data()?.canInbox) {
     <button
       type="button"
-      [matMenuTriggerFor]="inboxMenu"
       mat-flat-button
       color="primary"
       routerLinkActive="active"
       aria-label="Menu voor inboxen"
+      [matMenuTriggerFor]="inboxMenu"
     >
       {{ "inbox" | translate }}
       <mat-icon>arrow_drop_down</mat-icon>
@@ -192,11 +192,11 @@
   }
   <button
     type="button"
-    [matMenuTriggerFor]="accountMenu"
     color="primary"
     mat-flat-button
     routerLinkActive="active"
     aria-label="Gebruikers profiel"
+    [matMenuTriggerFor]="accountMenu"
     [title]="'toolbar.profiel' | translate"
   >
     <div

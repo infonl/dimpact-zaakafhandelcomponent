@@ -94,32 +94,32 @@
       <mat-form-field class="flex-1 w75" appearance="fill">
         <mat-label>{{ "actie.zoeken" | translate }}</mat-label>
         <input
-          [formControl]="trefwoordenControl"
           id="zoekVeld"
           matInput
-          (keyup.enter)="keywordsChange()"
-          [placeholder]="'msg.zoeken.trefwoorden.placeholder' | translate"
           maxlength="100"
+          [formControl]="trefwoordenControl"
+          [placeholder]="'msg.zoeken.trefwoorden.placeholder' | translate"
+          (keyup.enter)="keywordsChange()"
         />
         @if (hasSearched()) {
           <button
             type="button"
-            [title]="'actie.zoekopdracht.wissen' | translate"
-            (click)="reset()"
             mat-icon-button
             matSuffix
             id="wissen-button"
+            [title]="'actie.zoekopdracht.wissen' | translate"
+            (click)="reset()"
           >
             <mat-icon>close</mat-icon>
           </button>
         } @else {
           <button
             type="button"
-            (click)="zoeken()"
             mat-icon-button
             matSuffix
             id="zoeken-button"
             [title]="'actie.zoeken' | translate"
+            (click)="zoeken()"
           >
             <mat-icon>search</mat-icon>
           </button>
@@ -214,12 +214,12 @@
     <zac-bag-zoek [sideNav]="zoekenSideNav()" />
   }
   <mat-paginator
+    sticky
     [class.hide]="zoekType() !== ZoekType.ZAC"
     [length]="aantalResultaten()"
     [pageIndex]="zoekParameters().page"
     [pageSize]="zoekParameters().rows"
     [pageSizeOptions]="[10, 25, 50, 100]"
     (page)="pageChanged($event)"
-    sticky
   />
 </div>

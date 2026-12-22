@@ -27,16 +27,16 @@
       @case (menuItemType.LINK) {
         <a
           mat-list-item
+          routerLinkActive="active"
           [disabled]="menuItem.disabled"
           [activated]="menuItem.activated"
           [routerLink]="asLinkMenuItem(menuItem).url"
-          routerLinkActive="active"
         >
           <mat-icon
-            [matTooltipDisabled]="menuState() === MenuState.OPEN"
             matTooltipPosition="after"
-            [matTooltip]="menuItem.title | translate"
             matListItemIcon
+            [matTooltipDisabled]="menuState() === MenuState.OPEN"
+            [matTooltip]="menuItem.title | translate"
             >{{ menuItem.icon }}</mat-icon
           >
           <div matListItemTitle>{{ menuItem.title | translate }}</div>
@@ -46,16 +46,16 @@
         <button
           type="button"
           mat-list-item
+          routerLinkActive="active"
           [disabled]="menuItem.disabled"
           [activated]="activeItem() === menuItem.title"
           (click)="onClick(asButtonMenuItem(menuItem))"
-          routerLinkActive="active"
         >
           <mat-icon
-            [matTooltipDisabled]="menuState() === MenuState.OPEN"
             matTooltipPosition="after"
-            [matTooltip]="(menuItem.title | translate) + countSuffix(menuItem)"
             matListItemIcon
+            [matTooltipDisabled]="menuState() === MenuState.OPEN"
+            [matTooltip]="(menuItem.title | translate) + countSuffix(menuItem)"
             >{{ menuItem.icon }}</mat-icon
           >
           <div matListItemTitle>
@@ -70,10 +70,10 @@
           [href]="asHrefMenuItem(menuItem).url"
         >
           <mat-icon
-            [matTooltipDisabled]="menuState() === MenuState.OPEN"
             matTooltipPosition="after"
-            [matTooltip]="menuItem.title | translate"
             matListItemIcon
+            [matTooltipDisabled]="menuState() === MenuState.OPEN"
+            [matTooltip]="menuItem.title | translate"
             >{{ menuItem.icon }}</mat-icon
           >
           <div matListItemTitle>{{ menuItem.title | translate }}</div>
@@ -86,10 +86,10 @@
 <mat-toolbar class="toolbar-footer">
   <button
     type="button"
-    (click)="toggleMenu()"
     mat-mini-fab
     id="toggleMenuButon"
     [title]="'actie.menu.aanpassen' | translate"
+    (click)="toggleMenu()"
   >
     <mat-icon [@rotated180]="menuMode()">{{
       menuMode() === MenuMode.AUTO ? "menu" : "menu_open"

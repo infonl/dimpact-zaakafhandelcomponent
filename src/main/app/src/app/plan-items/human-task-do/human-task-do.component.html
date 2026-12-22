@@ -17,12 +17,12 @@
 @if (formFields().length) {
   <section class="mt-2">
     <zac-composed-form
+      disableAfterSuccess
       [form]="form"
       [fields]="formFields()"
       [config]="formConfig"
       [loading]="doHumanTaskPlanItemMutation.isPending()"
       [success]="doHumanTaskPlanItemMutation.isSuccess()"
-      disableAfterSuccess
       (formSubmitted)="onFormSubmit($event)"
       (formCancelled)="onFormCancel()"
     />

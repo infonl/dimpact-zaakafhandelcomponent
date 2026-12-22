@@ -18,19 +18,19 @@
 <mat-divider />
 
 <form
+  class="mt-2"
   [formGroup]="form"
   (submit)="submit()"
   (cancel)="sideNav().close()"
-  class="mt-2"
 >
   <fieldset>
-    <zac-input [form]="form" key="besluittype" label="besluit" />
-    <zac-date [form]="form" key="ingangsdatum" />
-    <zac-date [form]="form" key="vervaldatum" />
-    <zac-textarea [form]="form" key="toelichting" label="besluit-toelichting" />
+    <zac-input key="besluittype" label="besluit" [form]="form" />
+    <zac-date key="ingangsdatum" [form]="form" />
+    <zac-date key="vervaldatum" [form]="form" />
+    <zac-textarea key="toelichting" label="besluit-toelichting" [form]="form" />
     <zac-documents
-      [form]="form"
       key="documenten"
+      [form]="form"
       [options]="documentenQuery.data() ?? []"
     />
   </fieldset>
@@ -40,26 +40,26 @@
       <p class="mb-2">
         {{ "besluit.publicatie.indicatie.koptitel" | translate }}
       </p>
-      <zac-date [form]="form" key="publicationDate" label="publicatiedatum" />
+      <zac-date key="publicationDate" label="publicatiedatum" [form]="form" />
       <zac-date
-        [form]="form"
         key="lastResponseDate"
         label="uiterlijkereactiedatum"
+        [form]="form"
       />
     </fieldset>
   }
 
   <fieldset>
-    <zac-input [form]="form" key="reden" label="wijziging.reden" />
+    <zac-input key="reden" label="wijziging.reden" [form]="form" />
   </fieldset>
 
   <fieldset>
     <mat-action-row>
       <zac-form-actions
-        [form]="form"
-        [mutation]="updateBesluitMutation"
         disableAfterSuccess
         submitLabel="actie.wijzigen"
+        [form]="form"
+        [mutation]="updateBesluitMutation"
       />
     </mat-action-row>
   </fieldset>

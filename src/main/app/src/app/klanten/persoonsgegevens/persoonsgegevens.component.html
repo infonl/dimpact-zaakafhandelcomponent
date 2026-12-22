@@ -24,13 +24,13 @@
         @if (persoonQuery.data(); as persoon) {
           <zac-persoon-indicaties
             class="zac-persoon-indicaties"
-            (click)="$event.stopPropagation()"
             [persoon]="persoon"
             [layout]="
               (persoon.indicaties ?? []).length > 2
                 ? indicatiesLayout.COMPACT
                 : indicatiesLayout.EXTENDED
             "
+            (click)="$event.stopPropagation()"
           />
         }
         @if (
@@ -62,8 +62,8 @@
           mat-icon-button
           [routerLink]="['/persoon', temporaryPersonId()]"
           [disabled]="isDisabled()"
-          (click)="$event.stopPropagation()"
           [title]="'actie.persoon.bekijken' | translate"
+          (click)="$event.stopPropagation()"
         >
           <mat-icon>visibility</mat-icon>
         </a>

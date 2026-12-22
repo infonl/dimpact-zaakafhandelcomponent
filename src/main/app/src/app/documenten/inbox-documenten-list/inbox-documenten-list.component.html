@@ -6,10 +6,10 @@
 <mat-drawer-container>
   <mat-drawer #actionsSidenav mode="over" position="end">
     <zac-informatie-object-link
-      [infoObject]="selectedInformationObject()"
-      [sideNav]="actionsSidenav"
       actionLabel="actie.document.koppelen"
       source="inbox-documenten"
+      [infoObject]="selectedInformationObject()"
+      [sideNav]="actionsSidenav"
     />
   </mat-drawer>
 
@@ -21,15 +21,15 @@
       <div class="table-wrapper">
         <table
           mat-table
-          [dataSource]="documenten()"
           matSort
-          [matSortActive]="listParameters().sort ?? ''"
           matSortDisableClear
+          [dataSource]="documenten()"
+          [matSortActive]="listParameters().sort ?? ''"
           [matSortDirection]="listParameters().order ?? ''"
           (matSortChange)="sortChanged($event)"
         >
           <ng-container matColumnDef="identificatie_filter">
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <zac-tekst-filter
                 [value]="listParameters().identificatie"
                 (changed)="filtersChanged({ identificatie: $event })"
@@ -37,7 +37,7 @@
             </th>
           </ng-container>
           <ng-container matColumnDef="creatiedatum_filter">
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <zac-date-range-filter
                 label="creatiedatum"
                 [range]="listParameters().creatiedatum"
@@ -46,7 +46,7 @@
             </th>
           </ng-container>
           <ng-container matColumnDef="titel_filter">
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <zac-tekst-filter
                 [value]="listParameters().titel"
                 (changed)="filtersChanged({ titel: $event })"
@@ -54,7 +54,7 @@
             </th>
           </ng-container>
           <ng-container matColumnDef="actions_filter" stickyEnd>
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <zac-zoekopdracht
                 class="flex-row justify-end"
                 [werklijst]="getWerklijst()"
@@ -66,35 +66,35 @@
           </ng-container>
 
           <ng-container matColumnDef="enkelvoudiginformatieobjectID">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header disableClear>
+            <th *matHeaderCellDef mat-header-cell mat-sort-header disableClear>
               {{ "identificatie" | translate }}
             </th>
-            <td mat-cell *matCellDef="let row; dataSource: documenten()">
+            <td *matCellDef="let row; dataSource: documenten()" mat-cell>
               {{ row.enkelvoudiginformatieobjectID }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="creatiedatum">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header disableClear>
+            <th *matHeaderCellDef mat-header-cell mat-sort-header disableClear>
               {{ "creatiedatum" | translate }}
             </th>
-            <td mat-cell *matCellDef="let row; dataSource: documenten()">
+            <td *matCellDef="let row; dataSource: documenten()" mat-cell>
               {{ row.creatiedatum | zacDatum }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="titel">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header disableClear>
+            <th *matHeaderCellDef mat-header-cell mat-sort-header disableClear>
               {{ "titel" | translate }}
             </th>
-            <td mat-cell *matCellDef="let row; dataSource: documenten()">
+            <td *matCellDef="let row; dataSource: documenten()" mat-cell>
               <zac-read-more [text]="row.titel" [maxLength]="120" />
             </td>
           </ng-container>
 
           <ng-container matColumnDef="actions" stickyEnd>
-            <th mat-header-cell *matHeaderCellDef></th>
-            <td mat-cell *matCellDef="let row; dataSource: documenten()">
+            <th *matHeaderCellDef mat-header-cell></th>
+            <td *matCellDef="let row; dataSource: documenten()" mat-cell>
               <div class="flex-row justify-end">
                 <a
                   mat-icon-button
@@ -118,18 +118,18 @@
                 <button
                   type="button"
                   mat-icon-button
-                  (click)="documentVerwijderen(row)"
                   [attr.aria-label]="'actie.verwijderen' | translate"
                   [matTooltip]="'actie.verwijderen' | translate"
+                  (click)="documentVerwijderen(row)"
                 >
                   <mat-icon>delete</mat-icon>
                 </button>
                 <button
                   type="button"
                   mat-icon-button
-                  (click)="openDrawer(row)"
                   [attr.aria-label]="'actie.document.koppelen' | translate"
                   [matTooltip]="'actie.document.koppelen' | translate"
+                  (click)="openDrawer(row)"
                 >
                   <mat-icon>link</mat-icon>
                 </button>
@@ -138,14 +138,14 @@
           </ng-container>
 
           <tr
-            mat-header-row
             *matHeaderRowDef="displayedColumns; sticky: true"
+            mat-header-row
           ></tr>
           <tr
-            mat-header-row
             *matHeaderRowDef="filterColumns; sticky: true"
+            mat-header-row
           ></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          <tr *matRowDef="let row; columns: displayedColumns" mat-row></tr>
         </table>
 
         @if (totaal() === 0 && !isLoadingResults()) {
@@ -157,12 +157,12 @@
         }
       </div>
       <mat-paginator
+        sticky
         [length]="totaal()"
         [pageIndex]="listParameters().page ?? 0"
-        (page)="pageChanged($event)"
         [pageSize]="listParameters().maxResults ?? aantalPerPagina()"
         [pageSizeOptions]="pageSizeOptions()"
-        sticky
+        (page)="pageChanged($event)"
       />
     </div>
   </mat-drawer-content>

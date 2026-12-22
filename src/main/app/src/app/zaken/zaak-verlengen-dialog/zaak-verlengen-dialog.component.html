@@ -17,21 +17,21 @@
 <mat-dialog-content>
   <form [formGroup]="form" (submit)="verlengen()">
     <fieldset class="flex-col">
-      <zac-input [form]="form" key="duurDagen" label="verlengduur">
+      <zac-input key="duurDagen" label="verlengduur" [form]="form">
         <mat-hint>
           {{ verlengduurHint }}
         </mat-hint>
       </zac-input>
       @if (data.zaak.einddatumGepland) {
-        <zac-date [form]="form" key="einddatumGepland" />
+        <zac-date key="einddatumGepland" [form]="form" />
       }
-      <zac-date [form]="form" key="uiterlijkeEinddatumAfdoening" />
+      <zac-date key="uiterlijkeEinddatumAfdoening" [form]="form" />
       <zac-checkbox
-        [form]="form"
         key="takenVerlengen"
         label="taken.verlengen"
+        [form]="form"
       />
-      <zac-input [form]="form" key="redenVerlenging" label="reden" />
+      <zac-input key="redenVerlenging" label="reden" [form]="form" />
     </fieldset>
     <fieldset class="mt-4 flex-row">
       <button

@@ -33,16 +33,16 @@
           <mat-card-content class="flex-row items-center">
             <div>{{ "coordinates" | translate }}</div>
             <zac-static-text
-              [value]="markerLocatie() | zacLocation"
               class="flex-item flex-1"
+              [value]="markerLocatie() | zacLocation"
             />
             <button
               mat-icon-button
               type="button"
               matSuffix
               [attr.aria-label]="'actie.ontkoppelen' | translate"
-              (click)="resetLocation()"
               [disabled]="markerLocatie() === null"
+              (click)="resetLocation()"
             >
               <mat-icon>link_off</mat-icon>
             </button>
@@ -56,9 +56,9 @@
               matInput
               type="text"
               id="search"
+              maxlength="255"
               [formControl]="searchControl"
               [matAutocomplete]="auto"
-              maxlength="255"
             />
             <mat-autocomplete
               #auto="matAutocomplete"
@@ -86,8 +86,8 @@
             #openLayersMap
             id="open-layers-map"
             class="open-layers-map"
-            [class.readonly]="readonly()"
             role="region"
+            [class.readonly]="readonly()"
             [attr.aria-label]="'kaart' | translate"
           ></div>
         </div>
@@ -98,8 +98,8 @@
               matInput
               type="text"
               id="reden"
-              [formControl]="reasonControl"
               required="true"
+              [formControl]="reasonControl"
             />
             <mat-hint align="end"> {{ reasonLength() ?? 0 }}/80 </mat-hint>
           </mat-form-field>
@@ -112,10 +112,10 @@
     <fieldset>
       <mat-action-row>
         <zac-form-actions
-          [form]="form"
-          [mutation]="mutation"
           submitLabel="actie.opslaan"
           disableAfterSuccess
+          [form]="form"
+          [mutation]="mutation"
         />
       </mat-action-row>
     </fieldset>

@@ -6,7 +6,7 @@
 @if (enabledGlobally()) {
   <mat-card>
     <mat-card-content>
-      <form [formGroup]="enabledForZaaktypeForm" class="flex-col">
+      <form class="flex-col" [formGroup]="enabledForZaaktypeForm">
         <div class="flex-row items-center">
           <section class="flex-1">
             <h2>
@@ -18,9 +18,9 @@
           </section>
           <mat-slide-toggle
             formControlName="enabledForZaaktype"
+            color="primary"
             [aria-label]="'title.smartdocuments.form' | translate"
             (click)="$event.stopPropagation()"
-            color="primary"
           />
         </div>
       </form>

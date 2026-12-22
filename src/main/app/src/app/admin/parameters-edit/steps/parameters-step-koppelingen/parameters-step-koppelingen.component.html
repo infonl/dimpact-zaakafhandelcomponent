@@ -13,9 +13,9 @@
     </p>
     <section class="flex-col gap-12">
       <zac-toggle
-        [form]="form()"
         key="brpKoppelen"
         label="gegevens.koppelen.brp"
+        [form]="form()"
       />
       @if (brpDoelbindingSetupEnabled() && isBrpKoppelen()) {
         <section class="flex-col">
@@ -24,31 +24,31 @@
           </p>
           <zac-select
             class="flex-1 w33 w100-md"
-            [form]="form().controls.brpDoelbindingen"
             key="zoekWaarde"
             label="brp-doelbinding.zoek-waarde"
+            [form]="form().controls.brpDoelbindingen"
             [options]="brpSearchValuesQuery.data() ?? []"
           />
           <zac-select
             class="flex-1 w33 w100-md"
-            [form]="form().controls.brpDoelbindingen"
             key="raadpleegWaarde"
             label="brp-doelbinding.raadpleeg-waarde"
+            [form]="form().controls.brpDoelbindingen"
             [options]="brpViewValuesQuery.data() ?? []"
           />
           <zac-select
             class="flex-1 w33 w100-md"
-            [form]="form().controls.brpDoelbindingen"
             key="verwerkingregisterWaarde"
             label="brp-doelbinding.verwerkingregister-waarde"
+            [form]="form().controls.brpDoelbindingen"
             [options]="brpProcessingValuesQuery.data() ?? []"
           />
         </section>
       }
       <zac-toggle
-        [form]="form()"
         key="kvkKoppelen"
         label="gegevens.koppelen.kvk"
+        [form]="form()"
       />
     </section>
   </mat-card-content>

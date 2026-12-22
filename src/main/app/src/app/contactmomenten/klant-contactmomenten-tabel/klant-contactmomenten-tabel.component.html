@@ -11,68 +11,68 @@
     <div class="table-wrapper">
       <table mat-table [dataSource]="contactmomenten()">
         <ng-container matColumnDef="registratiedatum">
-          <th mat-header-cell *matHeaderCellDef>
+          <th *matHeaderCellDef mat-header-cell>
             {{ "contactmoment.registratiedatum" | translate }}
           </th>
           <td
-            mat-cell
             *matCellDef="let contactmoment; dataSource: contactmomenten()"
+            mat-cell
           >
             {{ contactmoment.registratiedatum | zacDatum: "short" | zacEmpty }}
           </td>
         </ng-container>
 
         <ng-container matColumnDef="kanaal">
-          <th mat-header-cell *matHeaderCellDef>
+          <th *matHeaderCellDef mat-header-cell>
             {{ "contactmoment.kanaal" | translate }}
           </th>
           <td
-            mat-cell
             *matCellDef="let contactmoment; dataSource: contactmomenten()"
+            mat-cell
           >
             {{ contactmoment.kanaal | zacEmpty }}
           </td>
         </ng-container>
 
         <ng-container matColumnDef="initiatiefnemer">
-          <th mat-header-cell *matHeaderCellDef>
+          <th *matHeaderCellDef mat-header-cell>
             {{ "contactmoment.initiatiefnemer" | translate }}
           </th>
           <td
-            mat-cell
             *matCellDef="let contactmoment; dataSource: contactmomenten()"
+            mat-cell
           >
             {{ contactmoment.initiatiefnemer | zacEmpty }}
           </td>
         </ng-container>
 
         <ng-container matColumnDef="medewerker">
-          <th mat-header-cell *matHeaderCellDef>
+          <th *matHeaderCellDef mat-header-cell>
             {{ "contactmoment.medewerker" | translate }}
           </th>
           <td
-            mat-cell
             *matCellDef="let contactmoment; dataSource: contactmomenten()"
+            mat-cell
           >
             {{ contactmoment.medewerker | zacEmpty }}
           </td>
         </ng-container>
 
         <ng-container matColumnDef="tekst">
-          <th mat-header-cell *matHeaderCellDef>
+          <th *matHeaderCellDef mat-header-cell>
             {{ "contactmoment.tekst" | translate }}
           </th>
           <td
-            mat-cell
             *matCellDef="let contactmoment; dataSource: contactmomenten()"
+            mat-cell
           >
             {{ contactmoment.tekst | zacEmpty }}
           </td>
         </ng-container>
 
-        <tr mat-header-row *matHeaderRowDef="columns"></tr>
-        <tr mat-row *matRowDef="let row; columns: columns"></tr>
-        <tr class="mat-row" *matNoDataRow>
+        <tr *matHeaderRowDef="columns" mat-header-row></tr>
+        <tr *matRowDef="let row; columns: columns" mat-row></tr>
+        <tr *matNoDataRow class="mat-row">
           <td class="mat-cell" [colSpan]="columns.length">
             @if (isLoadingResults()) {
               <p>{{ "msg.loading" | translate }}</p>
@@ -88,9 +88,9 @@
     <mat-paginator
       [length]="totaal()"
       [pageIndex]="page()"
-      (page)="pageChanged($event)"
       [pageSize]="5"
       [pageSizeOptions]="[5, 10, 20]"
+      (page)="pageChanged($event)"
     />
   </mat-card-content>
 </mat-card>

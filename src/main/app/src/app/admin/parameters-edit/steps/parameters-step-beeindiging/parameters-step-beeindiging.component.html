@@ -5,65 +5,65 @@
 
 <mat-card>
   <mat-card-content>
-    <form [formGroup]="form()" class="flex-col">
+    <form class="flex-col" [formGroup]="form()">
       <div class="table-wrapper form-table">
         <table mat-table [dataSource]="rows()">
           <ng-container matColumnDef="select">
-            <th mat-header-cell *matHeaderCellDef></th>
-            <td mat-cell *matCellDef="let row; dataSource: rows()">
+            <th *matHeaderCellDef mat-header-cell></th>
+            <td *matCellDef="let row; dataSource: rows()" mat-cell>
               @if (row.redenForm) {
                 <zac-checkbox
-                  [form]="row.redenForm"
                   key="selected"
                   label="actief"
+                  [form]="row.redenForm"
                 />
               } @else {
                 <zac-checkbox
-                  [form]="zaakNietOntvankelijkSelectedForm"
                   key="selected"
                   label="actief"
                   readonly
+                  [form]="zaakNietOntvankelijkSelectedForm"
                 />
               }
             </td>
           </ng-container>
           <ng-container matColumnDef="reden">
-            <th mat-header-cell *matHeaderCellDef translate="reden"></th>
-            <td mat-cell *matCellDef="let row; dataSource: rows()">
+            <th *matHeaderCellDef mat-header-cell translate="reden"></th>
+            <td *matCellDef="let row; dataSource: rows()" mat-cell>
               {{ row.naam ?? "zaak-is-niet-ontvankelijk" | translate }}
             </td>
           </ng-container>
           <ng-container matColumnDef="resultaat">
-            <th mat-header-cell *matHeaderCellDef translate="resultaat"></th>
-            <td mat-cell *matCellDef="let row; dataSource: rows()">
+            <th *matHeaderCellDef mat-header-cell translate="resultaat"></th>
+            <td *matCellDef="let row; dataSource: rows()" mat-cell>
               @if (row.redenForm) {
                 <zac-select
-                  [form]="row.redenForm"
                   key="resultaattype"
                   label="resultaat"
-                  [options]="resultaattypesQuery.data() ?? []"
                   optionDisplayValue="naam"
+                  [form]="row.redenForm"
+                  [options]="resultaattypesQuery.data() ?? []"
                   [compare]="compareObject"
                 />
               } @else {
                 <zac-select
-                  [form]="form()"
                   key="zaakNietOntvankelijkResultaattype"
                   label="resultaat"
-                  [options]="resultaattypesQuery.data() ?? []"
                   optionDisplayValue="naam"
+                  [form]="form()"
+                  [options]="resultaattypesQuery.data() ?? []"
                   [compare]="compareObject"
                 />
               }
             </td>
           </ng-container>
           <tr
-            mat-header-row
             *matHeaderRowDef="['select', 'reden', 'resultaat']"
+            mat-header-row
           ></tr>
           <tr
-            mat-row
             *matRowDef="let row; columns: ['select', 'reden', 'resultaat']"
+            mat-row
           ></tr>
         </table>
       </div>

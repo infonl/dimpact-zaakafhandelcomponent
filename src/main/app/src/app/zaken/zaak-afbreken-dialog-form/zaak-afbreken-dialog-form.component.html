@@ -11,19 +11,19 @@
     (cancelled)="close()"
   >
     <zac-select
-      [form]="form"
       key="reden"
       label="actie.zaak.afbreken.reden"
-      [options]="data.options"
       optionDisplayValue="naam"
+      [form]="form"
+      [options]="data.options"
     />
   </zac-generic-dialog>
 
   <mat-dialog-actions>
     <zac-form-actions
+      submitLabel="actie.zaak.afbreken"
       [form]="form"
       [loading]="loading()"
-      submitLabel="actie.zaak.afbreken"
     />
   </mat-dialog-actions>
 </form>

@@ -62,10 +62,10 @@
               type="button"
               mat-icon-button
               color="primary"
-              (click)="updateNotitie(notitie)"
               id="notitieUpdate_button"
               [title]="'actie.opslaan' | translate"
               [disabled]="bewerkteNotitieTekst().length === 0"
+              (click)="updateNotitie(notitie)"
             >
               <mat-icon>done</mat-icon>
             </button>
@@ -73,9 +73,9 @@
               type="button"
               mat-icon-button
               color="primary"
-              (click)="annuleerUpdateNotitie()"
               id="notitieBewerkenAnnuleren_button"
               [title]="'actie.annuleren' | translate"
+              (click)="annuleerUpdateNotitie()"
             >
               <mat-icon>close</mat-icon>
             </button>
@@ -93,19 +93,19 @@
         <mat-card-actions class="flex-row justify-content-end">
           <button
             type="button"
-            (click)="pasNotitieAan(notitie)"
             id="notitieBewerk_button"
             mat-icon-button
             [title]="'actie.bewerken' | translate"
+            (click)="pasNotitieAan(notitie)"
           >
             <mat-icon>edit</mat-icon>
           </button>
           <button
             type="button"
-            (click)="verwijderNotitie(notitie.id)"
             id="notitieVerwijder_button"
             mat-icon-button
             [title]="'actie.verwijderen' | translate"
+            (click)="verwijderNotitie(notitie.id)"
           >
             <mat-icon>delete</mat-icon>
           </button>
@@ -124,20 +124,20 @@
   >
     <fieldset>
       <zac-textarea
-        [form]="form"
         key="tekst"
         label="notitie"
         appearance="outline"
         minRows="3"
         maxRows="8"
+        [form]="form"
       />
     </fieldset>
     <fieldset>
       <mat-action-row>
         <zac-form-actions
+          submitLabel="actie.toevoegen"
           [form]="form"
           [mutation]="createNotitieMutation"
-          submitLabel="actie.toevoegen"
         />
       </mat-action-row>
     </fieldset>

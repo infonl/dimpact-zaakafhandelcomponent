@@ -26,9 +26,9 @@
       <section class="row">
         <zac-auto-complete
           class="col-12"
-          [form]="form"
           key="groep"
           optionDisplayValue="naam"
+          [form]="form"
           [readonly]="noAuthorisedGroups()"
           [options]="groupsQuery.data() ?? []"
         />
@@ -39,9 +39,9 @@
         }
         <zac-auto-complete
           class="col-12"
-          [form]="form"
           key="medewerker"
           optionDisplayValue="naam"
+          [form]="form"
           [options]="users()"
         >
           @if (isBehandelaarRequired) {
@@ -73,7 +73,7 @@
     </fieldset>
     <fieldset class="p-0">
       <section class="row">
-        <zac-input class="col-12" [form]="form" key="reden" />
+        <zac-input class="col-12" key="reden" [form]="form" />
       </section>
     </fieldset>
   </form>
@@ -81,11 +81,11 @@
 <mat-dialog-actions>
   <button
     type="button"
-    [disabled]="isDisabled()"
     mat-raised-button
     color="primary"
-    (click)="verdeel()"
     id="zakenVerdelen_button"
+    [disabled]="isDisabled()"
+    (click)="verdeel()"
   >
     @if (mutation.isPending()) {
       <mat-icon>
@@ -96,8 +96,8 @@
   </button>
   <button
     type="button"
-    [disabled]="mutation.isPending()"
     mat-raised-button
+    [disabled]="mutation.isPending()"
     (click)="close()"
   >
     {{ "actie.annuleren" | translate }}

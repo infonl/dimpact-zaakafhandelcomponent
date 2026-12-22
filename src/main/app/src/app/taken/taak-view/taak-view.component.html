@@ -4,21 +4,21 @@
   -->
 
 <mat-drawer-container
-  class="inner-sidenav-container tablet-bottom-toolbar"
   #sideNavContainer
+  class="inner-sidenav-container tablet-bottom-toolbar"
   [class]="sideNavMode()"
   [hasBackdrop]="false"
 >
   <mat-drawer
-    [mode]="sideNavMode()"
     position="start"
     opened="true"
     disableClose="true"
+    [mode]="sideNavMode()"
   >
     <zac-side-nav
-      (mode)="menuModeChanged($event)"
       [menu]="menu()"
       [(activeItem)]="activeSideAction"
+      (mode)="menuModeChanged($event)"
     />
   </mat-drawer>
   <mat-drawer-content>
@@ -142,17 +142,17 @@
                     >
                       <zac-static-text
                         label="naam"
-                        [value]="taak()?.naam"
                         class="flex-item"
+                        [value]="taak()?.naam"
                       />
                       <zac-static-text
                         label="taak.status"
+                        class="flex-item"
                         [value]="
                           `taak.status.${taak()?.status}`
                             | zacI18nKey
                             | translate
                         "
-                        class="flex-item"
                       />
                     </div>
                     <div
@@ -160,14 +160,14 @@
                     >
                       <zac-static-text
                         label="creatiedatum"
-                        [value]="taak()?.creatiedatumTijd | zacDatum"
                         class="flex-item"
+                        [value]="taak()?.creatiedatumTijd | zacDatum"
                       />
                       <zac-static-text
                         label="fataledatum"
+                        class="flex-item"
                         [value]="taak()?.fataledatum | zacDatum"
                         [icon]="fataledatumIcon()"
-                        class="flex-item"
                       />
                     </div>
                     <mat-divider class="mat-divider-wrapper full-width" />
@@ -176,8 +176,8 @@
                     >
                       <zac-static-text
                         label="groep"
-                        [value]="taak()?.groep?.naam"
                         class="flex-item"
+                        [value]="taak()?.groep?.naam"
                       >
                         @if (taak()?.groep?.isActive === false) {
                           <em position="content-after" class="inactive-label"
@@ -188,8 +188,8 @@
 
                       <zac-static-text
                         label="behandelaar"
-                        [value]="taak()?.behandelaar?.naam"
                         class="flex-item"
+                        [value]="taak()?.behandelaar?.naam"
                       />
                       @if (
                         taak()?.zaaktypeUUID &&
@@ -199,8 +199,8 @@
                         <button
                           type="button"
                           mat-icon-button
-                          (click)="editTaak()"
                           [disabled]="!taak()"
+                          (click)="editTaak()"
                         >
                           <mat-icon>edit</mat-icon>
                         </button>
@@ -213,12 +213,12 @@
                       class="table-wrapper historie-table taak-formulier"
                     >
                       <table
-                        mat-table
-                        [dataSource]="historieSrc"
-                        matSort
                         #historieSort="matSort"
+                        mat-table
+                        matSort
                         matSortActive="datum"
                         matSortDirection="desc"
+                        [dataSource]="historieSrc"
                       >
                         <ng-container matColumnDef="datum">
                           <th *matHeaderCellDef mat-header-cell mat-sort-header>
@@ -236,12 +236,12 @@
                           </td>
                         </ng-container>
                         <ng-container matColumnDef="wijziging">
-                          <th mat-header-cell *matHeaderCellDef>
+                          <th *matHeaderCellDef mat-header-cell>
                             {{ "wijziging" | translate }}
                           </th>
                           <td
-                            mat-cell
                             *matCellDef="let regel; dataSource: historieSrc"
+                            mat-cell
                           >
                             <zac-read-more
                               [text]="regel.attribuutLabel | zacI18nLabel"
@@ -250,12 +250,12 @@
                           </td>
                         </ng-container>
                         <ng-container matColumnDef="oudeWaarde">
-                          <th mat-header-cell *matHeaderCellDef>
+                          <th *matHeaderCellDef mat-header-cell>
                             {{ "waarde.oud" | translate }}
                           </th>
                           <td
-                            mat-cell
                             *matCellDef="let regel; dataSource: historieSrc"
+                            mat-cell
                           >
                             <zac-read-more
                               [text]="
@@ -268,12 +268,12 @@
                           </td>
                         </ng-container>
                         <ng-container matColumnDef="nieuweWaarde">
-                          <th mat-header-cell *matHeaderCellDef>
+                          <th *matHeaderCellDef mat-header-cell>
                             {{ "waarde.nieuw" | translate }}
                           </th>
                           <td
-                            mat-cell
                             *matCellDef="let regel; dataSource: historieSrc"
+                            mat-cell
                           >
                             <zac-read-more
                               [text]="
@@ -286,12 +286,12 @@
                           </td>
                         </ng-container>
                         <ng-container matColumnDef="toelichting">
-                          <th mat-header-cell *matHeaderCellDef>
+                          <th *matHeaderCellDef mat-header-cell>
                             {{ "waarde.toelichting" | translate }}
                           </th>
                           <td
-                            mat-cell
                             *matCellDef="let regel; dataSource: historieSrc"
+                            mat-cell
                           >
                             <zac-read-more
                               [text]="regel.toelichting | zacEmpty"
@@ -300,12 +300,12 @@
                           </td>
                         </ng-container>
                         <tr
-                          mat-header-row
                           *matHeaderRowDef="historieColumns; sticky: true"
+                          mat-header-row
                         ></tr>
                         <tr
-                          mat-row
                           *matRowDef="let row; columns: historieColumns"
+                          mat-row
                         ></tr>
                       </table>
                       @if (historie().length === 0) {

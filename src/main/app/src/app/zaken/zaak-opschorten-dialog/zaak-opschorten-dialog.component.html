@@ -16,25 +16,25 @@
 
 <form [formGroup]="form" (submit)="opschorten()">
   <mat-dialog-content>
-    <zac-input [form]="form" key="numberOfDays" label="opschortduur" />
+    <zac-input key="numberOfDays" label="opschortduur" [form]="form" />
     @if (data.zaak.einddatumGepland) {
-      <zac-date [form]="form" key="einddatumGepland" />
+      <zac-date key="einddatumGepland" [form]="form" />
     }
-    <zac-date [form]="form" key="uiterlijkeEinddatumAfdoening" />
-    <zac-textarea [form]="form" key="reason" />
+    <zac-date key="uiterlijkeEinddatumAfdoening" [form]="form" />
+    <zac-textarea key="reason" [form]="form" />
   </mat-dialog-content>
   <mat-dialog-actions>
     <button
       mat-raised-button
       color="primary"
       id="zaakOpschorten_button"
+      type="submit"
       [disabled]="
         loading() ||
         !formValid() ||
         suspendZaakMutation.isPending() ||
         suspendZaakMutation.isSuccess()
       "
-      type="submit"
     >
       @if (suspendZaakMutation.isPending()) {
         <mat-icon>
@@ -45,9 +45,9 @@
     </button>
     <button
       mat-raised-button
+      type="button"
       [disabled]="loading() || suspendZaakMutation.isPending()"
       (click)="close()"
-      type="button"
     >
       {{ "actie.annuleren" | translate }}
     </button>

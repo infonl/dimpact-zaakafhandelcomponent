@@ -19,35 +19,35 @@
         </mat-panel-title>
         <zac-toggle
           class="hide-empty-hint"
-          [form]="humanTask.form"
           key="actief"
           label="actief"
           labelPosition="before"
+          [form]="humanTask.form"
           (click)="$event.stopPropagation()"
         />
       </mat-expansion-panel-header>
       <zac-select
         class="w33 w100-md"
-        [form]="humanTask.form"
         key="formulierDefinitieId"
         label="formulier-definitie"
+        [form]="humanTask.form"
         [options]="formulierDefinitieIds()"
         [optionDisplayValue]="formulierDefinitieLabel"
       />
       <zac-select
         class="w33 w100-md"
-        [form]="humanTask.form"
         key="defaultGroepId"
         label="groep.standaard"
+        [form]="humanTask.form"
         [options]="groepIds()"
         [optionDisplayValue]="groepNaam"
       />
       <zac-input
         class="w33 w100-md"
-        [form]="humanTask.form"
         key="doorlooptijd"
         label="doorlooptijd"
         type="number"
+        [form]="humanTask.form"
       >
         <span>{{ "kalenderdagen" | translate }}</span>
       </zac-input>
@@ -58,11 +58,11 @@
         ) {
           <zac-select
             class="w33 w100-md"
-            [form]="referentieTabelForm"
             key="tabel"
+            optionDisplayValue="name"
+            [form]="referentieTabelForm"
             [label]="`referentietabel.${veld.naam}` | zacI18nKey"
             [options]="referentieTabellenQuery.data() ?? []"
-            optionDisplayValue="name"
             [compare]="compareObject"
           />
         }

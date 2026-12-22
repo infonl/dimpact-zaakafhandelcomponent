@@ -19,8 +19,8 @@
     </mat-label>
     <input
       matInput
-      [formControl]="displayControl"
       readonly="true"
+      [formControl]="displayControl"
       [required]="isRequired()"
     />
     <span matSuffix>
@@ -28,8 +28,8 @@
         @if (value()) {
           <button
             mat-icon-button
-            (click)="$event.stopPropagation(); reset()"
             type="button"
+            (click)="$event.stopPropagation(); reset()"
           >
             <mat-icon>delete</mat-icon>
           </button>
@@ -73,13 +73,13 @@
     }
 
     <input
+      #fileInput
       hidden="hidden"
       type="file"
       [accept]="allowedFormats().join(',')"
       [disabled]="isAllowedFormatsUnavailable()"
       (change)="selectedFile($event)"
       (cancel)="$event.stopPropagation()"
-      #fileInput
     />
   </mat-form-field>
 </div>

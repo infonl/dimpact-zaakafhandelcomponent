@@ -18,20 +18,20 @@
 <mat-divider />
 
 <form
-  [formGroup]="form"
   class="mt-2"
+  [formGroup]="form"
   (submit)="onFormSubmit()"
   (cancel)="sideNav().close()"
 >
   <fieldset>
     <zac-select
-      [form]="form"
       key="verzender"
-      [options]="verzenderOptions()"
       optionDisplayValue="mail"
       suffix="suffix"
+      [form]="form"
+      [options]="verzenderOptions()"
     />
-    <zac-input [form]="form" key="ontvanger">
+    <zac-input key="ontvanger" [form]="form">
       @if (contactEmailAddress()) {
         <button
           type="button"
@@ -51,22 +51,22 @@
       [options]="confidentialityNotices"
     />
     <zac-html-editor
-      [form]="form"
       key="onderwerp"
       isPlainText
+      [form]="form"
       [variables]="variabelen()"
     />
-    <zac-html-editor [form]="form" key="body" [variables]="variabelen()" />
+    <zac-html-editor key="body" [form]="form" [variables]="variabelen()" />
   </fieldset>
   <fieldset class="px-3">
-    <zac-documents [form]="form" key="bijlagen" [options]="documents()" />
+    <zac-documents key="bijlagen" [form]="form" [options]="documents()" />
   </fieldset>
   <fieldset>
     <mat-action-row>
       <zac-form-actions
+        disableAfterSuccess
         [form]="form"
         [mutation]="sendMailMutation"
-        disableAfterSuccess
       />
     </mat-action-row>
   </fieldset>

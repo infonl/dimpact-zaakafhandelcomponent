@@ -7,41 +7,41 @@
   <table
     mat-table
     matSort
-    [matSortDirection]="dataSource.zoekParameters.sorteerRichting"
-    [matSortActive]="dataSource.zoekParameters.sorteerVeld ?? ''"
     multiTemplateDataRows
     cdkDropList
     cdkDropListLockAxis="x"
     cdkDropListOrientation="horizontal"
+    [matSortDirection]="dataSource.zoekParameters.sorteerRichting"
+    [matSortActive]="dataSource.zoekParameters.sorteerVeld ?? ''"
     (cdkDropListDropped)="dataSource.drop($event)"
   >
     <ng-container matColumnDef="select_filter">
-      <th mat-header-cell *matHeaderCellDef></th>
+      <th *matHeaderCellDef mat-header-cell></th>
     </ng-container>
 
     <ng-container matColumnDef="select">
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <mat-checkbox
-          (change)="$event ? masterToggle() : null"
+          id="selectAll_checkbox"
           [checked]="isSelected() && isAllSelected()"
           [indeterminate]="isSelected() && !isAllSelected()"
           [aria-label]="checkboxLabel() | translate"
-          id="selectAll_checkbox"
+          (change)="$event ? masterToggle() : null"
         />
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         <mat-checkbox
-          (click)="$event.stopPropagation()"
-          (change)="$event ? selection.toggle(row) : null"
           [checked]="isRowSelected(row)"
           [aria-label]="checkboxLabel(row) | translate"
           [id]="`${row.id}_checkbox`"
+          (click)="$event.stopPropagation()"
+          (change)="$event ? selection.toggle(row) : null"
         />
       </td>
     </ng-container>
 
     <ng-container matColumnDef="naam_filter">
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <zac-facet-filter
           label="naam"
           [filter]="dataSource.zoekParameters.filters.TAAK_NAAM"
@@ -54,16 +54,16 @@
       </th>
     </ng-container>
     <ng-container matColumnDef="naam">
-      <th mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header="TAAK_NAAM">
+      <th *matHeaderCellDef mat-header-cell cdkDrag mat-sort-header="TAAK_NAAM">
         {{ "naam" | translate }}
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         {{ row.naam | zacEmpty }}
       </td>
     </ng-container>
 
     <ng-container matColumnDef="zaakIdentificatie_filter">
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <zac-tekst-filter
           label="zaak-identificatie"
           [value]="dataSource.zoekParameters.zoeken.TAAK_ZAAK_ID"
@@ -76,14 +76,14 @@
     </ng-container>
     <ng-container matColumnDef="zaakIdentificatie">
       <th
+        *matHeaderCellDef
         mat-header-cell
         cdkDrag
-        *matHeaderCellDef
         mat-sort-header="TAAK_ZAAK_ID"
       >
         {{ "zaak-identificatie" | translate }}
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         <zac-zaak-identificatie
           [identificatie]="row.zaakIdentificatie"
           [isZaakspecifiekGeautoriseerd]="row.isZaakspecifiekGeautoriseerd"
@@ -92,7 +92,7 @@
     </ng-container>
 
     <ng-container matColumnDef="zaaktypeOmschrijving_filter">
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <zac-facet-filter
           label="zaaktype"
           [filter]="dataSource.zoekParameters.filters.ZAAKTYPE"
@@ -105,20 +105,20 @@
     </ng-container>
     <ng-container matColumnDef="zaaktypeOmschrijving">
       <th
+        *matHeaderCellDef
         mat-header-cell
         cdkDrag
-        *matHeaderCellDef
         mat-sort-header="TAAK_ZAAKTYPE"
       >
         {{ "zaaktype" | translate }}
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         {{ row.zaaktypeOmschrijving | zacEmpty }}
       </td>
     </ng-container>
 
     <ng-container matColumnDef="creatiedatum_filter">
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <zac-date-range-filter
           label="creatiedatum"
           [(range)]="dataSource.zoekParameters.datums.TAAK_CREATIEDATUM"
@@ -128,20 +128,20 @@
     </ng-container>
     <ng-container matColumnDef="creatiedatum">
       <th
+        *matHeaderCellDef
         mat-header-cell
         cdkDrag
-        *matHeaderCellDef
         mat-sort-header="TAAK_CREATIEDATUM"
       >
         {{ "creatiedatum" | translate }}
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         {{ row.creatiedatum | zacDatum | zacEmpty }}
       </td>
     </ng-container>
 
     <ng-container matColumnDef="fataledatum_filter">
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <zac-date-range-filter
           label="fataledatum"
           [(range)]="dataSource.zoekParameters.datums.TAAK_FATALEDATUM"
@@ -151,20 +151,20 @@
     </ng-container>
     <ng-container matColumnDef="fataledatum">
       <th
+        *matHeaderCellDef
         mat-header-cell
         cdkDrag
-        *matHeaderCellDef
         mat-sort-header="TAAK_FATALEDATUM"
       >
         {{ "fataledatum" | translate }}
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         <div class="flex-row items-center gap-10">
           {{ row.fataledatum | zacDatum | zacEmpty }}
           @if (isAfterDate(row.fataledatum)) {
             <mat-icon
-              [title]="'msg.datum.overschreden' | translate"
               class="error"
+              [title]="'msg.datum.overschreden' | translate"
               >warning</mat-icon
             >
           }
@@ -173,19 +173,19 @@
     </ng-container>
 
     <ng-container matColumnDef="dagenTotFataledatum_filter">
-      <th mat-header-cell *matHeaderCellDef></th>
+      <th *matHeaderCellDef mat-header-cell></th>
     </ng-container>
     <ng-container matColumnDef="dagenTotFataledatum">
-      <th mat-header-cell cdkDrag *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell cdkDrag>
         {{ "dagen-tot-fataledatum" | translate }}
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         {{ row.fataledatum | zacDagen | zacEmpty }}
       </td>
     </ng-container>
 
     <ng-container matColumnDef="groep_filter">
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <zac-facet-filter
           label="groep"
           [filter]="dataSource.zoekParameters.filters.GROEP"
@@ -198,20 +198,20 @@
     </ng-container>
     <ng-container matColumnDef="groep">
       <th
+        *matHeaderCellDef
         mat-header-cell
         cdkDrag
-        *matHeaderCellDef
         mat-sort-header="TAAK_GROEP"
       >
         {{ "groep" | translate }}
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         {{ row.groepNaam | zacEmpty }}
       </td>
     </ng-container>
 
     <ng-container matColumnDef="behandelaar_filter">
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <zac-facet-filter
           label="behandelaar"
           [filter]="dataSource.zoekParameters.filters.BEHANDELAAR"
@@ -225,20 +225,20 @@
     </ng-container>
     <ng-container matColumnDef="behandelaar">
       <th
+        *matHeaderCellDef
         mat-header-cell
         cdkDrag
-        *matHeaderCellDef
         mat-sort-header="TAAK_BEHANDELAAR"
       >
         {{ "behandelaar" | translate }}
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         {{ row.behandelaarNaam | zacEmpty }}
       </td>
     </ng-container>
 
     <ng-container matColumnDef="zaakOmschrijving_filter">
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <zac-tekst-filter
           [value]="dataSource.zoekParameters.zoeken.ZAAK_OMSCHRIJVING"
           (changed)="
@@ -249,16 +249,16 @@
       </th>
     </ng-container>
     <ng-container matColumnDef="zaakOmschrijving">
-      <th mat-header-cell cdkDrag *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell cdkDrag>
         {{ "zaak-omschrijving" | translate }}
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         <span>{{ row.zaakOmschrijving | zacEmpty }}</span>
       </td>
     </ng-container>
 
     <ng-container matColumnDef="zaakToelichting_filter">
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <zac-tekst-filter
           [value]="dataSource.zoekParameters.zoeken.ZAAK_TOELICHTING"
           (changed)="
@@ -269,16 +269,16 @@
       </th>
     </ng-container>
     <ng-container matColumnDef="zaakToelichting">
-      <th mat-header-cell cdkDrag *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell cdkDrag>
         {{ "zaak-toelichting" | translate }}
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         <span>{{ row.zaakToelichting | slice: 0 : 350 | zacEmpty }}</span>
       </td>
     </ng-container>
 
     <ng-container matColumnDef="toelichting_filter">
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <zac-tekst-filter
           [value]="dataSource.zoekParameters.zoeken.TAAK_TOELICHTING"
           (changed)="
@@ -289,16 +289,16 @@
       </th>
     </ng-container>
     <ng-container matColumnDef="toelichting">
-      <th mat-header-cell cdkDrag *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell cdkDrag>
         {{ "toelichting" | translate }}
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         <span>{{ row.toelichting | slice: 0 : 350 | zacEmpty }}</span>
       </td>
     </ng-container>
 
     <ng-container matColumnDef="url_filter" stickyEnd>
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <zac-zoekopdracht
           [werklijst]="dataSource.werklijst"
           [zoekFilters]="dataSource.zoekParameters"
@@ -308,13 +308,13 @@
       </th>
     </ng-container>
     <ng-container matColumnDef="url" stickyEnd>
-      <th mat-header-cell *matHeaderCellDef>
+      <th *matHeaderCellDef mat-header-cell>
         <button
           type="button"
-          (click)="resetColumns()"
-          [title]="'actie.kolommen.reset' | translate"
           mat-icon-button
           id="wisKolommen_button"
+          [title]="'actie.kolommen.reset' | translate"
+          (click)="resetColumns()"
         >
           <mat-icon>replay</mat-icon>
         </button>
@@ -323,14 +323,14 @@
           (columnsChanged)="dataSource.updateColumns($event)"
         />
       </th>
-      <td mat-cell *matCellDef="let row; dataSource: dataSource">
+      <td *matCellDef="let row; dataSource: dataSource" mat-cell>
         <div class="flex-row">
           <a
             mat-icon-button
             [routerLink]="['/taken', row.id]"
-            (click)="$event.stopPropagation()"
             [id]="`taakBekijken_${row.id}_button`"
             [title]="'actie.taak.bekijken' | translate"
+            (click)="$event.stopPropagation()"
           >
             <mat-icon>visibility</mat-icon>
           </a>
@@ -352,8 +352,8 @@
 
     <ng-container matColumnDef="expandedDetail">
       <td
-        mat-cell
         *matCellDef="let row; dataSource: dataSource"
+        mat-cell
         [colSpan]="dataSource.visibleColumns.length"
       >
         <div [@detailExpand]="row === expandedRow() ? 'expanded' : 'collapsed'">
@@ -369,23 +369,23 @@
     </ng-container>
 
     <tr
-      mat-header-row
       *matHeaderRowDef="dataSource.visibleColumns; sticky: true"
-    ></tr>
-    <tr
       mat-header-row
-      *matHeaderRowDef="dataSource.filterColumns; sticky: true"
     ></tr>
     <tr
-      mat-row
+      *matHeaderRowDef="dataSource.filterColumns; sticky: true"
+      mat-header-row
+    ></tr>
+    <tr
       *matRowDef="let row; columns: dataSource.visibleColumns"
+      mat-row
       class="row"
       [class.expanded-row]="expandedRow() === row"
       (click)="expandedRow.set(expandedRow() === row ? null : row)"
     ></tr>
     <tr
-      mat-row
       *matRowDef="let row; columns: ['expandedDetail']"
+      mat-row
       class="collapsed-row"
     ></tr>
   </table>
@@ -397,13 +397,13 @@
 
 <div class="pagination-wrapper">
   <mat-paginator
-    (page)="paginatorChanged($event)"
     #paginator
+    sticky
     [length]="dataSource.totalItems"
     [pageIndex]="dataSource.zoekParameters.page"
     [pageSize]="aantalPerPagina()"
     [pageSizeOptions]="pageSizeOptions()"
-    sticky
+    (page)="paginatorChanged($event)"
   />
 </div>
 
@@ -411,18 +411,18 @@
   @if (isSelected()) {
     <button
       type="button"
-      (click)="openVerdelenScherm()"
       color="accent"
       id="verdelen_button"
       mat-raised-button
       [title]="'actie.verdelen' | translate"
+      (click)="openVerdelenScherm()"
     >
       {{ "actie.verdelen" | translate }}
       <mat-icon
-        [matBadgeHidden]="!isSelected()"
-        [matBadge]="countSelected()"
         matBadgeColor="primary"
         matBadgeSize="small"
+        [matBadgeHidden]="!isSelected()"
+        [matBadge]="countSelected()"
         >assignment_ind</mat-icon
       >
     </button>
@@ -430,18 +430,18 @@
   @if (isSelected()) {
     <button
       type="button"
-      (click)="openVrijgevenScherm()"
       color="accent"
       id="vrijgeven_button"
       mat-raised-button
       [title]="'actie.vrijgeven' | translate"
+      (click)="openVrijgevenScherm()"
     >
       {{ "actie.vrijgeven" | translate }}
       <mat-icon
-        [matBadgeHidden]="!isSelected()"
-        [matBadge]="countSelected(true)"
         matBadgeColor="primary"
         matBadgeSize="small"
+        [matBadgeHidden]="!isSelected()"
+        [matBadge]="countSelected(true)"
         >clear_all</mat-icon
       >
     </button>

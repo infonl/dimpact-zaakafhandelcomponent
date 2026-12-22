@@ -13,28 +13,28 @@
 <mat-divider />
 
 <form
+  class="mt-2"
   [formGroup]="form"
   (submit)="onFormSubmit(form)"
   (cancel)="sideNav().close()"
-  class="mt-2"
 >
   <fieldset>
     <section class="row">
       <zac-auto-complete
-        [form]="form"
         key="templateGroup"
         class="col-12 col-md-6"
-        [options]="templateGroups()"
         optionDisplayValue="name"
+        [form]="form"
+        [options]="templateGroups()"
       >
         <mat-label>{{ "sjabloon-groep" | translate }}</mat-label>
       </zac-auto-complete>
       <zac-auto-complete
-        [form]="form"
         key="template"
         class="col-12 col-md-6"
-        [options]="templates()"
         optionDisplayValue="name"
+        [form]="form"
+        [options]="templates()"
       >
         <mat-label>{{ "sjabloon" | translate }}</mat-label>
       </zac-auto-complete>
@@ -49,21 +49,21 @@
     </section>
     <section class="row">
       <zac-input
-        [form]="form"
         class="col-12 col-md-6"
         key="informationObjectType"
+        [form]="form"
       >
         <mat-label>{{ "informatieobject-type" | translate }}</mat-label>
       </zac-input>
-      <zac-input [form]="form" class="col-12 col-md-6" key="confidentiality">
+      <zac-input class="col-12 col-md-6" key="confidentiality" [form]="form">
         <mat-label>{{ "vertrouwelijkheidaanduiding" | translate }}</mat-label>
       </zac-input>
     </section>
     <section class="row">
-      <zac-date [form]="form" key="creationDate" class="col-12">
+      <zac-date key="creationDate" class="col-12" [form]="form">
         <mat-label>{{ "creatiedatum" | translate }}</mat-label>
       </zac-date>
-      <zac-input [form]="form" key="author" class="col-12">
+      <zac-input key="author" class="col-12" [form]="form">
         <mat-label>{{ "auteur" | translate }}</mat-label>
       </zac-input>
     </section>
@@ -71,9 +71,9 @@
   <fieldset>
     <mat-action-row>
       <zac-form-actions
+        submitLabel="actie.toevoegen"
         [form]="form"
         [mutation]="createDocumentMutation"
-        submitLabel="actie.toevoegen"
       />
     </mat-action-row>
   </fieldset>

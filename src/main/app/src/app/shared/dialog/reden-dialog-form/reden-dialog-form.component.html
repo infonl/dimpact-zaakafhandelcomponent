@@ -13,9 +13,9 @@
     (cancelled)="close()"
   >
     @if (data.multiline) {
-      <zac-textarea [form]="form" key="reden" [label]="label" />
+      <zac-textarea key="reden" [form]="form" [label]="label" />
     } @else {
-      <zac-input [form]="form" key="reden" [label]="label" />
+      <zac-input key="reden" [form]="form" [label]="label" />
     }
   </zac-generic-dialog>
 

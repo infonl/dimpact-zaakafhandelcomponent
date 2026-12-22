@@ -24,7 +24,7 @@
 }
 <mat-divider />
 
-<form [formGroup]="form()" class="mt-2">
+<form class="mt-2" [formGroup]="form()">
   <fieldset>
     <section class="row mt-2">
       @for (control of formControls() | keyvalue; track control.key) {
@@ -50,15 +50,15 @@
   let-parentForm="parentForm"
 >
   @if (isFormControl(control)) {
-    <zac-input [form]="parentForm" [key]="controlName" class="col-12">
+    <zac-input class="col-12" [form]="parentForm" [key]="controlName">
       <mat-label>
         {{ controlName }}
         <mat-icon
           class="copy-icon"
-          [class.copy-icon--sm]="(control.value ?? '') === ''"
           outlined
-          [cdkCopyToClipboard]="controlName"
           matTooltipClass="tooltip-wide"
+          [class.copy-icon--sm]="(control.value ?? '') === ''"
+          [cdkCopyToClipboard]="controlName"
           [matTooltip]="`${('action.copy-text' | translate)}: ${controlName}`"
           >content_copy</mat-icon
         >
@@ -71,13 +71,13 @@
         <mat-icon
           class="copy-icon"
           outlined
-          [cdkCopyToClipboard]="controlName"
           matTooltipClass="tooltip-wide"
+          [cdkCopyToClipboard]="controlName"
           [matTooltip]="`${('action.copy-text' | translate)}: ${controlName}`"
           >content_copy</mat-icon
         >
       </mat-label>
-      <div [formGroup]="control" class="row mt-2">
+      <div class="row mt-2" [formGroup]="control">
         @for (item of control.controls | keyvalue; track item.key) {
           <ng-container
             *ngTemplateOutlet="
@@ -99,18 +99,18 @@
         <mat-icon
           class="copy-icon copy-icon--sm"
           outlined
-          [cdkCopyToClipboard]="controlName"
           matTooltipClass="tooltip-wide"
+          [cdkCopyToClipboard]="controlName"
           [matTooltip]="`${('action.copy-text' | translate)}: ${controlName}`"
           >content_copy</mat-icon
         >
       </mat-label>
       <div [formGroup]="parentForm">
-        <div [formArrayName]="controlName" class="row p-3">
+        <div class="row p-3" [formArrayName]="controlName">
           @for (item of getFormArrayControls(control); track $index) {
             <div class="col-12">
               @if (isFormGroup(item)) {
-                <div [formGroupName]="$index" class="row">
+                <div class="row" [formGroupName]="$index">
                   @for (
                     nestedItem of item.controls | keyvalue;
                     track nestedItem.key
@@ -132,8 +132,8 @@
                   <input
                     matInput
                     autocomplete="off"
-                    [formControlName]="$index"
                     readonly
+                    [formControlName]="$index"
                   />
                 </mat-form-field>
               }

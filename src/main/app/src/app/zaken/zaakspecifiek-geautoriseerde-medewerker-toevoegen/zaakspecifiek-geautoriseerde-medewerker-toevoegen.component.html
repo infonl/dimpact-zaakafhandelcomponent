@@ -25,17 +25,17 @@
       <section class="row">
         <zac-select
           class="col-12"
-          [form]="form"
           key="groep"
-          [options]="groupsQuery.data() ?? []"
           optionDisplayValue="naam"
+          [form]="form"
+          [options]="groupsQuery.data() ?? []"
         />
         <zac-select
           class="col-12"
-          [form]="form"
           key="medewerker"
-          [options]="kandidatenQuery.data() ?? []"
           optionDisplayValue="naam"
+          [form]="form"
+          [options]="kandidatenQuery.data() ?? []"
         >
           @if (kandidatenQuery.data()?.length === 0) {
             <mat-hint>{{
@@ -46,19 +46,19 @@
         </zac-select>
         <zac-checkbox
           class="col-12"
-          [form]="form"
           key="nogEenMedewerkerKoppelen"
           label="actie.zaakspecifiek-geautoriseerde-medewerker.koppelen.nogmaals"
+          [form]="form"
         />
       </section>
     </fieldset>
     <fieldset>
       <mat-action-row>
         <zac-form-actions
-          [form]="form"
-          [mutation]="mutation"
           disableAfterSuccess
           submitLabel="actie.koppelen"
+          [form]="form"
+          [mutation]="mutation"
         />
       </mat-action-row>
     </fieldset>

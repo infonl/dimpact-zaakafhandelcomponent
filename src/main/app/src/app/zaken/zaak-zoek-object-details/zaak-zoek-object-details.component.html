@@ -8,60 +8,60 @@
   @switch (column) {
     @case (zoekenColumn.EINDDATUM_GEPLAND) {
       <zac-static-text
+        class="flex-1 w33"
         [value]="row.einddatumGepland | zacDatum"
         [icon]="einddatumGeplandIcon()"
-        class="flex-1 w33"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.DAGEN_TOT_STREEFDATUM) {
       <zac-static-text
+        class="flex-1 w33"
         [value]="row.einddatumGepland | zacDagen"
         [icon]="dagenTotStreefdatumIcon()"
-        class="flex-1 w33"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.UITERLIJKE_EINDDATUM_AFDOENING) {
       <zac-static-text
+        class="flex-1 w33"
         [value]="row.uiterlijkeEinddatumAfdoening | zacDatum"
         [icon]="uiterlijkeEinddatumAfdoeningIcon()"
-        class="flex-1 w33"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.DAGEN_TOT_FATALEDATUM) {
       <zac-static-text
-        [value]="row.uiterlijkeEinddatumAfdoening | zacDagen"
         class="flex-1 w33"
+        [value]="row.uiterlijkeEinddatumAfdoening | zacDagen"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.STARTDATUM) {
       <zac-static-text
-        [value]="row.startdatum | zacDatum"
         class="flex-1 w33"
+        [value]="row.startdatum | zacDatum"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.EINDDATUM) {
       <zac-static-text
-        [value]="row.einddatum | zacDatum"
         class="flex-1 w33"
+        [value]="row.einddatum | zacDatum"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.REGISTRATIEDATUM) {
       <zac-static-text
-        [value]="row.registratiedatum | zacDatum"
         class="flex-1 w33"
+        [value]="row.registratiedatum | zacDatum"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.ARCHIEF_ACTIEDATUM) {
       <zac-static-text
-        [value]="row.archiefActiedatum | zacDatum"
         class="flex-1 w33"
+        [value]="row.archiefActiedatum | zacDatum"
         [label]="column | zacI18nKey"
       />
     }
@@ -76,6 +76,7 @@
     }
     @case (zoekenColumn.VERTROUWELIJKHEIDAANDUIDING) {
       <zac-static-text
+        class="flex-1 w33"
         [value]="
           row.vertrouwelijkheidaanduiding
             ? (row.vertrouwelijkheidaanduiding
@@ -83,12 +84,12 @@
               | translate)
             : '-'
         "
-        class="flex-1 w33"
         [label]="column | zacI18nKey"
       />
     }
     @case (zoekenColumn.ARCHIEF_NOMINATIE) {
       <zac-static-text
+        class="flex-1 w33"
         [value]="
           row.archiefNominatie
             ? (`archief-nominatie.datum.${row.archiefNominatie}`
@@ -96,7 +97,6 @@
               | translate)
             : '-'
         "
-        class="flex-1 w33"
         [label]="column | zacI18nKey"
       />
     }
@@ -113,8 +113,8 @@
     }
     @default {
       <zac-static-text
-        [value]="textValues[column]?.(row)"
         class="flex-1 w33"
+        [value]="textValues[column]?.(row)"
         [label]="column | zacI18nKey"
       />
     }

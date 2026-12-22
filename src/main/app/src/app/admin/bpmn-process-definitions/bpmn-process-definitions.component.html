@@ -4,18 +4,18 @@
   -->
 
 <mat-sidenav-container
-  class="inner-sidenav-container"
   #sideNavContainer
+  class="inner-sidenav-container"
   [class]="sideNavMode()"
   [hasBackdrop]="false"
 >
   <mat-sidenav
-    [mode]="sideNavMode()"
     position="start"
     opened="true"
     disableClose="true"
+    [mode]="sideNavMode()"
   >
-    <zac-side-nav (mode)="menuModeChanged($event)" [menu]="menu()" />
+    <zac-side-nav [menu]="menu()" (mode)="menuModeChanged($event)" />
   </mat-sidenav>
 
   <mat-sidenav-content class="flex-col gap-20">
@@ -31,8 +31,8 @@
       <mat-card-content class="table-container">
         <div
           zacDropZone
-          (fileDropped)="bpmnProcessDefinitionFileDropped($event)"
           class="flex-row items-center"
+          (fileDropped)="bpmnProcessDefinitionFileDropped($event)"
         >
           <section class="flex-1">
             <h2>
@@ -67,9 +67,9 @@
             >
               <div
                 class="tree-group-row"
+                role="presentation"
                 [zacBpmnNodeRow]="node.key"
                 (click)="toggleNode(node)"
-                role="presentation"
               >
                 <button
                   type="button"
@@ -102,8 +102,8 @@
                 >
 
                 <span
-                  [class.cursor-default]="node.definition.details?.isInUse"
                   role="presentation"
+                  [class.cursor-default]="node.definition.details?.isInUse"
                   [matTooltip]="
                     node.definition.details?.isInUse
                       ? ('bpmn.process-definition.definition-row.button.delete.in-use'

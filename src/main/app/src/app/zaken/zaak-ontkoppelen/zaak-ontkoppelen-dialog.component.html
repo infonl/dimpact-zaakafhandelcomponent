@@ -21,18 +21,18 @@
 
 <form [formGroup]="form" (submit)="ontkoppel()">
   <mat-dialog-content>
-    <zac-textarea [form]="form" key="reden" />
+    <zac-textarea key="reden" [form]="form" />
   </mat-dialog-content>
   <mat-dialog-actions>
     <button
+      mat-raised-button
+      color="primary"
+      type="submit"
       [disabled]="
         formInvalid() ||
         ontkoppelZaakMutation.isPending() ||
         ontkoppelZaakMutation.isSuccess()
       "
-      mat-raised-button
-      color="primary"
-      type="submit"
     >
       @if (ontkoppelZaakMutation.isPending()) {
         <mat-icon>
@@ -42,10 +42,10 @@
       {{ "actie.ontkoppelen" | translate }}
     </button>
     <button
-      [disabled]="ontkoppelZaakMutation.isPending()"
       mat-raised-button
-      (click)="dialogRef.close()"
       type="button"
+      [disabled]="ontkoppelZaakMutation.isPending()"
+      (click)="dialogRef.close()"
     >
       {{ "actie.annuleren" | translate }}
     </button>

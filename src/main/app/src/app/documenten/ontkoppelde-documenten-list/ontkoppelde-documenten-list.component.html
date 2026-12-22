@@ -6,10 +6,10 @@
 <mat-drawer-container>
   <mat-drawer #actionsSidenav mode="over" position="end">
     <zac-informatie-object-link
-      [infoObject]="selectedInformationObject()"
-      [sideNav]="actionsSidenav"
       actionLabel="actie.document.koppelen"
       source="ontkoppelde-documenten"
+      [infoObject]="selectedInformationObject()"
+      [sideNav]="actionsSidenav"
       [bulkDocuments]="selectedDocumentsToLink()"
       (bulkLinkFinished)="linkFinished($event.notLinkedIds)"
     />
@@ -23,37 +23,37 @@
       <div class="table-wrapper">
         <table
           mat-table
-          [dataSource]="dataSource"
           matSort
-          [matSortActive]="listParametersSort.sort"
           matSortDisableClear
+          [dataSource]="dataSource"
+          [matSortActive]="listParametersSort.sort"
           [matSortDirection]="listParametersSort.order"
         >
           <ng-container matColumnDef="select_filter">
-            <th mat-header-cell *matHeaderCellDef></th>
+            <th *matHeaderCellDef mat-header-cell></th>
           </ng-container>
           <ng-container matColumnDef="select">
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <mat-checkbox
-                (change)="$event ? masterToggle() : null"
+                id="selectAll_checkbox"
                 [checked]="isSelected() && isAllSelected()"
                 [indeterminate]="isSelected() && !isAllSelected()"
                 [aria-label]="checkboxLabel() | translate"
-                id="selectAll_checkbox"
+                (change)="$event ? masterToggle() : null"
               />
             </th>
-            <td mat-cell *matCellDef="let row; dataSource: dataSource">
+            <td *matCellDef="let row; dataSource: dataSource" mat-cell>
               <mat-checkbox
-                (click)="$event.stopPropagation()"
-                (change)="$event ? selection.toggle(row) : null"
                 [checked]="isRowSelected(row)"
                 [aria-label]="checkboxLabel(row) | translate"
                 [id]="`${row.id}_checkbox`"
+                (click)="$event.stopPropagation()"
+                (change)="$event ? selection.toggle(row) : null"
               />
             </td>
           </ng-container>
           <ng-container matColumnDef="titel_filter">
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <zac-tekst-filter
                 [(value)]="listParameters.titel"
                 (changed)="filtersChanged()"
@@ -61,7 +61,7 @@
             </th>
           </ng-container>
           <ng-container matColumnDef="creatiedatum_filter">
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <zac-date-range-filter
                 label="creatiedatum"
                 [(range)]="listParameters.creatiedatum"
@@ -70,7 +70,7 @@
             </th>
           </ng-container>
           <ng-container matColumnDef="zaakID_filter">
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <zac-tekst-filter
                 [(value)]="listParameters.zaakID"
                 (changed)="filtersChanged()"
@@ -78,14 +78,14 @@
             </th>
           </ng-container>
           <ng-container matColumnDef="ontkoppeldDoor_filter">
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <mat-form-field subscriptSizing="dynamic">
                 <mat-select
-                  [compareWith]="compareUser"
-                  (selectionChange)="filtersChanged()"
                   id="ontkoppeldDoor_filter"
+                  [compareWith]="compareUser"
                   [placeholder]="'filter.alle' | translate"
                   [(value)]="listParameters.ontkoppeldDoor"
+                  (selectionChange)="filtersChanged()"
                 >
                   <mat-option>{{ "filter.alle" | translate }}</mat-option>
                   @for (value of filterOntkoppeldDoor(); track value.username) {
@@ -96,7 +96,7 @@
             </th>
           </ng-container>
           <ng-container matColumnDef="ontkoppeldOp_filter">
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <zac-date-range-filter
                 label="ontkoppeld-op"
                 [(range)]="listParameters.ontkoppeldOp"
@@ -105,7 +105,7 @@
             </th>
           </ng-container>
           <ng-container matColumnDef="reden_filter">
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <zac-tekst-filter
                 [(value)]="listParameters.reden"
                 (changed)="filtersChanged()"
@@ -113,7 +113,7 @@
             </th>
           </ng-container>
           <ng-container matColumnDef="actions_filter" stickyEnd>
-            <th mat-header-cell *matHeaderCellDef>
+            <th *matHeaderCellDef mat-header-cell>
               <zac-zoekopdracht
                 [werklijst]="getWerklijst()"
                 [zoekFilters]="listParameters"
@@ -123,28 +123,28 @@
             </th>
           </ng-container>
           <ng-container matColumnDef="titel">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header disableClear>
+            <th *matHeaderCellDef mat-header-cell mat-sort-header disableClear>
               {{ "titel" | translate }}
             </th>
-            <td mat-cell *matCellDef="let row; dataSource: dataSource">
+            <td *matCellDef="let row; dataSource: dataSource" mat-cell>
               <zac-read-more [text]="row.titel" [maxLength]="120" />
             </td>
           </ng-container>
 
           <ng-container matColumnDef="creatiedatum">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header disableClear>
+            <th *matHeaderCellDef mat-header-cell mat-sort-header disableClear>
               {{ "creatiedatum" | translate }}
             </th>
-            <td mat-cell *matCellDef="let row; dataSource: dataSource">
+            <td *matCellDef="let row; dataSource: dataSource" mat-cell>
               {{ row.creatiedatum | zacDatum }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="zaakID">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header disableClear>
+            <th *matHeaderCellDef mat-header-cell mat-sort-header disableClear>
               {{ "zaak" | translate }}
             </th>
-            <td mat-cell *matCellDef="let row; dataSource: dataSource">
+            <td *matCellDef="let row; dataSource: dataSource" mat-cell>
               <zac-zaak-identificatie
                 [identificatie]="row.zaakID"
                 [isZaakspecifiekGeautoriseerd]="
@@ -155,35 +155,35 @@
           </ng-container>
 
           <ng-container matColumnDef="ontkoppeldDoor">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header disableClear>
+            <th *matHeaderCellDef mat-header-cell mat-sort-header disableClear>
               {{ "ontkoppeld-door" | translate }}
             </th>
-            <td mat-cell *matCellDef="let row; dataSource: dataSource">
+            <td *matCellDef="let row; dataSource: dataSource" mat-cell>
               {{ row.ontkoppeldDoor?.naam }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="ontkoppeldOp">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header disableClear>
+            <th *matHeaderCellDef mat-header-cell mat-sort-header disableClear>
               {{ "ontkoppeld-op" | translate }}
             </th>
-            <td mat-cell *matCellDef="let row; dataSource: dataSource">
+            <td *matCellDef="let row; dataSource: dataSource" mat-cell>
               {{ row.ontkoppeldOp | zacDatum: "short" }}
             </td>
           </ng-container>
 
           <ng-container matColumnDef="reden">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header disableClear>
+            <th *matHeaderCellDef mat-header-cell mat-sort-header disableClear>
               {{ "reden" | translate }}
             </th>
-            <td mat-cell *matCellDef="let row; dataSource: dataSource">
+            <td *matCellDef="let row; dataSource: dataSource" mat-cell>
               <zac-read-more [text]="row.reden" [maxLength]="150" />
             </td>
           </ng-container>
 
           <ng-container matColumnDef="actions" stickyEnd>
-            <th mat-header-cell *matHeaderCellDef></th>
-            <td mat-cell *matCellDef="let row; dataSource: dataSource">
+            <th *matHeaderCellDef mat-header-cell></th>
+            <td *matCellDef="let row; dataSource: dataSource" mat-cell>
               <div class="acties">
                 @if (row.isOntbreektInOpenZaak) {
                   <mat-chip-set class="indication">
@@ -238,9 +238,9 @@
                     type="button"
                     mat-icon-button
                     class="verwijderen"
-                    (click)="documentVerwijderen(row)"
                     [attr.aria-label]="'actie.verwijderen' | translate"
                     [matTooltip]="'actie.verwijderen' | translate"
+                    (click)="documentVerwijderen(row)"
                   >
                     <mat-icon>delete</mat-icon>
                   </button>
@@ -267,9 +267,9 @@
                   mat-icon-button
                   class="koppelen"
                   [disabled]="row.isOntbreektInOpenZaak"
-                  (click)="openDrawer(row)"
                   [attr.aria-label]="'actie.document.koppelen' | translate"
                   [matTooltip]="'actie.document.koppelen' | translate"
+                  (click)="openDrawer(row)"
                 >
                   <mat-icon>link</mat-icon>
                 </button>
@@ -278,14 +278,14 @@
           </ng-container>
 
           <tr
-            mat-header-row
             *matHeaderRowDef="displayedColumns; sticky: true"
+            mat-header-row
           ></tr>
           <tr
-            mat-header-row
             *matHeaderRowDef="filterColumns; sticky: true"
+            mat-header-row
           ></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          <tr *matRowDef="let row; columns: displayedColumns" mat-row></tr>
         </table>
 
         @if (totaal() === 0 && !isLoadingResults()) {
@@ -298,45 +298,45 @@
       </div>
       <mat-paginator
         #paginator
-        (page)="paginatorChanged($event)"
+        sticky
         [pageIndex]="0"
         [pageSize]="aantalPerPagina()"
         [pageSizeOptions]="pageSizeOptions()"
-        sticky
+        (page)="paginatorChanged($event)"
       />
       @if (isSelected()) {
         <div class="buttons">
           <button
             type="button"
-            [disabled]="isBulkActionRunning()"
-            (click)="documentenKoppelen()"
             color="accent"
             id="koppelen_button"
             mat-raised-button
+            [disabled]="isBulkActionRunning()"
             [title]="'actie.koppelen' | translate"
+            (click)="documentenKoppelen()"
           >
             {{ "actie.koppelen" | translate }}
             <mat-icon
-              [matBadge]="selectedCount()"
               matBadgeColor="primary"
               matBadgeSize="small"
+              [matBadge]="selectedCount()"
               >link</mat-icon
             >
           </button>
           <button
             type="button"
-            [disabled]="isBulkActionRunning()"
-            (click)="documentenVerwijderen()"
             color="accent"
             id="verwijderen_button"
             mat-raised-button
+            [disabled]="isBulkActionRunning()"
             [title]="'actie.verwijderen' | translate"
+            (click)="documentenVerwijderen()"
           >
             {{ "actie.verwijderen" | translate }}
             <mat-icon
-              [matBadge]="selectedCount()"
               matBadgeColor="primary"
               matBadgeSize="small"
+              [matBadge]="selectedCount()"
               >delete</mat-icon
             >
           </button>

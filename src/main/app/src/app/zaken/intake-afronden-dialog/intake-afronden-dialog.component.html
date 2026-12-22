@@ -47,15 +47,15 @@
         <div>
           @if (this.data.zaak.isOpgeschort) {
             <p
+              class="readonly"
               [innerHTML]="
                 'planitem.intake-afronden.toelichting.opgeshort' | translate
               "
-              class="readonly"
             ></p>
           } @else {
             <p
-              [innerHTML]="'planitem.intake-afronden.toelichting' | translate"
               class="readonly"
+              [innerHTML]="'planitem.intake-afronden.toelichting' | translate"
             ></p>
             <mat-form-field appearance="fill" class="full-width">
               <mat-label>{{ "reden-niet-ontvankelijk" | translate }}</mat-label>
@@ -83,8 +83,8 @@
           <mat-form-field appearance="fill" class="full-width">
             <mat-label>{{ "verzender" | translate }}</mat-label>
             <mat-select
-              [placeholder]="'verzender.kies' | translate"
               formControlName="verzender"
+              [placeholder]="'verzender.kies' | translate"
               [compareWith]="compareObject"
             >
               <mat-select-trigger>

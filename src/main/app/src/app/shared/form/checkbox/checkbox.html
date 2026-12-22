@@ -4,7 +4,7 @@
   ~
   -->
 
-<div [formGroup]="form()" class="full-width">
+<div class="full-width" [formGroup]="form()">
   <mat-checkbox [formControlName]="key()" [required]="isRequired()">
     {{ labelKey() | translate | zacCapitalizeFirstLetter }}
   </mat-checkbox>
