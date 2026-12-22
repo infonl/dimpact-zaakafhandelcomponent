@@ -250,7 +250,7 @@ module.exports = defineConfig(
         },
       ],
       "@angular-eslint/prefer-output-emitter-ref": "error",
-      // Angular declares an output without a value as output<void>(), which this rule rejects.
+      // void is a valid type argument for a TanStack mutation, MatDialog and jest.fn, but this rule rejects it.
       "@typescript-eslint/no-invalid-void-type": "off",
       // String(value) on an unknown value is on purpose; the restrict-* rules cover templates and +.
       "@typescript-eslint/no-base-to-string": "off",
