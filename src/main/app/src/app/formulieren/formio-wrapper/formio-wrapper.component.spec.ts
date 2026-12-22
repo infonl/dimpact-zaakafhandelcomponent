@@ -511,6 +511,36 @@ describe(FormioWrapperComponent.name, () => {
       });
     });
 
+    describe("a date and time field", () => {
+      it("should load its calendar from ZAC itself, which the Content-Security-Policy allows, and not from the CDN of Form.io", async () => {
+        const { formio } = await renderFormioWrapper({
+          form: {
+            display: "form",
+            components: [
+              {
+                type: "datetime",
+                key: "afspraak",
+                label: "Afspraak",
+                input: true,
+              },
+            ],
+          },
+        });
+        expect(await formio.findByText("Afspraak")).toBeInTheDocument();
+
+        await waitFor(() => {
+          const calendarScripts = Array.from(
+            // Form.io adds the script of its calendar widget to the head of the document, which has no role.
+            // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access
+            document.head.querySelectorAll<HTMLScriptElement>("script[src]"),
+          ).map((script) => script.getAttribute("src"));
+          expect(calendarScripts).toContain(
+            "/assets/vendor/formio/flatpickr-formio/flatpickr.min.js",
+          );
+        });
+      });
+    });
+
     describe("a button that creates a document", () => {
       it("should hand over a click on it", async () => {
         const { formio, user, createDocument } = await renderFormioWrapper({

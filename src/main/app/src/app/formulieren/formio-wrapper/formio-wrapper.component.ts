@@ -25,6 +25,7 @@ import {
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   ExtendedComponentSchema,
+  Formio,
   FormioAppConfig,
   FormioBaseComponent,
   FormioComponent,
@@ -110,6 +111,9 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
   private wasSubmitPending = false;
 
   constructor() {
+    // The Content-Security-Policy of ZAC only allows scripts from ZAC itself, not from the CDN of Form.io.
+    Formio.cdn.setOverrideUrl("flatpickr-formio", "/assets/vendor/formio");
+
     effect(() => {
       const form = this.form();
       const zaak = this.zaak();

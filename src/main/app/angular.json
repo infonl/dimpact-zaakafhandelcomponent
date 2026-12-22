@@ -52,6 +52,11 @@
                 "input": "node_modules/bootstrap/dist/css",
                 "output": "/assets/vendor/bootstrap"
               },
+              {
+                "glob": "{flatpickr.min.js,flatpickr.min.css,l10n/flatpickr-*.js}",
+                "input": "node_modules/flatpickr-formio/dist",
+                "output": "/assets/vendor/formio/flatpickr-formio"
+              },
               "src/favicon.ico",
               "src/favicon.svg",
               "src/apple-touch-icon.png",
