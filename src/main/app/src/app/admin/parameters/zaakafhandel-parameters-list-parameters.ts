@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { SortDirection } from "@angular/material/sort";
 import { ListParameters } from "../../shared/model/list-parameters";
 import { ToggleSwitchOptions } from "../../shared/table-zoek-filters/toggle-filter/toggle-switch-options";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -26,10 +25,6 @@ export class ZaakafhandelParametersListParameters extends ListParameters {
     from: null,
     through: null,
   };
-
-  constructor(sort: string, order: SortDirection) {
-    super(sort, order);
-  }
 }
 
 const sortFields = {

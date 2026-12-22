@@ -12,8 +12,6 @@ import { GeneratedType } from "../utils/generated-types";
   standalone: true,
 })
 export class LocationPipe implements PipeTransform {
-  constructor() {}
-
   transform(value: GeneratedType<"RestGeometry"> | string | null) {
     if (!value) return null;
 

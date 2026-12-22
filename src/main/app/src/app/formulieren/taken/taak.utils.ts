@@ -60,13 +60,13 @@ export function mapFormGroupToTaskData(
   formGroup: FormGroup,
   options: MapFormGroupToTaskDataOptions,
 ) {
-  return Object.entries(formGroup.controls).reduce(
+  return Object.entries(formGroup.controls).reduce<Record<string, string>>(
     (acc, [key, control]) => {
       if (options.ignoreKeys?.includes(key)) return acc; // Not task data
       acc[key] = mapControlToTaskDataValue(control, options.mapControlOptions);
       return acc;
     },
-    {} as Record<string, string>,
+    {},
   );
 }
 

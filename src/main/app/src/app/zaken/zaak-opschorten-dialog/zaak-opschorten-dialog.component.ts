@@ -99,7 +99,10 @@ export class ZaakOpschortenDialogComponent {
       this.form.controls.einddatumGepland.valueChanges
         .pipe(takeUntilDestroyed())
         .subscribe((value) => {
-          if (!value) return this.resetFields();
+          if (!value) {
+            this.resetFields();
+            return;
+          }
           this.updateDateFields(daysBetween(einddatumGepland, value));
         });
     }
@@ -114,7 +117,10 @@ export class ZaakOpschortenDialogComponent {
       this.form.controls.uiterlijkeEinddatumAfdoening.valueChanges
         .pipe(takeUntilDestroyed())
         .subscribe((value) => {
-          if (!value) return this.resetFields();
+          if (!value) {
+            this.resetFields();
+            return;
+          }
           this.updateDateFields(
             daysBetween(uiterlijkeEinddatumAfdoening, value),
           );
@@ -138,7 +144,10 @@ export class ZaakOpschortenDialogComponent {
   }
 
   private updateDateFields(duur: number) {
-    if (duur <= 0) return this.resetFields();
+    if (duur <= 0) {
+      this.resetFields();
+      return;
+    }
 
     const { einddatumGepland, uiterlijkeEinddatumAfdoening } = this.data.zaak;
     this.form.patchValue(

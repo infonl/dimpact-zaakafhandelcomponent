@@ -43,7 +43,7 @@ export class FormHelper {
       const { message, ...rest } = parameters as ReturnType<
         typeof FormHelper.CustomErrorMessage
       >["custom"];
-      return translateService.instant(String(message), rest);
+      return translateService.instant(message, rest);
     }
 
     return translateService.instant(

@@ -21,7 +21,7 @@ export abstract class TableDataSource<OBJECT> extends DataSource<OBJECT> {
   sort!: MatSort;
   filters: Record<string, unknown> = {};
 
-  private _columns: Map<string, ColumnPickerValue> = new Map();
+  private _columns = new Map<string, ColumnPickerValue>();
   private _visibleColumns: Array<string> = [];
   private _filterColumns: Array<string> = [];
   private _detailExpandColumns: Array<string> = [];

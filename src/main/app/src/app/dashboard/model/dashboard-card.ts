@@ -26,6 +26,7 @@ export class DashboardCard {
 export class SignaleringDashboardCard extends DashboardCard {
   declare readonly signaleringType: GeneratedType<"Type">;
 
+  // eslint-disable-next-line @typescript-eslint/no-useless-constructor -- it makes signaleringType required
   constructor(
     id: DashboardCardId,
     type: DashboardCardType,

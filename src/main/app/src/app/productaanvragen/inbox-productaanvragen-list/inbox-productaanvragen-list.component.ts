@@ -138,9 +138,7 @@ export class InboxProductaanvragenListComponent
   protected readonly isLoadingResults = computed(
     () => this.search.requested() === null || this.search.query.isFetching(),
   );
-  protected readonly totaal = computed(() =>
-    Number(this.search.data()?.totaal ?? 0),
-  );
+  protected readonly totaal = computed(() => this.search.data()?.totaal ?? 0);
   protected readonly productaanvragen = computed(
     () => this.search.data()?.resultaten ?? [],
   );
@@ -324,7 +322,7 @@ export class InboxProductaanvragenListComponent
       .afterClosed()
       .subscribe((result) => {
         if (result) {
-          this.deleteMutation.mutate(Number(inboxProductaanvraag.id ?? -1));
+          this.deleteMutation.mutate(inboxProductaanvraag.id ?? -1);
         }
       });
   }

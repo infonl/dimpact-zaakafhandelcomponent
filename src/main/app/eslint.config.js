@@ -169,15 +169,54 @@ const typeScriptLanguageOptions = {
   },
 };
 
+// Rules of the type-checked presets that the code does not pass yet. Fix the findings of a rule, then remove it here.
+const typeCheckedRulesNotYetOn = Object.fromEntries(
+  [
+    "array-type",
+    "await-thenable",
+    "consistent-type-definitions",
+    "dot-notation",
+    "no-base-to-string",
+    "no-deprecated",
+    "no-extraneous-class",
+    "no-floating-promises",
+    "no-misused-promises",
+    "no-misused-spread",
+    "no-non-null-assertion",
+    "no-unnecessary-condition",
+    "no-unnecessary-type-arguments",
+    "no-unnecessary-type-assertion",
+    "no-unsafe-argument",
+    "no-unsafe-assignment",
+    "no-unsafe-call",
+    "no-unsafe-class-instance-assignment",
+    "no-unsafe-enum-assignment",
+    "no-unsafe-enum-comparison",
+    "no-unsafe-member-access",
+    "no-unsafe-return",
+    "only-throw-error",
+    "prefer-literal-enum-member",
+    "prefer-nullish-coalescing",
+    "prefer-optional-chain",
+    "prefer-promise-reject-errors",
+    "require-await",
+    "restrict-plus-operands",
+    "restrict-template-expressions",
+    "return-await",
+    "use-unknown-in-catch-callback-variable",
+  ].map((rule) => [`@typescript-eslint/${rule}`, "off"]),
+);
+
 module.exports = defineConfig(
   {
-    ignores: ["dist/**", "coverage/**"],
+    ignores: ["dist/**", "coverage/**", "src/generated/**"],
   },
   {
     files: ["**/*.ts"],
     extends: [
       eslint.configs.recommended,
-      tseslint.configs.recommended,
+      tseslint.configs.strictTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
       angular.configs.tsRecommended,
     ],
     languageOptions: typeScriptLanguageOptions,
@@ -233,6 +272,37 @@ module.exports = defineConfig(
         },
       ],
       "@angular-eslint/prefer-output-emitter-ref": "error",
+      // Angular declares an output without a value as output<void>(), which this rule rejects.
+      "@typescript-eslint/no-invalid-void-type": "off",
+      // Its fix is a non-null assertion, which no-non-null-assertion rejects.
+      "@typescript-eslint/non-nullable-type-assertion-style": "off",
+      "@typescript-eslint/dot-notation": [
+        "error",
+        {
+          allowPrivateClassPropertyAccess: true,
+          allowProtectedClassPropertyAccess: true,
+        },
+      ],
+      "@typescript-eslint/no-confusing-void-expression": [
+        "error",
+        { ignoreArrowShorthand: true },
+      ],
+      "@typescript-eslint/no-empty-function": [
+        "error",
+        { allow: ["arrowFunctions", "methods"] },
+      ],
+      // Filters and search terms are JSON records: a cleared one has to lose its key.
+      "@typescript-eslint/no-dynamic-delete": "off",
+      "@typescript-eslint/no-extraneous-class": [
+        "error",
+        { allowWithDecorator: true },
+      ],
+      "@typescript-eslint/restrict-template-expressions": [
+        "error",
+        { allowNumber: true },
+      ],
+      // Angular's Validators are static methods that do not use this.
+      "@typescript-eslint/unbound-method": ["error", { ignoreStatic: true }],
       "@typescript-eslint/no-unused-vars": [
         "error",
         {
@@ -285,6 +355,7 @@ module.exports = defineConfig(
         "error",
         { terms: ["pz-", "drt-"], location: "anywhere" },
       ],
+      ...typeCheckedRulesNotYetOn,
     },
   },
   {
@@ -335,6 +406,8 @@ module.exports = defineConfig(
     extends: [testingLibrary.configs["flat/angular"]],
     languageOptions: typeScriptLanguageOptions,
     rules: {
+      // expect(service.method) only reads the mock, it never calls the method without its object.
+      "@typescript-eslint/unbound-method": "off",
       // Test host components keep their template next to the test that uses it.
       "@angular-eslint/component-max-inline-declarations": "off",
       "testing-library/no-debugging-utils": "error",

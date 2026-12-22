@@ -59,7 +59,7 @@ describe(ZacFile.name, () => {
   const createMockFile = (
     name: string,
     size: number,
-    type: string = "text/plain",
+    type = "text/plain",
   ): File => {
     const file = new File(["test content"], name, { type });
     Object.defineProperty(file, "size", { value: size });

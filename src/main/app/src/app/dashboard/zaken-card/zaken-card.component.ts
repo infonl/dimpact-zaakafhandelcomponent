@@ -88,7 +88,6 @@ const SORTABLE_FIELDS = [
 })
 export class ZakenCardComponent extends DashboardCardComponent<
   GeneratedType<"RestZaakOverzicht">,
-  readonly string[],
   SignaleringDashboardCard
 > {
   private readonly signaleringenService = inject(SignaleringenService);

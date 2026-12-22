@@ -84,7 +84,7 @@ export function allowedToAddBetrokkene(zaak: Zaak, hasBrpSearchRight: boolean) {
     Boolean(koppelingen?.isKvkKoppelenEnabled) &&
     zaak.rechten.canToevoegenInitiatorBedrijf;
 
-  return Boolean((brpAllowed && hasBrpSearchRight) || kvkAllowed);
+  return (brpAllowed && hasBrpSearchRight) || kvkAllowed;
 }
 
 export function showBetrokkeneKoppelingen(

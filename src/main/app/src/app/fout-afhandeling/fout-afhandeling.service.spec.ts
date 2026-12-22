@@ -82,7 +82,7 @@ describe("FoutAfhandelingService", () => {
     const error$ = service.httpErrorAfhandelen(errorResponse);
     const errorMessage = await firstValueFrom(error$).catch((r) => r);
 
-    expect(errorMessage).toEqual(`${translatedErrorMessage}`);
+    expect(errorMessage).toEqual(translatedErrorMessage);
   });
 
   it("should return an observable error message with details when httpErrorAfhandelen is called with a 400 error with exception details", async () => {

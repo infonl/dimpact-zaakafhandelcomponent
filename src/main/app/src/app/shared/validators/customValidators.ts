@@ -58,7 +58,7 @@ export class CustomValidators {
   private static nummerRegex = new RegExp("^[0-9]*$");
 
   private static bsnVFn(): ValidatorFn {
-    return (control: AbstractControl): { [key: string]: boolean } | null => {
+    return (control: AbstractControl): Record<string, boolean> | null => {
       if (!control.value) {
         return null;
       }
@@ -83,7 +83,7 @@ export class CustomValidators {
   }
 
   private static kvkVFn(): ValidatorFn {
-    return (control: AbstractControl): { [key: string]: boolean } | null => {
+    return (control: AbstractControl): Record<string, boolean> | null => {
       if (!control.value) {
         return null;
       }
@@ -99,7 +99,7 @@ export class CustomValidators {
   }
 
   static vestigingsnummerVFn(): ValidatorFn {
-    return (control: AbstractControl): { [key: string]: boolean } | null => {
+    return (control: AbstractControl): Record<string, boolean> | null => {
       if (!control.value) {
         return null;
       }
@@ -115,7 +115,7 @@ export class CustomValidators {
   }
 
   static rsinVFn(): ValidatorFn {
-    return (control: AbstractControl): { [key: string]: boolean } | null => {
+    return (control: AbstractControl): Record<string, boolean> | null => {
       if (!control.value) {
         return null;
       }
@@ -131,7 +131,7 @@ export class CustomValidators {
   }
 
   private static postcodeVFn(): ValidatorFn {
-    return (control: AbstractControl): { [key: string]: boolean } | null => {
+    return (control: AbstractControl): Record<string, boolean> | null => {
       if (!control.value) {
         return null;
       }
@@ -144,7 +144,7 @@ export class CustomValidators {
   }
 
   private static emailVFn(multi: boolean): ValidatorFn {
-    return (control: AbstractControl): { [key: string]: boolean } | null => {
+    return (control: AbstractControl): Record<string, boolean> | null => {
       if (!control.value) {
         return null;
       }
@@ -161,7 +161,7 @@ export class CustomValidators {
   }
 
   private static bedrijfsnaamVFn(): ValidatorFn {
-    return (control: AbstractControl): { [key: string]: boolean } | null => {
+    return (control: AbstractControl): Record<string, boolean> | null => {
       if (!control.value) {
         return null;
       }
@@ -174,7 +174,7 @@ export class CustomValidators {
   }
 
   private static huisnummerVFn(): ValidatorFn {
-    return (control: AbstractControl): { [key: string]: boolean } | null => {
+    return (control: AbstractControl): Record<string, boolean> | null => {
       if (!control.value) {
         return null;
       }
@@ -186,7 +186,7 @@ export class CustomValidators {
   }
 
   private static nonEmptyHtmlElementVFn(): ValidatorFn {
-    return (control: AbstractControl): { [key: string]: boolean } | null => {
+    return (control: AbstractControl): Record<string, boolean> | null => {
       if (!control.value) {
         return null; // Let Validators.required handle empty values
       }

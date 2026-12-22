@@ -69,7 +69,6 @@ import { SignaleringDashboardCard } from "../model/dashboard-card";
 })
 export class InformatieobjectenCardComponent extends DashboardCardComponent<
   GeneratedType<"RestEnkelvoudigInformatieobject">,
-  readonly string[],
   SignaleringDashboardCard
 > {
   private readonly signaleringenService = inject(SignaleringenService);

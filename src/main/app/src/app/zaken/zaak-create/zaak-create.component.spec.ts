@@ -1231,7 +1231,7 @@ describe(ZaakCreateComponent.name, () => {
       temporaryPersonId: "fake-temporary-person-id",
     });
 
-    const klantQueryOptions = <T,>(klant: T) =>
+    const klantQueryOptions = (klant: unknown) =>
       ({
         ...createQueryOptions(klant),
         queryKey: ["fake-klant"],

@@ -20,9 +20,9 @@ export type ReadPolicy =
   | { external: string }
   | { notCached: string };
 
-export type ReadPolicyMap = {
-  readonly [Path in PathsWithMethod<Paths, "get">]: ReadPolicy;
-};
+export type ReadPolicyMap = Readonly<
+  Record<PathsWithMethod<Paths, "get">, ReadPolicy>
+>;
 
 const STATIC_DEPLOYMENT = "the configuration of the deployment";
 const STATIC_IN_CODE = "a fixed list in the code of ZAC";

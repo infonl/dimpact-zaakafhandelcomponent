@@ -28,7 +28,6 @@ export abstract class DashboardCardComponent<
   T extends
     GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject"> =
     GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">,
-  C extends readonly string[] = readonly string[],
   D extends DashboardCard = DashboardCard,
 >
   implements OnInit, AfterViewInit
@@ -41,7 +40,7 @@ export abstract class DashboardCardComponent<
   readonly sort = viewChild(MatSort);
   dataSource: MatTableDataSource<T> = new MatTableDataSource<T>();
 
-  abstract readonly columns: C;
+  abstract readonly columns: readonly string[];
 
   // Cards that fetch one page at a time and expose totaal via a template
   // binding must opt out, otherwise MatTableDataSource overwrites

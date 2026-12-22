@@ -24,7 +24,7 @@ export class BpmnService {
   private readonly utilService = inject(UtilService);
   private readonly queryClient = inject(QueryClient);
 
-  listProcessDefinitionsQuery(details: boolean = false) {
+  listProcessDefinitionsQuery(details = false) {
     return this.zacQueryClient.GET(PROCESS_DEFINITIONS_PATH, {
       query: { details },
     });

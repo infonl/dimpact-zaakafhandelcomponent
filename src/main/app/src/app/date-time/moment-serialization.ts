@@ -17,6 +17,7 @@ export function serializeDatesWithLocalOffset() {
    * Prevent UTC conversion by default
    * @source https://momentjs.com/docs/#/displaying/as-iso-string/
    */
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its moment below
   const originalToISOString = moment.fn.toISOString;
   moment.fn.toISOString = function (keepOffset = true) {
     return originalToISOString.call(this, keepOffset);

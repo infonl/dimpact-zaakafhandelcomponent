@@ -12,7 +12,7 @@ import {
 
 @Service()
 export class RouteReuseStrategyService extends RouteReuseStrategy {
-  handlers: { [key: string]: DetachedRouteHandle } = {};
+  handlers: Record<string, DetachedRouteHandle> = {};
 
   shouldDetach(): boolean {
     return false;

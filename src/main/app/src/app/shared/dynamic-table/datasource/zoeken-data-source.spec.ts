@@ -104,7 +104,7 @@ describe(ZoekenDataSource.name, () => {
   }
 
   function storedZoekParameters() {
-    return SessionStorageUtil.getItem<ZoekParameters>(SESSION_KEY);
+    return SessionStorageUtil.getItem(SESSION_KEY) as ZoekParameters | null;
   }
 
   const showTable = (

@@ -422,7 +422,7 @@ describe(FormioCustomFunctions.name, () => {
           {},
           { naam: "test-taak", groep: null },
         );
-        const readTaak = context.taak as { groep: { naam: string } };
+        const readTaak = context.taak as { groep: { naam: unknown } };
 
         expect(String(readTaak.groep.naam)).toBe("");
       });
@@ -481,7 +481,7 @@ describe(FormioCustomFunctions.name, () => {
           {},
           { indicaties: ["OPSCHORTING"] },
         );
-        const readableZaak = context.zaak as { indicaties: string[] };
+        const readableZaak = context.zaak as { indicaties: unknown[] };
 
         expect(String(readableZaak.indicaties[999])).toBe("");
         expect(consoleWarn).not.toHaveBeenCalled();

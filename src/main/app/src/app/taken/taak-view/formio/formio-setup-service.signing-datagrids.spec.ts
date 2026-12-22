@@ -38,6 +38,7 @@ describe(FormioSetupService.name, () => {
         custom: string,
         input: { selected: boolean }[],
       ) =>
+        // eslint-disable-next-line @typescript-eslint/no-implied-eval -- Form.io evaluates the expression as text too
         new Function("input", `let valid = true; ${custom}; return valid;`)(
           input,
         ) as boolean | string;

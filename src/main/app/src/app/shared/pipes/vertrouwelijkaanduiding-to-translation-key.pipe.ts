@@ -24,7 +24,7 @@ export class VertrouwelijkaanduidingToTranslationKeyPipe implements PipeTransfor
   ] as const;
 
   private static _transform(
-    value?: GeneratedType<"RestVertrouwelijkheidaanduiding"> | null | undefined,
+    value?: GeneratedType<"RestVertrouwelijkheidaanduiding"> | null,
   ) {
     if (
       value &&
