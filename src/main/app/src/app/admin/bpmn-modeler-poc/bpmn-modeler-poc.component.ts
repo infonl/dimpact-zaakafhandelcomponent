@@ -138,12 +138,6 @@ interface PanelElement {
 }
 
 @Component({
-  standalone: true,
-  templateUrl: "./bpmn-modeler-poc.component.html",
-  styleUrl: "./bpmn-modeler-poc.component.less",
-  // eslint-disable-next-line @angular-eslint/use-component-view-encapsulation -- bpmn-js renders its own DOM, which the emulated encapsulation of its styles would not match, and ::ng-deep is not allowed
-  encapsulation: ViewEncapsulation.None,
-  host: { "(window:beforeunload)": "warnBeforeUnload($event)" },
   imports: [
     MatButtonModule,
     MatCardModule,
@@ -156,6 +150,12 @@ interface PanelElement {
     ZacInput,
     ZacSelect,
   ],
+  standalone: true,
+  templateUrl: "./bpmn-modeler-poc.component.html",
+  styleUrl: "./bpmn-modeler-poc.component.less",
+  // eslint-disable-next-line @angular-eslint/use-component-view-encapsulation -- bpmn-js renders its own DOM, which the emulated encapsulation of its styles would not match, and ::ng-deep is not allowed
+  encapsulation: ViewEncapsulation.None,
+  host: { "(window:beforeunload)": "warnBeforeUnload($event)" },
 })
 export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);

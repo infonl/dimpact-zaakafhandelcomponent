@@ -34,8 +34,8 @@ import { InformatieObjectViewComponent } from "./informatie-object-view.componen
 
 @Component({
   selector: "zac-informatie-object-edit",
-  template: "",
   standalone: true,
+  template: "",
 })
 class InformatieObjectEditStubComponent {
   readonly infoObject =

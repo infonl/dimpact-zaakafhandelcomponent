@@ -32,9 +32,6 @@ import { ZakenService } from "../zaken.service";
 
 @Component({
   selector: "zac-zaakdata",
-  templateUrl: "./zaakdata.component.html",
-  styleUrl: "./zaakdata.component.less",
-  standalone: true,
   imports: [
     NgTemplateOutlet,
     KeyValuePipe,
@@ -51,6 +48,9 @@ import { ZakenService } from "../zaken.service";
     ClipboardModule,
     MatTooltipModule,
   ],
+  standalone: true,
+  templateUrl: "./zaakdata.component.html",
+  styleUrl: "./zaakdata.component.less",
 })
 export class ZaakdataComponent {
   private readonly formBuilder = inject(FormBuilder);

@@ -35,9 +35,6 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
 @Component({
-  templateUrl: "./zaak-opschorten-dialog.component.html",
-  styleUrl: "./zaak-opschorten-dialog.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatToolbarModule,
@@ -53,6 +50,9 @@ import { ZakenService } from "../zaken.service";
     ZacDate,
     ZacTextarea,
   ],
+  standalone: true,
+  templateUrl: "./zaak-opschorten-dialog.component.html",
+  styleUrl: "./zaak-opschorten-dialog.component.less",
 })
 export class ZaakOpschortenDialogComponent {
   protected readonly dialogRef =

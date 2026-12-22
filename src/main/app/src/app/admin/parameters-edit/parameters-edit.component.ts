@@ -67,8 +67,6 @@ const PROCESS_DEFINITION_CANNOT_CHANGE =
   "msg.error.process.definition.cannot.change";
 
 @Component({
-  templateUrl: "./parameters-edit.component.html",
-  standalone: true,
   imports: [
     MatProgressSpinnerModule,
     MatSidenavModule,
@@ -85,6 +83,8 @@ const PROCESS_DEFINITION_CANNOT_CHANGE =
     ParametersStepMailComponent,
     ParametersStepProcesModelComponent,
   ],
+  standalone: true,
+  templateUrl: "./parameters-edit.component.html",
 })
 export class ParametersEditComponent
   extends AdminComponent

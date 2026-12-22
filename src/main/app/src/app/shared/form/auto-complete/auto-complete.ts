@@ -20,8 +20,6 @@ import { MultiInputFormField } from "../BaseFormField";
 
 @Component({
   selector: "zac-auto-complete",
-  templateUrl: "./auto-complete.html",
-  standalone: true,
   imports: [
     LowerCasePipe,
     ReactiveFormsModule,
@@ -34,6 +32,8 @@ import { MultiInputFormField } from "../BaseFormField";
     TranslatePipe,
     CapitalizeFirstLetterPipe,
   ],
+  standalone: true,
+  templateUrl: "./auto-complete.html",
 })
 export class ZacAutoComplete<
   Form extends Record<string, AbstractControl>,

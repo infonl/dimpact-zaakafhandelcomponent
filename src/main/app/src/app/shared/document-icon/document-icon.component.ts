@@ -10,9 +10,9 @@ import { FileIcon } from "../../informatie-objecten/model/file-icon";
 
 @Component({
   selector: "zac-document-icon",
+  imports: [MatIcon],
   templateUrl: "./document-icon.component.html",
   styleUrl: "./document-icon.component.less",
-  imports: [MatIcon],
 })
 export class DocumentIconComponent {
   private readonly translate = inject(TranslateService);

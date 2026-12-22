@@ -26,8 +26,6 @@ export type ZaakAfbrekenDialogData = {
 };
 
 @Component({
-  templateUrl: "./zaak-afbreken-dialog-form.component.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     GenericDialogComponent,
@@ -35,6 +33,8 @@ export type ZaakAfbrekenDialogData = {
     ZacFormActions,
     ZacSelect,
   ],
+  standalone: true,
+  templateUrl: "./zaak-afbreken-dialog-form.component.html",
 })
 export class ZaakAfbrekenDialogFormComponent {
   private readonly dialogRef =

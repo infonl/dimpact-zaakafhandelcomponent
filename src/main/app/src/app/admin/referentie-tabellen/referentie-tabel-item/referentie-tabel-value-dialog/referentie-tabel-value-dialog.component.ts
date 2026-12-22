@@ -32,9 +32,7 @@ export interface ReferentieTabelValueDialogData {
 }
 
 @Component({
-  standalone: true,
   selector: "zac-referentie-tabel-value-dialog",
-  templateUrl: "./referentie-tabel-value-dialog.component.html",
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -46,6 +44,8 @@ export interface ReferentieTabelValueDialogData {
     ZacFormActions,
     ZacInput,
   ],
+  standalone: true,
+  templateUrl: "./referentie-tabel-value-dialog.component.html",
 })
 export class ReferentieTabelValueDialogComponent {
   protected readonly data =

@@ -24,8 +24,8 @@ import { injectContactEmail } from "./inject-contact-email";
 import { KlantenService } from "./klanten.service";
 
 @Component({
-  template: "{{ contactEmail() }}",
   standalone: true,
+  template: "{{ contactEmail() }}",
 })
 class TestHostComponent {
   readonly zaak = signal<GeneratedType<"RestZaak"> | undefined>(undefined);

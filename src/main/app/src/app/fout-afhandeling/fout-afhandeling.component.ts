@@ -13,10 +13,10 @@ import { FoutAfhandelingService } from "./fout-afhandeling.service";
 
 @Component({
   selector: "zac-fout-afhandeling",
+  imports: [MatCardModule, MatIconModule, TranslatePipe],
+  standalone: true,
   templateUrl: "./fout-afhandeling.component.html",
   styleUrl: "./fout-afhandeling.component.less",
-  standalone: true,
-  imports: [MatCardModule, MatIconModule, TranslatePipe],
 })
 export class FoutAfhandelingComponent {
   private readonly foutAfhandelingService = inject(FoutAfhandelingService);

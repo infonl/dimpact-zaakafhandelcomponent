@@ -16,8 +16,8 @@ import { GeneratedType } from "../../utils/generated-types";
 import { TabelGegevens } from "../model/tabel-gegevens";
 
 @Component({
-  template: "",
   standalone: true,
+  template: "",
 })
 export abstract class WerklijstComponent implements OnInit {
   protected readonly queryClient = inject(QueryClient);

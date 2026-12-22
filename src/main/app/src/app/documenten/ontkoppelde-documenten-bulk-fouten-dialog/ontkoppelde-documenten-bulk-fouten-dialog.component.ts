@@ -26,9 +26,6 @@ export type OntkoppeldeDocumentenBulkFoutenDialogData = {
 };
 
 @Component({
-  templateUrl: "./ontkoppelde-documenten-bulk-fouten-dialog.component.html",
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatToolbarModule,
     MatDialogTitle,
@@ -41,6 +38,9 @@ export type OntkoppeldeDocumentenBulkFoutenDialogData = {
     TranslatePipe,
     I18nKeyPipe,
   ],
+  standalone: true,
+  templateUrl: "./ontkoppelde-documenten-bulk-fouten-dialog.component.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OntkoppeldeDocumentenBulkFoutenDialogComponent {
   protected readonly data =

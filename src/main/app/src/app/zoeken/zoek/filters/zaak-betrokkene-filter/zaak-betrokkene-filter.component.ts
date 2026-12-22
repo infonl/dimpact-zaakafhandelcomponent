@@ -53,9 +53,6 @@ const ROLTYPEN = [
 
 @Component({
   selector: "zac-zaak-betrokkene-filter",
-  templateUrl: "./zaak-betrokkene-filter.component.html",
-  styleUrl: "./zaak-betrokkene-filter.component.less",
-  standalone: true,
   imports: [
     MatCardModule,
     MatDialogModule,
@@ -65,6 +62,9 @@ const ROLTYPEN = [
     MatSelectModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./zaak-betrokkene-filter.component.html",
+  styleUrl: "./zaak-betrokkene-filter.component.less",
 })
 export class ZaakBetrokkeneFilterComponent {
   private readonly dialog = inject(MatDialog);

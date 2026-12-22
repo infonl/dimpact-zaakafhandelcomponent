@@ -20,9 +20,6 @@ export enum VersionLayout {
 
 @Component({
   selector: "zac-version",
-  templateUrl: "./version.component.html",
-  styleUrl: "./version.component.less",
-  standalone: true,
   imports: [
     MatChipsModule,
     MatTooltipModule,
@@ -31,6 +28,9 @@ export enum VersionLayout {
     DatumPipe,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./version.component.html",
+  styleUrl: "./version.component.less",
 })
 export class VersionComponent {
   private readonly healthCheckService = inject(HealthCheckService);

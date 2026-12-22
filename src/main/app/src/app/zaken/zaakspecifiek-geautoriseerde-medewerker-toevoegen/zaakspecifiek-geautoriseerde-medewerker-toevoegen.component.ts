@@ -27,9 +27,6 @@ import { ZakenService } from "../zaken.service";
 
 @Component({
   selector: "zac-zaakspecifiek-geautoriseerde-medewerker-toevoegen",
-  templateUrl:
-    "./zaakspecifiek-geautoriseerde-medewerker-toevoegen.component.html",
-  standalone: true,
   imports: [
     MatButtonModule,
     MatDividerModule,
@@ -44,6 +41,9 @@ import { ZakenService } from "../zaken.service";
     ZacFormActions,
     ZacSelect,
   ],
+  standalone: true,
+  templateUrl:
+    "./zaakspecifiek-geautoriseerde-medewerker-toevoegen.component.html",
 })
 export class ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent {
   private readonly zakenService = inject(ZakenService);

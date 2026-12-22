@@ -16,9 +16,9 @@ import { UtilService } from "../service/util.service";
 
 @Component({
   selector: "zac-loading",
-  templateUrl: "./loading.component.html",
-  standalone: true,
   imports: [MatProgressBarModule, TranslatePipe],
+  standalone: true,
+  templateUrl: "./loading.component.html",
 })
 export class LoadingComponent {
   protected readonly utilService = inject(UtilService);

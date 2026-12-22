@@ -19,8 +19,6 @@ import { TranslatePipe } from "@ngx-translate/core";
  */
 @Component({
   selector: "zac-generic-dialog",
-  templateUrl: "./generic-dialog.component.html",
-  standalone: true,
   imports: [
     MatToolbar,
     MatIcon,
@@ -29,6 +27,8 @@ import { TranslatePipe } from "@ngx-translate/core";
     MatDialogContent,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./generic-dialog.component.html",
 })
 export class GenericDialogComponent {
   readonly titleKey = input<string>();

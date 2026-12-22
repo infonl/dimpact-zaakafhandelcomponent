@@ -24,8 +24,6 @@ import { Form, FormConfig, FormField } from "./form-field.types";
 
 @Component({
   selector: "zac-composed-form",
-  templateUrl: "./composed-form.component.html",
-  standalone: true,
   imports: [
     MatButton,
     MatExpansionPanelActionRow,
@@ -35,6 +33,8 @@ import { Form, FormConfig, FormField } from "./form-field.types";
     TranslatePipe,
     ZacComposedFormField,
   ],
+  standalone: true,
+  templateUrl: "./composed-form.component.html",
 })
 export class ZacComposedForm<F extends Form> implements DoCheck {
   readonly form = input.required<FormGroup<F>>();

@@ -29,10 +29,6 @@ type ZaakDetailField = {
 
 @Component({
   selector: "zac-zaak-details-algemeen-tab",
-  templateUrl: "./zaak-details-algemeen-tab.component.html",
-  styleUrl: "./zaak-details-algemeen-tab.component.less",
-  styles: ":host { display: block; }",
-  standalone: true,
   imports: [
     LowerCasePipe,
     MatDivider,
@@ -44,6 +40,10 @@ type ZaakDetailField = {
     TranslatePipe,
     VertrouwelijkaanduidingToTranslationKeyPipe,
   ],
+  standalone: true,
+  templateUrl: "./zaak-details-algemeen-tab.component.html",
+  styleUrl: "./zaak-details-algemeen-tab.component.less",
+  styles: ":host { display: block; }",
 })
 export class ZaakDetailsAlgemeenTabComponent {
   private readonly translate = inject(TranslateService);

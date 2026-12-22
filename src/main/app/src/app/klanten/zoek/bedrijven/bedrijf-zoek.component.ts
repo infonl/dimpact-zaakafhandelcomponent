@@ -48,9 +48,6 @@ import { FormCommunicatieService } from "../form-communicatie-service";
 
 @Component({
   selector: "zac-bedrijf-zoek",
-  templateUrl: "./bedrijf-zoek.component.html",
-  styleUrl: "./bedrijf-zoek.component.less",
-  standalone: true,
   imports: [
     ZacSelect,
     EmptyPipe,
@@ -65,6 +62,9 @@ import { FormCommunicatieService } from "../form-communicatie-service";
     TranslatePipe,
     TitleCasePipe,
   ],
+  standalone: true,
+  templateUrl: "./bedrijf-zoek.component.html",
+  styleUrl: "./bedrijf-zoek.component.less",
 })
 export class BedrijfZoekComponent implements OnInit, OnDestroy {
   private readonly klantenService = inject(KlantenService);

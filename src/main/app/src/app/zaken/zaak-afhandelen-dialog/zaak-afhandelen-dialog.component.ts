@@ -56,9 +56,6 @@ import { injectAfzenders } from "../inject-afzenders";
 import { ZakenService } from "../zaken.service";
 
 @Component({
-  templateUrl: "./zaak-afhandelen-dialog.component.html",
-  styleUrl: "./zaak-afhandelen-dialog.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     ReactiveFormsModule,
@@ -78,6 +75,9 @@ import { ZakenService } from "../zaken.service";
     ZacInput,
     ZacDate,
   ],
+  standalone: true,
+  templateUrl: "./zaak-afhandelen-dialog.component.html",
+  styleUrl: "./zaak-afhandelen-dialog.component.less",
 })
 export class ZaakAfhandelenDialogComponent {
   private readonly dialogRef = inject(

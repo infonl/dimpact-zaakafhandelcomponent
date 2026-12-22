@@ -77,9 +77,6 @@ import { ZaakDetailsCardComponent } from "./zaak-details-card/zaak-details-card.
 import { ZaakInitiatorPanelComponent } from "./zaak-initiator-panel/zaak-initiator-panel.component";
 
 @Component({
-  templateUrl: "./zaak-view.component.html",
-  animations: [detailExpand],
-  standalone: true,
   imports: [
     MatSidenavModule,
     BagZoekComponent,
@@ -107,11 +104,14 @@ import { ZaakInitiatorPanelComponent } from "./zaak-initiator-panel/zaak-initiat
     ZaakTakenComponent,
     ZaakdataComponent,
   ],
+  standalone: true,
+  templateUrl: "./zaak-view.component.html",
   providers: [
     ZaakSideActionService,
     ZaakActionDialogsService,
     ZaakBetrokkenenService,
   ],
+  animations: [detailExpand],
 })
 export class ZaakViewComponent
   extends ActionsViewComponent

@@ -73,10 +73,6 @@ import { TakenService } from "../taken.service";
 import { TakenWerkvoorraadDatasource } from "./taken-werkvoorraad-datasource";
 
 @Component({
-  templateUrl: "./taken-werkvoorraad.component.html",
-  styleUrl: "./taken-werkvoorraad.component.less",
-  animations: [detailExpand],
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     CdkDrag,
@@ -104,6 +100,10 @@ import { TakenWerkvoorraadDatasource } from "./taken-werkvoorraad-datasource";
     ZoekopdrachtComponent,
     ColumnPickerComponent,
   ],
+  standalone: true,
+  templateUrl: "./taken-werkvoorraad.component.html",
+  styleUrl: "./taken-werkvoorraad.component.less",
+  animations: [detailExpand],
 })
 export class TakenWerkvoorraadComponent
   extends WerklijstComponent

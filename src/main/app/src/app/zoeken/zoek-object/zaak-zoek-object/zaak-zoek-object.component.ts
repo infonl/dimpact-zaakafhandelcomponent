@@ -13,10 +13,10 @@ import { ZoekObjectComponent } from "../zoek-object/zoek-object-component";
 
 @Component({
   selector: "zac-zaak-zoek-object",
-  styleUrl: "../zoek-object/zoek-object.component.less",
-  templateUrl: "./zaak-zoek-object.component.html",
-  standalone: true,
   imports: [ZoekObjectLinkComponent, StaticTextComponent, DatumPipe],
+  standalone: true,
+  templateUrl: "./zaak-zoek-object.component.html",
+  styleUrl: "../zoek-object/zoek-object.component.less",
 })
 export class ZaakZoekObjectComponent extends ZoekObjectComponent {
   readonly zaak = input.required<ZaakZoekObject>();

@@ -10,9 +10,9 @@ import { injectQuery } from "@tanstack/angular-query-experimental";
 import { IdentityService } from "./identity.service";
 
 @Component({
-  templateUrl: "./identity.component.html",
-  standalone: true,
   imports: [MatCardModule, MatListModule],
+  standalone: true,
+  templateUrl: "./identity.component.html",
 })
 export class IdentityComponent {
   private readonly identityService = inject(IdentityService);

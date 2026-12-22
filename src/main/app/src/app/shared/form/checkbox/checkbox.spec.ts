@@ -28,8 +28,8 @@ const makeForm = (
 ): FormGroup<SimpleForm> => new FormGroup<SimpleForm>({ active: control });
 
 @Component({
-  template: `<zac-checkbox [form]="form()" key="active" [label]="label()" />`,
   imports: [ZacCheckbox],
+  template: `<zac-checkbox [form]="form()" key="active" [label]="label()" />`,
 })
 class HostComponent {
   readonly form = signal(makeForm());

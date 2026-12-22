@@ -10,10 +10,10 @@ import { TranslatePipe } from "@ngx-translate/core";
 
 @Component({
   selector: "zac-parameters-step-buttons",
-  standalone: true,
   imports: [MatButtonModule, MatStepperModule, TranslatePipe],
-  styleUrl: "./parameters-step-buttons.component.less",
+  standalone: true,
   templateUrl: "./parameters-step-buttons.component.html",
+  styleUrl: "./parameters-step-buttons.component.less",
 })
 export class ParametersStepButtonsComponent {
   readonly isFirst = input(false);

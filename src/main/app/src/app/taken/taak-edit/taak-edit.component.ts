@@ -36,8 +36,6 @@ import { TakenService } from "../taken.service";
 
 @Component({
   selector: "zac-taak-edit",
-  templateUrl: "./taak-edit.component.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatToolbarModule,
@@ -50,6 +48,8 @@ import { TakenService } from "../taken.service";
     ZacTextarea,
     ZacFormActions,
   ],
+  standalone: true,
+  templateUrl: "./taak-edit.component.html",
 })
 export class TaakEditComponent {
   private readonly formBuilder = inject(FormBuilder);

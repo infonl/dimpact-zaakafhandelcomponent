@@ -22,15 +22,15 @@ import { trackControl } from "../control-state";
 
 @Component({
   selector: "zac-form-actions",
-  templateUrl: "./form-actions.component.html",
-  styleUrl: "./form-actions.component.less",
-  standalone: true,
   imports: [
     MatButtonModule,
     MatProgressSpinnerModule,
     MatIconModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./form-actions.component.html",
+  styleUrl: "./form-actions.component.less",
 })
 export class ZacFormActions implements DoCheck {
   private readonly host = inject(ElementRef<HTMLElement>);

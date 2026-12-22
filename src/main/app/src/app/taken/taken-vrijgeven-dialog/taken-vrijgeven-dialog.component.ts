@@ -23,9 +23,6 @@ import { TakenService } from "../taken.service";
 
 @Component({
   selector: "zac-taken-vrijgeven-dialog",
-  templateUrl: "./taken-vrijgeven-dialog.component.html",
-  styleUrl: "./taken-vrijgeven-dialog.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -37,6 +34,9 @@ import { TakenService } from "../taken.service";
     ZacInput,
     ZacFormActions,
   ],
+  standalone: true,
+  templateUrl: "./taken-vrijgeven-dialog.component.html",
+  styleUrl: "./taken-vrijgeven-dialog.component.less",
 })
 export class TakenVrijgevenDialogComponent {
   private readonly dialogRef = inject(MatDialogRef);

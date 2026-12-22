@@ -22,10 +22,7 @@ import { ZacInput } from "../../../shared/form/input/input";
 import { ReferentieTabelService } from "../../referentie-tabel.service";
 
 @Component({
-  standalone: true,
   selector: "zac-referentie-tabel-create-dialog",
-  templateUrl: "./referentie-tabel-create-dialog.component.html",
-  styleUrl: "./referentie-tabel-create-dialog.component.less",
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -37,6 +34,9 @@ import { ReferentieTabelService } from "../../referentie-tabel.service";
     ZacFormActions,
     ZacInput,
   ],
+  standalone: true,
+  templateUrl: "./referentie-tabel-create-dialog.component.html",
+  styleUrl: "./referentie-tabel-create-dialog.component.less",
 })
 export class ReferentieTabelCreateDialogComponent {
   private readonly dialogRef =

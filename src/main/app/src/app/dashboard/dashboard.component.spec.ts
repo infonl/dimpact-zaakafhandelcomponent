@@ -48,8 +48,8 @@ const instellingen: GeneratedType<"RestDashboardCardInstelling">[] = [
 @Component({
   selector:
     "zac-informatieobjecten-card, zac-taken-card, zac-taak-zoeken-card, zac-zaken-card, zac-zaak-waarschuwingen-card, zac-zaak-zoeken-card",
-  template: "<p>content of {{ data().id }}</p>",
   standalone: true,
+  template: "<p>content of {{ data().id }}</p>",
 })
 class DashboardCardContentStubComponent {
   readonly data = input.required<DashboardCard>();

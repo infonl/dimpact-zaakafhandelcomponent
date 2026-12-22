@@ -120,10 +120,6 @@ const GEKOPPELDE_COLUMNS = [
 
 @Component({
   selector: "zac-zaak-documenten",
-  templateUrl: "./zaak-documenten.component.html",
-  styleUrl: "./zaak-documenten.component.less",
-  animations: [detailExpand],
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     RouterLink,
@@ -149,6 +145,10 @@ const GEKOPPELDE_COLUMNS = [
     DatumPipe,
     VertrouwelijkaanduidingToTranslationKeyPipe,
   ],
+  standalone: true,
+  templateUrl: "./zaak-documenten.component.html",
+  styleUrl: "./zaak-documenten.component.less",
+  animations: [detailExpand],
 })
 export class ZaakDocumentenComponent implements AfterViewInit {
   private readonly informatieObjectenService = inject(

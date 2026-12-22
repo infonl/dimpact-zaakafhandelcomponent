@@ -51,9 +51,6 @@ type KlantZakenZoekopdracht = {
 
 @Component({
   selector: "zac-klant-zaken-tabel",
-  templateUrl: "./klant-zaken-tabel.component.html",
-  styleUrl: "./klant-zaken-tabel.component.less",
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     MatCardModule,
@@ -74,6 +71,9 @@ type KlantZakenZoekopdracht = {
     FacetFilterComponent,
     DateRangeFilterComponent,
   ],
+  standalone: true,
+  templateUrl: "./klant-zaken-tabel.component.html",
+  styleUrl: "./klant-zaken-tabel.component.less",
 })
 export class KlantZakenTabelComponent {
   private readonly zoekenService = inject(ZoekenService);

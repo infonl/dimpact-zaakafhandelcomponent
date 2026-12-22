@@ -22,9 +22,6 @@ import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZakenService } from "../zaken.service";
 
 @Component({
-  templateUrl: "./zaken-vrijgeven-dialog.component.html",
-  styleUrl: "./zaken-vrijgeven-dialog.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -36,6 +33,9 @@ import { ZakenService } from "../zaken.service";
     ZacInput,
     ZacFormActions,
   ],
+  standalone: true,
+  templateUrl: "./zaken-vrijgeven-dialog.component.html",
+  styleUrl: "./zaken-vrijgeven-dialog.component.less",
 })
 export class ZakenVrijgevenDialogComponent {
   private readonly dialogRef = inject(MatDialogRef);

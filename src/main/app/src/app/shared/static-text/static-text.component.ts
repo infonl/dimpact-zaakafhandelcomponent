@@ -19,9 +19,9 @@ import { ReadMoreComponent } from "../read-more/read-more.component";
 
 @Component({
   selector: "zac-static-text",
+  imports: [MatIconModule, TranslatePipe, ReadMoreComponent, EmptyPipe],
   templateUrl: "./static-text.component.html",
   styleUrl: "./static-text.component.less",
-  imports: [MatIconModule, TranslatePipe, ReadMoreComponent, EmptyPipe],
 })
 export class StaticTextComponent<
   T extends string | number | null | undefined = string,

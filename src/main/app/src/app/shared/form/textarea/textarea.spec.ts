@@ -33,6 +33,7 @@ const makeForm = (
 ): FormGroup<SimpleForm> => new FormGroup<SimpleForm>({ notes: control });
 
 @Component({
+  imports: [ZacTextarea],
   template: `<zac-textarea
     [form]="form()"
     key="notes"
@@ -40,7 +41,6 @@ const makeForm = (
     [readonly]="readonly()"
     [appearance]="appearance()"
   />`,
-  imports: [ZacTextarea],
 })
 class HostComponent {
   readonly form = signal(makeForm());

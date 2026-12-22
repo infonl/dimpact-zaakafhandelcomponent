@@ -33,9 +33,6 @@ import {
 
 @Component({
   selector: "zac-parameters-step-humantasks",
-  templateUrl: "./parameters-step-humantasks.component.html",
-  styleUrl: "./parameters-step-humantasks.component.less",
-  standalone: true,
   imports: [
     MatExpansionModule,
     MatIconModule,
@@ -45,6 +42,9 @@ import {
     ZacSelect,
     ZacToggle,
   ],
+  standalone: true,
+  templateUrl: "./parameters-step-humantasks.component.html",
+  styleUrl: "./parameters-step-humantasks.component.less",
 })
 export class ParametersStepHumantasksComponent {
   private readonly zaakafhandelParametersService = inject(

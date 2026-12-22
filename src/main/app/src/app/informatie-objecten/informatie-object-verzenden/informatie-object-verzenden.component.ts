@@ -26,9 +26,6 @@ import { InformatieObjectenService } from "../informatie-objecten.service";
 
 @Component({
   selector: "zac-informatie-verzenden",
-  templateUrl: "./informatie-object-verzenden.component.html",
-  styleUrl: "./informatie-object-verzenden.component.less",
-  standalone: true,
   imports: [
     MatButtonModule,
     MatDividerModule,
@@ -42,6 +39,9 @@ import { InformatieObjectenService } from "../informatie-objecten.service";
     ZacFormActions,
     ZacTextarea,
   ],
+  standalone: true,
+  templateUrl: "./informatie-object-verzenden.component.html",
+  styleUrl: "./informatie-object-verzenden.component.less",
 })
 export class InformatieObjectVerzendenComponent {
   private readonly informatieObjectenService = inject(

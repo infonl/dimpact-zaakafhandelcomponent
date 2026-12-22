@@ -33,8 +33,6 @@ const TEXT_VALUES: Partial<
 
 @Component({
   selector: "zac-zaak-zoek-object-details",
-  templateUrl: "./zaak-zoek-object-details.component.html",
-  styleUrl: "./zaak-zoek-object-details.component.less",
   imports: [
     DagenPipe,
     DatumPipe,
@@ -45,6 +43,8 @@ const TEXT_VALUES: Partial<
     ZaakIdentificatieComponent,
     ZaakIndicatiesComponent,
   ],
+  templateUrl: "./zaak-zoek-object-details.component.html",
+  styleUrl: "./zaak-zoek-object-details.component.less",
 })
 export class ZaakZoekObjectDetailsComponent {
   readonly zaak = input.required<ZaakZoekObject>();

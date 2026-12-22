@@ -27,9 +27,7 @@ import { GeneratedType } from "../../../shared/utils/generated-types";
 import { ReferentieTabelService } from "../../referentie-tabel.service";
 
 @Component({
-  standalone: true,
   selector: "zac-referentie-tabel-edit-dialog",
-  templateUrl: "./referentie-tabel-edit-dialog.component.html",
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -41,6 +39,8 @@ import { ReferentieTabelService } from "../../referentie-tabel.service";
     ZacFormActions,
     ZacInput,
   ],
+  standalone: true,
+  templateUrl: "./referentie-tabel-edit-dialog.component.html",
 })
 export class ReferentieTabelEditDialogComponent {
   protected readonly data: GeneratedType<"RestReferenceTable"> =

@@ -60,9 +60,6 @@ import { DashboardCardId } from "./model/dashboard-card-id";
 import { DashboardCardType } from "./model/dashboard-card-type";
 
 @Component({
-  templateUrl: "./dashboard.component.html",
-  styleUrl: "./dashboard.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     ReactiveFormsModule,
@@ -86,6 +83,9 @@ import { DashboardCardType } from "./model/dashboard-card-type";
     TranslatePipe,
     DashboardCardContentComponent,
   ],
+  standalone: true,
+  templateUrl: "./dashboard.component.html",
+  styleUrl: "./dashboard.component.less",
 })
 export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly gebruikersvoorkeurenService = inject(

@@ -18,9 +18,6 @@ import { BagWoonplaatsGegevensComponent } from "../bag-woonplaats-gegevens/bag-w
 import { BagZakenTabelComponent } from "../bag-zaken-tabel/bag-zaken-tabel.component";
 
 @Component({
-  templateUrl: "./bag-view.component.html",
-  styleUrl: "./bag-view.component.less",
-  standalone: true,
   imports: [
     MatCardModule,
     MatSidenavModule,
@@ -33,6 +30,9 @@ import { BagZakenTabelComponent } from "../bag-zaken-tabel/bag-zaken-tabel.compo
     BagNummeraanduidingComponent,
     BagWoonplaatsGegevensComponent,
   ],
+  standalone: true,
+  templateUrl: "./bag-view.component.html",
+  styleUrl: "./bag-view.component.less",
 })
 export class BAGViewComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);

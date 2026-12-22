@@ -16,9 +16,6 @@ import { ZoekObjectComponent } from "../zoek-object/zoek-object-component";
 
 @Component({
   selector: "zac-document-zoek-object",
-  styleUrl: "../zoek-object/zoek-object.component.less",
-  templateUrl: "./document-zoek-object.component.html",
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     I18nKeyPipe,
@@ -27,6 +24,9 @@ import { ZoekObjectComponent } from "../zoek-object/zoek-object-component";
     DatumPipe,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./document-zoek-object.component.html",
+  styleUrl: "../zoek-object/zoek-object.component.less",
 })
 export class DocumentZoekObjectComponent extends ZoekObjectComponent {
   readonly document = input.required<DocumentZoekObject>();

@@ -16,8 +16,8 @@ import { MenuItem } from "../../shared/side-nav/menu-item/menu-item";
 import { AdminComponent } from "./admin.component";
 
 @Component({
-  template: "",
   standalone: true,
+  template: "",
 })
 class TestAdminComponent extends AdminComponent {
   readonly sideNavContainer = signal(

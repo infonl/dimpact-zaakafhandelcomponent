@@ -73,9 +73,6 @@ import { InformatieObjectenService } from "../informatie-objecten.service";
 import { FileFormat, FileFormatUtil } from "../model/file-format";
 
 @Component({
-  templateUrl: "./informatie-object-view.component.html",
-  styleUrl: "./informatie-object-view.component.less",
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     MatButtonModule,
@@ -106,6 +103,9 @@ import { FileFormat, FileFormatUtil } from "../model/file-format";
     StaticTextComponent,
     InformatieObjectEditComponent,
   ],
+  standalone: true,
+  templateUrl: "./informatie-object-view.component.html",
+  styleUrl: "./informatie-object-view.component.less",
 })
 export class InformatieObjectViewComponent
   extends ActionsViewComponent

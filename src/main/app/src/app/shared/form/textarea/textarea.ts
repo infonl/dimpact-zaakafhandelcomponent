@@ -26,8 +26,6 @@ import { FormHelper } from "../helpers";
 
 @Component({
   selector: "zac-textarea",
-  templateUrl: "./textarea.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -42,6 +40,8 @@ import { FormHelper } from "../helpers";
     TranslatePipe,
     CapitalizeFirstLetterPipe,
   ],
+  standalone: true,
+  templateUrl: "./textarea.html",
 })
 export class ZacTextarea<
   Form extends Record<string, AbstractControl>,

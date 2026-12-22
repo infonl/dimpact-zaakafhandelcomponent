@@ -32,8 +32,6 @@ type Zaaktype = Pick<
 
 @Component({
   selector: "zac-parameters-step-algemeen",
-  templateUrl: "./parameters-step-algemeen.component.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -43,6 +41,8 @@ type Zaaktype = Pick<
     ZacInput,
     ZacSelect,
   ],
+  standalone: true,
+  templateUrl: "./parameters-step-algemeen.component.html",
 })
 export class ParametersStepAlgemeenComponent {
   private readonly identityService = inject(IdentityService);

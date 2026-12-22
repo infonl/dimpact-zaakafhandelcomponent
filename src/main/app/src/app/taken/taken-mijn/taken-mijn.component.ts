@@ -47,10 +47,6 @@ import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak
 import { TakenMijnDatasource } from "./taken-mijn-datasource";
 
 @Component({
-  templateUrl: "./taken-mijn.component.html",
-  styleUrl: "./taken-mijn.component.less",
-  animations: [detailExpand],
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     DragDropModule,
@@ -74,6 +70,10 @@ import { TakenMijnDatasource } from "./taken-mijn-datasource";
     ColumnPickerComponent,
     TaakZoekObjectDetailsComponent,
   ],
+  standalone: true,
+  templateUrl: "./taken-mijn.component.html",
+  styleUrl: "./taken-mijn.component.less",
+  animations: [detailExpand],
 })
 export class TakenMijnComponent
   extends WerklijstComponent

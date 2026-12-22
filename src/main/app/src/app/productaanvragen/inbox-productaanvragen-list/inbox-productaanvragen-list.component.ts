@@ -73,10 +73,6 @@ type InboxProductaanvraagListParameters =
   };
 
 @Component({
-  templateUrl: "./inbox-productaanvragen-list.component.html",
-  styleUrl: "./inbox-productaanvragen-list.component.less",
-  animations: [detailExpand],
-  standalone: true,
   imports: [
     RouterLink,
     MatTable,
@@ -106,6 +102,10 @@ type InboxProductaanvraagListParameters =
     ZoekopdrachtComponent,
     DatumPipe,
   ],
+  standalone: true,
+  templateUrl: "./inbox-productaanvragen-list.component.html",
+  styleUrl: "./inbox-productaanvragen-list.component.less",
+  animations: [detailExpand],
 })
 export class InboxProductaanvragenListComponent
   extends WerklijstComponent

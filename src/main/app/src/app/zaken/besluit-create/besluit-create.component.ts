@@ -50,9 +50,6 @@ import { ZakenService } from "../zaken.service";
 
 @Component({
   selector: "zac-besluit-create",
-  templateUrl: "./besluit-create.component.html",
-  styleUrl: "./besluit-create.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatToolbarModule,
@@ -67,6 +64,9 @@ import { ZakenService } from "../zaken.service";
     ZacFormActions,
     ZacDocuments,
   ],
+  standalone: true,
+  templateUrl: "./besluit-create.component.html",
+  styleUrl: "./besluit-create.component.less",
 })
 export class BesluitCreateComponent {
   private readonly zakenService = inject(ZakenService);

@@ -14,9 +14,9 @@ import { GeneratedType } from "../utils/generated-types";
 
 @Component({
   selector: "zac-document-viewer",
+  standalone: true,
   templateUrl: "./document-viewer.component.html",
   styleUrl: "./document-viewer.component.less",
-  standalone: true,
 })
 export class DocumentViewerComponent {
   private readonly informatieObjectenService = inject(

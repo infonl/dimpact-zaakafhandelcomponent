@@ -21,8 +21,6 @@ import { Form, FormField } from "../form-field.types";
 
 @Component({
   selector: "zac-composed-form-field",
-  templateUrl: "./composed-form-field.component.html",
-  styleUrl: "./composed-form-field.component.less",
   imports: [
     MatIcon,
     MatLabel,
@@ -37,6 +35,8 @@ import { Form, FormField } from "../form-field.types";
     ZacSelect,
     ZacTextarea,
   ],
+  templateUrl: "./composed-form-field.component.html",
+  styleUrl: "./composed-form-field.component.less",
 })
 export class ZacComposedFormField<F extends Form> {
   readonly form = input.required<FormGroup<F>>();

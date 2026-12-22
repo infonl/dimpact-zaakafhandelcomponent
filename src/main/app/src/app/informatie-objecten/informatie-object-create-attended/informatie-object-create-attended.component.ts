@@ -52,9 +52,6 @@ import { InformatieObjectenService } from "../informatie-objecten.service";
 
 @Component({
   selector: "zac-informatie-object-create-attended",
-  templateUrl: "./informatie-object-create-attended.component.html",
-  styleUrl: "./informatie-object-create-attended.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -69,6 +66,9 @@ import { InformatieObjectenService } from "../informatie-objecten.service";
     ZacInput,
     ZacFormActions,
   ],
+  standalone: true,
+  templateUrl: "./informatie-object-create-attended.component.html",
+  styleUrl: "./informatie-object-create-attended.component.less",
   providers: [VertrouwelijkaanduidingToTranslationKeyPipe],
 })
 export class InformatieObjectCreateAttendedComponent

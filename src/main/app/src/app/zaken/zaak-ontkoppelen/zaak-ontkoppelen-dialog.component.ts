@@ -23,8 +23,6 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
 @Component({
-  templateUrl: "./zaak-ontkoppelen-dialog.component.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatToolbarModule,
@@ -36,6 +34,8 @@ import { ZakenService } from "../zaken.service";
     TranslatePipe,
     ZacTextarea,
   ],
+  standalone: true,
+  templateUrl: "./zaak-ontkoppelen-dialog.component.html",
 })
 export class ZaakOntkoppelenDialogComponent {
   protected readonly dialogRef =

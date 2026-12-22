@@ -18,7 +18,6 @@ import { injectQuery } from "@tanstack/angular-query-experimental";
 import { ReferentieTabelService } from "src/app/admin/referentie-tabel.service";
 
 @Component({
-  templateUrl: "./fout-detailed-dialog.component.html",
   imports: [
     TranslatePipe,
     MatButtonModule,
@@ -27,6 +26,7 @@ import { ReferentieTabelService } from "src/app/admin/referentie-tabel.service";
     MatIconModule,
     MatToolbarModule,
   ],
+  templateUrl: "./fout-detailed-dialog.component.html",
 })
 export class FoutDetailedDialogComponent {
   private readonly referentieTabelService = inject(ReferentieTabelService);

@@ -51,9 +51,6 @@ import { ZoekenService } from "../../zoeken/zoeken.service";
 
 @Component({
   selector: "zac-toolbar",
-  templateUrl: "./toolbar.component.html",
-  styleUrl: "./toolbar.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     RouterLink,
@@ -77,6 +74,9 @@ import { ZoekenService } from "../../zoeken/zoeken.service";
     BackButtonDirective,
     VersionComponent,
   ],
+  standalone: true,
+  templateUrl: "./toolbar.component.html",
+  styleUrl: "./toolbar.component.less",
 })
 export class ToolbarComponent {
   private readonly identityService = inject(IdentityService);

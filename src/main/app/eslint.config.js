@@ -219,6 +219,7 @@ module.exports = defineConfig(
       "@angular-eslint/reactive-context-must-read-signal": "error",
       "@angular-eslint/relative-url-prefix": "error",
       "@angular-eslint/require-lifecycle-on-prototype": "error",
+      "@angular-eslint/sort-keys-in-type-decorator": "error",
       "@angular-eslint/sort-lifecycle-methods": "error",
       "@angular-eslint/use-component-view-encapsulation": "error",
       "@angular-eslint/use-lifecycle-interface": "error",

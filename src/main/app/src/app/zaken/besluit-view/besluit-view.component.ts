@@ -35,9 +35,6 @@ import { BesluitIntrekkenDialogComponent } from "./besluit-intrekken-dialog/besl
 
 @Component({
   selector: "zac-besluit-view",
-  templateUrl: "./besluit-view.component.html",
-  styleUrl: "./besluit-view.component.less",
-  standalone: true,
   imports: [
     MatButtonModule,
     MatExpansionModule,
@@ -58,6 +55,9 @@ import { BesluitIntrekkenDialogComponent } from "./besluit-intrekken-dialog/besl
     BesluitIndicatiesComponent,
     ZacDocuments,
   ],
+  standalone: true,
+  templateUrl: "./besluit-view.component.html",
+  styleUrl: "./besluit-view.component.less",
 })
 export class BesluitViewComponent {
   private readonly zakenService = inject(ZakenService);

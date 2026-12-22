@@ -34,9 +34,6 @@ import { AdminComponent } from "../admin/admin.component";
 import { SignaleringenSettingsBeheerService } from "../signaleringen-settings-beheer.service";
 
 @Component({
-  templateUrl: "./groep-signaleringen.component.html",
-  styleUrl: "./groep-signaleringen.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     MatSidenavModule,
@@ -49,6 +46,9 @@ import { SignaleringenSettingsBeheerService } from "../signaleringen-settings-be
     SideNavComponent,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./groep-signaleringen.component.html",
+  styleUrl: "./groep-signaleringen.component.less",
 })
 export class GroepSignaleringenComponent
   extends AdminComponent

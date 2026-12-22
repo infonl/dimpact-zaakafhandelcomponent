@@ -19,9 +19,6 @@ import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak
 
 @Component({
   selector: "zac-zaak-verkort",
-  templateUrl: "./zaak-verkort.component.html",
-  styleUrl: "./zaak-verkort.component.less",
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     MatCardModule,
@@ -33,6 +30,9 @@ import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak
     EmptyPipe,
     DatumPipe,
   ],
+  standalone: true,
+  templateUrl: "./zaak-verkort.component.html",
+  styleUrl: "./zaak-verkort.component.less",
 })
 export class ZaakVerkortComponent {
   readonly zaak = input.required<GeneratedType<"RestZaak">>();

@@ -54,9 +54,6 @@ type Node =
   BpmnProcessDefinitionGroupNode | GeneratedType<"RestBpmnProcessDefinition">;
 
 @Component({
-  standalone: true,
-  templateUrl: "./bpmn-process-definitions.component.html",
-  styleUrl: "./bpmn-process-definitions.component.less",
   imports: [
     MatButtonModule,
     MatCardModule,
@@ -70,6 +67,9 @@ type Node =
     BpmnProcessDefinitionItemComponent,
     FileDragAndDropDirective,
   ],
+  standalone: true,
+  templateUrl: "./bpmn-process-definitions.component.html",
+  styleUrl: "./bpmn-process-definitions.component.less",
 })
 export class BpmnProcessDefinitionsComponent
   extends AdminComponent

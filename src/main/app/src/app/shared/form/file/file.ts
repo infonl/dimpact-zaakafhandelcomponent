@@ -37,9 +37,6 @@ import { SingleInputFormField } from "../BaseFormField";
 
 @Component({
   selector: "zac-file",
-  templateUrl: "./file.html",
-  styleUrl: "./file.less",
-  standalone: true,
   imports: [
     AsyncPipe,
     CapitalizeFirstLetterPipe,
@@ -51,6 +48,9 @@ import { SingleInputFormField } from "../BaseFormField";
     ReactiveFormsModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./file.html",
+  styleUrl: "./file.less",
 })
 export class ZacFile<
   Form extends Record<string, AbstractControl>,

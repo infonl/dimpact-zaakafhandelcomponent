@@ -30,8 +30,6 @@ type ZaakbeeindigingRow = {
 
 @Component({
   selector: "zac-parameters-step-beeindiging",
-  templateUrl: "./parameters-step-beeindiging.component.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatCardModule,
@@ -42,6 +40,8 @@ type ZaakbeeindigingRow = {
     ZacCheckbox,
     ZacSelect,
   ],
+  standalone: true,
+  templateUrl: "./parameters-step-beeindiging.component.html",
 })
 export class ParametersStepBeeindigingComponent {
   private readonly zaakafhandelParametersService = inject(

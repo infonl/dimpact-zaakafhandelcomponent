@@ -44,8 +44,6 @@ import { InformatieobjectStatus } from "../model/informatieobject-status.enum";
 
 @Component({
   selector: "zac-informatie-object-add",
-  templateUrl: "./informatie-object-add.component.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
@@ -62,6 +60,8 @@ import { InformatieobjectStatus } from "../model/informatieobject-status.enum";
     ZacFile,
     ZacSelect,
   ],
+  standalone: true,
+  templateUrl: "./informatie-object-add.component.html",
 })
 export class InformatieObjectAddComponent {
   private readonly informatieObjectenService = inject(

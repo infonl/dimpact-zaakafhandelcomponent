@@ -40,9 +40,6 @@ import { TakenService } from "../taken.service";
 
 @Component({
   selector: "zac-taken-verdelen-dialog",
-  templateUrl: "./taken-verdelen-dialog.component.html",
-  styleUrl: "./taken-verdelen-dialog.component.less",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatToolbarModule,
@@ -58,6 +55,9 @@ import { TakenService } from "../taken.service";
     ZacFormActions,
     ZacInput,
   ],
+  standalone: true,
+  templateUrl: "./taken-verdelen-dialog.component.html",
+  styleUrl: "./taken-verdelen-dialog.component.less",
 })
 export class TakenVerdelenDialogComponent {
   private readonly dialogRef = inject(MatDialogRef);

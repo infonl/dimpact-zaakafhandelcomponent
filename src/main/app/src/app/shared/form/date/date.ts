@@ -27,8 +27,6 @@ import { FormHelper } from "../helpers";
 
 @Component({
   selector: "zac-date",
-  templateUrl: "./date.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -40,6 +38,8 @@ import { FormHelper } from "../helpers";
     CapitalizeFirstLetterPipe,
     DagenPipe,
   ],
+  standalone: true,
+  templateUrl: "./date.html",
 })
 export class ZacDate<
   Form extends Record<string, AbstractControl>,

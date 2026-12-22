@@ -29,8 +29,8 @@ class TestErrorRouteComponent {}
 
 @Component({
   selector: "zac-klant-zaken-tabel",
-  template: "<p>zaken of klant {{ klant().naam }}</p>",
   standalone: true,
+  template: "<p>zaken of klant {{ klant().naam }}</p>",
 })
 class KlantZakenTabelStubComponent {
   readonly klant = input.required<GeneratedType<"RestBedrijf">>();
@@ -38,8 +38,8 @@ class KlantZakenTabelStubComponent {
 
 @Component({
   selector: "zac-klant-contactmomenten-tabel",
-  template: "<p>contactmomenten of vestiging {{ vestigingsnummer() }}</p>",
   standalone: true,
+  template: "<p>contactmomenten of vestiging {{ vestigingsnummer() }}</p>",
 })
 class KlantContactmomentenTabelStubComponent {
   readonly vestigingsnummer =

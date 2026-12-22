@@ -64,9 +64,6 @@ import {
 
 @Component({
   selector: "zac-zaak-create",
-  templateUrl: "./zaak-create.component.html",
-  styleUrl: "./zaak-create.component.less",
-  standalone: true,
   imports: [
     BackButtonDirective,
     NgTemplateOutlet,
@@ -86,6 +83,9 @@ import {
     ZacSelect,
     ZacTextarea,
   ],
+  standalone: true,
+  templateUrl: "./zaak-create.component.html",
+  styleUrl: "./zaak-create.component.less",
 })
 export class ZaakCreateComponent {
   private readonly zakenService = inject(ZakenService);

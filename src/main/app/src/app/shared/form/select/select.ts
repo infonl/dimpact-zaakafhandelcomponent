@@ -19,8 +19,6 @@ import { MultiInputFormField } from "../BaseFormField";
 
 @Component({
   selector: "zac-select",
-  templateUrl: "./select.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -32,6 +30,8 @@ import { MultiInputFormField } from "../BaseFormField";
     CapitalizeFirstLetterPipe,
     LowerCasePipe,
   ],
+  standalone: true,
+  templateUrl: "./select.html",
 })
 export class ZacSelect<
   Form extends Record<string, AbstractControl>,

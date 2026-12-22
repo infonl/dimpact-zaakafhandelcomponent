@@ -46,9 +46,6 @@ type DocumentAction = "actie.document.koppelen" | "actie.document.verplaatsen";
 
 @Component({
   selector: "zac-informatie-object-link",
-  templateUrl: "./informatie-object-link.component.html",
-  styleUrl: "./informatie-object-link.component.less",
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     ReactiveFormsModule,
@@ -64,6 +61,9 @@ type DocumentAction = "actie.document.koppelen" | "actie.document.verplaatsen";
     ZacInput,
     EmptyPipe,
   ],
+  standalone: true,
+  templateUrl: "./informatie-object-link.component.html",
+  styleUrl: "./informatie-object-link.component.less",
 })
 export class InformatieObjectLinkComponent {
   private readonly zoekenService = inject(ZoekenService);

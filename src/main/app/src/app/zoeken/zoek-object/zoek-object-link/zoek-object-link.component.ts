@@ -21,9 +21,6 @@ import { ZaakZoekObject } from "../../model/zaken/zaak-zoek-object";
 
 @Component({
   selector: "zac-zoek-object-link",
-  styleUrl: "./zoek-object-link.component.less",
-  templateUrl: "./zoek-object-link.component.html",
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     RouterLink,
@@ -33,6 +30,9 @@ import { ZaakZoekObject } from "../../model/zaken/zaak-zoek-object";
     ZaakIndicatiesComponent,
     InformatieObjectIndicatiesComponent,
   ],
+  standalone: true,
+  templateUrl: "./zoek-object-link.component.html",
+  styleUrl: "./zoek-object-link.component.less",
   host: {
     "(document:keydown)": "handleKeydown($event)",
     "(document:keyup)": "handleKeyup($event)",

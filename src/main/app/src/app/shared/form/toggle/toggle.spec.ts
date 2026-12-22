@@ -28,8 +28,8 @@ const makeForm = (
 ): FormGroup<SimpleForm> => new FormGroup<SimpleForm>({ enabled: control });
 
 @Component({
-  template: `<zac-toggle [form]="form()" key="enabled" [label]="label()" />`,
   imports: [ZacToggle],
+  template: `<zac-toggle [form]="form()" key="enabled" [label]="label()" />`,
 })
 class HostComponent {
   readonly form = signal(makeForm());

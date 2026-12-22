@@ -81,11 +81,11 @@ describe.each(formFields)("%s", (_, component, extraInputs) => {
 });
 
 @Component({
+  imports: [ZacInput],
   template: `
     <zac-input [form]="form" key="naam" />
     <button type="button" (click)="clearSilently()">wis stil</button>
   `,
-  imports: [ZacInput],
 })
 class SilentChangeHostComponent {
   readonly form = new FormGroup({

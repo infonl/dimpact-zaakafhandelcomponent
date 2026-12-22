@@ -68,9 +68,6 @@ const GEEN_RESULTAAT: ZoekResultaat = {
 
 @Component({
   selector: "zac-zoeken",
-  templateUrl: "./zoek.component.html",
-  styleUrl: "./zoek.component.less",
-  standalone: true,
   imports: [
     BagZoekComponent,
     BedrijfZoekComponent,
@@ -94,6 +91,9 @@ const GEEN_RESULTAAT: ZoekResultaat = {
     ZaakBetrokkeneFilterComponent,
     ZoekResultaatComponent,
   ],
+  standalone: true,
+  templateUrl: "./zoek.component.html",
+  styleUrl: "./zoek.component.less",
 })
 export class ZoekComponent implements AfterViewInit, OnDestroy {
   private readonly zoekenService = inject(ZoekenService);

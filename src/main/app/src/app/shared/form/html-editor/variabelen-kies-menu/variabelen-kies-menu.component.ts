@@ -13,8 +13,6 @@ import { I18nKeyPipe } from "../../../pipes/i18n-key.pipe";
 
 @Component({
   selector: "zac-variabelen-kies-menu",
-  templateUrl: "./variabelen-kies-menu.component.html",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     MatButtonModule,
@@ -22,6 +20,8 @@ import { I18nKeyPipe } from "../../../pipes/i18n-key.pipe";
     MatMenuModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./variabelen-kies-menu.component.html",
 })
 export class VariabelenKiesMenuComponent {
   readonly editor = input.required<Editor>();

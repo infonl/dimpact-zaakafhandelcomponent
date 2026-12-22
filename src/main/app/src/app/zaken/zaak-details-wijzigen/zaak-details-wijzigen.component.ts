@@ -90,8 +90,6 @@ const EDITED_FIELDS: {
 
 @Component({
   selector: "zac-case-details-edit",
-  templateUrl: "./zaak-details-wijzigen.component.html",
-  standalone: true,
   imports: [
     MatButtonModule,
     MatDividerModule,
@@ -108,6 +106,8 @@ const EDITED_FIELDS: {
     ZacSelect,
     ZacTextarea,
   ],
+  standalone: true,
+  templateUrl: "./zaak-details-wijzigen.component.html",
 })
 export class CaseDetailsEditComponent implements OnInit {
   private readonly zakenService = inject(ZakenService);

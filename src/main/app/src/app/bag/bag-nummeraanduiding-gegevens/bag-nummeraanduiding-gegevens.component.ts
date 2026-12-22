@@ -11,10 +11,10 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 
 @Component({
   selector: "zac-bag-nummeraanduiding-gegevens",
+  imports: [I18nKeyPipe, StaticTextComponent, TranslatePipe],
+  standalone: true,
   templateUrl: "./bag-nummeraanduiding-gegevens.component.html",
   styleUrl: "./bag-nummeraanduiding-gegevens.component.less",
-  standalone: true,
-  imports: [I18nKeyPipe, StaticTextComponent, TranslatePipe],
 })
 export class BagNummeraanduidingGegevensComponent {
   readonly nummeraanduiding =

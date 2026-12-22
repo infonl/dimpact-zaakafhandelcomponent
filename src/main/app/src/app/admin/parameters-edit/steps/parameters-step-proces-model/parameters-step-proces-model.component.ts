@@ -20,8 +20,6 @@ import {
 
 @Component({
   selector: "zac-parameters-step-proces-model",
-  templateUrl: "./parameters-step-proces-model.component.html",
-  standalone: true,
   imports: [
     DatumPipe,
     MatFormFieldModule,
@@ -29,6 +27,8 @@ import {
     TranslatePipe,
     ZacSelect,
   ],
+  standalone: true,
+  templateUrl: "./parameters-step-proces-model.component.html",
 })
 export class ParametersStepProcesModelComponent {
   private readonly zaakafhandelParametersService = inject(

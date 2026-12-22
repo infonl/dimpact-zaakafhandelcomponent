@@ -9,8 +9,8 @@ import { screen } from "@testing-library/angular";
 import { ZacNarrowMatCheckboxDirective } from "./narrow-checkbox.directive";
 
 @Component({
-  template: "<div zacNarrowMatCheckbox>checkbox</div>",
   imports: [ZacNarrowMatCheckboxDirective],
+  template: "<div zacNarrowMatCheckbox>checkbox</div>",
 })
 class TestHostComponent {}
 

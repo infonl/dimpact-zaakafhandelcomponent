@@ -48,10 +48,6 @@ import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 
 @Component({
-  templateUrl: "./zaken-mijn.component.html",
-  styleUrl: "./zaken-mijn.component.less",
-  animations: [detailExpand],
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     CdkDrag,
@@ -79,6 +75,10 @@ import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak
     FacetFilterComponent,
     TekstFilterComponent,
   ],
+  standalone: true,
+  templateUrl: "./zaken-mijn.component.html",
+  styleUrl: "./zaken-mijn.component.less",
+  animations: [detailExpand],
 })
 export class ZakenMijnComponent
   extends WerklijstComponent

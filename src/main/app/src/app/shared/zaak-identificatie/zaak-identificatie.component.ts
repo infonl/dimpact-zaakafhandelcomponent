@@ -11,9 +11,9 @@ import { EmptyPipe } from "../pipes/empty.pipe";
 
 @Component({
   selector: "zac-zaak-identificatie",
+  imports: [MatIcon, MatTooltip, TranslatePipe, EmptyPipe],
   templateUrl: "./zaak-identificatie.component.html",
   styleUrl: "./zaak-identificatie.component.less",
-  imports: [MatIcon, MatTooltip, TranslatePipe, EmptyPipe],
 })
 export class ZaakIdentificatieComponent {
   readonly identificatie = input.required<string | null | undefined>();

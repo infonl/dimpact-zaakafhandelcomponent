@@ -36,8 +36,6 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
 @Component({
-  templateUrl: "./zaak-verlengen-dialog.component.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatToolbarModule,
@@ -54,6 +52,8 @@ import { ZakenService } from "../zaken.service";
     ZacDate,
     ZacCheckbox,
   ],
+  standalone: true,
+  templateUrl: "./zaak-verlengen-dialog.component.html",
 })
 export class ZaakVerlengenDialogComponent implements OnDestroy {
   private readonly formBuilder = inject(FormBuilder);

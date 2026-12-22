@@ -37,9 +37,6 @@ import { ZoekenService } from "../../zoeken/zoeken.service";
 
 @Component({
   selector: "zac-bag-zaken-tabel",
-  templateUrl: "./bag-zaken-tabel.component.html",
-  styleUrl: "./bag-zaken-tabel.component.less",
-  standalone: true,
   imports: [
     ZaakIdentificatieComponent,
     MatCardModule,
@@ -58,6 +55,9 @@ import { ZoekenService } from "../../zoeken/zoeken.service";
     DatumPipe,
     EmptyPipe,
   ],
+  standalone: true,
+  templateUrl: "./bag-zaken-tabel.component.html",
+  styleUrl: "./bag-zaken-tabel.component.less",
 })
 export class BagZakenTabelComponent {
   private readonly zoekenService = inject(ZoekenService);

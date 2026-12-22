@@ -23,9 +23,6 @@ const SETTING_PER_COLUMN = {
 } as const;
 
 @Component({
-  templateUrl: "./signaleringen-settings.component.html",
-  styleUrl: "./signaleringen-settings.component.less",
-  standalone: true,
   imports: [
     I18nKeyPipe,
     MatCardModule,
@@ -34,6 +31,9 @@ const SETTING_PER_COLUMN = {
     MatCheckboxModule,
     TranslatePipe,
   ],
+  standalone: true,
+  templateUrl: "./signaleringen-settings.component.html",
+  styleUrl: "./signaleringen-settings.component.less",
 })
 export class SignaleringenSettingsComponent {
   private readonly service = inject(SignaleringenSettingsService);

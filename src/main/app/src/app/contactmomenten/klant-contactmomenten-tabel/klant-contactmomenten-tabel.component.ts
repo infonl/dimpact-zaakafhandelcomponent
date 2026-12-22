@@ -27,9 +27,6 @@ type ContactmomentenSearch = PutBody<"/rest/klanten/contactmomenten">;
 
 @Component({
   selector: "zac-klant-contactmomenten-tabel",
-  templateUrl: "./klant-contactmomenten-tabel.component.html",
-  styleUrl: "./klant-contactmomenten-tabel.component.less",
-  standalone: true,
   imports: [
     MatCardModule,
     MatTableModule,
@@ -39,6 +36,9 @@ type ContactmomentenSearch = PutBody<"/rest/klanten/contactmomenten">;
     DatumPipe,
     EmptyPipe,
   ],
+  standalone: true,
+  templateUrl: "./klant-contactmomenten-tabel.component.html",
+  styleUrl: "./klant-contactmomenten-tabel.component.less",
 })
 export class KlantContactmomentenTabelComponent {
   private readonly contactmomentenService = inject(ContactmomentenService);

@@ -24,15 +24,15 @@ import { Breadcrumb, breadcrumbKind, breadcrumbs } from "./route-title";
 
 @Component({
   selector: "zac-breadcrumbs",
-  templateUrl: "./breadcrumbs.component.html",
-  styleUrl: "./breadcrumbs.component.less",
-  standalone: true,
   imports: [
     BreadcrumbTitleTemplateDirective,
     NgTemplateOutlet,
     TranslatePipe,
     ZaakIdentificatieComponent,
   ],
+  standalone: true,
+  templateUrl: "./breadcrumbs.component.html",
+  styleUrl: "./breadcrumbs.component.less",
 })
 export class BreadcrumbsComponent {
   private readonly router = inject(Router);

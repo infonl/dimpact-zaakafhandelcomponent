@@ -43,9 +43,6 @@ import { PlanItemsService } from "../plan-items.service";
 
 @Component({
   selector: "zac-human-task-do",
-  templateUrl: "./human-task-do.component.html",
-  styleUrl: "./human-task-do.component.less",
-  standalone: true,
   imports: [
     MatDivider,
     MatIcon,
@@ -55,6 +52,9 @@ import { PlanItemsService } from "../plan-items.service";
     TranslatePipe,
     ZacComposedForm,
   ],
+  standalone: true,
+  templateUrl: "./human-task-do.component.html",
+  styleUrl: "./human-task-do.component.less",
 })
 export class HumanTaskDoComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);

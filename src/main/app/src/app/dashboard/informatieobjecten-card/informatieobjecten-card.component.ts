@@ -36,12 +36,6 @@ import { SignaleringDashboardCard } from "../model/dashboard-card";
 
 @Component({
   selector: "zac-informatieobjecten-card",
-  templateUrl: "./informatieobjecten-card.component.html",
-  styleUrls: [
-    "../dashboard-card/dashboard-card.component.less",
-    "./informatieobjecten-card.component.less",
-  ],
-  standalone: true,
   imports: [
     MatTable,
     MatSort,
@@ -65,6 +59,12 @@ import { SignaleringDashboardCard } from "../model/dashboard-card";
     TranslatePipe,
     DatumPipe,
     EmptyPipe,
+  ],
+  standalone: true,
+  templateUrl: "./informatieobjecten-card.component.html",
+  styleUrls: [
+    "../dashboard-card/dashboard-card.component.less",
+    "./informatieobjecten-card.component.less",
   ],
 })
 export class InformatieobjectenCardComponent extends DashboardCardComponent<

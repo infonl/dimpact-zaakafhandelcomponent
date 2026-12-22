@@ -15,13 +15,13 @@ import { ZaakZoekObjectComponent } from "../../zoek-object/zaak-zoek-object/zaak
 
 @Component({
   selector: "zac-zoek-resultaat",
-  templateUrl: "./zoek-resultaat.component.html",
-  styleUrl: "./zoek-resultaat.component.less",
   imports: [
     DocumentZoekObjectComponent,
     TaakZoekObjectComponent,
     ZaakZoekObjectComponent,
   ],
+  templateUrl: "./zoek-resultaat.component.html",
+  styleUrl: "./zoek-resultaat.component.less",
 })
 export class ZoekResultaatComponent {
   readonly zoekObject =

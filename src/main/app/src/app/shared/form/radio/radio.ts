@@ -13,8 +13,6 @@ import { MultiInputFormField } from "../BaseFormField";
 
 @Component({
   selector: "zac-radio",
-  templateUrl: "./radio.html",
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     MatRadioModule,
@@ -22,6 +20,8 @@ import { MultiInputFormField } from "../BaseFormField";
     TranslatePipe,
     CapitalizeFirstLetterPipe,
   ],
+  standalone: true,
+  templateUrl: "./radio.html",
 })
 export class ZacRadio<
   Form extends Record<string, AbstractControl>,

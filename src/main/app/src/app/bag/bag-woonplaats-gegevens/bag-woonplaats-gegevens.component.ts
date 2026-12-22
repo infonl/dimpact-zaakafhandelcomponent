@@ -11,10 +11,10 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 
 @Component({
   selector: "zac-bag-woonplaats-gegevens",
+  imports: [I18nKeyPipe, StaticTextComponent, TranslatePipe],
+  standalone: true,
   templateUrl: "./bag-woonplaats-gegevens.component.html",
   styleUrl: "./bag-woonplaats-gegevens.component.less",
-  standalone: true,
-  imports: [I18nKeyPipe, StaticTextComponent, TranslatePipe],
 })
 export class BagWoonplaatsGegevensComponent {
   readonly woonplaats = input.required<GeneratedType<"RestWoonplaats">>();
