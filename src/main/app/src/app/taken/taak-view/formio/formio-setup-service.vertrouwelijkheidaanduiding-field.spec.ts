@@ -44,7 +44,7 @@ describe(FormioSetupService.name, () => {
         ] as TranslateService;
         jest
           .spyOn(translateService, "instant")
-          .mockImplementation((key) => `translated:${key}`);
+          .mockImplementation((key) => `translated:${String(key)}`);
 
         const component: ExtendedComponentSchema = {
           ...vertrouwelijkheidaanduidingComponent,

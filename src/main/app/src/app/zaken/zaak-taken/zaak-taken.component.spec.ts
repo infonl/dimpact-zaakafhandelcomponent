@@ -557,10 +557,14 @@ describe(ZaakTakenComponent.name, () => {
         .forEach((request) =>
           request.flush(
             taak({
-              id: request.request.body.taakId,
+              id: (request.request.body as { taakId: string }).taakId,
               behandelaar: {
-                username: "behandelaarIdVan" + request.request.body.taakId,
-                naam: "behandelaarVan" + request.request.body.taakId,
+                username:
+                  "behandelaarIdVan" +
+                  (request.request.body as { taakId: string }).taakId,
+                naam:
+                  "behandelaarVan" +
+                  (request.request.body as { taakId: string }).taakId,
               },
             }),
           ),

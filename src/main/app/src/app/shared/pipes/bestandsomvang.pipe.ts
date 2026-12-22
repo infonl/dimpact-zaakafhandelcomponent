@@ -17,8 +17,8 @@ export class BestandsomvangPipe implements PipeTransform {
     if (value) {
       const stringValue =
         value / MB_IN_BYTES < 1
-          ? Math.round(value / KB_IN_BYTES) + " kB"
-          : (value / MB_IN_BYTES).toFixed(2) + " MB";
+          ? `${Math.round(value / KB_IN_BYTES)} kB`
+          : `${(value / MB_IN_BYTES).toFixed(2)} MB`;
       return stringValue;
     }
     return value;

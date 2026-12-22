@@ -88,7 +88,9 @@ export class InformatieObjectIndicatiesComponent extends IndicatiesComponent {
           );
           break;
         default:
-          console.warn("Indicatie " + indicatie + " is niet gedefinieerd.");
+          console.warn(
+            "Indicatie " + String(indicatie) + " is niet gedefinieerd.",
+          );
       }
     });
 
@@ -98,19 +100,18 @@ export class InformatieObjectIndicatiesComponent extends IndicatiesComponent {
   private getOndertekeningToelichting(): string {
     const documentZoekObject = this.documentZoekObject();
     if (documentZoekObject) {
-      return (
-        documentZoekObject.ondertekeningSoort +
-        "-" +
-        this.datumPipe.transform(documentZoekObject.ondertekeningDatum)
-      );
-    } else {
-      const document = this.document();
-      return (
-        document?.ondertekening?.soort +
-        "-" +
-        this.datumPipe.transform(document?.ondertekening?.datum)
+      return this.joinSoortAndDatum(
+        documentZoekObject.ondertekeningSoort,
+        documentZoekObject.ondertekeningDatum,
       );
     }
+
+    const ondertekening = this.document()?.ondertekening;
+    return this.joinSoortAndDatum(ondertekening?.soort, ondertekening?.datum);
+  }
+
+  private joinSoortAndDatum(soort?: string | null, datum?: string | null) {
+    return [soort, this.datumPipe.transform(datum)].filter(Boolean).join("-");
   }
 
   private getVerzondenToelichting() {

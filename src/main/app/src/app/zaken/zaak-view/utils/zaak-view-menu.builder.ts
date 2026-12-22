@@ -89,7 +89,7 @@ export function buildZaakMenu(
       ...planItems.userEventListener.map(
         (planItem) =>
           new ButtonMenuItem(
-            toI18nKey("planitem." + planItem.userEventListenerActie),
+            toI18nKey(`planitem.${planItem.userEventListenerActie ?? ""}`),
             () => dialogs.openPlanItemStarten(zaak, planItem),
             userEventListenerIcon(planItem.userEventListenerActie),
             planItem.id,

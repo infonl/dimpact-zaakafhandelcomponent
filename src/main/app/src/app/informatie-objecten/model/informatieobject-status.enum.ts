@@ -6,9 +6,11 @@
 /**
  * @deprecated - use the `GeneratedType`
  */
-export enum InformatieobjectStatus {
-  IN_BEWERKING = "in_bewerking",
-  TER_VASTSTELLING = "ter_vaststelling",
-  DEFINITIEF = "definitief",
-  GEARCHIVEERD = "gearchiveerd",
-}
+export const InformatieobjectStatus = {
+  IN_BEWERKING: "in_bewerking",
+  TER_VASTSTELLING: "ter_vaststelling",
+  DEFINITIEF: "definitief",
+  GEARCHIVEERD: "gearchiveerd",
+} as const;
+export type InformatieobjectStatus =
+  (typeof InformatieobjectStatus)[keyof typeof InformatieobjectStatus];

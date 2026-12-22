@@ -40,3 +40,18 @@ describe(LocationUtil.isSameGeometry.name, () => {
     expect(LocationUtil.isSameGeometry(left, right)).toBe(expected);
   });
 });
+
+describe(LocationUtil.format.name, () => {
+  it("shows the latitude and longitude of a point", () => {
+    expect(
+      LocationUtil.format({
+        type: "POINT",
+        point: { latitude: 52.1, longitude: 4.3 },
+      }),
+    ).toBe("52.1, 4.3");
+  });
+
+  it("shows nothing for a point without coordinates", () => {
+    expect(LocationUtil.format({ type: "POINT" })).toBeNull();
+  });
+});

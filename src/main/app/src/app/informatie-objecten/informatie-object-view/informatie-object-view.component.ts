@@ -70,7 +70,7 @@ import { ZakenService } from "../../zaken/zaken.service";
 import { DocumentDialogService } from "../document-dialog.service";
 import { InformatieObjectEditComponent } from "../informatie-object-edit/informatie-object-edit.component";
 import { InformatieObjectenService } from "../informatie-objecten.service";
-import { FileFormat, FileFormatUtil } from "../model/file-format";
+import { FileFormatUtil } from "../model/file-format";
 
 @Component({
   imports: [
@@ -275,9 +275,7 @@ export class InformatieObjectViewComponent
           this.toevoegenActies();
         }
         this.documentPreviewBeschikbaar.set(
-          FileFormatUtil.isPreviewAvailable(
-            this.infoObject().formaat as FileFormat,
-          ),
+          FileFormatUtil.isPreviewAvailable(this.infoObject().formaat),
         );
       }),
     );
@@ -341,7 +339,7 @@ export class InformatieObjectViewComponent
     if (
       zaak &&
       laatsteVersieInfoObject?.rechten?.canWijzigen &&
-      FileFormatUtil.isOffice(infoObject.formaat as FileFormat)
+      FileFormatUtil.isOffice(infoObject.formaat)
     ) {
       menu.push(
         new ButtonMenuItem(
@@ -412,7 +410,7 @@ export class InformatieObjectViewComponent
     if (
       zaak &&
       laatsteVersieInfoObject?.rechten?.canConverteren &&
-      FileFormatUtil.isOffice(infoObject.formaat as FileFormat)
+      FileFormatUtil.isOffice(infoObject.formaat)
     ) {
       menu.push(
         new AsyncButtonMenuItem(
@@ -439,7 +437,7 @@ export class InformatieObjectViewComponent
     if (this.volgtLaatsteVersie || toontLaatsteVersie) {
       this.infoObject.set(laatsteVersie);
       this.documentPreviewBeschikbaar.set(
-        FileFormatUtil.isPreviewAvailable(laatsteVersie.formaat as FileFormat),
+        FileFormatUtil.isPreviewAvailable(laatsteVersie.formaat),
       );
     }
     if (this.zaakGeladen) this.toevoegenActies();

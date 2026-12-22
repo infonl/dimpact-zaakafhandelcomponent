@@ -14,11 +14,6 @@ import { ColumnPickerComponent } from "./column-picker.component";
 
 type Columns = Map<ZoekenColumn, ColumnPickerValue>;
 
-const makeColumns = (
-  entries: Partial<Record<ZoekenColumn, ColumnPickerValue>>,
-): Columns =>
-  new Map(Object.entries(entries) as [ZoekenColumn, ColumnPickerValue][]);
-
 describe(ColumnPickerComponent.name, () => {
   const user = userEvent.setup({ delay: null });
 
@@ -70,12 +65,12 @@ describe(ColumnPickerComponent.name, () => {
   describe("the menu", () => {
     it("lists the translated non-sticky columns, sorted by their translation", async () => {
       await setup(
-        makeColumns({
-          [ZoekenColumn.SELECT]: ColumnPickerValue.STICKY,
-          [ZoekenColumn.NAAM]: ColumnPickerValue.VISIBLE,
-          [ZoekenColumn.STARTDATUM]: ColumnPickerValue.HIDDEN,
-          [ZoekenColumn.CREATIEDATUM]: ColumnPickerValue.VISIBLE,
-        }),
+        new Map([
+          [ZoekenColumn.SELECT, ColumnPickerValue.STICKY],
+          [ZoekenColumn.NAAM, ColumnPickerValue.VISIBLE],
+          [ZoekenColumn.STARTDATUM, ColumnPickerValue.HIDDEN],
+          [ZoekenColumn.CREATIEDATUM, ColumnPickerValue.VISIBLE],
+        ]),
       );
 
       await openMenu();
@@ -89,11 +84,11 @@ describe(ColumnPickerComponent.name, () => {
 
     it("selects the visible columns", async () => {
       await setup(
-        makeColumns({
-          [ZoekenColumn.NAAM]: ColumnPickerValue.VISIBLE,
-          [ZoekenColumn.STARTDATUM]: ColumnPickerValue.HIDDEN,
-          [ZoekenColumn.CREATIEDATUM]: ColumnPickerValue.VISIBLE,
-        }),
+        new Map([
+          [ZoekenColumn.NAAM, ColumnPickerValue.VISIBLE],
+          [ZoekenColumn.STARTDATUM, ColumnPickerValue.HIDDEN],
+          [ZoekenColumn.CREATIEDATUM, ColumnPickerValue.VISIBLE],
+        ]),
       );
 
       await openMenu();
@@ -103,19 +98,19 @@ describe(ColumnPickerComponent.name, () => {
 
     it("shows the columns and visible columns of a different map bound by the parent", async () => {
       const { fixture } = await setup(
-        makeColumns({
-          [ZoekenColumn.NAAM]: ColumnPickerValue.HIDDEN,
-          [ZoekenColumn.CREATIEDATUM]: ColumnPickerValue.VISIBLE,
-        }),
+        new Map([
+          [ZoekenColumn.NAAM, ColumnPickerValue.HIDDEN],
+          [ZoekenColumn.CREATIEDATUM, ColumnPickerValue.VISIBLE],
+        ]),
       );
 
       fixture.componentRef.setInput(
         "columnSrc",
-        makeColumns({
-          [ZoekenColumn.NAAM]: ColumnPickerValue.VISIBLE,
-          [ZoekenColumn.STARTDATUM]: ColumnPickerValue.HIDDEN,
-          [ZoekenColumn.CREATIEDATUM]: ColumnPickerValue.VISIBLE,
-        }),
+        new Map([
+          [ZoekenColumn.NAAM, ColumnPickerValue.VISIBLE],
+          [ZoekenColumn.STARTDATUM, ColumnPickerValue.HIDDEN],
+          [ZoekenColumn.CREATIEDATUM, ColumnPickerValue.VISIBLE],
+        ]),
       );
       fixture.detectChanges();
       await openMenu();
@@ -131,12 +126,12 @@ describe(ColumnPickerComponent.name, () => {
 
   describe("toggling columns", () => {
     it("emits, when the menu closes, the bound map with the toggled columns", async () => {
-      const columns = makeColumns({
-        [ZoekenColumn.SELECT]: ColumnPickerValue.STICKY,
-        [ZoekenColumn.NAAM]: ColumnPickerValue.VISIBLE,
-        [ZoekenColumn.STARTDATUM]: ColumnPickerValue.HIDDEN,
-        [ZoekenColumn.CREATIEDATUM]: ColumnPickerValue.VISIBLE,
-      });
+      const columns = new Map([
+        [ZoekenColumn.SELECT, ColumnPickerValue.STICKY],
+        [ZoekenColumn.NAAM, ColumnPickerValue.VISIBLE],
+        [ZoekenColumn.STARTDATUM, ColumnPickerValue.HIDDEN],
+        [ZoekenColumn.CREATIEDATUM, ColumnPickerValue.VISIBLE],
+      ]);
       const { columnsChanged } = await setup(columns);
 
       await openMenu();
@@ -150,19 +145,17 @@ describe(ColumnPickerComponent.name, () => {
       expect(columnsChanged).toHaveBeenCalledTimes(1);
       expect(columnsChanged.mock.calls[0][0]).toBe(columns);
       expect(columns).toEqual(
-        makeColumns({
-          [ZoekenColumn.SELECT]: ColumnPickerValue.STICKY,
-          [ZoekenColumn.NAAM]: ColumnPickerValue.HIDDEN,
-          [ZoekenColumn.STARTDATUM]: ColumnPickerValue.VISIBLE,
-          [ZoekenColumn.CREATIEDATUM]: ColumnPickerValue.VISIBLE,
-        }),
+        new Map([
+          [ZoekenColumn.SELECT, ColumnPickerValue.STICKY],
+          [ZoekenColumn.NAAM, ColumnPickerValue.HIDDEN],
+          [ZoekenColumn.STARTDATUM, ColumnPickerValue.VISIBLE],
+          [ZoekenColumn.CREATIEDATUM, ColumnPickerValue.VISIBLE],
+        ]),
       );
     });
 
     it("writes a toggled column into the bound map before the menu closes", async () => {
-      const columns = makeColumns({
-        [ZoekenColumn.NAAM]: ColumnPickerValue.VISIBLE,
-      });
+      const columns = new Map([[ZoekenColumn.NAAM, ColumnPickerValue.VISIBLE]]);
       await setup(columns);
 
       await openMenu();
@@ -173,11 +166,11 @@ describe(ColumnPickerComponent.name, () => {
 
     it("writes toggles into, and emits, the map the parent bound most recently", async () => {
       const { fixture, columnsChanged } = await setup(
-        makeColumns({ [ZoekenColumn.NAAM]: ColumnPickerValue.VISIBLE }),
+        new Map([[ZoekenColumn.NAAM, ColumnPickerValue.VISIBLE]]),
       );
-      const newColumns = makeColumns({
-        [ZoekenColumn.STARTDATUM]: ColumnPickerValue.HIDDEN,
-      });
+      const newColumns = new Map([
+        [ZoekenColumn.STARTDATUM, ColumnPickerValue.HIDDEN],
+      ]);
 
       fixture.componentRef.setInput("columnSrc", newColumns);
       fixture.detectChanges();
@@ -194,7 +187,7 @@ describe(ColumnPickerComponent.name, () => {
 
     it("does not emit when the menu closes without a toggled column", async () => {
       const { columnsChanged } = await setup(
-        makeColumns({ [ZoekenColumn.NAAM]: ColumnPickerValue.VISIBLE }),
+        new Map([[ZoekenColumn.NAAM, ColumnPickerValue.VISIBLE]]),
       );
 
       await openMenu();
@@ -205,7 +198,7 @@ describe(ColumnPickerComponent.name, () => {
 
     it("does not emit again when the menu is reopened and closed without a toggled column", async () => {
       const { columnsChanged } = await setup(
-        makeColumns({ [ZoekenColumn.NAAM]: ColumnPickerValue.VISIBLE }),
+        new Map([[ZoekenColumn.NAAM, ColumnPickerValue.VISIBLE]]),
       );
 
       await openMenu();

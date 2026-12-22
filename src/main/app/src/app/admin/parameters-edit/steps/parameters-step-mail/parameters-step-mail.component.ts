@@ -169,8 +169,8 @@ export class ParametersStepMailComponent {
     const replyTo = this.replyTosQuery
       .data()
       ?.find((candidate) => candidate.mail === mail);
-    return replyTo?.isSpeciaal
-      ? toI18nKey("gegevens.mail.afzender." + replyTo.mail)
+    return replyTo?.isSpeciaal && replyTo.mail
+      ? toI18nKey(`gegevens.mail.afzender.${replyTo.mail}`)
       : (mail ?? "");
   };
 

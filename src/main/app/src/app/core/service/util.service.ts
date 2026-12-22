@@ -74,13 +74,11 @@ export class UtilService {
     this.progress.set(progress);
   }
 
-  getEnumAsSelectList(prefix: string, enumValue: object) {
+  getEnumAsSelectList(prefix: string, enumValue: Record<string, string>) {
     const list: { label: string; value: string }[] = [];
     Object.keys(enumValue).forEach((value) => {
       this.translate
-        .get(
-          toI18nKey(`${prefix}.${enumValue[value as keyof typeof enumValue]}`),
-        )
+        .get(toI18nKey(`${prefix}.${enumValue[value]}`))
         .subscribe((result) => {
           list.push({ label: result, value: value });
         });
@@ -90,7 +88,7 @@ export class UtilService {
 
   getEnumAsSelectListExceptFor(
     prefix: string,
-    enum_: object,
+    enum_: Record<string, string>,
     exceptEnumValues: [string],
   ) {
     const list: { label: string; value: string }[] = [];
@@ -98,13 +96,12 @@ export class UtilService {
       .filter(
         (key) =>
           !exceptEnumValues.some(
-            (acceptEnumValue) =>
-              acceptEnumValue === enum_[key as keyof typeof enum_],
+            (acceptEnumValue) => acceptEnumValue === enum_[key],
           ),
       )
       .forEach((key) => {
         this.translate
-          .get(toI18nKey(`${prefix}.${enum_[key as keyof typeof enum_]}`))
+          .get(toI18nKey(`${prefix}.${enum_[key]}`))
           .subscribe((result) => {
             list.push({ label: result, value: key });
           });
@@ -112,10 +109,8 @@ export class UtilService {
     return list;
   }
 
-  getEnumKeyByValue(enum_: object, value: string) {
-    return Object.keys(enum_).find(
-      (key) => enum_[key as keyof typeof enum_] === value,
-    );
+  getEnumKeyByValue(enum_: Record<string, string>, value: string) {
+    return Object.keys(enum_).find((key) => enum_[key] === value);
   }
 
   openSnackbarError(message: string, params?: Record<string, unknown>) {

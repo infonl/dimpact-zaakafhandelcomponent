@@ -23,7 +23,7 @@ export class ReadMoreComponent {
 
   protected readonly subText = computed(() =>
     this.showTooltip()
-      ? this.text()?.substring(0, this.maxLength() - 3) + "..."
+      ? `${this.text()?.substring(0, this.maxLength() - 3) ?? ""}...`
       : null,
   );
 }

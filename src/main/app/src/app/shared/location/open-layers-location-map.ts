@@ -48,7 +48,7 @@ export class OpenLayersLocationMap {
     const matrixIds = new Array(OpenLayersLocationMap.EXTENT_MATRIX);
     for (let z = 0; z < OpenLayersLocationMap.EXTENT_MATRIX; ++z) {
       resolutions[z] = size / Math.pow(2, z);
-      matrixIds[z] = ("0" + z).slice(-2);
+      matrixIds[z] = String(z).padStart(2, "0");
     }
 
     const backgroundLayer = new layer.Tile({

@@ -68,7 +68,7 @@ export class BetrokkeneIdentificatie implements GeneratedType<"BetrokkeneIdentif
         );
       default:
         throw new Error(
-          `${BetrokkeneIdentificatie.name}: Unsupported identificatie type "${this.type}"`,
+          `${BetrokkeneIdentificatie.name}: Unsupported identificatie type "${String(this.type)}"`,
         );
     }
   }

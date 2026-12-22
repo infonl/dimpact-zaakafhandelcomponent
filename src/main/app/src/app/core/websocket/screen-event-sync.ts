@@ -146,8 +146,14 @@ export class ScreenEventSync {
         toI18nKey("msg.gewijzigd.operatie." + event.opcode),
       ),
       end: this.translate.get("msg.gewijzigd.4"),
-    }).subscribe(({ objectType, verb, operation, end }) =>
-      this.utilService.openSnackbar(objectType + verb + operation + end),
+    }).subscribe(
+      ({
+        objectType,
+        verb,
+        operation,
+        end,
+      }: Record<"objectType" | "verb" | "operation" | "end", string>) =>
+        this.utilService.openSnackbar(objectType + verb + operation + end),
     );
   }
 
