@@ -25,9 +25,8 @@ describe(FormioSetupService.name, () => {
   afterEach(() => jest.restoreAllMocks());
 
   describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)[
-      "initializeSmartDocumentsTemplateGroupsField"
-    ].name,
+    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
+      .initializeSmartDocumentsTemplateGroupsField.name,
     () => {
       const mockFlattenedGroups = [
         { id: "group-2", name: "Zebra Group", templates: [] },
@@ -98,9 +97,8 @@ describe(FormioSetupService.name, () => {
   );
 
   describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)[
-      "initializeSmartDocumentsTemplateGroupTemplatesField"
-    ].name,
+    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
+      .initializeSmartDocumentsTemplateGroupTemplatesField.name,
     () => {
       const templateGroupId = "group-1";
       const mockTemplates = [

@@ -76,9 +76,9 @@ export abstract class ZoekenDataSource<
   private _defaultColumns = new Map<ZoekenColumn, ColumnPickerValue>();
   private _columns = new Map<ZoekenColumn, ColumnPickerValue>();
   private _sessionKey = "";
-  private _visibleColumns: Array<ZoekenColumn> = [];
-  private _filterColumns: Array<string> = [];
-  private _detailExpandColumns: Array<ZoekenColumn> = [];
+  private _visibleColumns: ZoekenColumn[] = [];
+  private _filterColumns: string[] = [];
+  private _detailExpandColumns: ZoekenColumn[] = [];
   private _drop = false;
   private subscriptions$: Subscription[] = [];
 
@@ -141,7 +141,7 @@ export abstract class ZoekenDataSource<
     );
   }
 
-  connect(): Observable<OBJECT[] | ReadonlyArray<OBJECT>> {
+  connect(): Observable<OBJECT[] | readonly OBJECT[]> {
     this.subscriptions$.push(
       this.sort.sortChange.subscribe(() => (this.paginator.pageIndex = 0)),
     );

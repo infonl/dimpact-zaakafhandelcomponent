@@ -53,6 +53,6 @@ export abstract class WerklijstComponent implements OnInit {
   }
 
   getWerklijst() {
-    return this.route.snapshot.data["werklijst"] as GeneratedType<"Werklijst">;
+    return this.route.snapshot.data.werklijst as GeneratedType<"Werklijst">;
   }
 }

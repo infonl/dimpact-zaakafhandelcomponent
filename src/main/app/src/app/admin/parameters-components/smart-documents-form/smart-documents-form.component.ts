@@ -44,11 +44,11 @@ import {
 } from "../../smart-documents.service";
 import { SmartDocumentsFormItemComponent } from "./smart-documents-form-item/smart-documents-form-item.component";
 
-interface FlatNode {
+type FlatNode = {
   expandable: boolean;
   name: string;
   level: number;
-}
+};
 
 @Component({
   selector: "zac-smart-documents-form",

@@ -44,11 +44,11 @@ import { BpmnProcessDefinitionItemComponent } from "./bpmn-process-definition-it
 import { BpmnNodeRowDirective } from "./bpmn-process-definitions.directive";
 import { extractBpmnProcessKey, readFileContent } from "./file.helper";
 
-interface BpmnProcessDefinitionGroupNode {
+type BpmnProcessDefinitionGroupNode = {
   name: string;
   key: string;
   definition: GeneratedType<"RestBpmnProcessDefinition">;
-}
+};
 
 type Node =
   BpmnProcessDefinitionGroupNode | GeneratedType<"RestBpmnProcessDefinition">;

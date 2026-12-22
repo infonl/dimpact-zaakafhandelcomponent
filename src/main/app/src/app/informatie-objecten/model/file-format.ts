@@ -24,22 +24,22 @@ export const FileFormat = {
 export type FileFormat = (typeof FileFormat)[keyof typeof FileFormat];
 
 export const FileFormatExtensionMapping = {
-  [FileFormat["PDF"]]: ".pdf",
-  [FileFormat["JPEG"]]: ".jpg/.jpeg",
-  [FileFormat["BMP"]]: ".bmp",
-  [FileFormat["GIF"]]: ".gif",
-  [FileFormat["PNG"]]: ".png",
-  [FileFormat["TEXT"]]: ".txt",
-  [FileFormat["XLSX"]]: ".xlsx",
-  [FileFormat["XLS"]]: ".xls",
-  [FileFormat["EML"]]: ".eml",
-  [FileFormat["PPTX"]]: ".pptx",
-  [FileFormat["PPT"]]: ".ppt",
-  [FileFormat["DOCX"]]: ".docx",
-  [FileFormat["DOC"]]: ".doc",
-  [FileFormat["ODT"]]: ".odt",
-  [FileFormat["VSD"]]: ".vsd",
-  [FileFormat["RTF"]]: ".rtf",
+  [FileFormat.PDF]: ".pdf",
+  [FileFormat.JPEG]: ".jpg/.jpeg",
+  [FileFormat.BMP]: ".bmp",
+  [FileFormat.GIF]: ".gif",
+  [FileFormat.PNG]: ".png",
+  [FileFormat.TEXT]: ".txt",
+  [FileFormat.XLSX]: ".xlsx",
+  [FileFormat.XLS]: ".xls",
+  [FileFormat.EML]: ".eml",
+  [FileFormat.PPTX]: ".pptx",
+  [FileFormat.PPT]: ".ppt",
+  [FileFormat.DOCX]: ".docx",
+  [FileFormat.DOC]: ".doc",
+  [FileFormat.ODT]: ".odt",
+  [FileFormat.VSD]: ".vsd",
+  [FileFormat.RTF]: ".rtf",
 };
 
 export class FileFormatUtil {

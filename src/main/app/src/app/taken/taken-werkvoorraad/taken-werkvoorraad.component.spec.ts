@@ -524,7 +524,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
 
   describe("getWerklijst", () => {
     it("should return WERKVOORRAAD_TAKEN", () => {
-      expect(component["getWerklijst"]()).toBe("WERKVOORRAAD_TAKEN");
+      expect(component.getWerklijst()).toBe("WERKVOORRAAD_TAKEN");
     });
   });
 

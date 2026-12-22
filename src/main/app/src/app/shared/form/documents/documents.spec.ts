@@ -23,9 +23,9 @@ import { ZacDocuments } from "./documents";
 
 type Document = GeneratedType<"RestEnkelvoudigInformatieobject">;
 
-interface TestForm extends Record<string, AbstractControl> {
+type TestForm = {
   documents: FormControl<Document[] | null>;
-}
+} & Record<string, AbstractControl>;
 
 describe(ZacDocuments.name, () => {
   let component: ZacDocuments<TestForm, "documents", Document>;

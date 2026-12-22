@@ -49,7 +49,7 @@ export class DocumentVerzendenPostTaskForm extends AbstractTaskForm {
 
   async handleForm(taak: GeneratedType<"RestTask">): Promise<FormField[]> {
     const documentUUIDs = mapStringToDocumentenStrings(
-      taak.taakdata?.["documentenVerzendenPost"],
+      taak.taakdata?.documentenVerzendenPost,
     );
 
     const documenten = documentUUIDs.length
@@ -62,7 +62,7 @@ export class DocumentVerzendenPostTaskForm extends AbstractTaskForm {
       : [];
 
     const readonly = taak.status === "AFGEROND" || !taak.rechten.canWijzigen;
-    const verzenddatum = taak.taakdata?.["verzenddatum"];
+    const verzenddatum = taak.taakdata?.verzenddatum;
 
     return [
       {

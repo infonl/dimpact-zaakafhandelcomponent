@@ -493,7 +493,7 @@ describe(ZoekComponent.name, () => {
           values: ["ZAAK"],
         });
         component["filterChanged"]("TYPE", filterValue);
-        expect(component["zoekParameters"]().filters?.["TYPE"]).toEqual(
+        expect(component["zoekParameters"]().filters?.TYPE).toEqual(
           filterValue,
         );
       });
@@ -504,7 +504,7 @@ describe(ZoekComponent.name, () => {
         });
         component["filterChanged"]("TYPE", filterValue);
         component["filterChanged"]("TYPE", undefined);
-        expect(component["zoekParameters"]().filters?.["TYPE"]).toBeUndefined();
+        expect(component["zoekParameters"]().filters?.TYPE).toBeUndefined();
       });
     });
 
@@ -515,9 +515,7 @@ describe(ZoekComponent.name, () => {
           through: "2024-12-31",
         });
         component["dateFilterChange"]("STARTDATUM", range);
-        expect(component["zoekParameters"]().datums?.["STARTDATUM"]).toEqual(
-          range,
-        );
+        expect(component["zoekParameters"]().datums?.STARTDATUM).toEqual(range);
       });
     });
 

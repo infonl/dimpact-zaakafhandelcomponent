@@ -45,7 +45,7 @@ export function breadcrumbDetails(details: BreadcrumbDetailsFn) {
 export function breadcrumbKind(root: ActivatedRouteSnapshot) {
   let route = root;
   while (route.firstChild) route = route.firstChild;
-  const kind: unknown = route.data["breadcrumbs"];
+  const kind: unknown = route.data.breadcrumbs;
   return kind === "origin" || kind === "detail" ? kind : null;
 }
 
@@ -65,7 +65,7 @@ export function breadcrumbs(root: ActivatedRouteSnapshot) {
       route.title &&
       (showsSections || !isSection)
     ) {
-      const details = route.data["breadcrumbDetails"] as
+      const details = route.data.breadcrumbDetails as
         BreadcrumbDetailsFn | undefined;
       crumbs.push({
         title: route.title,

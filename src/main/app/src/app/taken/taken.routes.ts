@@ -53,7 +53,7 @@ export const TAKEN_ROUTES: Routes = [
         path: "",
         data: BREADCRUMB_DETAIL,
         title: (route) =>
-          (route.data["taak"] as GeneratedType<"RestTask">).naam ?? "",
+          (route.data.taak as GeneratedType<"RestTask">).naam ?? "",
         loadComponent: () =>
           import("./taak-view/taak-view.component").then(
             (m) => m.TaakViewComponent,

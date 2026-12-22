@@ -5,12 +5,12 @@
 
 // bpmn-moddle ships types for the BPMN elements, not for its main export
 declare module "bpmn-moddle" {
-  export interface ModdleElement {
+  export type ModdleElement = {
     $type: string;
     $parent?: ModdleElement;
     $instanceOf(type: string): boolean;
     get(name: string): unknown;
-  }
+  };
 
   export class BpmnModdle {
     constructor(packages?: Record<string, object>);

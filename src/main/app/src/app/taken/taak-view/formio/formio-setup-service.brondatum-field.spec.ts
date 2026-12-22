@@ -106,9 +106,8 @@ describe(FormioSetupService.name, () => {
   }
 
   describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)[
-      "initializeBrondatumField"
-    ].name,
+    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
+      .initializeBrondatumField.name,
     () => {
       it("should keep the date field and offer no date before today", async () => {
         const component = brondatumComponent();

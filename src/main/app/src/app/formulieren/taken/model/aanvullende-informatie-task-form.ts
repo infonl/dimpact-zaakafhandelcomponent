@@ -177,7 +177,7 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
     zaak: GeneratedType<"RestZaak">,
   ): Promise<FormField[]> | FormField[] {
     const datumGevraagdControl = this.formBuilder.control(
-      taak.taakdata?.["datumGevraagd"],
+      taak.taakdata?.datumGevraagd,
     );
     datumGevraagdControl.disable();
 
@@ -206,7 +206,7 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
       {
         type: "date",
         key: "datumGeleverd",
-        control: this.formBuilder.control(taak.taakdata?.["datumGeleverd"]),
+        control: this.formBuilder.control(taak.taakdata?.datumGeleverd),
       },
       {
         type: "radio",
@@ -217,7 +217,7 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
           "aanvullende-informatie.niet-geleverd",
         ],
         control: this.formBuilder.control(
-          taak.taakdata?.["aanvullendeInformatie"],
+          taak.taakdata?.aanvullendeInformatie,
           [Validators.required],
         ),
       },
@@ -233,7 +233,7 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
       >(null);
       zaakHervattenControl.setValue(
         options.find(
-          (option) => option.value === taak.taakdata?.["zaakHervatten"],
+          (option) => option.value === taak.taakdata?.zaakHervatten,
         ) ?? null,
       );
 
@@ -291,7 +291,7 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
     taak: GeneratedType<"RestTask">,
   ) {
     if (taak.status === "AFGEROND" || !taak.rechten.canWijzigen) {
-      return taak.taakdata?.["zaakHervatten"] === "true";
+      return taak.taakdata?.zaakHervatten === "true";
     }
     return Boolean(zaak.isOpgeschort && zaak.rechten.canBehandelen);
   }

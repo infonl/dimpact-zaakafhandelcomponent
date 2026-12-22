@@ -91,7 +91,7 @@ describe(AdviesTaskForm.name, () => {
         control?.setValue("");
         control?.markAsTouched();
 
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should enforce maxLength of 1000 on vraag", async () => {
@@ -100,7 +100,7 @@ describe(AdviesTaskForm.name, () => {
         const control = fields.find((f) => f.key === "vraag")?.control;
         control?.setValue("a".repeat(1001));
 
-        expect(control?.errors?.["maxlength"]).toBeDefined();
+        expect(control?.errors?.maxlength).toBeDefined();
       });
 
       it("should accept a valid vraag within 1000 characters", async () => {
@@ -301,7 +301,7 @@ describe(AdviesTaskForm.name, () => {
         control?.setValue(null);
         control?.markAsTouched();
 
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should pre-fill advies from taakdata", async () => {

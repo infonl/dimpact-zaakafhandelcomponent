@@ -47,7 +47,7 @@ export const ADMIN_ROUTES: Routes = [
           {
             path: "",
             title: (route) =>
-              (route.data["parameters"] as ResolvedParameters).zaaktype
+              (route.data.parameters as ResolvedParameters).zaaktype
                 .omschrijving ?? "",
             loadComponent: () =>
               import("./parameters-edit/parameters-edit.component").then(
@@ -120,7 +120,7 @@ export const ADMIN_ROUTES: Routes = [
           {
             path: "",
             title: (route) =>
-              (route.data["template"] as ResolvedMailtemplate).mailTemplateNaam,
+              (route.data.template as ResolvedMailtemplate).mailTemplateNaam,
             loadComponent: () =>
               import("./mailtemplate/mailtemplate.component").then(
                 (module) => module.MailtemplateComponent,

@@ -32,9 +32,9 @@ import {
 } from "../../../date-time";
 import { ZacDate } from "./date";
 
-interface TestForm extends Record<string, AbstractControl> {
+type TestForm = {
   date: FormControl<string | null>;
-}
+} & Record<string, AbstractControl>;
 
 describe(ZacDate.name, () => {
   let component: ZacDate<TestForm, keyof TestForm, string | null>;

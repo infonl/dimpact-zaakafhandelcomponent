@@ -65,6 +65,7 @@ export type ZacMutationMeta = ZacMeta & {
 };
 
 declare module "@tanstack/angular-query-experimental" {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- only an interface can extend the Register of TanStack Query
   interface Register {
     queryMeta: ZacMeta;
     mutationMeta: ZacMutationMeta;

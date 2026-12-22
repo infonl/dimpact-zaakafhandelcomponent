@@ -268,7 +268,7 @@ export class ZaakViewComponent
   constructor() {
     super();
     this.route.data.pipe(takeUntilDestroyed()).subscribe((data) => {
-      const zaak = data["zaak"] as GeneratedType<"RestZaak">;
+      const zaak = data.zaak as GeneratedType<"RestZaak">;
       this.zakenService.cacheZaak(zaak);
       this.zaakUuid.set(zaak.uuid);
     });

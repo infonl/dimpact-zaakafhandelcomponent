@@ -136,8 +136,8 @@ describe(InformatieObjectLinkComponent.name, () => {
     jest
       .spyOn(TestBed.inject(TranslateService), "instant")
       .mockImplementation((key, parameters) =>
-        parameters?.["documentID"]
-          ? `${String(key)} ${String(parameters["documentID"])}`
+        parameters?.documentID
+          ? `${String(key)} ${String(parameters.documentID)}`
           : String(key),
       );
 

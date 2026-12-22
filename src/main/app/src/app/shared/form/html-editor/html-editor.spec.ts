@@ -22,11 +22,11 @@ import { Toolbar } from "ngx-editor";
 import { CustomValidators } from "../../validators/customValidators";
 import { ZacHtmlEditor } from "./html-editor";
 
-interface TestForm extends Record<string, AbstractControl> {
+type TestForm = {
   content: FormControl<string | null>;
   description: FormControl<string | null>;
   body: FormControl<string | null>;
-}
+} & Record<string, AbstractControl>;
 
 describe(ZacHtmlEditor.name, () => {
   let component: ZacHtmlEditor<TestForm, keyof TestForm>;

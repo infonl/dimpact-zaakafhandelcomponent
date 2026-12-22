@@ -17,23 +17,23 @@ import {
 type Zaak = GeneratedType<"RestZaak">;
 type PlanItem = GeneratedType<"RestPlanItem">;
 
-export interface ZaakMenuPlanItems {
+export type ZaakMenuPlanItems = {
   userEventListener: PlanItem[];
   humanTask: PlanItem[];
-}
+};
 
 /** The menu actions that are the zaak view's own, rather than a dialog's. */
-export interface ZaakMenuHandlers {
+export type ZaakMenuHandlers = {
   /** Opens the side action panel the side nav itself switches to. */
   openSideAction(): void;
   startHumanTask(planItem: PlanItem): void;
-}
+};
 
 /**
  * The dialogs the menu opens, shaped so that `ZaakActionDialogsService`
  * satisfies it as it stands.
  */
-export interface ZaakMenuDialogs {
+export type ZaakMenuDialogs = {
   openPlanItemStarten(zaak: Zaak, planItem: PlanItem): void;
   openHeropenen(zaak: Zaak): void;
   openOpschorten(zaak: Zaak): void;
@@ -42,7 +42,7 @@ export interface ZaakMenuDialogs {
   openAfbreken(zaak: Zaak): void;
   openAfsluiten(zaak: Zaak): void;
   openBrondatumZetten(zaak: Zaak): void;
-}
+};
 
 export function userEventListenerIcon(
   userEventListenerActie?: GeneratedType<"UserEventListenerActie"> | null,

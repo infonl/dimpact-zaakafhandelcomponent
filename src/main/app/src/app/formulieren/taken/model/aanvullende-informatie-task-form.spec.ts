@@ -588,9 +588,7 @@ describe(AanvullendeInformatieTaskForm.name, () => {
         zaakOpschortenField?.control?.setValue(true);
 
         expect(taakFataledatumField?.control?.hasValidator).toBeDefined();
-        expect(
-          taakFataledatumField?.control?.errors?.["required"],
-        ).toBeDefined();
+        expect(taakFataledatumField?.control?.errors?.required).toBeDefined();
       });
 
       it("should remove required validator from taakFataleDatum when zaakOpschorten is unchecked", async () => {
@@ -606,9 +604,7 @@ describe(AanvullendeInformatieTaskForm.name, () => {
         zaakOpschortenField?.control?.setValue(true);
         zaakOpschortenField?.control?.setValue(false);
 
-        expect(
-          taakFataledatumField?.control?.errors?.["required"],
-        ).toBeUndefined();
+        expect(taakFataledatumField?.control?.errors?.required).toBeUndefined();
       });
     });
   });
@@ -691,7 +687,7 @@ describe(AanvullendeInformatieTaskForm.name, () => {
         ]);
         field?.control?.setValue(null);
         field?.control?.markAsTouched();
-        expect(field?.control?.errors?.["required"]).toBeDefined();
+        expect(field?.control?.errors?.required).toBeDefined();
       });
 
       it("should handle undefined taakdata gracefully", async () => {

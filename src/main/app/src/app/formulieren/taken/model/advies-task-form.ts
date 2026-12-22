@@ -46,7 +46,7 @@ export class AdviesTaskForm extends AbstractTaskForm {
 
   async handleForm(taak: GeneratedType<"RestTask">): Promise<FormField[]> {
     const relevanteDocumentenUUIDs = mapStringToDocumentenStrings(
-      taak.taakdata?.["relevanteDocumenten"],
+      taak.taakdata?.relevanteDocumenten,
     );
 
     const relevanteDocumenten = await this.queryClient.query(
@@ -57,7 +57,7 @@ export class AdviesTaskForm extends AbstractTaskForm {
     );
 
     const tabellen: Partial<typeof taak.tabellen> = taak.tabellen;
-    const adviesControl = this.formBuilder.control(taak.taakdata?.["advies"], [
+    const adviesControl = this.formBuilder.control(taak.taakdata?.advies, [
       Validators.required,
     ]);
 
@@ -81,7 +81,7 @@ export class AdviesTaskForm extends AbstractTaskForm {
       {
         type: "radio",
         key: "advies",
-        options: tabellen["ADVIES"] ?? [],
+        options: tabellen.ADVIES ?? [],
         control: adviesControl,
       },
     ];

@@ -41,7 +41,7 @@ export class ZacAutoComplete<
   Option extends Form[Key]["value"],
   OptionDisplayValue extends keyof Option | ((option: Option) => string),
 > extends MultiInputFormField<Form, Key, Option, OptionDisplayValue> {
-  protected filteredOptions = signal<Array<Option>>([]);
+  protected filteredOptions = signal<Option[]>([]);
 
   constructor() {
     super();

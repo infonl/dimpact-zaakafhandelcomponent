@@ -145,10 +145,10 @@ export class ExternAdviesMailTaskForm extends AbstractTaskForm {
       {
         type: "textarea",
         key: "externAdvies",
-        control: this.formBuilder.control(
-          taak.taakdata?.["externAdvies"] ?? null,
-          [Validators.required, Validators.maxLength(1000)],
-        ),
+        control: this.formBuilder.control(taak.taakdata?.externAdvies ?? null, [
+          Validators.required,
+          Validators.maxLength(1000),
+        ]),
         readonly: taak.status === "AFGEROND" || !taak.rechten.canWijzigen,
       },
     ];

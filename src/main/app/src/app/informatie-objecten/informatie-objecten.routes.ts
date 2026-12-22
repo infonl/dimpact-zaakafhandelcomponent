@@ -11,9 +11,8 @@ import { InformatieObjectResolver } from "./informatie-object.resolver";
 
 const title: ResolveFn<string> = (route) =>
   (
-    route.data[
-      "informatieObject"
-    ] as GeneratedType<"RestEnkelvoudigInformatieobject">
+    route.data
+      .informatieObject as GeneratedType<"RestEnkelvoudigInformatieobject">
   ).identificatie ?? "";
 
 export const INFORMATIE_OBJECTEN_ROUTES: Routes = [

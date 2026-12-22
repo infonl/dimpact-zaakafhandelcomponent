@@ -23,14 +23,14 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { ZacAutoComplete } from "./auto-complete";
 
-interface TestOption {
+type TestOption = {
   id: number;
   name: string;
-}
+};
 
-interface TestForm extends Record<string, AbstractControl> {
+type TestForm = {
   option: FormControl<TestOption | null>;
-}
+} & Record<string, AbstractControl>;
 
 const makeOption = (fields: Partial<TestOption> = {}): TestOption => ({
   id: 1,
@@ -252,7 +252,7 @@ describe(ZacAutoComplete.name, () => {
       componentRef.setInput("optionDisplayValue", "name");
       fixture.detectChanges();
 
-      component["reset"]();
+      component.reset();
       fixture.detectChanges();
 
       expect(form.controls.option.value).toBeNull();

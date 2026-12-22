@@ -31,9 +31,8 @@ describe(FormioSetupService.name, () => {
   afterEach(() => jest.restoreAllMocks());
 
   describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)[
-      "initializeRowLinkColumn"
-    ].name,
+    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
+      .initializeRowLinkColumn.name,
     () => {
       /** A link column takes its route from the grid it sits in, so it is always tested nested. */
       const initializeLinkInGrid = async (

@@ -341,11 +341,11 @@ export function problemsOf(businessObject: ModdleObject): string[] {
   ];
 }
 
-export interface ElementProblem {
+export type ElementProblem = {
   id: string;
   name: string;
   problem: string;
-}
+};
 
 export function sortByProblem<Problem extends ElementProblem>(
   problems: Problem[],
