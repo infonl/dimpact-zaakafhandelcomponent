@@ -135,6 +135,7 @@ export class MailCreateComponent implements OnInit {
         ),
       )
       .then((mailTemplate) => {
+        if (!mailTemplate) return;
         this.form.patchValue({
           onderwerp: mailTemplate.onderwerp,
           body: mailTemplate.body,

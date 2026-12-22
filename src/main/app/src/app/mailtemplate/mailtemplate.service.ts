@@ -12,11 +12,17 @@ export class MailtemplateService {
   private readonly zacQueryClient = inject(ZacQueryClient);
 
   findMailtemplate(mailtemplateEnum: GeneratedType<"Mail">, zaakUUID: string) {
-    return this.zacQueryClient.GET(
-      "/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}",
-      {
-        path: { mailtemplateEnum, zaakUUID },
-      },
-    );
+    return {
+      ...this.zacQueryClient.GET(
+        "/rest/mailtemplates/{mailtemplateEnum}/{zaakUUID}",
+        {
+          path: { mailtemplateEnum, zaakUUID },
+        },
+      ),
+      // the endpoint gives nothing when there is no template, which its OpenAPI type leaves out
+      select: (
+        mailtemplate: GeneratedType<"RestMailtemplate">,
+      ): GeneratedType<"RestMailtemplate"> | null => mailtemplate,
+    };
   }
 }

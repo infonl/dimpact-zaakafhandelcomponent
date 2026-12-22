@@ -32,7 +32,7 @@ describe(AanvullendeInformatieTaskForm.name, () => {
   let formulier: AanvullendeInformatieTaskForm;
   let listAfzendersVoorZaakSpy: jest.SpyInstance;
   let httpTestingController: HttpTestingController;
-  let mailtemplate: GeneratedType<"RestMailtemplate">;
+  let mailtemplate: GeneratedType<"RestMailtemplate"> | null;
   let listEnkelvoudigInformatieobjectenSpy: jest.SpyInstance;
 
   const mockZaak = fromPartial<GeneratedType<"RestZaak">>({
@@ -207,6 +207,15 @@ describe(AanvullendeInformatieTaskForm.name, () => {
         expect(listEnkelvoudigInformatieobjectenSpy).toHaveBeenCalledWith({
           zaakUUID: "zaak-uuid",
         });
+      });
+
+      it("opens with an empty body when there is no mail template", async () => {
+        mailtemplate = null;
+
+        const fields = await requestForm(mockZaak);
+
+        const field = fields.find((f) => f.key === "body");
+        expect(field?.control?.value).toBe("");
       });
 
       it("should use empty array for body variables when mailtemplate variabelen is null", async () => {
