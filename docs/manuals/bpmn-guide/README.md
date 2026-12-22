@@ -131,6 +131,26 @@ For example, the emails can be validated by specifying `validate` and `type` key
 }
 ```
 
+### Text area editors are not supported
+
+Do not set an `editor` on a Text Area component. The rich text editors of Form.io do not work in ZAC:
+
+- `"editor": "ckeditor"`: the editor does not load. Form.io loads CKEditor from its own CDN, and the
+  Content Security Policy of ZAC blocks scripts from other websites.
+- `"editor": "quill"`: the editor loads, but its toolbar shows no icons and typed text ends up in the wrong
+  order.
+
+Use a Text Area component without an `editor`, which renders as a plain text field:
+
+```json
+{
+  "label": "Toelichting",
+  "type": "textarea",
+  "key": "toelichting",
+  "input": true
+}
+```
+
 ### ZAC extensions
 
 ZAC extension fields are added to the Form.io form as an `ZAC_TYPE` `attribute` to the field component.
