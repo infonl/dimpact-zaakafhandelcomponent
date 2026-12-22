@@ -179,7 +179,7 @@ export class KlantZakenTabelComponent {
   protected getBetrokkenheid(zaak: ZaakZoekObject) {
     const betrokkene = new BetrokkeneIdentificatie(this.klant());
 
-    return Object.entries(zaak.betrokkenen || {}).reduce<string[]>(
+    return Object.entries(zaak.betrokkenen ?? {}).reduce<string[]>(
       (acc, [rol, identifiers]) => {
         const identifierList = identifiers as string[];
         if (betrokkene.bsn && identifierList.includes(`P-${betrokkene.bsn}`)) {

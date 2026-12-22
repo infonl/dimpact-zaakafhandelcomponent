@@ -10,9 +10,7 @@ export class FormioBootstrapLoaderService {
   private styleSheetPromise: Promise<CSSStyleSheet> | null = null;
 
   getBootstrapStyleSheet(): Promise<CSSStyleSheet> {
-    if (!this.styleSheetPromise) {
-      this.styleSheetPromise = this.loadStyleSheet();
-    }
+    this.styleSheetPromise ??= this.loadStyleSheet();
     return this.styleSheetPromise;
   }
 

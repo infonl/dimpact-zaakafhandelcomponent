@@ -93,7 +93,7 @@ export class TakenVerdelenDialogComponent {
 
   protected readonly noAuthorisedGroups = computed(() => {
     const groupsQuery = this.groupsQuery.data();
-    return groupsQuery !== undefined && groupsQuery.length === 0;
+    return groupsQuery?.length === 0;
   });
 
   private readonly selectedGroupId = signal<string | undefined>(undefined);

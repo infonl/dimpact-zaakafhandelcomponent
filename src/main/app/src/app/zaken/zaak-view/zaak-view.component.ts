@@ -303,7 +303,7 @@ export class ZaakViewComponent
 
   private startHumanTaskPlanItem(planItem: GeneratedType<"RestPlanItem">) {
     const actiefPlanItem = this.sideActions.actiefPlanItem();
-    if (!actiefPlanItem || actiefPlanItem.id !== planItem.id) {
+    if (actiefPlanItem?.id !== planItem.id) {
       this.sideActions.clear();
       void this.queryClient
         .query(this.planItemsService.readHumanTaskPlanItem(planItem.id))

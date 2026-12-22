@@ -41,7 +41,7 @@ export class SmartDocumentsService {
   ): GeneratedType<"RestMappedSmartDocumentsTemplateGroup">[] {
     return data.map((group) => ({
       ...group,
-      templates: group.templates || undefined,
+      templates: group.templates ?? undefined,
       groups: group.groups ? this.convertApiData(group.groups) : undefined,
     }));
   }
@@ -70,7 +70,7 @@ export class SmartDocumentsService {
         group.templates?.map((template) => ({
           ...template,
           informatieObjectTypeUUID: template.informatieObjectTypeUUID!,
-        })) || null,
+        })) ?? null,
       groups: group.groups ? this.convertToApiFormat(group.groups) : null,
     }));
   }
@@ -82,7 +82,7 @@ export class SmartDocumentsService {
     return data
       .map((group) => {
         const templates =
-          group.templates?.filter((t) => t.informatieObjectTypeUUID) || [];
+          group.templates?.filter((t) => t.informatieObjectTypeUUID) ?? [];
         const groups = this.getOnlyMappedTemplates(group.groups ?? []);
 
         return templates.length || groups.length

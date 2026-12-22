@@ -181,7 +181,7 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
     this.klantenService.listAuthorisedBrpGemeenten(),
   );
   protected readonly brpGemeenten = computed(
-    () => this.brpGemeentenQuery.data() || [],
+    () => this.brpGemeentenQuery.data() ?? [],
   );
 
   constructor() {

@@ -22,14 +22,14 @@ export class IdentityComponent {
   );
 
   protected readonly groups = computed(
-    () => this.loggedInUserQuery.data()?.groupIds || [],
+    () => this.loggedInUserQuery.data()?.groupIds ?? [],
   );
   protected readonly roles = computed(
-    () => this.loggedInUserQuery.data()?.functionalRoles || [],
+    () => this.loggedInUserQuery.data()?.functionalRoles ?? [],
   );
   protected readonly rolesPerZaakType = computed(() => {
     return Object.entries(
-      this.loggedInUserQuery.data()?.applicationRoles || {},
+      this.loggedInUserQuery.data()?.applicationRoles ?? {},
     ).map(([zaakType, roles]) => ({
       zaakType,
       roles,

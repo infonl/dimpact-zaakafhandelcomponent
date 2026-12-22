@@ -142,9 +142,9 @@ export class BagZoekComponent {
 
     const adres: GeneratedType<"RestBagAdres"> = bagObject;
     return (
-      adres.openbareRuimte ||
-      adres.nummeraanduiding ||
-      adres.woonplaats ||
+      adres.openbareRuimte ??
+      adres.nummeraanduiding ??
+      adres.woonplaats ??
       adres.panden?.length
     );
   }

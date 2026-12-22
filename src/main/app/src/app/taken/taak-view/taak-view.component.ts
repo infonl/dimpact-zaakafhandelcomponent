@@ -590,9 +590,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     const taak = this.taak();
     if (!taak) return;
 
-    if (!taak.taakdocumenten) {
-      taak.taakdocumenten = [];
-    }
+    taak.taakdocumenten ??= [];
 
     taak.taakdocumenten.push(informatieobject.uuid!);
 
