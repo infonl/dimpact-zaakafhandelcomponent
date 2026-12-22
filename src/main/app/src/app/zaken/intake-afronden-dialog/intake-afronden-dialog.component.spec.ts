@@ -162,7 +162,7 @@ describe(IntakeAfrondenDialogComponent.name, () => {
     await user.click(screen.getByRole("radio", { name: answer }));
   }
 
-  async function expectNoContactDetailsRequest() {
+  function expectNoContactDetailsRequest() {
     httpTestingController.expectNone((request) =>
       request.url.includes("/rest/klanten/contactdetails/person/"),
     );
@@ -233,7 +233,7 @@ describe(IntakeAfrondenDialogComponent.name, () => {
       expect(screen.getByLabelText("ontvanger")).toHaveValue(
         "fakeZaakSpecifiek@example.com",
       );
-      await expectNoContactDetailsRequest();
+      expectNoContactDetailsRequest();
     });
 
     it("does not offer a contact e-mail address when the initiator has none", async () => {
@@ -242,7 +242,7 @@ describe(IntakeAfrondenDialogComponent.name, () => {
       await answerOntvankelijk("actie.ja");
 
       expect(contactEmailButton()).toBeNull();
-      await expectNoContactDetailsRequest();
+      expectNoContactDetailsRequest();
     });
   });
 

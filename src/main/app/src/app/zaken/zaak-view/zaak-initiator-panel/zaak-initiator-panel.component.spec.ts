@@ -63,23 +63,27 @@ describe(ZaakInitiatorPanelComponent.name, () => {
     jest.spyOn(KlantenService.prototype, "readPersoon").mockReturnValue(
       queryOptions({
         queryKey: ["fakePersoon"],
-        queryFn: async () =>
-          fromPartial<GeneratedType<"RestPersoon">>({
-            naam: "fakePersoonNaam",
-            indicaties: [],
-          }),
+        queryFn: () =>
+          Promise.resolve(
+            fromPartial<GeneratedType<"RestPersoon">>({
+              naam: "fakePersoonNaam",
+              indicaties: [],
+            }),
+          ),
       }) as ReturnType<KlantenService["readPersoon"]>,
     );
     jest.spyOn(KlantenService.prototype, "readBedrijf").mockReturnValue(
       queryOptions({
         queryKey: ["fakeBedrijf"],
-        queryFn: async () =>
-          fromPartial<GeneratedType<"RestBedrijf">>({
-            naam: "fakeBedrijfNaam",
-            identificatieType: "VN",
-            vestigingsnummer: "fakeVestigingsnummer",
-            kvkNummer: "fakeKvkNummer",
-          }),
+        queryFn: () =>
+          Promise.resolve(
+            fromPartial<GeneratedType<"RestBedrijf">>({
+              naam: "fakeBedrijfNaam",
+              identificatieType: "VN",
+              vestigingsnummer: "fakeVestigingsnummer",
+              kvkNummer: "fakeKvkNummer",
+            }),
+          ),
       }) as ReturnType<KlantenService["readBedrijf"]>,
     );
 

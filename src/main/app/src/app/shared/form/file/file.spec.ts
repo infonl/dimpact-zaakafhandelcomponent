@@ -194,11 +194,11 @@ describe(ZacFile.name, () => {
       expect(component.form().controls.document.value).toBe(mockFile);
     });
 
-    it("should not process empty file list", () => {
+    it("should not process empty file list", async () => {
       const emptyFileList = [] as unknown as FileList;
       const initialValue = component.form().controls.document.value;
 
-      component["droppedFile"](emptyFileList);
+      await component["droppedFile"](emptyFileList);
 
       expect(component.form().controls.document.value).toBe(initialValue);
     });
@@ -412,7 +412,7 @@ describe(ZacFile.name, () => {
       fixture.detectChanges();
     });
 
-    it("should update display control with file name without extension", () => {
+    it("should update display control with file name without extension", async () => {
       const mockFile = createMockFile("test-document.txt", 1024);
       const mockEvent = fromPartial<Event>({
         target: fromPartial<HTMLInputElement>({
@@ -420,7 +420,7 @@ describe(ZacFile.name, () => {
         }),
       });
 
-      component["selectedFile"](mockEvent);
+      await component["selectedFile"](mockEvent);
 
       expect(component["displayControl"].value).toBe("test-document");
     });

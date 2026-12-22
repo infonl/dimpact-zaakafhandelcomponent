@@ -442,7 +442,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
       menu.push(
         new ButtonMenuItem(
           "actie.document.toevoegen",
-          () => this.actionsSidenav().open(),
+          () => void this.actionsSidenav().open(),
           "upload_file",
         ),
       );
@@ -459,7 +459,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
             () => {
               this.smartDocumentsGroupId.set(undefined);
               this.smartDocumentsTemplateId.set(undefined);
-              this.actionsSidenav().open();
+              void this.actionsSidenav().open();
             },
             "note_add",
           ),
@@ -489,7 +489,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
   editTaak() {
     this.activeSideAction.set("actie.taak.wijzigen");
-    this.actionsSidenav().open();
+    void this.actionsSidenav().open();
   }
 
   onHardCodedFormSubmit(formGroup: FormGroup, partial = false) {

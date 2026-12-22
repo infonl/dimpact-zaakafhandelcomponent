@@ -85,7 +85,7 @@ async function setup(
     .mockReturnValue(
       mutationOptions({
         mutationKey: ["/rest/identity/behandelaar-groups"],
-        mutationFn: async () => groups,
+        mutationFn: () => Promise.resolve(groups),
       }),
     );
 

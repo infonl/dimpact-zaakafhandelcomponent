@@ -452,7 +452,7 @@ describe(CaseDetailsEditComponent.name, () => {
   });
 
   describe("current group in groep dropdown", () => {
-    it("should offer the behandelaar groups of the zaaktype of the zaak", async () => {
+    it("should offer the behandelaar groups of the zaaktype of the zaak", () => {
       const group = fromPartial<GeneratedType<"RestGroup">>({
         id: "g1",
         naam: "Group",

@@ -44,7 +44,7 @@ describe(SideNavComponent.name, () => {
   });
 
   describe("menu item rendering", () => {
-    it("should render header menu items", async () => {
+    it("should render header menu items", () => {
       const headerItem: MenuItem = {
         type: MenuItemType.HEADER,
         title: "test.header",
@@ -167,7 +167,7 @@ describe(SideNavComponent.name, () => {
       expect(anchor).toHaveAttribute("href", "https://example.com");
     });
 
-    it("should render href menu items as native anchor elements to enable browser navigation", async () => {
+    it("should render href menu items as native anchor elements to enable browser navigation", () => {
       const hrefItem = new HrefMenuItem(
         "test.href",
         "https://example.com",
@@ -183,7 +183,7 @@ describe(SideNavComponent.name, () => {
       );
     });
 
-    it("should render href menu items with download URLs for document downloads", async () => {
+    it("should render href menu items with download URLs for document downloads", () => {
       const downloadUrl = "/api/documents/12345/download";
       const hrefItem = new HrefMenuItem(
         "download.document",
@@ -297,7 +297,7 @@ describe(SideNavComponent.name, () => {
       expect(headerIcons.length).toBe(1);
     });
 
-    it("should use default icon for header when no icon provided", async () => {
+    it("should use default icon for header when no icon provided", () => {
       const headerItem: MenuItem = {
         type: MenuItemType.HEADER,
         title: "test.header",
@@ -325,7 +325,7 @@ describe(SideNavComponent.name, () => {
       expect(anchor).toHaveClass("mdc-list-item--disabled");
     });
 
-    it("should disable button menu items when disabled property is true", async () => {
+    it("should disable button menu items when disabled property is true", () => {
       const buttonItem = new ButtonMenuItem(
         "test.button",
         () => {},

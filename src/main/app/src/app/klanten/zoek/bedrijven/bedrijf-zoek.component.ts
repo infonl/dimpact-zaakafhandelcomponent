@@ -220,7 +220,7 @@ export class BedrijfZoekComponent implements OnInit, OnDestroy {
   }
 
   openBedrijfPagina(bedrijf: GeneratedType<"RestBedrijf">) {
-    this.sideNav()?.close();
+    void this.sideNav()?.close();
     const link = buildBedrijfRouteLink(bedrijf);
     if (link) {
       void this.router.navigate(link);

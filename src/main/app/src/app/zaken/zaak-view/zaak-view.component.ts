@@ -393,7 +393,7 @@ export class ZaakViewComponent
       .subscribe(() => this.sideActions.clear());
   }
 
-  protected async menuItemChanged(event: string | null) {
+  protected menuItemChanged(event: string | null) {
     this.sideActions.activeAction.set(event);
   }
 

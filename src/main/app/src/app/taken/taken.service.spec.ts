@@ -244,12 +244,12 @@ describe(TakenService.name, () => {
         testQueryClient.setQueryData(queryKey, []),
       );
       let staleWhenLeaving: boolean[] = [];
-      jest.spyOn(router, "navigateByUrl").mockImplementation(async () => {
+      jest.spyOn(router, "navigateByUrl").mockImplementation(() => {
         staleWhenLeaving = werklijstQueryKeys.map(
           (queryKey) =>
             testQueryClient.getQueryState(queryKey)?.isInvalidated ?? false,
         );
-        return true;
+        return Promise.resolve(true);
       });
 
       await succeed(mutationOptions(service));

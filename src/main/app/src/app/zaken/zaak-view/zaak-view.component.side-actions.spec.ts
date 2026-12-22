@@ -153,23 +153,27 @@ describe(ZaakViewComponent.name, () => {
     jest.spyOn(KlantenService.prototype, "readPersoon").mockReturnValue(
       queryOptions({
         queryKey: ["fakePersoon"],
-        queryFn: async () =>
-          fromPartial<GeneratedType<"RestPersoon">>({
-            naam: "fakePersoonNaam",
-            indicaties: [],
-          }),
+        queryFn: () =>
+          Promise.resolve(
+            fromPartial<GeneratedType<"RestPersoon">>({
+              naam: "fakePersoonNaam",
+              indicaties: [],
+            }),
+          ),
       }) as ReturnType<KlantenService["readPersoon"]>,
     );
     jest.spyOn(KlantenService.prototype, "readBedrijf").mockReturnValue(
       queryOptions({
         queryKey: ["fakeBedrijf"],
-        queryFn: async () =>
-          fromPartial<GeneratedType<"RestBedrijf">>({
-            naam: "fakeBedrijfNaam",
-            identificatieType: "VN",
-            vestigingsnummer: "fakeVestigingsnummer",
-            kvkNummer: "fakeKvkNummer",
-          }),
+        queryFn: () =>
+          Promise.resolve(
+            fromPartial<GeneratedType<"RestBedrijf">>({
+              naam: "fakeBedrijfNaam",
+              identificatieType: "VN",
+              vestigingsnummer: "fakeVestigingsnummer",
+              kvkNummer: "fakeKvkNummer",
+            }),
+          ),
       }) as ReturnType<KlantenService["readBedrijf"]>,
     );
 
@@ -248,10 +252,8 @@ describe(ZaakViewComponent.name, () => {
       expect(fixture.componentInstance.documentToMove()).toBe(document);
     });
 
-    it("follows the panel the side nav reports without opening the sidenav itself", async () => {
-      await fixture.componentInstance["menuItemChanged"](
-        "actie.document.toevoegen",
-      );
+    it("follows the panel the side nav reports without opening the sidenav itself", () => {
+      fixture.componentInstance["menuItemChanged"]("actie.document.toevoegen");
 
       expect(sideActions.activeAction()).toBe("actie.document.toevoegen");
       expect(openSideNav).not.toHaveBeenCalled();

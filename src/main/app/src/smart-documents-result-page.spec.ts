@@ -54,9 +54,12 @@ describe("smart-documents-result.html", () => {
 
   beforeEach(() => {
     global.fetch = fetchMock;
-    fetchMock.mockImplementation(async (url: string) => {
+    fetchMock.mockImplementation((url: string) => {
       const language = /\/assets\/i18n\/(\w+)\.json$/.exec(url)?.[1] ?? "";
-      return { ok: true, json: async () => labelsByLanguage[language] };
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(labelsByLanguage[language]),
+      });
     });
   });
 
@@ -170,7 +173,7 @@ describe("smart-documents-result.html", () => {
   });
 
   it("shows an error when the labels have no text for the result", async () => {
-    fetchMock.mockResolvedValue({ ok: true, json: async () => ({}) });
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
 
     await openPage("zaak=fakeZaak&result=success");
 

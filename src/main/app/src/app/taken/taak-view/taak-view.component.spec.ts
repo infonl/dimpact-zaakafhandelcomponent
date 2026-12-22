@@ -162,7 +162,7 @@ describe(TaakViewComponent.name, () => {
         provideHttpClientTesting(),
         provideQueryClient(testQueryClient),
       ],
-    }).compileComponents();
+    });
 
     fixture = TestBed.createComponent(TaakViewComponent);
     component = fixture.componentRef;

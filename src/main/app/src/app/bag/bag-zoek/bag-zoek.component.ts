@@ -205,8 +205,8 @@ export class BagZoekComponent {
   }
 
   protected openBagTonenPagina(bagObject: GeneratedType<"RestBagObject">) {
-    this.sideNav().close();
-    this.router.navigate([
+    void this.sideNav().close();
+    void this.router.navigate([
       "/bag-objecten",
       bagObject.bagObjectType?.toLowerCase(),
       bagObject.identificatie,

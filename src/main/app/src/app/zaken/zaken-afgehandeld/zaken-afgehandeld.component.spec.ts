@@ -33,7 +33,7 @@ describe(ZakenAfgehandeldComponent.name, () => {
   let component: ZakenAfgehandeldComponent;
   let fixture: ComponentFixture<ZakenAfgehandeldComponent>;
 
-  beforeEach(async () => {
+  beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ZakenAfgehandeldComponent, NoopAnimationsModule],
       providers: [

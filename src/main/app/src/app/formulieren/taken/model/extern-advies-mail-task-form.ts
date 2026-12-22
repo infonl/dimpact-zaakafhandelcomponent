@@ -118,7 +118,9 @@ export class ExternAdviesMailTaskForm extends AbstractTaskForm {
     ];
   }
 
-  async handleForm(taak: GeneratedType<"RestTask">): Promise<FormField[]> {
+  handleForm(
+    taak: GeneratedType<"RestTask">,
+  ): Promise<FormField[]> | FormField[] {
     return [
       {
         type: "plain-text",

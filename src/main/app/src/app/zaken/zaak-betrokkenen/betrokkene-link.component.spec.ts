@@ -74,13 +74,13 @@ describe(BetrokkeneLinkComponent.name, () => {
     jest.spyOn(KlantenService.prototype, "readPersoon").mockReturnValue(
       queryOptions({
         queryKey: persoonQueryKey,
-        queryFn: async () => mockPersoon,
+        queryFn: () => Promise.resolve(mockPersoon),
       }) as ReturnType<KlantenService["readPersoon"]>,
     );
     jest.spyOn(KlantenService.prototype, "readBedrijf").mockReturnValue(
       queryOptions({
         queryKey: bedrijfQueryKey,
-        queryFn: async () => mockBedrijf,
+        queryFn: () => Promise.resolve(mockBedrijf),
       }) as ReturnType<KlantenService["readBedrijf"]>,
     );
   });

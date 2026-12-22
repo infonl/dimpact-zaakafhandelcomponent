@@ -70,7 +70,7 @@ export async function runMutationOnSuccess<
 ) {
   await injectTestMutation({
     ...options,
-    mutationFn: async () => data as TData,
+    mutationFn: () => Promise.resolve(data as TData),
   }).mutateAsync(variables as TVariables);
 }
 
@@ -91,10 +91,9 @@ export async function runMutationOnSettled<
 ) {
   await injectTestMutation({
     ...options,
-    mutationFn: async () => {
-      if (error !== null) throw error;
-      return data as TData;
-    },
+    mutationFn: () =>
+      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a mutation can fail with any TError
+      error === null ? Promise.resolve(data as TData) : Promise.reject(error),
     meta: {
       ...options.meta,
       invalidate: options.meta?.invalidate,

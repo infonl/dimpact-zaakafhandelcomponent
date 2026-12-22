@@ -174,7 +174,9 @@ export const testQueryClient = createZacQueryClient(
   { defaultOptions: { queries: { retry: false } } },
 );
 export const mockMutationFn = (timeout = MUTATION_TIMEOUT) =>
-  new Promise((resolve) => sleep(timeout).then(resolve));
+  new Promise((resolve) => {
+    void sleep(timeout).then(resolve);
+  });
 
 // A spec that needs other values for these, provides its own; those override these.
 beforeEach(() => {

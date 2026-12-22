@@ -7,7 +7,8 @@ export function readFileContent(file: File): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
-    reader.onerror = (error) => reject(error);
+    reader.onerror = () =>
+      reject(reader.error ?? new Error(`Cannot read ${file.name}`));
     reader.readAsText(file);
   });
 }

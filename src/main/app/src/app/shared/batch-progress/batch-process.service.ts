@@ -54,7 +54,9 @@ export class BatchProcessService {
   constructor() {
     effect(() => {
       if (this.progress() === 100 && !this.options?.finalSubscription) {
-        Promise.resolve(this.options?.finally()).finally(() => this.stop());
+        void Promise.resolve(this.options?.finally()).finally(() =>
+          this.stop(),
+        );
       }
     });
   }
@@ -122,7 +124,7 @@ export class BatchProcessService {
 
     this.timeout = setTimeout(() => {
       timeout.onTimeout();
-      Promise.resolve(this.options?.finally()).finally(() => this.stop());
+      void Promise.resolve(this.options?.finally()).finally(() => this.stop());
     }, timeout.durationInMs ?? DEFAULT_PROCESS_TIMEOUT_IN_MS);
   }
 }

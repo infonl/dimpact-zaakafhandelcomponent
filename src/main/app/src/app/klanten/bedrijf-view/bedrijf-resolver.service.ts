@@ -32,8 +32,9 @@ export class BedrijfResolverService {
 
     const identificatieType = vestigingsnummer ? "VN" : this.getType(id);
 
+    let betrokkeneIdentificatie: BetrokkeneIdentificatie;
     try {
-      const betrokkeneIdentificatie = new BetrokkeneIdentificatie({
+      betrokkeneIdentificatie = new BetrokkeneIdentificatie({
         identificatieType,
         vestigingsnummer: vestigingsnummer
           ? vestigingsnummer
@@ -44,15 +45,15 @@ export class BedrijfResolverService {
         rsin:
           identificatieType === "RSIN" && id.length !== KVK_LENGTH ? id : null,
       });
-
-      return this.queryClient.query({
-        ...this.klantenService.readBedrijf(betrokkeneIdentificatie),
-        staleTime: "static",
-      });
     } catch {
       this.handleBetrokkeneError();
       return undefined;
     }
+
+    return this.queryClient.query({
+      ...this.klantenService.readBedrijf(betrokkeneIdentificatie),
+      staleTime: "static",
+    });
   }
 
   private handleBetrokkeneError() {

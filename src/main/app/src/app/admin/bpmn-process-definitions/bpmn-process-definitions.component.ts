@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
+import { HttpErrorResponse } from "@angular/common/http";
 import {
   Component,
   ElementRef,
@@ -159,7 +160,9 @@ export class BpmnProcessDefinitionsComponent
       .then((content) =>
         this.uploadMutation.mutate({ content, filename: file.name }),
       )
-      .catch((error) => this.foutAfhandelingService.foutAfhandelen(error));
+      .catch((error: unknown) =>
+        this.foutAfhandelingService.foutAfhandelen(error as HttpErrorResponse),
+      );
   }
 
   protected deleteProcessDefinition(processDefinition: {

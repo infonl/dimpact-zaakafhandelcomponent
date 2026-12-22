@@ -11,7 +11,7 @@ import { AbstractTaskForm } from "./abstract-task-form";
 
 @Service()
 export class DefaultTaskForm extends AbstractTaskForm {
-  async requestForm(): Promise<FormField[]> {
+  requestForm(): Promise<FormField[]> | FormField[] {
     return [
       {
         type: "textarea",
@@ -24,7 +24,9 @@ export class DefaultTaskForm extends AbstractTaskForm {
     ];
   }
 
-  async handleForm(taak: GeneratedType<"RestTask">): Promise<FormField[]> {
+  handleForm(
+    taak: GeneratedType<"RestTask">,
+  ): Promise<FormField[]> | FormField[] {
     return [
       {
         type: "plain-text",

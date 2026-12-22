@@ -11,6 +11,7 @@ describe(readFileContent.name, () => {
     onload: (() => void) | null;
     onerror: ((event: unknown) => void) | null;
     result: string | null;
+    error: DOMException | null;
   };
 
   const originalFileReader = global.FileReader;
@@ -21,6 +22,7 @@ describe(readFileContent.name, () => {
       onload: null,
       onerror: null,
       result: null,
+      error: null,
     };
     global.FileReader = jest.fn(
       () => mockFileReader,
@@ -42,12 +44,13 @@ describe(readFileContent.name, () => {
     expect(mockFileReader.readAsText).toHaveBeenCalledWith(file);
   });
 
-  it("should reject when FileReader encounters an error", async () => {
+  it("should reject with the error of the FileReader when it cannot read the file", async () => {
     const file = new File(["content"], "test.json");
-    const error = new ProgressEvent("error");
+    const error = new DOMException("fakeReadError", "NotReadableError");
+    mockFileReader.error = error;
 
     const promise = readFileContent(file);
-    mockFileReader.onerror?.(error);
+    mockFileReader.onerror?.(new ProgressEvent("error"));
 
     await expect(promise).rejects.toBe(error);
   });

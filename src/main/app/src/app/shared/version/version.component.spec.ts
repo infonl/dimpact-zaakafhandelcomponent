@@ -133,7 +133,7 @@ describe(VersionComponent.name, () => {
       expect(screen.getByText("Versie:")).toBeInTheDocument();
     });
 
-    it("shows no placeholder while the build information is loading", async () => {
+    it("shows no placeholder while the build information is loading", () => {
       fixture = TestBed.createComponent(VersionComponent);
       fixture.detectChanges();
 

@@ -5,6 +5,7 @@
 
 import { animate, style, transition, trigger } from "@angular/animations";
 import { DatePipe } from "@angular/common";
+import { HttpErrorResponse } from "@angular/common/http";
 import {
   Component,
   ElementRef,
@@ -153,7 +154,8 @@ export class BpmnProcessDefinitionItemComponent {
       ),
     ).then(
       (forms) => this.uploadProcessDefinitionFormsMutation.mutate(forms),
-      (error) => this.foutAfhandelingService.foutAfhandelen(error),
+      (error: unknown) =>
+        this.foutAfhandelingService.foutAfhandelen(error as HttpErrorResponse),
     );
   }
 
