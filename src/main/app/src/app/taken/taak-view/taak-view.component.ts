@@ -198,10 +198,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     ...this.takenService.complete(),
     onSuccess: (task) => {
       this.initSaved(task);
-      if (!task.formulierDefinitieId) return;
-      void this.taakFormulierenService
-        .getAngularTaskForm(task.formulierDefinitieId)
-        .onTaskCompleted(task, this.form, this.formFields());
+      void this.updateFormFieldsAfterCompletion(task);
     },
     onError: () => this.lastSubmitFailed.set(true),
   }));
@@ -548,6 +545,18 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     }
 
     this.updateTaakdataMutation.mutate(taak);
+  }
+
+  private async updateFormFieldsAfterCompletion(
+    taak: GeneratedType<"RestTask">,
+  ) {
+    if (!taak.formulierDefinitieId) return;
+    const build = this.formBuild;
+    const formFields = await this.taakFormulierenService
+      .getAngularTaskForm(taak.formulierDefinitieId)
+      .onTaskCompleted(taak, this.form, this.formFields());
+    if (build !== this.formBuild) return;
+    this.formFields.set(formFields);
   }
 
   private initSaved(taak: GeneratedType<"RestTask">) {

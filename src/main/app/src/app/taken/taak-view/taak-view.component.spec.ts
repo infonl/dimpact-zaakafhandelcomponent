@@ -577,7 +577,9 @@ describe(TaakViewComponent.name, () => {
       httpTestingController = TestBed.inject(HttpTestingController);
       jest
         .spyOn(taakFormulierenService, "getAngularTaskForm")
-        .mockReturnValue(fromPartial({ onTaskCompleted: jest.fn() }));
+        .mockReturnValue(
+          fromPartial({ onTaskCompleted: jest.fn().mockReturnValue([]) }),
+        );
     });
 
     it("should report a failure when saving fails", async () => {
@@ -639,7 +641,7 @@ describe(TaakViewComponent.name, () => {
 
     beforeEach(() => {
       httpTestingController = TestBed.inject(HttpTestingController);
-      onTaskCompleted = jest.fn();
+      onTaskCompleted = jest.fn().mockReturnValue([]);
       jest
         .spyOn(taakFormulierenService, "getAngularTaskForm")
         .mockReturnValue(fromPartial({ onTaskCompleted }));
@@ -681,6 +683,22 @@ describe(TaakViewComponent.name, () => {
         expect.anything(),
         expect.anything(),
       );
+    });
+
+    it("shows the form fields that the form of the completed taak returns", async () => {
+      const completedFields: FormField[] = [
+        { type: "documents", key: "ondertekenen", options: [] },
+      ];
+      onTaskCompleted.mockResolvedValue(completedFields);
+      component.instance.onHardCodedFormSubmit(formGroup());
+      await sleep();
+
+      httpTestingController
+        .expectOne("/rest/taken/complete")
+        .flush({ ...taak, status: "AFGEROND" });
+      await sleep();
+
+      expect(component.instance["formFields"]()).toEqual(completedFields);
     });
   });
 

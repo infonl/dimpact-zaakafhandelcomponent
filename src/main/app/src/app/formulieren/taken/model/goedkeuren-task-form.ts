@@ -99,11 +99,15 @@ export class GoedkeurenTaskForm extends AbstractTaskForm {
     const ondertekenenField = formFields.find(
       (formField) => formField.key === "ondertekenen",
     );
-    if (ondertekenenField?.type !== "documents") return;
+    if (ondertekenenField?.type !== "documents") return formFields;
 
     const signedDocuments = await this.readSignedDocuments(taak);
-    ondertekenenField.options = signedDocuments;
     form.get("ondertekenen")?.setValue(signedDocuments);
+    return formFields.map((formField) =>
+      formField === ondertekenenField
+        ? { ...ondertekenenField, options: signedDocuments }
+        : formField,
+    );
   }
 
   async handleForm(taak: GeneratedType<"RestTask">): Promise<FormField[]> {
