@@ -366,6 +366,31 @@ describe("HumanTaskDoComponent", () => {
       expect(userField?.options).toEqual(users);
     });
 
+    it("shows the users in the medewerker list that was opened before they arrived", async () => {
+      const user = userEvent.setup();
+      fixture.autoDetectChanges();
+      await waitFor(() =>
+        expect(screen.queryAllByRole("combobox")).toHaveLength(2),
+      );
+      const [groupField, userField] = screen.getAllByRole("combobox");
+      await user.click(groupField);
+      await user.click(await screen.findByRole("option", { name: "groep1" }));
+      await waitFor(() => expect(userField).toBeEnabled());
+      await user.click(userField);
+      expect(screen.queryByRole("option", { name: "User One" })).toBeNull();
+
+      httpTestingController.expectOne("/rest/identity/groups/1/users").flush([
+        fromPartial<GeneratedType<"RestUser">>({
+          username: "u1",
+          naam: "User One",
+        }),
+      ]);
+
+      expect(
+        await screen.findByRole("option", { name: "User One" }),
+      ).toBeInTheDocument();
+    });
+
     it("should keep the picked user when the users of the group are read again", async () => {
       const users = [
         fromPartial<GeneratedType<"RestUser">>({
