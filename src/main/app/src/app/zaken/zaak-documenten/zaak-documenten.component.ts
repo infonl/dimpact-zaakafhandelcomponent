@@ -41,10 +41,7 @@ import { from } from "rxjs";
 import { map } from "rxjs/operators";
 import { DocumentDialogService } from "../../informatie-objecten/document-dialog.service";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
-import {
-  FileFormat,
-  FileFormatUtil,
-} from "../../informatie-objecten/model/file-format";
+import { FileFormatUtil } from "../../informatie-objecten/model/file-format";
 import { FileIcon } from "../../informatie-objecten/model/file-icon";
 import { GekoppeldeZaakEnkelvoudigInformatieobject } from "../../informatie-objecten/model/gekoppelde.zaak.enkelvoudig.informatieobject";
 import { detailExpand } from "../../shared/animations/animations";
@@ -299,7 +296,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   }
 
   isPreviewBeschikbaar(formaat?: string | null) {
-    return FileFormatUtil.isPreviewAvailable(formaat as FileFormat);
+    return FileFormatUtil.isPreviewAvailable(formaat);
   }
 
   protected togglePreview(
@@ -379,7 +376,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   ) {
     return (
       Boolean(enkelvoudigInformatieobject.rechten?.canWijzigen) &&
-      FileFormatUtil.isOffice(enkelvoudigInformatieobject.formaat as FileFormat) // The backend converter supports other formats (such as .txt), but only allow office formats in the UI
+      FileFormatUtil.isOffice(enkelvoudigInformatieobject.formaat) // The backend converter supports other formats (such as .txt), but only allow office formats in the UI
     );
   }
 

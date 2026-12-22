@@ -259,7 +259,7 @@ export class HttpClient {
           );
         }
 
-        url = url.replace(placeholder, `${value}`);
+        url = url.replace(placeholder, String(value));
       }
     }
 

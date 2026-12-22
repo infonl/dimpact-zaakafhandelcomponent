@@ -136,7 +136,8 @@ export class ZaakBetrokkeneListComponent {
       (betrokkene.vestigingsnummer ??
         betrokkene.kvkNummer ??
         betrokkene.bsn ??
-        betrokkene.naam);
+        betrokkene.naam ??
+        "");
     this.zaakDialogService.openOntkoppelBetrokkene(
       betrokkeneIdentificatie,
       dialogWrite(this.deleteBetrokkeneMutation, (reden: string) => ({

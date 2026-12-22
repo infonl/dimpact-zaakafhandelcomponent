@@ -29,7 +29,7 @@ export class DocumentViewerComponent {
 
   protected readonly previewSrc = computed(() => {
     const document = this.document();
-    if (!FileFormatUtil.isPreviewAvailable(document.formaat as FileFormat)) {
+    if (!FileFormatUtil.isPreviewAvailable(document.formaat)) {
       return null;
     }
 
@@ -41,7 +41,7 @@ export class DocumentViewerComponent {
   });
 
   isImage() {
-    return FileFormatUtil.isImage(this.document().formaat as FileFormat);
+    return FileFormatUtil.isImage(this.document().formaat);
   }
 
   isPDF() {

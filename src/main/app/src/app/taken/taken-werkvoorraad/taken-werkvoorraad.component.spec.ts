@@ -280,8 +280,12 @@ describe(TakenWerkvoorraadComponent.name, () => {
           request.flush(
             fromPartial<GeneratedType<"RestTask">>({
               behandelaar: {
-                username: "behandelaarIdVan" + request.request.body.taakId,
-                naam: "behandelaarVan" + request.request.body.taakId,
+                username:
+                  "behandelaarIdVan" +
+                  (request.request.body as { taakId: string }).taakId,
+                naam:
+                  "behandelaarVan" +
+                  (request.request.body as { taakId: string }).taakId,
               },
             }),
           ),

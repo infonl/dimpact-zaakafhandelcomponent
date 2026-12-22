@@ -175,10 +175,7 @@ const typeCheckedRulesNotYetOn = Object.fromEntries(
     "array-type",
     "consistent-type-definitions",
     "dot-notation",
-    "no-base-to-string",
     "no-deprecated",
-    "no-extraneous-class",
-    "no-misused-spread",
     "no-non-null-assertion",
     "no-unnecessary-condition",
     "no-unnecessary-type-arguments",
@@ -186,16 +183,10 @@ const typeCheckedRulesNotYetOn = Object.fromEntries(
     "no-unsafe-argument",
     "no-unsafe-assignment",
     "no-unsafe-call",
-    "no-unsafe-class-instance-assignment",
-    "no-unsafe-enum-assignment",
-    "no-unsafe-enum-comparison",
     "no-unsafe-member-access",
     "no-unsafe-return",
-    "prefer-literal-enum-member",
     "prefer-nullish-coalescing",
     "prefer-optional-chain",
-    "restrict-plus-operands",
-    "restrict-template-expressions",
   ].map((rule) => [`@typescript-eslint/${rule}`, "off"]),
 );
 
@@ -266,6 +257,17 @@ module.exports = defineConfig(
       "@angular-eslint/prefer-output-emitter-ref": "error",
       // Angular declares an output without a value as output<void>(), which this rule rejects.
       "@typescript-eslint/no-invalid-void-type": "off",
+      // String(value) on an unknown value is on purpose; the restrict-* rules cover templates and +.
+      "@typescript-eslint/no-base-to-string": "off",
+      // View models and the stubs in specs are object literals with the shape of the class.
+      "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
+      // StaleTimes is easier to read as minutes times seconds.
+      "@typescript-eslint/prefer-literal-enum-member": "off",
+      "@typescript-eslint/no-misused-spread": [
+        "error",
+        // These classes only hold data.
+        { allow: ["MatDialogConfig", "ZaakafhandelParametersListParameters"] },
+      ],
       // Its fix is a non-null assertion, which no-non-null-assertion rejects.
       "@typescript-eslint/non-nullable-type-assertion-style": "off",
       "@typescript-eslint/dot-notation": [
@@ -287,7 +289,7 @@ module.exports = defineConfig(
       "@typescript-eslint/no-dynamic-delete": "off",
       "@typescript-eslint/no-extraneous-class": [
         "error",
-        { allowWithDecorator: true },
+        { allowStaticOnly: true, allowWithDecorator: true },
       ],
       "@typescript-eslint/restrict-template-expressions": [
         "error",

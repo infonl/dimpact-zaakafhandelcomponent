@@ -68,6 +68,19 @@ describe(BesluitIndicatiesComponent.name, () => {
     expect(chip).not.toHaveClass("mat-mdc-chip-highlighted");
   });
 
+  it("shows INGETROKKEN without a tooltip when the besluit has no vervalreden", async () => {
+    await setup(makeBesluit({ isIngetrokken: true, vervalreden: null }));
+
+    expect(
+      screen.getByRole("option", { name: "indicatie.ingetrokken" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("presentation", {
+        description: /besluit.vervalreden/,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows INGETROKKEN once the besluit input changes to an ingetrokken besluit", async () => {
     const { fixture } = await setup(makeBesluit({ isIngetrokken: false }));
 

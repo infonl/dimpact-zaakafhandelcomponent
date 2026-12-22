@@ -51,6 +51,8 @@ export class BesluitIndicatiesComponent extends IndicatiesComponent {
   });
 
   private getIntrekToelichting(besluit: GeneratedType<"RestBesluit">) {
+    if (!besluit.vervalreden) return "";
+
     return this.translate.instant(
       toI18nKey("besluit.vervalreden." + besluit.vervalreden),
     );

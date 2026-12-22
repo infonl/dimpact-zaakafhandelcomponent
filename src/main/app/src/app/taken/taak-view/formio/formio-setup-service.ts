@@ -21,23 +21,25 @@ import { ZakenService } from "../../../zaken/zaken.service";
 import { renderFieldError } from "./formio-component-utils";
 
 export const ZAC_FIELD_ATTRIBUTE = "ZAC_TYPE";
-export enum KNOWN_ZAC_FIELDS {
-  GROEP = "ZAC_groep",
-  MEDEWERKER = "ZAC_medewerker",
-  SMART_DOCUMENTS_TEMPLATE_GROUPS = "ZAC_smart_documents_template_groups",
-  SMART_DOCUMENTS_TEMPLATE_GROUP_TEMPLATES = "ZAC_smart_documents_template_group_templates",
-  REFERENTIE_TABEL = "ZAC_referentie_tabel",
-  DOCUMENTEN = "ZAC_documenten",
-  DOCUMENTEN_NIET_ONDERTEKEND = "ZAC_documenten_niet_ondertekend",
-  GEKOZEN_DOCUMENTEN_NIET_ONDERTEKEND = "ZAC_gekozen_documenten_niet_ondertekend",
-  REGEL_LINK = "ZAC_regel_link_tekstueel",
-  REGEL_LINK_VIEW_ICON = "ZAC_regel_link_oog_icoon",
-  RESULTAAT = "ZAC_resultaat",
-  STATUS = "ZAC_status",
-  PROCESS_DATA = "ZAC_process_data",
-  VERTROUWELIJKHEIDAANDUIDING = "ZAC_vertrouwelijkheidaanduiding",
-  BRONDATUM = "ZAC_brondatum",
-}
+export const KNOWN_ZAC_FIELDS = {
+  GROEP: "ZAC_groep",
+  MEDEWERKER: "ZAC_medewerker",
+  SMART_DOCUMENTS_TEMPLATE_GROUPS: "ZAC_smart_documents_template_groups",
+  SMART_DOCUMENTS_TEMPLATE_GROUP_TEMPLATES:
+    "ZAC_smart_documents_template_group_templates",
+  REFERENTIE_TABEL: "ZAC_referentie_tabel",
+  DOCUMENTEN: "ZAC_documenten",
+  DOCUMENTEN_NIET_ONDERTEKEND: "ZAC_documenten_niet_ondertekend",
+  GEKOZEN_DOCUMENTEN_NIET_ONDERTEKEND:
+    "ZAC_gekozen_documenten_niet_ondertekend",
+  REGEL_LINK: "ZAC_regel_link_tekstueel",
+  REGEL_LINK_VIEW_ICON: "ZAC_regel_link_oog_icoon",
+  RESULTAAT: "ZAC_resultaat",
+  STATUS: "ZAC_status",
+  PROCESS_DATA: "ZAC_process_data",
+  VERTROUWELIJKHEIDAANDUIDING: "ZAC_vertrouwelijkheidaanduiding",
+  BRONDATUM: "ZAC_brondatum",
+} as const;
 
 /** The key of the field in which the user chooses the resultaattype that decides whether the brondatum is shown. */
 export const ZAC_TOON_BRONDATUM_ATTRIBUTE = "ZAC_TOON_BRONDATUM";
@@ -326,7 +328,7 @@ export class FormioSetupService {
    *     }
    */
   extractFieldsetName(component: ExtendedComponentSchema) {
-    return component.key.split("_").slice(0, -1).join("_");
+    return (component.key as string).split("_").slice(0, -1).join("_");
   }
 
   extractSmartDocumentsGroupId(event: FormioCustomEvent): string | undefined {

@@ -3,24 +3,25 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-export enum FileFormat {
-  PDF = "application/pdf",
-  JPEG = "image/jpeg",
-  BMP = "image/bmp",
-  GIF = "image/gif",
-  PNG = "image/png",
-  TEXT = "text/plain",
-  XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  XLS = "application/vnd.ms-excel",
-  EML = "message/rfc822",
-  PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  PPT = "application/vnd.ms-powerpoint",
-  DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  DOC = "application/msword",
-  ODT = "application/vnd.oasis.opendocument.text",
-  VSD = "application/vnd.visio",
-  RTF = "application/rtf",
-}
+export const FileFormat = {
+  PDF: "application/pdf",
+  JPEG: "image/jpeg",
+  BMP: "image/bmp",
+  GIF: "image/gif",
+  PNG: "image/png",
+  TEXT: "text/plain",
+  XLSX: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  XLS: "application/vnd.ms-excel",
+  EML: "message/rfc822",
+  PPTX: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  PPT: "application/vnd.ms-powerpoint",
+  DOCX: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  DOC: "application/msword",
+  ODT: "application/vnd.oasis.opendocument.text",
+  VSD: "application/vnd.visio",
+  RTF: "application/rtf",
+} as const;
+export type FileFormat = (typeof FileFormat)[keyof typeof FileFormat];
 
 export const FileFormatExtensionMapping = {
   [FileFormat["PDF"]]: ".pdf",
@@ -42,7 +43,7 @@ export const FileFormatExtensionMapping = {
 };
 
 export class FileFormatUtil {
-  static isPreviewAvailable(format: FileFormat): boolean {
+  static isPreviewAvailable(format?: string | null): boolean {
     return (
       format === FileFormat.PDF ||
       format === FileFormat.JPEG ||
@@ -51,7 +52,7 @@ export class FileFormatUtil {
     );
   }
 
-  static isImage(format: FileFormat): boolean {
+  static isImage(format?: string | null): boolean {
     return (
       format === FileFormat.JPEG ||
       format === FileFormat.PNG ||
@@ -60,7 +61,7 @@ export class FileFormatUtil {
     );
   }
 
-  static isOffice(format: FileFormat): boolean {
+  static isOffice(format?: string | null): boolean {
     return (
       format === FileFormat.DOC ||
       format === FileFormat.DOCX ||

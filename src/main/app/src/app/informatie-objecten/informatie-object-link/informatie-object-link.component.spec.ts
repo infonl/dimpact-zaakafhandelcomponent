@@ -137,7 +137,7 @@ describe(InformatieObjectLinkComponent.name, () => {
       .spyOn(TestBed.inject(TranslateService), "instant")
       .mockImplementation((key, parameters) =>
         parameters?.["documentID"]
-          ? `${key} ${parameters["documentID"]}`
+          ? `${String(key)} ${String(parameters["documentID"])}`
           : String(key),
       );
 

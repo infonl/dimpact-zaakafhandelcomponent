@@ -32,7 +32,7 @@ jest.mock("./file.helper");
 
 function makeFileList(...files: File[]): FileList {
   return fromPartial<FileList>({
-    ...files,
+    ...Object.fromEntries(files.entries()),
     length: files.length,
     item: (index: number) => files[index] ?? null,
   });
