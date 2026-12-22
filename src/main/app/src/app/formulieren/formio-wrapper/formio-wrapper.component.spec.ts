@@ -4,6 +4,7 @@
  */
 import { ElementRef } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { Formio } from "@formio/angular";
 import {
   configure,
   render,
@@ -12,7 +13,6 @@ import {
   within,
 } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
-import { Formio } from "@formio/angular";
 import { flushMicrotasks, fromPartial } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
