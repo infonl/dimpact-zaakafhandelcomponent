@@ -105,5 +105,5 @@ export function routeOf(sequenceFlow: ModdleObject) {
 
 export function isDefaultFlow(sequenceFlow: ModdleObject) {
   const source = sourceOf(sequenceFlow);
-  return source !== null && source.get("default") === sequenceFlow;
+  return source?.get("default") === sequenceFlow;
 }

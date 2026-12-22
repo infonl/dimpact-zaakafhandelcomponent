@@ -184,8 +184,6 @@ const typeCheckedRulesNotYetOn = Object.fromEntries(
     "no-unsafe-call",
     "no-unsafe-member-access",
     "no-unsafe-return",
-    "prefer-nullish-coalescing",
-    "prefer-optional-chain",
   ].map((rule) => [`@typescript-eslint/${rule}`, "off"]),
 );
 
@@ -283,6 +281,11 @@ module.exports = defineConfig(
       "@typescript-eslint/no-empty-function": [
         "error",
         { allow: ["arrowFunctions", "methods"] },
+      ],
+      // `||` on text, numbers and booleans is deliberate here: an empty text counts as missing.
+      "@typescript-eslint/prefer-nullish-coalescing": [
+        "error",
+        { ignorePrimitives: { boolean: true, number: true, string: true } },
       ],
       // Filters and search terms are JSON records: a cleared one has to lose its key.
       "@typescript-eslint/no-dynamic-delete": "off",

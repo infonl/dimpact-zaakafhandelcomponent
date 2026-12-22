@@ -85,13 +85,13 @@ describe(ZaakCreateComponent.name, () => {
         pause: () => {},
         cancel: () => {},
         finish: () => {
-          (listeners["finish"] || []).forEach((cb) => cb());
+          (listeners["finish"] ?? []).forEach((cb) => cb());
         },
         addEventListener: (name: string, cb: () => void) => {
-          (listeners[name] ||= []).push(cb);
+          (listeners[name] ??= []).push(cb);
         },
         removeEventListener: (name: string, cb: () => void) => {
-          listeners[name] = (listeners[name] || []).filter((fn) => fn !== cb);
+          listeners[name] = (listeners[name] ?? []).filter((fn) => fn !== cb);
         },
         finished: Promise.resolve(),
       };

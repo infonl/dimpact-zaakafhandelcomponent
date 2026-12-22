@@ -230,8 +230,7 @@ describe(ZacRadio.name, () => {
       const compareFn = (
         option: TestOption | null,
         otherOption: TestOption | null,
-      ) =>
-        option !== null && otherOption !== null && option.id === otherOption.id;
+      ) => option !== null && option.id === otherOption?.id;
       componentRef.setInput("compare", compareFn);
       fixture.detectChanges();
 

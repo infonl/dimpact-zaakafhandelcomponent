@@ -185,11 +185,7 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
     Object.defineProperty(ownerDocument, "activeElement", {
       get() {
         let element = activeElementDescriptor.get?.call(ownerDocument);
-        while (
-          element &&
-          element.shadowRoot &&
-          element.shadowRoot.activeElement
-        ) {
+        while (element?.shadowRoot?.activeElement) {
           element = element.shadowRoot.activeElement;
         }
         return element;

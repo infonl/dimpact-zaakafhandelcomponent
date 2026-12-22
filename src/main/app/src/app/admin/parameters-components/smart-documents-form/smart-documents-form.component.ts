@@ -208,7 +208,7 @@ export class SmartDocumentsFormComponent {
             "informatieObjectTypeUUID" in template
               ? template.informatieObjectTypeUUID
               : "",
-        })) || undefined,
+        })) ?? undefined,
       groups: group.groups ? this.convertApiData(group.groups) : undefined,
     }));
   }
