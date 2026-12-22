@@ -114,7 +114,7 @@ export class BedrijfZoekComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
 
   public readonly formGroup = this.formBuilder.group({
-    kvkNummer: this.formBuilder.control<number | null>(null, [
+    kvkNummer: this.formBuilder.control<string | null>(null, [
       Validators.minLength(KVK_LENGTH),
       Validators.maxLength(KVK_LENGTH),
     ]),
@@ -212,11 +212,7 @@ export class BedrijfZoekComponent implements OnInit, OnDestroy {
   }
 
   zoekBedrijven() {
-    const data = this.formGroup.value;
-    this.searchCriteria.set({
-      ...data,
-      kvkNummer: data.kvkNummer ? String(data.kvkNummer) : null,
-    });
+    this.searchCriteria.set(this.formGroup.value);
   }
 
   openBedrijfPagina(bedrijf: GeneratedType<"RestBedrijf">) {

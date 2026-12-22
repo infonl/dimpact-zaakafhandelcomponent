@@ -36,7 +36,7 @@
       </mat-option>
     }
     @if (!isRequired() && !isLoading()) {
-      <mat-option [value]="">
+      <mat-option [value]="null">
         {{
           "geen.generiek"
             | translate: { label: (labelKey() | translate | lowercase) }

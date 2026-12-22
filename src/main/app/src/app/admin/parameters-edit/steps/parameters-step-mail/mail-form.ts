@@ -38,7 +38,7 @@ export type MailForm = FormGroup<{
   intakeMail: FormControl<StatusMailOption>;
   afrondenMail: FormControl<StatusMailOption>;
   mailtemplateKoppelingen: FormRecord<
-    FormControl<GeneratedType<"RestMailtemplate"> | null | undefined>
+    FormControl<GeneratedType<"RestMailtemplate"> | null>
   >;
   zaakAfzenders: FormArray<ZaakAfzenderForm>;
   automaticEmailConfirmation: AutomaticEmailConfirmationForm;
@@ -123,7 +123,7 @@ export function createMailForm({
   >
 >): MailForm {
   const koppelingen = new FormRecord<
-    FormControl<GeneratedType<"RestMailtemplate"> | null | undefined>
+    FormControl<GeneratedType<"RestMailtemplate"> | null>
   >({});
   for (const mail of getBeschikbareMailtemplateKoppelingen()) {
     koppelingen.addControl(
@@ -166,9 +166,7 @@ export function toMailtemplateKoppelingen(
   }
   return getBeschikbareMailtemplateKoppelingen()
     .map((mail) => controls[mail].getRawValue())
-    .filter(
-      (mailtemplate) => mailtemplate !== null && mailtemplate !== undefined,
-    )
+    .filter((mailtemplate) => mailtemplate !== null)
     .map((mailtemplate) => ({ mailtemplate }));
 }
 

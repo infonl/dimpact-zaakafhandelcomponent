@@ -141,6 +141,24 @@ describe(ZacSelect.name, () => {
       expect(typeof result).toBe("number");
     });
   });
+
+  it("gives null when the user chooses the none option", async () => {
+    const user = userEvent.setup();
+    const option: TestOption = { id: 1, name: "Test Option" };
+    const form = createTestForm();
+    form.controls.option.setValue(option);
+    componentRef.setInput("form", form);
+    componentRef.setInput("key", "option");
+    componentRef.setInput("optionDisplayValue", "name");
+    componentRef.setInput("options", [option]);
+    fixture.detectChanges();
+
+    await user.click(screen.getByRole("combobox"));
+    await user.click(screen.getByRole("option", { name: "geen.generiek" }));
+
+    expect(form.controls.option.value).toBeNull();
+  });
+
   describe("the suffix of an option", () => {
     it("should translate a suffix that the backend sends as a key with a SNAKE_CASE constant", async () => {
       const user = userEvent.setup();
