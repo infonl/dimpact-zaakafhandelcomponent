@@ -104,8 +104,6 @@ export class ZaakBetrokkeneListComponent {
           staleTime: "static",
         });
 
-        if (!bedrijf) return;
-
         let gegevens = bedrijf.naam ?? "";
         if (bedrijf.adres?.volledigAdres)
           gegevens += `,\n${bedrijf.adres.volledigAdres}`;

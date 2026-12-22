@@ -34,7 +34,7 @@ const makePersoon = (
   fromPartial<GeneratedType<"RestPersoon">>({ indicaties });
 
 const setup = async (
-  persoon: GeneratedType<"RestPersoon"> | undefined,
+  persoon: GeneratedType<"RestPersoon">,
   layout: IndicatiesLayout,
 ) => {
   const view = await render(PersoonIndicatiesComponent, {
@@ -53,20 +53,6 @@ describe(PersoonIndicatiesComponent.name, () => {
     await setup(makePersoon([]), IndicatiesLayout.COMPACT);
 
     expect(screen.queryAllByRole("option")).toHaveLength(0);
-  });
-
-  it("shows no indicaties while the persoon is still undefined, and shows them once it arrives", async () => {
-    const { fixture } = await setup(undefined, IndicatiesLayout.EXTENDED);
-
-    expect(screen.queryAllByRole("option")).toHaveLength(0);
-
-    fixture.componentRef.setInput("persoon", makePersoon(["OVERLEDEN"]));
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    expect(
-      screen.getByRole("option", { name: "indicatie.overleden" }),
-    ).toBeInTheDocument();
   });
 
   it.each(persoonIndicatieMetadata)(

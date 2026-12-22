@@ -428,7 +428,7 @@ describe(ParametersEditComponent.name, () => {
 
         expect(
           (await screen.findAllByRole("option")).map((option) =>
-            option.textContent?.trim(),
+            option.textContent.trim(),
           ),
         ).toEqual([
           "Generiek zaakafhandelmodel",

@@ -106,6 +106,7 @@ describe(InboxDocumentenService.name, () => {
       await runMutationOnSuccess(
         service.delete(),
         fromPartial<GeneratedType<"RestInboxDocument">>({ id: 42 }),
+        { isInformatieobjectDeleted: true },
       );
 
       expect(testQueryClient.getQueryState(listQueryKey)?.isInvalidated).toBe(

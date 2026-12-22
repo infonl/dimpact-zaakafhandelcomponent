@@ -125,7 +125,7 @@ describe(TaakEditComponent.name, () => {
     await user.click(select);
     const options = screen
       .getAllByRole("option")
-      .map((option) => option.textContent?.trim());
+      .map((option) => option.textContent.trim());
     await user.keyboard("{Escape}");
     return options;
   }

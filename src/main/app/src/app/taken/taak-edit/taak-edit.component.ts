@@ -92,8 +92,8 @@ export class TaakEditComponent {
     group: GeneratedType<"RestGroup">,
   ): string =>
     group.isActive === false
-      ? `${group.naam ?? ""} (${this.translateService.instant("inactief").toLowerCase()})`
-      : (group.naam ?? "");
+      ? `${group.naam} (${this.translateService.instant("inactief").toLowerCase()})`
+      : group.naam;
 
   protected readonly mutation = injectMutation(() => ({
     ...this.takenService.toekennen(),

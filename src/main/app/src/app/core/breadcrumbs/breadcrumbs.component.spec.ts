@@ -182,7 +182,7 @@ describe(BreadcrumbsComponent.name, () => {
   function crumbs() {
     return within(screen.getByRole("navigation", { name: "Kruimelpad" }))
       .getAllByRole("listitem")
-      .map((item) => item.textContent?.trim());
+      .map((item) => item.textContent.trim());
   }
 
   it("shows the title of every route from the root down to the page", async () => {

@@ -176,7 +176,7 @@ export class FoutAfhandelingService {
 
     const errorMessage = err.error?.message || err.message;
 
-    const errorDetail = err?.error?.exception;
+    const errorDetail = err.error?.exception;
 
     // The plain dialog has no room for the waarschuwing, so it goes to the detailed one.
     if (err.status === 400 && !errorDetail && !options.waarschuwing) {

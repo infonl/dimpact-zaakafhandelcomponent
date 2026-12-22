@@ -77,7 +77,7 @@ export class BagLocatieComponent implements OnInit, AfterViewInit {
     );
     register(proj4);
     proj
-      ?.get(this.RDNEW)
+      .get(this.RDNEW)
       ?.setExtent([-285401.92, 22598.08, 595401.92, 903401.92]);
 
     effect(() => {
@@ -100,11 +100,6 @@ export class BagLocatieComponent implements OnInit, AfterViewInit {
       return;
     }
     const projectionExtent = projection.getExtent();
-
-    if (!projectionExtent) {
-      console.warn("Projection extent not found");
-      return;
-    }
 
     const width = extent.getWidth(projectionExtent) / 256;
     const extentMatrix = 20;
@@ -179,7 +174,7 @@ export class BagLocatieComponent implements OnInit, AfterViewInit {
       this.addVlak(coordinates);
     }
     if (geometry.type === "GEOMETRY_COLLECTION") {
-      geometry?.geometrycollection?.forEach((g) => this.draw(g));
+      geometry.geometrycollection?.forEach((g) => this.draw(g));
     }
   }
 

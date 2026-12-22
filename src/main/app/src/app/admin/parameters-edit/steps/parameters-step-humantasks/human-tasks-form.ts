@@ -62,7 +62,7 @@ export function syncReferentieTabellen(
     formulierDefinities.find(
       ({ id }) => id === humanTaskForm.controls.formulierDefinitieId.value,
     )?.veldDefinities ?? []
-  ).map(({ naam }) => naam ?? "");
+  ).map(({ naam }) => naam);
   const { referentieTabellen: referentieTabellenForm } = humanTaskForm.controls;
 
   for (const veld of Object.keys(referentieTabellenForm.controls)) {
@@ -85,7 +85,7 @@ function createHumanTaskForm(
   const referentieTabellen = new FormRecord<HumanTaskReferentieTabelForm>({});
   for (const referentieTabel of humanTaskParameters.referentieTabellen ?? []) {
     referentieTabellen.addControl(
-      referentieTabel.veld ?? "",
+      referentieTabel.veld,
       createHumanTaskReferentieTabelForm(referentieTabel),
     );
   }
@@ -93,7 +93,7 @@ function createHumanTaskForm(
   const form: HumanTaskForm = new FormGroup({
     id: new FormControl(humanTaskParameters.id ?? null),
     planItemDefinition: new FormControl(
-      humanTaskParameters.planItemDefinition ?? {},
+      humanTaskParameters.planItemDefinition,
       { nonNullable: true },
     ),
     formulierDefinitieId: new FormControl(
@@ -127,8 +127,8 @@ export function createHumanTasksForm(
   return new FormArray(
     [...(humanTaskParameters ?? [])]
       .sort((a, b) =>
-        (a.planItemDefinition?.naam ?? "").localeCompare(
-          b.planItemDefinition?.naam ?? "",
+        (a.planItemDefinition.naam ?? "").localeCompare(
+          b.planItemDefinition.naam ?? "",
         ),
       )
       .map(createHumanTaskForm),

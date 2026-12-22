@@ -178,7 +178,7 @@ export class InformatieObjectLinkComponent {
     onSuccess: (result) => {
       this.close();
       this.bulkLinkFinished.emit({
-        notLinkedIds: result.mislukt?.map(({ id }) => id!) ?? [],
+        notLinkedIds: result.mislukt.map(({ id }) => id!),
       });
     },
     onError: (_error, { ids }) =>
@@ -235,10 +235,10 @@ export class InformatieObjectLinkComponent {
   protected isLinking(row: GeneratedType<"RestZaakKoppelenZoekObject">) {
     return (
       (this.linkOntkoppeldeDocumentenMutation.isPending() &&
-        this.linkOntkoppeldeDocumentenMutation.variables()?.nieuweZaakID ===
+        this.linkOntkoppeldeDocumentenMutation.variables().nieuweZaakID ===
           row.identificatie) ||
       (this.linkDocumentMutation.isPending() &&
-        this.linkDocumentMutation.variables()?.nieuweZaakID ===
+        this.linkDocumentMutation.variables().nieuweZaakID ===
           row.identificatie)
     );
   }

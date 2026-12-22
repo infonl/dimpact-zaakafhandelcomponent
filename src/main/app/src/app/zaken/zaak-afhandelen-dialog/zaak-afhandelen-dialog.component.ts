@@ -217,7 +217,7 @@ export class ZaakAfhandelenDialogComponent {
         }
 
         if (value?.isDatumKenmerkVerplicht) {
-          this.brondatumLabel.set(value?.datumKenmerkOmschrijving);
+          this.brondatumLabel.set(value.datumKenmerkOmschrijving);
         }
         this.form.controls.brondatum.updateValueAndValidity();
       });

@@ -260,7 +260,7 @@ async function renderWerklijst(
     const [headerRow] = screen.getAllByRole("row");
     return within(headerRow)
       .getAllByRole("columnheader")
-      .map((header) => header.textContent?.trim());
+      .map((header) => header.textContent.trim());
   }
 
   async function showColumn(column: string) {

@@ -191,7 +191,7 @@ describe(ZaakLinkComponent.name, () => {
     await user.click(relationTypeSelect());
 
     expect(
-      screen.getAllByRole("option").map((option) => option.textContent?.trim()),
+      screen.getAllByRole("option").map((option) => option.textContent.trim()),
     ).toEqual([
       "zaak.koppelen.link.type.deelzaak",
       "zaak.koppelen.link.type.hoofdzaak",
@@ -674,7 +674,7 @@ describe(ZaakLinkComponent.name, () => {
       await setup(openZaakThatMayBeLinked(), [startableZaaktype]);
 
       expect(
-        screen.getAllByRole("tab").map((tab) => tab.textContent?.trim()),
+        screen.getAllByRole("tab").map((tab) => tab.textContent.trim()),
       ).toEqual([
         "zaak.koppelen.tab.bestaande-zaak",
         "zaak.koppelen.tab.nieuwe-zaak",
@@ -715,7 +715,7 @@ describe(ZaakLinkComponent.name, () => {
 
       expect(
         (await screen.findAllByRole("option")).map((option) =>
-          option.textContent?.trim(),
+          option.textContent.trim(),
         ),
       ).toEqual([
         "zaak.koppelen.nieuw.type.gerelateerd",

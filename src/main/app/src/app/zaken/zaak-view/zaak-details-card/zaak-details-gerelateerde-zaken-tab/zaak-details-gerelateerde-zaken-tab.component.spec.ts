@@ -64,7 +64,7 @@ describe(ZaakDetailsGerelateerdeZakenTabComponent.name, () => {
 
     const headers = screen()
       .getAllByRole("columnheader")
-      .map((header) => header.textContent?.trim());
+      .map((header) => header.textContent.trim());
 
     expect(headers).toEqual([
       "gerelateerde.zaak.identificatie",
@@ -83,7 +83,7 @@ describe(ZaakDetailsGerelateerdeZakenTabComponent.name, () => {
     const [, dataRow] = screen().getAllByRole("row");
     const cells = within(dataRow)
       .getAllByRole("cell")
-      .map((cell) => cell.textContent?.trim());
+      .map((cell) => cell.textContent.trim());
 
     expect(cells.slice(0, -1)).toEqual([
       "ZAAK-2026-0002",

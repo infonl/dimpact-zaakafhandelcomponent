@@ -41,7 +41,7 @@ describe.each([
   const paragraphTexts = () =>
     screen
       .getAllByRole("paragraph")
-      .map((paragraph) => paragraph.textContent?.replace(/\s+/g, " ").trim());
+      .map((paragraph) => paragraph.textContent.replace(/\s+/g, " ").trim());
 
   beforeEach(() => {
     global.fetch = fetchMock;

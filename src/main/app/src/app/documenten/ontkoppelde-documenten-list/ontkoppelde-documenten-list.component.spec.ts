@@ -166,7 +166,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
 
   afterEach(() => {
     httpTestingController
-      ?.match(() => true)
+      .match(() => true)
       .forEach((request) => request.flush([]));
   });
 

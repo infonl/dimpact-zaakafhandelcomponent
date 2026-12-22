@@ -64,7 +64,7 @@ describe(KlantZakenTabelComponent.name, () => {
     const betrokkeneCell = within(row).getAllByRole("cell")[1];
     return within(betrokkeneCell)
       .queryAllByText(/./)
-      .map((element) => element.textContent?.trim());
+      .map((element) => element.textContent.trim());
   }
 
   async function settle() {

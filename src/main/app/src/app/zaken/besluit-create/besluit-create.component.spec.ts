@@ -138,7 +138,7 @@ describe(BesluitCreateComponent.name, () => {
     await user.click(screen.getByLabelText("Besluit"));
 
     expect(
-      screen.getAllByRole("option").map((option) => option.textContent?.trim()),
+      screen.getAllByRole("option").map((option) => option.textContent.trim()),
     ).toEqual(["Besluittype 1", "Besluittype 2"]);
   });
 
@@ -152,7 +152,7 @@ describe(BesluitCreateComponent.name, () => {
     await user.click(screen.getByLabelText("Besluit"));
 
     expect(
-      screen.getAllByRole("option").map((option) => option.textContent?.trim()),
+      screen.getAllByRole("option").map((option) => option.textContent.trim()),
     ).toEqual(["Besluittype 2"]);
   });
 

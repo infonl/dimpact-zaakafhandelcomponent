@@ -206,18 +206,6 @@ describe(DefaultTaskForm.name, () => {
           fields.find((field) => field.key === "afhandeling")?.readonly,
         ).toBe(true);
       });
-
-      it("should render afhandeling as readonly when rechten is missing", async () => {
-        const fields = await formulier.handleForm(
-          fromPartial<GeneratedType<"RestTask">>({
-            taakdata: {},
-            status: "OPEN" as GeneratedType<"TaakStatus">,
-          }),
-        );
-        expect(
-          fields.find((field) => field.key === "afhandeling")?.readonly,
-        ).toBe(true);
-      });
     });
   });
 });

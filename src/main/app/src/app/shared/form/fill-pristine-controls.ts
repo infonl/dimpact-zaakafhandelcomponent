@@ -12,7 +12,7 @@ import { FormGroup } from "@angular/forms";
  */
 export function fillPristineControls<Group extends FormGroup>(
   form: Group,
-  value: Parameters<Group["patchValue"]>[0],
+  value: Parameters<Group["patchValue"]>[0] | null,
 ) {
   for (const [name, controlValue] of Object.entries(value ?? {})) {
     const control = form.get(name);

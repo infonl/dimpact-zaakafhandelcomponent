@@ -102,11 +102,12 @@
               label="besluit-toelichting"
               [value]="besluit.toelichting"
             />
-            @if (documentenForms()[besluit.uuid]) {
+            @let documentenForm = documentenForms()[besluit.uuid];
+            @if (documentenForm) {
               <zac-documents
                 class="flex-fill-row mt-2 px-1"
                 key="documenten"
-                [form]="documentenForms()[besluit.uuid]"
+                [form]="documentenForm"
                 [options]="besluit.informatieobjecten ?? []"
                 [readonly]="true"
               />

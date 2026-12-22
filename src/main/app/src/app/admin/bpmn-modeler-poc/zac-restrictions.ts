@@ -196,7 +196,7 @@ function violationOfServiceTask(serviceTask: ModdleObject) {
 function violationOfFlowElement(flowElement: ModdleObject) {
   switch (flowElement.$type) {
     case "bpmn:StartEvent": {
-      const [eventDefinition] = eventDefinitionsOf(flowElement);
+      const eventDefinition = eventDefinitionsOf(flowElement).at(0);
       return eventDefinition
         ? `${typeLabel(eventDefinition.$type)} start event`
         : null;

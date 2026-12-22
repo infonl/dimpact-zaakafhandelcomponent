@@ -220,7 +220,7 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit {
   protected isAssigningTaakToMe(taak: GeneratedType<"RestTask">) {
     return (
       this.assignToMeMutation.isPending() &&
-      this.assignToMeMutation.variables()?.taakId === taak.id
+      this.assignToMeMutation.variables().taakId === taak.id
     );
   }
 

@@ -35,5 +35,5 @@ export function formatForDisplay(
 ) {
   const date = moment(value, moment.ISO_8601).locale(locale);
   if (!date.isValid()) return null;
-  return date.format(DISPLAY_FORMATS[format] ?? DISPLAY_FORMATS.shortDate);
+  return date.format(DISPLAY_FORMATS[format]);
 }

@@ -257,9 +257,14 @@ export class ZoekComponent implements AfterViewInit, OnDestroy {
     zoekResultaat: ZoekResultaat,
     zoekParameters?: GeneratedType<"RestZoekParameters">,
   ) {
+    const gevondenFilters: Partial<NonNullable<ZoekResultaat["filters"]>> =
+      zoekResultaat.filters ?? {};
+    const gekozenFilters: Partial<
+      NonNullable<GeneratedType<"RestZoekParameters">["filters"]>
+    > = zoekParameters?.filters ?? {};
     const heeftType = (type: GeneratedType<"ZoekObjectType">) =>
-      !!zoekResultaat.filters?.TYPE?.find(({ naam }) => naam === type)?.aantal;
-    const gekozenTypen = zoekParameters?.filters?.TYPE?.values;
+      !!gevondenFilters.TYPE?.find(({ naam }) => naam === type)?.aantal;
+    const gekozenTypen = gekozenFilters.TYPE?.values;
     const isGekozen = (type: GeneratedType<"ZoekObjectType">) =>
       !gekozenTypen?.length || gekozenTypen.includes(type);
 

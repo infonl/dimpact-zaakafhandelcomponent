@@ -82,10 +82,11 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
   readonly submissionError = new EventEmitter<FormioSubmitError>();
 
   onClickInside(event: MouseEvent) {
-    const path = event.composedPath() as HTMLElement[];
-    const isClickInsideChoicesWidget = path.some((element) => {
-      return element.classList && element.classList.contains("choices");
-    });
+    const path = event.composedPath();
+    const isClickInsideChoicesWidget = path.some(
+      (target) =>
+        target instanceof Element && target.classList.contains("choices"),
+    );
     if (isClickInsideChoicesWidget) {
       event.stopPropagation();
     }
@@ -284,7 +285,8 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
   }
 
   private async loadBootstrapStyles(): Promise<void> {
-    const shadowRoot = this.elementRef.nativeElement.shadowRoot as ShadowRoot;
+    const shadowRoot = this.elementRef.nativeElement
+      .shadowRoot as ShadowRoot | null;
     if (!shadowRoot) return;
 
     try {
@@ -307,7 +309,7 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
   }
 
   onFormioReady(formioBaseComponent: FormioBaseComponent) {
-    const isDutch = navigator.language.toLowerCase().startsWith("nl") ?? false;
+    const isDutch = navigator.language.toLowerCase().startsWith("nl");
     if (!formioBaseComponent.formio) {
       console.error(
         "Cannot load NL translations: formio instance is not available",

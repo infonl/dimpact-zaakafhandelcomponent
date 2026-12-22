@@ -177,7 +177,6 @@ const typeCheckedRulesNotYetOn = Object.fromEntries(
     "dot-notation",
     "no-deprecated",
     "no-non-null-assertion",
-    "no-unnecessary-condition",
     "no-unnecessary-type-arguments",
     "no-unnecessary-type-assertion",
     "no-unsafe-argument",

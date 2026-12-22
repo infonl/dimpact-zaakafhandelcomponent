@@ -95,7 +95,7 @@ describe(ParametersStepAlgemeenComponent.name, () => {
     await user.click(combobox);
     return screen
       .getAllByRole("option")
-      .map((option) => option.textContent?.trim());
+      .map((option) => option.textContent.trim());
   }
 
   async function chooseOption(combobox: HTMLElement, option: string) {

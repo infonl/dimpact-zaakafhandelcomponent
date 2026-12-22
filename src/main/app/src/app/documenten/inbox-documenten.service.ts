@@ -29,7 +29,7 @@ export class InboxDocumentenService {
       {
         onSuccess: (result, inboxDocument) => {
           this.utilService.openSnackbar(
-            result?.isInformatieobjectDeleted === false
+            result.isInformatieobjectDeleted === false
               ? "msg.document.verwijderen.inbox.niet-verwijderd"
               : "msg.document.verwijderen.uitgevoerd",
             { document: inboxDocument.titel },

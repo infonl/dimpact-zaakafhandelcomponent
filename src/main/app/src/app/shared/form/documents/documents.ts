@@ -92,7 +92,7 @@ export class ZacDocuments<
     const compare = this.compare();
     if (compare) return compare.call(this, a, b);
 
-    return Boolean(a?.uuid) && a?.uuid === b?.uuid;
+    return Boolean(a.uuid) && a.uuid === b?.uuid;
   };
 
   protected isChecked(option: Option) {

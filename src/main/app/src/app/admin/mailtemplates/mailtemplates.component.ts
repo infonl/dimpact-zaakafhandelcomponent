@@ -171,7 +171,7 @@ export class MailtemplatesComponent extends AdminComponent implements OnInit {
     return this.mailKoppelingen().reduce<
       GeneratedType<"RestMailtemplateKoppeling">[]
     >((acc, koppeling) => {
-      if (koppeling.mailtemplate?.id === mailtemplate.id) {
+      if (koppeling.mailtemplate.id === mailtemplate.id) {
         acc.push(koppeling);
       }
       return acc;
@@ -182,7 +182,7 @@ export class MailtemplatesComponent extends AdminComponent implements OnInit {
     mailtemplate: GeneratedType<"RestMailtemplate">,
   ) {
     return this.mailKoppelingen().find(
-      (koppeling) => koppeling.mailtemplate?.id === mailtemplate.id,
+      (koppeling) => koppeling.mailtemplate.id === mailtemplate.id,
     );
   }
 

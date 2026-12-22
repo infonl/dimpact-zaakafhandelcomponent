@@ -187,8 +187,8 @@ export class CaseLocationEditComponent
     }
   }
 
-  displayAddress = (result: SuggestResult): string => {
-    return result?.weergavenaam;
+  displayAddress = (result: SuggestResult | null) => {
+    return result?.weergavenaam ?? "";
   };
 
   selectAddress($event: MatAutocompleteSelectedEvent): void {
@@ -225,7 +225,7 @@ export class CaseLocationEditComponent
 
     switch (geometry?.type) {
       case "POINT": {
-        if (!geometry?.point) return;
+        if (!geometry.point) return;
 
         const coordinate = LocationUtil.pointToCoordinate(geometry.point);
         this.locationMap.addMarker(coordinate);

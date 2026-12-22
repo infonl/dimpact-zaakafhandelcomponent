@@ -278,7 +278,7 @@ export class PersoonZoekComponent implements OnInit, DoCheck, OnDestroy {
     this.queryClient
       .query(this.configuratieService.readGemeenteCode())
       .then((gemeenteCode) => {
-        this.formGroup.controls.gemeenteVanInschrijving?.setValue(gemeenteCode);
+        this.formGroup.controls.gemeenteVanInschrijving.setValue(gemeenteCode);
       })
       .catch(() => undefined);
   }

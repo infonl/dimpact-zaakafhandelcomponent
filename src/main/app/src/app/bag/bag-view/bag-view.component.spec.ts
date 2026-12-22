@@ -27,9 +27,7 @@ class BagZakenTabelStubComponent {
 
 describe(BAGViewComponent.name, () => {
   function zaakSearchedFor() {
-    return screen
-      .getByText(/^zaken of:/)
-      .textContent?.replace("zaken of: ", "");
+    return screen.getByText(/^zaken of:/).textContent.replace("zaken of: ", "");
   }
 
   async function setup(bagObject: GeneratedType<"RestBagObject">) {

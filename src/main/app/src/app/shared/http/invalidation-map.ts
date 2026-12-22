@@ -333,8 +333,8 @@ const mailByPath = {
 };
 
 export const INVALIDATION_MAP: InvalidationMap = {
-  "POST /rest/bag": { refresh: ({ body }) => bagObjecten(body?.zaakUuid) },
-  "DELETE /rest/bag": { refresh: ({ body }) => bagObjecten(body?.zaakUuid) },
+  "POST /rest/bag": { refresh: ({ body }) => bagObjecten(body.zaakUuid) },
+  "DELETE /rest/bag": { refresh: ({ body }) => bagObjecten(body.zaakUuid) },
   "PUT /rest/bag/adres": { none: READ_OVER_WRITE_VERB },
 
   "PUT /rest/beheer/mailtemplatekoppeling": {
@@ -435,7 +435,7 @@ export const INVALIDATION_MAP: InvalidationMap = {
     refresh: ({ body }) => [
       search("/rest/inboxdocumenten"),
       search("/rest/ontkoppeldedocumenten"),
-      ...documentenVanZaak(body?.zaakUuid),
+      ...documentenVanZaak(body.zaakUuid),
     ],
     markStale: () => [search("/rest/zoeken/list")],
   },
@@ -456,7 +456,7 @@ export const INVALIDATION_MAP: InvalidationMap = {
       markStale: () => [search("/rest/zoeken/list")],
     },
   "POST /rest/informatieobjecten/informatieobjecten/verzenden": {
-    refresh: ({ body }) => documentenVanZaak(body?.zaakUuid),
+    refresh: ({ body }) => documentenVanZaak(body.zaakUuid),
   },
   "PUT /rest/informatieobjecten/informatieobjectenList": {
     none: READ_OVER_WRITE_VERB,
@@ -514,7 +514,7 @@ export const INVALIDATION_MAP: InvalidationMap = {
     markStale: taakLijsten,
   },
   "POST /rest/planitems/doUserEventListenerPlanItem": {
-    refresh: ({ body }) => zaakProces(body?.zaakUuid),
+    refresh: ({ body }) => zaakProces(body.zaakUuid),
     markStale: zaakProcesLijsten,
   },
 
@@ -531,7 +531,7 @@ export const INVALIDATION_MAP: InvalidationMap = {
         path: { id: parameters.path.id },
       }),
       read("/rest/referentietabellen/code/{code}"),
-      ...(SYSTEM_REFERENTIETABELLEN[body?.code ?? ""]?.() ?? []),
+      ...(SYSTEM_REFERENTIETABELLEN[body.code ?? ""]?.() ?? []),
       read("/rest/health-check/referentietabellen"),
     ],
   },
@@ -569,27 +569,24 @@ export const INVALIDATION_MAP: InvalidationMap = {
 
   "PATCH /rest/taken/complete": {
     refresh: ({ body }) => [
-      ...zaakProces(body?.zaakUuid),
-      ...documentenVanZaak(body?.zaakUuid),
+      ...zaakProces(body.zaakUuid),
+      ...documentenVanZaak(body.zaakUuid),
     ],
     markStale: taakLijsten,
   },
   "PUT /rest/taken/taakdata": {
-    refresh: ({ body }) => takenVanZaak(body?.zaakUuid),
+    refresh: ({ body }) => takenVanZaak(body.zaakUuid),
     markStale: taakLijsten,
   },
   "PATCH /rest/taken/toekennen": {
-    refresh: ({ body }) => takenVanZaak(body?.zaakUuid),
+    refresh: ({ body }) => takenVanZaak(body.zaakUuid),
     markStale: taakLijsten,
   },
   "PATCH /rest/taken/toekennen/mij": {
-    markStale: ({ body }) => [
-      ...takenVanZaak(body?.zaakUuid),
-      ...taakLijsten(),
-    ],
+    markStale: ({ body }) => [...takenVanZaak(body.zaakUuid), ...taakLijsten()],
   },
   "PATCH /rest/taken/lijst/toekennen/mij": {
-    refresh: ({ body }) => takenVanZaak(body?.zaakUuid),
+    refresh: ({ body }) => takenVanZaak(body.zaakUuid),
     markStale: taakLijsten,
   },
   "PUT /rest/taken/lijst/verdelen": { markStale: taakLijsten },
@@ -620,8 +617,8 @@ export const INVALIDATION_MAP: InvalidationMap = {
 
   "POST /rest/zaken/besluit": {
     refresh: ({ body }) => [
-      ...zaak(body?.zaakUuid),
-      ...documentenVanZaak(body?.zaakUuid),
+      ...zaak(body.zaakUuid),
+      ...documentenVanZaak(body.zaakUuid),
     ],
   },
   "PUT /rest/zaken/besluit": besluitByBody,
@@ -632,42 +629,42 @@ export const INVALIDATION_MAP: InvalidationMap = {
     none: READ_OVER_WRITE_VERB,
   },
   "PATCH /rest/zaken/initiator": {
-    refresh: ({ body }) => zaak(body?.zaakUUID),
+    refresh: ({ body }) => zaak(body.zaakUUID),
     markStale: zaakLijsten,
   },
   "DELETE /rest/zaken/{uuid}/initiator": zaakByPath,
   "PUT /rest/zaken/lijst/toekennen/mij": {
-    refresh: ({ body }) => zaak(body?.zaakUUID),
+    refresh: ({ body }) => zaak(body.zaakUUID),
     markStale: zaakLijsten,
   },
   "PUT /rest/zaken/lijst/verdelen": { markStale: zaakLijsten },
   "PUT /rest/zaken/lijst/vrijgeven": { markStale: zaakLijsten },
   "PATCH /rest/zaken/toekennen": {
-    refresh: ({ body }) => zaak(body?.zaakUUID),
+    refresh: ({ body }) => zaak(body.zaakUUID),
     markStale: zaakLijsten,
   },
   "PUT /rest/zaken/toekennen/mij": {
-    refresh: ({ body }) => zaak(body?.zaakUUID),
+    refresh: ({ body }) => zaak(body.zaakUUID),
     markStale: zaakLijsten,
   },
   "POST /rest/zaken/zaak": {
-    refresh: ({ body }) => zaak(body?.koppeling?.zaakUuid),
+    refresh: ({ body }) => zaak(body.koppeling?.zaakUuid),
     markStale: () => [...zaakLijsten(), search("/rest/inbox-productaanvragen")],
   },
   // the documents of a zaak include those of the zaken linked to it
   "PATCH /rest/zaken/zaak/koppel": {
     refresh: ({ body }) => [
-      ...zaak(body?.zaakUuid),
-      ...documentenVanZaak(body?.zaakUuid),
-      ...zaak(body?.teKoppelenZaakUuid),
-      ...documentenVanZaak(body?.teKoppelenZaakUuid),
+      ...zaak(body.zaakUuid),
+      ...documentenVanZaak(body.zaakUuid),
+      ...zaak(body.teKoppelenZaakUuid),
+      ...documentenVanZaak(body.teKoppelenZaakUuid),
       koppelbareZaken(),
     ],
   },
   "PATCH /rest/zaken/zaak/ontkoppel": {
     refresh: ({ body }) => [
-      ...zaak(body?.zaakUuid),
-      ...documentenVanZaak(body?.zaakUuid),
+      ...zaak(body.zaakUuid),
+      ...documentenVanZaak(body.zaakUuid),
       koppelbareZaken(),
     ],
   },
@@ -688,7 +685,7 @@ export const INVALIDATION_MAP: InvalidationMap = {
   "PUT /rest/zaken/zaakinformatieobjecten/ontkoppel": {
     refresh: ({ body }) => [
       search("/rest/ontkoppeldedocumenten"),
-      ...documentenVanZaak(body?.zaakUUID),
+      ...documentenVanZaak(body.zaakUUID),
     ],
   },
   "PATCH /rest/zaken/{uuid}/zaaklocatie": zaakByPath,

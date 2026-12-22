@@ -90,12 +90,12 @@ export abstract class TableDataSource<OBJECT> extends DataSource<OBJECT> {
   protected getTableRequest(): TableRequest {
     return {
       pagination: {
-        pageNumber: this.paginator?.pageIndex,
-        pageSize: this.paginator?.pageSize,
+        pageNumber: this.paginator.pageIndex,
+        pageSize: this.paginator.pageSize,
       },
       sort: {
-        predicate: this.sort?.direction ? this.sort?.active : undefined,
-        direction: this.sort?.direction,
+        predicate: this.sort.direction ? this.sort.active : undefined,
+        direction: this.sort.direction,
       },
       search: {
         predicateObject: this.filters,

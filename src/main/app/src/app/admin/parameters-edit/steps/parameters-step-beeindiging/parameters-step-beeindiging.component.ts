@@ -67,7 +67,7 @@ export class ParametersStepBeeindigingComponent {
     { naam: null, redenForm: null },
     ...(this.zaakbeeindigRedenenQuery.data() ?? []).map(
       (zaakbeeindigReden) => ({
-        naam: zaakbeeindigReden.naam ?? "",
+        naam: zaakbeeindigReden.naam,
         redenForm: this.redenForm(zaakbeeindigReden),
       }),
     ),

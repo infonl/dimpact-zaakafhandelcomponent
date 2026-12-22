@@ -78,7 +78,7 @@ describe(ZaakCreateComponent.name, () => {
         ) => AnimationMock;
       }
     ).animate = () => {
-      const listeners: Record<string, Array<() => void>> = {};
+      const listeners: Partial<Record<string, Array<() => void>>> = {};
 
       const player: AnimationMock = {
         play: () => {},
@@ -1285,7 +1285,7 @@ describe(ZaakCreateComponent.name, () => {
       await user.click(zaaktypeField());
       return screen
         .queryAllByRole("option")
-        .map((option) => option.textContent?.trim());
+        .map((option) => option.textContent.trim());
     };
 
     const chooseZaaktype = async (omschrijving: string) => {

@@ -62,8 +62,8 @@ describe(TakenCardComponent.name, () => {
 
   function takenNamen() {
     const [, ...rows] = screen.getAllByRole("row");
-    return rows.map(
-      (row) => within(row).getAllByRole("cell")[0].textContent?.trim() ?? "",
+    return rows.map((row) =>
+      within(row).getAllByRole("cell")[0].textContent.trim(),
     );
   }
 

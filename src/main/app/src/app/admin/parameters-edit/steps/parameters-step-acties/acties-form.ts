@@ -22,7 +22,7 @@ export function createActiesForm(
     (userEventListenerParameters ?? []).map(
       ({ id, naam, toelichting }) =>
         new FormGroup({
-          id: new FormControl(id ?? "", { nonNullable: true }),
+          id: new FormControl(id, { nonNullable: true }),
           naam: new FormControl(naam ?? "", { nonNullable: true }),
           toelichting: new FormControl(toelichting ?? null, [
             Validators.maxLength(1000),

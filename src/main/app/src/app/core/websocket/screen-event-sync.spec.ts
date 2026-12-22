@@ -36,7 +36,7 @@ describe(ScreenEventSync.name, () => {
   let openSnackbar: jest.Mock;
   let openSnackbarAction: jest.Mock;
   let zaakVersion: number;
-  let stopObserving: () => void;
+  let stopObserving: (() => void) | undefined;
   let failingDocumentLinks: Set<string>;
 
   const observeZaak = () => {

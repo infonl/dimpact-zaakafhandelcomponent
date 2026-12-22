@@ -50,7 +50,7 @@ export function hasActiveSearchFilters(zoekFilters: ZoekFilters) {
   if (zoekFilters.filters) {
     // eslint-disable-next-line no-restricted-properties -- only the values matter: does any filter have a value?
     return Object.values(zoekFilters.filters).some(
-      (filter) => filter?.values?.length,
+      (filter) => filter?.values.length,
     );
   }
   if (zoekFilters.datums) {

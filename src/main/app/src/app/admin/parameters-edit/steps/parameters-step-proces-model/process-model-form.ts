@@ -33,6 +33,6 @@ export function isSameProcessDefinition(
 ) {
   return (
     processDefinition.processEngine === other?.processEngine &&
-    processDefinition.key === other?.key
+    processDefinition.key === other.key
   );
 }

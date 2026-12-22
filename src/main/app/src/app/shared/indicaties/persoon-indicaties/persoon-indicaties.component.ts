@@ -36,7 +36,7 @@ export class PersoonIndicatiesComponent extends IndicatiesComponent {
 
   private createIndicaties(): IndicatieItem[] {
     const persoon = this.persoon();
-    if (!persoon?.indicaties?.length) {
+    if (!persoon.indicaties?.length) {
       return [];
     }
 

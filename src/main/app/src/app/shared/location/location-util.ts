@@ -39,7 +39,7 @@ export class LocationUtil {
 
     const { latitude, longitude } = point;
     // the map library uses [X, Y] instead of [latitude, longitude]
-    return [longitude ?? 0, latitude ?? 0];
+    return [longitude, latitude];
   }
 
   public static format(geometry?: GeneratedType<"RestGeometry">) {
@@ -58,8 +58,8 @@ export class LocationUtil {
     switch (left?.type) {
       case "POINT":
         return (
-          left?.point?.latitude === right?.point?.latitude &&
-          left?.point?.longitude === right?.point?.longitude
+          left.point?.latitude === right?.point?.latitude &&
+          left.point?.longitude === right?.point?.longitude
         );
       case "POLYGON":
         console.log("Polygon comparison not implemented");

@@ -61,7 +61,7 @@ export class DocumentVerzendenPostTaskForm extends AbstractTaskForm {
         )
       : [];
 
-    const readonly = taak.status === "AFGEROND" || !taak.rechten?.canWijzigen;
+    const readonly = taak.status === "AFGEROND" || !taak.rechten.canWijzigen;
     const verzenddatum = taak.taakdata?.["verzenddatum"];
 
     return [

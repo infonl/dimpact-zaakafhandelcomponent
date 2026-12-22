@@ -67,7 +67,7 @@ export class KlantContactmomentenTabelComponent {
     requested: this.requestedSearch,
     query: (search) => this.contactmomentenService.listContactmomenten(search),
   });
-  protected readonly page = computed(() => this.search.requested().page ?? 0);
+  protected readonly page = computed(() => this.search.requested().page);
   protected readonly isLoadingResults = computed(() =>
     this.search.query.isFetching(),
   );

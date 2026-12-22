@@ -174,7 +174,7 @@ describe(NotitiesComponent.name, () => {
       expect(
         screen
           .getAllByText(/^fake.*Tekst/)
-          .map((element) => element.textContent?.trim()),
+          .map((element) => element.textContent.trim()),
       ).toEqual(["fakeOudsteTekst", "fakeMiddelsteTekst", "fakeNieuwsteTekst"]);
     });
 
@@ -348,7 +348,7 @@ describe(NotitiesComponent.name, () => {
         expect(
           screen
             .getAllByText(/^fake.*Tekst$/)
-            .map((element) => element.textContent?.trim()),
+            .map((element) => element.textContent.trim()),
         ).toEqual(["fakeBestaandeTekst", "fakeNieuweTekst"]);
         expect(screen.getByRole("textbox", { name: "Notitie" })).toHaveValue(
           "",

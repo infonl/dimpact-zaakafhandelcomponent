@@ -169,38 +169,37 @@ export class InformatieObjectViewComponent
     if (!laatsteVersie) return null;
 
     return this.translate.instant("versie.x.van", {
-      versie: this.infoObject()?.versie,
+      versie: this.infoObject().versie,
       laatsteVersie: laatsteVersie.versie,
     });
   });
-  private readonly documentUuid = computed(() => this.infoObject()?.uuid);
   private readonly zaakUuid = computed(() => this.zaak()?.uuid);
   private readonly editInhoudMutation = injectMutation(() =>
     this.informatieObjectenService.editEnkelvoudigInformatieObjectInhoud(),
   );
   private readonly lockMutation = injectMutation(() => ({
     ...this.informatieObjectenService.lockInformatieObject(
-      this.documentUuid()!,
+      this.informatieObjectUuid()!,
       this.zaakUuid()!,
     ),
     onSuccess: () => (this.volgtLaatsteVersie = true),
   }));
   private readonly unlockMutation = injectMutation(() => ({
     ...this.informatieObjectenService.unlockInformatieObject(
-      this.documentUuid()!,
+      this.informatieObjectUuid()!,
       this.zaakUuid(),
     ),
     onSuccess: () => (this.volgtLaatsteVersie = true),
   }));
   private readonly convertToPdfMutation = injectMutation(() =>
     this.informatieObjectenService.convertInformatieObjectToPDF(
-      this.documentUuid()!,
+      this.informatieObjectUuid()!,
       this.zaakUuid()!,
     ),
   );
   private readonly ondertekenMutation = injectMutation(() =>
     this.informatieObjectenService.ondertekenInformatieObject(
-      this.documentUuid()!,
+      this.informatieObjectUuid()!,
       this.zaakUuid()!,
     ),
   );
@@ -346,7 +345,7 @@ export class InformatieObjectViewComponent
           "actie.bewerken",
           () => {
             this.editInhoudMutation.mutate({
-              uuid: this.documentUuid()!,
+              uuid: this.informatieObjectUuid()!,
               zaakUuid: this.zaakUuid()!,
             });
           },
@@ -370,7 +369,7 @@ export class InformatieObjectViewComponent
 
     if (
       laatsteVersieInfoObject?.gelockedDoor &&
-      laatsteVersieInfoObject?.rechten?.canOntgrendelen
+      laatsteVersieInfoObject.rechten?.canOntgrendelen
     ) {
       menu.push(
         new ButtonMenuItem(
@@ -383,7 +382,7 @@ export class InformatieObjectViewComponent
 
     if (
       laatsteVersieInfoObject?.rechten?.canVerwijderen &&
-      !laatsteVersieInfoObject?.isBesluitDocument
+      !laatsteVersieInfoObject.isBesluitDocument
     ) {
       menu.push(
         new ButtonMenuItem(
@@ -432,7 +431,7 @@ export class InformatieObjectViewComponent
     const vorigeLaatsteVersie = this.laatsteVersieInfoObject();
     const toontLaatsteVersie =
       vorigeLaatsteVersie !== undefined &&
-      this.infoObject()?.versie === vorigeLaatsteVersie.versie;
+      this.infoObject().versie === vorigeLaatsteVersie.versie;
     this.laatsteVersieInfoObject.set(laatsteVersie);
     if (this.volgtLaatsteVersie || toontLaatsteVersie) {
       this.infoObject.set(laatsteVersie);
@@ -468,7 +467,7 @@ export class InformatieObjectViewComponent
     this.documentDialogService
       .openVerwijderDocument({
         hasZaak: Boolean(this.zaak()),
-        documentTitel: this.infoObject()?.titel,
+        documentTitel: this.infoObject().titel,
         write: dialogWrite(this.deleteMutation, (reden?: string) => ({
           uuid: this.infoObject().uuid!,
           zaakUuid: this.zaak()?.uuid,

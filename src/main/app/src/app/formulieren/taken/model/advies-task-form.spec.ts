@@ -280,18 +280,6 @@ describe(AdviesTaskForm.name, () => {
         ]);
       });
 
-      it("should fall back to empty options when tabellen is undefined", async () => {
-        const taakWithoutTabellen = fromPartial<GeneratedType<"RestTask">>({
-          ...mockTaak,
-          tabellen: undefined,
-        });
-
-        const fields = await formulier.handleForm(taakWithoutTabellen);
-
-        const field = fields.find((f) => f.key === "advies");
-        expect("options" in field! ? field.options : null).toEqual([]);
-      });
-
       it("should fall back to empty options when ADVIES key is absent from tabellen", async () => {
         const taakWithoutAdviesTabellen = fromPartial<
           GeneratedType<"RestTask">

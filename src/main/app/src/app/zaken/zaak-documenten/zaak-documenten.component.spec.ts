@@ -340,7 +340,7 @@ describe(ZaakDocumentenComponent.name, () => {
 
     const identificaties = screen
       .getAllByRole("cell", { name: /^DOCUMENT-2026-/ })
-      .map((cell) => cell.textContent?.trim());
+      .map((cell) => cell.textContent.trim());
     expect(identificaties).toEqual([
       "DOCUMENT-2026-0000000001",
       "DOCUMENT-2026-0000000003",
@@ -359,7 +359,7 @@ describe(ZaakDocumentenComponent.name, () => {
     const titlesInOrder = () =>
       screen
         .getAllByText(/ document$/)
-        .map((title) => title.textContent?.trim().split(" document")[0]);
+        .map((title) => title.textContent.trim().split(" document")[0]);
 
     const sortBy = async (column: string) => {
       await user.click(screen.getByRole("columnheader", { name: column }));

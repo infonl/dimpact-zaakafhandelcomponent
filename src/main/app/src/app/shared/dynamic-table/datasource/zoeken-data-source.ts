@@ -286,7 +286,7 @@ export abstract class ZoekenDataSource<
       { ...getDefaultZoekParameters(), rows: this.paginator.pageSize },
     );
     this.sort.active = this.zoekParameters.sorteerVeld ?? "";
-    this.sort.direction = this.zoekParameters.sorteerRichting ?? "";
+    this.sort.direction = this.zoekParameters.sorteerRichting;
     this.paginator.pageIndex = 0;
     this.load();
   }

@@ -77,13 +77,15 @@ export class BesluitViewComponent {
   }));
 
   protected readonly documentenForms = signal<
-    Record<
-      string,
-      FormGroup<{
-        documenten: FormControl<
-          GeneratedType<"RestEnkelvoudigInformatieobject">[] | null
-        >;
-      }>
+    Partial<
+      Record<
+        string,
+        FormGroup<{
+          documenten: FormControl<
+            GeneratedType<"RestEnkelvoudigInformatieobject">[] | null
+          >;
+        }>
+      >
     >
   >({});
 
