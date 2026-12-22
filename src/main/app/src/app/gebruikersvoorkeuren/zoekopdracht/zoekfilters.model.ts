@@ -12,7 +12,7 @@ export type ZoekFilters = {
     | "InboxDocumentListParameters"
     | "InboxProductaanvraagListParameters";
   zoeken?: Record<string, unknown>;
-  filters?: Record<string, undefined | { values: Array<unknown> }>;
+  filters?: Record<string, undefined | { values: unknown[] }>;
   datums?: Record<string, GeneratedType<"RestDateRange">>;
   identificatie?: string | null;
   creatiedatum?: GeneratedType<"RestDateRange"> | null;

@@ -78,7 +78,7 @@ describe(ZakenAfgehandeldComponent.name, () => {
 
   describe("getWerklijst", () => {
     it("returns AFGEHANDELDE_ZAKEN", () => {
-      expect(component["getWerklijst"]()).toBe("AFGEHANDELDE_ZAKEN");
+      expect(component.getWerklijst()).toBe("AFGEHANDELDE_ZAKEN");
     });
   });
 

@@ -26,10 +26,10 @@ import { ZacTextarea } from "../textarea/textarea";
 import { ZacComposedForm } from "./composed-form.component";
 import { FormConfig, FormField } from "./form-field.types";
 
-interface TestForm extends Record<string, AbstractControl> {
+type TestForm = {
   name: FormControl<string | null>;
   description: FormControl<string | null>;
-}
+} & Record<string, AbstractControl>;
 
 describe(ZacComposedForm.name, () => {
   const user = userEvent.setup();

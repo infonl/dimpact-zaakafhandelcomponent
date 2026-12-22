@@ -82,7 +82,7 @@ describe(FormioCustomFunctions.name, () => {
         ZAAK_Docs: [UUID_A],
       });
 
-      expect(context["ZAAK_Docs"]).toEqual([UUID_A]);
+      expect(context.ZAAK_Docs).toEqual([UUID_A]);
     });
 
     it("should register ZAC_getDocumentTitles as a function in the context", async () => {
@@ -90,14 +90,14 @@ describe(FormioCustomFunctions.name, () => {
         ZAAK_Docs: [UUID_A],
       });
 
-      expect(typeof context["ZAC_getDocumentTitles"]).toBe("function");
+      expect(typeof context.ZAC_getDocumentTitles).toBe("function");
     });
 
     it("should return the title string when ZAC_getDocumentTitles is called with UUIDs", async () => {
       const context = await prepareFormContext(formWithFunction("ZAAK_Docs"), {
         ZAAK_Docs: [UUID_A],
       });
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         uuids: string[],
       ) => string;
 
@@ -108,7 +108,7 @@ describe(FormioCustomFunctions.name, () => {
       const context = await prepareFormContext(formWithFunction("ZAAK_Docs"), {
         ZAAK_Docs: [],
       });
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         uuids: string[],
       ) => string;
 
@@ -120,7 +120,7 @@ describe(FormioCustomFunctions.name, () => {
         formWithFunction("ZAAK_Missing"),
         {},
       );
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         uuids: unknown,
       ) => string;
 
@@ -131,7 +131,7 @@ describe(FormioCustomFunctions.name, () => {
       const context = await prepareFormContext(formWithFunction("ZAAK_Docs"), {
         ZAAK_Docs: [UUID_A, UUID_B],
       });
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         uuids: string[],
       ) => string;
 
@@ -144,7 +144,7 @@ describe(FormioCustomFunctions.name, () => {
       const context = await prepareFormContext(formWithFunction("ZAAK_Docs"), {
         ZAAK_Docs: [UUID_A, UUID_B, UUID_C],
       });
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         uuids: string[],
       ) => string;
 
@@ -159,7 +159,7 @@ describe(FormioCustomFunctions.name, () => {
         { ZAAK_Docs: [UUID_A] },
         () => "error",
       );
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         uuids: string[],
       ) => string;
 
@@ -172,7 +172,7 @@ describe(FormioCustomFunctions.name, () => {
         { ZAAK_Docs: [UUID_A] },
         () => ({ titel: null }),
       );
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         uuids: string[],
       ) => string;
 
@@ -197,7 +197,7 @@ describe(FormioCustomFunctions.name, () => {
         ZAAK_Docs_A: [UUID_A],
         ZAAK_Docs_B: [UUID_B],
       });
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         uuids: string[],
       ) => string;
 
@@ -214,7 +214,7 @@ describe(FormioCustomFunctions.name, () => {
       const context = await prepareFormContext(formWithFunction("ZAAK_Docs"), {
         ZAAK_Docs: rows,
       });
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         rows: unknown,
       ) => string;
 
@@ -236,7 +236,7 @@ describe(FormioCustomFunctions.name, () => {
           return { titel: TITLES[uuid] };
         },
       );
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         rows: unknown,
       ) => string;
 
@@ -248,7 +248,7 @@ describe(FormioCustomFunctions.name, () => {
       const context = await prepareFormContext(formWithFunction("ZAAK_Docs"), {
         ZAAK_Docs: UUID_A,
       });
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         uuid: unknown,
       ) => string;
 
@@ -266,7 +266,7 @@ describe(FormioCustomFunctions.name, () => {
           return { titel: TITLES[uuid] };
         },
       );
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         rows: unknown,
       ) => string;
 
@@ -313,7 +313,7 @@ describe(FormioCustomFunctions.name, () => {
         formWithFunction("ZAAK_Docs"),
         { ZAAK_Docs: [UUID_A] },
       );
-      const getDocumentTitles = context["ZAC_getDocumentTitles"] as (
+      const getDocumentTitles = context.ZAC_getDocumentTitles as (
         uuids: string[],
       ) => string;
 

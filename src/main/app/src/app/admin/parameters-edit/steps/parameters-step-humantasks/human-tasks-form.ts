@@ -52,10 +52,8 @@ export function syncReferentieTabellen(
     formulierDefinities,
     referentieTabellen,
   }: {
-    formulierDefinities: ReadonlyArray<
-      GeneratedType<"RestTaakFormulierDefinitie">
-    >;
-    referentieTabellen: ReadonlyArray<GeneratedType<"RestReferenceTable">>;
+    formulierDefinities: readonly GeneratedType<"RestTaakFormulierDefinitie">[];
+    referentieTabellen: readonly GeneratedType<"RestReferenceTable">[];
   },
 ) {
   const veldNamen = (

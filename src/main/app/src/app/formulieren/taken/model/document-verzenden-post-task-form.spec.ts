@@ -165,7 +165,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         control?.setValue([]);
         control?.markAsTouched();
 
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should be valid when at least one document is selected", async () => {
@@ -197,7 +197,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         )?.control;
         control?.setValue("a".repeat(1001));
 
-        expect(control?.errors?.["maxlength"]).toBeDefined();
+        expect(control?.errors?.maxlength).toBeDefined();
       });
 
       it("should accept toelichting within 1000 characters", async () => {
@@ -219,7 +219,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         )?.control;
         control?.setValue("");
 
-        expect(control?.errors?.["required"]).toBeUndefined();
+        expect(control?.errors?.required).toBeUndefined();
       });
     });
   });
@@ -381,7 +381,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         control?.setValue(null);
         control?.markAsTouched();
 
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should default verzenddatum to today when taakdata is empty", async () => {

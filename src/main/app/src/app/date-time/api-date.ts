@@ -42,9 +42,5 @@ export function fromApiDate(value: string | null | undefined) {
       Number(value),
     ]),
   );
-  return new Date(
-    calendarDate["year"],
-    calendarDate["month"] - 1,
-    calendarDate["day"],
-  );
+  return new Date(calendarDate.year, calendarDate.month - 1, calendarDate.day);
 }

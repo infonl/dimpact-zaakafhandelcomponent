@@ -8,9 +8,9 @@ import type { DelegateField } from "./panel-form";
 
 export type ModdleObject = ModdleElement;
 
-export interface ExtensionElements extends ModdleObject {
+export type ExtensionElements = {
   values?: ModdleObject[];
-}
+} & ModdleObject;
 
 // bpmn-moddle keeps these Flowable Design edge attributes, but reports every one of them as unknown
 const IGNORED_IMPORT_WARNING =

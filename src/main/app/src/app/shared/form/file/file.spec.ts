@@ -30,11 +30,11 @@ import { ZacFile } from "./file";
 
 const ALLOWED_FILE_TYPES_QUERY_KEY = ["/rest/configuratie/file-types"];
 
-interface TestForm extends Record<string, AbstractControl> {
+type TestForm = {
   document: FormControl<File | null>;
   attachment: FormControl<File | null>;
   requiredDocument: FormControl<File | null>;
-}
+} & Record<string, AbstractControl>;
 
 // These tests are not perfect as they are calling internal (protected) methods -- e.g., `component['selectedFile']`
 // It is (near) impossible to mock the actual file uploading so we fake it in these tests

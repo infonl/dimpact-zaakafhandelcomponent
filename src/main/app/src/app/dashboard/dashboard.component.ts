@@ -168,7 +168,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     (editMode) => editMode.value,
   );
 
-  readonly grid = signal<Array<DashboardCard[]>>([]); // cards that are on the dashboard
+  readonly grid = signal<DashboardCard[][]>([]); // cards that are on the dashboard
   readonly columnsInDashboard = computed(() =>
     this.grid().reduce(
       (count, column) => count + (column.length > 0 ? 1 : 0),

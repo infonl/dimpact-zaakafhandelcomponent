@@ -29,9 +29,8 @@ describe(FormioSetupService.name, () => {
   afterEach(() => jest.restoreAllMocks());
 
   describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)[
-      "initializeUnsignedDocumentsDatagrid"
-    ].name,
+    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
+      .initializeUnsignedDocumentsDatagrid.name,
     () => {
       /** Runs the expression the way Form.io does: the value as `input`, reading back `valid`. */
       const runCustomValidation = (
@@ -314,9 +313,8 @@ describe(FormioSetupService.name, () => {
   );
 
   describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)[
-      "initializeSelectedUnsignedDocumentsDatagrid"
-    ].name,
+    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
+      .initializeSelectedUnsignedDocumentsDatagrid.name,
     () => {
       const taakWithSelection = (
         rows: { selected: boolean; titel: string; uuid: string }[],

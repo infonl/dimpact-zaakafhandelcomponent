@@ -45,7 +45,7 @@ import { ZaakCreateComponent } from "./zaak-create.component";
 
 const routes: Routes = [{ path: "", component: ZaakCreateComponent }];
 
-interface AnimationMock {
+type AnimationMock = {
   play: () => unknown;
   pause: () => unknown;
   cancel: () => unknown;
@@ -53,7 +53,7 @@ interface AnimationMock {
   addEventListener: (name: string, cb: () => unknown) => unknown;
   removeEventListener: (name: string, cb: () => unknown) => unknown;
   finished: Promise<void>;
-}
+};
 
 describe(ZaakCreateComponent.name, () => {
   let identityService: IdentityService;
@@ -78,14 +78,14 @@ describe(ZaakCreateComponent.name, () => {
         ) => AnimationMock;
       }
     ).animate = () => {
-      const listeners: Partial<Record<string, Array<() => void>>> = {};
+      const listeners: Partial<Record<string, (() => void)[]>> = {};
 
       const player: AnimationMock = {
         play: () => {},
         pause: () => {},
         cancel: () => {},
         finish: () => {
-          (listeners["finish"] ?? []).forEach((cb) => cb());
+          (listeners.finish ?? []).forEach((cb) => cb());
         },
         addEventListener: (name: string, cb: () => void) => {
           (listeners[name] ??= []).push(cb);
@@ -914,7 +914,7 @@ describe(ZaakCreateComponent.name, () => {
       fixture.componentInstance["form"].controls.bagObjecten.setValue([
         bagObject,
       ]);
-      fixture.componentInstance["formSubmit"]();
+      fixture.componentInstance.formSubmit();
       await sleep();
 
       const variables = (

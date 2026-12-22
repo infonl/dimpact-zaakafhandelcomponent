@@ -15,11 +15,11 @@ export const FIELD_KIND_LABELS: Record<FieldKind, string> = {
   expression: "Expression",
 };
 
-export interface DelegateField {
+export type DelegateField = {
   name: string;
   kind: FieldKind;
   value: string;
-}
+};
 
 export type FieldForm = {
   name: FormControl<string>;

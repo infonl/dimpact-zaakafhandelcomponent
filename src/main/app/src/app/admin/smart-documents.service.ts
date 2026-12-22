@@ -10,11 +10,11 @@ import { PostBody } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
 
-export interface TemplateMapping {
+export type TemplateMapping = {
   id: string;
   parentGroupId?: string;
   informatieObjectTypeUUID?: string;
-}
+};
 
 @Service()
 export class SmartDocumentsService {

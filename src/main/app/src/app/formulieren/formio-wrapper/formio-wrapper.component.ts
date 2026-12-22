@@ -331,37 +331,37 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
 }
 
 /** `@formio/angular` types the live form instance as `any`. */
-interface FormioWebform {
+type FormioWebform = {
   options: { readOnly?: boolean; evalContext?: Record<string, unknown> };
   everyComponent(callback: (component: FormioLiveComponent) => void): void;
   redraw(): Promise<void>;
-}
+};
 
-interface FormioLiveComponent {
+type FormioLiveComponent = {
   key: string;
   options: { readOnly?: boolean; disabled?: Record<string, boolean> };
   disabled: boolean;
   readonly shouldDisabled: boolean;
   refs?: { input?: HTMLElement[]; button?: HTMLElement };
   setDisabled(element: HTMLElement, disabled: boolean): void;
-}
+};
 
-export interface FormioCustomEvent {
+export type FormioCustomEvent = {
   type: string;
   component: ExtendedComponentSchema;
   data: Record<string, string>;
   event?: Event;
-}
+};
 
-export interface FormioSubmitError {
+export type FormioSubmitError = {
   message: string;
-}
+};
 
-export interface FormioSubmitEvent {
+export type FormioSubmitEvent = {
   data: Record<string, string>;
   state: string;
-}
+};
 
-export interface FormioChangeEvent {
+export type FormioChangeEvent = {
   data: Record<string, string>;
-}
+};

@@ -78,37 +78,37 @@ describe(ZakenMijnComponent.name, () => {
 
   describe("getWerklijst", () => {
     it("returns MIJN_ZAKEN", () => {
-      expect(component["getWerklijst"]()).toBe("MIJN_ZAKEN");
+      expect(component.getWerklijst()).toBe("MIJN_ZAKEN");
     });
   });
 
   describe("defaultColumns", () => {
     it("includes ZAAK_DOT_IDENTIFICATIE as VISIBLE", () => {
-      const columns = component["defaultColumns"]();
+      const columns = component.defaultColumns();
       expect(columns.get(ZoekenColumn.ZAAK_DOT_IDENTIFICATIE)).toBe(
         ColumnPickerValue.VISIBLE,
       );
     });
 
     it("includes URL as STICKY", () => {
-      const columns = component["defaultColumns"]();
+      const columns = component.defaultColumns();
       expect(columns.get(ZoekenColumn.URL)).toBe(ColumnPickerValue.STICKY);
     });
 
     it("includes STATUS as VISIBLE", () => {
-      const columns = component["defaultColumns"]();
+      const columns = component.defaultColumns();
       expect(columns.get(ZoekenColumn.STATUS)).toBe(ColumnPickerValue.VISIBLE);
     });
 
     it("includes INDICATIES as VISIBLE", () => {
-      const columns = component["defaultColumns"]();
+      const columns = component.defaultColumns();
       expect(columns.get(ZoekenColumn.INDICATIES)).toBe(
         ColumnPickerValue.VISIBLE,
       );
     });
 
     it("includes DAGEN_TOT_STREEFDATUM as VISIBLE", () => {
-      const columns = component["defaultColumns"]();
+      const columns = component.defaultColumns();
       expect(columns.get(ZoekenColumn.DAGEN_TOT_STREEFDATUM)).toBe(
         ColumnPickerValue.VISIBLE,
       );
@@ -117,21 +117,21 @@ describe(ZakenMijnComponent.name, () => {
 
   describe("isAfterDate", () => {
     it("returns true for a past date", () => {
-      expect(component["isAfterDate"]("2020-01-01")).toBe(true);
+      expect(component.isAfterDate("2020-01-01")).toBe(true);
     });
 
     it("returns false for a future date", () => {
-      expect(component["isAfterDate"]("2099-01-01")).toBe(false);
+      expect(component.isAfterDate("2099-01-01")).toBe(false);
     });
   });
 
   describe("resetColumns", () => {
     it("delegates to dataSource.resetColumns", () => {
       jest
-        .spyOn(component["dataSource"], "resetColumns")
+        .spyOn(component.dataSource, "resetColumns")
         .mockReturnValue(undefined);
-      component["resetColumns"]();
-      expect(component["dataSource"].resetColumns).toHaveBeenCalled();
+      component.resetColumns();
+      expect(component.dataSource.resetColumns).toHaveBeenCalled();
     });
   });
 });

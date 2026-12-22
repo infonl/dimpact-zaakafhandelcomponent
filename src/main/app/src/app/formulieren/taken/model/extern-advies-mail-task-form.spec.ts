@@ -129,13 +129,13 @@ describe(ExternAdviesMailTaskForm.name, () => {
         const control = fields.find((f) => f.key === "adviseur")?.control;
         control?.setValue("");
         control?.markAsTouched();
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should enforce maxlength of 1000", () => {
         const control = fields.find((f) => f.key === "adviseur")?.control;
         control?.setValue("a".repeat(1001));
-        expect(control?.errors?.["maxlength"]).toBeDefined();
+        expect(control?.errors?.maxlength).toBeDefined();
       });
     });
 
@@ -148,7 +148,7 @@ describe(ExternAdviesMailTaskForm.name, () => {
         const control = fields.find((f) => f.key === "verzender")?.control;
         control?.setValue(null);
         control?.markAsTouched();
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should pre-fill with the default afzender mail string", async () => {
@@ -209,7 +209,7 @@ describe(ExternAdviesMailTaskForm.name, () => {
       it("should not be required", () => {
         const control = fields.find((f) => f.key === "replyTo")?.control;
         control?.markAsTouched();
-        expect(control?.errors?.["required"]).toBeUndefined();
+        expect(control?.errors?.required).toBeUndefined();
       });
     });
 
@@ -222,13 +222,13 @@ describe(ExternAdviesMailTaskForm.name, () => {
         const control = fields.find((f) => f.key === "emailadres")?.control;
         control?.setValue("");
         control?.markAsTouched();
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should reject an invalid email address", () => {
         const control = fields.find((f) => f.key === "emailadres")?.control;
         control?.setValue("not-an-email");
-        expect(control?.errors?.["email"]).toBeDefined();
+        expect(control?.errors?.email).toBeDefined();
       });
 
       it("should accept a valid email address", () => {
@@ -291,7 +291,7 @@ describe(ExternAdviesMailTaskForm.name, () => {
         const control = fields.find((f) => f.key === "body")?.control;
         control?.setValue("");
         control?.markAsTouched();
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should wire the mailtemplate body to the body field", () => {
@@ -387,13 +387,13 @@ describe(ExternAdviesMailTaskForm.name, () => {
         const control = fields.find((f) => f.key === "externAdvies")?.control;
         control?.setValue("");
         control?.markAsTouched();
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should enforce maxlength of 1000 on externAdvies", () => {
         const control = fields.find((f) => f.key === "externAdvies")?.control;
         control?.setValue("a".repeat(1001));
-        expect(control?.errors?.["maxlength"]).toBeDefined();
+        expect(control?.errors?.maxlength).toBeDefined();
       });
     });
 

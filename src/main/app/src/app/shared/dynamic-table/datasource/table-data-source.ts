@@ -22,13 +22,13 @@ export abstract class TableDataSource<OBJECT> extends DataSource<OBJECT> {
   filters: Record<string, unknown> = {};
 
   private _columns = new Map<string, ColumnPickerValue>();
-  private _visibleColumns: Array<string> = [];
-  private _filterColumns: Array<string> = [];
-  private _detailExpandColumns: Array<string> = [];
+  private _visibleColumns: string[] = [];
+  private _filterColumns: string[] = [];
+  private _detailExpandColumns: string[] = [];
 
   private subscription$?: Subscription;
 
-  connect(): Observable<OBJECT[] | ReadonlyArray<OBJECT>> {
+  connect(): Observable<OBJECT[] | readonly OBJECT[]> {
     // reset pageindex on sort change
     this.subscription$ = this.sort.sortChange.subscribe(
       () => (this.paginator.pageIndex = 0),
@@ -152,15 +152,15 @@ export abstract class TableDataSource<OBJECT> extends DataSource<OBJECT> {
     return this._columns;
   }
 
-  get visibleColumns(): Array<string> {
+  get visibleColumns(): string[] {
     return this._visibleColumns;
   }
 
-  get detailExpandColumns(): Array<string> {
+  get detailExpandColumns(): string[] {
     return this._detailExpandColumns;
   }
 
-  get filterColumns(): Array<string> {
+  get filterColumns(): string[] {
     return this._filterColumns;
   }
 }

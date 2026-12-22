@@ -59,7 +59,7 @@ export class GoedkeurenTaskForm extends AbstractTaskForm {
    */
   private async readSignedDocuments(taak: GeneratedType<"RestTask">) {
     const signedDocumentUUIDs = mapStringToDocumentenStrings(
-      taak.taakdata?.["ondertekenen"],
+      taak.taakdata?.ondertekenen,
     );
 
     const documents = await this.queryClient.query(
@@ -112,16 +112,16 @@ export class GoedkeurenTaskForm extends AbstractTaskForm {
 
   async handleForm(taak: GeneratedType<"RestTask">): Promise<FormField[]> {
     const goedkeurenControl = this.formBuilder.control(
-      taak.taakdata?.["goedkeuren"],
+      taak.taakdata?.goedkeuren,
       [Validators.required],
     );
 
     const checkedDocuments = mapStringToDocumentenStrings(
-      taak.taakdata?.["ondertekenen"],
+      taak.taakdata?.ondertekenen,
     );
 
     const relevantDocumentUUIDs = mapStringToDocumentenStrings(
-      taak.taakdata?.["relevanteDocumenten"],
+      taak.taakdata?.relevanteDocumenten,
     );
 
     const readonly = taak.status === "AFGEROND" || !taak.rechten.canWijzigen;

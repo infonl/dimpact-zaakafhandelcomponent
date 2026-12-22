@@ -13,6 +13,7 @@ type SaveFilePickerOptions = {
 };
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- only an interface can extend the Window of `lib.dom`
   interface Window {
     // the File System Access API is not part of `lib.dom`, as only Chromium browsers implement it
     showSaveFilePicker?: (

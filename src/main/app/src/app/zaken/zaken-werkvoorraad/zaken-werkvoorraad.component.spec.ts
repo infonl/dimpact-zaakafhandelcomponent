@@ -502,7 +502,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
   describe("getWerklijst", () => {
     it("should return WERKVOORRAAD_ZAKEN", async () => {
       await setup();
-      expect(component["getWerklijst"]()).toBe("WERKVOORRAAD_ZAKEN");
+      expect(component.getWerklijst()).toBe("WERKVOORRAAD_ZAKEN");
     });
   });
 

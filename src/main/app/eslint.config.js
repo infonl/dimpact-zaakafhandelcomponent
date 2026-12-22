@@ -172,9 +172,6 @@ const typeScriptLanguageOptions = {
 // Rules of the type-checked presets that the code does not pass yet. Fix the findings of a rule, then remove it here.
 const typeCheckedRulesNotYetOn = Object.fromEntries(
   [
-    "array-type",
-    "consistent-type-definitions",
-    "dot-notation",
     "no-deprecated",
     "no-non-null-assertion",
     "no-unsafe-argument",
@@ -265,6 +262,7 @@ module.exports = defineConfig(
       ],
       // Its fix is a non-null assertion, which no-non-null-assertion rejects.
       "@typescript-eslint/non-nullable-type-assertion-style": "off",
+      "@typescript-eslint/consistent-type-definitions": ["error", "type"],
       "@typescript-eslint/dot-notation": [
         "error",
         {

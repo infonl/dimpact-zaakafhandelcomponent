@@ -84,23 +84,23 @@ export class LocationService {
   }
 }
 
-export interface SuggestResult {
+export type SuggestResult = {
   id: string;
   weergavenaam: string;
   type: string;
-}
+};
 
-export interface AddressResult {
+export type AddressResult = {
   id: string;
   weergavenaam: string;
   centroide_ll: string;
   type: string;
-}
+};
 
-interface GeoDataResponse<TYPE> {
+type GeoDataResponse<TYPE> = {
   response: {
     numFound: number;
     start: number;
     docs: [TYPE];
   };
-}
+};

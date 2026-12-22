@@ -126,7 +126,7 @@ describe(ZaakBetrokkeneListComponent.name, () => {
       const table = await loader.getHarness(MatTableHarness);
       const rows = await table.getRows();
       const cellText = await rows[0].getCellTextByColumnName();
-      expect(cellText["roltype"]).toBe("fakeRoltype");
+      expect(cellText.roltype).toBe("fakeRoltype");
     });
   });
 

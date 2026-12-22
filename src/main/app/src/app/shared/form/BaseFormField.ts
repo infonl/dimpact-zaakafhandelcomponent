@@ -165,7 +165,7 @@ export class MultiInputFormField<
   ) => boolean,
 > extends SingleInputFormField<Form, Key, Option> {
   public readonly options = input.required<
-    ReadonlyArray<Option> | Observable<ReadonlyArray<Option>>
+    readonly Option[] | Observable<readonly Option[]>
   >();
 
   public readonly subscriptSizing = input<SubscriptSizing>("fixed");
@@ -184,7 +184,7 @@ export class MultiInputFormField<
   }
 
   private async loadOptions(
-    options: ReadonlyArray<Option> | Observable<ReadonlyArray<Option>>,
+    options: readonly Option[] | Observable<readonly Option[]>,
   ) {
     this.isLoading.set(true);
 

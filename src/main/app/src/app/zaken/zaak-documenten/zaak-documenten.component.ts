@@ -76,10 +76,10 @@ const BASE_COLUMNS = [
   "url",
 ];
 
-const DATA_COLUMN_DEFINITIONS: ReadonlyArray<{
+const DATA_COLUMN_DEFINITIONS: readonly {
   column: string;
   header?: string;
-}> = [
+}[] = [
   { column: "identificatie" },
   { column: "zaakIdentificatie" },
   { column: "relatieType" },
@@ -254,7 +254,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   ) {
     if (!informatieobject.uuid) return;
 
-    informatieobject["loading"] = true;
+    informatieobject.loading = true;
     from(
       this.queryClient.query(
         this.informatieObjectenService.listZaakIdentificatiesForInformatieobject(
@@ -264,7 +264,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     )
       .pipe(
         map((zaakIDs) => {
-          delete informatieobject["loading"];
+          delete informatieobject.loading;
           return zaakIDs
             .filter((zaakID) => zaakID !== this.zaak().identificatie)
             .join(", ");

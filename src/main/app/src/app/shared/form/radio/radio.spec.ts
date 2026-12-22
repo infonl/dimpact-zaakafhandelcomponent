@@ -24,14 +24,14 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import { ZacRadio } from "./radio";
 
-interface TestOption {
+type TestOption = {
   id: number;
   label: string;
-}
+};
 
-interface TestForm extends Record<string, AbstractControl> {
+type TestForm = {
   choice: FormControl<TestOption | null>;
-}
+} & Record<string, AbstractControl>;
 
 type TestZacRadio = ZacRadio<
   TestForm,

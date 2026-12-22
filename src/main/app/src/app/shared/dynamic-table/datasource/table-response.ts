@@ -1,9 +1,9 @@
 /*
- * SPDX-FileCopyrightText: 2021 Atos
+ * SPDX-FileCopyrightText: 2021 Atos, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-export interface TableResponse<RESTOBJECT> {
+export type TableResponse<RESTOBJECT> = {
   data: RESTOBJECT[];
   totalItems: number;
-}
+};

@@ -97,7 +97,7 @@ export class ParametersEditComponent
   private readonly queryClient = inject(QueryClient);
   protected readonly configuration = signal<
     GeneratedType<"RestZaaktypeConfiguration">
-  >(inject(ActivatedRoute).snapshot.data["parameters"]);
+  >(inject(ActivatedRoute).snapshot.data.parameters);
 
   readonly sideNavContainer =
     viewChild.required<MatSidenavContainer>("sideNavContainer");

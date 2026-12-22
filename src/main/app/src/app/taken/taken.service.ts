@@ -98,7 +98,7 @@ export class TakenService {
   }
 
   private leaveTaak() {
-    if (this.router.parseUrl(this.router.url).queryParams["bron"] === "email")
+    if (this.router.parseUrl(this.router.url).queryParams.bron === "email")
       return;
 
     // A crumb without a history key is the parent route of a taak opened directly or from search, not a visited page

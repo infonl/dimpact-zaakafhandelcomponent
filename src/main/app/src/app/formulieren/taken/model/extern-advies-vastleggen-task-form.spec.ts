@@ -71,7 +71,7 @@ describe(ExternAdviesVastleggenTaskForm.name, () => {
         control?.setValue("");
         control?.markAsTouched();
 
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should enforce maxLength of 1000 on vraag", async () => {
@@ -80,7 +80,7 @@ describe(ExternAdviesVastleggenTaskForm.name, () => {
         const control = fields.find((f) => f.key === "vraag")?.control;
         control?.setValue("a".repeat(1001));
 
-        expect(control?.errors?.["maxlength"]).toBeDefined();
+        expect(control?.errors?.maxlength).toBeDefined();
       });
 
       it("should accept a valid vraag within 1000 characters", async () => {
@@ -109,7 +109,7 @@ describe(ExternAdviesVastleggenTaskForm.name, () => {
         control?.setValue("");
         control?.markAsTouched();
 
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should enforce maxLength of 1000 on adviseur", async () => {
@@ -118,7 +118,7 @@ describe(ExternAdviesVastleggenTaskForm.name, () => {
         const control = fields.find((f) => f.key === "adviseur")?.control;
         control?.setValue("a".repeat(1001));
 
-        expect(control?.errors?.["maxlength"]).toBeDefined();
+        expect(control?.errors?.maxlength).toBeDefined();
       });
 
       it("should accept a valid adviseur within 1000 characters", async () => {
@@ -145,7 +145,7 @@ describe(ExternAdviesVastleggenTaskForm.name, () => {
         control?.setValue("");
         control?.markAsTouched();
 
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should enforce maxLength of 1000 on bron", async () => {
@@ -154,7 +154,7 @@ describe(ExternAdviesVastleggenTaskForm.name, () => {
         const control = fields.find((f) => f.key === "bron")?.control;
         control?.setValue("a".repeat(1001));
 
-        expect(control?.errors?.["maxlength"]).toBeDefined();
+        expect(control?.errors?.maxlength).toBeDefined();
       });
 
       it("should accept a valid bron within 1000 characters", async () => {
@@ -313,7 +313,7 @@ describe(ExternAdviesVastleggenTaskForm.name, () => {
         control?.setValue("");
         control?.markAsTouched();
 
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should enforce maxLength of 1000 on externAdvies", async () => {
@@ -322,7 +322,7 @@ describe(ExternAdviesVastleggenTaskForm.name, () => {
         const control = fields.find((f) => f.key === "externAdvies")?.control;
         control?.setValue("a".repeat(1001));
 
-        expect(control?.errors?.["maxlength"]).toBeDefined();
+        expect(control?.errors?.maxlength).toBeDefined();
       });
 
       it("should accept a valid externAdvies within 1000 characters", async () => {

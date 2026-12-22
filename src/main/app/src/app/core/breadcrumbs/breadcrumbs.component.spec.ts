@@ -82,9 +82,8 @@ describe(BreadcrumbsComponent.name, () => {
                 data: {
                   ...BREADCRUMB_DETAIL,
                   ...breadcrumbDetails((route) => {
-                    const { uuid, isZaakspecifiekGeautoriseerd } = route.data[
-                      "zaak"
-                    ] as GeneratedType<"RestZaak">;
+                    const { uuid, isZaakspecifiekGeautoriseerd } = route.data
+                      .zaak as GeneratedType<"RestZaak">;
                     return { zaak: { uuid, isZaakspecifiekGeautoriseerd } };
                   }),
                 },
@@ -149,7 +148,7 @@ describe(BreadcrumbsComponent.name, () => {
                     children: [
                       {
                         path: "",
-                        title: (route) => route.data["zaaktype"],
+                        title: (route) => route.data.zaaktype,
                         component: PageStubComponent,
                       },
                     ],

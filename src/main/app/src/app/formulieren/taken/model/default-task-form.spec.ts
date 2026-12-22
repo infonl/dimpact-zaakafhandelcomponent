@@ -53,7 +53,7 @@ describe(DefaultTaskForm.name, () => {
         )?.control;
         control?.setValue("");
         control?.markAsTouched();
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should enforce maxlength of 1000", () => {
@@ -61,7 +61,7 @@ describe(DefaultTaskForm.name, () => {
           (field) => field.key === "redenStart",
         )?.control;
         control?.setValue("a".repeat(1001));
-        expect(control?.errors?.["maxlength"]).toBeDefined();
+        expect(control?.errors?.maxlength).toBeDefined();
       });
 
       it("should accept a valid value", () => {
@@ -120,7 +120,7 @@ describe(DefaultTaskForm.name, () => {
         )?.control;
         control?.setValue("");
         control?.markAsTouched();
-        expect(control?.errors?.["required"]).toBeDefined();
+        expect(control?.errors?.required).toBeDefined();
       });
 
       it("should enforce maxlength of 1000 on afhandeling", () => {
@@ -128,7 +128,7 @@ describe(DefaultTaskForm.name, () => {
           (field) => field.key === "afhandeling",
         )?.control;
         control?.setValue("a".repeat(1001));
-        expect(control?.errors?.["maxlength"]).toBeDefined();
+        expect(control?.errors?.maxlength).toBeDefined();
       });
 
       it("should accept a valid afhandeling value", () => {

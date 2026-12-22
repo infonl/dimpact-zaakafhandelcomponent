@@ -115,9 +115,9 @@ const PANEL_TITLES: Record<PanelElementType, string> = {
   sequenceFlow: "Sequence flow",
 };
 
-interface ProblemRow extends ElementProblem {
+type ProblemRow = {
   editable: boolean;
-}
+} & ElementProblem;
 
 function hasPropertiesCard(businessObject: ModdleObject) {
   switch (businessObject.$type) {
@@ -131,11 +131,11 @@ function hasPropertiesCard(businessObject: ModdleObject) {
   }
 }
 
-interface PanelElement {
+type PanelElement = {
   type: PanelElementType;
   name: string;
   detail?: string;
-}
+};
 
 @Component({
   imports: [

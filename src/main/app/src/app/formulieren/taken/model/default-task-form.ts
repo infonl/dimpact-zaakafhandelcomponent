@@ -36,10 +36,10 @@ export class DefaultTaskForm extends AbstractTaskForm {
       {
         type: "textarea",
         key: "afhandeling",
-        control: this.formBuilder.control(
-          taak.taakdata?.["afhandeling"] ?? null,
-          [Validators.required, Validators.maxLength(1000)],
-        ),
+        control: this.formBuilder.control(taak.taakdata?.afhandeling ?? null, [
+          Validators.required,
+          Validators.maxLength(1000),
+        ]),
         readonly: taak.status === "AFGEROND" || !taak.rechten.canWijzigen,
       },
     ];

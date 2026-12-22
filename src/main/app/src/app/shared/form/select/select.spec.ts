@@ -18,16 +18,16 @@ import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { ZacSelect } from "./select";
 
-interface TestOption {
+type TestOption = {
   id: number;
   name: string;
   unit?: string;
   suffix?: string;
-}
+};
 
-interface TestForm extends Record<string, AbstractControl> {
+type TestForm = {
   option: FormControl<TestOption | null>;
-}
+} & Record<string, AbstractControl>;
 
 describe(ZacSelect.name, () => {
   let component: ZacSelect<

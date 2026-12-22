@@ -23,12 +23,12 @@ import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import { ZacInput } from "./input";
 
-interface TestForm extends Record<string, AbstractControl> {
+type TestForm = {
   name: FormControl<string | null>;
   age: FormControl<number | null>;
   email: FormControl<string | null>;
   description: FormControl<string | null>;
-}
+} & Record<string, AbstractControl>;
 
 describe(ZacInput.name, () => {
   let component: ZacInput<TestForm, keyof TestForm, unknown, () => string>;
@@ -184,8 +184,8 @@ describe(ZacInput.name, () => {
       await input.setValue("This is too long for the maxlength");
 
       const control = component.form().controls.name;
-      expect(control.errors?.["maxlength"]).toBeTruthy();
-      expect(control.errors?.["maxlength"]).toBeTruthy();
+      expect(control.errors?.maxlength).toBeTruthy();
+      expect(control.errors?.maxlength).toBeTruthy();
     });
 
     it("rejects a value of only spaces when the field is required", async () => {

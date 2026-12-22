@@ -94,7 +94,7 @@ describe("zacViolationsOf", () => {
   it("should ask for a type on a plain task, because ZAC runs only user tasks and service tasks", async () => {
     const violations = await violationsPerElement(`<task id="Taak" />`);
 
-    expect(violations["Taak"]).toEqual(["Task zonder type"]);
+    expect(violations.Taak).toEqual(["Task zonder type"]);
   });
 
   it("should name the event definition of a start event and of an end event that is not a terminate end event", async () => {
@@ -103,8 +103,8 @@ describe("zacViolationsOf", () => {
       <endEvent id="Einde"><messageEventDefinition /></endEvent>
     `);
 
-    expect(violations["Start"]).toEqual(["Timer start event"]);
-    expect(violations["Einde"]).toEqual(["Message end event"]);
+    expect(violations.Start).toEqual(["Timer start event"]);
+    expect(violations.Einde).toEqual(["Message end event"]);
   });
 
   it("should reject a service task without a delegate class, and name what it uses instead", async () => {
@@ -114,11 +114,11 @@ describe("zacViolationsOf", () => {
       <serviceTask id="Leeg" />
     `);
 
-    expect(violations["Expressie"]).toEqual([
+    expect(violations.Expressie).toEqual([
       "Service task met delegate expression",
     ]);
-    expect(violations["Mail"]).toEqual(["Service task van type 'mail'"]);
-    expect(violations["Leeg"]).toEqual(["Service task zonder delegate class"]);
+    expect(violations.Mail).toEqual(["Service task van type 'mail'"]);
+    expect(violations.Leeg).toEqual(["Service task zonder delegate class"]);
   });
 
   it("should accept a service task with both a delegate class and a delegate expression, because Flowable runs the class", async () => {
@@ -126,7 +126,7 @@ describe("zacViolationsOf", () => {
       <serviceTask id="Status" flowable:class="net.atos.zac.flowable.delegate.UpdateZaakJavaDelegate" flowable:delegateExpression="\${status}" />
     `);
 
-    expect(violations["Status"]).toEqual([]);
+    expect(violations.Status).toEqual([]);
   });
 
   it("should reject a condition with a language, because Flowable runs it as a script", async () => {
@@ -138,7 +138,7 @@ describe("zacViolationsOf", () => {
       </sequenceFlow>
     `);
 
-    expect(violations["Flow"]).toEqual([
+    expect(violations.Flow).toEqual([
       "Sequence flow met conditietaal 'groovy'",
     ]);
   });
@@ -151,8 +151,8 @@ describe("zacViolationsOf", () => {
       <sequenceFlow id="Tweede" sourceRef="Besluit" targetRef="Einde" />
     `);
 
-    expect(violations["Eerste"]).toEqual([]);
-    expect(violations["Tweede"]).toEqual([]);
+    expect(violations.Eerste).toEqual([]);
+    expect(violations.Tweede).toEqual([]);
   });
 
   it("should accept a listener with a class or an expression, and reject an event listener and a listener with a delegate expression", async () => {
@@ -194,12 +194,12 @@ describe("modelErrorsOf", () => {
       modelErrorsOf,
     );
 
-    expect(violations["Geweigerd"]).toEqual([]);
-    expect(violations["Verleend"]).toEqual([]);
-    expect(violations["ZonderConditie"]).toEqual([
+    expect(violations.Geweigerd).toEqual([]);
+    expect(violations.Verleend).toEqual([]);
+    expect(violations.ZonderConditie).toEqual([
       "Tak van exclusive gateway zonder conditie",
     ]);
-    expect(violations["LegeConditie"]).toEqual([
+    expect(violations.LegeConditie).toEqual([
       "Tak van exclusive gateway zonder conditie",
     ]);
   });
@@ -217,8 +217,8 @@ describe("modelErrorsOf", () => {
       modelErrorsOf,
     );
 
-    expect(violations["Altijd"]).toEqual([]);
-    expect(violations["Juridisch"]).toEqual([]);
+    expect(violations.Altijd).toEqual([]);
+    expect(violations.Juridisch).toEqual([]);
   });
 
   it("should reject a branch of an inclusive gateway without a condition next to a default flow, because Flowable then never takes the default flow", async () => {
@@ -235,11 +235,11 @@ describe("modelErrorsOf", () => {
       modelErrorsOf,
     );
 
-    expect(violations["Altijd"]).toEqual([
+    expect(violations.Altijd).toEqual([
       "Tak van inclusive gateway zonder conditie naast een default flow",
     ]);
-    expect(violations["GeenAdvies"]).toEqual([]);
-    expect(violations["Juridisch"]).toEqual([]);
+    expect(violations.GeenAdvies).toEqual([]);
+    expect(violations.Juridisch).toEqual([]);
   });
 
   it("should reject a multi-instance activity without a collection or a cardinality, and a standard loop, because Flowable does not run them", async () => {
@@ -263,14 +263,12 @@ describe("modelErrorsOf", () => {
       modelErrorsOf,
     );
 
-    expect(violations["ZonderCollectie"]).toEqual([
+    expect(violations.ZonderCollectie).toEqual([
       "Multi-instance zonder collection of cardinality",
     ]);
-    expect(violations["MetCollectie"]).toEqual([]);
-    expect(violations["MetCardinaliteit"]).toEqual([]);
-    expect(violations["Loop"]).toEqual([
-      "Loop: niet ondersteund door Flowable",
-    ]);
+    expect(violations.MetCollectie).toEqual([]);
+    expect(violations.MetCardinaliteit).toEqual([]);
+    expect(violations.Loop).toEqual(["Loop: niet ondersteund door Flowable"]);
   });
 
   it("should reject a field without a name or without a value, in a service task and in a listener, because Flowable injects a field by its name", async () => {
@@ -300,13 +298,11 @@ describe("modelErrorsOf", () => {
       modelErrorsOf,
     );
 
-    expect(violations["Status"]).toEqual([
+    expect(violations.Status).toEqual([
       "Veld zonder naam",
       "Veld 'statustypeOmschrijving' zonder waarde",
     ]);
-    expect(violations["Behandelen"]).toEqual([
-      "Veld 'aantalDagen' zonder waarde",
-    ]);
+    expect(violations.Behandelen).toEqual(["Veld 'aantalDagen' zonder waarde"]);
   });
 
   it("should accept the only branch of an exclusive gateway without a condition", async () => {
@@ -319,7 +315,7 @@ describe("modelErrorsOf", () => {
       modelErrorsOf,
     );
 
-    expect(violations["Enige"]).toEqual([]);
+    expect(violations.Enige).toEqual([]);
   });
 
   it("should reject a conditional flow out of a task with an empty condition, as the replace menu creates it, and accept a plain flow out of a task", async () => {
@@ -341,14 +337,14 @@ describe("modelErrorsOf", () => {
       modelErrorsOf,
     );
 
-    expect(violations["LegeConditie"]).toEqual([
+    expect(violations.LegeConditie).toEqual([
       "Conditional flow zonder conditie",
     ]);
-    expect(violations["SpatieConditie"]).toEqual([
+    expect(violations.SpatieConditie).toEqual([
       "Conditional flow zonder conditie",
     ]);
-    expect(violations["MetConditie"]).toEqual([]);
-    expect(violations["ZonderConditie"]).toEqual([]);
+    expect(violations.MetConditie).toEqual([]);
+    expect(violations.ZonderConditie).toEqual([]);
   });
 });
 
@@ -365,10 +361,10 @@ describe("problemsOf", () => {
       problemsOf,
     );
 
-    expect(problems["Bereken"]).toEqual([
+    expect(problems.Bereken).toEqual([
       "Script task: niet ondersteund door ZAC",
     ]);
-    expect(problems["Eerste"]).toEqual([
+    expect(problems.Eerste).toEqual([
       "Tak van exclusive gateway zonder conditie",
     ]);
   });

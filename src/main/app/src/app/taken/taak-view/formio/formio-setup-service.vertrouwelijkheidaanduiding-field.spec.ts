@@ -33,9 +33,8 @@ describe(FormioSetupService.name, () => {
   afterEach(() => jest.restoreAllMocks());
 
   describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)[
-      "initializeVertrouwelijkheidaanduidingField"
-    ].name,
+    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
+      .initializeVertrouwelijkheidaanduidingField.name,
     () => {
       it("should set valueProperty, template and offer all 8 confidentiality levels with translated labels", async () => {
         const translateService = formioSetupService["translateService"];

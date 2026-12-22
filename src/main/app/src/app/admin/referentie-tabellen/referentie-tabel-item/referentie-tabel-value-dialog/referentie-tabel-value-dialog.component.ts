@@ -26,10 +26,10 @@ import { ZacInput } from "../../../../shared/form/input/input";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { ReferentieTabelService } from "../../../referentie-tabel.service";
 
-export interface ReferentieTabelValueDialogData {
+export type ReferentieTabelValueDialogData = {
   tabel: GeneratedType<"RestReferenceTable">;
   value?: GeneratedType<"RestReferenceTableValue">;
-}
+};
 
 @Component({
   selector: "zac-referentie-tabel-value-dialog",

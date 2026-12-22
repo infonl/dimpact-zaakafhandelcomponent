@@ -27,9 +27,8 @@ describe(FormioSetupService.name, () => {
   afterEach(() => jest.restoreAllMocks());
 
   describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)[
-      "initializeDocumentsField"
-    ].name,
+    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
+      .initializeDocumentsField.name,
     () => {
       it("should set valueProperty, template and a custom data source for a select component", async () => {
         const querySpy = jest

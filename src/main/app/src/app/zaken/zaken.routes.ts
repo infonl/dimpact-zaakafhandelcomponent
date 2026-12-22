@@ -15,9 +15,8 @@ import { GeneratedType } from "../shared/utils/generated-types";
 import { ZaakIdentificatieResolver } from "./zaak-identificatie-resolver.service";
 
 const zaakBreadcrumbDetails = breadcrumbDetails((route) => {
-  const { uuid, isZaakspecifiekGeautoriseerd } = route.data[
-    "zaak"
-  ] as GeneratedType<"RestZaak">;
+  const { uuid, isZaakspecifiekGeautoriseerd } = route.data
+    .zaak as GeneratedType<"RestZaak">;
   return { zaak: { uuid, isZaakspecifiekGeautoriseerd } };
 });
 

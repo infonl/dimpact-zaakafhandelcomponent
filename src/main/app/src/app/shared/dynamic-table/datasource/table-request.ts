@@ -1,24 +1,24 @@
 /*
- * SPDX-FileCopyrightText: 2021 Atos
+ * SPDX-FileCopyrightText: 2021 Atos, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-export interface TableRequest {
+export type TableRequest = {
   pagination: Pagination;
   search?: Search;
   sort?: Sort;
-}
+};
 
-export interface Pagination {
+export type Pagination = {
   pageNumber: number;
   pageSize: number;
-}
+};
 
-export interface Search {
+export type Search = {
   predicateObject?: Record<string, unknown>;
-}
+};
 
-export interface Sort {
+export type Sort = {
   predicate?: string;
   direction?: string;
-}
+};
