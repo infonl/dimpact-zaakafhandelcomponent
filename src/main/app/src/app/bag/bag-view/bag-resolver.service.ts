@@ -3,15 +3,13 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { ActivatedRouteSnapshot } from "@angular/router";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BAGService } from "../bag.service";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class BAGResolverService {
   private readonly bagService = inject(BAGService);
   private readonly queryClient = inject(QueryClient);

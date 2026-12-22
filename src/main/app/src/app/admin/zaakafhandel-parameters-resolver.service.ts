@@ -3,14 +3,12 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { ActivatedRouteSnapshot } from "@angular/router";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { ZaakafhandelParametersService } from "./zaakafhandel-parameters.service";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class ZaakafhandelParametersResolver {
   private readonly zaakafhandelParametersService = inject(
     ZaakafhandelParametersService,

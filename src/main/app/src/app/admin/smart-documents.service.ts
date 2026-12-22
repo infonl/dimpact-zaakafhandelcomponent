@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import type { MutationFunctionContext } from "@tanstack/angular-query-experimental";
 import { queryOptions } from "@tanstack/angular-query-experimental";
 import { PostBody } from "../shared/http/http-client";
@@ -16,7 +16,7 @@ export interface TemplateMapping {
   informatieObjectTypeUUID?: string;
 }
 
-@Injectable({ providedIn: "root" })
+@Service()
 export class SmartDocumentsService {
   private readonly zacQueryClient = inject(ZacQueryClient);
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { UtilService } from "../core/service/util.service";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
@@ -17,9 +17,7 @@ const userEventListenerUitgevoerdMessages: Record<
   BRONDATUM_ZETTEN: "msg.zaak.brondatum.gezet",
 };
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class PlanItemsService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   private readonly utilService = inject(UtilService);

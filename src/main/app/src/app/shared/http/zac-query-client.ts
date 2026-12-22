@@ -4,7 +4,7 @@
  */
 
 import { HttpErrorResponse } from "@angular/common/http";
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import {
   type CreateMutationOptions,
   type MutationKey,
@@ -72,9 +72,7 @@ type MutationOptionsOf<
   void
 > & { mutationKey: MutationKey };
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class ZacQueryClient {
   private readonly httpClient = inject(HttpClient);
   private readonly utilService = inject(UtilService);

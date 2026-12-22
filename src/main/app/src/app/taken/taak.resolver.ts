@@ -3,14 +3,12 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { ActivatedRouteSnapshot } from "@angular/router";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { TakenService } from "./taken.service";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class TaakResolver {
   private readonly takenService = inject(TakenService);
   private readonly queryClient = inject(QueryClient);

@@ -3,15 +3,13 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { FormBuilder, FormGroup } from "@angular/forms";
 import { TranslateService } from "@ngx-translate/core";
 import { FormField } from "../../../shared/form/composed-form/form-field.types";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export abstract class AbstractTaskForm {
   protected readonly formBuilder = inject(FormBuilder);
   protected readonly translateService = inject(TranslateService);

@@ -3,12 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 import { BehaviorSubject } from "rxjs";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class FormCommunicatieService {
   private itemSelectedSource = new BehaviorSubject<{
     selected: boolean;

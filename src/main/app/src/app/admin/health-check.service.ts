@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { PathParameters } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 
@@ -11,9 +11,7 @@ export type InrichtingscheckParameters = NonNullable<
   NonNullable<PathParameters<"/rest/health-check/zaaktypes", "get">>["query"]
 >;
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class HealthCheckService {
   private readonly zacQueryClient = inject(ZacQueryClient);
 

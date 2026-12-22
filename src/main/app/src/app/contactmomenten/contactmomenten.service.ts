@@ -3,13 +3,11 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { PutBody } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class ContactmomentenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
 

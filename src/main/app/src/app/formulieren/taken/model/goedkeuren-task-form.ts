@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { FormGroup, Validators } from "@angular/forms";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { defer, map } from "rxjs";
@@ -15,9 +15,7 @@ import { toI18nKey } from "../../../shared/utils/i18n-key";
 import { GOEDKEURINGEN } from "../goedkeuring";
 import { AbstractTaskForm } from "./abstract-task-form";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class GoedkeurenTaskForm extends AbstractTaskForm {
   private readonly informatieObjectenService = inject(
     InformatieObjectenService,

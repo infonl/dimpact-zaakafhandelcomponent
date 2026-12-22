@@ -215,6 +215,7 @@ module.exports = defineConfig(
       "@angular-eslint/pipe-prefix": ["error", { prefixes: ["zac"] }],
       "@angular-eslint/prefer-host-metadata-property": "error",
       "@angular-eslint/prefer-output-readonly": "error",
+      "@angular-eslint/prefer-service-decorator": "error",
       "@angular-eslint/prefer-signal-model": "error",
       "@angular-eslint/reactive-context-must-read-signal": "error",
       "@angular-eslint/relative-url-prefix": "error",

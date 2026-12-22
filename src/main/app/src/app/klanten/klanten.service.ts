@@ -3,14 +3,12 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { inject, Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { PutBody } from "../shared/http/http-client";
 import { StaleTimes, ZacQueryClient } from "../shared/http/zac-query-client";
 import { BetrokkeneIdentificatie } from "../zaken/model/betrokkeneIdentificatie";
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class KlantenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
 

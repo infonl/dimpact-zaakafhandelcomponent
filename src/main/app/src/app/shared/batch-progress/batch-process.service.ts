@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Injectable, computed, effect, inject, signal } from "@angular/core";
+import { Service, computed, effect, inject, signal } from "@angular/core";
 import { Subscription } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { WebsocketService } from "src/app/core/websocket/websocket.service";
@@ -33,9 +33,7 @@ type Options = {
   finally: () => void | Promise<void>;
 };
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class BatchProcessService {
   private readonly websocketService = inject(WebsocketService);
   private readonly utilService = inject(UtilService);

@@ -4,7 +4,7 @@
  */
 
 import { HttpErrorResponse } from "@angular/common/http";
-import { DOCUMENT, DestroyRef, Injectable, inject } from "@angular/core";
+import { DOCUMENT, DestroyRef, Service, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import {
@@ -39,9 +39,7 @@ type SocketMessage = GeneratedType<"ScreenEvent"> | Heartbeat;
 const isHeartbeat = (message: SocketMessage): message is Heartbeat =>
   "heartbeat" in message && message.heartbeat === true;
 
-@Injectable({
-  providedIn: "root",
-})
+@Service()
 export class WebsocketService {
   private readonly tabId = inject(TAB_ID);
   private readonly destroyRef = inject(DestroyRef);
