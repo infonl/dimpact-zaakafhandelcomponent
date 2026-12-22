@@ -13,7 +13,7 @@ import { provideLocationMocks } from "@angular/common/testing";
 import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import {
   fromPartial,
   runMutationOnSettled,
@@ -36,7 +36,7 @@ describe(TakenService.name, () => {
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         provideLocationMocks(),
       ],
     });

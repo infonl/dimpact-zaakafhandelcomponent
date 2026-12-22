@@ -5,7 +5,7 @@
 
 import { inject, Service } from "@angular/core";
 import { Validators } from "@angular/forms";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query";
 import { defer } from "rxjs";
 import {
   addDays,

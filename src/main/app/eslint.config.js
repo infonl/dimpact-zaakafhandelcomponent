@@ -151,7 +151,7 @@ const restrictedProperties = [
   {
     property: "getMutationCache",
     message:
-      "Run a write with injectMutation and mutate or mutateAsync, so the mutation cache reports and invalidates it (ADR 0027).",
+      "Run a write with injectMutation and mutate or mutateAsync, so the mutation cache reports and invalidates it (ADR 0042).",
   },
 ];
 const noObjectValues = {

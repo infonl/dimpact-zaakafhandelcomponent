@@ -6,7 +6,7 @@
 import {
   QueryClient,
   type QueryKey,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { testQueryClient } from "../../../../setupJest";
 import { fromPartial } from "../../../test-helpers";
 import { applyRule } from "./invalidation";

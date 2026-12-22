@@ -10,7 +10,7 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { FormGroup } from "@angular/forms";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { sleep, testQueryClient } from "../../../../../setupJest";
 import { createQueryOptions, fromPartial } from "../../../../test-helpers";
 import {
@@ -48,7 +48,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     });
 

@@ -18,14 +18,12 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  provideTanStackQuery,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
+import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
 import { now, toApiDate, toPickedDate, today } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
@@ -118,8 +116,7 @@ describe(InformatieObjectAddComponent.name, () => {
       providers: [
         provideTranslateService(),
         provideZonelessChangeDetection(),
-        provideTanStackQuery(testQueryClient),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         VertrouwelijkaanduidingToTranslationKeyPipe,
       ],
     }).compileComponents();
@@ -138,6 +135,20 @@ describe(InformatieObjectAddComponent.name, () => {
     testQueryClient.setQueryData(
       identityService.readLoggedInUser().queryKey,
       mockLoggedInUser,
+    );
+    const configuratieService = TestBed.inject(ConfiguratieService);
+    testQueryClient.setQueryData(
+      configuratieService.readAllowedFileTypesQuery().queryKey,
+      [],
+    );
+    testQueryClient.setQueryData(configuratieService.listTalen().queryKey, []);
+    testQueryClient.setQueryData(
+      configuratieService.readDefaultTaal().queryKey,
+      fromPartial<GeneratedType<"RestTaal">>({}),
+    );
+    testQueryClient.setQueryData(
+      configuratieService.readMaxFileSizeMB().queryKey,
+      80,
     );
 
     fixture = TestBed.createComponent(InformatieObjectAddComponent);

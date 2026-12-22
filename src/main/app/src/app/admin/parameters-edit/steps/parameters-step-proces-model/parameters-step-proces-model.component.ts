@@ -7,7 +7,7 @@ import { Component, computed, inject, input } from "@angular/core";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 import { ZacSelect } from "../../../../shared/form/select/select";
 import { DatumPipe } from "../../../../shared/pipes/datum.pipe";
 import { GeneratedType } from "../../../../shared/utils/generated-types";

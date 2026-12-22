@@ -25,7 +25,7 @@ import {
   injectMutation,
   injectQuery,
   QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { injectContactEmail } from "../../klanten/inject-contact-email";
 import { MailtemplateService } from "../../mailtemplate/mailtemplate.service";

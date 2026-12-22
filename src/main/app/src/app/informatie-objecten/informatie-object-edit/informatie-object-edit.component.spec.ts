@@ -19,10 +19,7 @@ import { MatInputHarness } from "@angular/material/input/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  provideTanStackQuery,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
@@ -106,8 +103,7 @@ describe(InformatieObjectEditComponent.name, () => {
       providers: [
         provideTranslateService(),
         provideZonelessChangeDetection(),
-        provideTanStackQuery(testQueryClient),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     }).compileComponents();
 
@@ -134,6 +130,14 @@ describe(InformatieObjectEditComponent.name, () => {
       mockInformatieObjectTypes,
     );
 
+    testQueryClient.setQueryData(
+      configuratieService.readAllowedFileTypesQuery().queryKey,
+      [],
+    );
+    testQueryClient.setQueryData(
+      configuratieService.readMaxFileSizeMB().queryKey,
+      80,
+    );
     jest.spyOn(configuratieService, "listTalen").mockReturnValue({
       ...createQueryOptions(mockTalen),
       queryKey: ["/rest/configuratie/talen"],

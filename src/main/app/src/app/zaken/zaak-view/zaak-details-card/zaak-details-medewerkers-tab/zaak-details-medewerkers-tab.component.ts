@@ -23,7 +23,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 import {
   injectMutation,
   injectQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { IdentityService } from "../../../../identity/identity.service";
 import { dialogWrite } from "../../../../shared/dialog/dialog-write";
 import { TypedMatCellDefDirective } from "../../../../shared/directives/typed-mat-cell-def.directive";

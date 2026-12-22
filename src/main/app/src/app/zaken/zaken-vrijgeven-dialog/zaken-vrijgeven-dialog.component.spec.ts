@@ -12,7 +12,7 @@ import { MatToolbarHarness } from "@angular/material/toolbar/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
@@ -36,7 +36,7 @@ const setup = (data: ZaakZoekObject[]) => {
       provideTranslateService(),
       provideHttpClient(withXhr()),
       provideRouter([]),
-      provideQueryClient(testQueryClient),
+      provideTanStackQuery(() => testQueryClient),
       {
         provide: MAT_DIALOG_DATA,
         useValue: { zaken: data, screenEventResourceId: "screen-event-1" },

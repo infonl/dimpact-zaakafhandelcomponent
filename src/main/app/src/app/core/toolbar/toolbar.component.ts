@@ -34,7 +34,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 import {
   injectIsMutating,
   injectQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { filter, map } from "rxjs";
 import { isAfter } from "../../date-time";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
@@ -87,9 +87,9 @@ export class ToolbarComponent {
   private readonly zakenService = inject(ZakenService);
   private readonly foutAfhandelingService = inject(FoutAfhandelingService);
 
-  protected readonly creatingZaakCount = injectIsMutating({
+  protected readonly creatingZaakCount = injectIsMutating(() => ({
     mutationKey: this.zakenService.createZaak().mutationKey,
-  });
+  }));
 
   readonly zoekenSideNav = input.required<MatSidenav>();
   protected zoekenFormControl = new FormControl<string>("");

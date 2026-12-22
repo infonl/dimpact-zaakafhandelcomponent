@@ -27,11 +27,12 @@ import { provideTranslateService } from "@ngx-translate/core";
 import {
   injectMutation,
   provideTanStackQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { mockMutationFn, sleep, testQueryClient } from "../../../../setupJest";
+import { HealthCheckService } from "../../admin/health-check.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { IdentityService } from "../../identity/identity.service";
 import { PolicyService } from "../../policy/policy.service";
@@ -61,7 +62,7 @@ describe(ToolbarComponent.name, () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
         provideRouter([]),
-        provideTanStackQuery(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     }).compileComponents();
 
@@ -90,6 +91,10 @@ describe(ToolbarComponent.name, () => {
         canInbox: false,
       }),
     );
+    testQueryClient.setQueryData(
+      TestBed.inject(HealthCheckService).readBuildInformatie().queryKey,
+      fromPartial<GeneratedType<"RestBuildInformation">>({}),
+    );
 
     createZaakMutation = runInInjectionContext(injector, () =>
       injectMutation(() => ({
@@ -99,7 +104,13 @@ describe(ToolbarComponent.name, () => {
     );
   });
 
-  function createComponent() {
+  function createComponent({ readsLatestSignalering = false } = {}) {
+    if (!readsLatestSignalering) {
+      testQueryClient.setQueryData(
+        TestBed.inject(SignaleringenService).readLatestSignalering().queryKey,
+        "2026-01-02T00:00:00Z",
+      );
+    }
     zoekenSideNav = fromPartial<MatSidenav>({ open: jest.fn() });
     fixture = TestBed.createComponent(ToolbarComponent);
     fixture.componentRef.setInput("zoekenSideNav", zoekenSideNav);
@@ -337,35 +348,35 @@ describe(ToolbarComponent.name, () => {
       fixture.detectChanges();
     }
 
-    async function isBadgeHidden() {
-      const dashboardButton = await loader.getHarness(
-        MatButtonHarness.with({ selector: '[aria-label="Dashboard"]' }),
-      );
-      return (await dashboardButton.host()).hasClass("mat-badge-hidden");
+    // A harness waits for the read of the latest signalering, which some tests keep open
+    function isBadgeHidden() {
+      return screen
+        .getByRole("button", { name: "Dashboard" })
+        .classList.contains("mat-badge-hidden");
     }
 
     it("is hidden while the latest signalering is still being read", async () => {
-      createComponent();
+      createComponent({ readsLatestSignalering: true });
 
-      expect(await isBadgeHidden()).toBe(true);
+      expect(isBadgeHidden()).toBe(true);
 
       await respondWithLatestSignalering("2026-01-02T00:00:00Z");
     });
 
     it("is hidden when there is no signalering", async () => {
-      createComponent();
+      createComponent({ readsLatestSignalering: true });
 
       await respondWithLatestSignalering(null);
 
-      expect(await isBadgeHidden()).toBe(true);
+      expect(isBadgeHidden()).toBe(true);
     });
 
     it("is visible when there is a signalering and the dashboard has not been opened", async () => {
-      createComponent();
+      createComponent({ readsLatestSignalering: true });
 
       await respondWithLatestSignalering("2026-01-02T00:00:00Z");
 
-      expect(await isBadgeHidden()).toBe(false);
+      expect(isBadgeHidden()).toBe(false);
     });
 
     it("is visible when the latest signalering is newer than the last time the dashboard was opened", async () => {
@@ -373,11 +384,11 @@ describe(ToolbarComponent.name, () => {
         "dashboardOpened",
         JSON.stringify("2026-01-01T00:00:00Z"),
       );
-      createComponent();
+      createComponent({ readsLatestSignalering: true });
 
       await respondWithLatestSignalering("2026-01-02T00:00:00Z");
 
-      expect(await isBadgeHidden()).toBe(false);
+      expect(isBadgeHidden()).toBe(false);
     });
 
     it("is hidden when the dashboard was opened after the latest signalering", async () => {
@@ -385,11 +396,11 @@ describe(ToolbarComponent.name, () => {
         "dashboardOpened",
         JSON.stringify("2026-01-03T00:00:00Z"),
       );
-      createComponent();
+      createComponent({ readsLatestSignalering: true });
 
       await respondWithLatestSignalering("2026-01-02T00:00:00Z");
 
-      expect(await isBadgeHidden()).toBe(true);
+      expect(isBadgeHidden()).toBe(true);
     });
 
     it("appears when a new signalering arrives", async () => {
@@ -397,23 +408,23 @@ describe(ToolbarComponent.name, () => {
         "dashboardOpened",
         JSON.stringify("2026-01-03T00:00:00Z"),
       );
-      createComponent();
+      createComponent({ readsLatestSignalering: true });
       await respondWithLatestSignalering("2026-01-02T00:00:00Z");
 
       void receiveScreenEvent("SIGNALERINGEN", "user-id");
       await respondWithLatestSignalering("2026-01-04T00:00:00Z");
 
-      expect(await isBadgeHidden()).toBe(false);
+      expect(isBadgeHidden()).toBe(false);
     });
 
     it("disappears when the dashboard is opened, even though the latest signalering stays the same", async () => {
-      createComponent();
+      createComponent({ readsLatestSignalering: true });
       await respondWithLatestSignalering("2026-01-02T00:00:00Z");
 
       TestBed.inject(SignaleringenService).markDashboardOpened();
       fixture.detectChanges();
 
-      expect(await isBadgeHidden()).toBe(true);
+      expect(isBadgeHidden()).toBe(true);
       httpTestingController.expectNone(LATEST_SIGNALERING_URL);
     });
   });

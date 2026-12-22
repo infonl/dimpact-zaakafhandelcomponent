@@ -16,7 +16,7 @@ import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { sleep, testQueryClient } from "../../../setupJest";
 import { UtilService } from "../core/service/util.service";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
@@ -45,7 +45,7 @@ describe(KlantenService.name, () => {
         FoutAfhandelingService,
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     });
 

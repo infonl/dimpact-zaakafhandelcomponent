@@ -15,10 +15,7 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, RouterModule } from "@angular/router";
 import { ExtendedComponentSchema } from "@formio/angular";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  QueryClient,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
 import { of } from "rxjs";
 import { testQueryClient } from "../../../../../setupJest";
 import { ZaakafhandelParametersService } from "../../../admin/zaakafhandel-parameters.service";
@@ -183,7 +180,7 @@ export function configureFormioSetupServiceTestBed() {
       },
       provideHttpClient(withXhr(), withInterceptorsFromDi()),
       provideHttpClientTesting(),
-      provideQueryClient(testQueryClient),
+      provideTanStackQuery(() => testQueryClient),
       provideTranslateService(),
     ],
   }).compileComponents();

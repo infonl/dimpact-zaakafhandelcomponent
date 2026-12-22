@@ -4,12 +4,12 @@
  */
 
 import { HttpTestingController } from "@angular/common/http/testing";
-import { Provider } from "@angular/core";
+import { EnvironmentProviders, inject, Provider } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import { sleep } from "../../../../setupJest";
 import { QUERY_CLIENT } from "../../shared/http/query-client";
@@ -20,7 +20,7 @@ const SERVER_ERROR_TEXTS_URL = "/rest/referentietabellen/server-error-text";
 
 function setup(
   showServerErrorTexts: boolean,
-  providers: Provider[] = [],
+  providers: (Provider | EnvironmentProviders)[] = [],
   waarschuwing?: string,
   titel?: string,
 ) {
@@ -102,7 +102,7 @@ describe(FoutDetailedDialogComponent.name, () => {
 
   it("neither retries nor opens another error dialog when the server error texts fail to load", async () => {
     const { httpTestingController } = setup(true, [
-      provideTanStackQuery(QUERY_CLIENT),
+      provideTanStackQuery(() => inject(QUERY_CLIENT)),
     ]);
     const foutAfhandelen = jest.spyOn(
       TestBed.inject(FoutAfhandelingService),

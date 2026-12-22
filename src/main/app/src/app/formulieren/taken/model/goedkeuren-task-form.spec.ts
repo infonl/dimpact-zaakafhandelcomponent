@@ -8,7 +8,7 @@ import { TestBed } from "@angular/core/testing";
 import { FormControl, FormGroup } from "@angular/forms";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { lastValueFrom, Observable } from "rxjs";
 import { testQueryClient } from "../../../../../setupJest";
 import { createQueryOptions, fromPartial } from "../../../../test-helpers";
@@ -38,7 +38,7 @@ describe(GoedkeurenTaskForm.name, () => {
     TestBed.configureTestingModule({
       providers: [
         provideTranslateService(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         provideHttpClient(withXhr()),
         provideRouter([]),
       ],

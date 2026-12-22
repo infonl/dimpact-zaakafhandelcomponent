@@ -12,7 +12,7 @@ import { MatNativeDateModule } from "@angular/material/core";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { focusManager } from "@tanstack/angular-query-experimental";
+import { focusManager } from "@tanstack/angular-query";
 import { screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {

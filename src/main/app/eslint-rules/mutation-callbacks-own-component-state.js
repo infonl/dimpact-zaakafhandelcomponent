@@ -107,22 +107,22 @@ const mutationCallbacksOwnComponentState = {
     type: "problem",
     docs: {
       description:
-        "Keeps the callbacks of a mutation in a component to the component's own state, and the effects of a write in its service (ADR 0027).",
+        "Keeps the callbacks of a mutation in a component to the component's own state, and the effects of a write in its service (ADR 0042).",
     },
     schema: [],
     messages: {
       platformEffect:
-        "`{{name}}` in a callback of injectMutation is an effect outside the component. Add it to the service with ZacQueryClient.withEffects (ADR 0027).",
+        "`{{name}}` in a callback of injectMutation is an effect outside the component. Add it to the service with ZacQueryClient.withEffects (ADR 0042).",
       windowOpen:
-        "`window.open` in a callback of injectMutation is an effect outside the component. Add it to the service with ZacQueryClient.withEffects (ADR 0027).",
+        "`window.open` in a callback of injectMutation is an effect outside the component. Add it to the service with ZacQueryClient.withEffects (ADR 0042).",
       manualLoading:
-        "Do not track the loading state of a write in a callback. Derive it from mutation.isPending(), for example `effect(() => (dialogRef.disableClose = mutation.isPending()))`, or rely on the global indicator (ADR 0027).",
+        "Do not track the loading state of a write in a callback. Derive it from mutation.isPending(), for example `effect(() => (dialogRef.disableClose = mutation.isPending()))`, or rely on the global indicator (ADR 0042).",
       mutateCallbacks:
-        "Give `{{name}}` only the variables. Put the reactions of the component in the options of injectMutation, so they also run when the component's own state needs them (ADR 0027).",
+        "Give `{{name}}` only the variables. Put the reactions of the component in the options of injectMutation, so they also run when the component's own state needs them (ADR 0042).",
       mutateAsyncChain:
-        "Do not chain `.{{name}}` on mutateAsync. Put the reaction in the options of injectMutation, or hand the mutation to a dialog with dialogWrite (ADR 0027).",
+        "Do not chain `.{{name}}` on mutateAsync. Put the reaction in the options of injectMutation, or hand the mutation to a dialog with dialogWrite (ADR 0042).",
       serviceCallback:
-        "`{{name}}` in the options of a write in a service is removed by the `{{name}}` of any component that spreads them. Add the effect with ZacQueryClient.withEffects (ADR 0027).",
+        "`{{name}}` in the options of a write in a service is removed by the `{{name}}` of any component that spreads them. Add the effect with ZacQueryClient.withEffects (ADR 0042).",
     },
   },
   create(context) {

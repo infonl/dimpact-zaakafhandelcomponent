@@ -12,10 +12,7 @@ import { MatExpansionPanelHarness } from "@angular/material/expansion/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { RouterModule } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  queryOptions,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery, queryOptions } from "@tanstack/angular-query";
 import { within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { randomUUID } from "crypto";
@@ -61,18 +58,22 @@ describe(PersoonsgegevensComponent.name, () => {
       providers: [
         provideTranslateService(),
         { provide: KlantenService, useValue: klantenServiceMock },
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
       ],
     }).compileComponents();
-
-    const fixture = TestBed.createComponent(PersoonsgegevensComponent);
-    fixture.componentRef.setInput("zaak", testZaak);
-    fixture.detectChanges();
+    testQueryClient.setQueryData(
+      TestBed.inject(PolicyService).readBrpRechten().queryKey,
+      fromPartial<GeneratedType<"RestBrpRechten">>({ canZoeken: true }),
+    );
   });
 
   it("should call service method just once", () => {
+    const fixture = TestBed.createComponent(PersoonsgegevensComponent);
+    fixture.componentRef.setInput("zaak", testZaak);
+    fixture.detectChanges();
+
     expect(klantenServiceMock.readPersoon).toHaveBeenCalledTimes(1);
   });
 
@@ -93,7 +94,7 @@ describe(PersoonsgegevensComponent.name, () => {
         },
       }),
     );
-    fixture.detectChanges();
+    fixture.autoDetectChanges();
 
     const testLoader = TestbedHarnessEnvironment.loader(fixture);
     await fixture.whenStable();

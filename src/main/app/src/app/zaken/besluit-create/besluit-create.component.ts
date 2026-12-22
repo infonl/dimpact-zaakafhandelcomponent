@@ -29,7 +29,7 @@ import {
   injectMutation,
   injectQuery,
   keepPreviousData,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import {
   addDays,
   now,

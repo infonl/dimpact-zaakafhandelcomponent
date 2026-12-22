@@ -16,7 +16,7 @@ import { ReactiveFormsModule } from "@angular/forms";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { TranslatePipe } from "@ngx-translate/core";
-import { injectQuery } from "@tanstack/angular-query-experimental";
+import { injectQuery } from "@tanstack/angular-query";
 import { startWith, switchMap } from "rxjs";
 import { IdentityService } from "../../../../identity/identity.service";
 import { ZacInput } from "../../../../shared/form/input/input";

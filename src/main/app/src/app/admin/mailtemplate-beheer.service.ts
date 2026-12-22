@@ -6,7 +6,7 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { inject, Service } from "@angular/core";
 import { Router } from "@angular/router";
-import { type CreateMutationOptions } from "@tanstack/angular-query-experimental";
+import { type CreateMutationOptions } from "@tanstack/angular-query";
 import { UtilService } from "../core/service/util.service";
 import { PostBody } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";

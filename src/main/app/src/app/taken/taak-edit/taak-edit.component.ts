@@ -24,7 +24,7 @@ import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import {
   injectMutation,
   injectQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { distinctUntilChanged } from "rxjs";
 import { IdentityService } from "../../identity/identity.service";
 import { fillPristineControls } from "../../shared/form/fill-pristine-controls";

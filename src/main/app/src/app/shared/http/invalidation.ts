@@ -7,7 +7,7 @@ import type {
   InvalidateQueryFilters,
   QueryClient,
   QueryKey,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import type { PathsWithMethod } from "openapi-typescript-helpers";
 import type { Body, PathParameters, Paths, Response } from "./http-client";
 

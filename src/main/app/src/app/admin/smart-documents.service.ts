@@ -4,8 +4,8 @@
  */
 
 import { inject, Service } from "@angular/core";
-import type { MutationFunctionContext } from "@tanstack/angular-query-experimental";
-import { queryOptions } from "@tanstack/angular-query-experimental";
+import type { MutationFunctionContext } from "@tanstack/angular-query";
+import { queryOptions } from "@tanstack/angular-query";
 import { PostBody } from "../shared/http/http-client";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
 import { GeneratedType } from "../shared/utils/generated-types";

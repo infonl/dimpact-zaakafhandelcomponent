@@ -23,7 +23,7 @@ import { MatToolbarHarness } from "@angular/material/toolbar/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { screen, within } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
@@ -55,7 +55,7 @@ describe(ZaakdataComponent.name, () => {
     fixture = TestBed.createComponent(ZaakdataComponent);
     fixture.componentRef.setInput("zaak", zaak);
     fixture.componentRef.setInput("sideNav", sideNav);
-    fixture.detectChanges();
+    fixture.autoDetectChanges();
     loader = TestbedHarnessEnvironment.loader(fixture);
     return { fixture, component: fixture.componentInstance, sideNav };
   };
@@ -78,7 +78,7 @@ describe(ZaakdataComponent.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr()),
         provideRouter([]),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     }).compileComponents();
 

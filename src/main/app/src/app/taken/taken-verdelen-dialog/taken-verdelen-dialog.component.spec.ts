@@ -24,7 +24,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import {
   mutationOptions,
   provideTanStackQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { fromPartial, reconnectWebsocket } from "src/test-helpers";
@@ -73,7 +73,7 @@ async function setup(
       provideZoneChangeDetection(),
       provideHttpClient(withXhr(), withInterceptorsFromDi()),
       provideHttpClientTesting(),
-      provideTanStackQuery(testQueryClient),
+      provideTanStackQuery(() => testQueryClient),
       { provide: MAT_DIALOG_DATA, useValue: data },
       { provide: MatDialogRef, useValue: dialogRef },
     ],

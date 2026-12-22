@@ -18,10 +18,7 @@ import { MatPaginatorIntl } from "@angular/material/paginator";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import {
-  injectMutation,
-  provideQueryClient,
-} from "@tanstack/angular-query-experimental";
+import { injectMutation, provideTanStackQuery } from "@tanstack/angular-query";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
@@ -100,7 +97,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
           provideHttpClient(withXhr(), withInterceptorsFromDi()),
           provideHttpClientTesting(),
           provideZacDateAdapter(),
-          provideQueryClient(testQueryClient),
+          provideTanStackQuery(() => testQueryClient),
         ],
       },
     );

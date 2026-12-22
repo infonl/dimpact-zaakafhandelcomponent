@@ -18,7 +18,7 @@ import { MatErrorHarness } from "@angular/material/form-field/testing";
 import { MatInputHarness } from "@angular/material/input/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
@@ -51,7 +51,7 @@ describe("ZaakVerlengenDialogComponent", () => {
         provideHttpClientTesting(),
         provideZacDateAdapter(),
         provideZonelessChangeDetection(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         {
           provide: MatDialogRef,
           useValue: { close: jest.fn(), disableClose: false },

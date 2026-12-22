@@ -40,7 +40,7 @@ import {
   injectMutation,
   injectMutationState,
   injectQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { map } from "rxjs";
 import { BatchProcessService } from "src/app/shared/batch-progress/batch-process.service";
 import { UtilService } from "../../core/service/util.service";

@@ -32,7 +32,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 import {
   injectMutation,
   injectQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { DateConditionals } from "src/app/shared/utils/date-conditionals";
 import { DateInput } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";

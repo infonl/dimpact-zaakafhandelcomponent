@@ -10,7 +10,7 @@ import {
   type MutationKey,
   mutationOptions,
   queryOptions,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import type { PathsWithMethod } from "openapi-typescript-helpers";
 import { filter, finalize, lastValueFrom, map, Observable, tap } from "rxjs";
 import { UtilService } from "../../core/service/util.service";

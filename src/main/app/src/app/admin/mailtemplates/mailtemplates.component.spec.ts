@@ -183,10 +183,10 @@ describe(MailtemplatesComponent.name, () => {
     it("does not offer to delete a mailtemplate before it is known whether a zaaktype uses it", async () => {
       const { fixture } = await renderMailtemplates();
       await respondWithMailtemplates([mailtemplate()]);
+      // Not whenStable: the read of the koppelingen stays open on purpose
       for (let round = 0; round < 5; round++) {
         await sleep();
         fixture.detectChanges();
-        await fixture.whenStable();
       }
 
       expect(

@@ -13,8 +13,8 @@ import { provideRouter, Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   type MutationFunctionContext,
-  provideQueryClient,
-} from "@tanstack/angular-query-experimental";
+  provideTanStackQuery,
+} from "@tanstack/angular-query";
 import { sleep, testQueryClient } from "../../../setupJest";
 import {
   fromPartial,
@@ -36,7 +36,7 @@ describe(MailtemplateBeheerService.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         provideRouter([]),
       ],
     });

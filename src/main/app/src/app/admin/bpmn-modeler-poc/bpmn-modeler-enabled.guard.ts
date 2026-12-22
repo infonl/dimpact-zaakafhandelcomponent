@@ -5,7 +5,7 @@
 
 import { inject } from "@angular/core";
 import { CanMatchFn, Router } from "@angular/router";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 
 export const bpmnModelerEnabledGuard: CanMatchFn = async () => {

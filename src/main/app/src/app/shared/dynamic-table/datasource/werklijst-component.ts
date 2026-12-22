@@ -9,7 +9,7 @@ import { ActivatedRoute } from "@angular/router";
 import {
   injectMutation,
   QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { GebruikersvoorkeurenService } from "../../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 
 import { GeneratedType } from "../../utils/generated-types";

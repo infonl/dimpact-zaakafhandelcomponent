@@ -20,10 +20,7 @@ import { By } from "@angular/platform-browser";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Router, RouterModule, Routes } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  QueryClient,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
 import { screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
@@ -109,7 +106,7 @@ describe(ZaakCreateComponent.name, () => {
         ReferentieTabelService,
         UtilService,
         IdentityService,
-        provideQueryClient(
+        provideTanStackQuery(() =>
           createZacQueryClient(() => TestBed.inject(FoutAfhandelingService)),
         ),
         provideZonelessChangeDetection(),
@@ -129,6 +126,8 @@ describe(ZaakCreateComponent.name, () => {
     for (const zaaktypeDescription of [
       "test-cmmn-description-1",
       "test-bpmn-description-1",
+      "fakeInitiatorZaaktype",
+      "fakeKoppelingenZaaktype",
     ]) {
       queryClient.setQueryData(
         identityService.listBehandelaarGroupsForZaaktype(zaaktypeDescription)

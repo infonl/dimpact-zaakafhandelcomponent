@@ -8,7 +8,7 @@ import { provideRouter, Router, UrlTree } from "@angular/router";
 import {
   QueryClient,
   queryOptions,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { fromPartial } from "src/test-helpers";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { bpmnModelerEnabledGuard } from "./bpmn-modeler-enabled.guard";

@@ -19,7 +19,7 @@ import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent, { UserEvent } from "@testing-library/user-event";
 import { EMPTY } from "rxjs";
@@ -82,7 +82,7 @@ describe(InformatieObjectVerzendenComponent.name, () => {
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
         provideZacDateAdapter(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     });
 

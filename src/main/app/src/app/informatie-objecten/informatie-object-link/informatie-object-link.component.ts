@@ -27,7 +27,7 @@ import {
   injectMutation,
   injectQuery,
   QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
 import {
   LINKABLE_ZAKEN_PAGINATION_SIZE,

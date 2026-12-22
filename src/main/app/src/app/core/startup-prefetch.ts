@@ -4,7 +4,7 @@
  */
 
 import { inject, provideAppInitializer } from "@angular/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query";
 import { ConfiguratieService } from "../configuratie/configuratie.service";
 
 export function provideStartupPrefetch() {

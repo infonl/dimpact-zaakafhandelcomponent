@@ -5,7 +5,7 @@
 
 import { inject, Service } from "@angular/core";
 import { ActivatedRouteSnapshot } from "@angular/router";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BAGService } from "../bag.service";
 

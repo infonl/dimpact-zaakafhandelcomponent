@@ -10,7 +10,7 @@ import {
 } from "@angular/common/http";
 import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { testQueryClient } from "../../../setupJest";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
 import { ZacQueryClient } from "../shared/http/zac-query-client";
@@ -26,7 +26,7 @@ describe(IdentityService.name, () => {
         provideTranslateService(),
         { provide: FoutAfhandelingService, useValue: {} },
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     });
 

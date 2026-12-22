@@ -37,7 +37,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 import {
   injectMutation,
   injectQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,

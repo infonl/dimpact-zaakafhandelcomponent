@@ -32,7 +32,7 @@ import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import {
   injectMutation,
   injectQuery,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { map } from "rxjs";
 import { ReferentieTabelService } from "src/app/admin/referentie-tabel.service";
 import { ZacCheckbox } from "src/app/shared/form/checkbox/checkbox";

@@ -15,7 +15,7 @@ import {
 import { TestBed } from "@angular/core/testing";
 import { ActivatedRouteSnapshot, convertToParamMap } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../setupJest";
 import { GeneratedType } from "../shared/utils/generated-types";
@@ -36,7 +36,7 @@ describe(ZaakIdentificatieResolver.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     });
 

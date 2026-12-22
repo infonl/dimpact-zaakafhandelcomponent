@@ -5,7 +5,7 @@
 
 import { inject, Service } from "@angular/core";
 import { TranslateService } from "@ngx-translate/core";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 

@@ -56,7 +56,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 import {
   injectIsMutating,
   injectMutation,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { merge } from "rxjs";
 import { map, startWith } from "rxjs/operators";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
@@ -259,12 +259,12 @@ export class OntkoppeldeDocumentenListComponent
       ),
     onError: (_error, { ids }) => this.reloadKeepingSelected(ids, []),
   }));
-  private readonly runningBulkActions = injectIsMutating({
+  private readonly runningBulkActions = injectIsMutating(() => ({
     predicate: ({ options }) =>
       String(options.mutationKey?.[0]).startsWith(
         "/rest/ontkoppeldedocumenten/lijst/",
       ),
-  });
+  }));
   protected readonly isBulkActionRunning = computed(
     () => this.runningBulkActions() > 0,
   );

@@ -18,7 +18,7 @@ import {
   hashKey,
   injectQuery,
   QueryKey,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import {
   FoutAfhandelingOptions,
   FoutAfhandelingService,

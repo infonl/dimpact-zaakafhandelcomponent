@@ -11,7 +11,7 @@ import {
   withXhr,
 } from "@angular/common/http";
 import { TranslateService } from "@ngx-translate/core";
-import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { FoutAfhandelingService } from "src/app/fout-afhandeling/fout-afhandeling.service";
 import { testQueryClient } from "../../../../setupJest";
 import { fromPartial } from "../../../test-helpers";
@@ -33,7 +33,7 @@ describe("TaakFormulierenService", () => {
         { provide: FoutAfhandelingService, useValue: {} },
         { provide: TranslateService, useValue: {} },
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
-        provideTanStackQuery(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     });
     service = TestBed.inject(TaakFormulierenService);

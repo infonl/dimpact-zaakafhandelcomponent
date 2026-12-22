@@ -7,7 +7,7 @@ import {
   type Query,
   QueryClient,
   type QueryStatus,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { persistQueryClientRestore } from "@tanstack/query-persist-client-core";
 import { fromPartial } from "src/test-helpers";

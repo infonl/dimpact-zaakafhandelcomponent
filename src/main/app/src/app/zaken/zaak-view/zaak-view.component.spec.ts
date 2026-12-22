@@ -11,10 +11,7 @@ import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  queryOptions,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery, queryOptions } from "@tanstack/angular-query";
 import { within } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { of, ReplaySubject } from "rxjs";
@@ -45,6 +42,7 @@ import { ZakenService } from "../zaken.service";
 import { ZaakDetailsCardComponent } from "./zaak-details-card/zaak-details-card.component";
 import { ZaakInitiatorPanelComponent } from "./zaak-initiator-panel/zaak-initiator-panel.component";
 import { ZaakViewComponent } from "./zaak-view.component";
+import { cacheZaakViewReads } from "./zaak-view.test-fixtures";
 
 const planItemsQuery = (planItems: GeneratedType<"RestPlanItem">[]) =>
   queryOptions({
@@ -117,7 +115,7 @@ describe(ZaakViewComponent.name, () => {
       ],
       providers: [
         provideTranslateService(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         PlanItemsService,
         {
           provide: ActivatedRoute,
@@ -188,6 +186,7 @@ describe(ZaakViewComponent.name, () => {
     TestBed.inject(PolicyService);
     TestBed.inject(MatDialog);
 
+    cacheZaakViewReads(zaak);
     fixture = TestBed.createComponent(ZaakViewComponent);
   });
 

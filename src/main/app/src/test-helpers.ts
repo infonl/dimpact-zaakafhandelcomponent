@@ -21,12 +21,12 @@ import { provideTranslateService } from "@ngx-translate/core";
 import type {
   CreateMutationOptions,
   QueryKey,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import {
   injectMutation,
-  provideQueryClient,
+  provideTanStackQuery,
   QueryClient,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
@@ -232,7 +232,7 @@ async function renderWerklijst(
       },
       provideHttpClient(withXhr(), withInterceptorsFromDi()),
       provideHttpClientTesting(),
-      provideQueryClient(testQueryClient),
+      provideTanStackQuery(() => testQueryClient),
       provideZacDateAdapter(),
     ],
   });

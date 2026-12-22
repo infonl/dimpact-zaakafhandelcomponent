@@ -30,7 +30,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 import {
   injectQuery,
   keepPreviousData,
-} from "@tanstack/angular-query-experimental";
+} from "@tanstack/angular-query";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";

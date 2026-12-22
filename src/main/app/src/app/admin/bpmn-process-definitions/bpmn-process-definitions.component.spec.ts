@@ -7,10 +7,7 @@ import { ComponentFixture } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideAngularQuery,
-  QueryClient,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
 import { fireEvent, render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
@@ -92,8 +89,9 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
       imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
-        provideAngularQuery(
-          new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+        provideTanStackQuery(
+          () =>
+            new QueryClient({ defaultOptions: { queries: { retry: false } } }),
         ),
         { provide: BpmnService, useValue: bpmnService },
         { provide: UtilService, useValue: utilService },
@@ -116,7 +114,6 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
   }
 
   async function flushRendering() {
-    await fixture.whenStable();
     await sleep();
     fixture.detectChanges();
     await fixture.whenStable();

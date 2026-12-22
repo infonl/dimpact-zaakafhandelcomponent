@@ -20,8 +20,8 @@ import { MatFormFieldHarness } from "@angular/material/form-field/testing";
 import { MatInputHarness } from "@angular/material/input/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { waitFor } from "@testing-library/angular";
+import { provideTanStackQuery } from "@tanstack/angular-query";
+import { screen, waitFor } from "@testing-library/angular";
 import { ConfiguratieService } from "src/app/configuratie/configuratie.service";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
@@ -80,7 +80,7 @@ describe(ZacFile.name, () => {
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),
-        provideTanStackQuery(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     }).compileComponents();
 
@@ -515,16 +515,14 @@ describe(ZacFile.name, () => {
       fixture.detectChanges();
     });
 
-    it("should disable the field", async () => {
-      const input = await loader.getHarness(MatInputHarness);
-      expect(await input.isDisabled()).toBe(true);
+    // Not through a harness: a harness waits for the read of the file types, which never ends here
+    it("should disable the field", () => {
+      expect(screen.getByRole("textbox")).toBeDisabled();
     });
 
-    it("should tell the user the allowed formats are being loaded", async () => {
-      const formField = await loader.getHarness(MatFormFieldHarness);
-      const [hint] = await formField.getTextHints();
-      expect(hint).toContain("Loading formats");
-      expect(hint).not.toContain("Formats:");
+    it("should tell the user the allowed formats are being loaded", () => {
+      expect(screen.getByText("Loading formats")).toBeInTheDocument();
+      expect(screen.queryByText(/^Formats:/)).not.toBeInTheDocument();
     });
 
     it("should ignore a dropped file", async () => {

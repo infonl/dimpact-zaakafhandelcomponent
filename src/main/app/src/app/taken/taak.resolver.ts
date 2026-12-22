@@ -5,7 +5,7 @@
 
 import { inject, Service } from "@angular/core";
 import { ActivatedRouteSnapshot } from "@angular/router";
-import { QueryClient } from "@tanstack/angular-query-experimental";
+import { QueryClient } from "@tanstack/angular-query";
 import { TakenService } from "./taken.service";
 
 @Service()

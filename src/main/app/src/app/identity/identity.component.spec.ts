@@ -11,7 +11,7 @@ import { MatCardHarness } from "@angular/material/card/testing";
 import { MatListItemHarness } from "@angular/material/list/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../setupJest";
@@ -43,7 +43,7 @@ describe(IdentityComponent.name, () => {
         provideTranslateService(),
         IdentityService,
         provideHttpClient(withXhr()),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     }).compileComponents();
 

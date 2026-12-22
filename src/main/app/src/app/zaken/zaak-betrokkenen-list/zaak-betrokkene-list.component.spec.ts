@@ -19,7 +19,7 @@ import { MatDialogRef } from "@angular/material/dialog";
 import { MatTableHarness } from "@angular/material/table/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import { of } from "rxjs";
 import { clearQueryClient, fromPartial } from "src/test-helpers";
@@ -90,7 +90,7 @@ describe(ZaakBetrokkeneListComponent.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         {
           provide: ZaakDialogService,
           useValue: { openOntkoppelBetrokkene: openOntkoppelBetrokkeneSpy },

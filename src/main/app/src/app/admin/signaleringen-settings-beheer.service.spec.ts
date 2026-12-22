@@ -10,7 +10,7 @@ import {
 } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { sleep, testQueryClient } from "../../../setupJest";
 import { fromPartial, injectTestMutation } from "../../test-helpers";
 import { GeneratedType } from "../shared/utils/generated-types";
@@ -26,7 +26,7 @@ describe(SignaleringenSettingsBeheerService.name, () => {
         provideTranslateService(),
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     });
 

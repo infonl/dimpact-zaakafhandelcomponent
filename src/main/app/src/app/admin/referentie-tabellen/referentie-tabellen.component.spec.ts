@@ -15,7 +15,7 @@ import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
@@ -95,7 +95,7 @@ describe(ReferentieTabellenComponent.name, () => {
         provideZonelessChangeDetection(),
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
         provideHttpClientTesting(),
-        provideTanStackQuery(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
         provideRouter([]),
         {
           provide: ConfiguratieService,

@@ -13,10 +13,7 @@ import { TestBed } from "@angular/core/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  QueryClient,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery, QueryClient } from "@tanstack/angular-query";
 import { screen } from "@testing-library/angular";
 import { sleep, testQueryClient } from "../../../setupJest";
 import { ReferentieTabelService } from "../admin/referentie-tabel.service";
@@ -35,7 +32,7 @@ describe(FoutAfhandelingComponent.name, () => {
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideRouter([]),
-        provideQueryClient(testQueryClient),
+        provideTanStackQuery(() => testQueryClient),
       ],
     }).compileComponents();
   });
