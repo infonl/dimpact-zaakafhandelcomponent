@@ -74,7 +74,7 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
       ),
     );
     const htmlEditorControl = this.formBuilder.control<string>(
-      mailTemplate.body,
+      mailTemplate?.body ?? "",
       [Validators.required],
     );
 
@@ -129,7 +129,7 @@ export class AanvullendeInformatieTaskForm extends AbstractTaskForm {
         type: "html-editor",
         key: "body",
         control: htmlEditorControl,
-        variables: mailTemplate.variabelen ?? [],
+        variables: mailTemplate?.variabelen ?? [],
       },
       {
         type: "documents",

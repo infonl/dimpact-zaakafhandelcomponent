@@ -64,21 +64,25 @@ describe(ExternAdviesMailTaskForm.name, () => {
     formulier = TestBed.inject(ExternAdviesMailTaskForm);
   });
 
-  async function requestForm(zaak: GeneratedType<"RestZaak">) {
+  async function requestForm(
+    zaak: GeneratedType<"RestZaak">,
+    mailtemplate: GeneratedType<"RestMailtemplate"> | null = fromPartial<
+      GeneratedType<"RestMailtemplate">
+    >({ body: "mail-template-body", variabelen: [] }),
+  ) {
     const fields = formulier.requestForm(zaak);
     await sleep();
     httpTestingController
       .match(`/rest/mailtemplates/TAAK_ADVIES_EXTERN/${zaak.uuid}`)
-      .forEach((request) =>
-        request.flush(
-          fromPartial<GeneratedType<"RestMailtemplate">>({
-            body: "mail-template-body",
-            variabelen: [],
-          }),
-        ),
-      );
+      .forEach((request) => request.flush(mailtemplate));
     return fields;
   }
+
+  it("opens with an empty body when there is no mail template", async () => {
+    const fields = await requestForm(mockZaak, null);
+
+    expect(fields.find(({ key }) => key === "body")?.control?.value).toBe("");
+  });
 
   it("ties none of its subscriptions to the application, so they end with the form", async () => {
     const onApplicationDestroy = jest.spyOn(
