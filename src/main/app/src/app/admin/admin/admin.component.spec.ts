@@ -92,7 +92,7 @@ describe(AdminComponent.name, () => {
   it("should mark the active menu link as activated", () => {
     component.callSetupMenu("title.mailtemplates");
     const activeLinks = component.testMenu.filter(
-      (i) => i instanceof LinkMenuItem && (i as LinkMenuItem).activated,
+      (i) => i instanceof LinkMenuItem && i.activated,
     );
     expect(activeLinks).toHaveLength(1);
     expect((activeLinks[0] as LinkMenuItem).title).toBe("title.mailtemplates");

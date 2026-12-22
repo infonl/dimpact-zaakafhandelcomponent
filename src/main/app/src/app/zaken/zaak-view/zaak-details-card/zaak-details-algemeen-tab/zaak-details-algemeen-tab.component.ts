@@ -51,7 +51,7 @@ export class ZaakDetailsAlgemeenTabComponent {
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
   readonly zaakOpschorting = input<GeneratedType<"RestZaakOpschorting">>();
 
-  readonly editCaseDetails = output<void>();
+  readonly editCaseDetails = output();
 
   protected readonly dateFieldIconMap = computed(() =>
     this.buildDateFieldIconSet(this.zaak().einddatum),

@@ -102,9 +102,7 @@ export class BpmnProcessDefinitionsComponent
   }
 
   childrenAccessor = (node: Node) =>
-    "definition" in node
-      ? [(node as BpmnProcessDefinitionGroupNode).definition]
-      : [];
+    "definition" in node ? [node.definition] : [];
 
   hasChild = (_: number, node: Node): node is BpmnProcessDefinitionGroupNode =>
     "definition" in node;

@@ -245,7 +245,7 @@ export class InformatieObjectAddComponent {
       formaat: value.bestand?.type,
       titel: value.titel!,
       beschrijving: value.beschrijving,
-      informatieobjectTypeUUID: value.informatieobjectType!.uuid!,
+      informatieobjectTypeUUID: value.informatieobjectType!.uuid,
       status: value.status?.value as unknown as GeneratedType<"StatusEnum">,
       vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
       creatiedatum: toApiDate(value.creatiedatum),

@@ -189,7 +189,7 @@ export class ZacQueryClient {
     ...args: ArgsTuple<PathParameters<Path, "post">>
   ) {
     return this.mutationWithProgress<Path, "post">("post", url, args, (body) =>
-      this.httpClient.POST_WITH_PROGRESS<Path, "post">(url, body, ...args),
+      this.httpClient.POST_WITH_PROGRESS<Path>(url, body, ...args),
     );
   }
 
@@ -198,7 +198,7 @@ export class ZacQueryClient {
     ...args: ArgsTuple<PathParameters<Path, "put">>
   ) {
     return this.mutationWithProgress<Path, "put">("put", url, args, (body) =>
-      this.httpClient.PUT_WITH_PROGRESS<Path, "put">(url, body, ...args),
+      this.httpClient.PUT_WITH_PROGRESS<Path>(url, body, ...args),
     );
   }
 
@@ -262,7 +262,7 @@ export class ZacQueryClient {
   public POST<Path extends PathsWithMethod<Paths, "post">>(
     url: Path,
     ...args: ArgsTuple<PathParameters<Path, "post">>
-  ): MutationOptionsOf<Path, "post", PostBody<Path, "post">>;
+  ): MutationOptionsOf<Path, "post", PostBody<Path>>;
   public POST<Path extends PathsWithMethod<Paths, "post">>(
     url: Path,
     ...args: unknown[]
@@ -272,7 +272,7 @@ export class ZacQueryClient {
         ? (args[0] as (variables: unknown) => WriteRequestOf<Path, "post">)
         : (body: unknown) => ({
             parameters: args[0] as PathParameters<Path, "post">,
-            body: body as PostBody<Path, "post">,
+            body: body as PostBody<Path>,
           });
 
     return mutationOptions<
@@ -285,9 +285,9 @@ export class ZacQueryClient {
       mutationFn: (variables) => {
         const { parameters, body } = toRequest(variables);
         return lastValueFrom(
-          this.httpClient.POST<Path, "post">(
+          this.httpClient.POST<Path>(
             url,
-            body as PostBody<Path, "post">,
+            body as PostBody<Path>,
             ...([parameters] as ArgsTuple<PathParameters<Path, "post">>),
           ),
         );
@@ -304,7 +304,7 @@ export class ZacQueryClient {
   public PUT<Path extends PathsWithMethod<Paths, "put">>(
     url: Path,
     ...args: ArgsTuple<PathParameters<Path, "put">>
-  ): MutationOptionsOf<Path, "put", PutBody<Path, "put">>;
+  ): MutationOptionsOf<Path, "put", PutBody<Path>>;
   public PUT<Path extends PathsWithMethod<Paths, "put">>(
     url: Path,
     ...args: unknown[]
@@ -314,7 +314,7 @@ export class ZacQueryClient {
         ? (args[0] as (variables: unknown) => WriteRequestOf<Path, "put">)
         : (body: unknown) => ({
             parameters: args[0] as PathParameters<Path, "put">,
-            body: body as PutBody<Path, "put">,
+            body: body as PutBody<Path>,
           });
 
     return mutationOptions<
@@ -327,9 +327,9 @@ export class ZacQueryClient {
       mutationFn: (variables) => {
         const { parameters, body } = toRequest(variables);
         return lastValueFrom(
-          this.httpClient.PUT<Path, "put">(
+          this.httpClient.PUT<Path>(
             url,
-            body as PutBody<Path, "put">,
+            body as PutBody<Path>,
             ...([parameters] as ArgsTuple<PathParameters<Path, "put">>),
           ),
         );
@@ -374,15 +374,15 @@ export class ZacQueryClient {
     Path extends PathsWithMethod<Paths, "delete">,
     // an endpoint without a request body has no variables of its own, so it is
     // mutated without an argument rather than with an explicit `undefined`
-    Variables = [DeleteBody<Path, "delete">] extends [undefined]
+    Variables = [DeleteBody<Path>] extends [undefined]
       ? void
-      : DeleteBody<Path, "delete">,
+      : DeleteBody<Path>,
   >(
     url: Path,
     toRequest: (variables: Variables) => {
       parameters?: PathParameters<Path, "delete">;
-      body?: DeleteBody<Path, "delete">;
-    } = (variables) => ({ body: variables as DeleteBody<Path, "delete"> }),
+      body?: DeleteBody<Path>;
+    } = (variables) => ({ body: variables as DeleteBody<Path> }),
   ) {
     return mutationOptions<
       Response<Path, "delete">,
@@ -395,8 +395,9 @@ export class ZacQueryClient {
         const { parameters, body } = toRequest(variables);
 
         return lastValueFrom(
-          this.httpClient.DELETE<Path, "delete">(
+          this.httpClient.DELETE<Path>(
             url,
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the compiler rejects the call without it
             parameters as PathParameters<Path, "delete">,
             body,
           ),
@@ -414,7 +415,7 @@ export class ZacQueryClient {
   public PATCH<Path extends PathsWithMethod<Paths, "patch">>(
     url: Path,
     ...args: ArgsTuple<PathParameters<Path, "patch">>
-  ): MutationOptionsOf<Path, "patch", PatchBody<Path, "patch">>;
+  ): MutationOptionsOf<Path, "patch", PatchBody<Path>>;
   public PATCH<Path extends PathsWithMethod<Paths, "patch">>(
     url: Path,
     ...args: unknown[]
@@ -424,7 +425,7 @@ export class ZacQueryClient {
         ? (args[0] as (variables: unknown) => WriteRequestOf<Path, "patch">)
         : (body: unknown) => ({
             parameters: args[0] as PathParameters<Path, "patch">,
-            body: body as PatchBody<Path, "patch">,
+            body: body as PatchBody<Path>,
           });
 
     return mutationOptions<
@@ -437,9 +438,9 @@ export class ZacQueryClient {
       mutationFn: (variables) => {
         const { parameters, body } = toRequest(variables);
         return lastValueFrom(
-          this.httpClient.PATCH<Path, "patch">(
+          this.httpClient.PATCH<Path>(
             url,
-            body as PatchBody<Path, "patch">,
+            body as PatchBody<Path>,
             ...([parameters] as ArgsTuple<PathParameters<Path, "patch">>),
           ),
         );

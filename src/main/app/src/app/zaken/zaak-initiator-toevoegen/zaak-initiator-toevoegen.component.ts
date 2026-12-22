@@ -18,5 +18,5 @@ import { TranslatePipe } from "@ngx-translate/core";
 })
 export class ZaakInitiatorToevoegenComponent {
   readonly toevoegenToegestaan = input.required<boolean>();
-  readonly add = output<void>();
+  readonly add = output();
 }

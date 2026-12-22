@@ -20,6 +20,6 @@ export class SideNavUtil {
   }
 
   static load(): MenuMode {
-    return SessionStorageUtil.getItem("menuMode", MenuMode.OPEN) as MenuMode;
+    return SessionStorageUtil.getItem("menuMode", MenuMode.OPEN);
   }
 }

@@ -28,5 +28,5 @@ export class ContactgegevensComponent {
   readonly toevoegenToegestaan = input.required<boolean>();
   readonly contactDetails = input.required<GeneratedType<"ContactDetails">>();
 
-  readonly add = output<void>();
+  readonly add = output();
 }

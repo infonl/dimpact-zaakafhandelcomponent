@@ -42,7 +42,7 @@ export class OpenLayersLocationMap {
 
   constructor(private readonly markerStyle: style.Style) {
     const projection = proj.get(OpenLayersLocationMap.EPSG3857)!;
-    const projectionExtent = projection.getExtent()!;
+    const projectionExtent = projection.getExtent();
     const size = extent.getWidth(projectionExtent) / 256;
     const resolutions = new Array(OpenLayersLocationMap.EXTENT_MATRIX);
     const matrixIds = new Array(OpenLayersLocationMap.EXTENT_MATRIX);

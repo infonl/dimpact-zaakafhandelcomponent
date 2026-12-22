@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ExtendedComponentSchema, FormioForm } from "@formio/angular";
+import { ExtendedComponentSchema } from "@formio/angular";
 import { testQueryClient } from "../../../../../setupJest";
 import { FormioSetupService } from "./formio-setup-service";
 import {
@@ -38,7 +38,7 @@ describe(FormioSetupService.name, () => {
 
         const component: ExtendedComponentSchema = { ...documentsFieldset };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -65,7 +65,7 @@ describe(FormioSetupService.name, () => {
 
         const component: ExtendedComponentSchema = { ...documentsFieldset };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 

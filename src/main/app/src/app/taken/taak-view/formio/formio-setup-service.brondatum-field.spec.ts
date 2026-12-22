@@ -3,9 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ExtendedComponentSchema, FormioForm } from "@formio/angular";
+import { ExtendedComponentSchema } from "@formio/angular";
 import { jsonLogic } from "@formio/core";
-import { TranslateService } from "@ngx-translate/core";
 import { testQueryClient } from "../../../../../setupJest";
 import { fromPartial } from "../../../../test-helpers";
 import { toApiDate, today } from "../../../date-time";
@@ -89,9 +88,7 @@ describe(FormioSetupService.name, () => {
 
   beforeEach(() => {
     ({ formioSetupService } = configureFormioSetupServiceTestBed());
-    const translateService = formioSetupService[
-      "translateService"
-    ] as TranslateService;
+    const translateService = formioSetupService["translateService"];
     jest
       .spyOn(translateService, "instant")
       .mockImplementation((key) => `translated:${String(key)}`);
@@ -103,7 +100,7 @@ describe(FormioSetupService.name, () => {
 
   async function setUp(component: ExtendedComponentSchema) {
     await formioSetupService.createFormioForm(
-      { components: [component] } as FormioForm,
+      { components: [component] },
       taak,
     );
   }

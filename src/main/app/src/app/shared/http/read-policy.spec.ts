@@ -46,7 +46,7 @@ function eventsByReadPath() {
   return events;
 }
 
-const policies = Object.entries(READ_POLICY) as [string, ReadPolicy][];
+const policies = Object.entries<ReadPolicy>(READ_POLICY);
 
 function reasonOf(policy: ReadPolicy) {
   if ("static" in policy) return policy.static;

@@ -42,7 +42,7 @@ const cryptoPolyfill = {
     exportKey: jest.fn(),
     wrapKey: jest.fn(),
     unwrapKey: jest.fn(),
-  } as SubtleCrypto,
+  },
   getRandomValues: jest.fn(),
 } as Crypto;
 

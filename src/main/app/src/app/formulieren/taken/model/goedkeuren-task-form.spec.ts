@@ -134,7 +134,7 @@ describe(GoedkeurenTaskForm.name, () => {
 
       it("should expose the fetched documents as an Observable in options", async () => {
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([mockDocument1, mockDocument2]) as never,
+          createQueryOptions([mockDocument1, mockDocument2]),
         );
 
         const fields = await formulier.requestForm(mockZaak);
@@ -158,11 +158,7 @@ describe(GoedkeurenTaskForm.name, () => {
           ondertekening: { soort: "digitaal", datum: "2026-01-01" },
         });
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([
-            mockDocument1,
-            signedDocument,
-            mockDocument2,
-          ]) as never,
+          createQueryOptions([mockDocument1, signedDocument, mockDocument2]),
         );
 
         const fields = await formulier.requestForm(mockZaak);
@@ -314,7 +310,7 @@ describe(GoedkeurenTaskForm.name, () => {
 
       it("should set ondertekenen options to fetched documents", async () => {
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([mockDocument1, mockDocument2]) as never,
+          createQueryOptions([mockDocument1, mockDocument2]),
         );
 
         const fields = await formulier.handleForm(mockTaak);
@@ -328,7 +324,7 @@ describe(GoedkeurenTaskForm.name, () => {
 
       it("should pre-check documents that were previously signed (ondertekenen taakdata)", async () => {
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([mockDocument1, mockDocument2]) as never,
+          createQueryOptions([mockDocument1, mockDocument2]),
         );
         const taakWithSigned = fromPartial<GeneratedType<"RestTask">>({
           ...mockTaak,
@@ -343,7 +339,7 @@ describe(GoedkeurenTaskForm.name, () => {
 
       it("should not pre-check documents that were not previously signed", async () => {
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([mockDocument1, mockDocument2]) as never,
+          createQueryOptions([mockDocument1, mockDocument2]),
         );
         const taakWithSigned = fromPartial<GeneratedType<"RestTask">>({
           ...mockTaak,
@@ -365,11 +361,7 @@ describe(GoedkeurenTaskForm.name, () => {
           ondertekening: { soort: "digitaal", datum: "2026-01-01" },
         });
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([
-            mockDocument1,
-            signedDocument,
-            mockDocument2,
-          ]) as never,
+          createQueryOptions([mockDocument1, signedDocument, mockDocument2]),
         );
 
         const fields = await formulier.handleForm(mockTaak);
@@ -390,7 +382,7 @@ describe(GoedkeurenTaskForm.name, () => {
           ondertekening: { soort: "digitaal", datum: "2026-01-01" },
         });
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([mockDocument1, signedDocument]) as never,
+          createQueryOptions([mockDocument1, signedDocument]),
         );
         const taakWithSigned = fromPartial<GeneratedType<"RestTask">>({
           ...mockTaak,
@@ -412,7 +404,7 @@ describe(GoedkeurenTaskForm.name, () => {
           ondertekening: { soort: "digitaal", datum: "2026-01-01" },
         });
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([signedDocument, mockDocument2]) as never,
+          createQueryOptions([signedDocument, mockDocument2]),
         );
         const afgerondeTaak = fromPartial<GeneratedType<"RestTask">>({
           ...mockTaak,
@@ -454,7 +446,7 @@ describe(GoedkeurenTaskForm.name, () => {
 
       it("should omit a document that was put forward for signing but is not signed", async () => {
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([mockDocument1, mockDocument2]) as never,
+          createQueryOptions([mockDocument1, mockDocument2]),
         );
         const afgerondeTaak = fromPartial<GeneratedType<"RestTask">>({
           ...mockTaak,
@@ -477,7 +469,7 @@ describe(GoedkeurenTaskForm.name, () => {
           ondertekening: { soort: "digitaal", datum: "2026-01-01" },
         });
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([signedDocument]) as never,
+          createQueryOptions([signedDocument]),
         );
         const readonlyTaak = fromPartial<GeneratedType<"RestTask">>({
           ...mockTaak,
@@ -495,7 +487,7 @@ describe(GoedkeurenTaskForm.name, () => {
 
       it("should initialize ondertekenen as empty when no documents were previously signed", async () => {
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([mockDocument1, mockDocument2]) as never,
+          createQueryOptions([mockDocument1, mockDocument2]),
         );
 
         const fields = await formulier.handleForm(mockTaak);
@@ -560,7 +552,7 @@ describe(GoedkeurenTaskForm.name, () => {
 
       it("should narrow the ondertekenen field to the signed documents", async () => {
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([mockDocument1, mockDocument2]) as never,
+          createQueryOptions([mockDocument1, mockDocument2]),
         );
         const fields = await formulier.handleForm(mockTaak);
         const form = new FormGroup({
@@ -569,7 +561,7 @@ describe(GoedkeurenTaskForm.name, () => {
         });
 
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([signedDocument, mockDocument2]) as never,
+          createQueryOptions([signedDocument, mockDocument2]),
         );
         const completedTaak = fromPartial<GeneratedType<"RestTask">>({
           ...mockTaak,

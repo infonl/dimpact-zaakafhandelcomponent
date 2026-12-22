@@ -69,7 +69,7 @@ export class SmartDocumentsService {
       templates:
         group.templates?.map((template) => ({
           ...template,
-          informatieObjectTypeUUID: template.informatieObjectTypeUUID!,
+          informatieObjectTypeUUID: template.informatieObjectTypeUUID,
         })) ?? null,
       groups: group.groups ? this.convertToApiFormat(group.groups) : null,
     }));

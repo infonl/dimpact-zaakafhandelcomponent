@@ -347,9 +347,9 @@ describe(InformatieObjectEditComponent.name, () => {
     });
 
     it("disables the submit button while the new version is being uploaded", async () => {
-      const submitButton = screen.getByRole("button", {
+      const submitButton = screen.getByRole<HTMLButtonElement>("button", {
         name: /actie.toevoegen/,
-      }) as HTMLButtonElement;
+      });
       expect(submitButton.disabled).toBe(false);
 
       await submitAndUpload();

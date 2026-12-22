@@ -221,7 +221,7 @@ export class InboxDocumentenListComponent
 
   protected sortChanged({ active, direction }: Sort) {
     this.searchFirstPage({
-      sort: active as InboxDocumentSearch["sort"],
+      sort: active,
       order: direction,
     });
   }

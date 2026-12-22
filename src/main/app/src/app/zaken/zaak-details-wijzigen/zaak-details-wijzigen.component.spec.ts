@@ -341,9 +341,7 @@ describe(CaseDetailsEditComponent.name, () => {
         uuid: "zaaktype-123",
         omschrijving: "Test zaaktype",
         hasServicenorm: true,
-      } as Partial<
-        GeneratedType<"RestZaaktype">
-      > as unknown as GeneratedType<"RestZaaktype">,
+      },
     });
 
     describe("start-na-streef: startdatum after einddatumGepland", () => {

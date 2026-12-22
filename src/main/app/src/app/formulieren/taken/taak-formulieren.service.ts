@@ -42,7 +42,7 @@ export class TaakFormulierenService {
       case "GOEDKEUREN":
         return this.goedkeurenTaskForm.requestForm(zaak);
       case "AANVULLENDE_INFORMATIE":
-        return this.aanvullendeInformatieTaskForm.requestForm(zaak, planItem!);
+        return this.aanvullendeInformatieTaskForm.requestForm(zaak, planItem);
       case "ADVIES":
         return this.adviesTaskForm.requestForm(zaak);
       case "EXTERN_ADVIES_VASTLEGGEN":

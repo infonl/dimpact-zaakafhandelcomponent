@@ -54,8 +54,8 @@ export class PersoonsgegevensComponent {
 
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
 
-  protected readonly delete = output<void>();
-  protected readonly edit = output<void>();
+  protected readonly delete = output();
+  protected readonly edit = output();
 
   protected readonly temporaryPersonId = computed(
     () => this.zaak().initiatorIdentificatie?.temporaryPersonId ?? "",

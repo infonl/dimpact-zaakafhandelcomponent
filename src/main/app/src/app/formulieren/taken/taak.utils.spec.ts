@@ -68,8 +68,7 @@ describe("mapTaskdataToTaskInformation", () => {
 
   it("throws for an unknown formulierDefinitieId", () => {
     const taak = fromPartial<GeneratedType<"RestTask">>({
-      formulierDefinitieId:
-        "UNKNOWN" as GeneratedType<"RestTask">["formulierDefinitieId"],
+      formulierDefinitieId: "UNKNOWN",
     });
 
     expect(() => mapTaskdataToTaskInformation({}, taak)).toThrow(

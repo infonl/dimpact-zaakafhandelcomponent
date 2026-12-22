@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ExtendedComponentSchema, FormioForm } from "@formio/angular";
+import { ExtendedComponentSchema } from "@formio/angular";
 import { testQueryClient } from "../../../../../setupJest";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { FormioSetupService } from "./formio-setup-service";
@@ -66,12 +66,9 @@ describe(FormioSetupService.name, () => {
       };
 
       const initializations = Promise.all([
+        formioSetupService.createFormioForm({ components: [grid] }, taak),
         formioSetupService.createFormioForm(
-          { components: [grid] } as FormioForm,
-          taak,
-        ),
-        formioSetupService.createFormioForm(
-          { components: [otherGrid] } as FormioForm,
+          { components: [otherGrid] },
           otherTaak,
         ),
       ]);
@@ -110,11 +107,11 @@ describe(FormioSetupService.name, () => {
       const component: ExtendedComponentSchema = { ...documentsFieldset };
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         taak,
       );
       await formioSetupService.createFormioForm(
-        { components: [{ ...documentsFieldset }] } as FormioForm,
+        { components: [{ ...documentsFieldset }] },
         otherTaak,
       );
 
@@ -158,7 +155,7 @@ describe(FormioSetupService.name, () => {
       };
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         afgerondTaak({ ZAAK_Documenten_Ondertekenen_Selectie: storedRows }),
       );
 
@@ -185,7 +182,7 @@ describe(FormioSetupService.name, () => {
       });
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         finishedTaak,
       );
 
@@ -210,7 +207,7 @@ describe(FormioSetupService.name, () => {
       };
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         afgerondTaak({
           ZAAK_Documenten_Te_Ondertekenen: [
             {
@@ -240,7 +237,7 @@ describe(FormioSetupService.name, () => {
       };
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         afgerondTaak({
           ZAAK_Documenten_Te_Ondertekenen: [
             {
@@ -268,7 +265,7 @@ describe(FormioSetupService.name, () => {
       };
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         afgerondTaak({
           ZAAK_Documenten_Te_Ondertekenen: [
             { selected: true, titel: document1.titel, uuid: document1.uuid },
@@ -290,7 +287,7 @@ describe(FormioSetupService.name, () => {
       });
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         finishedTaak,
       );
 
@@ -305,7 +302,7 @@ describe(FormioSetupService.name, () => {
       };
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         afgerondTaak({ ZAAK_Documenten_Ondertekenen_Selectie: storedRows }),
       );
 
@@ -318,7 +315,7 @@ describe(FormioSetupService.name, () => {
       };
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         afgerondTaak({ ZAAK_Documenten_Ondertekenen_Selectie: [] }),
       );
 

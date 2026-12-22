@@ -130,7 +130,7 @@ export class BpmnService {
       {
         onSettled: (_response, error) => {
           if (!error) return;
-          if ((error as Error).name === "AbortError") return;
+          if (error.name === "AbortError") return;
           this.utilService.openSnackbarError(
             "msg.error.bpmn.process.definition.download.failed",
           );

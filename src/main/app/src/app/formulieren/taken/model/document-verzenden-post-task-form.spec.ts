@@ -300,7 +300,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
           taakdata: { documentenVerzendenPost: "doc-uuid-1;doc-uuid-2" },
         });
         listEnkelvoudigSpy.mockReturnValue(
-          createQueryOptions([mockDocument1, mockDocument2]) as never,
+          createQueryOptions([mockDocument1, mockDocument2]),
         );
 
         await formulier.handleForm(taakWithDocs);
@@ -319,7 +319,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
           taakdata: { documentenVerzendenPost: "doc-uuid-1;doc-uuid-2" },
         });
         listEnkelvoudigSpy.mockReturnValue(
-          createQueryOptions([mockDocument1, mockDocument2]) as never,
+          createQueryOptions([mockDocument1, mockDocument2]),
         );
 
         const fields = await formulier.handleForm(taakWithDocs);
@@ -444,7 +444,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         const fields = await formulier.handleForm(
           fromPartial<GeneratedType<"RestTask">>({
             ...baseTaak,
-            status: "AFGEROND" as GeneratedType<"TaakStatus">,
+            status: "AFGEROND",
           }),
         );
 

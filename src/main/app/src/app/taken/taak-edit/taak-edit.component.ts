@@ -162,7 +162,7 @@ export class TaakEditComponent {
   protected formSubmit() {
     this.mutation.mutate({
       taakId: this.task().id!,
-      zaakUuid: this.task().zaakUuid!,
+      zaakUuid: this.task().zaakUuid,
       groepId: this.form.value.groep!.id,
       behandelaarId: this.form.value.behandelaar?.username,
       reden: this.form.value.reden,

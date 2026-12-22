@@ -31,8 +31,8 @@ export class ZaakInitiatorPanelComponent {
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
   readonly hasBrpSearchRight = input(false);
 
-  readonly addOrEdit = output<void>();
-  readonly delete = output<void>();
+  readonly addOrEdit = output();
+  readonly delete = output();
 
   protected readonly isVisible = computed(() => showInitiator(this.zaak()));
 

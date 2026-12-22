@@ -59,7 +59,7 @@ describe(InformatieObjectenService.name, () => {
     },
   ])("$action", ({ endpoint, mutation }) => {
     it("posts without a body to the document, scoped to its zaak", async () => {
-      injectTestMutation(mutation()).mutate(undefined as never);
+      injectTestMutation(mutation()).mutate(undefined);
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -75,7 +75,7 @@ describe(InformatieObjectenService.name, () => {
         .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
         .mockReturnValue(of());
 
-      injectTestMutation(mutation()).mutate(undefined as never, {
+      injectTestMutation(mutation()).mutate(undefined, {
         onError: () => undefined,
       });
       await sleep();
@@ -94,7 +94,7 @@ describe(InformatieObjectenService.name, () => {
   describe("unlockInformatieObject", () => {
     it("leaves the zaak out of the query for a document without a zaak", async () => {
       injectTestMutation(service.unlockInformatieObject(documentUuid)).mutate(
-        undefined as never,
+        undefined,
       );
       await sleep();
 
@@ -160,7 +160,7 @@ describe(InformatieObjectenService.name, () => {
       async ({ options, url, answer }) => {
         const firstRead = testQueryClient.query(options() as never);
         await sleep();
-        httpTestingController.expectOne(url).flush(answer as never);
+        httpTestingController.expectOne(url).flush(answer);
         await firstRead;
 
         await testQueryClient.query(options() as never);

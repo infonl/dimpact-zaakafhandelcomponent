@@ -35,7 +35,7 @@ export class StaticTextComponent<
   readonly maxLength = input<number | undefined, unknown>(undefined, {
     transform: numberAttribute,
   });
-  readonly iconClicked = output<void>();
+  readonly iconClicked = output();
 
   protected readonly showIcon = computed(() =>
     Boolean(this.icon()?.showIcon(new FormControl(this.value()))),

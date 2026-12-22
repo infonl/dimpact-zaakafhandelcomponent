@@ -244,7 +244,7 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit {
     this.assignToMeMutation.mutate({
       taakId: taak.id,
       zaakUuid: taak.zaakUuid,
-      groepId: taak.groep!.id!,
+      groepId: taak.groep!.id,
     });
   }
 

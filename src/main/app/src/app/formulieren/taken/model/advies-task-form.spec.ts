@@ -133,7 +133,7 @@ describe(AdviesTaskForm.name, () => {
 
       it("should pass fetched documents as options", async () => {
         listEnkelvoudigInformatieobjectenSpy.mockReturnValue(
-          createQueryOptions([mockDocument]) as never,
+          createQueryOptions([mockDocument]),
         );
 
         const fields = await formulier.requestForm(mockZaak);

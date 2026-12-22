@@ -126,7 +126,7 @@ export class ZaakActionDialogsService {
           ),
           dialogWrite(this.afbrekenMutation, (reden) => ({
             uuid: zaak.uuid,
-            zaakbeeindigRedenId: reden.id!,
+            zaakbeeindigRedenId: reden.id,
           })),
         )
         .afterClosed(),
