@@ -49,11 +49,11 @@ export const coreTest = base.extend<{
       const violations: string[] = [];
       if (ENV.zacUrl) {
         const zacOrigin = new URL(ENV.zacUrl).origin;
-        // After sign-out the websocket service asks ZAC whether the user is still logged in. ZAC redirects that
-        // request to the login page of Keycloak, and the service relies on the browser blocking that redirect to
-        // detect the sign-out (see reconnectIfLoggedIn in websocket.service.ts). The browser reports the URL
-        // before the redirect.
-        const signOutProbe = `${zacOrigin}/rest/identity/loggedInUser`;
+        // ZAC redirects every request of the page to the login page of Keycloak once the user has signed out,
+        // and the Content-Security-Policy blocks that redirect. The browser reports the URL before the redirect,
+        // so a request that is still in flight at sign-out, such as the probe of the websocket service
+        // (see reconnectIfLoggedIn in websocket.service.ts), a REST call or a lazy-loaded chunk, shows up as a
+        // violation on a URL of ZAC itself. A policy that really blocks a source never names ZAC, as ZAC is 'self'.
         let signedOut = false;
         context.on("request", (request) => {
           if (request.url() === `${zacOrigin}/sign-out`) signedOut = true;
@@ -61,12 +61,7 @@ export const coreTest = base.extend<{
         await context.exposeFunction(
           "reportContentSecurityPolicyViolation",
           (directive: string, blockedUri: string, documentUri: string) => {
-            if (
-              signedOut &&
-              directive === "connect-src" &&
-              blockedUri === signOutProbe
-            )
-              return;
+            if (signedOut && blockedUri.startsWith(`${zacOrigin}/`)) return;
             violations.push(
               `${directive} blocked ${blockedUri || "inline code"} on ${documentUri}`,
             );
