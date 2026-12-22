@@ -12,6 +12,4 @@ import { MatSidenav } from "@angular/material/sidenav";
 })
 export abstract class ZoekObjectComponent {
   abstract readonly sideNav: InputSignal<MatSidenav>;
-
-  constructor() {}
 }

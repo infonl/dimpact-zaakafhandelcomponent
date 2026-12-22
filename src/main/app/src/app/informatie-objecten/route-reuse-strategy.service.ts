@@ -1,5 +1,5 @@
 /*
- * SPDX-FileCopyrightText: 2022 Atos
+ * SPDX-FileCopyrightText: 2022 Atos, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
@@ -12,7 +12,7 @@ import {
 
 @Service()
 export class RouteReuseStrategyService extends RouteReuseStrategy {
-  handlers: { [key: string]: DetachedRouteHandle } = {};
+  handlers: Record<string, DetachedRouteHandle> = {};
 
   shouldDetach(): boolean {
     return false;

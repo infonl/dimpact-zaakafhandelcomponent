@@ -118,7 +118,7 @@ export class FormioCustomFunctions {
 
   private readonly templateHelpers = {
     ZAC_opmaakDatum: (value: unknown) =>
-      String(this.datumPipe.transform(value as string) ?? ""),
+      this.datumPipe.transform(value as string) ?? "",
 
     ZAC_opmaakLegeWaarde: (value: unknown, whenEmpty?: string) => {
       const read = String(value ?? "");

@@ -174,21 +174,16 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
     if (FormioWrapperComponent.activeElementPatched) return;
 
     // Getting the document.activeElement from the Shadow DOM - Date field text-mask relies on this to determine if the input is focused
-    const originalActiveElementGetter = Object.getOwnPropertyDescriptor(
+    const activeElementDescriptor = Object.getOwnPropertyDescriptor(
       Document.prototype,
       "activeElement",
-    )?.get;
-
-    if (
-      !originalActiveElementGetter ||
-      typeof originalActiveElementGetter !== "function"
-    )
-      return;
+    );
+    if (!activeElementDescriptor?.get) return;
 
     const ownerDocument = this.document;
     Object.defineProperty(ownerDocument, "activeElement", {
       get() {
-        let element = originalActiveElementGetter.call(ownerDocument);
+        let element = activeElementDescriptor.get?.call(ownerDocument);
         while (
           element &&
           element.shadowRoot &&

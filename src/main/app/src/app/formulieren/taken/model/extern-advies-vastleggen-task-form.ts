@@ -11,8 +11,7 @@ import { AbstractTaskForm } from "./abstract-task-form";
 
 @Service()
 export class ExternAdviesVastleggenTaskForm extends AbstractTaskForm {
-  async requestForm(zaak: GeneratedType<"RestZaak">): Promise<FormField[]> {
-    void zaak;
+  async requestForm(_zaak: GeneratedType<"RestZaak">): Promise<FormField[]> {
     return [
       {
         type: "textarea",

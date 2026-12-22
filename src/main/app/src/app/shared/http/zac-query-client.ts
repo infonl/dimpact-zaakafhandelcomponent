@@ -84,11 +84,10 @@ export class ZacQueryClient {
   private invalidation<
     Path extends PathsWithMethod<Paths, Method>,
     Method extends WriteMethod,
-    Variables,
   >(
     method: Method,
     path: Path,
-    toRequest: (variables: Variables) => Partial<WriteRequest<Path, Method>>,
+    toRequest: (variables: never) => Partial<WriteRequest<Path, Method>>,
   ): ZacMutationMeta {
     // the compiler cannot follow the verb and the path through the key of the map
     const rule = INVALIDATION_MAP[
@@ -96,7 +95,7 @@ export class ZacQueryClient {
     ] as unknown as Rule<Path, Method>;
     // an endpoint without parameters or a body has none to give
     const toFullRequest = (variables: unknown) =>
-      toRequest(variables as Variables) as WriteRequest<Path, Method>;
+      toRequest(variables as never) as WriteRequest<Path, Method>;
 
     return {
       invalidate: ({ client, variables, response, error }) => {
@@ -243,10 +242,10 @@ export class ZacQueryClient {
           ),
         );
       },
-      meta: this.invalidation<Path, Method, Body<Path, Method>>(
+      meta: this.invalidation<Path, Method>(
         method,
         url,
-        (body) => ({ parameters: args.at(0), body }),
+        (body: Body<Path, Method>) => ({ parameters: args.at(0), body }),
       ),
     });
   }
@@ -293,7 +292,7 @@ export class ZacQueryClient {
           ),
         );
       },
-      meta: this.invalidation<Path, "post", unknown>("post", url, toRequest),
+      meta: this.invalidation<Path, "post">("post", url, toRequest),
     });
   }
 
@@ -335,7 +334,7 @@ export class ZacQueryClient {
           ),
         );
       },
-      meta: this.invalidation<Path, "put", unknown>("put", url, toRequest),
+      meta: this.invalidation<Path, "put">("put", url, toRequest),
     });
   }
 
@@ -403,11 +402,7 @@ export class ZacQueryClient {
           ),
         );
       },
-      meta: this.invalidation<Path, "delete", Variables>(
-        "delete",
-        url,
-        toRequest,
-      ),
+      meta: this.invalidation<Path, "delete">("delete", url, toRequest),
     });
   }
 
@@ -449,7 +444,7 @@ export class ZacQueryClient {
           ),
         );
       },
-      meta: this.invalidation<Path, "patch", unknown>("patch", url, toRequest),
+      meta: this.invalidation<Path, "patch">("patch", url, toRequest),
     });
   }
 }

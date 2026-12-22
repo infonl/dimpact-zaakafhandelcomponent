@@ -314,7 +314,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     elements.forEach(
       (element, i) => (element.style.minHeight = previousMins[i]),
     );
-    void elements[0]?.offsetHeight;
+    elements[0]?.getBoundingClientRect();
     elements.forEach((element) =>
       element.classList.remove("dashboard-card--measuring"),
     );

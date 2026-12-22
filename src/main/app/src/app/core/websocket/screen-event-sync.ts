@@ -138,7 +138,7 @@ export class ScreenEventSync {
         toI18nKey("msg.gewijzigd.objecttype." + event.objectType),
       ),
       verb: this.translate.get(
-        event.objectType.indexOf("_") < 0
+        !event.objectType.includes("_")
           ? "msg.gewijzigd.2"
           : "msg.gewijzigd.2.details",
       ),

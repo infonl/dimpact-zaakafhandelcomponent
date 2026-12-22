@@ -16,8 +16,8 @@ const DASHBOARD_OPENED = "dashboardOpened";
 export class SignaleringenService {
   private readonly zacQueryClient = inject(ZacQueryClient);
   // TODO instead of session storage use userpreferences in a db
-  private readonly dashboardOpened = signal<DateInput | null>(
-    SessionStorageUtil.getItem(DASHBOARD_OPENED),
+  private readonly dashboardOpened = signal(
+    SessionStorageUtil.getItem(DASHBOARD_OPENED) as DateInput | null,
   );
   readonly dashboardLastOpened = this.dashboardOpened.asReadonly();
 

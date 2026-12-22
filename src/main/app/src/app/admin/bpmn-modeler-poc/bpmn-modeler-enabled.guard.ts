@@ -15,5 +15,5 @@ export const bpmnModelerEnabledGuard: CanMatchFn = async () => {
   const enabled = await queryClient.query(
     configuratieService.readBpmnModelerEnabled(),
   );
-  return enabled === true || router.createUrlTree(["/admin"]);
+  return enabled || router.createUrlTree(["/admin"]);
 };

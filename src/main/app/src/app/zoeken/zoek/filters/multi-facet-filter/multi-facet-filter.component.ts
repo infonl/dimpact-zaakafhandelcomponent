@@ -47,9 +47,9 @@ export class MultiFacetFilterComponent implements OnInit {
   readonly label = input.required<string>();
   readonly changed = output<GeneratedType<"FilterParameters">>();
 
-  protected formGroup = this.formBuilder.group<{
-    [key: string]: FormControl<boolean | null>;
-  }>({});
+  protected formGroup = this.formBuilder.group<
+    Record<string, FormControl<boolean | null>>
+  >({});
 
   protected readonly inverse = signal(false);
   private selected: string[] = [];

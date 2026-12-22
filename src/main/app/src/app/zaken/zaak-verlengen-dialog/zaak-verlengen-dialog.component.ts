@@ -196,6 +196,7 @@ export class ZaakVerlengenDialogComponent implements OnDestroy {
     this.extendZaakMutation.mutate({
       shouldTakenVerlengen: formValues.takenVerlengen ?? false,
       redenVerlenging: formValues.redenVerlenging,
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- zac-input binds [type], so Angular writes the typed value as a string
       duurDagen: Number(formValues.duurDagen ?? 0),
     });
   }

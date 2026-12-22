@@ -238,10 +238,7 @@ describe(ZaakLinkComponent.name, () => {
     await setup({ isHoofdzaak: false });
 
     await chooseRelationType("HOOFDZAAK");
-    await fixture.componentRef.setInput(
-      "zaak",
-      makeFakeZaak({ isHoofdzaak: true }),
-    );
+    fixture.componentRef.setInput("zaak", makeFakeZaak({ isHoofdzaak: true }));
     fixture.detectChanges();
 
     expect(

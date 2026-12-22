@@ -18,12 +18,12 @@ export class IndicatieItem {
     this.toelichting = toelichting ?? "";
   }
 
-  temporary(): IndicatieItem {
+  temporary(): this {
     this.primary = true;
     return this;
   }
 
-  alternate(): IndicatieItem {
+  alternate(): this {
     this.outlined = true;
     return this;
   }

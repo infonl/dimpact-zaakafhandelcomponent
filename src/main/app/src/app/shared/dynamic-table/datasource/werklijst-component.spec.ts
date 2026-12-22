@@ -30,10 +30,6 @@ import { WerklijstComponent } from "./werklijst-component";
 class ConcreteWerklijstComponent extends WerklijstComponent {
   readonly gebruikersvoorkeurenService = inject(GebruikersvoorkeurenService);
   readonly route = inject(ActivatedRoute);
-
-  constructor() {
-    super();
-  }
 }
 
 const mockTabelGegevens: TabelGegevens = {

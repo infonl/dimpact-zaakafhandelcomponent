@@ -13,8 +13,8 @@ export class CacheBustingTranslateLoader implements TranslateLoader {
 
   constructor(
     private readonly http: HttpClient,
-    private readonly prefix: string = "./assets/i18n/",
-    private readonly suffix: string = ".json",
+    private readonly prefix = "./assets/i18n/",
+    private readonly suffix = ".json",
   ) {
     // Generate a cache buster based on build time or version
     // This will be replaced during build time with the actual hash

@@ -9,7 +9,7 @@ export type WerklijstZoekParameter =
   `${GeneratedType<"Werklijst">}_ZOEKPARAMETERS`;
 
 export class SessionStorageUtil {
-  static getItem<T>(key: string): T | null;
+  static getItem(key: string): unknown;
   static getItem<T>(key: string, defaultValue: T): T;
   static getItem<T>(key: string, defaultValue?: T): T | null {
     let item = JSON.parse(String(sessionStorage.getItem(key)));

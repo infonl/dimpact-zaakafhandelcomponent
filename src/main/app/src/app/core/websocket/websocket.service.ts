@@ -37,7 +37,7 @@ export const LIVENESS_TIMEOUT_MS = 75_000;
 type SocketMessage = GeneratedType<"ScreenEvent"> | Heartbeat;
 
 const isHeartbeat = (message: SocketMessage): message is Heartbeat =>
-  "heartbeat" in message && message.heartbeat === true;
+  "heartbeat" in message && message.heartbeat;
 
 @Service()
 export class WebsocketService {

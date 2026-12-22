@@ -21,7 +21,9 @@ describe("Vertrouwelijkaanduiding-to-translation-pipe", () => {
 
     for (const key of VertrouwelijkaanduidingToTranslationKeyPipe.expectedKeys) {
       expect(pipe.transform(key)).toBe(
-        `${results[VertrouwelijkaanduidingToTranslationKeyPipe.expectedKeys.indexOf(key)]}`,
+        results[
+          VertrouwelijkaanduidingToTranslationKeyPipe.expectedKeys.indexOf(key)
+        ],
       );
     }
   });

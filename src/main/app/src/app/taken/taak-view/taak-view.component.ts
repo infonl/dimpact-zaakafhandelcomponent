@@ -62,7 +62,7 @@ import {
   FormField,
   FormConfig as NewFormConfig,
 } from "../../shared/form/composed-form/form-field.types";
-import { PatchBody, PutBody } from "../../shared/http/http-client";
+import { PutBody } from "../../shared/http/http-client";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
@@ -494,8 +494,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
   onHardCodedFormSubmit(formGroup: FormGroup, partial = false) {
     const taak = this.taak()!;
-    const taskBody:
-      PutBody<"/rest/taken/taakdata"> | PatchBody<"/rest/taken/complete"> = {
+    const taskBody: PutBody<"/rest/taken/taakdata"> = {
       ...taak,
       taakdata: {
         ...taak.taakdata,

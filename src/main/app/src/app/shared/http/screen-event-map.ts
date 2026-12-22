@@ -37,9 +37,9 @@ export type ScreenEventRule = (
   NoInvalidation | AfterSuccess<ScreenEventContext>
 ) & { notice?: true };
 
-export type ScreenEventMap = {
-  readonly [Type in GeneratedType<"ScreenEventType">]: ScreenEventRule;
-};
+export type ScreenEventMap = Readonly<
+  Record<GeneratedType<"ScreenEventType">, ScreenEventRule>
+>;
 
 const BATCH_PROGRESS = "batch progress, read by BatchProcessService";
 

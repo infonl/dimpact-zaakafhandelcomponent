@@ -17,7 +17,9 @@ export class EmptyPipe implements PipeTransform {
 
     if (property && value instanceof Object) {
       if (property in value) {
-        const objectValue = value[property as keyof typeof value];
+        const objectValue = (
+          value as Record<string, { length?: number } | undefined>
+        )[property];
         if (!objectValue) return this.EMPTY_STRING;
         return objectValue.length ? String(objectValue) : this.EMPTY_STRING;
       }

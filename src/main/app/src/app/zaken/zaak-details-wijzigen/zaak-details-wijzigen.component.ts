@@ -333,9 +333,8 @@ export class CaseDetailsEditComponent implements OnInit {
   ngOnInit() {
     const zaak = this.zaak();
     this.openedZaak.set(zaak);
-    const dateChangesAllowed = Boolean(
-      zaak.rechten.canWijzigen && zaak.rechten.canWijzigenDoorlooptijd,
-    );
+    const dateChangesAllowed =
+      zaak.rechten.canWijzigen && zaak.rechten.canWijzigenDoorlooptijd;
 
     if (!zaak.rechten.canWijzigen) {
       this.form.controls.communicatiekanaal.disable();

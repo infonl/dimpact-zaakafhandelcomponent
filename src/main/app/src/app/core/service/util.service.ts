@@ -63,11 +63,11 @@ export class UtilService {
   }
 
   private getOverlayElements(...classList: string[]) {
-    return classList.reduce((acc, styleClass) => {
+    return classList.reduce<Element[]>((acc, styleClass) => {
       return acc.concat(
         Array.from(this.document.getElementsByClassName(styleClass)),
       );
-    }, [] as Element[]);
+    }, []);
   }
 
   setProgress(progress: Progress | null): void {

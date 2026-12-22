@@ -40,7 +40,7 @@ export class PersoonIndicatiesComponent extends IndicatiesComponent {
       return [];
     }
 
-    return persoon.indicaties.reduce((acc, indicatie) => {
+    return persoon.indicaties.reduce<IndicatieItem[]>((acc, indicatie) => {
       let icon = "info";
       switch (indicatie) {
         case "GEHEIMHOUDING_OP_PERSOONSGEGEVENS":
@@ -70,6 +70,6 @@ export class PersoonIndicatiesComponent extends IndicatiesComponent {
       }
 
       return [...acc, new IndicatieItem(indicatie, icon).temporary()];
-    }, [] as IndicatieItem[]);
+    }, []);
   }
 }

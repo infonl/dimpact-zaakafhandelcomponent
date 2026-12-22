@@ -168,12 +168,14 @@ export class MailtemplatesComponent extends AdminComponent implements OnInit {
   }
 
   protected getKoppelingen(mailtemplate: GeneratedType<"RestMailtemplate">) {
-    return this.mailKoppelingen().reduce((acc, koppeling) => {
+    return this.mailKoppelingen().reduce<
+      GeneratedType<"RestMailtemplateKoppeling">[]
+    >((acc, koppeling) => {
       if (koppeling.mailtemplate?.id === mailtemplate.id) {
         acc.push(koppeling);
       }
       return acc;
-    }, [] as GeneratedType<"RestMailtemplateKoppeling">[]);
+    }, []);
   }
 
   private getMailtemplateKoppeling(

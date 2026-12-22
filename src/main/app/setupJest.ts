@@ -202,6 +202,6 @@ afterEach(() => {
   testQueryClient.clear();
 });
 
-export function sleep(ms: number = 0) {
+export function sleep(ms = 0) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
