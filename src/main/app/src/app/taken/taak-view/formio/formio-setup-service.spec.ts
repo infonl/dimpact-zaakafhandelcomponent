@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ExtendedComponentSchema, FormioForm } from "@formio/angular";
+import { ExtendedComponentSchema } from "@formio/angular";
 import { testQueryClient } from "../../../../../setupJest";
 import { UtilService } from "../../../core/service/util.service";
 import {
@@ -151,7 +151,7 @@ describe(FormioSetupService.name, () => {
       ];
 
       await formioSetupService.createFormioForm(
-        { components: mockFormComponents } as FormioForm,
+        { components: mockFormComponents },
         taak,
       );
 
@@ -216,10 +216,7 @@ describe(FormioSetupService.name, () => {
         },
       ];
 
-      await formioSetupService.createFormioForm(
-        { components } as FormioForm,
-        taak,
-      );
+      await formioSetupService.createFormioForm({ components }, taak);
 
       expect(handleFormIOInitErrorSpy).not.toHaveBeenCalled();
     });
@@ -232,7 +229,7 @@ describe(FormioSetupService.name, () => {
       };
 
       await formioSetupService.createFormioForm(
-        { components: [unknownComponent] } as FormioForm,
+        { components: [unknownComponent] },
         taak,
       );
 
@@ -245,10 +242,7 @@ describe(FormioSetupService.name, () => {
         { key: "submit", type: "button" },
       ];
 
-      await formioSetupService.createFormioForm(
-        { components } as FormioForm,
-        taak,
-      );
+      await formioSetupService.createFormioForm({ components }, taak);
 
       expect(components).toEqual([
         { key: "toelichting", type: "textfield" },
@@ -267,7 +261,7 @@ describe(FormioSetupService.name, () => {
       };
 
       await formioSetupService.createFormioForm(
-        { components: [medewerkerComponent] } as FormioForm,
+        { components: [medewerkerComponent] },
         taak,
       );
 
@@ -300,7 +294,7 @@ describe(FormioSetupService.name, () => {
       await formioSetupService.createFormioForm(
         {
           components: [groepComponent, medewerkerComponent],
-        } as FormioForm,
+        },
         taak,
       );
 
@@ -324,7 +318,7 @@ describe(FormioSetupService.name, () => {
       const component: ExtendedComponentSchema = { ...referenceTableFieldset };
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         taak,
       );
 
@@ -357,7 +351,7 @@ describe(FormioSetupService.name, () => {
       };
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         taak,
       );
 
@@ -390,7 +384,7 @@ describe(FormioSetupService.name, () => {
       };
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         taak,
       );
 
@@ -434,7 +428,7 @@ describe(FormioSetupService.name, () => {
         });
 
       await formioSetupService.createFormioForm(
-        { components: [component] } as FormioForm,
+        { components: [component] },
         taak,
       );
 
@@ -469,7 +463,7 @@ describe(FormioSetupService.name, () => {
       await formioSetupService.createFormioForm(
         {
           components: [groepComponent, medewerkerComponent],
-        } as FormioForm,
+        },
         taak,
       );
 

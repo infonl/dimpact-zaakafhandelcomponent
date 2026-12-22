@@ -3,8 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ExtendedComponentSchema, FormioForm } from "@formio/angular";
-import { TranslateService } from "@ngx-translate/core";
+import { ExtendedComponentSchema } from "@formio/angular";
 import {
   FormioSetupService,
   KNOWN_ZAC_FIELDS,
@@ -39,9 +38,7 @@ describe(FormioSetupService.name, () => {
     ].name,
     () => {
       it("should set valueProperty, template and offer all 8 confidentiality levels with translated labels", async () => {
-        const translateService = formioSetupService[
-          "translateService"
-        ] as TranslateService;
+        const translateService = formioSetupService["translateService"];
         jest
           .spyOn(translateService, "instant")
           .mockImplementation((key) => `translated:${String(key)}`);
@@ -50,7 +47,7 @@ describe(FormioSetupService.name, () => {
           ...vertrouwelijkheidaanduidingComponent,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 

@@ -37,5 +37,5 @@ export class GenericDialogComponent {
   readonly uitleg = input<string>();
   readonly loading = input(false);
 
-  readonly cancelled = output<void>();
+  readonly cancelled = output();
 }

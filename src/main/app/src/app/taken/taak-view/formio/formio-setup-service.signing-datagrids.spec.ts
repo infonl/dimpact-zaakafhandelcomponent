@@ -52,7 +52,7 @@ describe(FormioSetupService.name, () => {
           ...unsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -73,7 +73,7 @@ describe(FormioSetupService.name, () => {
           ...unsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -93,7 +93,7 @@ describe(FormioSetupService.name, () => {
           validate: { required: true },
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -109,7 +109,7 @@ describe(FormioSetupService.name, () => {
           validate: { custom: "valid = true" },
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -125,7 +125,7 @@ describe(FormioSetupService.name, () => {
           ...unsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -147,7 +147,7 @@ describe(FormioSetupService.name, () => {
         };
 
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taakWithExistingKey,
         );
 
@@ -167,7 +167,7 @@ describe(FormioSetupService.name, () => {
           ...unsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           {
             ...taak,
             taakdata: {
@@ -197,7 +197,7 @@ describe(FormioSetupService.name, () => {
           ...unsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -215,7 +215,7 @@ describe(FormioSetupService.name, () => {
           ...unsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -232,7 +232,7 @@ describe(FormioSetupService.name, () => {
           ...unsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -251,7 +251,7 @@ describe(FormioSetupService.name, () => {
           description: "Set by the form author",
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -269,7 +269,7 @@ describe(FormioSetupService.name, () => {
           description: "Set by the form author",
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -301,7 +301,7 @@ describe(FormioSetupService.name, () => {
           ...unsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -332,7 +332,7 @@ describe(FormioSetupService.name, () => {
           ...selectedUnsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taakWithSelection([
             { selected: true, titel: document1.titel, uuid: document1.uuid },
             { selected: false, titel: document2.titel, uuid: document2.uuid },
@@ -353,7 +353,7 @@ describe(FormioSetupService.name, () => {
           ...selectedUnsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taakWithSelection([
             { selected: true, titel: document1.titel, uuid: document1.uuid },
           ]),
@@ -381,7 +381,7 @@ describe(FormioSetupService.name, () => {
           ...selectedUnsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taakWithSelection([
             { selected: true, titel: "Stale Title", uuid: "doc-1" },
           ]),
@@ -404,7 +404,7 @@ describe(FormioSetupService.name, () => {
           ...selectedUnsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taakWithSelection([
             { selected: true, titel: document1.titel, uuid: document1.uuid },
             { selected: true, titel: document2.titel, uuid: document2.uuid },
@@ -427,7 +427,7 @@ describe(FormioSetupService.name, () => {
           ...selectedUnsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taakWithSelection([
             { selected: true, titel: document1.titel, uuid: document1.uuid },
           ]),
@@ -447,7 +447,7 @@ describe(FormioSetupService.name, () => {
           ...selectedUnsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taak,
         );
 
@@ -462,7 +462,7 @@ describe(FormioSetupService.name, () => {
           ...selectedUnsignedDocumentsFieldset,
         };
         await formioSetupService.createFormioForm(
-          { components: [component] } as FormioForm,
+          { components: [component] },
           taakWithSelection([
             { selected: false, titel: document1.titel, uuid: document1.uuid },
           ]),

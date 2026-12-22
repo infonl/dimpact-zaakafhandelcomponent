@@ -70,7 +70,7 @@ export class HumanTaskDoComponent implements OnInit {
   );
   readonly sideNav = input.required<MatDrawer>();
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
-  readonly done = output<void>();
+  readonly done = output();
 
   private readonly selectedGroupId = signal<string | undefined>(undefined);
 
@@ -218,9 +218,9 @@ export class HumanTaskDoComponent implements OnInit {
 
   protected onFormSubmit(formGroup: FormGroup) {
     this.doHumanTaskPlanItemMutation.mutate({
-      planItemInstanceId: this.planItem()!.id!,
-      groep: this.form.get("group")!.value!,
-      medewerker: this.form.get("user")!.value!,
+      planItemInstanceId: this.planItem()!.id,
+      groep: this.form.get("group")!.value,
+      medewerker: this.form.get("user")!.value,
       fataledatum: toApiDate(this.form.get("taakFataledatum")?.value),
       taakdata: mapFormGroupToTaskData(formGroup, {
         ignoreKeys: ["group", "user"],

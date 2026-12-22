@@ -22,14 +22,15 @@ import { WebsocketService } from "./websocket.service";
 const ZAAK_KEY = ["/rest/zaken/zaak/{uuid}", { path: { uuid: "zaak-1" } }];
 const MAIL_TEMPLATES_KEY = ["/rest/beheer/mailtemplates"];
 
-const zaakEvent = (overrides: Partial<GeneratedType<"ScreenEvent">> = {}) =>
-  ({
-    opcode: "UPDATED",
-    objectType: "ZAAK",
-    objectId: { resource: "zaak-1", detail: null },
-    timestamp: 0,
-    ...overrides,
-  }) as GeneratedType<"ScreenEvent">;
+const zaakEvent = (
+  overrides: Partial<GeneratedType<"ScreenEvent">> = {},
+): GeneratedType<"ScreenEvent"> => ({
+  opcode: "UPDATED",
+  objectType: "ZAAK",
+  objectId: { resource: "zaak-1", detail: null },
+  timestamp: 0,
+  ...overrides,
+});
 
 describe(ScreenEventSync.name, () => {
   let sync: ScreenEventSync;

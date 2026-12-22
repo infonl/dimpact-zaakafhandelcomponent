@@ -141,11 +141,9 @@ describe("TaakFormulierenService", () => {
     });
 
     it("should throw for an unknown formulierDefinitieId", () => {
-      expect(() =>
-        service.getAngularTaskForm(
-          "UNKNOWN" as GeneratedType<"FormulierDefinitie">,
-        ),
-      ).toThrow("Onbekende formulierDefinitie for Angular");
+      expect(() => service.getAngularTaskForm("UNKNOWN")).toThrow(
+        "Onbekende formulierDefinitie for Angular",
+      );
     });
   });
 });

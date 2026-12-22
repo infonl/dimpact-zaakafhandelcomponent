@@ -91,7 +91,7 @@ describe(ZaakTakenComponent.name, () => {
     httpTestingController = TestBed.inject(HttpTestingController);
     openSnackbar = jest
       .spyOn(TestBed.inject(UtilService), "openSnackbar")
-      .mockReturnValue(undefined as never);
+      .mockReturnValue(undefined);
 
     httpTestingController
       .expectOne("/rest/identity/loggedInUser")

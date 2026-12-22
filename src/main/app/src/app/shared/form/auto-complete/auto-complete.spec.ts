@@ -32,12 +32,11 @@ interface TestForm extends Record<string, AbstractControl> {
   option: FormControl<TestOption | null>;
 }
 
-const makeOption = (fields: Partial<TestOption> = {}): TestOption =>
-  ({
-    id: 1,
-    name: "Option A",
-    ...fields,
-  }) as Partial<TestOption> as unknown as TestOption;
+const makeOption = (fields: Partial<TestOption> = {}): TestOption => ({
+  id: 1,
+  name: "Option A",
+  ...fields,
+});
 
 describe(ZacAutoComplete.name, () => {
   let component: ZacAutoComplete<

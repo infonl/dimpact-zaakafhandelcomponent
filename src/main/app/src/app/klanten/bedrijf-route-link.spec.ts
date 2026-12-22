@@ -29,7 +29,7 @@ describe("buildBedrijfRouteLink", () => {
     const bedrijf = {
       kvkNummer: "12345678",
       vestigingsnummer: "000012345678",
-      identificatieType: "VN" as GeneratedType<"IdentificatieType">,
+      identificatieType: "VN",
     } as GeneratedType<"RestBedrijf">;
 
     expect(buildBedrijfRouteLink(bedrijf)).toEqual([

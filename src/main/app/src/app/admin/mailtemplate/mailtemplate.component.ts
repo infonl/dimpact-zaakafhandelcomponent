@@ -138,7 +138,7 @@ export class MailtemplateComponent extends AdminComponent {
   protected saveMailtemplate() {
     const data = this.form.getRawValue();
     this.saveMailtemplateMutation.mutate({
-      mail: data.mail!.value!,
+      mail: data.mail!.value,
       mailTemplateNaam: data.mailTemplateNaam ?? "",
       onderwerp: data.onderwerp ?? "",
       body: data.body ?? "",

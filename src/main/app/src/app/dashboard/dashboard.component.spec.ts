@@ -82,10 +82,10 @@ class FakeResizeObserver {
       (target) =>
         ({
           target,
-          contentRect: target.getBoundingClientRect() as DOMRectReadOnly,
+          contentRect: target.getBoundingClientRect(),
         }) as ResizeObserverEntry,
     );
-    this.callback(entries, this as unknown as ResizeObserver);
+    this.callback(entries, this);
   }
 }
 
@@ -107,12 +107,12 @@ describe(DashboardComponent.name, () => {
 
     originalRequestAnimationFrame = globalThis.requestAnimationFrame;
     pendingRequestAnimationFrames = [];
-    globalThis.requestAnimationFrame = ((
+    globalThis.requestAnimationFrame = (
       callback: RequestAnimationFrameCallback,
     ) => {
       pendingRequestAnimationFrames.push(callback);
       return pendingRequestAnimationFrames.length;
-    }) as typeof requestAnimationFrame;
+    };
 
     stacked = false;
     jest.spyOn(window, "matchMedia").mockImplementation((query: string) =>

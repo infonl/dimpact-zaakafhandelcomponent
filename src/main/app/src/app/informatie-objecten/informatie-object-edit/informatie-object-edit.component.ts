@@ -264,7 +264,7 @@ export class InformatieObjectEditComponent {
       formaat: value.bestand?.type,
       titel: value.titel,
       beschrijving: value.beschrijving,
-      informatieobjectTypeUUID: value.informatieobjectType!.uuid!,
+      informatieobjectTypeUUID: value.informatieobjectType!.uuid,
       status: value.status?.value,
       vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
       verzenddatum: toApiDate(value.verzenddatum),

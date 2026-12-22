@@ -48,7 +48,7 @@ const setup = (data: ZaakZoekObject[]) => {
   jest.spyOn(zakenService, "vrijgevenVanuitLijst").mockReturnValue({
     mutationKey: ["vrijgeven"],
     mutationFn,
-  } as ReturnType<ZakenService["vrijgevenVanuitLijst"]>);
+  });
   const fixture: ComponentFixture<ZakenVrijgevenDialogComponent> =
     TestBed.createComponent(ZakenVrijgevenDialogComponent);
   fixture.detectChanges();

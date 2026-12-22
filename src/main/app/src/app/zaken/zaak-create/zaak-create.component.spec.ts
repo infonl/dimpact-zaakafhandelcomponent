@@ -185,13 +185,12 @@ describe(ZaakCreateComponent.name, () => {
     };
     const readZaaktypeForCreationQuery =
       zakenService.readZaaktypeForCreationQuery.bind(zakenService);
-    jest.spyOn(zakenService, "readZaaktypeForCreationQuery").mockImplementation(
-      (zaaktypeUuid) =>
-        ({
-          ...readZaaktypeForCreationQuery(zaaktypeUuid),
-          queryFn: () => Promise.resolve(zaaktypeSettings[zaaktypeUuid]),
-        }) as never,
-    );
+    jest
+      .spyOn(zakenService, "readZaaktypeForCreationQuery")
+      .mockImplementation((zaaktypeUuid) => ({
+        ...readZaaktypeForCreationQuery(zaaktypeUuid),
+        queryFn: () => Promise.resolve(zaaktypeSettings[zaaktypeUuid]),
+      }));
     createZaakMutationFn = jest.fn().mockResolvedValue(
       fromPartial<GeneratedType<"CreateZaakResponse">>({
         identificatie: "test-zaak-uuid-123",

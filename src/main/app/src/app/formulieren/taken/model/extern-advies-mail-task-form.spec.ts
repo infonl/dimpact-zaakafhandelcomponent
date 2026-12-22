@@ -430,7 +430,7 @@ describe(ExternAdviesMailTaskForm.name, () => {
         const fields = await formulier.handleForm(
           fromPartial<GeneratedType<"RestTask">>({
             taakdata: {},
-            status: "AFGEROND" as GeneratedType<"TaakStatus">,
+            status: "AFGEROND",
             rechten: fromPartial({ canWijzigen: true }),
           }),
         );

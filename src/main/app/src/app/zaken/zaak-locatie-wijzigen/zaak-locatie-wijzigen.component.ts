@@ -81,7 +81,7 @@ export class CaseLocationEditComponent
 
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
   readonly sideNav = input.required<MatDrawer>();
-  readonly locatie = output<void>();
+  readonly locatie = output();
 
   readonly openLayersMapRef = viewChild.required<ElementRef>("openLayersMap");
 

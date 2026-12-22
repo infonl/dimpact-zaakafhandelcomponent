@@ -178,7 +178,7 @@ export class InformatieObjectLinkComponent {
     onSuccess: (result) => {
       this.close();
       this.bulkLinkFinished.emit({
-        notLinkedIds: result.mislukt.map(({ id }) => id!),
+        notLinkedIds: result.mislukt.map(({ id }) => id),
       });
     },
     onError: (_error, { ids }) =>

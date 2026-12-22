@@ -65,7 +65,7 @@ const planItemsQuery = (planItems: GeneratedType<"RestPlanItem">[]) =>
 class InformatieObjectCreateAttendedStubComponent {
   readonly sideNav = input<MatDrawer>();
   readonly zaak = input<GeneratedType<"RestZaak">>();
-  readonly document = output<void>();
+  readonly document = output();
 }
 
 // OpenLayers builds a real map on construction, which jsdom has no ResizeObserver for
@@ -77,7 +77,7 @@ class InformatieObjectCreateAttendedStubComponent {
 class CaseLocationEditStubComponent {
   readonly sideNav = input<MatDrawer>();
   readonly zaak = input<GeneratedType<"RestZaak">>();
-  readonly locatie = output<void>();
+  readonly locatie = output();
 }
 
 describe(ZaakViewComponent.name, () => {

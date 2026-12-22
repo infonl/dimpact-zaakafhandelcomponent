@@ -24,9 +24,7 @@ describe(readFileContent.name, () => {
       result: null,
       error: null,
     };
-    global.FileReader = jest.fn(
-      () => mockFileReader,
-    ) as unknown as typeof FileReader;
+    Object.assign(global, { FileReader: jest.fn(() => mockFileReader) });
   });
 
   afterEach(() => {

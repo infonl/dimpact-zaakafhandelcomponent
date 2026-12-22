@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ExtendedComponentSchema, FormioForm } from "@formio/angular";
+import { ExtendedComponentSchema } from "@formio/angular";
 import { testQueryClient } from "../../../../../setupJest";
 import { UtilService } from "../../../core/service/util.service";
 import { FormioSetupService, KNOWN_ZAC_FIELDS } from "./formio-setup-service";
@@ -43,7 +43,7 @@ describe(FormioSetupService.name, () => {
         jest.spyOn(testQueryClient, "query").mockResolvedValue([document1]);
 
         await formioSetupService.createFormioForm(
-          { components: [{ ...grid, components: [column] }] } as FormioForm,
+          { components: [{ ...grid, components: [column] }] },
           {
             ...taak,
             taakdata: {
@@ -173,7 +173,7 @@ describe(FormioSetupService.name, () => {
         };
 
         await formioSetupService.createFormioForm(
-          { components: [column] } as FormioForm,
+          { components: [column] },
           taak,
         );
 
@@ -194,7 +194,7 @@ describe(FormioSetupService.name, () => {
         const column: ExtendedComponentSchema = { ...regelLinkColumn };
 
         await formioSetupService.createFormioForm(
-          { components: [column] } as FormioForm,
+          { components: [column] },
           taak,
         );
 

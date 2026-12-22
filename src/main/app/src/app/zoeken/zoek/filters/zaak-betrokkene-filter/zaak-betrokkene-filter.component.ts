@@ -71,7 +71,7 @@ export class ZaakBetrokkeneFilterComponent {
 
   readonly zoekparameters =
     input.required<GeneratedType<"RestZoekParameters">>();
-  readonly changed = output<void>();
+  readonly changed = output();
 
   protected readonly roltypen = ROLTYPEN;
   protected readonly roltype = linkedSignal<ZoekVeld>(

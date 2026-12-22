@@ -150,7 +150,7 @@ export abstract class ZoekenDataSource<
         .pipe(tap(() => this.load()))
         .subscribe(),
     );
-    return this.tableSubject.asObservable() as Observable<OBJECT[]>;
+    return this.tableSubject.asObservable();
   }
 
   /**

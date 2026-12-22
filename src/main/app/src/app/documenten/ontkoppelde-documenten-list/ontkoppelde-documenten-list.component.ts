@@ -254,7 +254,7 @@ export class OntkoppeldeDocumentenListComponent
     ...this.ontkoppeldeDocumentenService.deleteOntkoppeldeDocumenten(),
     onSuccess: (result) =>
       this.reloadKeepingSelected(
-        result.mislukt.map(({ id }) => id!),
+        result.mislukt.map(({ id }) => id),
         result.verwerkt,
       ),
     onError: (_error, { ids }) => this.reloadKeepingSelected(ids, []),

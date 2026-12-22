@@ -361,7 +361,7 @@ export class InformatieObjectViewComponent
       menu.push(
         new ButtonMenuItem(
           "actie.lock",
-          () => this.lockMutation.mutate(undefined as never),
+          () => this.lockMutation.mutate(undefined),
           "lock",
         ),
       );
@@ -374,7 +374,7 @@ export class InformatieObjectViewComponent
       menu.push(
         new ButtonMenuItem(
           "actie.unlock",
-          () => this.unlockMutation.mutate(undefined as never),
+          () => this.unlockMutation.mutate(undefined),
           "lock_open",
         ),
       );
@@ -415,9 +415,9 @@ export class InformatieObjectViewComponent
         new AsyncButtonMenuItem(
           "actie.converteren",
           () =>
-            from(
-              this.convertToPdfMutation.mutateAsync(undefined as never),
-            ).pipe(map(() => undefined)),
+            from(this.convertToPdfMutation.mutateAsync(undefined)).pipe(
+              map(() => undefined),
+            ),
           "picture_as_pdf",
         ),
       );

@@ -104,7 +104,7 @@ export class ZaakCreateComponent {
    */
   readonly hostSidenav = input<MatDrawer | null>(null);
   readonly zaakCreated = output<string>();
-  readonly cancelled = output<void>();
+  readonly cancelled = output();
 
   static DEFAULT_CHANNEL = "E-formulier";
 

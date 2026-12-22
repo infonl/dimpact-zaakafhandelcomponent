@@ -68,10 +68,12 @@ export async function runMutationOnSuccess<
   variables?: TVariables,
   data?: TData,
 ) {
-  await injectTestMutation({
+  const mutation = injectTestMutation({
     ...options,
     mutationFn: () => Promise.resolve(data as TData),
-  }).mutateAsync(variables as TVariables);
+  });
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the compiler rejects the call without it
+  await mutation.mutateAsync(variables as TVariables);
 }
 
 /**
@@ -100,6 +102,7 @@ export async function runMutationOnSettled<
       reportErrors: false,
     },
   })
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the compiler rejects the call without it
     .mutateAsync(variables as TVariables)
     .catch(() => undefined);
 }

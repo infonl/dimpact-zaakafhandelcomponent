@@ -17,7 +17,6 @@ import {
   CreateQueryOptions,
   hashKey,
   injectQuery,
-  QueryKey,
 } from "@tanstack/angular-query-experimental";
 import {
   FoutAfhandelingOptions,
@@ -31,7 +30,7 @@ export type ShownSearch<TParams, TData> = {
 };
 
 export type SearchQueryOptions<TData> = Omit<
-  CreateQueryOptions<TData, HttpErrorResponse, TData, QueryKey>,
+  CreateQueryOptions<TData, HttpErrorResponse, TData>,
   "select" | "meta"
 >;
 
@@ -89,7 +88,7 @@ export function injectLastSuccessfulSearch<TParams, TData>({
     computation: (result, previous) => result ?? previous?.value,
   });
 
-  const reported = new WeakSet<object>();
+  const reported = new WeakSet();
 
   effect(() => {
     // Read on every result, so that the linked signal holds on to each success

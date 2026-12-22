@@ -107,7 +107,7 @@ export class ZaakLinkComponent {
 
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
   readonly sideNav = input.required<MatDrawer>();
-  readonly zaakLinked = output<void>();
+  readonly zaakLinked = output();
 
   protected readonly zaakCreate = viewChild(ZaakCreateComponent);
 

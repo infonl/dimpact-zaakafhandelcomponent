@@ -51,7 +51,7 @@ export class InformatieObjectVerzendenComponent {
 
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
   readonly sideNav = input.required<MatDrawer>();
-  readonly documentSent = output<void>();
+  readonly documentSent = output();
 
   protected readonly documentenQuery = injectQuery(() =>
     this.informatieObjectenService.listInformatieobjectenVoorVerzenden(

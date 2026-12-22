@@ -181,7 +181,7 @@ export class KlantZakenTabelComponent {
 
     return Object.entries(zaak.betrokkenen ?? {}).reduce<string[]>(
       (acc, [rol, identifiers]) => {
-        const identifierList = identifiers as string[];
+        const identifierList = identifiers;
         if (betrokkene.bsn && identifierList.includes(`P-${betrokkene.bsn}`)) {
           acc.push(this.makeSolrKeyNameReadableBetrokkeneType(rol));
         }

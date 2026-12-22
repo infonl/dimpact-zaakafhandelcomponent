@@ -72,8 +72,8 @@ export class ZaakDetailsCardComponent {
     input.required<GeneratedType<"RestBagObjectGegevens">[]>();
   readonly showBetrokkeneKoppelingen = input(false);
 
-  readonly editCaseDetails = output<void>();
-  readonly editLocationDetails = output<void>();
+  readonly editCaseDetails = output();
+  readonly editLocationDetails = output();
   readonly zaakOntkoppelen = output<GeneratedType<"RestGerelateerdeZaak">>();
   readonly bagObjectVerwijderen =
     output<GeneratedType<"RestBagObjectGegevens">>();
