@@ -66,7 +66,7 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
     | "downloadProcessDefinitionZip"
   >;
   let utilService: Pick<UtilService, "openSnackbar">;
-  let foutAfhandelingService: Pick<FoutAfhandelingService, "foutAfhandelen">;
+  let foutAfhandelingService: Pick<FoutAfhandelingService, "openFoutDialog">;
   let deleteProcessDefinitionMutation: ReturnType<
     typeof createMutationOptions<object, { key: string; name: string }>
   >;
@@ -178,7 +178,7 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
     utilService = {
       openSnackbar: jest.fn(),
     };
-    foutAfhandelingService = { foutAfhandelen: jest.fn() };
+    foutAfhandelingService = { openFoutDialog: jest.fn() };
   });
 
   afterEach(() => {
@@ -299,14 +299,15 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
   });
 
   it("reports a chosen process definition file that cannot be read", async () => {
-    const error = new Error("read error");
-    (readFileContent as jest.Mock).mockRejectedValue(error);
+    (readFileContent as jest.Mock).mockRejectedValue(new Error("read error"));
     await setup();
 
     await chooseFile(new File(["<bad>"], "bad.bpmn"));
     await sleep();
 
-    expect(foutAfhandelingService.foutAfhandelen).toHaveBeenCalledWith(error);
+    expect(foutAfhandelingService.openFoutDialog).toHaveBeenCalledWith(
+      "dialoog.error.body.technisch",
+    );
   });
 
   it("uploads a dropped process definition file", async () => {
@@ -360,14 +361,15 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
   });
 
   it("reports a dropped process definition file that cannot be read", async () => {
-    const error = new Error("read error");
-    (readFileContent as jest.Mock).mockRejectedValue(error);
+    (readFileContent as jest.Mock).mockRejectedValue(new Error("read error"));
     await setup();
 
     dropFiles(new File(["<bad>"], "bad.bpmn"));
     await sleep();
 
-    expect(foutAfhandelingService.foutAfhandelen).toHaveBeenCalledWith(error);
+    expect(foutAfhandelingService.openFoutDialog).toHaveBeenCalledWith(
+      "dialoog.error.body.technisch",
+    );
   });
 
   it("expands the definition named in the uploaded file", async () => {
