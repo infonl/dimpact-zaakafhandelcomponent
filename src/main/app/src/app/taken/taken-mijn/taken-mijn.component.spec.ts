@@ -277,6 +277,9 @@ describe(`${TakenMijnComponent.name} column filters`, () => {
     );
 
     expect(search).toMatchObject(expectedSearchFor(toelichtingFilter));
-    expect(search.datums?.TAAK_CREATIEDATUM.from ?? null).toBeNull();
+    expect(search).not.toHaveProperty(
+      "datums.TAAK_CREATIEDATUM.from",
+      expect.anything(),
+    );
   });
 });
