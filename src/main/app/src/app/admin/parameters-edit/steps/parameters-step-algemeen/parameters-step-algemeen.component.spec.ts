@@ -9,11 +9,7 @@ import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { IdentityService } from "../../../../identity/identity.service";
-import {
-  AlgemeenSettings,
-  createAlgemeenForm,
-  toAlgemeenSettings,
-} from "./algemeen-form";
+import { AlgemeenSettings, createAlgemeenForm } from "./algemeen-form";
 import { ParametersStepAlgemeenComponent } from "./parameters-step-algemeen.component";
 
 const groups = [
@@ -187,15 +183,13 @@ describe(ParametersStepAlgemeenComponent.name, () => {
     await user.clear(productaanvraagtype);
     await user.type(productaanvraagtype, "productaanvraag-2");
 
-    expect(toAlgemeenSettings(form).productaanvraagtype).toBe(
-      "productaanvraag-2",
-    );
+    expect(form.getRawValue().productaanvraagtype).toBe("productaanvraag-2");
   });
 
   it("keeps the stored settings when the step is never opened", () => {
     const form = createAlgemeenForm(stored);
 
     expect(form.valid).toBe(true);
-    expect(toAlgemeenSettings(form)).toEqual(stored);
+    expect(form.getRawValue()).toEqual(stored);
   });
 });

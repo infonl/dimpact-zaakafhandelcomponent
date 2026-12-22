@@ -6,7 +6,7 @@
 <form [formGroup]="formGroup" (submit)="zoekPersonen()">
   <fieldset class="py-3">
     <section class="row">
-      <zac-input class="col-6" type="number" key="bsn" [form]="formGroup" />
+      <zac-input class="col-6" type="digits" key="bsn" [form]="formGroup" />
       <zac-date class="col-6" key="geboortedatum" [form]="formGroup" />
     </section>
     <section class="row">
@@ -33,6 +33,7 @@
       } @else {
         <zac-input
           class="col-6"
+          type="digits"
           key="gemeenteVanInschrijving"
           [form]="formGroup"
         >

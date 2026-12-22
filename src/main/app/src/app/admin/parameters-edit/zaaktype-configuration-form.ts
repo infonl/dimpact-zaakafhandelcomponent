@@ -13,7 +13,6 @@ import {
 import {
   AlgemeenForm,
   createAlgemeenForm,
-  toAlgemeenSettings,
 } from "./steps/parameters-step-algemeen/algemeen-form";
 import {
   createZaakbeeindigingForm,
@@ -145,7 +144,7 @@ export function toRestConfiguration(
     id: configuration.id,
     zaaktype: configuration.zaaktype,
     processDefinition: toProcessDefinition(procesModel) ?? undefined,
-    ...toAlgemeenSettings(form.controls.algemeen),
+    ...form.controls.algemeen.getRawValue(),
     intakeMail: mail.controls.intakeMail.value,
     afrondenMail: mail.controls.afrondenMail.value,
     humanTaskParameters: toHumanTaskParameters(humanTasks),

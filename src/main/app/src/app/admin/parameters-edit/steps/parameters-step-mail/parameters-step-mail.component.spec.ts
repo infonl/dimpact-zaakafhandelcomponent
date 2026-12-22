@@ -282,12 +282,12 @@ describe(ParametersStepMailComponent.name, () => {
   });
 
   describe("mailtemplate koppelingen without a chosen template", () => {
-    it("leaves out a mail whose template was set back to none, which the select reports as undefined", async () => {
+    it("leaves out a mail without a template", async () => {
       const form = await setup();
       const [mail] = Object.keys(
         form.controls.mailtemplateKoppelingen.controls,
       );
-      form.controls.mailtemplateKoppelingen.controls[mail].setValue(undefined);
+      form.controls.mailtemplateKoppelingen.controls[mail].setValue(null);
 
       expect(toMailtemplateKoppelingen(form)).toEqual([]);
     });

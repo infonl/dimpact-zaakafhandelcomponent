@@ -15,18 +15,30 @@
       {{ getDisplayValue(value()) }}
     </div>
   }
-  <input
-    matInput
-    autocomplete="off"
-    [class]="displayValue() ? 'hide-gt-xs' : ''"
-    [formControlName]="key()"
-    [maxlength]="maxlength()"
-    [min]="min()"
-    [max]="max()"
-    [readonly]="readonly() || !!displayValue()"
-    [type]="computedType()"
-  />
-  @if (!readonly() && !disabled() && value()?.length) {
+  @if (isNumber()) {
+    <!-- the static type="number" makes Angular write a number to the control instead of text -->
+    <input
+      matInput
+      autocomplete="off"
+      type="number"
+      [attr.max]="max()"
+      [attr.min]="min()"
+      [class]="displayValue() ? 'hide-gt-xs' : ''"
+      [formControlName]="key()"
+      [readonly]="readonly() || !!displayValue()"
+    />
+  } @else {
+    <input
+      matInput
+      autocomplete="off"
+      [class]="displayValue() ? 'hide-gt-xs' : ''"
+      [formControlName]="key()"
+      [maxlength]="maxlength()"
+      [readonly]="readonly() || !!displayValue()"
+      [type]="type() === 'digits' ? 'number' : 'text'"
+    />
+  }
+  @if (!readonly() && !disabled() && valueLength()) {
     <button
       matSuffix
       mat-icon-button
@@ -49,7 +61,7 @@
   </mat-hint>
   @if (maxlength()) {
     <mat-hint align="end">
-      {{ value()?.length ?? 0 }} / {{ maxlength() }}
+      {{ valueLength() }} / {{ maxlength() }}
     </mat-hint>
   }
 </mat-form-field>

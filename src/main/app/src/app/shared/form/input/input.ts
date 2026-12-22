@@ -38,7 +38,11 @@ export class ZacInput<
   public override readonly readonly = input(false, {
     transform: booleanAttribute,
   });
-  public readonly type = input<"text" | "number">("text");
+  /**
+   * Use `digits` for an identifier, such as a BSN: it accepts digits only, but its value stays
+   * text, so that leading zeros are kept.
+   */
+  public readonly type = input<"text" | "number" | "digits">("text");
 
   /**
    * When a `displayValue` is declared, the `input` will be hidden, and it will use an overlay for the value.
@@ -56,13 +60,16 @@ export class ZacInput<
     FormHelper.getValidatorValue("max", this.control() ?? null),
   );
 
-  protected readonly computedType = computed(() => {
-    const baseType = this.type();
-    if (baseType === "number") return "number";
+  protected readonly isNumber = computed(() => {
+    const type = this.type();
+    if (type !== "text") return type === "number";
+    return Number.isFinite(this.min()) || Number.isFinite(this.max());
+  });
 
-    if (Number.isFinite(this.min()) || Number.isFinite(this.max()))
-      return "number";
-    return baseType;
+  protected readonly valueLength = computed(() => {
+    const value: unknown = this.value();
+    if (typeof value === "number") return String(value).length;
+    return typeof value === "string" ? value.length : 0;
   });
 
   constructor() {

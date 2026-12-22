@@ -253,7 +253,49 @@ describe(ZacInput.name, () => {
       const input = await loader.getHarness(MatInputHarness);
       await input.setValue("150");
 
-      expect(component.form().controls.age.value).toBe("150");
+      expect(component.form().controls.age.value).toBe(150);
+    });
+  });
+
+  describe("Value type", () => {
+    const type = async (key: keyof TestForm, text: string) => {
+      const input = await loader.getHarness(MatInputHarness);
+      await input.setValue(text);
+      return component.form().controls[key].value;
+    };
+
+    it("writes a number to a control with a min or max validator", async () => {
+      const form = createTestForm();
+      form.controls.age.addValidators(Validators.min(0));
+      componentRef.setInput("form", form);
+      componentRef.setInput("key", "age");
+      fixture.detectChanges();
+
+      expect(await type("age", "42")).toBe(42);
+    });
+
+    it("keeps the leading zeros of an identifier of type digits, also with a min or max validator", async () => {
+      const form = createTestForm();
+      form.controls.name.addValidators(Validators.max(9999));
+      componentRef.setInput("form", form);
+      componentRef.setInput("key", "name");
+      componentRef.setInput("type", "digits");
+      fixture.detectChanges();
+
+      expect(await type("name", "0344")).toBe("0344");
+    });
+
+    it("can clear a number, also when it is 0", async () => {
+      componentRef.setInput("form", createTestForm());
+      componentRef.setInput("key", "age");
+      componentRef.setInput("type", "number");
+      fixture.detectChanges();
+      await type("age", "0");
+
+      const clearButton = await loader.getHarness(MatButtonHarness);
+      await clearButton.click();
+
+      expect(component.form().controls.age.value).toBeNull();
     });
   });
 
