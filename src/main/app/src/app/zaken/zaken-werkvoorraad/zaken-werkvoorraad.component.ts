@@ -137,13 +137,10 @@ export class ZakenWerkvoorraadComponent
     onSuccess: ({ behandelaar }, { zaakUUID }) => {
       if (!behandelaar) return;
 
-      const assignedZaak = this.dataSource.data.find(
-        ({ id }) => id === zaakUUID,
-      );
-      if (!assignedZaak) return;
-
-      assignedZaak.behandelaarNaam = behandelaar.naam;
-      assignedZaak.behandelaarGebruikersnaam = behandelaar.username;
+      this.updateRow(zaakUUID, {
+        behandelaarNaam: behandelaar.naam,
+        behandelaarGebruikersnaam: behandelaar.username,
+      });
     },
   }));
 
@@ -325,6 +322,18 @@ export class ZakenWerkvoorraadComponent
     this.handleAssigmentOrReleaseWorkflow(ZakenVrijgevenDialogComponent, true);
   }
 
+  private updateRow(id: string, changes: Partial<ZaakZoekObject>) {
+    const replacedRow = this.dataSource.replaceRow(id, changes);
+    if (!replacedRow) return;
+
+    const { previous, current } = replacedRow;
+    if (this.expandedRow() === previous) this.expandedRow.set(current);
+    if (this.selection.isSelected(previous)) {
+      this.selection.deselect(previous);
+      this.selection.select(current);
+    }
+  }
+
   private handleAssigmentOrReleaseWorkflow<T>(
     dialogComponent: ComponentType<T>,
     release = false,
@@ -353,15 +362,12 @@ export class ZakenWerkvoorraadComponent
         onNotification: (id, event) => {
           if (event.opcode !== "UPDATED") return;
 
-          const zaak = this.dataSource.data.find((x) => x.id === id);
-          if (!zaak) return;
-
-          zaak.groepNaam = this.toekenning?.groep?.naam ?? zaak.groepNaam;
-          zaak.groepId = this.toekenning?.groep?.id ?? zaak.groepId;
-
-          zaak.behandelaarGebruikersnaam =
-            this.toekenning?.medewerker?.username ?? "";
-          zaak.behandelaarNaam = this.toekenning?.medewerker?.naam ?? "";
+          const { groep, medewerker } = this.toekenning ?? {};
+          this.updateRow(id, {
+            ...(groep && { groepId: groep.id, groepNaam: groep.naam }),
+            behandelaarGebruikersnaam: medewerker?.username ?? "",
+            behandelaarNaam: medewerker?.naam ?? "",
+          });
         },
       },
       finalSubscription: {

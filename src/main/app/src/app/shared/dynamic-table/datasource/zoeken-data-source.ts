@@ -193,6 +193,15 @@ export abstract class ZoekenDataSource<
     this.tableSubject.next(rows);
   }
 
+  replaceRow(id: string, changes: Partial<OBJECT>) {
+    const previous = this.data.find((row) => row.id === id);
+    if (!previous) return null;
+
+    const current = { ...previous, ...changes };
+    this.showRows(this.data.map((row) => (row === previous ? current : row)));
+    return { previous, current };
+  }
+
   drop(event: CdkDragDrop<string[]>) {
     this._drop = true;
     setTimeout(() => (this._drop = false), 1000);

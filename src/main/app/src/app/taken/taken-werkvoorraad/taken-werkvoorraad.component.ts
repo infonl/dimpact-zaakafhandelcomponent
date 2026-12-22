@@ -157,11 +157,10 @@ export class TakenWerkvoorraadComponent
     onSuccess: ({ behandelaar }, { taakId }) => {
       if (!behandelaar) return;
 
-      const assignedTaak = this.dataSource.data.find(({ id }) => id === taakId);
-      if (!assignedTaak) return;
-
-      assignedTaak.behandelaarNaam = behandelaar.naam;
-      assignedTaak.behandelaarGebruikersnaam = behandelaar.username;
+      this.updateRow(taakId, {
+        behandelaarNaam: behandelaar.naam,
+        behandelaarGebruikersnaam: behandelaar.username,
+      });
     },
   }));
 
@@ -297,6 +296,18 @@ export class TakenWerkvoorraadComponent
     this.dataSource.filtersChanged();
   }
 
+  private updateRow(id: string, changes: Partial<TaakZoekObject>) {
+    const replacedRow = this.dataSource.replaceRow(id, changes);
+    if (!replacedRow) return;
+
+    const { previous, current } = replacedRow;
+    if (this.expandedRow() === previous) this.expandedRow.set(current);
+    if (this.selection.isSelected(previous)) {
+      this.selection.deselect(previous);
+      this.selection.select(current);
+    }
+  }
+
   private handleAssignOrReleaseWorkflow<T>(
     dialogComponent: ComponentType<T>,
     release = false,
@@ -317,15 +328,12 @@ export class TakenWerkvoorraadComponent
           if (event.opcode === "SKIPPED") skippedTakenCount++;
           if (event.opcode !== "UPDATED") return;
 
-          const taak = this.dataSource.data.find((task) => task.id === id);
-          if (!taak) return;
-
-          taak.groepNaam = this.toekenning?.groep?.naam ?? taak.groepNaam;
-          taak.groepID = this.toekenning?.groep?.id ?? taak.groepID;
-
-          taak.behandelaarGebruikersnaam =
-            this.toekenning?.medewerker?.username;
-          taak.behandelaarNaam = this.toekenning?.medewerker?.naam;
+          const { groep, medewerker } = this.toekenning ?? {};
+          this.updateRow(id, {
+            ...(groep && { groepID: groep.id, groepNaam: groep.naam }),
+            behandelaarGebruikersnaam: medewerker?.username,
+            behandelaarNaam: medewerker?.naam,
+          });
         },
       },
       finalSubscription: {

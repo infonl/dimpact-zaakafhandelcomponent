@@ -32,6 +32,7 @@ import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { IdentityService } from "../../identity/identity.service";
 import { BatchProcessService } from "../../shared/batch-progress/batch-process.service";
+import { ColumnPickerValue } from "../../shared/dynamic-table/column-picker/column-picker-value";
 import { TabelGegevens } from "../../shared/dynamic-table/model/tabel-gegevens";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -346,6 +347,92 @@ describe(TakenWerkvoorraadComponent.name, () => {
       fixture.detectChanges();
 
       expect(assignToMeButton()).toBeVisible();
+    });
+  });
+
+  describe("a row that changes while it is expanded and selected", () => {
+    const taakZoekObject = () =>
+      fromPartial<TaakZoekObject>({
+        id: "fakeTaakId",
+        naam: "TAAK-1",
+        groepID: "groupA",
+        groepNaam: "fakeOudeGroep",
+        behandelaarNaam: "fakeOudeBehandelaar",
+        behandelaarGebruikersnaam: "user2",
+        rechten: { canToekennen: true },
+      });
+
+    async function showExpandedAndSelectedTaak() {
+      const columns = component["defaultColumns"]();
+      columns.set(ZoekenColumn.GROEP, ColumnPickerValue.HIDDEN);
+      columns.set(ZoekenColumn.BEHANDELAAR, ColumnPickerValue.HIDDEN);
+      component["dataSource"].updateColumns(columns);
+      await showTaken(taakZoekObject());
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("row", { name: /TAAK-1/ }));
+      await user.click(
+        screen.getByRole("checkbox", { name: "actie.selecteren" }),
+      );
+      fixture.detectChanges();
+      expect(screen.getByText("fakeOudeBehandelaar")).toBeVisible();
+    }
+
+    function expectRowStillExpandedAndSelected() {
+      expect(component["expandedRow"]()).toBe(component["dataSource"].data[0]);
+      expect(
+        screen.getByRole("checkbox", { name: "actie.deselecteren" }),
+      ).toBeChecked();
+    }
+
+    it("shows the new groep and behandelaar in the expanded row once the taak is verdeeld", async () => {
+      await showExpandedAndSelectedTaak();
+      const subscribe = jest
+        .spyOn(component["batchProcessService"], "subscribe")
+        .mockImplementation(() => undefined);
+      jest
+        .spyOn(component["batchProcessService"], "showProgress")
+        .mockImplementation(() => undefined);
+      jest.spyOn(component["dialog"], "open").mockReturnValue(
+        fromPartial<MatDialogRef<unknown>>({
+          beforeClosed: () =>
+            of({
+              groep: { id: "groupB", naam: "fakeNieuweGroep" },
+              medewerker: { username: "user3", naam: "fakeNieuweBehandelaar" },
+            }),
+        }),
+      );
+      component["openVerdelenScherm"]();
+
+      subscribe.mock.calls[0][0].progressSubscription.onNotification?.(
+        "fakeTaakId",
+        fromPartial<GeneratedType<"ScreenEvent">>({ opcode: "UPDATED" }),
+      );
+      fixture.detectChanges();
+      fixture.detectChanges();
+
+      expect(screen.getByText("fakeNieuweGroep")).toBeVisible();
+      expect(screen.getByText("fakeNieuweBehandelaar")).toBeVisible();
+      expectRowStillExpandedAndSelected();
+    });
+
+    it("shows the new behandelaar in the expanded row once the taak is assigned to yourself", async () => {
+      await showExpandedAndSelectedTaak();
+
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.mij.toekennen" }));
+      await sleep();
+      httpTestingController.expectOne("/rest/taken/lijst/toekennen/mij").flush(
+        fromPartial<GeneratedType<"RestTask">>({
+          behandelaar: { username: "user1", naam: "testuser-1" },
+        }),
+      );
+      await sleep();
+      fixture.detectChanges();
+      fixture.detectChanges();
+
+      expect(screen.getByText("testuser-1")).toBeVisible();
+      expectRowStillExpandedAndSelected();
     });
   });
 
