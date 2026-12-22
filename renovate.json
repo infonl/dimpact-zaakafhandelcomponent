@@ -525,6 +525,19 @@
       ]
     },
     {
+      "matchPackageNames": [
+        "flatpickr-formio",
+        "shortcut-buttons-flatpickr"
+      ],
+      "enabled": false,
+      "description": [
+        "ZAC serves these libraries itself, because its Content Security Policy blocks the CDN of Form.io. Form.io loads them at runtime and was built against the exact versions in CDN.libs of @formio/js",
+        "Disabled instead of grouped with @formio/js, because a group would still propose the newest version and not the version that Form.io expects. The URL that ZAC serves has no version, so no test fails when they drift apart",
+        "When @formio/js is upgraded, set these to the versions in node_modules/@formio/js/lib/cjs/CDN.js by hand",
+        "moment-timezone is not disabled: Form.io loads the 'latest' time zone data from its CDN, so a newer version is what it expects"
+      ]
+    },
+    {
       "groupName": "Node.js",
       "matchPackageNames": [
         "node",

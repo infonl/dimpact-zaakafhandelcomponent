@@ -67,11 +67,6 @@
                 "input": "node_modules/moment-timezone",
                 "output": "/assets/vendor/formio/moment-timezone"
               },
-              {
-                "glob": "{quill.js,quill.snow.css,quill.bubble.css}",
-                "input": "node_modules/quill/dist",
-                "output": "/assets/vendor/formio/quill"
-              },
               "src/favicon.ico",
               "src/favicon.svg",
               "src/apple-touch-icon.png",

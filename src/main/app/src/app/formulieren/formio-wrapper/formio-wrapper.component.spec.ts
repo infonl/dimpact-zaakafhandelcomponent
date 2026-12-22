@@ -561,7 +561,7 @@ describe(FormioWrapperComponent.name, () => {
         );
       });
 
-      it("should load every library from ZAC itself, including the time zones of a date and time field, and none from the CDN of Form.io", async () => {
+      it("should point every Form.io library URL at ZAC instead of the CDN of Form.io, including the time zones of a date and time field", async () => {
         // Form.io fetches the time zones only once flatpickr runs, and jsdom runs no script that Form.io adds.
         await renderFormioWrapper();
 
@@ -572,19 +572,6 @@ describe(FormioWrapperComponent.name, () => {
         for (const libraryUrl of libraryUrls) {
           expect(libraryUrl).toMatch(/^\/assets\/vendor\/formio\//);
         }
-      });
-
-      it("should load the Quill editor of a text area from ZAC itself", async () => {
-        const { formio } = await renderFormioWrapper({
-          form: formWith({ type: "textarea", editor: "quill", wysiwyg: true }),
-        });
-        expect(await formio.findByText("Veld")).toBeInTheDocument();
-
-        await waitFor(() =>
-          expect(loadedScripts()).toContain(
-            "/assets/vendor/formio/quill/quill.js",
-          ),
-        );
       });
     });
 

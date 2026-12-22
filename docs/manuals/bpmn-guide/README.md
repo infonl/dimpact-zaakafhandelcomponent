@@ -131,16 +131,22 @@ For example, the emails can be validated by specifying `validate` and `type` key
 }
 ```
 
-### Text area editors are not supported
+### Unsupported components
 
-Do not set an `editor` on a Text Area component. The rich text editors of Form.io do not work in ZAC:
+The Content Security Policy of ZAC only allows scripts, styles and requests from ZAC itself. Form.io loads some
+libraries only when a form needs them, and ZAC serves only the libraries of the date and time field itself. The
+following components therefore do not work in ZAC. Do not use them in a form:
 
-- `"editor": "ckeditor"`: the editor does not load. Form.io loads CKEditor from its own CDN, and the
-  Content Security Policy of ZAC blocks scripts from other websites.
-- `"editor": "quill"`: the editor loads, but its toolbar shows no icons and typed text ends up in the wrong
-  order.
+| Component                                        | What goes wrong                                                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Text Area with `"editor": "ckeditor"`            | The editor does not load, because ZAC does not include CKEditor.                                 |
+| Text Area with `"editor": "quill"`               | The editor does not load, because ZAC does not include Quill.                                    |
+| Text Area with `"editor": "ace"`                 | The editor does not load, because ZAC does not include Ace.                                      |
+| Text Area with `"wysiwyg": true` and no `editor` | Form.io falls back to CKEditor, which does not load. The field stays empty and cannot be edited. |
+| reCAPTCHA                                        | The script of Google is blocked. ZAC cannot include it, because it is an external service.       |
+| Address with the Google provider                 | The script of Google Maps is blocked. ZAC cannot include it, because it is an external service.  |
 
-Use a Text Area component without an `editor`, which renders as a plain text field:
+Use a Text Area component without `editor` and `wysiwyg`, which renders as a plain text field:
 
 ```json
 {

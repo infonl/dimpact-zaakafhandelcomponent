@@ -40,6 +40,10 @@ import { FORMIO_NL_TRANSLATIONS } from "./formio-wrapper.i18n-translations.nl";
 
 const SELF_HOSTED_FORMIO_LIBRARIES_URL = "/assets/vendor/formio";
 
+// The Content Security Policy of ZAC blocks the CDN of Form.io, so the scripts, styles and time zone data that
+// Form.io loads at runtime come from ZAC itself. Formio.cdn is global, so this runs once, when this chunk loads.
+Formio.cdn.setBaseUrl(SELF_HOSTED_FORMIO_LIBRARIES_URL);
+
 @Component({
   selector: "zac-formio-wrapper",
   templateUrl: "./formio-wrapper.component.html",
@@ -113,9 +117,6 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
   private wasSubmitPending = false;
 
   constructor() {
-    // The Content-Security-Policy of ZAC only allows scripts from ZAC itself, not from the CDN of Form.io.
-    Formio.cdn.setBaseUrl(SELF_HOSTED_FORMIO_LIBRARIES_URL);
-
     effect(() => {
       const form = this.form();
       const zaak = this.zaak();
