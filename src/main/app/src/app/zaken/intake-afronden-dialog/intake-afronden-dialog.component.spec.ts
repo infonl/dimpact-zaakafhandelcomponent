@@ -15,6 +15,7 @@ import { UtilService } from "../../core/service/util.service";
 import { KlantenService } from "../../klanten/klanten.service";
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { IntakeAfrondenDialogComponent } from "./intake-afronden-dialog.component";
 
 const planItem = fromPartial<GeneratedType<"RestPlanItem">>({
@@ -487,7 +488,9 @@ describe(IntakeAfrondenDialogComponent.name, () => {
       httpTestingController.expectNone(
         "/rest/zaken/zaak/fakeZaakUuid/afzender",
       );
-      expect(verzenderSelect()).toHaveTextContent(afzender.mail!);
+      expect(verzenderSelect()).toHaveTextContent(
+        required(afzender.mail, "mail"),
+      );
 
       await user.click(verzenderSelect());
       expect(
@@ -512,7 +515,9 @@ describe(IntakeAfrondenDialogComponent.name, () => {
         afzenders: [{ ...afzender, isDefaultMail: false }, andereAfzender],
       });
 
-      expect(verzenderSelect()).not.toHaveTextContent(afzender.mail!);
+      expect(verzenderSelect()).not.toHaveTextContent(
+        required(afzender.mail, "mail"),
+      );
     });
 
     it("keeps the verzender the user chose when a re-read of the afzenders arrives", async () => {

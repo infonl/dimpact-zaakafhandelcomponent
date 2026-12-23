@@ -21,6 +21,7 @@ import { fromPartial } from "../../../test-helpers";
 import { UtilService } from "../../core/service/util.service";
 import { PaginatorTranslator } from "../../shared/paginator/paginator-translator";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import {
   INRICHTINGSCHECK_FILTER_DEBOUNCE_MS,
   InrichtingscheckComponent,
@@ -290,7 +291,9 @@ describe(InrichtingscheckComponent.name, () => {
       const filterRow = screen
         .getAllByRole("row")
         .find((row) => within(row).queryByRole("textbox", { name: "filter" }));
-      await user.click(within(filterRow!).getByRole("button"));
+      await user.click(
+        within(required(filterRow, "filter row")).getByRole("button"),
+      );
       await settle();
 
       const allZaaktypesRequest = await expectZaaktypesRequest();
@@ -302,7 +305,9 @@ describe(InrichtingscheckComponent.name, () => {
       });
       await respond(allZaaktypesRequest, []);
 
-      await user.click(within(filterRow!).getByRole("button"));
+      await user.click(
+        within(required(filterRow, "filter row")).getByRole("button"),
+      );
       await settle();
 
       const zaaktypesInOrdeRequest = await expectZaaktypesRequest();

@@ -31,6 +31,7 @@ import { UtilService } from "../../core/service/util.service";
 import { toApiDate, today } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 import { InformatieObjectEditComponent } from "./informatie-object-edit.component";
 
@@ -236,7 +237,7 @@ describe(InformatieObjectEditComponent.name, () => {
     it("should disable verzenddatum and status when ontvangstdatum is set", async () => {
       const [ontvangstdatumInput, verzenddatumInput] =
         await loader.getAllHarnesses(MatDatepickerInputHarness);
-      await ontvangstdatumInput.setValue(toApiDate(today())!);
+      await ontvangstdatumInput.setValue(required(toApiDate(today()), "date"));
 
       expect(await verzenddatumInput.isDisabled()).toBe(true);
     });

@@ -15,6 +15,7 @@ import { UtilService } from "src/app/core/service/util.service";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
+import { required } from "../../../shared/utils/required";
 import { KlantenService } from "../../klanten.service";
 import { FormCommunicatieService } from "../form-communicatie-service";
 import { BedrijfZoekComponent } from "./bedrijf-zoek.component";
@@ -288,7 +289,10 @@ describe(BedrijfZoekComponent.name, () => {
             name: "actie.selecteren",
           }),
         );
-        const [ownUuid] = notifyItemSelected.mock.lastCall!;
+        const [ownUuid] = required(
+          notifyItemSelected.mock.lastCall,
+          "last call",
+        );
         await searchByKvkNummer();
 
         itemSelected.next({ selected: true, uuid: ownUuid });

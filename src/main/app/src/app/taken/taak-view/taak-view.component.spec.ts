@@ -33,6 +33,7 @@ import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.
 import { FormField } from "../../shared/form/composed-form/form-field.types";
 import { StaleTimes } from "../../shared/http/zac-query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { ZakenService } from "../../zaken/zaken.service";
 import { TakenService } from "../taken.service";
 import { FormioSetupService } from "./formio/formio-setup-service";
@@ -186,7 +187,7 @@ describe(TaakViewComponent.name, () => {
     it("reads the taak again when it changes elsewhere", async () => {
       const httpTestingController = TestBed.inject(HttpTestingController);
 
-      void receiveScreenEvent("TAAK", taak.id!);
+      void receiveScreenEvent("TAAK", required(taak.id, "id"));
       await sleep();
 
       httpTestingController.expectOne("/rest/taken/test-id").flush(taak);
@@ -196,7 +197,7 @@ describe(TaakViewComponent.name, () => {
       const httpTestingController = TestBed.inject(HttpTestingController);
       await answerReads();
 
-      void receiveScreenEvent("TAAK", taak.id!);
+      void receiveScreenEvent("TAAK", required(taak.id, "id"));
       await sleep();
       httpTestingController
         .expectOne("/rest/taken/test-id")
@@ -258,7 +259,7 @@ describe(TaakViewComponent.name, () => {
     const user = userEvent.setup();
     const answerAttachmentReadsOfRebuiltForm = answerReads;
     const changeElsewhere = async (changed: GeneratedType<"RestTask">) => {
-      void receiveScreenEvent("TAAK", taak.id!);
+      void receiveScreenEvent("TAAK", required(taak.id, "id"));
       await sleep();
       TestBed.inject(HttpTestingController)
         .expectOne("/rest/taken/test-id")

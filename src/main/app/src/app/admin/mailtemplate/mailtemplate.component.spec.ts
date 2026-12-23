@@ -20,6 +20,7 @@ import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { MailtemplateComponent } from "./mailtemplate.component";
 
 const bestaandTemplate = fromPartial<GeneratedType<"RestMailtemplate">>({
@@ -76,7 +77,10 @@ describe(MailtemplateComponent.name, () => {
     // eslint-disable-next-line testing-library/no-node-access -- ngx-editor's ProseMirror editor is not associated with the field's label, so the editor container can only be reached by walking up from the label text
     const field = screen.getByText(label).closest("div");
     // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access -- ngx-editor sets no role on its ProseMirror contenteditable element, so it is not reachable by role or label query
-    return field!.querySelector<HTMLElement>("[contenteditable='true']")!;
+    const element = field?.querySelector<HTMLElement>(
+      "[contenteditable='true']",
+    );
+    return required(element, "editor");
   }
 
   function saveButton() {

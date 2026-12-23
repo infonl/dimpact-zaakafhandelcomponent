@@ -17,6 +17,7 @@ import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { ContactmomentenService } from "../contactmomenten.service";
 import { KlantContactmomentenTabelComponent } from "./klant-contactmomenten-tabel.component";
 
@@ -49,7 +50,7 @@ describe(KlantContactmomentenTabelComponent.name, () => {
   );
 
   function lastSearch() {
-    return listContactmomenten.mock.lastCall![0];
+    return required(listContactmomenten.mock.lastCall, "last call")[0];
   }
 
   async function setup(inputs: { bsn?: string; vestigingsnummer?: string }) {

@@ -28,6 +28,7 @@ import { PolicyService } from "src/app/policy/policy.service";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
+import { required } from "../../../shared/utils/required";
 import { KlantenService } from "../../klanten.service";
 import { FormCommunicatieService } from "../form-communicatie-service";
 import { PersoonZoekComponent } from "./persoon-zoek.component";
@@ -471,7 +472,10 @@ describe(PersoonZoekComponent.name, () => {
             name: "actie.selecteren",
           }),
         );
-        const [ownUuid] = notifyItemSelected.mock.lastCall!;
+        const [ownUuid] = required(
+          notifyItemSelected.mock.lastCall,
+          "last call",
+        );
         await searchByBsn();
 
         itemSelected.next({ selected: true, uuid: ownUuid });

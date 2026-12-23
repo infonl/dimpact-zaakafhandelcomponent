@@ -12,6 +12,7 @@ import { fromPartial } from "../../test-helpers";
 import { ConfirmDialogComponent } from "../shared/confirm-dialog/confirm-dialog.component";
 import { DialogWrite } from "../shared/dialog/dialog-write";
 import { RedenDialogFormComponent } from "../shared/dialog/reden-dialog-form/reden-dialog-form.component";
+import { required } from "../shared/utils/required";
 import { DocumentDialogService } from "./document-dialog.service";
 
 // A write is opaque to this service: it only hands it to the dialog.
@@ -43,7 +44,7 @@ describe(DocumentDialogService.name, () => {
       RedenDialogFormComponent,
       expect.anything(),
     );
-    const data = open.mock.calls.at(-1)![1].data;
+    const data = required(open.mock.calls.at(-1), "dialog call")[1].data;
     expect(data.titleKey).toBe("actie.document.ontkoppelen");
     expect(data.multiline).toBe(true);
     expect(data.melding).toBe("een melding");
@@ -65,7 +66,7 @@ describe(DocumentDialogService.name, () => {
         RedenDialogFormComponent,
         expect.anything(),
       );
-      const data = open.mock.calls.at(-1)![1].data;
+      const data = required(open.mock.calls.at(-1), "dialog call")[1].data;
       expect(data.titleKey).toBe("actie.document.verwijderen");
       expect(data.maxlength).toBe(100);
       expect(data.write).toBe(deleteWrite);
@@ -85,7 +86,9 @@ describe(DocumentDialogService.name, () => {
         ConfirmDialogComponent,
         expect.anything(),
       );
-      expect(open.mock.calls.at(-1)![1].data.write).toBe(deleteWrite);
+      expect(
+        required(open.mock.calls.at(-1), "dialog call")[1].data.write,
+      ).toBe(deleteWrite);
     });
   });
 });

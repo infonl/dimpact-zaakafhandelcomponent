@@ -28,6 +28,7 @@ import { sleep, testQueryClient } from "../../../../setupJest";
 import { IdentityService } from "../../identity/identity.service";
 import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { TakenVerdelenDialogComponent } from "./taken-verdelen-dialog.component";
 
 const mockGroup: GeneratedType<"RestGroup"> = {
@@ -276,7 +277,9 @@ describe(TakenVerdelenDialogComponent.name, () => {
         .find((el) => el.componentInstance.key() === "groep");
 
       expect(groepAutoComplete).toBeDefined();
-      expect(groepAutoComplete!.componentInstance.readonly()).toBe(true);
+      expect(
+        required(groepAutoComplete, "group field").componentInstance.readonly(),
+      ).toBe(true);
     });
   });
 });

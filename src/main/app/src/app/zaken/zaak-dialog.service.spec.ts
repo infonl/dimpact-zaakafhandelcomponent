@@ -15,6 +15,7 @@ import {
   RedenDialogFormComponent,
 } from "../shared/dialog/reden-dialog-form/reden-dialog-form.component";
 import { GeneratedType } from "../shared/utils/generated-types";
+import { required } from "../shared/utils/required";
 import { ZaakAfbrekenDialogFormComponent } from "./zaak-afbreken-dialog-form/zaak-afbreken-dialog-form.component";
 import { ZaakDialogService } from "./zaak-dialog.service";
 import { ZaakspecifiekeAutorisatieOpheffenDialogComponent } from "./zaakspecifieke-autorisatie-opheffen-dialog/zaakspecifieke-autorisatie-opheffen-dialog.component";
@@ -39,7 +40,7 @@ const setup = () => {
 
 // Reads the RedenDialogData passed to the most recent MatDialog.open call.
 const openedRedenData = (open: jest.Mock): RedenDialogData =>
-  open.mock.calls.at(-1)![1].data;
+  required(open.mock.calls.at(-1), "dialog call")[1].data;
 
 describe(ZaakDialogService.name, () => {
   it("heropenen opens a reden dialog with title, maxlength and write", () => {
@@ -141,7 +142,7 @@ describe(ZaakDialogService.name, () => {
       ZaakAfbrekenDialogFormComponent,
       expect.anything(),
     );
-    const data = open.mock.calls.at(-1)![1].data;
+    const data = required(open.mock.calls.at(-1), "dialog call")[1].data;
     expect(data.options).toBe(options);
     expect(data.write).toBe(dialogWriteStub);
   });

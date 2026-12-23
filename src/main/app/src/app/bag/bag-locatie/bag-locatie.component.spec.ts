@@ -71,6 +71,7 @@ import * as source from "ol/source.js";
 import { fromPartial } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { BagLocatieComponent } from "./bag-locatie.component";
 
 type Geometry = GeneratedType<"RestGeometry">;
@@ -89,9 +90,11 @@ const polygon = (...coordinates: [number, number][]) =>
 describe(BagLocatieComponent.name, () => {
   let fixture: ComponentFixture<BagLocatieComponent>;
 
-  const map = () => jest.mocked(ol.Map).mock.results.at(-1)!.value;
+  const map = () =>
+    required(jest.mocked(ol.Map).mock.results.at(-1), "created map").value;
   const geometrieSource = () =>
-    jest.mocked(source.Vector).mock.results.at(-1)!.value;
+    required(jest.mocked(source.Vector).mock.results.at(-1), "created map")
+      .value;
   const drawnCoordinates = () =>
     geometrieSource()
       .getFeatures()

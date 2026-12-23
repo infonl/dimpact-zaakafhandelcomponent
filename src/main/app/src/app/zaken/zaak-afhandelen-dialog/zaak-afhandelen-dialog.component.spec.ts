@@ -21,6 +21,7 @@ import { addDays, toApiDate, toApiDateTime, today } from "../../date-time";
 import { KlantenService } from "../../klanten/klanten.service";
 import { MailtemplateService } from "../../mailtemplate/mailtemplate.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { CustomValidators } from "../../shared/validators/customValidators";
 import { ZakenService } from "../zaken.service";
 import { ZaakAfhandelenDialogComponent } from "./zaak-afhandelen-dialog.component";
@@ -469,7 +470,10 @@ describe(ZaakAfhandelenDialogComponent.name, () => {
       await setup();
 
       await chooseResultaattype("fakeResultaatMetBrondatum");
-      await user.type(brondatumField(), toApiDate(addDays(today(), -1))!);
+      await user.type(
+        brondatumField(),
+        required(toApiDate(addDays(today(), -1)), "date"),
+      );
 
       expect(submitButton()).toBeDisabled();
     });
@@ -479,7 +483,7 @@ describe(ZaakAfhandelenDialogComponent.name, () => {
       await setup();
 
       await chooseResultaattype("fakeResultaatMetBrondatum");
-      await user.type(brondatumField(), toApiDate(today())!);
+      await user.type(brondatumField(), required(toApiDate(today()), "date"));
 
       expect(submitButton()).toBeEnabled();
     });
@@ -684,7 +688,9 @@ describe(ZaakAfhandelenDialogComponent.name, () => {
       httpTestingController.expectNone(
         `/rest/zaken/zaak/${zaak.uuid}/afzender`,
       );
-      expect(verzenderSelect()).toHaveTextContent(defaultAfzender.mail!);
+      expect(verzenderSelect()).toHaveTextContent(
+        required(defaultAfzender.mail, "mail"),
+      );
     });
 
     it("keeps the verzender the user chose when a re-read of the afzenders arrives", async () => {
@@ -701,7 +707,9 @@ describe(ZaakAfhandelenDialogComponent.name, () => {
       await sleep();
       fixture.detectChanges();
 
-      expect(verzenderSelect()).toHaveTextContent(andereAfzender.mail!);
+      expect(verzenderSelect()).toHaveTextContent(
+        required(andereAfzender.mail, "mail"),
+      );
     });
   });
 });

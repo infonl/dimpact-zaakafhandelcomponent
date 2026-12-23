@@ -14,6 +14,7 @@ import { testQueryClient } from "../../../../../setupJest";
 import { createQueryOptions, fromPartial } from "../../../../test-helpers";
 import { InformatieObjectenService } from "../../../informatie-objecten/informatie-objecten.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
+import { required } from "../../../shared/utils/required";
 import { GoedkeurenTaskForm } from "./goedkeuren-task-form";
 
 describe(GoedkeurenTaskForm.name, () => {
@@ -139,8 +140,11 @@ describe(GoedkeurenTaskForm.name, () => {
 
         const fields = await formulier.requestForm(mockZaak);
 
-        const field = fields.find((f) => f.key === "relevanteDocumenten");
-        const options = "options" in field! ? field.options : null;
+        const field = required(
+          fields.find((f) => f.key === "relevanteDocumenten"),
+          "field",
+        );
+        const options = "options" in field ? field.options : null;
         const documenten = await lastValueFrom(
           options as Observable<
             GeneratedType<"RestEnkelvoudigInformatieobject">[]
@@ -163,8 +167,11 @@ describe(GoedkeurenTaskForm.name, () => {
 
         const fields = await formulier.requestForm(mockZaak);
 
-        const field = fields.find((f) => f.key === "relevanteDocumenten");
-        const options = "options" in field! ? field.options : null;
+        const field = required(
+          fields.find((f) => f.key === "relevanteDocumenten"),
+          "field",
+        );
+        const options = "options" in field ? field.options : null;
         const documenten = await lastValueFrom(
           options as Observable<
             GeneratedType<"RestEnkelvoudigInformatieobject">[]
@@ -316,10 +323,7 @@ describe(GoedkeurenTaskForm.name, () => {
         const fields = await formulier.handleForm(mockTaak);
 
         const field = fields.find((f) => f.key === "ondertekenen");
-        expect("options" in field! ? field.options : []).toEqual([
-          mockDocument1,
-          mockDocument2,
-        ]);
+        expect(field).toHaveProperty("options", [mockDocument1, mockDocument2]);
       });
 
       it("should pre-check documents that were previously signed (ondertekenen taakdata)", async () => {
@@ -367,10 +371,7 @@ describe(GoedkeurenTaskForm.name, () => {
         const fields = await formulier.handleForm(mockTaak);
 
         const field = fields.find((f) => f.key === "ondertekenen");
-        expect("options" in field! ? field.options : []).toEqual([
-          mockDocument1,
-          mockDocument2,
-        ]);
+        expect(field).toHaveProperty("options", [mockDocument1, mockDocument2]);
       });
 
       it("should not pre-check a previously-checked document that has since been signed", async () => {
@@ -418,9 +419,7 @@ describe(GoedkeurenTaskForm.name, () => {
         const fields = await formulier.handleForm(afgerondeTaak);
 
         const field = fields.find((f) => f.key === "ondertekenen");
-        expect("options" in field! ? field.options : []).toEqual([
-          signedDocument,
-        ]);
+        expect(field).toHaveProperty("options", [signedDocument]);
         expect(field?.control?.value).toEqual([signedDocument]);
       });
 
@@ -457,7 +456,7 @@ describe(GoedkeurenTaskForm.name, () => {
         const fields = await formulier.handleForm(afgerondeTaak);
 
         const field = fields.find((f) => f.key === "ondertekenen");
-        expect("options" in field! ? field.options : []).toEqual([]);
+        expect(field).toHaveProperty("options", []);
       });
 
       it("should list the signed documents when the user may not edit the taak", async () => {
@@ -480,9 +479,7 @@ describe(GoedkeurenTaskForm.name, () => {
         const fields = await formulier.handleForm(readonlyTaak);
 
         const field = fields.find((f) => f.key === "ondertekenen");
-        expect("options" in field! ? field.options : []).toEqual([
-          signedDocument,
-        ]);
+        expect(field).toHaveProperty("options", [signedDocument]);
       });
 
       it("should initialize ondertekenen as empty when no documents were previously signed", async () => {
@@ -576,9 +573,7 @@ describe(GoedkeurenTaskForm.name, () => {
         );
 
         const field = completedFields.find((f) => f.key === "ondertekenen");
-        expect("options" in field! ? field.options : []).toEqual([
-          signedDocument,
-        ]);
+        expect(field).toHaveProperty("options", [signedDocument]);
         expect(form.get("ondertekenen")?.value).toEqual([signedDocument]);
       });
 

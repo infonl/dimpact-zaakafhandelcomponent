@@ -30,6 +30,7 @@ import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { provideZacDateAdapter } from "../../date-time";
+import { required } from "../../shared/utils/required";
 import { OntkoppeldeDocumentenService } from "../ontkoppelde-documenten.service";
 import { OntkoppeldeDocumentenListComponent } from "./ontkoppelde-documenten-list.component";
 
@@ -151,7 +152,9 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
   }
 
   function rememberedParameters() {
-    return JSON.parse(sessionStorage.getItem(SEARCH_PARAMETERS_KEY)!);
+    return JSON.parse(
+      required(sessionStorage.getItem(SEARCH_PARAMETERS_KEY), "stored search"),
+    );
   }
 
   function documentRow() {

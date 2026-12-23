@@ -18,6 +18,7 @@ import { testQueryClient } from "../../../setupJest";
 import { fromPartial, runMutationOnSuccess } from "../../test-helpers";
 import { UtilService } from "../core/service/util.service";
 import { GeneratedType } from "../shared/utils/generated-types";
+import { required } from "../shared/utils/required";
 import { ReferentieTabelService } from "./referentie-tabel.service";
 
 describe(ReferentieTabelService.name, () => {
@@ -97,7 +98,10 @@ describe(ReferentieTabelService.name, () => {
       expect(body("fakeValueName3")).toEqual({
         code: "fakeTableCode",
         name: "fakeTableName",
-        values: [...referenceTable.values!, { name: "fakeValueName3" }],
+        values: [
+          ...required(referenceTable.values, "values"),
+          { name: "fakeValueName3" },
+        ],
       });
     });
 
@@ -118,7 +122,7 @@ describe(ReferentieTabelService.name, () => {
     it("renames only the value that was edited", () => {
       const { body } = service.updateReferentieTabelValue(
         referenceTable,
-        referenceTable.values![1],
+        required(referenceTable.values, "values")[1],
       );
 
       expect(body("fakeRenamedValue")).toEqual({
@@ -134,7 +138,7 @@ describe(ReferentieTabelService.name, () => {
     it("names the edited value in the confirmation", async () => {
       const { mutationOptions, body } = service.updateReferentieTabelValue(
         referenceTable,
-        referenceTable.values![1],
+        required(referenceTable.values, "values")[1],
       );
 
       await runMutationOnSuccess(mutationOptions, body("fakeRenamedValue"));
@@ -150,7 +154,7 @@ describe(ReferentieTabelService.name, () => {
     it("puts the table back without the deleted value", () => {
       const { body } = service.deleteReferentieTabelValue(referenceTable);
 
-      expect(body(referenceTable.values![0])).toEqual({
+      expect(body(required(referenceTable.values, "values")[0])).toEqual({
         code: "fakeTableCode",
         name: "fakeTableName",
         values: [{ id: 2, name: "fakeValueName2" }],
@@ -163,7 +167,7 @@ describe(ReferentieTabelService.name, () => {
 
       await runMutationOnSuccess(
         mutationOptions,
-        body(referenceTable.values![0]),
+        body(required(referenceTable.values, "values")[0]),
       );
 
       expect(utilService.openSnackbar).toHaveBeenCalledWith(
