@@ -130,7 +130,10 @@
           "builder": "@angular/build:dev-server",
           "options": {
             "proxyConfig": "proxy.conf.mjs",
-            "buildTarget": "app:build"
+            "buildTarget": "app:build",
+            "headers": {
+              "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://service.pdok.nl; connect-src 'self' https://api.pdok.nl; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+            }
           },
           "configurations": {
             "production": {

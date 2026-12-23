@@ -35,6 +35,24 @@ cp -R ../../build/wildfly/extra-server-content/. "$WILDFLY_SERVER_DIR"/
 
 "$WILDFLY_SERVER_DIR"/bin/jboss-cli.sh --file=install-wildfly.cli
 
+echo ">>> Adding a warning to the start of WildFly for when configure-wildfly.cli changes ..."
+# WildFly only gets configure-wildfly.cli at installation, so a later change, such as new security headers, never
+# reaches it. standalone.sh reads standalone.conf at every start, also when IntelliJ starts WildFly.
+CONFIGURE_WILDFLY_CLI=$(cd ../../src/main/resources/wildfly && pwd)/configure-wildfly.cli
+INSTALLED_CONFIGURE_WILDFLY_CLI=$(cd "$WILDFLY_SERVER_DIR" && pwd)/standalone/configuration/configure-wildfly.cli.installed
+cp "$CONFIGURE_WILDFLY_CLI" "$INSTALLED_CONFIGURE_WILDFLY_CLI"
+cat >> "$WILDFLY_SERVER_DIR"/bin/standalone.conf <<EOF
+
+# Added by scripts/wildfly/install-wildfly.sh
+if ! cmp -s "$CONFIGURE_WILDFLY_CLI" "$INSTALLED_CONFIGURE_WILDFLY_CLI"; then
+  echo "=================================================================================================="
+  echo "WARNING: this WildFly is outdated, because configure-wildfly.cli has changed since its installation."
+  echo "Its settings, such as the Content-Security-Policy, differ from those on the TEST environment."
+  echo "Run ./scripts/wildfly/install-wildfly.sh again to install WildFly with the current settings."
+  echo "=================================================================================================="
+fi
+EOF
+
 # The WildFly Web Console can be enabled by:
 # - adding the `web-console` layer to the list of WildFly layers to be installed in our pom.xml file.
 # You will need to run this install-wildfly.sh script again after making this change to install the layer.
