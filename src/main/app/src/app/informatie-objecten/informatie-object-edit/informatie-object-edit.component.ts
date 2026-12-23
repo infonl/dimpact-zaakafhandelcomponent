@@ -40,7 +40,6 @@ import { PutBody } from "../../shared/http/http-client";
 import { toDocumentFormData } from "../../shared/utils/file-upload";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
-import { required } from "../../shared/utils/required";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 import { InformatieobjectStatus } from "../model/informatieobject-status.enum";
 
@@ -259,16 +258,15 @@ export class InformatieObjectEditComponent {
 
   protected submit() {
     const value = this.form.getRawValue();
+    if (!value.informatieobjectType) return;
+
     const formData = toDocumentFormData({
       bestand: value.bestand,
       bestandsnaam: value.bestand?.name,
       formaat: value.bestand?.type,
       titel: value.titel,
       beschrijving: value.beschrijving,
-      informatieobjectTypeUUID: required(
-        value.informatieobjectType,
-        "informatieobjectType",
-      ).uuid,
+      informatieobjectTypeUUID: value.informatieobjectType.uuid,
       status: value.status?.value,
       vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
       verzenddatum: toApiDate(value.verzenddatum),

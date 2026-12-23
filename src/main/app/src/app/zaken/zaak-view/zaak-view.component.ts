@@ -47,7 +47,6 @@ import { ActionsViewComponent } from "../../shared/abstract-view/actions-view-co
 import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { BesluitCreateComponent } from "../besluit-create/besluit-create.component";
 import { BesluitEditComponent } from "../besluit-edit/besluit-edit.component";
 import { BesluitViewComponent } from "../besluit-view/besluit-view.component";
@@ -141,7 +140,9 @@ export class ZaakViewComponent
   });
 
   get zaak(): GeneratedType<"RestZaak"> {
-    return required(this.zaakQuery.data(), "zaak");
+    const zaak = this.zaakQuery.data();
+    if (!zaak) throw new Error("The zaak is not loaded yet");
+    return zaak;
   }
 
   private readonly opschortingQuery = injectQuery(() => {

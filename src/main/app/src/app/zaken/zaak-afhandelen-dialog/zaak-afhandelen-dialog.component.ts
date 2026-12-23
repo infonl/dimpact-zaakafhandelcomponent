@@ -51,7 +51,6 @@ import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { StaticTextComponent } from "../../shared/static-text/static-text.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { CustomValidators } from "../../shared/validators/customValidators";
 import { injectAfzenders } from "../inject-afzenders";
 import { ZakenService } from "../zaken.service";
@@ -256,23 +255,29 @@ export class ZaakAfhandelenDialogComponent {
 
   private afsluiten() {
     const { value } = this.form;
+    if (!value.resultaattype) return;
+
     this.afsluitenMutation.mutate({
       reden: value.toelichting,
-      resultaattypeUuid: required(value.resultaattype, "resultaattype").id,
+      resultaattypeUuid: value.resultaattype.id,
       brondatum: toApiDate(value.brondatum),
     });
   }
 
   private planItemAfhandelen(planItem: GeneratedType<"RestPlanItem">) {
     const { value } = this.form;
+    const { verzender, ontvanger } = value;
     const mailtemplate = this.mailtemplateQuery.data();
+    if (value.sendMail && mailtemplate && !(verzender?.mail && ontvanger)) {
+      return;
+    }
 
     const restMailGegevens =
-      value.sendMail && mailtemplate
+      value.sendMail && mailtemplate && verzender?.mail && ontvanger
         ? ({
-            verzender: required(value.verzender?.mail, "verzender"),
-            replyTo: value.verzender?.replyTo,
-            ontvanger: required(value.ontvanger, "ontvanger"),
+            verzender: verzender.mail,
+            replyTo: verzender.replyTo,
+            ontvanger,
             onderwerp: mailtemplate.onderwerp,
             body: mailtemplate.body,
             shouldCreateDocumentFromMail: true,

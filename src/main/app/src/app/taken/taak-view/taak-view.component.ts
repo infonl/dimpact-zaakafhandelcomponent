@@ -76,7 +76,6 @@ import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { StaticTextComponent } from "../../shared/static-text/static-text.component";
 import { DateConditionals } from "../../shared/utils/date-conditionals";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { ZaakVerkortComponent } from "../../zaken/zaak-verkort/zaak-verkort.component";
 import { ZakenService } from "../../zaken/zaken.service";
 import { TaakEditComponent } from "../taak-edit/taak-edit.component";
@@ -492,7 +491,9 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   }
 
   onHardCodedFormSubmit(formGroup: FormGroup, partial = false) {
-    const taak = required(this.taak(), "taak");
+    const taak = this.taak();
+    if (!taak) return;
+
     const taskBody: PutBody<"/rest/taken/taakdata"> = {
       ...taak,
       taakdata: {

@@ -46,7 +46,6 @@ import { StaticTextComponent } from "../../shared/static-text/static-text.compon
 import { SessionStorageUtil } from "../../shared/storage/session-storage.util";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
-import { required } from "../../shared/utils/required";
 import { TakenService } from "../../taken/taken.service";
 
 @Component({
@@ -240,12 +239,12 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit {
     $event: MouseEvent,
   ) {
     $event.stopPropagation();
-    if (!taak.id || this.isAssigningTaakToMe(taak)) return;
+    if (!taak.id || !taak.groep || this.isAssigningTaakToMe(taak)) return;
 
     this.assignToMeMutation.mutate({
       taakId: taak.id,
       zaakUuid: taak.zaakUuid,
-      groepId: required(taak.groep, "groep").id,
+      groepId: taak.groep.id,
     });
   }
 

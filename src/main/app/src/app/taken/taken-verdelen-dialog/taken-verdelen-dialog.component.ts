@@ -35,7 +35,6 @@ import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { TakenService } from "../taken.service";
 
 @Component({
@@ -142,14 +141,17 @@ export class TakenVerdelenDialogComponent {
   }
 
   protected verdeel() {
+    const { groep, medewerker, reden } = this.form.value;
+    if (!groep) return;
+
     this.mutation.mutate({
       taken: this.data.taken.map(({ id, zaakUuid }) => ({
         taakId: id,
         zaakUuid: zaakUuid ?? "",
       })),
-      behandelaarGebruikersnaam: this.form.value.medewerker?.username,
-      reden: this.form.value.reden ?? "",
-      groepId: required(this.form.value.groep, "groep").id,
+      behandelaarGebruikersnaam: medewerker?.username,
+      reden: reden ?? "",
+      groepId: groep.id,
       screenEventResourceId: this.data.screenEventResourceId,
     });
   }

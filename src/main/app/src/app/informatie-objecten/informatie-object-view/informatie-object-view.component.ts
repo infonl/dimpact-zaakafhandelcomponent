@@ -65,7 +65,6 @@ import { MenuItem } from "../../shared/side-nav/menu-item/menu-item";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { StaticTextComponent } from "../../shared/static-text/static-text.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { ZakenService } from "../../zaken/zaken.service";
 import { DocumentDialogService } from "../document-dialog.service";
@@ -152,9 +151,11 @@ export class InformatieObjectViewComponent
   private readonly shownInfoObject = signal<
     GeneratedType<"RestEnkelvoudigInformatieobject"> | undefined
   >(undefined);
-  readonly infoObject = computed(() =>
-    required(this.shownInfoObject(), "informatieobject"),
-  );
+  readonly infoObject = computed(() => {
+    const infoObject = this.shownInfoObject();
+    if (!infoObject) throw new Error("The document is not loaded yet");
+    return infoObject;
+  });
   readonly laatsteVersieInfoObject = signal<
     GeneratedType<"RestEnkelvoudigInformatieobject"> | undefined
   >(undefined);

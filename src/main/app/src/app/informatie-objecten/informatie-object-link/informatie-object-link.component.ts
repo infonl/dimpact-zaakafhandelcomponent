@@ -39,7 +39,6 @@ import { trackControl } from "../../shared/form/control-state";
 import { ZacInput } from "../../shared/form/input/input";
 import { PutBody } from "../../shared/http/http-client";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
-import { required } from "../../shared/utils/required";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 
@@ -167,7 +166,7 @@ export class InformatieObjectLinkComponent {
   ] as const;
 
   protected form = this.formBuilder.group({
-    caseSearch: this.formBuilder.control<string | null>(null, [
+    caseSearch: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.minLength(2),
     ]),
@@ -210,9 +209,9 @@ export class InformatieObjectLinkComponent {
     const informationObjectTypeUuids = this.informatieobjectTypeUuids();
     if (informationObjectTypeUuids.length === 0) return;
 
-    const { caseSearch } = this.form.value;
+    const { caseSearch } = this.form.getRawValue();
     const criteria = {
-      zaakIdentificator: required(caseSearch, "caseSearch"),
+      zaakIdentificator: caseSearch,
       informationObjectTypeUuids,
       page: 0,
       rows: LINKABLE_ZAKEN_PAGINATION_SIZE,
