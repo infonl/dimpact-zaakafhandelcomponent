@@ -8,7 +8,7 @@ import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
 import { MatTableModule } from "@angular/material/table";
 import { MatTooltipModule } from "@angular/material/tooltip";
-import { TranslatePipe } from "@ngx-translate/core";
+import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import {
   injectMutation,
   injectQuery,
@@ -20,6 +20,7 @@ import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { toI18nKey } from "../../shared/utils/i18n-key";
 import { BetrokkeneIdentificatie } from "../model/betrokkeneIdentificatie";
 import { BetrokkeneLinkComponent } from "../zaak-betrokkenen/betrokkene-link.component";
 import { ZaakDialogService } from "../zaak-dialog.service";
@@ -46,6 +47,7 @@ export class ZaakBetrokkeneListComponent {
   private readonly klantenService = inject(KlantenService);
   private readonly zaakDialogService = inject(ZaakDialogService);
   private readonly queryClient = inject(QueryClient);
+  private readonly translateService = inject(TranslateService);
   private readonly datumPipe = new DatumPipe();
 
   readonly zaak = input.required<GeneratedType<"RestZaak">>();
@@ -100,13 +102,24 @@ export class ZaakBetrokkeneListComponent {
         const betrokkeneIdentificatie = new BetrokkeneIdentificatie(betrokkene);
 
         const bedrijf = await this.queryClient.query({
-          ...this.klantenService.readBedrijf(betrokkeneIdentificatie),
+          ...this.klantenService.readBedrijfProfiel(betrokkeneIdentificatie),
           staleTime: "static",
         });
 
-        let gegevens = bedrijf.naam ?? "";
-        if (bedrijf.adres?.volledigAdres)
-          gegevens += `,\n${bedrijf.adres.volledigAdres}`;
+        let gegevens = bedrijf.eersteHandelsnaam ?? bedrijf.naam ?? "";
+
+        if (bedrijf.type) {
+          gegevens += `,\n${this.translateService.instant(toI18nKey(bedrijf.type))}`;
+        }
+        console.log(bedrijf)
+
+        if (bedrijf.adressen) {
+          bedrijf.adressen.forEach((adres) => {
+            if (adres.type === "bezoekadres") {
+              gegevens += `,\n${adres.volledigAdres}`;
+            }
+          })
+        }
         this.setBetrokkeneGegevens(betrokkene, gegevens);
         break;
       }

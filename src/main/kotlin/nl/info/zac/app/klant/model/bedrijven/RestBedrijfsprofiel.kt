@@ -22,7 +22,7 @@ data class RestBedrijfsprofiel(
     @get:JsonbProperty("isCommercieleVestiging")
     @set:JsonbProperty("isCommercieleVestiging")
     var isCommercieleVestiging: Boolean = false,
-
+    var naam: String? = null,
     var deeltijdWerkzamePersonen: Int? = null,
     var eersteHandelsnaam: String? = null,
     var kvkNummer: String? = null,
@@ -63,6 +63,7 @@ fun Basisprofiel.toRestBedrijfsprofiel() = RestBedrijfsprofiel(
     kvkNummer = this.kvkNummer,
     eersteHandelsnaam = this.handelsnamen?.minByOrNull { it.volgorde ?: Int.MAX_VALUE }?.naam,
     totaalWerkzamePersonen = this.totaalWerkzamePersonen,
+    naam = this.naam,
     sbiHoofdActiviteit = this.sbiActiviteiten?.firstOrNull {
         it?.indHoofdactiviteit?.isIndicatie() == true
     }?.sbiOmschrijving,

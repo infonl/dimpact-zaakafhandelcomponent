@@ -42,6 +42,23 @@ export class KlantenService {
     }
   }
 
+  readBedrijfProfiel(betrokkeneIdentificatie: BetrokkeneIdentificatie) {
+    switch (betrokkeneIdentificatie.type) {
+      case "VN":
+        return this.readVestigingsprofiel(
+            betrokkeneIdentificatie.vestigingsnummer!
+        );
+      case "RSIN":
+        return this.readBasisprofiel(
+            betrokkeneIdentificatie.kvkNummer!,
+        );
+      default:
+        throw new Error(
+            `${KlantenService.name}: Unsupported identificatie type ${betrokkeneIdentificatie.type}`,
+        );
+    }
+  }
+
   /* istanbul ignore next */
   private readRechtspersoon(kvkNummer?: string | null, rsin?: string | null) {
     if (kvkNummer) {
