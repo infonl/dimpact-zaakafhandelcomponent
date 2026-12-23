@@ -17,6 +17,11 @@ has neither problem. A zaak stays in it for one minute at most, because a zaak c
 A page waits for its own conversions. On one shared dispatcher the pages could take every thread that the conversions
 need. In measurements with 3,000 zaken more than two pages at once gave little extra speed.
 
+### The zaak of a document that has more than one zaak
+A document is indexed once, with the fields of the zaak that claims it first. The zaken of one page already ran at the
+same time, so that zaak could already differ for each reindex. With two pages at once this also applies to zaken on
+those two pages. An order between the pages would make them wait for each other, so this change accepts the difference.
+
 ### `_zoek` without the rollen
 The Zaken API takes most of its time for the rollen. Taken and documenten only need the rollen of a zaakspecifiek
 geautoriseerde zaak, so `_zoek` expands only the eigenschappen, and the rollen of such a zaak are read when needed.

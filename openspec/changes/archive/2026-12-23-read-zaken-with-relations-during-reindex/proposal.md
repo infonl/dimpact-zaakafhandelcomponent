@@ -20,4 +20,6 @@ of the time goes to calls to Open Zaak: 7 to 8 calls for each zaak and 5 for eac
 ## Impact
 
 - `ZrcClient`, `DrcClient`, `ReindexSupportService`, `ZaakGedrevenReindexService` and the zoekobject converters.
-- The indexed data, the REST API and the configuration do not change.
+- The REST API and the configuration do not change.
+- The indexed data does not change, except for a zaak with more than 100 rollen or zaakobjecten: a reindex now reads
+  all of them, and before only the first 100.
