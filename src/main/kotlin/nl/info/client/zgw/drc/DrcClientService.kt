@@ -21,6 +21,7 @@ import nl.info.client.zgw.drc.model.generated.EnkelvoudigInformatieObject
 import nl.info.client.zgw.drc.model.generated.EnkelvoudigInformatieObjectCreateLockRequest
 import nl.info.client.zgw.drc.model.generated.EnkelvoudigInformatieObjectCreateLockSub
 import nl.info.client.zgw.drc.model.generated.EnkelvoudigInformatieObjectWithLockRequest
+import nl.info.client.zgw.drc.model.generated.EnkelvoudiginformatieobjectZoekRequest
 import nl.info.client.zgw.drc.model.generated.Gebruiksrechten
 import nl.info.client.zgw.drc.model.generated.LockEnkelvoudigInformatieObject
 import nl.info.client.zgw.shared.exception.ZgwRuntimeException
@@ -136,6 +137,15 @@ class DrcClientService @Inject constructor(
     fun listEnkelvoudigInformatieObjecten(
         filter: EnkelvoudigInformatieobjectListParameters
     ): Results<EnkelvoudigInformatieObject> = drcClient.enkelvoudigInformatieobjectList(filter)
+
+    /**
+     * Reads at most one page (100) of informatieobjecten in one call. An informatieobject that does not exist is absent
+     * from the result.
+     */
+    fun searchEnkelvoudigInformatieObjecten(informatieobjectUUIDs: List<UUID>): List<EnkelvoudigInformatieObject> =
+        drcClient.enkelvoudigInformatieobjectSearch(
+            EnkelvoudiginformatieobjectZoekRequest().uuidIn(informatieobjectUUIDs)
+        ).results()
 
     fun createEnkelvoudigInformatieobject(
         enkelvoudigInformatieObjectCreateLockRequest: EnkelvoudigInformatieObjectCreateLockRequest

@@ -19,5 +19,11 @@ sealed class ReindexEvent(description: String, val objectType: ZoekObjectType) :
     class ReindexingNotStarted(objectType: ZoekObjectType) :
         ReindexEvent("Reindexing not started, still in progress", objectType)
 
+    class ReindexingWithoutRelations(objectType: ZoekObjectType) :
+        ReindexEvent("Cannot read a page of zaken with their relations; reading them one by one", objectType)
+
+    class ReindexingWithoutBatch(objectType: ZoekObjectType) :
+        ReindexEvent("Cannot read the data of a page in one call; reading it one by one", objectType)
+
     class SolrDocumentCountFailed(objectType: ZoekObjectType) : ReindexEvent("Error counting Solr documents", objectType)
 }

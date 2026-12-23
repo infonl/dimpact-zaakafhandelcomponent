@@ -9,7 +9,9 @@ import nl.info.client.zgw.shared.ZgwApiService
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.model.Rol
+import nl.info.client.zgw.zrc.model.ZaakWithRelations
 import nl.info.client.zgw.zrc.model.generated.Zaak
+import nl.info.client.zgw.zrc.model.zaakobjecten.Zaakobject
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectListParameters
 import nl.info.client.zgw.zrc.util.isDeelzaak
 import nl.info.client.zgw.zrc.util.isHeropend
@@ -23,6 +25,7 @@ import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.model.Group
 import nl.info.zac.identity.model.User
 import nl.info.zac.identity.model.getFullName
+import nl.info.zac.search.ReindexCache
 import nl.info.zac.search.ReindexSupportService
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.search.model.ZaakIndicatie
@@ -45,7 +48,7 @@ class ZaakZoekObjectConverter @Inject constructor(
 
     override fun convert(id: String): ZaakZoekObject =
         zrcClientService.readZaak(UUID.fromString(id)).let { zaak ->
-            convert(zaak) { reindexSupportService.zaakAutorisatieGegevens(zaak) }
+            convert(zaak = zaak, zaakAutorisatieGegevens = { reindexSupportService.zaakAutorisatieGegevens(zaak) })
         }
 
     /**
@@ -53,16 +56,28 @@ class ZaakZoekObjectConverter @Inject constructor(
      * deriving it directly. Used by [nl.info.zac.search.IndexingService] to memoize that lookup per zaak
      * UUID across the taken of one zaak.
      */
-    override fun convert(id: String, zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens): ZaakZoekObject {
+    override fun convert(
+        id: String,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache?
+    ): ZaakZoekObject {
         val zaak = zrcClientService.readZaak(UUID.fromString(id))
-        return convert(zaak, zaakAutorisatieGegevens)
+        return convert(zaak = zaak, zaakAutorisatieGegevens = zaakAutorisatieGegevens, reindexCache = reindexCache)
     }
 
     override fun supports(objectType: ZoekObjectType) = objectType == ZoekObjectType.ZAAK
 
+    /**
+     * Converts [zaak], reading its relations one by one unless the caller already has them as [zaakWithRelations].
+     */
     @Suppress("LongMethod")
-    fun convert(zaak: Zaak, zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens): ZaakZoekObject {
-        val roles = zrcClientService.listRollen(zaak)
+    fun convert(
+        zaak: Zaak,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        zaakWithRelations: ZaakWithRelations? = null,
+        reindexCache: ReindexCache? = null
+    ): ZaakZoekObject {
+        val roles = zaakWithRelations?.rollen ?: zrcClientService.listRollen(zaak)
         val zaaktype = ztcClientService.readZaaktype(zaak.zaaktype)
         val zaakZoekObject = ZaakZoekObject(
             id = zaak.uuid.toString(),
@@ -111,34 +126,19 @@ class ZaakZoekObjectConverter @Inject constructor(
             setIndicatie(ZaakIndicatie.HOOFDZAAK, zaak.isHoofdzaak())
         }
         addBetrokkenen(roles, zaakZoekObject)
-        findGroup(zaak, roles)?.let {
+        findGroup(zaak, roles, reindexCache)?.let {
             zaakZoekObject.groepID = it.name
             zaakZoekObject.groepNaam = it.description
         }
-        findBehandelaar(zaak, roles)?.let {
+        findBehandelaar(zaak, roles, reindexCache)?.let {
             zaakZoekObject.behandelaarNaam = it.getFullName()
             zaakZoekObject.behandelaarGebruikersnaam = it.username
             zaakZoekObject.isToegekend = true
         }
-        zaak.status?.let {
-            val status = zrcClientService.readStatus(it)
-            zaakZoekObject.statusToelichting = status.statustoelichting
-            zaakZoekObject.statusDatumGezet = Date.from(status.datumStatusGezet.toInstant())
-            val statustype = ztcClientService.readStatustype(status.statustype)
-            zaakZoekObject.statustypeOmschrijving = statustype.omschrijving
-            zaakZoekObject.isStatusEindstatus = statustype.isEindstatus
-            zaakZoekObject.setIndicatie(ZaakIndicatie.HEROPEND, statustype.isHeropend())
-        }
+        addStatus(zaak, zaakWithRelations, zaakZoekObject)
         zaakZoekObject.aantalOpenstaandeTaken = flowableTaskService.countOpenTasksForZaak(zaak.uuid)
-        zaak.resultaat?.let { zaakResultaat ->
-            zrcClientService.readResultaat(zaakResultaat).let { resultaat ->
-                ztcClientService.readResultaattype(resultaat.resultaattype).let { resultaattype ->
-                    zaakZoekObject.resultaattypeOmschrijving = resultaattype.omschrijving
-                    zaakZoekObject.resultaatToelichting = resultaat.toelichting
-                }
-            }
-        }
-        zaakZoekObject.bagObjectIDs = getBagObjectIDs(zaak)
+        addResultaat(zaak, zaakWithRelations, zaakZoekObject)
+        zaakZoekObject.bagObjectIDs = (zaakWithRelations?.zaakobjecten ?: listZaakobjecten(zaak)).toBagObjectIDs()
         return zaakZoekObject
     }
 
@@ -156,24 +156,47 @@ class ZaakZoekObjectConverter @Inject constructor(
         }
     }
 
-    private fun findBehandelaar(zaak: Zaak, roles: List<Rol<*>>): User? =
+    private fun addStatus(zaak: Zaak, zaakWithRelations: ZaakWithRelations?, zaakZoekObject: ZaakZoekObject) {
+        zaak.status?.let {
+            val status = zaakWithRelations?.status ?: zrcClientService.readStatus(it)
+            zaakZoekObject.statusToelichting = status.statustoelichting
+            zaakZoekObject.statusDatumGezet = Date.from(status.datumStatusGezet.toInstant())
+            val statustype = ztcClientService.readStatustype(status.statustype)
+            zaakZoekObject.statustypeOmschrijving = statustype.omschrijving
+            zaakZoekObject.isStatusEindstatus = statustype.isEindstatus
+            zaakZoekObject.setIndicatie(ZaakIndicatie.HEROPEND, statustype.isHeropend())
+        }
+    }
+
+    private fun addResultaat(zaak: Zaak, zaakWithRelations: ZaakWithRelations?, zaakZoekObject: ZaakZoekObject) {
+        zaak.resultaat?.let { zaakResultaat ->
+            (zaakWithRelations?.resultaat ?: zrcClientService.readResultaat(zaakResultaat)).let { resultaat ->
+                ztcClientService.readResultaattype(resultaat.resultaattype).let { resultaattype ->
+                    zaakZoekObject.resultaattypeOmschrijving = resultaattype.omschrijving
+                    zaakZoekObject.resultaatToelichting = resultaat.toelichting
+                }
+            }
+        }
+    }
+
+    private fun findBehandelaar(zaak: Zaak, roles: List<Rol<*>>, reindexCache: ReindexCache?): User? =
         zgwApiService.findBehandelaarMedewerkerRoleForZaak(zaak, roles)
             ?.betrokkeneIdentificatie
             ?.identificatie
-            ?.let(identityService::readUser)
+            ?.let { username ->
+                reindexCache?.readUser(username) { identityService.readUser(username) } ?: identityService.readUser(username)
+            }
 
-    private fun findGroup(zaak: Zaak, roles: List<Rol<*>>): Group? =
+    private fun findGroup(zaak: Zaak, roles: List<Rol<*>>, reindexCache: ReindexCache?): Group? =
         zgwApiService.findGroepForZaak(zaak, roles)
             ?.betrokkeneIdentificatie
             ?.identificatie
-            ?.let(identityService::readGroup)
+            ?.let { groupId ->
+                reindexCache?.readGroup(groupId) { identityService.readGroup(groupId) } ?: identityService.readGroup(groupId)
+            }
 
-    private fun getBagObjectIDs(zaak: Zaak): List<String> {
-        val zaakobjectListParameters = ZaakobjectListParameters().apply { this.zaak = zaak.url }
-        return zrcClientService.listZaakobjecten(zaakobjectListParameters)
-            .results()
-            .filter { it.isBagObject }
-            .mapNotNull { it.waarde }
-            .let { it.ifEmpty { emptyList() } }
-    }
+    private fun listZaakobjecten(zaak: Zaak) =
+        zrcClientService.listZaakobjecten(ZaakobjectListParameters().apply { this.zaak = zaak.url }).results()
+
+    private fun List<Zaakobject>.toBagObjectIDs() = filter { it.isBagObject }.mapNotNull { it.waarde }
 }

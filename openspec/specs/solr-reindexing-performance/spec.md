@@ -67,8 +67,8 @@ document independently retrieving the same zaak again.
 #### Scenario: Reindexing a single object type on its own
 - **WHEN** `TAAK` or `DOCUMENT` is reindexed on its own, without `ZAAK` also being reindexed in the same
   run
-- **THEN** each taak or document retrieves its own zaak independently, consistent with today's behavior,
-  since there is no zaak-pass retrieval to reuse
+- **THEN** the zaken of a page of taken or documenten are read together for that page, since there is no zaak-pass
+  retrieval to reuse
 
 ### Requirement: Documents without a linked zaak are still found and accounted for
 When a combined reindex includes `DOCUMENT`, the system SHALL still find, attempt to index, and account
@@ -87,3 +87,63 @@ silently absent from the reindexed/skipped/error totals.
   reindexed during the zaak-driven pass
 - **THEN** that document is indexed exactly once for the run, not once via the zaak-driven pass and again
   while accounting for documents without a linked zaak
+
+### Requirement: Zaken are read together with their relations
+When a reindex covers `ZAAK`, the system SHALL read each page of zaken together with their rollen, status, resultaat,
+zaakobjecten, eigenschappen and zaakinformatieobjecten in one Zaken API call, instead of issuing separate calls per
+zaak. The system SHALL refuse a response in which a relation that a zaak refers to is not expanded.
+
+#### Scenario: Reindexing a page of zaken
+- **WHEN** a reindex processes a page of zaken and the Zaken API returns the zaken with all their relations
+- **THEN** no zaak of that page, and none of those relations, is read with a separate call
+
+#### Scenario: A zaakspecifiek geautoriseerde zaak
+- **WHEN** a reindex processes a zaak whose expanded eigenschappen mark it as zaakspecifiek geautoriseerd
+- **THEN** the indexed zaak is marked as zaakspecifiek geautoriseerd
+
+#### Scenario: A page cannot be read with its relations
+- **WHEN** the Zaken API call for a page fails, or its response lacks a relation that a zaak refers to
+- **THEN** the system logs this and reads the zaken of that page one by one, and the other pages are not affected
+
+### Requirement: Shared data is read once per reindex
+During one reindex the system SHALL reuse a user or group that it already read from Keycloak, and SHALL reuse a zaak
+that it recently read for another taak or document. This data SHALL NOT be shared with another reindex or with the
+indexing of a single changed object.
+
+#### Scenario: Two zaken with the same behandelaar
+- **WHEN** a reindex converts two zaken with the same behandelaar and the same group
+- **THEN** that user and that group are read from Keycloak once
+
+### Requirement: Documents are not read one by one
+When a reindex lists informatieobjecten, the system SHALL convert the informatieobjecten that the list returns, instead
+of reading each of them again. A combined reindex SHALL read the informatieobjecten of the zaken of one page together, in
+calls of at most 100 informatieobjecten.
+
+#### Scenario: Reindexing a page of documenten
+- **WHEN** a `DOCUMENT` reindex processes a page of informatieobjecten
+- **THEN** each informatieobject is converted from the list response, without a separate call to read it
+
+#### Scenario: A combined reindex cannot read the informatieobjecten together
+- **WHEN** the call that reads the informatieobjecten of a page of zaken fails
+- **THEN** the system logs this and reads each of those informatieobjecten with a separate call
+
+### Requirement: The zaken of a page of taken or documenten are read together
+When `TAAK` or `DOCUMENT` is reindexed on its own, the system SHALL read the zaken of each page of taken or documenten,
+with their eigenschappen, in one Zaken API call. The system SHALL refuse a zaak of which an eigenschap is not expanded.
+
+#### Scenario: Two documenten of one zaakspecifiek geautoriseerde zaak
+- **WHEN** a reindex processes a page with two documenten of a zaakspecifiek geautoriseerde zaak
+- **THEN** that zaak and its eigenschappen are not read with separate calls, and both documenten are marked as
+  zaakspecifiek geautoriseerd
+
+#### Scenario: The zaken cannot be read together
+- **WHEN** that call fails, or a zaak is not in its result
+- **THEN** the system reads the zaak and its eigenschappen with separate calls, and the taken and documenten are indexed
+
+### Requirement: Bounded concurrent pages of zaken
+When a reindex covers `ZAAK`, the system SHALL process a small, fixed number of pages of zaken at the same time. A page
+that fails SHALL NOT stop the other pages.
+
+#### Scenario: One page fails
+- **WHEN** one page of zaken cannot be read at all
+- **THEN** the failure is logged and the zaken of the other pages are still indexed
