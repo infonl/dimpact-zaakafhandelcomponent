@@ -16,7 +16,6 @@ import { MatButtonHarness } from "@angular/material/button/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatErrorHarness } from "@angular/material/form-field/testing";
 import { MatInputHarness } from "@angular/material/input/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
@@ -44,7 +43,7 @@ describe("ZaakVerlengenDialogComponent", () => {
 
   async function setup(zaak = mockZaak) {
     await TestBed.configureTestingModule({
-      imports: [ZaakVerlengenDialogComponent, NoopAnimationsModule],
+      imports: [ZaakVerlengenDialogComponent],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

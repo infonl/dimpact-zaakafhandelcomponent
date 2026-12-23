@@ -10,7 +10,6 @@ import {
 } from "@angular/common/http";
 import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, waitFor } from "@testing-library/angular";
@@ -56,7 +55,6 @@ describe(KlantContactmomentenTabelComponent.name, () => {
   async function setup(inputs: { bsn?: string; vestigingsnummer?: string }) {
     const view = await render(KlantContactmomentenTabelComponent, {
       inputs,
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideQueryClient(testQueryClient),

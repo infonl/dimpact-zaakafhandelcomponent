@@ -47,11 +47,11 @@ import { injectMutation } from "@tanstack/angular-query-experimental";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
-import { detailExpand } from "../../shared/animations/animations";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../shared/confirm-dialog/confirm-dialog.component";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werklijst-component";
 import { injectLastSuccessfulSearch } from "../../shared/http/last-successful-search";
@@ -74,6 +74,7 @@ type InboxProductaanvraagListParameters =
 
 @Component({
   imports: [
+    DetailExpandComponent,
     RouterLink,
     MatTable,
     MatColumnDef,
@@ -105,7 +106,6 @@ type InboxProductaanvraagListParameters =
   standalone: true,
   templateUrl: "./inbox-productaanvragen-list.component.html",
   styleUrl: "./inbox-productaanvragen-list.component.less",
-  animations: [detailExpand],
 })
 export class InboxProductaanvragenListComponent
   extends WerklijstComponent

@@ -18,7 +18,6 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatTabsModule } from "@angular/material/tabs";
 import { MatTabGroupHarness } from "@angular/material/tabs/testing";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService, TranslatePipe } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { fromPartial } from "src/test-helpers";
@@ -68,7 +67,7 @@ describe(KlantZoekComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [KlantZoekComponent, NoopAnimationsModule],
+      imports: [KlantZoekComponent],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr(), withInterceptorsFromDi()),

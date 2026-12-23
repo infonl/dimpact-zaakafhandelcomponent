@@ -12,7 +12,6 @@ import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
@@ -89,7 +88,6 @@ describe(ReferentieTabellenComponent.name, () => {
   async function setup({ seedDetail = false, seededTabellen = tabellen } = {}) {
     const view = await render(ReferentieTabellenComponent, {
       detectChangesOnRender: false,
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideZonelessChangeDetection(),

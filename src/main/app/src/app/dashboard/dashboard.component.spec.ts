@@ -10,7 +10,6 @@ import {
 } from "@angular/common/http/testing";
 import { Component, input } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
@@ -157,7 +156,6 @@ describe(DashboardComponent.name, () => {
     });
 
     const view = await render(DashboardComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

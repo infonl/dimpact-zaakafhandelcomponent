@@ -11,7 +11,6 @@ import {
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -86,7 +85,6 @@ describe(ZaakLinkComponent.name, () => {
     const view = await render(ZaakLinkComponent, {
       inputs: { zaak, sideNav },
       on: { zaakLinked },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

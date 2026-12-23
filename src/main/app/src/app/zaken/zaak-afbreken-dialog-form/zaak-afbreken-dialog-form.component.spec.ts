@@ -6,7 +6,6 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen, waitFor } from "@testing-library/angular";
 import { of } from "rxjs";
@@ -32,7 +31,7 @@ const setup = () => {
   let pending!: ReturnType<typeof injectPendingTestMutation<Reden>>;
 
   TestBed.configureTestingModule({
-    imports: [ZaakAfbrekenDialogFormComponent, NoopAnimationsModule],
+    imports: [ZaakAfbrekenDialogFormComponent],
     providers: [
       provideTranslateService(),
       {

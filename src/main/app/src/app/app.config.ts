@@ -27,7 +27,6 @@ import {
 import { MatIconRegistry } from "@angular/material/icon";
 import { MatPaginatorIntl } from "@angular/material/paginator";
 import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from "@angular/material/snack-bar";
-import { provideAnimationsAsync } from "@angular/platform-browser/animations/async";
 import {
   NavigationError,
   provideRouter,
@@ -67,7 +66,6 @@ export const appConfig: ApplicationConfig = {
   providers: [
     // Keeps zone.js when v21 defaults zoneless
     provideZoneChangeDetection(),
-    provideAnimationsAsync(),
     provideHttpClient(withXhr(), withInterceptors([clientIdInterceptor])),
     provideRouter(APP_ROUTES),
     { provide: TitleStrategy, useClass: ZacTitleStrategy },

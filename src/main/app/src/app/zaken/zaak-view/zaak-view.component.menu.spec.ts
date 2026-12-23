@@ -13,7 +13,6 @@ import {
   MatSubheaderHarness,
 } from "@angular/material/list/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
@@ -136,7 +135,6 @@ describe(ZaakViewComponent.name, () => {
         StaticTextComponent,
         ZaakProcessFlowComponent,
         VertrouwelijkaanduidingToTranslationKeyPipe,
-        NoopAnimationsModule,
         EmptyPipe,
       ],
       providers: [

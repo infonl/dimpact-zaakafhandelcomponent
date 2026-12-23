@@ -11,7 +11,6 @@ import {
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -35,7 +34,7 @@ describe(ZakenAfgehandeldComponent.name, () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [ZakenAfgehandeldComponent, NoopAnimationsModule],
+      imports: [ZakenAfgehandeldComponent],
       providers: [
         provideTranslateService(),
         {

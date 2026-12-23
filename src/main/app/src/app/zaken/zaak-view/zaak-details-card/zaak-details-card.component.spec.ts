@@ -14,7 +14,6 @@ import {
 } from "@angular/core/testing";
 import { MatIconHarness } from "@angular/material/icon/testing";
 import { MatTabGroupHarness } from "@angular/material/tabs/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -99,7 +98,7 @@ describe(ZaakDetailsCardComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZaakDetailsCardComponent, NoopAnimationsModule],
+      imports: [ZaakDetailsCardComponent],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

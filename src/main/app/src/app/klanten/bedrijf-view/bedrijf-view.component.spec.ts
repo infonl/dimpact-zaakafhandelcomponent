@@ -7,7 +7,6 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { Component, input } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter, Routes } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
@@ -135,7 +134,6 @@ describe(BedrijfViewComponent.name, () => {
         BedrijfViewComponent,
         TestErrorRouteComponent,
         KlantZakenTabelStubComponent,
-        NoopAnimationsModule,
         KlantContactmomentenTabelStubComponent,
       ],
       providers: [

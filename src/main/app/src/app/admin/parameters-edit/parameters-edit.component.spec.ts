@@ -6,7 +6,6 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, waitFor, within } from "@testing-library/angular";
@@ -202,7 +201,6 @@ describe(ParametersEditComponent.name, () => {
     };
 
     await render(ParametersEditComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideRouter([]),

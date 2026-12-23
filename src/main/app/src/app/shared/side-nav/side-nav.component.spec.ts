@@ -9,7 +9,6 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDividerHarness } from "@angular/material/divider/testing";
 import { MatIconHarness } from "@angular/material/icon/testing";
 import { MatNavListItemHarness } from "@angular/material/list/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { RouterModule } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen, waitFor, within } from "@testing-library/angular";
@@ -30,11 +29,7 @@ describe(SideNavComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        SideNavComponent,
-        NoopAnimationsModule,
-        RouterModule.forRoot([]),
-      ],
+      imports: [SideNavComponent, RouterModule.forRoot([])],
       providers: [provideTranslateService()],
     }).compileComponents();
 

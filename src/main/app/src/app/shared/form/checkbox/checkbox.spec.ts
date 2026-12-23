@@ -16,7 +16,6 @@ import {
 import { MatCheckboxModule } from "@angular/material/checkbox";
 import { MatCheckboxHarness } from "@angular/material/checkbox/testing";
 import { MatErrorHarness } from "@angular/material/form-field/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { CapitalizeFirstLetterPipe } from "../../pipes/capitalizeFirstLetter.pipe";
 import { ZacCheckbox } from "./checkbox";
@@ -46,7 +45,6 @@ describe(ZacCheckbox.name, () => {
       imports: [
         HostComponent,
         ReactiveFormsModule,
-        NoopAnimationsModule,
         MatCheckboxModule,
         CapitalizeFirstLetterPipe,
       ],

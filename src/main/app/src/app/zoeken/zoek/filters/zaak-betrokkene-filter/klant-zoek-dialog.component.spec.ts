@@ -6,7 +6,6 @@
 import { provideHttpClient, withXhr } from "@angular/common/http";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialogModule, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -23,12 +22,7 @@ describe(KlantZoekDialog.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        KlantZoekDialog,
-        KlantZoekComponent,
-        NoopAnimationsModule,
-        MatDialogModule,
-      ],
+      imports: [KlantZoekDialog, KlantZoekComponent, MatDialogModule],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

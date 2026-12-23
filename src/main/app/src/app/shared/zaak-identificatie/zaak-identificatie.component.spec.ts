@@ -6,7 +6,6 @@
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { TestBed } from "@angular/core/testing";
 import { MatTooltipHarness } from "@angular/material/tooltip/testing";
-import { provideNoopAnimations } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import { ZaakIdentificatieComponent } from "./zaak-identificatie.component";
@@ -19,7 +18,7 @@ describe(ZaakIdentificatieComponent.name, () => {
     const { fixture } = await render(ZaakIdentificatieComponent, {
       inputs: { identificatie, isZaakspecifiekGeautoriseerd },
 
-      providers: [provideTranslateService(), provideNoopAnimations()],
+      providers: [provideTranslateService()],
     });
 
     const translateService = TestBed.inject(TranslateService);

@@ -9,7 +9,6 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatToolbarHarness } from "@angular/material/toolbar/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -31,7 +30,7 @@ const setup = (data: ZaakZoekObject[]) => {
   const dialogRefMock = { close: jest.fn(), disableClose: false };
   const mutationFn = jest.fn().mockResolvedValue(undefined);
   TestBed.configureTestingModule({
-    imports: [ZakenVrijgevenDialogComponent, NoopAnimationsModule],
+    imports: [ZakenVrijgevenDialogComponent],
     providers: [
       provideTranslateService(),
       provideHttpClient(withXhr()),

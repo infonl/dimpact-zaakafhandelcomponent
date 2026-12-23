@@ -11,7 +11,6 @@ import {
 import { Component, inject } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { PageEvent } from "@angular/material/paginator";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -48,7 +47,7 @@ describe(WerklijstComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ConcreteWerklijstComponent, NoopAnimationsModule],
+      imports: [ConcreteWerklijstComponent],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

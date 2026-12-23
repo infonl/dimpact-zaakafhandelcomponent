@@ -4,7 +4,6 @@
  */
 
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
@@ -51,7 +50,6 @@ describe(ZoekObjectLinkComponent.name, () => {
     const sideNav = fromPartial<MatSidenav>({ close: jest.fn() });
     const { fixture } = await render(ZoekObjectLinkComponent, {
       inputs: { zoekObject, sideNav },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideRouter([{ path: "**", children: [] }]),

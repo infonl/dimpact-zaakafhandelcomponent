@@ -19,7 +19,6 @@ import {
   MatRadioButtonHarness,
   MatRadioGroupHarness,
 } from "@angular/material/radio/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import { ZacRadio } from "./radio";
@@ -58,12 +57,7 @@ describe(ZacRadio.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        ZacRadio,
-        ReactiveFormsModule,
-        MatRadioModule,
-        NoopAnimationsModule,
-      ],
+      imports: [ZacRadio, ReactiveFormsModule, MatRadioModule],
       providers: [provideTranslateService()],
     }).compileComponents();
 

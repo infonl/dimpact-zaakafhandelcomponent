@@ -44,7 +44,6 @@ import { NotitieService } from "../../notities/notities.service";
 import { HumanTaskDoComponent } from "../../plan-items/human-task-do/human-task-do.component";
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { ActionsViewComponent } from "../../shared/abstract-view/actions-view-component";
-import { detailExpand } from "../../shared/animations/animations";
 import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -111,7 +110,6 @@ import { ZaakInitiatorPanelComponent } from "./zaak-initiator-panel/zaak-initiat
     ZaakActionDialogsService,
     ZaakBetrokkenenService,
   ],
-  animations: [detailExpand],
 })
 export class ZaakViewComponent
   extends ActionsViewComponent

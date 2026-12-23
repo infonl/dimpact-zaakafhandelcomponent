@@ -6,7 +6,6 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { booleanAttribute, Component, input, output } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -82,7 +81,7 @@ describe(KlantKoppelBetrokkeneComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [KlantKoppelBetrokkeneComponent, NoopAnimationsModule],
+      imports: [KlantKoppelBetrokkeneComponent],
       providers: [provideTranslateService()],
     })
       .overrideComponent(KlantKoppelBetrokkeneComponent, {

@@ -10,7 +10,6 @@ import {
 } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen } from "@testing-library/angular";
@@ -67,7 +66,6 @@ describe(BesluitViewComponent.name, () => {
     const { fixture } = await render(BesluitViewComponent, {
       inputs: { besluiten, readonly },
       on: { besluitWijzigen },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

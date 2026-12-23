@@ -7,7 +7,6 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, RenderResult, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -92,7 +91,6 @@ describe(ZaakDocumentenComponent.name, () => {
     rendered = await render(ZaakDocumentenComponent, {
       inputs: { zaak },
       on: { documentMoveToCase },
-      imports: [NoopAnimationsModule],
       providers: [provideTranslateService(), provideZonelessChangeDetection()],
     });
 
