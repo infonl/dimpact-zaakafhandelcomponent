@@ -111,7 +111,6 @@ export class ZaakBetrokkeneListComponent {
         if (bedrijf.type) {
           gegevens += `,\n${this.translateService.instant(toI18nKey(bedrijf.type))}`;
         }
-        console.log(bedrijf)
 
         if (bedrijf.adressen) {
           bedrijf.adressen.forEach((adres) => {
