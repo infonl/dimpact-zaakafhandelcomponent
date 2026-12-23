@@ -32,6 +32,7 @@ import { ZacDate } from "../../shared/form/date/date";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { ZakenService } from "../zaken.service";
 
 @Component({
@@ -189,7 +190,7 @@ export class ZaakOpschortenDialogComponent {
     const value = this.form.getRawValue();
 
     this.suspendZaakMutation.mutate({
-      reason: value.reason!,
+      reason: required(value.reason, "reason"),
       numberOfDays: value.numberOfDays,
     });
   }

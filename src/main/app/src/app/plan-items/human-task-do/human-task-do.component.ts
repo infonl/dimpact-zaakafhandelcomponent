@@ -39,6 +39,7 @@ import {
   FormField,
 } from "../../shared/form/composed-form/form-field.types";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { PlanItemsService } from "../plan-items.service";
 
 @Component({
@@ -141,7 +142,7 @@ export class HumanTaskDoComponent implements OnInit {
 
       const groups = await this.queryClient.query(
         this.identityService.listBehandelaarGroupsForZaaktype(
-          this.zaak().zaaktype.omschrijving!,
+          required(this.zaak().zaaktype.omschrijving, "zaaktype"),
         ),
       );
 
@@ -218,9 +219,9 @@ export class HumanTaskDoComponent implements OnInit {
 
   protected onFormSubmit(formGroup: FormGroup) {
     this.doHumanTaskPlanItemMutation.mutate({
-      planItemInstanceId: this.planItem()!.id,
-      groep: this.form.get("group")!.value,
-      medewerker: this.form.get("user")!.value,
+      planItemInstanceId: required(this.planItem(), "planItem").id,
+      groep: required(this.form.get("group"), "group").value,
+      medewerker: required(this.form.get("user"), "user").value,
       fataledatum: toApiDate(this.form.get("taakFataledatum")?.value),
       taakdata: mapFormGroupToTaskData(formGroup, {
         ignoreKeys: ["group", "user"],

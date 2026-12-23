@@ -46,6 +46,7 @@ import { StaticTextComponent } from "../../shared/static-text/static-text.compon
 import { SessionStorageUtil } from "../../shared/storage/session-storage.util";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
+import { required } from "../../shared/utils/required";
 import { TakenService } from "../../taken/taken.service";
 
 @Component({
@@ -244,7 +245,7 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit {
     this.assignToMeMutation.mutate({
       taakId: taak.id,
       zaakUuid: taak.zaakUuid,
-      groepId: taak.groep!.id,
+      groepId: required(taak.groep, "groep").id,
     });
   }
 

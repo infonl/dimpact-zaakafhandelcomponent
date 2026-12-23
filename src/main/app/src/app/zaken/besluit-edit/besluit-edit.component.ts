@@ -47,6 +47,7 @@ import { FormHelper } from "../../shared/form/helpers";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { ZakenService } from "../zaken.service";
 
 @Component({
@@ -90,7 +91,7 @@ export class BesluitEditComponent implements OnInit {
     return {
       ...this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
         zaakUUID: this.zaak().uuid,
-        besluittypeUUID: besluittypeId!,
+        besluittypeUUID: besluittypeId,
       }),
       enabled: Boolean(besluittypeId),
     };
@@ -216,15 +217,14 @@ export class BesluitEditComponent implements OnInit {
       toelichting,
       ingangsdatum: toApiDate(ingangsdatum),
       vervaldatum: toApiDate(vervaldatum),
-      informatieobjecten:
-        documenten?.map(({ uuid }) => uuid!).filter(Boolean) ?? [],
+      informatieobjecten: documenten?.map(({ uuid }) => uuid) ?? [],
       ...(besluit.besluittype?.publication.isEnabled
         ? {
             publicationDate: toApiDate(publicationDate),
             lastResponseDate: toApiDate(lastResponseDate),
           }
         : {}),
-      reden: reden!,
+      reden: required(reden, "reden"),
     });
   }
 

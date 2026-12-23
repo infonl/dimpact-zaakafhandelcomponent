@@ -205,7 +205,7 @@ export class InboxProductaanvragenListComponent
   }
 
   protected getDownloadURL(ip: GeneratedType<"RestInboxProductaanvraag">) {
-    return this.infoService.getDownloadURL(ip.aanvraagdocumentUUID!);
+    return this.infoService.getDownloadURL(ip.aanvraagdocumentUUID ?? "");
   }
 
   protected filtersChanged(
@@ -295,7 +295,7 @@ export class InboxProductaanvragenListComponent
       this.previewSrc.set(
         this.sanitizer.bypassSecurityTrustResourceUrl(
           this.inboxProductaanvragenService.pdfPreview(
-            selectedRow.aanvraagdocumentUUID!,
+            selectedRow.aanvraagdocumentUUID ?? "",
           ),
         ),
       );
@@ -322,7 +322,7 @@ export class InboxProductaanvragenListComponent
       .afterClosed()
       .subscribe((result) => {
         if (result) {
-          this.deleteMutation.mutate(inboxProductaanvraag.id ?? -1);
+          this.deleteMutation.mutate(inboxProductaanvraag.id);
         }
       });
   }

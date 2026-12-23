@@ -31,6 +31,7 @@ import { ZacSelect } from "../../shared/form/select/select";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
+import { required } from "../../shared/utils/required";
 import { AdminComponent } from "../admin/admin.component";
 import { MailtemplateBeheerService } from "../mailtemplate-beheer.service";
 import { mailSelectList } from "../model/mail-utils";
@@ -83,12 +84,14 @@ export class MailtemplateComponent extends AdminComponent {
   private readonly variabelenQuery = injectQuery(() => {
     const mail = this.selectedMail()?.value;
     return {
-      ...this.mailTemplateBeheerService.ophalenVariabelenVoorMail(mail!),
+      ...this.mailTemplateBeheerService.ophalenVariabelenVoorMail(
+        mail ?? "ZAAK_ALGEMEEN",
+      ),
       enabled: Boolean(mail),
     };
   });
   protected readonly variabelen = computed(
-    () => this.variabelenQuery.data() ?? [],
+    () => (this.selectedMail() && this.variabelenQuery.data()) ?? [],
   );
   private mailControlLocked = false;
   private readonly data = toSignal(this.route.data);
@@ -138,7 +141,7 @@ export class MailtemplateComponent extends AdminComponent {
   protected saveMailtemplate() {
     const data = this.form.getRawValue();
     this.saveMailtemplateMutation.mutate({
-      mail: data.mail!.value,
+      mail: required(data.mail, "mail").value,
       mailTemplateNaam: data.mailTemplateNaam ?? "",
       onderwerp: data.onderwerp ?? "",
       body: data.body ?? "",

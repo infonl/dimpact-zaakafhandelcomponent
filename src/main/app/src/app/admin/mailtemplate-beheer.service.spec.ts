@@ -136,10 +136,9 @@ describe(MailtemplateBeheerService.name, () => {
 
   describe("deleteMailtemplate", () => {
     it("addresses the mailtemplate by its id", async () => {
-      const request = service.deleteMailtemplate().mutationFn!(
-        1,
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const request = service
+        .deleteMailtemplate()
+        .mutationFn(1, fromPartial<MutationFunctionContext>({}));
       httpTestingController
         .expectOne("/rest/beheer/mailtemplates/1")
         .flush(null);

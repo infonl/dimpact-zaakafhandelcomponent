@@ -17,6 +17,7 @@ import { ZacQueryClient } from "../../../shared/http/zac-query-client";
 import { OrderUtil } from "../../../shared/order/order-util";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { GeneratedType } from "../../../shared/utils/generated-types";
+import { required } from "../../../shared/utils/required";
 import { ZakenService } from "../../../zaken/zaken.service";
 import { renderFieldError } from "./formio-component-utils";
 
@@ -249,7 +250,12 @@ export class FormioSetupService {
           this.zacQueryClient.GET(
             "/rest/identity/zaaktype/{zaaktypeDescription}/behandelaar-groups",
             {
-              path: { zaaktypeDescription: taak.zaaktypeOmschrijving! },
+              path: {
+                zaaktypeDescription: required(
+                  taak.zaaktypeOmschrijving,
+                  "zaaktypeOmschrijving",
+                ),
+              },
             },
           ),
         );
@@ -272,7 +278,7 @@ export class FormioSetupService {
     component.template = "{{ item.naam }}";
     component.data = {
       custom: async () => {
-        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID!);
+        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID);
         return data
           .map((templateGroup) => ({
             id: templateGroup.id,
@@ -292,7 +298,7 @@ export class FormioSetupService {
     component.template = "{{ item.naam }}";
     component.data = {
       custom: async () => {
-        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID!);
+        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID);
         const templateGroupId = this.formioChangeData?.[component.refreshOn];
         const templateGroup = data.find(
           (group) => group.id === templateGroupId,
@@ -638,7 +644,7 @@ export class FormioSetupService {
       custom: () =>
         this.queryClient.query(
           this.zacQueryClient.GET("/rest/zaken/resultaattypes/{zaaktypeUUID}", {
-            path: { zaaktypeUUID: taak.zaaktypeUUID! },
+            path: { zaaktypeUUID: taak.zaaktypeUUID },
           }),
         ),
     };
@@ -662,7 +668,7 @@ export class FormioSetupService {
     if (!chosenResultaatKey) return;
 
     const resultaattypes = await this.queryClient
-      .query(this.zakenService.listResultaattypes(taak.zaaktypeUUID!))
+      .query(this.zakenService.listResultaattypes(taak.zaaktypeUUID))
       .catch(() => undefined);
     if (!resultaattypes) return;
 
@@ -719,7 +725,7 @@ export class FormioSetupService {
     component.data = {
       custom: () =>
         this.queryClient.query(
-          this.zakenService.listStatustypes(taak.zaaktypeUUID!),
+          this.zakenService.listStatustypes(taak.zaaktypeUUID),
         ),
     };
   }

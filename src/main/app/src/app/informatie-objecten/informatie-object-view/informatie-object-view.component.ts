@@ -65,6 +65,7 @@ import { MenuItem } from "../../shared/side-nav/menu-item/menu-item";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { StaticTextComponent } from "../../shared/static-text/static-text.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { ZakenService } from "../../zaken/zaken.service";
 import { DocumentDialogService } from "../document-dialog.service";
@@ -126,21 +127,21 @@ export class InformatieObjectViewComponent
   private readonly informatieObjectUuid = signal<string | null>(null);
   private readonly laatsteVersieQuery = injectQuery(() => ({
     ...this.informatieObjectenService.readEnkelvoudigInformatieobject(
-      this.informatieObjectUuid()!,
+      this.informatieObjectUuid() ?? "",
     ),
     enabled: !!this.informatieObjectUuid(),
     structuralSharing: false,
   }));
   private readonly zaakInformatieobjectenQuery = injectQuery(() => ({
     ...this.informatieObjectenService.listZaakInformatieobjecten(
-      this.informatieObjectUuid()!,
+      this.informatieObjectUuid() ?? "",
     ),
     enabled: !!this.informatieObjectUuid(),
     structuralSharing: false,
   }));
   private readonly historieQuery = injectQuery(() => ({
     ...this.informatieObjectenService.listHistorie(
-      this.informatieObjectUuid()!,
+      this.informatieObjectUuid() ?? "",
     ),
     enabled: !!this.informatieObjectUuid(),
   }));
@@ -148,9 +149,12 @@ export class InformatieObjectViewComponent
   private zaakGeladen = false;
 
   readonly indicatiesLayout = IndicatiesLayout;
-  readonly infoObject = signal<
-    GeneratedType<"RestEnkelvoudigInformatieobject">
-  >(undefined!);
+  private readonly shownInfoObject = signal<
+    GeneratedType<"RestEnkelvoudigInformatieobject"> | undefined
+  >(undefined);
+  readonly infoObject = computed(() =>
+    required(this.shownInfoObject(), "informatieobject"),
+  );
   readonly laatsteVersieInfoObject = signal<
     GeneratedType<"RestEnkelvoudigInformatieobject"> | undefined
   >(undefined);
@@ -179,28 +183,28 @@ export class InformatieObjectViewComponent
   );
   private readonly lockMutation = injectMutation(() => ({
     ...this.informatieObjectenService.lockInformatieObject(
-      this.informatieObjectUuid()!,
-      this.zaakUuid()!,
+      this.informatieObjectUuid() ?? "",
+      this.zaakUuid() ?? "",
     ),
     onSuccess: () => (this.volgtLaatsteVersie = true),
   }));
   private readonly unlockMutation = injectMutation(() => ({
     ...this.informatieObjectenService.unlockInformatieObject(
-      this.informatieObjectUuid()!,
+      this.informatieObjectUuid() ?? "",
       this.zaakUuid(),
     ),
     onSuccess: () => (this.volgtLaatsteVersie = true),
   }));
   private readonly convertToPdfMutation = injectMutation(() =>
     this.informatieObjectenService.convertInformatieObjectToPDF(
-      this.informatieObjectUuid()!,
-      this.zaakUuid()!,
+      this.informatieObjectUuid() ?? "",
+      this.zaakUuid() ?? "",
     ),
   );
   private readonly ondertekenMutation = injectMutation(() =>
     this.informatieObjectenService.ondertekenInformatieObject(
-      this.informatieObjectUuid()!,
-      this.zaakUuid()!,
+      this.informatieObjectUuid() ?? "",
+      this.zaakUuid() ?? "",
     ),
   );
   private readonly deleteMutation = injectMutation(() =>
@@ -261,14 +265,14 @@ export class InformatieObjectViewComponent
   ngOnInit() {
     this.subscriptions$.push(
       this.route.data.subscribe((data) => {
-        this.infoObject.set(
+        this.shownInfoObject.set(
           data.informatieObject as GeneratedType<"RestEnkelvoudigInformatieobject">,
         );
         this.volgtLaatsteVersie = false;
         if (this.informatieObjectUuid() !== this.infoObject().uuid) {
           this.laatsteVersieInfoObject.set(undefined);
           this.zaakGeladen = false;
-          this.informatieObjectUuid.set(this.infoObject().uuid!);
+          this.informatieObjectUuid.set(this.infoObject().uuid);
         }
         if (this.zaakGeladen && this.laatsteVersieInfoObject()) {
           this.toevoegenActies();
@@ -305,7 +309,7 @@ export class InformatieObjectViewComponent
         new HrefMenuItem(
           "actie.downloaden",
           this.informatieObjectenService.getDownloadURL(
-            infoObject.uuid!,
+            infoObject.uuid,
             infoObject.versie,
           ),
           "save_alt",
@@ -321,7 +325,7 @@ export class InformatieObjectViewComponent
             this.queryClient
               .query(
                 this.informatieObjectenService.readHuidigeVersieEnkelvoudigInformatieObject(
-                  infoObject.uuid!,
+                  infoObject.uuid,
                 ),
               )
               .then((infoObject) => {
@@ -345,8 +349,8 @@ export class InformatieObjectViewComponent
           "actie.bewerken",
           () => {
             this.editInhoudMutation.mutate({
-              uuid: this.informatieObjectUuid()!,
-              zaakUuid: this.zaakUuid()!,
+              uuid: infoObject.uuid,
+              zaakUuid: zaak.uuid,
             });
           },
           "edit",
@@ -434,7 +438,7 @@ export class InformatieObjectViewComponent
       this.infoObject().versie === vorigeLaatsteVersie.versie;
     this.laatsteVersieInfoObject.set(laatsteVersie);
     if (this.volgtLaatsteVersie || toontLaatsteVersie) {
-      this.infoObject.set(laatsteVersie);
+      this.shownInfoObject.set(laatsteVersie);
       this.documentPreviewBeschikbaar.set(
         FileFormatUtil.isPreviewAvailable(laatsteVersie.formaat),
       );
@@ -469,7 +473,7 @@ export class InformatieObjectViewComponent
         hasZaak: Boolean(this.zaak()),
         documentTitel: this.infoObject().titel,
         write: dialogWrite(this.deleteMutation, (reden?: string) => ({
-          uuid: this.infoObject().uuid!,
+          uuid: this.infoObject().uuid,
           zaakUuid: this.zaak()?.uuid,
           reden,
           documentTitel: this.infoObject().titel,

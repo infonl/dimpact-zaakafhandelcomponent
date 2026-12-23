@@ -35,6 +35,7 @@ import { WebsocketService } from "./app/core/websocket/websocket.service";
 import { provideZacDateAdapter } from "./app/date-time";
 import { RELOAD_PAGE } from "./app/fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "./app/shared/utils/generated-types";
+import { required } from "./app/shared/utils/required";
 import { ZoekenService } from "./app/zoeken/zoeken.service";
 
 type DeepPartial<T> = T extends null | undefined
@@ -318,7 +319,9 @@ async function renderWerklijst(
         break;
       case "facet":
         await user.click(within(cell).getByRole("combobox"));
-        await user.click(screen.getAllByRole("option").at(-1)!);
+        await user.click(
+          required(screen.getAllByRole("option").at(-1), "last option"),
+        );
         break;
       case "datum":
         await user.type(

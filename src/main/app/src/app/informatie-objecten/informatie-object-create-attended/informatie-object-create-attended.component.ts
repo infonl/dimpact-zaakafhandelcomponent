@@ -48,6 +48,7 @@ import { ZacDate } from "../../shared/form/date/date";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 
 @Component({
@@ -275,11 +276,14 @@ export class InformatieObjectCreateAttendedComponent
     }
 
     const data: GeneratedType<"RestDocumentCreationAttendedData"> = {
-      author: values.author!,
-      smartDocumentsTemplateGroupId: values.templateGroup!.id,
-      smartDocumentsTemplateId: values.template!.id,
-      title: values.title!,
-      creationDate: toApiDate(values.creationDate)!,
+      author: required(values.author, "author"),
+      smartDocumentsTemplateGroupId: required(
+        values.templateGroup,
+        "templateGroup",
+      ).id,
+      smartDocumentsTemplateId: required(values.template, "template").id,
+      title: required(values.title, "title"),
+      creationDate: required(toApiDate(values.creationDate), "creationDate"),
       description: values.description,
       zaakUuid: this.zaak().uuid,
       taskId: this.taak()?.id,

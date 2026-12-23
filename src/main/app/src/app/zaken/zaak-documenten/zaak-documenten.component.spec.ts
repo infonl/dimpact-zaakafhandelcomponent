@@ -151,7 +151,7 @@ describe(ZaakDocumentenComponent.name, () => {
   it("reloads the documents when one of them is updated", async () => {
     await setup();
 
-    void receiveScreenEvent("ENKELVOUDIG_INFORMATIEOBJECT", fakeDocument.uuid!);
+    void receiveScreenEvent("ENKELVOUDIG_INFORMATIEOBJECT", fakeDocument.uuid);
     await settle();
 
     expect(httpTestingController.expectOne(LIST_URL).request.body).toEqual(

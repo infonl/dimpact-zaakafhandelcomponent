@@ -34,6 +34,7 @@ import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { trackControl } from "../../shared/form/control-state";
 import { ZacInput } from "../../shared/form/input/input";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { ZakenService } from "../zaken.service";
 
@@ -170,7 +171,7 @@ export class ZakenVerdelenDialogComponent {
     this.mutation.mutate({
       uuids: this.data.map(({ id }) => id),
       screenEventResourceId: this.dialogData.screenEventResourceId,
-      groepId: this.form.value.groep!.id,
+      groepId: required(this.form.value.groep, "groep").id,
       behandelaarGebruikersnaam: this.form.value.medewerker?.username,
       reden: this.form.value.reden,
     });

@@ -39,6 +39,7 @@ import { ZacSelect } from "../../shared/form/select/select";
 import { PostBody } from "../../shared/http/http-client";
 import { toDocumentFormData } from "../../shared/utils/file-upload";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 import { InformatieobjectStatus } from "../model/informatieobject-status.enum";
 
@@ -240,19 +241,22 @@ export class InformatieObjectAddComponent {
   protected submit() {
     const value = this.form.getRawValue();
     const payload = {
-      bestand: value.bestand!,
+      bestand: value.bestand,
       bestandsnaam: value.bestand?.name,
       formaat: value.bestand?.type,
-      titel: value.titel!,
+      titel: required(value.titel, "titel"),
       beschrijving: value.beschrijving,
-      informatieobjectTypeUUID: value.informatieobjectType!.uuid,
+      informatieobjectTypeUUID: required(
+        value.informatieobjectType,
+        "informatieobjectType",
+      ).uuid,
       status: value.status?.value as unknown as GeneratedType<"StatusEnum">,
       vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
       creatiedatum: toApiDate(value.creatiedatum),
       verzenddatum: toApiDate(value.verzenddatum),
       ontvangstdatum: toApiDate(value.ontvangstdatum),
-      taal: value.taal!.code,
-      auteur: value.auteur!,
+      taal: required(value.taal, "taal").code,
+      auteur: required(value.auteur, "auteur"),
     };
     const formData = toDocumentFormData(payload);
 

@@ -34,6 +34,7 @@ import { ZacHtmlEditor } from "../../shared/form/html-editor/html-editor";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { injectAfzenders } from "../../zaken/inject-afzenders";
 import { MailService } from "../mail.service";
 
@@ -141,11 +142,11 @@ export class OntvangstbevestigingComponent implements OnInit {
     const { value } = this.form;
     this.sendAcknowledgeReceiptMutation.mutate({
       ...value,
-      verzender: value.verzender!.mail!,
+      verzender: required(value.verzender?.mail, "verzender"),
       replyTo: value.verzender?.replyTo,
-      ontvanger: value.ontvanger!,
-      onderwerp: value.onderwerp!,
-      body: value.body!,
+      ontvanger: required(value.ontvanger, "ontvanger"),
+      onderwerp: required(value.onderwerp, "onderwerp"),
+      body: required(value.body, "body"),
       bijlagen: value.bijlagen?.map(({ uuid }) => uuid).join(";"),
       shouldCreateDocumentFromMail: true,
       vertrouwelijkheidaanduiding: "OPENBAAR",

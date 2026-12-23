@@ -20,6 +20,7 @@ import { injectMutation } from "@tanstack/angular-query-experimental";
 import { trackControl } from "../../shared/form/control-state";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { ZakenService } from "../zaken.service";
 
 @Component({
@@ -69,7 +70,7 @@ export class ZaakOntkoppelenDialogComponent {
   protected ontkoppel() {
     this.ontkoppelZaakMutation.mutate({
       ...this.data,
-      reden: this.form.value.reden!,
+      reden: required(this.form.value.reden, "reden"),
     });
   }
 }

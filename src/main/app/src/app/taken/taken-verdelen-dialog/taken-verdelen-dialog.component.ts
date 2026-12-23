@@ -35,6 +35,7 @@ import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { TakenService } from "../taken.service";
 
 @Component({
@@ -148,7 +149,7 @@ export class TakenVerdelenDialogComponent {
       })),
       behandelaarGebruikersnaam: this.form.value.medewerker?.username,
       reden: this.form.value.reden ?? "",
-      groepId: this.form.value.groep!.id,
+      groepId: required(this.form.value.groep, "groep").id,
       screenEventResourceId: this.data.screenEventResourceId,
     });
   }
