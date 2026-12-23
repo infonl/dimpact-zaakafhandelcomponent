@@ -18,7 +18,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
 import { MatTableHarness } from "@angular/material/table/testing";
 import { NoopAnimationsModule } from "@angular/platform-browser/animations";
-import { provideTranslateService } from "@ngx-translate/core";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
 import { of } from "rxjs";
@@ -29,7 +29,6 @@ import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.
 import { KlantenService } from "../../klanten/klanten.service";
 import { DialogWrite } from "../../shared/dialog/dialog-write";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { BetrokkeneIdentificatie } from "../model/betrokkeneIdentificatie";
 import { ZaakDialogService } from "../zaak-dialog.service";
 import { ZakenService } from "../zaken.service";
 import { ZaakBetrokkeneListComponent } from "./zaak-betrokkene-list.component";
@@ -185,36 +184,68 @@ describe(ZaakBetrokkeneListComponent.name, () => {
       expect(component["betrokkeneGegevens"]().get(betrokkene)).toBe("-");
     });
 
-    it.each(["NIET_NATUURLIJK_PERSOON", "VESTIGING"] as const)(
-      "fetches and formats the naam and adres for a %s",
-      async (type) => {
-        const betrokkene = makeBetrokkene({
-          type,
-          identificatieType: "VN",
-          vestigingsnummer: "11112222",
-          kvkNummer: "87654321",
-        });
-        testQueryClient.setQueryData(
-          klantenService.readBedrijf(new BetrokkeneIdentificatie(betrokkene))
-            .queryKey,
-          fromPartial<GeneratedType<"RestBedrijf">>({
-            naam: "fakeBedrijfNaam",
-            adres: fromPartial<GeneratedType<"RestBedrijfAdres">>({
+    it("fetches the profiles of a vestiging and shows the name, type and bezoekadres", async () => {
+      const translateService = TestBed.inject(TranslateService);
+      translateService.setTranslation("nl", {
+        hoofdvestiging: "Hoofdvestiging",
+      });
+      translateService.use("nl");
+      const betrokkene = makeBetrokkene({
+        type: "VESTIGING",
+        identificatieType: "VN",
+        vestigingsnummer: "fake-vestigingsnummer",
+        kvkNummer: "fake-kvk-nummer",
+      });
+      testQueryClient.setQueryData(
+        klantenService.readVestigingsprofiel("fake-vestigingsnummer").queryKey,
+        fromPartial<GeneratedType<"RestBedrijfsprofiel">>({
+          eersteHandelsnaam: "fakeHandelsnaam",
+          type: "HOOFDVESTIGING",
+          adressen: [
+            fromPartial<GeneratedType<"RestBedrijfAdres">>({
+              type: "correspondentieadres",
+              volledigAdres: "Postbus 1, 1234AB fakePlaats",
+            }),
+            fromPartial<GeneratedType<"RestBedrijfAdres">>({
+              type: "bezoekadres",
               volledigAdres: "fakeStraat 1, 1234AB fakePlaats",
             }),
-          }),
-        );
+          ],
+        }),
+      );
 
-        await component["betrokkeneGegevensOphalen"](betrokkene);
+      await component["betrokkeneGegevensOphalen"](betrokkene);
 
-        expect(component["betrokkeneGegevens"]().get(betrokkene)).toContain(
-          "fakeBedrijfNaam",
-        );
-        expect(component["betrokkeneGegevens"]().get(betrokkene)).toContain(
-          "fakeStraat 1, 1234AB fakePlaats",
-        );
-      },
-    );
+      expect(component["betrokkeneGegevens"]().get(betrokkene)).toBe(
+        "fakeHandelsnaam,\nHoofdvestiging,\nfakeStraat 1, 1234AB fakePlaats",
+      );
+    });
+
+    it("fetches the profiles of a rechtspersoon and shows the name and bezoekadres", async () => {
+      const betrokkene = makeBetrokkene({
+        type: "NIET_NATUURLIJK_PERSOON",
+        identificatieType: "RSIN",
+        kvkNummer: "fake-kvk-nummer",
+      });
+      testQueryClient.setQueryData(
+        klantenService.readBasisprofiel("fake-kvk-nummer").queryKey,
+        fromPartial<GeneratedType<"RestBedrijfsprofiel">>({
+          naam: "fakeNaam",
+          adressen: [
+            fromPartial<GeneratedType<"RestBedrijfAdres">>({
+              type: "bezoekadres",
+              volledigAdres: "fakeStraat 1, 1234AB fakePlaats",
+            }),
+          ],
+        }),
+      );
+
+      await component["betrokkeneGegevensOphalen"](betrokkene);
+
+      expect(component["betrokkeneGegevens"]().get(betrokkene)).toBe(
+        "fakeNaam,\nfakeStraat 1, 1234AB fakePlaats",
+      );
+    });
 
     it("does not append an adres when the bedrijf has none", async () => {
       const betrokkene = makeBetrokkene({
@@ -224,11 +255,10 @@ describe(ZaakBetrokkeneListComponent.name, () => {
         kvkNummer: "87654321",
       });
       testQueryClient.setQueryData(
-        klantenService.readBedrijf(new BetrokkeneIdentificatie(betrokkene))
-          .queryKey,
-        fromPartial<GeneratedType<"RestBedrijf">>({
-          naam: "fakeBedrijfNaam",
-          adres: null,
+        klantenService.readVestigingsprofiel("11112222").queryKey,
+        fromPartial<GeneratedType<"RestBedrijfsprofiel">>({
+          eersteHandelsnaam: "fakeBedrijfNaam",
+          adressen: null,
         }),
       );
 

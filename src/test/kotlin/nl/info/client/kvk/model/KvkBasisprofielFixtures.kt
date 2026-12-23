@@ -78,6 +78,7 @@ fun createBasisprofielHoofdvestiging(
 @Suppress("LongParameterList")
 fun createBasisprofiel(
     kvkNummer: String = "fakeKvkNummer",
+    naam: String = "fakeName",
     totaalWerkzamePersonen: Int? = 10,
     statutaireNaam: String? = "fakeStatutaireNaam",
     handelsnamen: List<Handelsnaam>? = listOf(createHandelsnaam()),
@@ -91,6 +92,7 @@ fun createBasisprofiel(
     this.kvkNummer = kvkNummer
     this.totaalWerkzamePersonen = totaalWerkzamePersonen
     this.statutaireNaam = statutaireNaam
+    this.naam = naam
     this.handelsnamen = handelsnamen
     this.sbiActiviteiten = sbiActiviteiten
     this.embedded = if (eigenaar != null || hoofdvestiging != null) {
