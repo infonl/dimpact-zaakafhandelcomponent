@@ -29,7 +29,7 @@ export class OntkoppeldeDocumentenService {
       this.zacQueryClient.DELETE(
         "/rest/ontkoppeldedocumenten/{id}",
         (detachedDocument: GeneratedType<"RestDetachedDocument">) => ({
-          parameters: { path: { id: detachedDocument.id ?? -1 } },
+          parameters: { path: { id: detachedDocument.id } },
         }),
       ),
       {

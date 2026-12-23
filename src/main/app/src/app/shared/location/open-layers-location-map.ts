@@ -15,6 +15,7 @@ import * as source from "ol/source.js";
 import * as style from "ol/style.js";
 import WMTSTileGrid from "ol/tilegrid/WMTS.js";
 import { environment } from "src/environments/environment";
+import { required } from "../utils/required";
 
 /**
  * Shared OpenLayers setup for the zaak location map components (view and edit).
@@ -41,7 +42,10 @@ export class OpenLayersLocationMap {
   readonly source: source.Vector;
 
   constructor(private readonly markerStyle: style.Style) {
-    const projection = proj.get(OpenLayersLocationMap.EPSG3857)!;
+    const projection = required(
+      proj.get(OpenLayersLocationMap.EPSG3857),
+      "projection",
+    );
     const projectionExtent = projection.getExtent();
     const size = extent.getWidth(projectionExtent) / 256;
     const resolutions = new Array(OpenLayersLocationMap.EXTENT_MATRIX);
@@ -113,7 +117,7 @@ export class OpenLayersLocationMap {
   zoomToMarker(coordinate: Coordinate): void {
     const mapCenter = proj.transform(coordinate, "EPSG:4326", "EPSG:3857");
     this.map.getView().setCenter(mapCenter);
-    this.map.getView().fit(this.source.getExtent()!, {
+    this.map.getView().fit(required(this.source.getExtent(), "extent"), {
       size: this.map.getSize(),
       maxZoom: OpenLayersLocationMap.MAX_ZOOM,
     });

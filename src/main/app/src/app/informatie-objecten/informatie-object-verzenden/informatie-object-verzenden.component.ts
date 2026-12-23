@@ -22,6 +22,7 @@ import { ZacDocuments } from "../../shared/form/documents/documents";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 
 @Component({
@@ -81,8 +82,8 @@ export class InformatieObjectVerzendenComponent {
 
     this.verzendenMutation.mutate({
       zaakUuid: this.zaak().uuid,
-      verzenddatum: toApiDate(verzenddatum)!,
-      informatieobjecten: documenten?.map(({ uuid }) => uuid!) ?? [],
+      verzenddatum: required(toApiDate(verzenddatum), "verzenddatum"),
+      informatieobjecten: documenten?.map(({ uuid }) => uuid) ?? [],
       toelichting,
     });
   }

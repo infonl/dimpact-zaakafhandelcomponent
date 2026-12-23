@@ -51,6 +51,7 @@ import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { StaticTextComponent } from "../../shared/static-text/static-text.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { CustomValidators } from "../../shared/validators/customValidators";
 import { injectAfzenders } from "../inject-afzenders";
 import { ZakenService } from "../zaken.service";
@@ -257,7 +258,7 @@ export class ZaakAfhandelenDialogComponent {
     const { value } = this.form;
     this.afsluitenMutation.mutate({
       reden: value.toelichting,
-      resultaattypeUuid: value.resultaattype!.id,
+      resultaattypeUuid: required(value.resultaattype, "resultaattype").id,
       brondatum: toApiDate(value.brondatum),
     });
   }
@@ -269,9 +270,9 @@ export class ZaakAfhandelenDialogComponent {
     const restMailGegevens =
       value.sendMail && mailtemplate
         ? ({
-            verzender: value.verzender!.mail!,
+            verzender: required(value.verzender?.mail, "verzender"),
             replyTo: value.verzender?.replyTo,
-            ontvanger: value.ontvanger!,
+            ontvanger: required(value.ontvanger, "ontvanger"),
             onderwerp: mailtemplate.onderwerp,
             body: mailtemplate.body,
             shouldCreateDocumentFromMail: true,

@@ -17,6 +17,7 @@ import { ZacInput } from "src/app/shared/form/input/input";
 import { ZacSelect } from "src/app/shared/form/select/select";
 import { trackControl } from "../../../../shared/form/control-state";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
+import { required } from "../../../../shared/utils/required";
 import { KlantenService } from "../../../klanten.service";
 import { KlantGegevens } from "../../../model/klanten/klant-gegevens";
 import { BedrijfZoekComponent } from "../../../zoek/bedrijven/bedrijf-zoek.component";
@@ -65,7 +66,7 @@ export class KlantKoppelBetrokkeneComponent {
     const { value } = this.form;
     this.klantGegevens.emit({
       klant,
-      betrokkeneRoltype: value.betrokkeneRoltype!,
+      betrokkeneRoltype: required(value.betrokkeneRoltype, "betrokkeneRoltype"),
       betrokkeneToelichting: value.toelichting ?? "",
     });
   }

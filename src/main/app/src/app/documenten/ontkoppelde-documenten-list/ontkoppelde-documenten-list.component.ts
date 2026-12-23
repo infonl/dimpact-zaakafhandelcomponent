@@ -169,7 +169,7 @@ export class OntkoppeldeDocumentenListComponent
     const resultaten = (result.resultaten ??
       []) as GeneratedType<"RestDetachedDocument">[];
     const documents = resultaten.filter(
-      ({ id }) => !this.processedIds().has(id!),
+      ({ id }) => !this.processedIds().has(id),
     );
     return {
       documents,
@@ -344,7 +344,7 @@ export class OntkoppeldeDocumentenListComponent
     }
     const idsToKeepSelected = this.idsToKeepSelected();
     this.selection.setSelection(
-      ...this.dataSource.data.filter(({ id }) => idsToKeepSelected.has(id!)),
+      ...this.dataSource.data.filter(({ id }) => idsToKeepSelected.has(id)),
     );
     this.idsToKeepSelected.set(new Set());
   }
@@ -437,7 +437,7 @@ export class OntkoppeldeDocumentenListComponent
 
   protected documentenVerwijderen() {
     const documenten = [...this.selection.selected];
-    const ids = documenten.map(({ id }) => id!);
+    const ids = documenten.map(({ id }) => id);
     const enkelvoud = ids.length === 1 ? ".enkelvoud" : "";
     this.dialog
       .open(ConfirmDialogComponent, {
@@ -499,7 +499,8 @@ export class OntkoppeldeDocumentenListComponent
         ...this.createDefaultParameters(),
         ...JSON.parse(actieveZoekopdracht.json || "{}"),
       };
-      this.sort().active = this.listParameters.sort!;
+      this.sort().active =
+        this.listParameters.sort ?? this.listParametersSort.sort;
       this.sort().direction = this.listParameters.order as SortDirection;
       this.paginator().pageIndex = 0;
       this.filterChange.emit();
@@ -512,7 +513,7 @@ export class OntkoppeldeDocumentenListComponent
     this.reloadKeepingSelected(
       notLinkedIds,
       this.selectedDocumentsToLink()
-        .map(({ id }) => id!)
+        .map(({ id }) => id)
         .filter((id) => !notLinkedIds.includes(id)),
     );
   }

@@ -36,6 +36,7 @@ import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { injectAfzenders } from "../../zaken/inject-afzenders";
 import { MailService } from "../mail.service";
 
@@ -150,12 +151,15 @@ export class MailCreateComponent implements OnInit {
 
     this.sendMailMutation.mutate({
       ...value,
-      verzender: value.verzender!.mail!,
+      verzender: required(value.verzender?.mail, "verzender"),
       replyTo: value.verzender?.replyTo,
-      vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding!.value,
-      ontvanger: value.ontvanger!,
-      onderwerp: value.onderwerp!,
-      body: value.body!,
+      vertrouwelijkheidaanduiding: required(
+        value.vertrouwelijkheidaanduiding,
+        "vertrouwelijkheidaanduiding",
+      ).value,
+      ontvanger: required(value.ontvanger, "ontvanger"),
+      onderwerp: required(value.onderwerp, "onderwerp"),
+      body: required(value.body, "body"),
       bijlagen: value.bijlagen?.map(({ uuid }) => uuid).join(";"),
       shouldCreateDocumentFromMail: true,
     });

@@ -32,6 +32,7 @@ import { ZacFormActions } from "../../shared/form/form-actions/form-actions.comp
 import { ZacSelect } from "../../shared/form/select/select";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { TakenService } from "../taken.service";
 
 @Component({
@@ -161,9 +162,9 @@ export class TaakEditComponent {
 
   protected formSubmit() {
     this.mutation.mutate({
-      taakId: this.task().id!,
+      taakId: required(this.task().id, "taakId"),
       zaakUuid: this.task().zaakUuid,
-      groepId: this.form.value.groep!.id,
+      groepId: required(this.form.value.groep, "groep").id,
       behandelaarId: this.form.value.behandelaar?.username,
       reden: this.form.value.reden,
     });

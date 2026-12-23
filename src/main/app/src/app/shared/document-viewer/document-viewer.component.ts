@@ -34,7 +34,7 @@ export class DocumentViewerComponent {
     }
 
     const url = this.informatieObjectenService.getPreviewUrl(
-      document.uuid!,
+      document.uuid,
       document.versie,
     );
     return this.sanitizer.bypassSecurityTrustResourceUrl(url);

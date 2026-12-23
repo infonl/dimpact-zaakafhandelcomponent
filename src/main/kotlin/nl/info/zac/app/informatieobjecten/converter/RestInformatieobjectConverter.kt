@@ -359,8 +359,9 @@ class RestInformatieobjectConverter @Inject constructor(
             lock = lock,
             zaakAutorisatieGegevens = zaakAutorisatieGegevens
         )
-        val restEnkelvoudigInformatieobject = RestGekoppeldeZaakEnkelvoudigInformatieObject()
-        restEnkelvoudigInformatieobject.uuid = enkelvoudigInformatieObjectUUID
+        val restEnkelvoudigInformatieobject = RestGekoppeldeZaakEnkelvoudigInformatieObject(
+            uuid = enkelvoudigInformatieObjectUUID
+        )
         restEnkelvoudigInformatieobject.identificatie = enkelvoudigInformatieObject.identificatie
         restEnkelvoudigInformatieobject.rechten = documentRechten.toRestDocumentRechten()
         if (documentRechten.canLezen) {

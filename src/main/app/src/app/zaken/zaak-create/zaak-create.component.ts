@@ -54,6 +54,7 @@ import {
   BSN_LENGTH,
   VESTIGINGSNUMMER_LENGTH,
 } from "../../shared/utils/constants";
+import { required } from "../../shared/utils/required";
 import { BetrokkeneIdentificatie } from "../model/betrokkeneIdentificatie";
 import { ZakenService } from "../zaken.service";
 import {
@@ -109,8 +110,8 @@ export class ZaakCreateComponent {
   static DEFAULT_CHANNEL = "E-formulier";
 
   private readonly ownSidenav = viewChild(MatSidenav);
-  protected readonly actionsSidenav = computed(
-    () => this.hostSidenav() ?? this.ownSidenav()!,
+  protected readonly actionsSidenav = computed(() =>
+    required(this.hostSidenav() ?? this.ownSidenav(), "sidenav"),
   );
   readonly sideActions =
     viewChild.required<TemplateRef<unknown>>("sideActions");
@@ -373,8 +374,8 @@ export class ZaakCreateComponent {
           : null,
         vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
         startdatum: toApiDate(value.startdatum),
-        omschrijving: value.omschrijving!,
-        zaaktype: { uuid: value.zaaktype!.uuid },
+        omschrijving: required(value.omschrijving, "omschrijving"),
+        zaaktype: { uuid: required(value.zaaktype, "zaaktype").uuid },
       },
       bagObjecten: value.bagObjecten,
       inboxProductaanvraag: this.inboxProductaanvraag,
@@ -455,7 +456,7 @@ export class ZaakCreateComponent {
   async initiatorSelected(user: GeneratedType<"RestPersoon" | "RestBedrijf">) {
     this.form.controls.initiatorIdentificatie.setValue({
       ...user,
-      type: user.identificatieType!,
+      type: required(user.identificatieType, "identificatieType"),
     });
     await this.actionsSidenav().close();
   }
@@ -513,7 +514,7 @@ export class ZaakCreateComponent {
         });
         this.form.controls.initiatorIdentificatie.setValue({
           ...result,
-          type: result.identificatieType!,
+          type: required(result.identificatieType, "identificatieType"),
         });
         break;
       }
@@ -529,7 +530,7 @@ export class ZaakCreateComponent {
         });
         this.form.controls.initiatorIdentificatie.setValue({
           ...result,
-          type: result.identificatieType!,
+          type: required(result.identificatieType, "identificatieType"),
         });
         break;
       }
