@@ -225,7 +225,7 @@ export class ZaakAfhandelenDialogComponent {
 
   private brondatumNietVoorVandaag(): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
-      const value = control.value;
+      const value: unknown = control.value;
       if (!isPickedDate(value) || isSameOrAfter(value, now(), "day")) {
         return null;
       }

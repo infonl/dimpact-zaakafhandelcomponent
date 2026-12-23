@@ -47,8 +47,8 @@ export class OpenLayersLocationMap {
     }
     const projectionExtent = projection.getExtent();
     const size = extent.getWidth(projectionExtent) / 256;
-    const resolutions = new Array(OpenLayersLocationMap.EXTENT_MATRIX);
-    const matrixIds = new Array(OpenLayersLocationMap.EXTENT_MATRIX);
+    const resolutions = new Array<number>(OpenLayersLocationMap.EXTENT_MATRIX);
+    const matrixIds = new Array<string>(OpenLayersLocationMap.EXTENT_MATRIX);
     for (let z = 0; z < OpenLayersLocationMap.EXTENT_MATRIX; ++z) {
       resolutions[z] = size / Math.pow(2, z);
       matrixIds[z] = String(z).padStart(2, "0");

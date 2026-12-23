@@ -43,8 +43,8 @@ import { ReferentieTabelService } from "../../referentie-tabel.service";
   templateUrl: "./referentie-tabel-edit-dialog.component.html",
 })
 export class ReferentieTabelEditDialogComponent {
-  protected readonly data: GeneratedType<"RestReferenceTable"> =
-    inject(MAT_DIALOG_DATA);
+  protected readonly data =
+    inject<GeneratedType<"RestReferenceTable">>(MAT_DIALOG_DATA);
   private readonly dialogRef =
     inject<MatDialogRef<ReferentieTabelEditDialogComponent, boolean>>(
       MatDialogRef,

@@ -28,7 +28,7 @@ function stripTags(value: string) {
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (value === null || typeof value !== "object") return false;
-  const prototype = Object.getPrototypeOf(value);
+  const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
 
@@ -89,7 +89,7 @@ function absentAsEmpty<T>(
   if (!isPlainObject(value) && !Array.isArray(value)) return value;
   return new Proxy(value as object, {
     get(target, property, receiver) {
-      const read = Reflect.get(target, property, receiver);
+      const read: unknown = Reflect.get(target, property, receiver);
       if (read === null || read === undefined) {
         if (!standsInFor(property)) return read;
         if (!(property in target)) {
@@ -144,7 +144,7 @@ export class FormioCustomFunctions {
     },
 
     ZAC_opmaakLijst: (values: unknown, property?: string) =>
-      (Array.isArray(values) ? values : [])
+      (Array.isArray(values) ? (values as unknown[]) : [])
         .map((element) =>
           property && element !== null && typeof element === "object"
             ? (element as Record<string, unknown>)[property]

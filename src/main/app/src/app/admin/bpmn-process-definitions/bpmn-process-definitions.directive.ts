@@ -7,7 +7,7 @@ import { Directive, ElementRef, inject, input } from "@angular/core";
 
 @Directive({ selector: "[zacBpmnNodeRow]", standalone: true })
 export class BpmnNodeRowDirective {
-  readonly el = inject(ElementRef<HTMLElement>);
+  readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly key = input.required<string>({ alias: "zacBpmnNodeRow" });
 }

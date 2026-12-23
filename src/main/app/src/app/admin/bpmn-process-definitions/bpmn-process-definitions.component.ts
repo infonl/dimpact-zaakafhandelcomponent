@@ -83,9 +83,9 @@ export class BpmnProcessDefinitionsComponent
   readonly sideNavContainer =
     viewChild.required<MatSidenavContainer>("sideNavContainer");
   readonly nodeRows = viewChildren(BpmnNodeRowDirective);
-  readonly bpmnProcessDefinitionFileInput = viewChild.required<ElementRef>(
-    "bpmnProcessDefinitionFileInput",
-  );
+  readonly bpmnProcessDefinitionFileInput = viewChild.required<
+    ElementRef<HTMLInputElement>
+  >("bpmnProcessDefinitionFileInput");
 
   protected readonly processDefinitionsQuery = injectQuery(() =>
     this.bpmnService.listProcessDefinitionsQuery(true),

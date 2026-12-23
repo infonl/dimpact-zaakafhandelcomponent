@@ -21,7 +21,7 @@ function mapControlToTaskDataValue(
   control: AbstractControl,
   options: ControlMapOptions = { documentKey: "uuid" },
 ): string {
-  const { value } = control;
+  const value: unknown = control.value;
   if (value === null || value === undefined) return "";
   if (isPickedDate(value)) return toApiDate(value) ?? "";
   switch (typeof value) {
@@ -35,19 +35,20 @@ function mapControlToTaskDataValue(
       if (Array.isArray(value)) {
         // For now, we can assume it is an array of documents
         const documents = value.map(
-          (document) => document[options.documentKey],
+          (document: Record<ControlMapOptions["documentKey"], string>) =>
+            document[options.documentKey],
         );
         return mapDocumentenToString(documents);
       }
 
       // Options which have a `key` and `value` property
-      if ("key" in value && "value" in value) return `${value.value}`;
+      if ("key" in value && "value" in value) return String(value.value);
 
       // html-text editor
-      if ("body" in value) return value.body;
+      if ("body" in value) return value.body as string;
       return JSON.stringify(value); // Fallback
     default:
-      return value;
+      return String(value);
   }
 }
 
