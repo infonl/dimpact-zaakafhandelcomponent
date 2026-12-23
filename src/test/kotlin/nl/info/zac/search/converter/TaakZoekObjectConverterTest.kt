@@ -259,9 +259,11 @@ class TaakZoekObjectConverterTest : BehaviorSpec({
             every { taskInfo.identityLinks } returns emptyList()
 
             `when`("convert is called with the zaak supplied directly") {
-                val taakZoekObject = taakZoekObjectConverter.convert(fakeTaskId, zaak) {
-                    createZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = true)
-                }
+                val taakZoekObject = taakZoekObjectConverter.convert(
+                    id = fakeTaskId,
+                    zaak = zaak,
+                    zaakAutorisatieGegevens = { createZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = true) }
+                )
 
                 then("the taak zoek object still resolves its zaak fields from the supplied zaak") {
                     taakZoekObject.zaakUUID shouldBe zaak.uuid.toString()

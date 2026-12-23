@@ -5,11 +5,13 @@
 package nl.info.client.zgw.model
 
 import nl.info.client.zgw.zrc.model.DeleteGeoJsonGeometry
+import nl.info.client.zgw.zrc.model.Rol
 import nl.info.client.zgw.zrc.model.RolMedewerker
 import nl.info.client.zgw.zrc.model.RolNatuurlijkPersoon
 import nl.info.client.zgw.zrc.model.RolNietNatuurlijkPersoon
 import nl.info.client.zgw.zrc.model.RolOrganisatorischeEenheid
 import nl.info.client.zgw.zrc.model.RolVestiging
+import nl.info.client.zgw.zrc.model.ZaakWithRelations
 import nl.info.client.zgw.zrc.model.generated.AardRelatieWeergaveEnum
 import nl.info.client.zgw.zrc.model.generated.ArchiefnominatieEnum
 import nl.info.client.zgw.zrc.model.generated.GeometryTypeEnum
@@ -30,6 +32,7 @@ import nl.info.client.zgw.zrc.model.generated.ZaakInformatieObject
 import nl.info.client.zgw.zrc.model.generated.ZaakInformatieObjectRequest
 import nl.info.client.zgw.zrc.model.zaakobjecten.ObjectOpenbareRuimte
 import nl.info.client.zgw.zrc.model.zaakobjecten.ObjectPand
+import nl.info.client.zgw.zrc.model.zaakobjecten.Zaakobject
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectOpenbareRuimte
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectPand
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectProductaanvraag
@@ -442,3 +445,22 @@ fun createVerlenging(
     this.reden = reden
     this.duur = duur
 }
+
+@Suppress("LongParameterList")
+fun createZaakWithRelations(
+    zaak: Zaak = createZaak(),
+    rollen: List<Rol<*>> = emptyList(),
+    status: Status? = null,
+    resultaat: Resultaat? = null,
+    zaakobjecten: List<Zaakobject> = emptyList(),
+    zaakeigenschappen: List<ZaakEigenschap> = emptyList(),
+    zaakinformatieobjecten: List<ZaakInformatieObject> = emptyList()
+) = ZaakWithRelations(
+    zaak = zaak,
+    rollen = rollen,
+    status = status,
+    resultaat = resultaat,
+    zaakobjecten = zaakobjecten,
+    zaakeigenschappen = zaakeigenschappen,
+    zaakinformatieobjecten = zaakinformatieobjecten
+)

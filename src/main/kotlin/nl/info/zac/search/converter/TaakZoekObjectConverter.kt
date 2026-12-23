@@ -20,6 +20,7 @@ import nl.info.zac.identity.IdentityLookupContext
 import nl.info.zac.identity.IdentityLookupSource
 import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.model.getFullName
+import nl.info.zac.search.ReindexCache
 import nl.info.zac.search.ReindexSupportService
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.search.model.zoekobject.TaakZoekObject
@@ -45,10 +46,16 @@ class TaakZoekObjectConverter @Inject constructor(
      * deriving it directly. Used by [nl.info.zac.search.IndexingService] to memoize that lookup per zaak
      * UUID across the taken of one zaak.
      */
-    override fun convert(id: String, zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens): TaakZoekObject {
+    override fun convert(
+        id: String,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache?
+    ): TaakZoekObject {
         val taskInfo = flowableTaskService.readTask(id)
-        val zaak = zrcClientService.readZaak(readZaakUUID(taskInfo))
-        return convert(id, taskInfo, zaak, zaakAutorisatieGegevens)
+        val zaakUUID = readZaakUUID(taskInfo)
+        val zaak = reindexCache?.readZaak(zaakUUID) { zrcClientService.readZaak(zaakUUID) }
+            ?: zrcClientService.readZaak(zaakUUID)
+        return convert(id, taskInfo, zaak, zaakAutorisatieGegevens, reindexCache)
     }
 
     /**
@@ -57,12 +64,18 @@ class TaakZoekObjectConverter @Inject constructor(
      * reindex, which already retrieved [zaak] for its own [nl.info.zac.search.model.zoekobject.ZaakZoekObject]
      * conversion.
      */
-    fun convert(id: String, zaak: Zaak, zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens): TaakZoekObject =
+    fun convert(
+        id: String,
+        zaak: Zaak,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache? = null
+    ): TaakZoekObject =
         convert(
             id = id,
             taskInfo = flowableTaskService.readTask(id),
             zaak = zaak,
-            zaakAutorisatieGegevens = zaakAutorisatieGegevens
+            zaakAutorisatieGegevens = zaakAutorisatieGegevens,
+            reindexCache = reindexCache
         )
 
     override fun supports(objectType: ZoekObjectType) = objectType == ZoekObjectType.TAAK
@@ -71,7 +84,8 @@ class TaakZoekObjectConverter @Inject constructor(
         id: String,
         taskInfo: TaskInfo,
         zaak: Zaak,
-        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache?
     ): TaakZoekObject {
         // read from the task's own zaakUUID variable, not zaak.uuid, so that a taak's zaak reference
         // is always taken from the taak itself, even if [zaak] were ever supplied for a different zaak
@@ -110,15 +124,17 @@ class TaakZoekObjectConverter @Inject constructor(
             }
             taakData = readTaskData(taskInfo).entries.map { "${it.key}|${it.value}" }
             taakInformatie = readTaskInformation(taskInfo).entries.map { "${it.key}|${it.value}" }
-            taskInfo.assignee?.let {
-                identityService.readUser(username = it, context = identityLookupContext).let { user ->
+            taskInfo.assignee?.let { username ->
+                val readUser = { identityService.readUser(username = username, context = identityLookupContext) }
+                (reindexCache?.readUser(username, readUser) ?: readUser()).let { user ->
                     behandelaarNaam = user.getFullName()
                     behandelaarGebruikersnaam = user.username
                 }
                 isToegekend = true
             }
-            extractGroupId(taskInfo.identityLinks)?.let {
-                identityService.readGroup(groupId = it, context = identityLookupContext).let { group ->
+            extractGroupId(taskInfo.identityLinks)?.let { groupId ->
+                val readGroup = { identityService.readGroup(groupId = groupId, context = identityLookupContext) }
+                (reindexCache?.readGroup(groupId, readGroup) ?: readGroup()).let { group ->
                     groepID = group.name
                     groepNaam = group.description
                 }

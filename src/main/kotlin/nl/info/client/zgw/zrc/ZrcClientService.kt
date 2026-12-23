@@ -21,6 +21,7 @@ import nl.info.client.zgw.zrc.model.RolListParameters
 import nl.info.client.zgw.zrc.model.ZaakInformatieobjectListParameters
 import nl.info.client.zgw.zrc.model.ZaakListParameters
 import nl.info.client.zgw.zrc.model.ZaakUuid
+import nl.info.client.zgw.zrc.model.ZaakWithRelations
 import nl.info.client.zgw.zrc.model.generated.Resultaat
 import nl.info.client.zgw.zrc.model.generated.Status
 import nl.info.client.zgw.zrc.model.generated.StatusSub
@@ -148,6 +149,9 @@ class ZrcClientService @Inject constructor(
         )
 
     fun listZakenUuids(filter: ZaakListParameters): Results<ZaakUuid> = zrcClient.zaakListUuids(filter)
+
+    fun listZakenWithRelations(filter: ZaakListParameters): Results<ZaakWithRelations> =
+        zrcClient.zaakListWithRelations(filter)
 
     fun listZaakinformatieobjecten(filter: ZaakInformatieobjectListParameters): List<ZaakInformatieObject> =
         zrcClient.zaakinformatieobjectList(filter)

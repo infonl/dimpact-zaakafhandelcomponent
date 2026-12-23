@@ -19,10 +19,13 @@ import nl.info.client.zgw.drc.model.EnkelvoudigInformatieobjectListParameters
 import nl.info.client.zgw.drc.model.createEnkelvoudigInformatieObject
 import nl.info.client.zgw.model.createZaak
 import nl.info.client.zgw.model.createZaakInformatieobjectForReads
+import nl.info.client.zgw.model.createZaakWithRelations
 import nl.info.client.zgw.shared.model.Results
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.model.ZaakListParameters
 import nl.info.client.zgw.zrc.model.ZaakUuid
+import nl.info.client.zgw.zrc.model.ZaakWithRelations
+import nl.info.client.zgw.zrc.model.generated.Zaak
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.search.converter.DocumentZoekObjectConverter
 import nl.info.zac.search.converter.TaakZoekObjectConverter
@@ -108,12 +111,26 @@ private fun ZaakGedrevenReindexServiceTestContext.stubRunConcurrentPageConversio
 }
 
 /**
+ * Stubs [ReindexSupportService.reindexZakenPages] on the mocked [ReindexSupportService] to run the captured page
+ * reindex for every page, one after the other. The real implementation has its own test coverage in
+ * ReindexSupportServiceTest.
+ */
+private fun ZaakGedrevenReindexServiceTestContext.stubReindexZakenPagesForwarding() {
+    val reindexPageSlot = slot<(Int) -> Any>()
+    every { reindexSupportService.reindexZakenPages(any(), capture(reindexPageSlot)) } answers {
+        (1..(firstArg<Int>() + 99) / 100).map(reindexPageSlot.captured)
+    }
+}
+
+/**
  * Stubs the [ReindexSupportService] members touched once the zaak-driven pass actually walks at least one
  * page of zaken, so that tests covering that path do not have to repeat this bundle individually.
  */
-private fun ZaakGedrevenReindexServiceTestContext.stubZaakPageProcessing() {
+private fun ZaakGedrevenReindexServiceTestContext.stubZaakPageProcessing(zakenWithRelations: List<ZaakWithRelations>? = null) {
     every { reindexSupportService.memoizedZaakAutorisatieGegevens() } returns { createZaakAutorisatieGegevens() }
+    every { reindexSupportService.findZakenWithRelations(any()) } returns zakenWithRelations
     stubRunConcurrentPageConversionsForwarding()
+    stubReindexZakenPagesForwarding()
     every { reindexSupportService.deleteExistingEntities(any()) } just Runs
     every { reindexSupportService.addToSolrIndex(any(), any()) } just Runs
 }
@@ -219,6 +236,7 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
     given("reindex() with zero zaken, where the taak count cannot be determined") {
         val ctx = setupContext()
         ctx.stubContinueOnExceptionsForwarding()
+        ctx.stubReindexZakenPagesForwarding()
         every {
             ctx.zrcClientService.listZakenUuids(match<ZaakListParameters> { it.page == 1 })
         } returns Results(emptyList(), 0)
@@ -250,6 +268,7 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
     given("reindex() with zero zaken, where the informatieobjecten count cannot be determined") {
         val ctx = setupContext()
         ctx.stubContinueOnExceptionsForwarding()
+        ctx.stubReindexZakenPagesForwarding()
         every {
             ctx.zrcClientService.listZakenUuids(match<ZaakListParameters> { it.page == 1 })
         } returns Results(emptyList(), 0)
@@ -299,13 +318,27 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
         } returns Results(listOf(createEnkelvoudigInformatieObject(uuid = documentUUID)), 1)
 
         every { ctx.zrcClientService.readZaak(zaak.uuid) } returns zaak
-        every { ctx.zaakZoekObjectConverter.convert(zaak, any()) } returns zaakZoekObject
+        every {
+            ctx.zaakZoekObjectConverter.convert(
+                zaak = zaak,
+                zaakAutorisatieGegevens = any(),
+                zaakWithRelations = any(),
+                reindexCache = any()
+            )
+        } returns zaakZoekObject
         every { ctx.flowableTaskService.listOpenTasksForZaak(zaak.uuid) } returns listOf(openTask)
-        every { ctx.taakZoekObjectConverter.convert("fakeOpenTaskId", zaak, any()) } returns taakZoekObject
+        every {
+            ctx.taakZoekObjectConverter.convert(
+                id = "fakeOpenTaskId",
+                zaak = zaak,
+                zaakAutorisatieGegevens = any(),
+                reindexCache = any()
+            )
+        } returns taakZoekObject
         every { ctx.zrcClientService.listZaakinformatieobjecten(zaak) } returns listOf(zaakInformatieobject)
         every { ctx.documentZoekObjectConverter.convert(zaakInformatieobject, zaak, any()) } returns documentZoekObject
         every {
-            ctx.reindexSupportService.indexeerDirectCountingSuccesses(emptyList(), ZoekObjectType.DOCUMENT, any())
+            ctx.reindexSupportService.indexDocumentsCountingSuccesses(emptyList(), any(), any())
         } returns ReindexCounts()
 
         `when`("reindex is called for ZAAK, TAAK and DOCUMENT") {
@@ -320,15 +353,25 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
             then("the zaak is retrieved from the ZRC API exactly once, shared by its taak and its document") {
                 verify(exactly = 1) {
                     ctx.zrcClientService.readZaak(zaak.uuid)
-                    ctx.zaakZoekObjectConverter.convert(zaak, any())
-                    ctx.taakZoekObjectConverter.convert("fakeOpenTaskId", zaak, any())
+                    ctx.zaakZoekObjectConverter.convert(
+                        zaak = zaak,
+                        zaakAutorisatieGegevens = any(),
+                        zaakWithRelations = any(),
+                        reindexCache = any()
+                    )
+                    ctx.taakZoekObjectConverter.convert(
+                        id = "fakeOpenTaskId",
+                        zaak = zaak,
+                        zaakAutorisatieGegevens = any(),
+                        reindexCache = any()
+                    )
                     ctx.documentZoekObjectConverter.convert(zaakInformatieobject, zaak, any())
                 }
             }
 
             then("the orphan sweep does not reconvert the document already indexed via its zaak") {
                 verify(exactly = 1) {
-                    ctx.reindexSupportService.indexeerDirectCountingSuccesses(emptyList(), ZoekObjectType.DOCUMENT, any())
+                    ctx.reindexSupportService.indexDocumentsCountingSuccesses(emptyList(), any(), any())
                 }
             }
 
@@ -337,6 +380,47 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
                     ctx.reindexSupportService.finishReindex(ZoekObjectType.ZAAK, ReindexSummary(1, 0, 1))
                     ctx.reindexSupportService.finishReindex(ZoekObjectType.TAAK, ReindexSummary(1, 0, 1))
                     ctx.reindexSupportService.finishReindex(ZoekObjectType.DOCUMENT, ReindexSummary(1, 0, 1))
+                }
+            }
+        }
+    }
+
+    given("reindex() with a zaak that the Zaken API returns with its relations, among them a linked document") {
+        val ctx = setupContext()
+        val zaak = createZaak()
+        val zaakInformatieobject = createZaakInformatieobjectForReads(zaak = zaak.url)
+        val zaakWithRelations = createZaakWithRelations(zaak = zaak, zaakinformatieobjecten = listOf(zaakInformatieobject))
+        ctx.stubContinueOnExceptionsForwarding()
+        ctx.stubZaakPageProcessing(zakenWithRelations = listOf(zaakWithRelations))
+        ctx.stubRunTranslatingToIndexingExceptionForwarding()
+        every { ctx.zrcClientService.listZakenUuids(any()) } returns Results(listOf(ZaakUuid(zaak.uuid)), 1)
+        every { ctx.drcClientService.listEnkelvoudigInformatieObjecten(any()) } returns Results(emptyList(), 1)
+        every {
+            ctx.zaakZoekObjectConverter.convert(
+                zaak = zaak,
+                zaakAutorisatieGegevens = any(),
+                zaakWithRelations = zaakWithRelations,
+                reindexCache = any()
+            )
+        } returns createZaakZoekObject()
+        every {
+            ctx.documentZoekObjectConverter.convert(zaakInformatieobject, zaak, any())
+        } returns createDocumentZoekObject()
+        every {
+            ctx.reindexSupportService.indexDocumentsCountingSuccesses(emptyList(), any(), any())
+        } returns ReindexCounts()
+
+        `when`("reindex is called for ZAAK and DOCUMENT") {
+            ctx.zaakGedrevenReindexService.reindex(ReindexScope(shouldIncludeTaken = false, shouldIncludeDocumenten = true))
+
+            then("the zaak and its document are reindexed without reading the zaak or its documents again") {
+                verify(exactly = 1) {
+                    ctx.reindexSupportService.finishReindex(ZoekObjectType.ZAAK, ReindexSummary(1, 0, 1))
+                    ctx.reindexSupportService.finishReindex(ZoekObjectType.DOCUMENT, ReindexSummary(1, 0, 1))
+                }
+                verify(exactly = 0) {
+                    ctx.zrcClientService.readZaak(any<UUID>())
+                    ctx.zrcClientService.listZaakinformatieobjecten(any<Zaak>())
                 }
             }
         }
@@ -386,7 +470,14 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
         } returns Results(listOf(ZaakUuid(zaak.uuid)), 1)
         every { ctx.flowableTaskService.countOpenTasks() } returns 0
         every { ctx.zrcClientService.readZaak(zaak.uuid) } returns zaak
-        every { ctx.zaakZoekObjectConverter.convert(zaak, any()) } returns zaakZoekObject
+        every {
+            ctx.zaakZoekObjectConverter.convert(
+                zaak = zaak,
+                zaakAutorisatieGegevens = any(),
+                zaakWithRelations = any(),
+                reindexCache = any()
+            )
+        } returns zaakZoekObject
         every {
             ctx.flowableTaskService.listOpenTasksForZaak(zaak.uuid)
         } throws RuntimeException("fake open taken listing failure")

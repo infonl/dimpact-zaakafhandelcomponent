@@ -12,6 +12,7 @@ import nl.info.client.zgw.shared.ZgwApiService
 import nl.info.client.zgw.shared.model.Results
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
+import nl.info.client.zgw.zrc.model.ZaakWithRelations
 import nl.info.client.zgw.zrc.model.generated.Zaak
 import nl.info.client.zgw.zrc.model.generated.ZaakInformatieObject
 import nl.info.zac.flowable.task.FlowableTaskService
@@ -113,11 +114,16 @@ class ZaakGedrevenReindexService @Inject constructor(
         // tracks which informatieobjecten the zaak-driven stage already indexed, so the orphan sweep
         // below does not reconvert them
         val alreadyIndexedInformatieobjectUUIDs = ConcurrentHashMap.newKeySet<UUID>()
-        val counts = reindexPages(
-            numberOfZaken,
-            plan.effectiveScope,
-            alreadyIndexedInformatieobjectUUIDs
-        )
+        val reindexCache = ReindexCache()
+        val counts = reindexSupportService.reindexZakenPages(numberOfZaken) { pageNumber ->
+            reindexPage(
+                pageNumber = pageNumber,
+                totalCount = numberOfZaken,
+                scope = plan.effectiveScope,
+                alreadyIndexedInformatieobjectUUIDs = alreadyIndexedInformatieobjectUUIDs,
+                reindexCache = reindexCache
+            )
+        }.fold(ZakenTakenDocumentenCounts(), ZakenTakenDocumentenCounts::plus)
 
         return listOfNotNull(
             reindexSupportService.finishReindex(
@@ -139,7 +145,7 @@ class ZaakGedrevenReindexService @Inject constructor(
                     ZoekObjectType.DOCUMENT,
                     plan.numberOfInformatieobjecten?.let { total ->
                         val documentenCounts = counts.documentenCounts +
-                            reindexInformatieobjectenOrphanSweep(total, alreadyIndexedInformatieobjectUUIDs)
+                            reindexInformatieobjectenOrphanSweep(total, alreadyIndexedInformatieobjectUUIDs, reindexCache)
                         ReindexSummary(documentenCounts.successCount, documentenCounts.skippedCount, total)
                     }
                 )
@@ -210,43 +216,27 @@ class ZaakGedrevenReindexService @Inject constructor(
             EnkelvoudigInformatieobjectListParameters().apply { page = ZgwApiService.FIRST_PAGE_NUMBER_ZGW_APIS }
         ).count()
 
-    private fun reindexPages(
-        numberOfZaken: Int,
-        scope: ReindexScope,
-        alreadyIndexedInformatieobjectUUIDs: MutableSet<UUID>
-    ): ZakenTakenDocumentenCounts {
-        val numberOfPages: Int = (numberOfZaken + Results.DEFAULT_ZGW_PAGE_SIZE.toInt() - 1) /
-            Results.DEFAULT_ZGW_PAGE_SIZE.toInt()
-        var counts = ZakenTakenDocumentenCounts()
-        for (pageNumber in ZgwApiService.FIRST_PAGE_NUMBER_ZGW_APIS..numberOfPages) {
-            reindexSupportService.continueOnExceptions(ZoekObjectType.ZAAK) {
-                reindexPage(
-                    pageNumber = pageNumber,
-                    totalCount = numberOfZaken,
-                    scope = scope,
-                    alreadyIndexedInformatieobjectUUIDs = alreadyIndexedInformatieobjectUUIDs
-                )
-            }?.let { counts += it }
-        }
-        return counts
-    }
-
     private fun reindexPage(
         pageNumber: Int,
         totalCount: Int,
         scope: ReindexScope,
-        alreadyIndexedInformatieobjectUUIDs: MutableSet<UUID>
+        alreadyIndexedInformatieobjectUUIDs: MutableSet<UUID>,
+        reindexCache: ReindexCache
     ): ZakenTakenDocumentenCounts {
-        val zaakUUIDs = zrcClientService.listZakenUuids(reindexSupportService.zaakListParameters(pageNumber))
-            .results().map { it.uuid }
         val zaakAutorisatieGegevens = reindexSupportService.memoizedZaakAutorisatieGegevens()
+        val zakenWithRelations = reindexSupportService.findZakenWithRelations(pageNumber)
+        val zaakUUIDs = zakenWithRelations?.map { it.zaak.uuid }
+            ?: zrcClientService.listZakenUuids(reindexSupportService.zaakListParameters(pageNumber)).results().map { it.uuid }
+        val zakenWithRelationsByUUID = zakenWithRelations.orEmpty().associateBy { it.zaak.uuid }
 
         val pageResults = reindexSupportService.runConcurrentPageConversions(zaakUUIDs) { zaakUUID ->
             reindexZaakTakenDocumenten(
-                zaakUUID,
-                scope,
-                zaakAutorisatieGegevens,
-                alreadyIndexedInformatieobjectUUIDs
+                zaakUUID = zaakUUID,
+                zaakWithRelations = zakenWithRelationsByUUID[zaakUUID],
+                scope = scope,
+                zaakAutorisatieGegevens = zaakAutorisatieGegevens,
+                alreadyIndexedInformatieobjectUUIDs = alreadyIndexedInformatieobjectUUIDs,
+                reindexCache = reindexCache
             )
         }
 
@@ -277,32 +267,42 @@ class ZaakGedrevenReindexService @Inject constructor(
     }
 
     /**
-     * Reindexes [zaakUUID] and, when requested, its open taken and its linked documenten, retrieving the
-     * zaak once via [ZrcClientService.readZaak] and reusing it for all three conversions, including when
-     * resolving its geautoriseerde medewerkers. If retrieving or converting the zaak itself fails, its
-     * taken and documenten are not attempted either for that zaak - consistent with them belonging to
-     * the zaak, and avoiding retrieval calls likely to fail again for the same zaak. A listing failure
+     * Reindexes [zaakUUID] and, when requested, its open taken and its linked documenten, using
+     * [zaakWithRelations] or else retrieving the zaak once via [ZrcClientService.readZaak], and reusing it for all
+     * three conversions, including when resolving its geautoriseerde medewerkers. If retrieving or converting
+     * the zaak itself fails, its taken and documenten are not attempted either for that zaak - consistent with
+     * them belonging to the zaak, and avoiding retrieval calls likely to fail again for the same zaak. A listing failure
      * for the taken or documenten of an otherwise successfully indexed zaak only drops that piece for
      * this zaak (logged, not counted as a conversion error), the same way a page-listing failure is
      * handled by [ReindexSupportService.reindexAllTaken]/
      * [ReindexSupportService.reindexAllInformatieobjecten].
      */
+    @Suppress("LongMethod", "LongParameterList")
     private fun reindexZaakTakenDocumenten(
         zaakUUID: UUID,
+        zaakWithRelations: ZaakWithRelations?,
         scope: ReindexScope,
         zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
-        alreadyIndexedInformatieobjectUUIDs: MutableSet<UUID>
+        alreadyIndexedInformatieobjectUUIDs: MutableSet<UUID>,
+        reindexCache: ReindexCache
     ): ReindexZaakTakenDocumentenOutcome {
         val zaakConversion = try {
             reindexSupportService.runTranslatingToIndexingException {
-                val zaak = zrcClientService.readZaak(zaakUUID)
+                val zaak = zaakWithRelations?.zaak ?: zrcClientService.readZaak(zaakUUID)
                 val zaakAutorisatieGegevensForZaak by lazy {
-                    reindexSupportService.zaakAutorisatieGegevens(zaak)
+                    zaakWithRelations?.let(reindexSupportService::zaakAutorisatieGegevens)
+                        ?: reindexSupportService.zaakAutorisatieGegevens(zaak)
                 }
                 val reusingZaak: (UUID) -> ZaakAutorisatieGegevens = {
                     if (it == zaakUUID) zaakAutorisatieGegevensForZaak else zaakAutorisatieGegevens(it)
                 }
-                Triple(zaak, reusingZaak, zaakZoekObjectConverter.convert(zaak, reusingZaak))
+                val zaakZoekObject = zaakZoekObjectConverter.convert(
+                    zaak = zaak,
+                    zaakAutorisatieGegevens = reusingZaak,
+                    zaakWithRelations = zaakWithRelations,
+                    reindexCache = reindexCache
+                )
+                Triple(zaak, reusingZaak, zaakZoekObject)
             }
         } catch (indexingException: IndexingException) {
             LOG.warning(ReindexEvent.IndexingFailed(objectType = ZoekObjectType.ZAAK), indexingException)
@@ -318,15 +318,24 @@ class ZaakGedrevenReindexService @Inject constructor(
                 flowableTaskService.listOpenTasksForZaak(zaakUUID)
             }
                 .orEmpty()
-                .map { task -> convertTaak(task.id, zaak, zaakAutorisatieGegevensReusingZaak) }
+                .map { task ->
+                    convertTaak(
+                        taskId = task.id,
+                        zaak = zaak,
+                        zaakAutorisatieGegevens = zaakAutorisatieGegevensReusingZaak,
+                        reindexCache = reindexCache
+                    )
+                }
         } else {
             emptyList()
         }
 
         val documentenOutcomes = if (scope.shouldIncludeDocumenten) {
-            reindexSupportService.continueOnExceptions(ZoekObjectType.DOCUMENT) {
-                zrcClientService.listZaakinformatieobjecten(zaak)
-            }
+            val zaakinformatieobjecten = zaakWithRelations?.zaakinformatieobjecten
+                ?: reindexSupportService.continueOnExceptions(ZoekObjectType.DOCUMENT) {
+                    zrcClientService.listZaakinformatieobjecten(zaak)
+                }
+            zaakinformatieobjecten
                 .orEmpty()
                 .mapNotNull { zaakInformatieobject ->
                     val informatieobjectUUID = zaakInformatieobject.informatieobject.extractUuid()
@@ -346,11 +355,21 @@ class ZaakGedrevenReindexService @Inject constructor(
         return ReindexZaakTakenDocumentenOutcome(ConversionOutcome.Converted(zaakZoekObject), takenOutcomes, documentenOutcomes)
     }
 
-    private fun convertTaak(taskId: String, zaak: Zaak, zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens): ConversionOutcome =
+    private fun convertTaak(
+        taskId: String,
+        zaak: Zaak,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache
+    ): ConversionOutcome =
         try {
             ConversionOutcome.Converted(
                 reindexSupportService.runTranslatingToIndexingException {
-                    taakZoekObjectConverter.convert(taskId, zaak, zaakAutorisatieGegevens)
+                    taakZoekObjectConverter.convert(
+                        id = taskId,
+                        zaak = zaak,
+                        zaakAutorisatieGegevens = zaakAutorisatieGegevens,
+                        reindexCache = reindexCache
+                    )
                 }
             )
         } catch (indexingException: IndexingException) {
@@ -384,7 +403,8 @@ class ZaakGedrevenReindexService @Inject constructor(
      */
     private fun reindexInformatieobjectenOrphanSweep(
         totalCount: Int,
-        alreadyIndexedInformatieobjectUUIDs: Set<UUID>
+        alreadyIndexedInformatieobjectUUIDs: Set<UUID>,
+        reindexCache: ReindexCache
     ): ReindexCounts {
         val numberOfPages: Int = (totalCount + Results.DEFAULT_ZGW_PAGE_SIZE.toInt() - 1) /
             Results.DEFAULT_ZGW_PAGE_SIZE.toInt()
@@ -392,7 +412,12 @@ class ZaakGedrevenReindexService @Inject constructor(
         var counts = ReindexCounts()
         for (pageNumber in ZgwApiService.FIRST_PAGE_NUMBER_ZGW_APIS..numberOfPages) {
             reindexSupportService.continueOnExceptions(ZoekObjectType.DOCUMENT) {
-                reindexInformatieobjectenOrphanSweepPage(pageNumber, alreadyIndexedInformatieobjectUUIDs, zaakAutorisatieGegevens)
+                reindexInformatieobjectenOrphanSweepPage(
+                    pageNumber,
+                    alreadyIndexedInformatieobjectUUIDs,
+                    zaakAutorisatieGegevens,
+                    reindexCache
+                )
             }?.let { counts += it }
         }
         return counts
@@ -401,14 +426,13 @@ class ZaakGedrevenReindexService @Inject constructor(
     private fun reindexInformatieobjectenOrphanSweepPage(
         pageNumber: Int,
         alreadyIndexedInformatieobjectUUIDs: Set<UUID>,
-        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache
     ): ReindexCounts {
-        val ids = drcClientService.listEnkelvoudigInformatieObjecten(
+        val documents = drcClientService.listEnkelvoudigInformatieObjecten(
             EnkelvoudigInformatieobjectListParameters().apply { page = pageNumber }
         ).results()
-            .map { it.url.extractUuid() }
-            .filterNot { it in alreadyIndexedInformatieobjectUUIDs }
-            .map { it.toString() }
-        return reindexSupportService.indexeerDirectCountingSuccesses(ids, ZoekObjectType.DOCUMENT, zaakAutorisatieGegevens)
+            .filterNot { it.url.extractUuid() in alreadyIndexedInformatieobjectUUIDs }
+        return reindexSupportService.indexDocumentsCountingSuccesses(documents, reindexCache, zaakAutorisatieGegevens)
     }
 }

@@ -21,6 +21,7 @@ import nl.info.zac.identity.IdentityLookupContext
 import nl.info.zac.identity.IdentityLookupSource
 import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.model.getFullName
+import nl.info.zac.search.ReindexCache
 import nl.info.zac.search.ReindexSupportService
 import nl.info.zac.search.model.DocumentIndicatie
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
@@ -51,8 +52,13 @@ class DocumentZoekObjectConverter @Inject constructor(
      */
     override fun convert(
         id: String,
-        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
-    ) = convertDocument(drcClientService.readEnkelvoudigInformatieobject(UUID.fromString(id)), zaakAutorisatieGegevens)
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache?
+    ) = convert(
+        document = drcClientService.readEnkelvoudigInformatieobject(UUID.fromString(id)),
+        zaakAutorisatieGegevens = zaakAutorisatieGegevens,
+        reindexCache = reindexCache
+    )
 
     /**
      * As [convert], but also `null` when the document itself no longer exists, while a missing zaak or type of a
@@ -67,15 +73,21 @@ class DocumentZoekObjectConverter @Inject constructor(
         } catch (_: NotFoundException) {
             return null
         }
-        return convertDocument(document, zaakAutorisatieGegevens)
+        return convert(document, zaakAutorisatieGegevens)
     }
 
-    private fun convertDocument(
+    /**
+     * Converts the already-retrieved [document], or returns `null` when it is not linked to a zaak.
+     */
+    fun convert(
         document: EnkelvoudigInformatieObject,
-        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache? = null
     ): DocumentZoekObject? {
         val zaakInformatieobject = zrcClientService.listZaakinformatieobjecten(document).firstOrNull() ?: return null
-        val zaak = zrcClientService.readZaak(zaakInformatieobject.zaakUUID)
+        val zaakUUID = zaakInformatieobject.zaakUUID
+        val zaak = reindexCache?.readZaak(zaakUUID) { zrcClientService.readZaak(zaakUUID) }
+            ?: zrcClientService.readZaak(zaakUUID)
         return convert(
             informatieobject = document,
             zaak = zaak,

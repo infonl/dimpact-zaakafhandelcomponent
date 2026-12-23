@@ -11,6 +11,7 @@ import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import jakarta.enterprise.inject.Instance
 import jakarta.ws.rs.ProcessingException
@@ -22,6 +23,7 @@ import nl.info.client.zgw.model.createMedewerkerIdentificatie
 import nl.info.client.zgw.model.createRolMedewerker
 import nl.info.client.zgw.model.createZaak
 import nl.info.client.zgw.model.createZaakEigenschap
+import nl.info.client.zgw.model.createZaakWithRelations
 import nl.info.client.zgw.shared.model.Results
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.exception.ZaakGeometrieNotSupportedException
@@ -33,7 +35,11 @@ import nl.info.zac.authentication.runAsSystemUser
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.log.LogCapture
 import nl.info.zac.log.captureLogTexts
+import nl.info.zac.search.converter.DocumentZoekObjectConverter
+import nl.info.zac.search.converter.ZaakZoekObjectConverter
 import nl.info.zac.search.converter.ZoekObjectConverter
+import nl.info.zac.search.model.ZaakAutorisatieGegevens
+import nl.info.zac.search.model.createDocumentZoekObject
 import nl.info.zac.search.model.createZaakZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
@@ -414,11 +420,73 @@ class ReindexSupportServiceTest : BehaviorSpec({
         }
     }
 
+    given("a zaakspecifiek geautoriseerde zaak that the Zaken API returns with its relations") {
+        val ctx = setupContext()
+        val zaakWithRelations = createZaakWithRelations(
+            zaakeigenschappen = listOf(createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, waarde = "true"))
+        )
+        val zaak = zaakWithRelations.zaak
+        val zaakZoekObject = createZaakZoekObject()
+        val zaakZoekObjectConverter = mockk<ZaakZoekObjectConverter>()
+        val zaakAutorisatieGegevens = slot<(UUID) -> ZaakAutorisatieGegevens>()
+        val queryResponse = mockk<QueryResponse>()
+        every { queryResponse.results } returns SolrDocumentList()
+        every { queryResponse.nextCursorMark } returns CursorMarkParams.CURSOR_MARK_START
+        every { ctx.solrClient.query(any()) } returns queryResponse
+        every { ctx.solrClient.addBeans(listOf(zaakZoekObject)) } returns UpdateResponse()
+        every { ctx.zrcClientService.listZakenUuids(any()) } returns Results(listOf(ZaakUuid(zaak.uuid)), 1)
+        every {
+            ctx.zrcClientService.listZakenWithRelations(match { it.page == 1 })
+        } returns Results(listOf(zaakWithRelations), 1)
+        every { zaakZoekObjectConverter.supports(ZoekObjectType.ZAAK) } returns true
+        every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
+        every { ctx.converterInstancesIterator.hasNext() } returns true
+        every { ctx.converterInstancesIterator.next() } returns zaakZoekObjectConverter
+        every {
+            zaakZoekObjectConverter.convert(
+                zaak = zaak,
+                zaakAutorisatieGegevens = capture(zaakAutorisatieGegevens),
+                zaakWithRelations = zaakWithRelations,
+                reindexCache = any()
+            )
+        } returns zaakZoekObject
+
+        `when`("reindexAllZaken is called") {
+            val summary = ctx.reindexSupportService.reindexAllZaken()
+
+            then("the zaak is indexed without reading it or its eigenschappen one by one") {
+                summary shouldBe ReindexSummary(successCount = 1, skippedCount = 0, totalCount = 1)
+                verify(exactly = 0) {
+                    ctx.zrcClientService.readZaak(any<UUID>())
+                    ctx.zrcClientService.listZaakeigenschappen(any())
+                }
+            }
+
+            and("the zaak is still marked as zaakspecifiek geautoriseerd") {
+                zaakAutorisatieGegevens.captured(zaak.uuid).isZaakspecifiekGeautoriseerd shouldBe true
+            }
+        }
+    }
+
+    given("a page of zaken that cannot be read with their relations") {
+        val ctx = setupContext()
+        val processingException = ProcessingException("fake deserialization failure")
+        every { ctx.zrcClientService.listZakenWithRelations(any()) } throws processingException
+
+        `when`("the page is read") {
+            val zakenWithRelations = ctx.reindexSupportService.findZakenWithRelations(pageNumber = 1)
+
+            then("the caller learns that it has to read the zaken one by one") {
+                zakenWithRelations shouldBe null
+            }
+        }
+    }
+
     given("reindexAllZaken with a single zaak") {
         val ctx = setupContext()
         val zaak = createZaak()
         val zaakZoekObject = createZaakZoekObject()
-        val zaakZoekObjectConverter = mockk<ZoekObjectConverter<out ZoekObject>>()
+        val zaakZoekObjectConverter = mockk<ZaakZoekObjectConverter>()
 
         val emptyDocumentList = SolrDocumentList()
         val queryResponse = mockk<QueryResponse>()
@@ -434,7 +502,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
         every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
         every { ctx.converterInstancesIterator.next() } returns zaakZoekObjectConverter
-        every { zaakZoekObjectConverter.convert(zaak.uuid.toString(), any()) } returns zaakZoekObject
+        every { zaakZoekObjectConverter.convert(zaak.uuid.toString(), any(), any()) } returns zaakZoekObject
 
         `when`("reindexAllZaken is called") {
             val summary = ctx.reindexSupportService.reindexAllZaken()
@@ -455,7 +523,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
         val zaakWithUnsupportedZaakgeometrie = createZaak()
         val zaakThatConvertsSuccessfully = createZaak()
         val zaakZoekObject = createZaakZoekObject()
-        val zaakZoekObjectConverter = mockk<ZoekObjectConverter<out ZoekObject>>()
+        val zaakZoekObjectConverter = mockk<ZaakZoekObjectConverter>()
 
         val emptyDocumentList = SolrDocumentList()
         val queryResponse = mockk<QueryResponse>()
@@ -474,13 +542,13 @@ class ReindexSupportServiceTest : BehaviorSpec({
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
         every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
         every { ctx.converterInstancesIterator.next() } returns zaakZoekObjectConverter
-        every { zaakZoekObjectConverter.convert(zaakWithUnsupportedZaakgeometrie.uuid.toString(), any()) } throws
+        every { zaakZoekObjectConverter.convert(zaakWithUnsupportedZaakgeometrie.uuid.toString(), any(), any()) } throws
             ZaakGeometrieNotSupportedException(
                 "Zaak '${zaakWithUnsupportedZaakgeometrie.uuid}' has an unsupported zaakgeometrie type. " +
                     "Only 'Point' zaakgeometrie is supported.",
                 ProcessingException("fake JSON-B deserialization failure")
             )
-        every { zaakZoekObjectConverter.convert(zaakThatConvertsSuccessfully.uuid.toString(), any()) } returns
+        every { zaakZoekObjectConverter.convert(zaakThatConvertsSuccessfully.uuid.toString(), any(), any()) } returns
             zaakZoekObject
 
         `when`("reindexAllZaken is called") {
@@ -518,8 +586,8 @@ class ReindexSupportServiceTest : BehaviorSpec({
         val ctx = setupContext()
         val informatieobjectUUID = UUID.randomUUID()
         val enkelvoudigInformatieObject = createEnkelvoudigInformatieObject(uuid = informatieobjectUUID)
-        val documentZoekObject = createZaakZoekObject()
-        val documentZoekObjectConverter = mockk<ZoekObjectConverter<out ZoekObject>>()
+        val documentZoekObject = createDocumentZoekObject()
+        val documentZoekObjectConverter = mockk<DocumentZoekObjectConverter>()
 
         val emptyDocumentList = SolrDocumentList()
         val queryResponse = mockk<QueryResponse>()
@@ -536,7 +604,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
         every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
         every { ctx.converterInstancesIterator.next() } returns documentZoekObjectConverter
         every {
-            documentZoekObjectConverter.convert(informatieobjectUUID.toString(), any())
+            documentZoekObjectConverter.convert(enkelvoudigInformatieObject, any(), any())
         } returns documentZoekObject
 
         `when`("reindexAllInformatieobjecten is called") {
@@ -591,7 +659,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
         every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
         every { ctx.converterInstancesIterator.next() } returns taakZoekObjectConverter
-        every { taakZoekObjectConverter.convert("fakeOpenTaskId", any()) } returns taakZoekObject
+        every { taakZoekObjectConverter.convert("fakeOpenTaskId", any(), any<ReindexCache>()) } returns taakZoekObject
 
         `when`("reindexAllTaken is called") {
             val summary = ctx.reindexSupportService.reindexAllTaken()

@@ -17,8 +17,11 @@ import nl.info.client.zgw.model.createNatuurlijkPersoonIdentificatie
 import nl.info.client.zgw.model.createResultaat
 import nl.info.client.zgw.model.createRolMedewerker
 import nl.info.client.zgw.model.createRolNatuurlijkPersoon
+import nl.info.client.zgw.model.createRolOrganisatorischeEenheid
 import nl.info.client.zgw.model.createZaak
 import nl.info.client.zgw.model.createZaakStatus
+import nl.info.client.zgw.model.createZaakWithRelations
+import nl.info.client.zgw.model.createZaakobjectPand
 import nl.info.client.zgw.shared.ZgwApiService
 import nl.info.client.zgw.shared.model.createResultsOfZaakObjecten
 import nl.info.client.zgw.zrc.ZrcClientService
@@ -33,7 +36,9 @@ import nl.info.client.zgw.ztc.model.createZaakType
 import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.identity.IdentityService
+import nl.info.zac.identity.model.createGroup
 import nl.info.zac.identity.model.createUser
+import nl.info.zac.search.ReindexCache
 import nl.info.zac.search.ReindexSupportService
 import nl.info.zac.search.model.ZaakAutorisatieGegevens
 import nl.info.zac.search.model.ZaakIndicatie
@@ -325,9 +330,10 @@ class ZaakZoekObjectConverterTest : BehaviorSpec({
         )
 
         `when`("the zaak is converted via the overload that takes the zaak directly") {
-            val zaakZoekObject = zaakZoekenObjectConverter.convert(zaak) {
-                createZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = true)
-            }
+            val zaakZoekObject = zaakZoekenObjectConverter.convert(
+                zaak = zaak,
+                zaakAutorisatieGegevens = { createZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = true) }
+            )
 
             then("the zaak zoek object is still correctly populated") {
                 zaakZoekObject.getObjectId() shouldBe zaak.uuid.toString()
@@ -336,6 +342,67 @@ class ZaakZoekObjectConverterTest : BehaviorSpec({
 
             then("the zaak is never read again from the ZRC API, since it was already supplied") {
                 verify(exactly = 0) { zrcClientService.readZaak(any<UUID>()) }
+            }
+        }
+    }
+
+    given("two zaken of the same behandelaar and group, read together with their relations") {
+        val zaakType = createZaakType()
+        val statusType = createStatusType()
+        val resultaatType = createResultaatType()
+        val status = createZaakStatus(statustypeURI = statusType.url)
+        val resultaat = createResultaat(resultaatTypeURI = resultaatType.url)
+        val zaakobject = createZaakobjectPand()
+        val rolMedewerker = createRolMedewerker()
+        val rolOrganisatorischeEenheid = createRolOrganisatorischeEenheid()
+        val rollen = listOf(rolMedewerker, rolOrganisatorischeEenheid)
+        val group = createGroup()
+        val user = createUser()
+        val zakenWithRelations = List(2) {
+            createZaakWithRelations(
+                zaak = createZaak(zaaktypeUri = zaakType.url, status = status.url, resultaat = resultaat.url),
+                rollen = rollen,
+                status = status,
+                resultaat = resultaat,
+                zaakobjecten = listOf(zaakobject)
+            )
+        }
+        val reindexCache = ReindexCache()
+        every { ztcClientService.readZaaktype(zaakType.url) } returns zaakType
+        every { ztcClientService.readStatustype(status.statustype) } returns statusType
+        every { ztcClientService.readResultaattype(resultaat.resultaattype) } returns resultaatType
+        every { zgwApiService.findInitiatorRoleForZaak(any(), rollen) } returns null
+        every { zgwApiService.findGroepForZaak(any(), rollen) } returns rolOrganisatorischeEenheid
+        every { zgwApiService.findBehandelaarMedewerkerRoleForZaak(any(), rollen) } returns rolMedewerker
+        every { identityService.readUser(any()) } returns user
+        every { identityService.readGroup(any()) } returns group
+        every { flowableTaskService.countOpenTasksForZaak(any()) } returns 0
+
+        `when`("both zaken are converted with the cache of one reindex") {
+            val zaakZoekObjecten = zakenWithRelations.map {
+                zaakZoekenObjectConverter.convert(
+                    zaak = it.zaak,
+                    zaakAutorisatieGegevens = { createZaakAutorisatieGegevens() },
+                    zaakWithRelations = it,
+                    reindexCache = reindexCache
+                )
+            }
+
+            then("both have the data of their relations") {
+                zaakZoekObjecten.forEach {
+                    it.statustypeOmschrijving shouldBe statusType.omschrijving
+                    it.resultaattypeOmschrijving shouldBe resultaatType.omschrijving
+                    it.bagObjectIDs shouldBe listOf(zaakobject.waarde)
+                    it.behandelaarGebruikersnaam shouldBe user.username
+                    it.groepID shouldBe group.name
+                }
+            }
+
+            and("the shared user and group are read from Keycloak once") {
+                verify(exactly = 1) {
+                    identityService.readUser(any())
+                    identityService.readGroup(any())
+                }
             }
         }
     }

@@ -114,6 +114,12 @@ API key checked by `ZacApiKeyAuthFilter`.
 Reindex per type rather than all at once, in the order `ZAAK`, `TAAK`, `DOCUMENT`, so that a long-running
 document reindex does not delay the zaak rows, which are the ones users notice first.
 
+A reindex reads each page of zaken together with their rollen, status, resultaat, zaakobjecten, eigenschappen and
+zaakinformatieobjecten in one call, through the `expand` parameter of the Zaken API. When that call fails, for example
+because one zaak of the page has a zaakgeometrie that ZAC does not support, ZAC logs `Cannot read a page of zaken with
+their relations; reading them one by one` and reads that page in the slower way. The reindex continues. Only when the
+log has this line for every page does something need attention: Open Zaak then does not support this `expand`.
+
 ### Deployment prerequisite for searching part of a word
 
 `SolrSchemaV10` adds an unstemmed copy of the free-text search fields, so that a searched word also finds the
