@@ -35,7 +35,6 @@ import { WebsocketService } from "./app/core/websocket/websocket.service";
 import { provideZacDateAdapter } from "./app/date-time";
 import { RELOAD_PAGE } from "./app/fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "./app/shared/utils/generated-types";
-import { required } from "./app/shared/utils/required";
 import { ZoekenService } from "./app/zoeken/zoeken.service";
 
 type DeepPartial<T> = T extends null | undefined
@@ -441,4 +440,15 @@ export function injectPendingTestMutation<TVariables = void>() {
     meta: { invalidate: undefined, reportErrors: false },
   });
   return { mutation, mutationFn, finish, fail };
+}
+
+/** For a value that the test itself guarantees, but its type does not. */
+export function required<Value>(
+  value: Value,
+  name: string,
+): NonNullable<Value> {
+  if (value === null || value === undefined) {
+    throw new Error(`Expected a value for "${name}"`);
+  }
+  return value;
 }

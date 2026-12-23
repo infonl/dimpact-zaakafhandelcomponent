@@ -17,7 +17,6 @@ import { ZacQueryClient } from "../../../shared/http/zac-query-client";
 import { OrderUtil } from "../../../shared/order/order-util";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import { required } from "../../../shared/utils/required";
 import { ZakenService } from "../../../zaken/zaken.service";
 import { renderFieldError } from "./formio-component-utils";
 
@@ -246,15 +245,16 @@ export class FormioSetupService {
     component.template = "{{ item.naam }}";
     component.data = {
       custom: async () => {
+        const { zaaktypeOmschrijving } = taak;
+        if (!zaaktypeOmschrijving) {
+          throw new Error("The task has no zaaktypeOmschrijving");
+        }
         const data = await this.queryClient.query(
           this.zacQueryClient.GET(
             "/rest/identity/zaaktype/{zaaktypeDescription}/behandelaar-groups",
             {
               path: {
-                zaaktypeDescription: required(
-                  taak.zaaktypeOmschrijving,
-                  "zaaktypeOmschrijving",
-                ),
+                zaaktypeDescription: zaaktypeOmschrijving,
               },
             },
           ),

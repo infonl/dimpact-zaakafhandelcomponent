@@ -39,7 +39,6 @@ import {
   FormField,
 } from "../../shared/form/composed-form/form-field.types";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { PlanItemsService } from "../plan-items.service";
 
 @Component({
@@ -140,9 +139,13 @@ export class HumanTaskDoComponent implements OnInit {
         ]);
       this.form.addControl("group", groupControl);
 
+      const zaaktypeOmschrijving = this.zaak().zaaktype.omschrijving;
+      if (!zaaktypeOmschrijving) {
+        throw new Error("The zaaktype has no omschrijving");
+      }
       const groups = await this.queryClient.query(
         this.identityService.listBehandelaarGroupsForZaaktype(
-          required(this.zaak().zaaktype.omschrijving, "zaaktype"),
+          zaaktypeOmschrijving,
         ),
       );
 
@@ -218,10 +221,14 @@ export class HumanTaskDoComponent implements OnInit {
   }
 
   protected onFormSubmit(formGroup: FormGroup) {
+    const planItem = this.planItem();
+    const groupControl = this.form.get("group");
+    if (!planItem || !groupControl) return;
+
     this.doHumanTaskPlanItemMutation.mutate({
-      planItemInstanceId: required(this.planItem(), "planItem").id,
-      groep: required(this.form.get("group"), "group").value,
-      medewerker: required(this.form.get("user"), "user").value,
+      planItemInstanceId: planItem.id,
+      groep: groupControl.value,
+      medewerker: this.form.get("user")?.value,
       fataledatum: toApiDate(this.form.get("taakFataledatum")?.value),
       taakdata: mapFormGroupToTaskData(formGroup, {
         ignoreKeys: ["group", "user"],

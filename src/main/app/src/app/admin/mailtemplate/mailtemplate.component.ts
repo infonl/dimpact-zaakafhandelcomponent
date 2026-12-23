@@ -31,7 +31,6 @@ import { ZacSelect } from "../../shared/form/select/select";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
-import { required } from "../../shared/utils/required";
 import { AdminComponent } from "../admin/admin.component";
 import { MailtemplateBeheerService } from "../mailtemplate-beheer.service";
 import { mailSelectList } from "../model/mail-utils";
@@ -140,8 +139,9 @@ export class MailtemplateComponent extends AdminComponent {
 
   protected saveMailtemplate() {
     const data = this.form.getRawValue();
+    if (!data.mail) return;
     this.saveMailtemplateMutation.mutate({
-      mail: required(data.mail, "mail").value,
+      mail: data.mail.value,
       mailTemplateNaam: data.mailTemplateNaam ?? "",
       onderwerp: data.onderwerp ?? "",
       body: data.body ?? "",

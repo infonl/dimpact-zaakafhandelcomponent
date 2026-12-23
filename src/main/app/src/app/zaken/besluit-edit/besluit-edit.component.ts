@@ -47,7 +47,6 @@ import { FormHelper } from "../../shared/form/helpers";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { ZakenService } from "../zaken.service";
 
 @Component({
@@ -116,7 +115,7 @@ export class BesluitEditComponent implements OnInit {
     >([]),
     publicationDate: this.formBuilder.control<PickedDate | null>(null),
     lastResponseDate: this.formBuilder.control<PickedDate | null>(null),
-    reden: this.formBuilder.control<string | null>(null, [
+    reden: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(80),
     ]),
@@ -224,7 +223,7 @@ export class BesluitEditComponent implements OnInit {
             lastResponseDate: toApiDate(lastResponseDate),
           }
         : {}),
-      reden: required(reden, "reden"),
+      reden,
     });
   }
 

@@ -32,7 +32,6 @@ import { ZacFormActions } from "../../shared/form/form-actions/form-actions.comp
 import { ZacSelect } from "../../shared/form/select/select";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { TakenService } from "../taken.service";
 
 @Component({
@@ -161,12 +160,16 @@ export class TaakEditComponent {
   }
 
   protected formSubmit() {
+    const { id, zaakUuid } = this.task();
+    const { groep, behandelaar, reden } = this.form.value;
+    if (!id || !groep) return;
+
     this.mutation.mutate({
-      taakId: required(this.task().id, "taakId"),
-      zaakUuid: this.task().zaakUuid,
-      groepId: required(this.form.value.groep, "groep").id,
-      behandelaarId: this.form.value.behandelaar?.username,
-      reden: this.form.value.reden,
+      taakId: id,
+      zaakUuid,
+      groepId: groep.id,
+      behandelaarId: behandelaar?.username,
+      reden,
     });
   }
 }

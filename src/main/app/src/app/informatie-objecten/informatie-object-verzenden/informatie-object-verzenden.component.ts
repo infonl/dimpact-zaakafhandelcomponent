@@ -22,7 +22,6 @@ import { ZacDocuments } from "../../shared/form/documents/documents";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 
 @Component({
@@ -78,11 +77,13 @@ export class InformatieObjectVerzendenComponent {
   }));
 
   protected submit() {
-    const { documenten, verzenddatum, toelichting } = this.form.value;
+    const { documenten, toelichting } = this.form.value;
+    const verzenddatum = toApiDate(this.form.value.verzenddatum);
+    if (!verzenddatum) return;
 
     this.verzendenMutation.mutate({
       zaakUuid: this.zaak().uuid,
-      verzenddatum: required(toApiDate(verzenddatum), "verzenddatum"),
+      verzenddatum,
       informatieobjecten: documenten?.map(({ uuid }) => uuid) ?? [],
       toelichting,
     });

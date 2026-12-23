@@ -20,7 +20,6 @@ import { injectMutation } from "@tanstack/angular-query-experimental";
 import { trackControl } from "../../shared/form/control-state";
 import { ZacTextarea } from "../../shared/form/textarea/textarea";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { ZakenService } from "../zaken.service";
 
 @Component({
@@ -47,7 +46,7 @@ export class ZaakOntkoppelenDialogComponent {
   private readonly formBuilder = inject(FormBuilder);
 
   protected readonly form = this.formBuilder.group({
-    reden: this.formBuilder.control<string>("", [
+    reden: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(100),
     ]),
@@ -70,7 +69,7 @@ export class ZaakOntkoppelenDialogComponent {
   protected ontkoppel() {
     this.ontkoppelZaakMutation.mutate({
       ...this.data,
-      reden: required(this.form.value.reden, "reden"),
+      reden: this.form.getRawValue().reden,
     });
   }
 }

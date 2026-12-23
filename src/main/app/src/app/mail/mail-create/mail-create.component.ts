@@ -36,7 +36,6 @@ import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { injectAfzenders } from "../../zaken/inject-afzenders";
 import { MailService } from "../mail.service";
 
@@ -90,7 +89,7 @@ export class MailCreateComponent implements OnInit {
       this.formBuilder.control<GeneratedType<"RestZaakAfzender"> | null>(null, [
         Validators.required,
       ]),
-    ontvanger: this.formBuilder.control("", [
+    ontvanger: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.email,
       Validators.maxLength(200),
@@ -98,11 +97,11 @@ export class MailCreateComponent implements OnInit {
     vertrouwelijkheidaanduiding: this.formBuilder.control<
       (typeof this.confidentialityNotices)[number] | null | undefined
     >(null, [Validators.required]),
-    onderwerp: this.formBuilder.control("", [
+    onderwerp: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(100),
     ]),
-    body: this.formBuilder.control("", [Validators.required]),
+    body: this.formBuilder.nonNullable.control("", [Validators.required]),
     bijlagen: this.formBuilder.control<
       GeneratedType<"RestEnkelvoudigInformatieobject">[]
     >([], []),
@@ -147,25 +146,21 @@ export class MailCreateComponent implements OnInit {
   }
 
   onFormSubmit() {
-    const { value } = this.form;
+    const value = this.form.getRawValue();
+    const { verzender, vertrouwelijkheidaanduiding } = value;
+    if (!verzender?.mail || !vertrouwelijkheidaanduiding) return;
 
     this.sendMailMutation.mutate({
       ...value,
-      verzender: required(value.verzender?.mail, "verzender"),
-      replyTo: value.verzender?.replyTo,
-      vertrouwelijkheidaanduiding: required(
-        value.vertrouwelijkheidaanduiding,
-        "vertrouwelijkheidaanduiding",
-      ).value,
-      ontvanger: required(value.ontvanger, "ontvanger"),
-      onderwerp: required(value.onderwerp, "onderwerp"),
-      body: required(value.body, "body"),
+      verzender: verzender.mail,
+      replyTo: verzender.replyTo,
+      vertrouwelijkheidaanduiding: vertrouwelijkheidaanduiding.value,
       bijlagen: value.bijlagen?.map(({ uuid }) => uuid).join(";"),
       shouldCreateDocumentFromMail: true,
     });
   }
 
   protected setOntvanger() {
-    this.form.controls.ontvanger.setValue(this.contactEmailAddress() ?? null);
+    this.form.controls.ontvanger.setValue(this.contactEmailAddress() ?? "");
   }
 }

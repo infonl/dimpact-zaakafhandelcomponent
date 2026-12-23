@@ -54,7 +54,6 @@ import {
   BSN_LENGTH,
   VESTIGINGSNUMMER_LENGTH,
 } from "../../shared/utils/constants";
-import { required } from "../../shared/utils/required";
 import { BetrokkeneIdentificatie } from "../model/betrokkeneIdentificatie";
 import { ZakenService } from "../zaken.service";
 import {
@@ -110,9 +109,13 @@ export class ZaakCreateComponent {
   static DEFAULT_CHANNEL = "E-formulier";
 
   private readonly ownSidenav = viewChild(MatSidenav);
-  protected readonly actionsSidenav = computed(() =>
-    required(this.hostSidenav() ?? this.ownSidenav(), "sidenav"),
-  );
+  protected readonly actionsSidenav = computed(() => {
+    const sidenav = this.hostSidenav() ?? this.ownSidenav();
+    if (!sidenav) {
+      throw new Error("There is no side panel to show the actions in");
+    }
+    return sidenav;
+  });
   readonly sideActions =
     viewChild.required<TemplateRef<unknown>>("sideActions");
 
@@ -194,7 +197,7 @@ export class ZaakCreateComponent {
     vertrouwelijkheidaanduiding: this.formBuilder.control<
       (typeof this.confidentialityNotices)[number] | null | undefined
     >(null, [Validators.required]),
-    omschrijving: this.formBuilder.control("", [
+    omschrijving: this.formBuilder.nonNullable.control("", [
       Validators.maxLength(80),
       Validators.required,
     ]),
@@ -365,6 +368,7 @@ export class ZaakCreateComponent {
   formSubmit() {
     if (!this.areZaaktypeSettingsApplied()) return;
     const value = this.form.getRawValue();
+    if (!value.zaaktype) return;
 
     this.createZaakMutation.mutate({
       zaak: {
@@ -374,8 +378,8 @@ export class ZaakCreateComponent {
           : null,
         vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
         startdatum: toApiDate(value.startdatum),
-        omschrijving: required(value.omschrijving, "omschrijving"),
-        zaaktype: { uuid: required(value.zaaktype, "zaaktype").uuid },
+        omschrijving: value.omschrijving,
+        zaaktype: { uuid: value.zaaktype.uuid },
       },
       bagObjecten: value.bagObjecten,
       inboxProductaanvraag: this.inboxProductaanvraag,
@@ -454,9 +458,11 @@ export class ZaakCreateComponent {
   }
 
   async initiatorSelected(user: GeneratedType<"RestPersoon" | "RestBedrijf">) {
+    if (!user.identificatieType) return;
+
     this.form.controls.initiatorIdentificatie.setValue({
       ...user,
-      type: required(user.identificatieType, "identificatieType"),
+      type: user.identificatieType,
     });
     await this.actionsSidenav().close();
   }
@@ -512,9 +518,10 @@ export class ZaakCreateComponent {
           ...this.klantenService.readPersoon(initiatorID),
           staleTime: "static",
         });
+        if (!result.identificatieType) return;
         this.form.controls.initiatorIdentificatie.setValue({
           ...result,
-          type: required(result.identificatieType, "identificatieType"),
+          type: result.identificatieType,
         });
         break;
       }
@@ -528,9 +535,10 @@ export class ZaakCreateComponent {
           ),
           staleTime: "static",
         });
+        if (!result.identificatieType) return;
         this.form.controls.initiatorIdentificatie.setValue({
           ...result,
-          type: required(result.identificatieType, "identificatieType"),
+          type: result.identificatieType,
         });
         break;
       }

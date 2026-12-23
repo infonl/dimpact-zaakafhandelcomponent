@@ -48,7 +48,6 @@ import { ZacDate } from "../../shared/form/date/date";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 
 @Component({
@@ -108,7 +107,7 @@ export class InformatieObjectCreateAttendedComponent
         null,
         [Validators.required],
       ),
-    title: this.formBuilder.control<string | null>(null, [
+    title: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(100),
     ]),
@@ -120,7 +119,7 @@ export class InformatieObjectCreateAttendedComponent
     creationDate: this.formBuilder.control<PickedDate | null>(now(), [
       Validators.required,
     ]),
-    author: this.formBuilder.control<string | null>(null, [
+    author: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.pattern("\\S.*"),
       Validators.maxLength(50),
@@ -149,7 +148,7 @@ export class InformatieObjectCreateAttendedComponent
   constructor() {
     effect(() => {
       this.form.controls.author.setValue(
-        this.loggedInUserQuery.data()?.naam ?? null,
+        this.loggedInUserQuery.data()?.naam ?? "",
       );
     });
   }
@@ -268,22 +267,22 @@ export class InformatieObjectCreateAttendedComponent
   }
 
   protected onFormSubmit(formData?: typeof this.form) {
-    const values = formData?.getRawValue();
-
-    if (!formData?.valid || !values) {
+    if (!formData?.valid) {
       void this.sideNav().close();
       return;
     }
 
+    const values = formData.getRawValue();
+    const { templateGroup, template } = values;
+    const creationDate = toApiDate(values.creationDate);
+    if (!templateGroup || !template || !creationDate) return;
+
     const data: GeneratedType<"RestDocumentCreationAttendedData"> = {
-      author: required(values.author, "author"),
-      smartDocumentsTemplateGroupId: required(
-        values.templateGroup,
-        "templateGroup",
-      ).id,
-      smartDocumentsTemplateId: required(values.template, "template").id,
-      title: required(values.title, "title"),
-      creationDate: required(toApiDate(values.creationDate), "creationDate"),
+      author: values.author,
+      smartDocumentsTemplateGroupId: templateGroup.id,
+      smartDocumentsTemplateId: template.id,
+      title: values.title,
+      creationDate,
       description: values.description,
       zaakUuid: this.zaak().uuid,
       taskId: this.taak()?.id,

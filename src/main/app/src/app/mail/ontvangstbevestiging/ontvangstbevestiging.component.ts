@@ -34,7 +34,6 @@ import { ZacHtmlEditor } from "../../shared/form/html-editor/html-editor";
 import { ZacInput } from "../../shared/form/input/input";
 import { ZacSelect } from "../../shared/form/select/select";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { injectAfzenders } from "../../zaken/inject-afzenders";
 import { MailService } from "../mail.service";
 
@@ -102,16 +101,16 @@ export class OntvangstbevestigingComponent implements OnInit {
       this.formBuilder.control<GeneratedType<"RestZaakAfzender"> | null>(null, [
         Validators.required,
       ]),
-    ontvanger: this.formBuilder.control<string | null>(null, [
+    ontvanger: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(200),
       Validators.email,
     ]),
-    onderwerp: this.formBuilder.control<string | null>(null, [
+    onderwerp: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(100),
     ]),
-    body: this.formBuilder.control<string | null>(null, [Validators.required]),
+    body: this.formBuilder.nonNullable.control("", [Validators.required]),
     bijlagen: this.formBuilder.control<
       GeneratedType<"RestEnkelvoudigInformatieobject">[]
     >([]),
@@ -135,18 +134,18 @@ export class OntvangstbevestigingComponent implements OnInit {
   }
 
   protected setOntvanger() {
-    this.form.controls.ontvanger.setValue(this.contactEmailAddress() ?? null);
+    this.form.controls.ontvanger.setValue(this.contactEmailAddress() ?? "");
   }
 
   protected submit() {
-    const { value } = this.form;
+    const value = this.form.getRawValue();
+    const { verzender } = value;
+    if (!verzender?.mail) return;
+
     this.sendAcknowledgeReceiptMutation.mutate({
       ...value,
-      verzender: required(value.verzender?.mail, "verzender"),
-      replyTo: value.verzender?.replyTo,
-      ontvanger: required(value.ontvanger, "ontvanger"),
-      onderwerp: required(value.onderwerp, "onderwerp"),
-      body: required(value.body, "body"),
+      verzender: verzender.mail,
+      replyTo: verzender.replyTo,
       bijlagen: value.bijlagen?.map(({ uuid }) => uuid).join(";"),
       shouldCreateDocumentFromMail: true,
       vertrouwelijkheidaanduiding: "OPENBAAR",

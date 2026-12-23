@@ -23,7 +23,6 @@ import { TextIcon } from "../../shared/edit/text-icon";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { StaticTextComponent } from "../../shared/static-text/static-text.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { BetrokkeneIdentificatie } from "../../zaken/model/betrokkeneIdentificatie";
 import { buildBedrijfRouteLink } from "../bedrijf-route-link";
 import { injectKvkProfiel, KvkProfielAanvraag } from "../inject-kvk-profiel";
@@ -54,9 +53,11 @@ export class BedrijfsgegevensComponent {
   protected readonly delete = output<GeneratedType<"RestBedrijf"> | null>();
   protected readonly edit = output<GeneratedType<"RestBedrijf"> | null>();
 
-  protected readonly initiatorIdentificatie = computed(() =>
-    required(this.zaak().initiatorIdentificatie, "initiatorIdentificatie"),
-  );
+  protected readonly initiatorIdentificatie = computed(() => {
+    const { initiatorIdentificatie } = this.zaak();
+    if (!initiatorIdentificatie) throw new Error("The zaak has no initiator");
+    return initiatorIdentificatie;
+  });
 
   protected readonly bedrijfQuery = injectQuery(() =>
     this.klantenService.readBedrijf(
