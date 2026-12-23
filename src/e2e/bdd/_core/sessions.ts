@@ -54,12 +54,14 @@ export function sessionOf(role: Role, testInfo: TestInfo) {
  * example while it restarts, and then the connection is refused. Reading the start page is safe to repeat.
  */
 export async function waitUntilZacIsReachable(page: Page) {
-  await expect
-    .poll(
-      async () => (await page.request.get("/", { maxRedirects: 0 })).status(),
-      { message: "ZAC does not answer", intervals: [1_000, 2_000, 5_000] },
-    )
-    .toBeLessThan(500);
+  // expect.poll does not retry when the request itself fails, such as on a refused connection.
+  await expect(async () => {
+    const response = await page.request.get("/", { maxRedirects: 0 });
+    expect(response.status(), "ZAC does not answer").toBeLessThan(500);
+  }).toPass({
+    intervals: [1_000, 2_000, 5_000],
+    timeout: ENV.timeouts.expectMilliseconds,
+  });
 }
 
 /** Signs in as the role and saves the session, which the scenarios of the role then reuse. */
