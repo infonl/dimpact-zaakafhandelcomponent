@@ -9,6 +9,7 @@ package nl.info.zac.app.search.model
 import jakarta.json.bind.annotation.JsonbProperty
 import nl.info.zac.app.policy.model.RestZaakRechten
 import nl.info.zac.app.policy.model.toRestZaakRechten
+import nl.info.zac.app.shared.RestVertrouwelijkheidaanduiding
 import nl.info.zac.policy.output.ZaakRechten
 import nl.info.zac.search.model.ZaakIndicatie
 import nl.info.zac.search.model.zoekobject.ZaakZoekObject
@@ -18,8 +19,8 @@ import java.time.LocalDate
 import java.util.EnumSet
 
 data class RestZaakZoekObject(
-    override val id: String? = null,
-    override val type: ZoekObjectType? = null,
+    override val id: String,
+    override val type: ZoekObjectType,
     override val identificatie: String? = null,
     val omschrijving: String? = null,
     val toelichting: String? = null,
@@ -31,7 +32,7 @@ data class RestZaakZoekObject(
     val uiterlijkeEinddatumAfdoening: LocalDate? = null,
     val publicatiedatum: LocalDate? = null,
     val communicatiekanaal: String? = null,
-    val vertrouwelijkheidaanduiding: String? = null,
+    val vertrouwelijkheidaanduiding: RestVertrouwelijkheidaanduiding? = null,
     val archiefNominatie: String? = null,
 
     @get:JsonbProperty("isAfgehandeld")
@@ -71,8 +72,8 @@ data class RestZaakZoekObject(
     val statustypeOmschrijving: String? = null,
     val statusToelichting: String? = null,
     val aantalOpenstaandeTaken: Long = 0,
-    val indicaties: EnumSet<ZaakIndicatie>? = null,
-    val rechten: RestZaakRechten? = null,
+    val indicaties: EnumSet<ZaakIndicatie>,
+    val rechten: RestZaakRechten,
     val betrokkenen: Map<String, MutableList<String>>? = null
 ) : AbstractRestZoekObject(id, type, identificatie)
 
@@ -91,7 +92,8 @@ fun ZaakZoekObject.toRestZaakZoekObject(zaakRechten: ZaakRechten) = RestZaakZoek
     uiterlijkeEinddatumAfdoening = this@toRestZaakZoekObject.uiterlijkeEinddatumAfdoening?.toLocalDate(),
     publicatiedatum = this@toRestZaakZoekObject.publicatiedatum?.toLocalDate(),
     communicatiekanaal = this@toRestZaakZoekObject.communicatiekanaal,
-    vertrouwelijkheidaanduiding = this@toRestZaakZoekObject.vertrouwelijkheidaanduiding,
+    vertrouwelijkheidaanduiding = this@toRestZaakZoekObject.vertrouwelijkheidaanduiding
+        ?.let(RestVertrouwelijkheidaanduiding::valueOf),
     isAfgehandeld = this@toRestZaakZoekObject.isAfgehandeld,
     isZaakspecifiekGeautoriseerd = this@toRestZaakZoekObject.isZaakspecifiekGeautoriseerd,
     groepId = this@toRestZaakZoekObject.groepID,

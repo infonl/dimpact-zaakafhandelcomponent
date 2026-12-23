@@ -28,7 +28,6 @@ import { FacetFilterComponent } from "../../shared/table-zoek-filters/facet-filt
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import {
   getDefaultZoekParameters,
   ZoekParameters,
@@ -107,7 +106,8 @@ export class BagZakenTabelComponent {
   protected readonly zoekResultaat = computed(() => {
     const zoekResultaat = this.search.data();
     return {
-      resultaten: (zoekResultaat?.resultaten ?? []) as ZaakZoekObject[],
+      resultaten: (zoekResultaat?.resultaten ??
+        []) as GeneratedType<"RestZaakZoekObject">[],
       totaal: zoekResultaat?.totaal ?? 0,
       filters: zoekResultaat?.filters ?? {},
     };

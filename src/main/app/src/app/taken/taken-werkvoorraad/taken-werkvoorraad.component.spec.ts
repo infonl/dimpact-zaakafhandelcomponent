@@ -35,7 +35,6 @@ import { ColumnPickerValue } from "../../shared/dynamic-table/column-picker/colu
 import { TabelGegevens } from "../../shared/dynamic-table/model/tabel-gegevens";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 import { TakenWerkvoorraadComponent } from "./taken-werkvoorraad.component";
 
 describe(TakenWerkvoorraadComponent.name, () => {
@@ -105,19 +104,21 @@ describe(TakenWerkvoorraadComponent.name, () => {
     ])(
       "for user %s it should return %o",
       (user: string, expectation: boolean) => {
-        const taakZoekObject = fromPartial<TaakZoekObject>({
-          id: "taak1",
-          rechten: { canToekennen: true },
-          groepID: "groupA",
-          behandelaarGebruikersnaam: user,
-        });
+        const taakZoekObject = fromPartial<GeneratedType<"RestTaakZoekObject">>(
+          {
+            id: "taak1",
+            rechten: { canToekennen: true },
+            groepID: "groupA",
+            behandelaarGebruikersnaam: user,
+          },
+        );
 
         expect(component["showAssignToMe"](taakZoekObject)).toBe(expectation);
       },
     );
 
     it("returns false when taakZoekObject.rechten.toekennen is false", () => {
-      const taakZoekObject = fromPartial<TaakZoekObject>({
+      const taakZoekObject = fromPartial<GeneratedType<"RestTaakZoekObject">>({
         id: "taak-no-assign",
         rechten: { canToekennen: false },
         groepNaam: "groupA",
@@ -133,18 +134,20 @@ describe(TakenWerkvoorraadComponent.name, () => {
           identityService.readLoggedInUser().queryKey,
           loggedInUser as undefined,
         );
-        const taakZoekObject = fromPartial<TaakZoekObject>({
-          id: "taak-no-user",
-          rechten: { canToekennen: true },
-          groepNaam: "groupA",
-          behandelaarGebruikersnaam: "user2",
-        });
+        const taakZoekObject = fromPartial<GeneratedType<"RestTaakZoekObject">>(
+          {
+            id: "taak-no-user",
+            rechten: { canToekennen: true },
+            groepNaam: "groupA",
+            behandelaarGebruikersnaam: "user2",
+          },
+        );
         expect(component["showAssignToMe"](taakZoekObject)).toBe(false);
       },
     );
 
     it("returns false when the user is not in the task's group", () => {
-      const taakZoekObject = fromPartial<TaakZoekObject>({
+      const taakZoekObject = fromPartial<GeneratedType<"RestTaakZoekObject">>({
         id: "taak-other-group",
         rechten: { canToekennen: true },
         groepNaam: "groupC",
@@ -154,7 +157,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
     });
   });
 
-  async function showTaken(...taken: TaakZoekObject[]) {
+  async function showTaken(...taken: GeneratedType<"RestTaakZoekObject">[]) {
     await sleep();
     // the search query starts its request when change detection runs its effects
     fixture.detectChanges();
@@ -177,7 +180,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
 
   it("shows the toelichting of a taak and of its zaak, columns hidden by default, in the expanded row", async () => {
     await showTaken(
-      fromPartial<TaakZoekObject>({
+      fromPartial<GeneratedType<"RestTaakZoekObject">>({
         id: "fakeTaakId",
         naam: "fakeTaakNaam",
         toelichting: "fakeToelichting",
@@ -198,7 +201,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
     let openSnackbar: jest.SpyInstance;
 
     const taakZoekObject = () =>
-      fromPartial<TaakZoekObject>({
+      fromPartial<GeneratedType<"RestTaakZoekObject">>({
         id: "fakeTaakId",
         identificatie: "TAAK-1",
         zaakUuid: "fakeZaakUuid",
@@ -355,7 +358,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
 
   describe("a row that changes while it is expanded and selected", () => {
     const taakZoekObject = () =>
-      fromPartial<TaakZoekObject>({
+      fromPartial<GeneratedType<"RestTaakZoekObject">>({
         id: "fakeTaakId",
         naam: "TAAK-1",
         groepID: "groupA",
@@ -440,13 +443,13 @@ describe(TakenWerkvoorraadComponent.name, () => {
   });
 
   describe("selection", () => {
-    const mockTaak1 = fromPartial<TaakZoekObject>({
+    const mockTaak1 = fromPartial<GeneratedType<"RestTaakZoekObject">>({
       id: "taak1",
       rechten: { canToekennen: true },
       groepNaam: "groupA",
     });
 
-    const mockTaak2 = fromPartial<TaakZoekObject>({
+    const mockTaak2 = fromPartial<GeneratedType<"RestTaakZoekObject">>({
       id: "taak2",
       rechten: { canToekennen: true },
       groepNaam: "groupA",
@@ -553,9 +556,15 @@ describe(TakenWerkvoorraadComponent.name, () => {
   });
 
   describe("verdelen", () => {
-    const taak1 = fromPartial<TaakZoekObject>({ id: "taak1" });
-    const taak2 = fromPartial<TaakZoekObject>({ id: "taak2" });
-    const taak3 = fromPartial<TaakZoekObject>({ id: "taak3" });
+    const taak1 = fromPartial<GeneratedType<"RestTaakZoekObject">>({
+      id: "taak1",
+    });
+    const taak2 = fromPartial<GeneratedType<"RestTaakZoekObject">>({
+      id: "taak2",
+    });
+    const taak3 = fromPartial<GeneratedType<"RestTaakZoekObject">>({
+      id: "taak3",
+    });
 
     let openSnackbar: jest.SpyInstance;
     let batchProcessOptions: Parameters<BatchProcessService["subscribe"]>[0];
@@ -586,7 +595,9 @@ describe(TakenWerkvoorraadComponent.name, () => {
       );
     });
 
-    function finishVerdelen(skippedTaken: TaakZoekObject[]) {
+    function finishVerdelen(
+      skippedTaken: GeneratedType<"RestTaakZoekObject">[],
+    ) {
       component["selection"].select(taak1, taak2, taak3);
       component["openVerdelenScherm"]();
       skippedTaken.forEach(({ id }) =>

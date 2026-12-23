@@ -6,6 +6,9 @@ package nl.info.zac.util
 
 import jakarta.ws.rs.ApplicationPath
 import jakarta.ws.rs.core.Application
+import nl.info.zac.app.search.model.RestDocumentZoekObject
+import nl.info.zac.app.search.model.RestTaakZoekObject
+import nl.info.zac.app.search.model.RestZaakZoekObject
 import nl.info.zac.websocket.event.FixedScreenEventResourceId
 import nl.info.zac.websocket.event.ScreenEvent
 import org.eclipse.microprofile.openapi.annotations.Components
@@ -18,8 +21,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema
 @AllOpen
 @OpenAPIDefinition(
     info = Info(title = "Zaakafhandelcomponent backend API", version = "1.0"),
-    // The websocket messages are not part of any REST operation, so they are added to the OpenAPI spec explicitly
-    // to generate the frontend types for the websocket contract from it.
+    // No REST operation mentions these types, so they are added to the OpenAPI spec explicitly to generate the frontend
+    // types from it: the websocket messages, and the search results, which the operations only declare as their base type.
     components = Components(
         schemas = [
             Schema(name = "ScreenEvent", implementation = ScreenEvent::class),
@@ -35,7 +38,10 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema
                     FixedScreenEventResourceId.ONTKOPPELDE_DOCUMENTEN,
                     FixedScreenEventResourceId.INBOX_PRODUCTAANVRAGEN
                 ]
-            )
+            ),
+            Schema(name = "RestZaakZoekObject", implementation = RestZaakZoekObject::class),
+            Schema(name = "RestTaakZoekObject", implementation = RestTaakZoekObject::class),
+            Schema(name = "RestDocumentZoekObject", implementation = RestDocumentZoekObject::class)
         ]
     )
 )

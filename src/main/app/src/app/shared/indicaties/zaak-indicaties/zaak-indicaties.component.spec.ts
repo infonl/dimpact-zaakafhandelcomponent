@@ -7,7 +7,6 @@ import { TranslateLoader, provideTranslateService } from "@ngx-translate/core";
 import { render, screen, within } from "@testing-library/angular";
 import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
-import { ZaakZoekObject } from "../../../zoeken/model/zaken/zaak-zoek-object";
 import { GeneratedType } from "../../utils/generated-types";
 import { IndicatiesLayout } from "../indicaties.component";
 import { ZaakIndicatiesComponent } from "./zaak-indicaties.component";
@@ -26,13 +25,14 @@ const makeZaak = (
     ...fields,
   });
 
-const makeZaakZoekObject = (fields: Partial<ZaakZoekObject> = {}) =>
-  fromPartial<ZaakZoekObject>({ ...fields });
+const makeZaakZoekObject = (
+  fields: Partial<GeneratedType<"RestZaakZoekObject">> = {},
+) => fromPartial<GeneratedType<"RestZaakZoekObject">>({ ...fields });
 
 const setup = async (inputs: {
   layout: IndicatiesLayout;
   zaak?: GeneratedType<"RestZaak">;
-  zaakZoekObject?: ZaakZoekObject;
+  zaakZoekObject?: GeneratedType<"RestZaakZoekObject">;
 }) => {
   const view = await render(ZaakIndicatiesComponent, {
     inputs,

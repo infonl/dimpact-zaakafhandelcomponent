@@ -10,11 +10,13 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
-import { DocumentZoekObject } from "../../model/documenten/document-zoek-object";
+import { GeneratedType } from "../../../shared/utils/generated-types";
 import { DocumentZoekObjectComponent } from "./document-zoek-object.component";
 
-const makeDocument = (fields: Partial<DocumentZoekObject> = {}) =>
-  fromPartial<DocumentZoekObject>({
+const makeDocument = (
+  fields: Partial<GeneratedType<"RestDocumentZoekObject">> = {},
+) =>
+  fromPartial<GeneratedType<"RestDocumentZoekObject">>({
     type: "DOCUMENT",
     id: "fakeDocumentUuid",
     titel: "fakeDocumentTitel",

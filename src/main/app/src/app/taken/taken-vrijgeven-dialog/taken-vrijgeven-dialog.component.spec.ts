@@ -22,11 +22,11 @@ import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { TakenVrijgevenDialogComponent } from "./taken-vrijgeven-dialog.component";
 
-const makeTaak = (fields: Partial<TaakZoekObject> = {}) =>
-  fromPartial<TaakZoekObject>({
+const makeTaak = (fields: Partial<GeneratedType<"RestTaakZoekObject">> = {}) =>
+  fromPartial<GeneratedType<"RestTaakZoekObject">>({
     id: "fakeTaakId",
     zaakUuid: "fakeZaakUuid",
     behandelaarGebruikersnaam: "fakeBehandelaar",
@@ -44,7 +44,9 @@ describe(TakenVrijgevenDialogComponent.name, () => {
     user = userEvent.setup();
   });
 
-  async function setup(taken: TaakZoekObject[] = [makeTaak()]) {
+  async function setup(
+    taken: GeneratedType<"RestTaakZoekObject">[] = [makeTaak()],
+  ) {
     dialogRef = fromPartial<MatDialogRef<TakenVrijgevenDialogComponent>>({
       close: jest.fn(),
       disableClose: false,

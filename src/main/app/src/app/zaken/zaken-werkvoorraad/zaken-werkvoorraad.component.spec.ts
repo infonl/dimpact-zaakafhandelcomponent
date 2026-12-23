@@ -31,7 +31,6 @@ import { ColumnPickerValue } from "../../shared/dynamic-table/column-picker/colu
 import { TabelGegevens } from "../../shared/dynamic-table/model/tabel-gegevens";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZakenWerkvoorraadComponent } from "./zaken-werkvoorraad.component";
 
 describe(ZakenWerkvoorraadComponent.name, () => {
@@ -86,7 +85,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
     fixture.detectChanges();
   }
 
-  async function showZaken(...zaken: ZaakZoekObject[]) {
+  async function showZaken(...zaken: GeneratedType<"RestZaakZoekObject">[]) {
     await sleep();
     // the search query starts its request when change detection runs its effects
     fixture.detectChanges();
@@ -128,12 +127,14 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       "for user %s it should return %o",
       async (user: string, expectation: boolean) => {
         await setup();
-        const zaakZoekObject = fromPartial<ZaakZoekObject>({
-          id: "zaak1",
-          rechten: { canToekennen: true },
-          groepId: "groupA",
-          behandelaarGebruikersnaam: user,
-        });
+        const zaakZoekObject = fromPartial<GeneratedType<"RestZaakZoekObject">>(
+          {
+            id: "zaak1",
+            rechten: { canToekennen: true },
+            groepId: "groupA",
+            behandelaarGebruikersnaam: user,
+          },
+        );
 
         expect(component["showAssignToMe"](zaakZoekObject)).toBe(expectation);
       },
@@ -141,7 +142,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
 
     it("returns false when zaakZoekObject.rechten.toekennen is false", async () => {
       await setup();
-      const zaakZoekObject = fromPartial<ZaakZoekObject>({
+      const zaakZoekObject = fromPartial<GeneratedType<"RestZaakZoekObject">>({
         id: "zaak-no-assign",
         rechten: { canToekennen: false },
         groepId: "groupA",
@@ -156,7 +157,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
         identityService.readLoggedInUser().queryKey,
         null as never,
       );
-      const zaakZoekObject = fromPartial<ZaakZoekObject>({
+      const zaakZoekObject = fromPartial<GeneratedType<"RestZaakZoekObject">>({
         id: "zaak-no-user",
         rechten: { canToekennen: true },
         groepId: "groupA",
@@ -169,7 +170,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
 
     it("returns false when the user is not in the zaak's group", async () => {
       await setup();
-      const zaakZoekObject = fromPartial<ZaakZoekObject>({
+      const zaakZoekObject = fromPartial<GeneratedType<"RestZaakZoekObject">>({
         id: "zaak-other-group",
         rechten: { canToekennen: true },
         groepId: "groupC",
@@ -181,7 +182,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
 
   describe("assigning a zaak to yourself", () => {
     const zaakZoekObject = () =>
-      fromPartial<ZaakZoekObject>({
+      fromPartial<GeneratedType<"RestZaakZoekObject">>({
         id: "fakeZaakUuid",
         identificatie: "ZAAK-1",
         groepId: "groupA",
@@ -254,7 +255,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       await setup();
       await showZaken(
         zaakZoekObject(),
-        fromPartial<ZaakZoekObject>({
+        fromPartial<GeneratedType<"RestZaakZoekObject">>({
           ...zaakZoekObject(),
           id: "otherZaakUuid",
           identificatie: "ZAAK-2",
@@ -277,7 +278,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       await setup();
       await showZaken(
         zaakZoekObject(),
-        fromPartial<ZaakZoekObject>({
+        fromPartial<GeneratedType<"RestZaakZoekObject">>({
           ...zaakZoekObject(),
           id: "otherZaakUuid",
           identificatie: "ZAAK-2",
@@ -317,7 +318,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
 
   describe("a row that changes while it is expanded and selected", () => {
     const zaakZoekObject = () =>
-      fromPartial<ZaakZoekObject>({
+      fromPartial<GeneratedType<"RestZaakZoekObject">>({
         id: "fakeZaakUuid",
         identificatie: "ZAAK-1",
         groepId: "groupA",
@@ -403,13 +404,13 @@ describe(ZakenWerkvoorraadComponent.name, () => {
   });
 
   describe("selection", () => {
-    const mockZaak1 = fromPartial<ZaakZoekObject>({
+    const mockZaak1 = fromPartial<GeneratedType<"RestZaakZoekObject">>({
       id: "zaak1",
       rechten: { canToekennen: true },
       groepId: "groupA",
     });
 
-    const mockZaak2 = fromPartial<ZaakZoekObject>({
+    const mockZaak2 = fromPartial<GeneratedType<"RestZaakZoekObject">>({
       id: "zaak2",
       rechten: { canToekennen: true },
       groepId: "groupA",
@@ -533,21 +534,25 @@ describe(ZakenWerkvoorraadComponent.name, () => {
     });
   });
   describe("skipped zaken in a batch verdelen or vrijgeven", () => {
-    const geautoriseerdeZaak = fromPartial<ZaakZoekObject>({
-      id: "zaak-geautoriseerd",
-      rechten: { canToekennen: true },
-      groepId: "groupA",
-      behandelaarGebruikersnaam: "user2",
-      isZaakspecifiekGeautoriseerd: true,
-    });
-    const tweedeGeautoriseerdeZaak = fromPartial<ZaakZoekObject>({
+    const geautoriseerdeZaak = fromPartial<GeneratedType<"RestZaakZoekObject">>(
+      {
+        id: "zaak-geautoriseerd",
+        rechten: { canToekennen: true },
+        groepId: "groupA",
+        behandelaarGebruikersnaam: "user2",
+        isZaakspecifiekGeautoriseerd: true,
+      },
+    );
+    const tweedeGeautoriseerdeZaak = fromPartial<
+      GeneratedType<"RestZaakZoekObject">
+    >({
       id: "zaak-geautoriseerd-2",
       rechten: { canToekennen: true },
       groepId: "groupA",
       behandelaarGebruikersnaam: "user2",
       isZaakspecifiekGeautoriseerd: true,
     });
-    const gewoneZaak = fromPartial<ZaakZoekObject>({
+    const gewoneZaak = fromPartial<GeneratedType<"RestZaakZoekObject">>({
       id: "zaak-gewoon",
       rechten: { canToekennen: true },
       groepId: "groupA",
@@ -562,7 +567,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
 
     let openSnackbar: jest.SpyInstance;
     let showProgress: jest.SpyInstance;
-    let dialogData: ZaakZoekObject[] | undefined;
+    let dialogData: GeneratedType<"RestZaakZoekObject">[] | undefined;
 
     async function setupWithMockedBatchProcess(
       dialogResult: unknown = groepZonderBehandelaar,
@@ -583,7 +588,9 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       jest
         .spyOn(component["dialog"], "open")
         .mockImplementation((_component, config) => {
-          dialogData = (config?.data as { zaken: ZaakZoekObject[] }).zaken;
+          dialogData = (
+            config?.data as { zaken: GeneratedType<"RestZaakZoekObject">[] }
+          ).zaken;
           return fromPartial<MatDialogRef<unknown>>({
             beforeClosed: () => of(dialogResult),
           });
@@ -687,14 +694,14 @@ describe(ZakenWerkvoorraadComponent.name, () => {
   });
 
   describe("following ZAC's own events in a batch verdelen or vrijgeven", () => {
-    const eersteZaak = fromPartial<ZaakZoekObject>({
+    const eersteZaak = fromPartial<GeneratedType<"RestZaakZoekObject">>({
       id: "zaak-1",
       groepId: "groupA",
       groepNaam: "Groep A",
       behandelaarGebruikersnaam: "user2",
       behandelaarNaam: "Tweede Gebruiker",
     });
-    const tweedeZaak = fromPartial<ZaakZoekObject>({
+    const tweedeZaak = fromPartial<GeneratedType<"RestZaakZoekObject">>({
       id: "zaak-2",
       groepId: "groupA",
       groepNaam: "Groep A",
