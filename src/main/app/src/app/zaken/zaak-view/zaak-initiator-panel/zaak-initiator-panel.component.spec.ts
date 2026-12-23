@@ -13,11 +13,10 @@ import {
   queryOptions,
 } from "@tanstack/angular-query-experimental";
 import { within } from "@testing-library/angular";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { KlantenService } from "../../../klanten/klanten.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import { required } from "../../../shared/utils/required";
 import { ZaakInitiatorPanelComponent } from "./zaak-initiator-panel.component";
 
 describe(ZaakInitiatorPanelComponent.name, () => {

@@ -8,11 +8,10 @@ import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
-import { fromPartial } from "../../test-helpers";
+import { fromPartial, required } from "../../test-helpers";
 import { ConfirmDialogComponent } from "../shared/confirm-dialog/confirm-dialog.component";
 import { DialogWrite } from "../shared/dialog/dialog-write";
 import { RedenDialogFormComponent } from "../shared/dialog/reden-dialog-form/reden-dialog-form.component";
-import { required } from "../shared/utils/required";
 import { DocumentDialogService } from "./document-dialog.service";
 
 // A write is opaque to this service: it only hands it to the dialog.

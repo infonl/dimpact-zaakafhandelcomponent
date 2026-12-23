@@ -68,10 +68,9 @@ jest.mock("proj4", () => ({
 
 import * as ol from "ol/index.js";
 import * as source from "ol/source.js";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { BagLocatieComponent } from "./bag-locatie.component";
 
 type Geometry = GeneratedType<"RestGeometry">;

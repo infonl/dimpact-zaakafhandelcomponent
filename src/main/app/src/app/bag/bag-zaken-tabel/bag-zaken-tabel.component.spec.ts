@@ -17,12 +17,12 @@ import {
   fromPartial,
   provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
+  required,
 } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
 import { BagZakenTabelComponent } from "./bag-zaken-tabel.component";
 

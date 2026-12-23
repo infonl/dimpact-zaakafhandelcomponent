@@ -18,7 +18,7 @@ import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of, ReplaySubject } from "rxjs";
-import { fromPartial, receiveScreenEvent } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { ConfirmDialogData } from "../../shared/confirm-dialog/confirm-dialog.component";
@@ -26,7 +26,6 @@ import { RedenDialogData } from "../../shared/dialog/reden-dialog-form/reden-dia
 import { MenuMode } from "../../shared/side-nav/side-nav.component";
 import { SideNavUtil } from "../../shared/side-nav/side-nav.util";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { InformatieObjectEditComponent } from "../informatie-object-edit/informatie-object-edit.component";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 import { FileFormat } from "../model/file-format";

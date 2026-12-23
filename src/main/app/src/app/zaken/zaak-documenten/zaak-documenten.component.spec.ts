@@ -11,14 +11,13 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { render, RenderResult, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY, of } from "rxjs";
-import { fromPartial, receiveScreenEvent } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { DocumentDialogService } from "../../informatie-objecten/document-dialog.service";
 import { GekoppeldeZaakEnkelvoudigInformatieobject } from "../../informatie-objecten/model/gekoppelde.zaak.enkelvoudig.informatieobject";
 import { RedenDialogFormComponent } from "../../shared/dialog/reden-dialog-form/reden-dialog-form.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { ZaakDocumentenComponent } from "./zaak-documenten.component";
 
 const LIST_URL = "/rest/informatieobjecten/informatieobjectenList";

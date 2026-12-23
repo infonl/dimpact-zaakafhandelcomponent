@@ -17,13 +17,13 @@ import {
   createMutationOptions,
   createQueryOptions,
   fromPartial,
+  required,
 } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { BpmnService } from "../bpmn.service";
 import { BpmnProcessDefinitionsComponent } from "./bpmn-process-definitions.component";
 import { extractBpmnProcessKey, readFileContent } from "./file.helper";

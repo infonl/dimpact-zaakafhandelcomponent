@@ -15,10 +15,13 @@ import {
   provideQueryClient,
 } from "@tanstack/angular-query-experimental";
 import { testQueryClient } from "../../../setupJest";
-import { fromPartial, runMutationOnSuccess } from "../../test-helpers";
+import {
+  fromPartial,
+  required,
+  runMutationOnSuccess,
+} from "../../test-helpers";
 import { UtilService } from "../core/service/util.service";
 import { GeneratedType } from "../shared/utils/generated-types";
-import { required } from "../shared/utils/required";
 import { ReferentieTabelService } from "./referentie-tabel.service";
 
 describe(ReferentieTabelService.name, () => {

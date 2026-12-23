@@ -17,11 +17,10 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { fromPartial } from "../../../test-helpers";
+import { fromPartial, required } from "../../../test-helpers";
 import { UtilService } from "../../core/service/util.service";
 import { PaginatorTranslator } from "../../shared/paginator/paginator-translator";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import {
   INRICHTINGSCHECK_FILTER_DEBOUNCE_MS,
   InrichtingscheckComponent,

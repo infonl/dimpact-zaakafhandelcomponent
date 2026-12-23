@@ -12,7 +12,11 @@ import { FormGroup } from "@angular/forms";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { sleep, testQueryClient } from "../../../../../setupJest";
-import { createQueryOptions, fromPartial } from "../../../../test-helpers";
+import {
+  createQueryOptions,
+  fromPartial,
+  required,
+} from "../../../../test-helpers";
 import {
   isPickedDate,
   toApiDate,
@@ -22,7 +26,6 @@ import {
 import { InformatieObjectenService } from "../../../informatie-objecten/informatie-objecten.service";
 import { FormField } from "../../../shared/form/composed-form/form-field.types";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import { required } from "../../../shared/utils/required";
 import { mapFormGroupToTaskData } from "../taak.utils";
 import { DocumentVerzendenPostTaskForm } from "./document-verzenden-post-task-form";
 

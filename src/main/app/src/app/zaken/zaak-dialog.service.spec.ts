@@ -8,14 +8,13 @@ import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { DialogWrite } from "../shared/dialog/dialog-write";
 import {
   RedenDialogData,
   RedenDialogFormComponent,
 } from "../shared/dialog/reden-dialog-form/reden-dialog-form.component";
 import { GeneratedType } from "../shared/utils/generated-types";
-import { required } from "../shared/utils/required";
 import { ZaakAfbrekenDialogFormComponent } from "./zaak-afbreken-dialog-form/zaak-afbreken-dialog-form.component";
 import { ZaakDialogService } from "./zaak-dialog.service";
 import { ZaakspecifiekeAutorisatieOpheffenDialogComponent } from "./zaakspecifieke-autorisatie-opheffen-dialog/zaakspecifieke-autorisatie-opheffen-dialog.component";
