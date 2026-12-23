@@ -29,7 +29,6 @@ import {
 import { Subscription } from "rxjs";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { hasActiveSearchFilters } from "../../zoeken/model/zoek-parameters";
 import { GebruikersvoorkeurenService } from "../gebruikersvoorkeuren.service";
 import { ZoekopdrachtSaveDialogComponent } from "../zoekopdracht-save-dialog/zoekopdracht-save-dialog.component";
@@ -127,7 +126,8 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
     zoekopdracht: GeneratedType<"RestZoekopdracht">,
   ) {
     $event.stopPropagation();
-    this.deleteZoekopdrachtMutation.mutate(required(zoekopdracht.id, "id"));
+    if (!zoekopdracht.id) return;
+    this.deleteZoekopdrachtMutation.mutate(zoekopdracht.id);
   }
 
   protected clearActief(emit?: boolean) {

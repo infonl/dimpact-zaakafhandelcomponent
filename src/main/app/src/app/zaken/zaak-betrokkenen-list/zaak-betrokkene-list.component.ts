@@ -20,7 +20,6 @@ import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { BetrokkeneIdentificatie } from "../model/betrokkeneIdentificatie";
 import { BetrokkeneLinkComponent } from "../zaak-betrokkenen/betrokkene-link.component";
 import { ZaakDialogService } from "../zaak-dialog.service";
@@ -81,9 +80,13 @@ export class ZaakBetrokkeneListComponent {
     this.setBetrokkeneGegevens(betrokkene, "LOADING");
     switch (betrokkene.type) {
       case "NATUURLIJK_PERSOON": {
+        const { temporaryPersonId } = betrokkene;
+        if (!temporaryPersonId) {
+          throw new Error("The person has no temporaryPersonId");
+        }
         const persoon = await this.queryClient.query({
           ...this.klantenService.readPersoon(
-            required(betrokkene.temporaryPersonId, "temporaryPersonId"),
+            temporaryPersonId,
             this.zaak().zaaktype.uuid,
           ),
           staleTime: "static",

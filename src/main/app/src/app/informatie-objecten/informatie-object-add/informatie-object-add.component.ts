@@ -39,7 +39,6 @@ import { ZacSelect } from "../../shared/form/select/select";
 import { PostBody } from "../../shared/http/http-client";
 import { toDocumentFormData } from "../../shared/utils/file-upload";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 import { InformatieobjectStatus } from "../model/informatieobject-status.enum";
 
@@ -96,7 +95,7 @@ export class InformatieObjectAddComponent {
       this.document.emit(document);
       if (this.form.controls.addOtherInfoObject.value) {
         const oldValues = this.form.getRawValue();
-        oldValues.titel = null;
+        oldValues.titel = "";
         oldValues.bestand = null;
         this.form.reset(oldValues);
         this.createDocumentMutation.reset();
@@ -131,7 +130,7 @@ export class InformatieObjectAddComponent {
 
   protected readonly form = this.formBuilder.group({
     bestand: this.formBuilder.control<File | null>(null, []),
-    titel: this.formBuilder.control<string | null>(null, [
+    titel: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(100),
     ]),
@@ -157,7 +156,7 @@ export class InformatieObjectAddComponent {
     vertrouwelijkheidaanduiding: this.formBuilder.control<
       (typeof this.vertrouwelijkheidsAanduidingen)[number] | null
     >(null, [Validators.required]),
-    auteur: this.formBuilder.control<string | null>(null, [
+    auteur: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(200),
     ]),
@@ -171,7 +170,7 @@ export class InformatieObjectAddComponent {
   constructor() {
     effect(() => {
       this.form.controls.auteur.setValue(
-        this.loggedInUserQuery.data()?.naam ?? null,
+        this.loggedInUserQuery.data()?.naam ?? "",
       );
     });
 
@@ -240,23 +239,23 @@ export class InformatieObjectAddComponent {
 
   protected submit() {
     const value = this.form.getRawValue();
+    const { informatieobjectType, taal } = value;
+    if (!informatieobjectType || !taal) return;
+
     const payload = {
       bestand: value.bestand,
       bestandsnaam: value.bestand?.name,
       formaat: value.bestand?.type,
-      titel: required(value.titel, "titel"),
+      titel: value.titel,
       beschrijving: value.beschrijving,
-      informatieobjectTypeUUID: required(
-        value.informatieobjectType,
-        "informatieobjectType",
-      ).uuid,
+      informatieobjectTypeUUID: informatieobjectType.uuid,
       status: value.status?.value as unknown as GeneratedType<"StatusEnum">,
       vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
       creatiedatum: toApiDate(value.creatiedatum),
       verzenddatum: toApiDate(value.verzenddatum),
       ontvangstdatum: toApiDate(value.ontvangstdatum),
-      taal: required(value.taal, "taal").code,
-      auteur: required(value.auteur, "auteur"),
+      taal: taal.code,
+      auteur: value.auteur,
     };
     const formData = toDocumentFormData(payload);
 
