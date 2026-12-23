@@ -76,6 +76,7 @@
     "@angular/language-service": "22.3.4",
     "@eslint/js": "10.0.1",
     "@formio/core": "2.9.3",
+    "@formio/deprecated-types": "0.1.0",
     "@testing-library/angular": "19.7.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",

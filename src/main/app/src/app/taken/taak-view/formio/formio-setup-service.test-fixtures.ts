@@ -49,26 +49,25 @@ export const medewerkerComponent: ExtendedComponentSchema = {
   },
 };
 
-export const smartDocumentsTemplateGroupsComponent: ExtendedComponentSchema = {
+export const smartDocumentsTemplateGroupsComponent = {
   type: "select",
   key: "Fake_Smart_Documents_Template_Groups",
   input: true,
   attributes: {
     [ZAC_FIELD_ATTRIBUTE]: KNOWN_ZAC_FIELDS.SMART_DOCUMENTS_TEMPLATE_GROUPS,
   },
-};
+} satisfies ExtendedComponentSchema;
 
-export const smartDocumentsTemplateGroupTemplatesComponent: ExtendedComponentSchema =
-  {
-    type: "select",
-    key: "SD_SmartDocuments_TemplateGroupTemplates",
-    input: true,
-    refreshOn: smartDocumentsTemplateGroupsComponent.key,
-    attributes: {
-      [ZAC_FIELD_ATTRIBUTE]:
-        KNOWN_ZAC_FIELDS.SMART_DOCUMENTS_TEMPLATE_GROUP_TEMPLATES,
-    },
-  };
+export const smartDocumentsTemplateGroupTemplatesComponent = {
+  type: "select",
+  key: "SD_SmartDocuments_TemplateGroupTemplates",
+  input: true,
+  refreshOn: smartDocumentsTemplateGroupsComponent.key,
+  attributes: {
+    [ZAC_FIELD_ATTRIBUTE]:
+      KNOWN_ZAC_FIELDS.SMART_DOCUMENTS_TEMPLATE_GROUP_TEMPLATES,
+  },
+} satisfies ExtendedComponentSchema;
 
 export const documentsFieldset: ExtendedComponentSchema = {
   type: "select",
