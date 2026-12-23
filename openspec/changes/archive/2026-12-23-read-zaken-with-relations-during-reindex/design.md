@@ -16,3 +16,15 @@ has neither problem. A zaak stays in it for one minute at most, because a zaak c
 ### Two pages at the same time, on a separate dispatcher
 A page waits for its own conversions. On one shared dispatcher the pages could take every thread that the conversions
 need. In measurements with 3,000 zaken more than two pages at once gave little extra speed.
+
+### `_zoek` without the rollen
+The Zaken API takes most of its time for the rollen. Taken and documenten only need the rollen of a zaakspecifiek
+geautoriseerde zaak, so `_zoek` expands only the eigenschappen, and the rollen of such a zaak are read when needed.
+
+### Measured and not done
+- Pages of 250 or 500 zaken: the time for each zaak stays the same or increases.
+- Several pages of taken or documenten at the same time: no reliable gain, because the calls for each document already
+  use the eight conversions that run at the same time.
+- Taken with all their variables in one Flowable query: slower than a query for each taak.
+- All links between documenten and besluiten or zaken in one call: the APIs return these lists without pages, so the
+  response grows with the environment.

@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.TestDispatcher
 import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.drc.model.EnkelvoudigInformatieobjectListParameters
 import nl.info.client.zgw.drc.model.createEnkelvoudigInformatieObject
+import nl.info.client.zgw.drc.model.generated.EnkelvoudigInformatieObject
 import nl.info.client.zgw.model.createMedewerkerIdentificatie
 import nl.info.client.zgw.model.createRolMedewerker
 import nl.info.client.zgw.model.createZaak
@@ -44,6 +45,7 @@ import nl.info.client.zgw.zrc.model.generated.ZaakInformatieObject
 import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
 import nl.info.client.zgw.ztc.model.createZaakType
 import nl.info.zac.authentication.LoggedInUserProvider
+import nl.info.zac.flowable.ZaakVariabelenService.Companion.VAR_ZAAK_UUID
 import nl.info.zac.flowable.task.FlowableTaskService
 import nl.info.zac.log.CapturedLogText
 import nl.info.zac.log.captureLogTexts
@@ -74,6 +76,7 @@ import org.apache.solr.common.SolrDocument
 import org.apache.solr.common.SolrDocumentList
 import org.apache.solr.common.params.CursorMarkParams
 import org.flowable.task.api.Task
+import org.flowable.task.api.TaskInfo
 import org.flowable.task.api.history.HistoricTaskInstance
 import java.io.IOException
 import java.net.URI
@@ -708,7 +711,7 @@ class IndexingServiceTest : BehaviorSpec({
         val documentUUID = zaakInformatieobject.informatieobject.extractUuid().toString()
         every { ctx.zaakZoekObjectConverter.convert(zaak.uuid.toString(), any(), any()) } returns createZaakZoekObject()
         every { ctx.flowableTaskService.listTasksForZaak(zaak.uuid) } returns listOf(openTask, finishedTask)
-        every { ctx.taakZoekObjectConverter.convert(any(), any(), any<ReindexCache>()) } returns createTaakZoekObject()
+        every { ctx.taakZoekObjectConverter.convert(any<String>(), any(), any<ReindexCache>()) } returns createTaakZoekObject()
         every { ctx.solrClient.deleteById("fakeFinishedTaskId") } returns UpdateResponse()
         every { ctx.zrcClientService.readZaak(zaak.uuid) } returns zaak
         every { ctx.zrcClientService.listZaakinformatieobjecten(zaak) } returns listOf(zaakInformatieobject)
@@ -969,13 +972,25 @@ class IndexingServiceTest : BehaviorSpec({
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
         every { ctx.converterInstancesIterator.hasNext() } returns true
         every { ctx.converterInstancesIterator.next() } returns documentZoekObjectConverter
+        every { ctx.zrcClientService.listZaakinformatieobjecten(any<EnkelvoudigInformatieObject>()) } returns
+            listOf(createZaakInformatieobjectForReads(zaak = URI("https://example.com/zaken/${UUID.randomUUID()}")))
         informatieobjectenPage1.forEachIndexed { index, informatieobject ->
             every {
-                documentZoekObjectConverter.convert(informatieobject, any(), any())
+                documentZoekObjectConverter.convert(
+                    document = informatieobject,
+                    zaakInformatieobject = any(),
+                    zaakAutorisatieGegevens = any(),
+                    reindexCache = any()
+                )
             } returns documentZoekObjectenPage1[index]
         }
         every {
-            documentZoekObjectConverter.convert(informatieobjectPage2, any(), any())
+            documentZoekObjectConverter.convert(
+                document = informatieobjectPage2,
+                zaakInformatieobject = any(),
+                zaakAutorisatieGegevens = any(),
+                reindexCache = any()
+            )
         } returns documentZoekObjectPage2
 
         `when`("reindexing of informatieobjecten is called") {
@@ -986,7 +1001,12 @@ class IndexingServiceTest : BehaviorSpec({
                     ctx.drcClientService.listEnkelvoudigInformatieObjecten(
                         match<EnkelvoudigInformatieobjectListParameters> { it.page == 2 }
                     )
-                    documentZoekObjectConverter.convert(informatieobjectPage2, any(), any())
+                    documentZoekObjectConverter.convert(
+                        document = informatieobjectPage2,
+                        zaakInformatieobject = any(),
+                        zaakAutorisatieGegevens = any(),
+                        reindexCache = any()
+                    )
                 }
             }
         }
@@ -1029,11 +1049,18 @@ class IndexingServiceTest : BehaviorSpec({
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
         every { ctx.converterInstancesIterator.hasNext() } returns true
         every { ctx.converterInstancesIterator.next() } returns documentZoekObjectConverter
+        every { ctx.zrcClientService.listZaakinformatieobjecten(any<EnkelvoudigInformatieObject>()) } returns
+            listOf(createZaakInformatieobjectForReads(zaak = URI("https://example.com/zaken/$zaakUUID")))
         listOf(informatieobjectPage1, informatieobjectPage2).forEach { informatieobject ->
             every {
-                documentZoekObjectConverter.convert(informatieobject, any(), any())
+                documentZoekObjectConverter.convert(
+                    document = informatieobject,
+                    zaakInformatieobject = any(),
+                    zaakAutorisatieGegevens = any(),
+                    reindexCache = any()
+                )
             } answers {
-                secondArg<(UUID) -> ZaakAutorisatieGegevens>().invoke(zaakUUID).geautoriseerdeMedewerkers
+                thirdArg<(UUID) -> ZaakAutorisatieGegevens>().invoke(zaakUUID).geautoriseerdeMedewerkers
                 createDocumentZoekObject()
             }
         }
@@ -1080,7 +1107,12 @@ class IndexingServiceTest : BehaviorSpec({
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
         every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
         every { ctx.converterInstancesIterator.next() } returns taakZoekObjectConverter
-        every { taakZoekObjectConverter.convert(any(), any(), any<ReindexCache>()) } throws RuntimeException("fake conversion failure")
+        every { ctx.flowableTaskService.readTask(any()) } returns mockk<Task> {
+            every { processVariables } returns mapOf(VAR_ZAAK_UUID to UUID.randomUUID())
+            every { taskLocalVariables } returns emptyMap()
+            every { scopeType } returns null
+        }
+        every { taakZoekObjectConverter.convert(any<TaskInfo>(), any(), any()) } throws RuntimeException("fake conversion failure")
 
         `when`("reindexing of taken is called") {
             ctx.indexingService.reindex(ZoekObjectType.TAAK)
@@ -1129,13 +1161,25 @@ class IndexingServiceTest : BehaviorSpec({
         every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
         every { ctx.converterInstancesIterator.next() } returns documentZoekObjectConverter
         every {
-            documentZoekObjectConverter.convert(informatieobjecten[0], any(), any())
+            documentZoekObjectConverter.convert(
+                document = informatieobjecten[0],
+                zaakInformatieobject = any(),
+                zaakAutorisatieGegevens = any(),
+                reindexCache = any()
+            )
         } returns convertedDocumentZoekObject
+        listOf(informatieobjecten[0], informatieobjecten[2]).forEach { informatieobject ->
+            every { ctx.zrcClientService.listZaakinformatieobjecten(informatieobject) } returns
+                listOf(createZaakInformatieobjectForReads())
+        }
+        every { ctx.zrcClientService.listZaakinformatieobjecten(informatieobjecten[1]) } returns emptyList()
         every {
-            documentZoekObjectConverter.convert(informatieobjecten[1], any(), any())
-        } returns null
-        every {
-            documentZoekObjectConverter.convert(informatieobjecten[2], any(), any())
+            documentZoekObjectConverter.convert(
+                document = informatieobjecten[2],
+                zaakInformatieobject = any(),
+                zaakAutorisatieGegevens = any(),
+                reindexCache = any()
+            )
         } throws RuntimeException("fake conversion failure")
         every { ctx.solrClient.addBeans(listOf(convertedDocumentZoekObject)) } returns UpdateResponse()
 
@@ -2305,7 +2349,14 @@ class IndexingServiceTest : BehaviorSpec({
                 reindexCache = any()
             )
         } returns taakZoekObject
-        every { ctx.documentZoekObjectConverter.convert(zaakInformatieobject, zaak, any()) } returns documentZoekObject
+        every {
+            ctx.documentZoekObjectConverter.convert(
+                zaakInformatieobject = zaakInformatieobject,
+                zaak = zaak,
+                zaakAutorisatieGegevens = any(),
+                reindexCache = any()
+            )
+        } returns documentZoekObject
 
         every { ctx.documentZoekObjectConverter.supports(ZoekObjectType.DOCUMENT) } returns true
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
@@ -2335,7 +2386,12 @@ class IndexingServiceTest : BehaviorSpec({
                         zaakAutorisatieGegevens = any(),
                         reindexCache = any()
                     )
-                    ctx.documentZoekObjectConverter.convert(zaakInformatieobject, zaak, any())
+                    ctx.documentZoekObjectConverter.convert(
+                        zaakInformatieobject = zaakInformatieobject,
+                        zaak = zaak,
+                        zaakAutorisatieGegevens = any(),
+                        reindexCache = any()
+                    )
                 }
                 verify(exactly = 1) {
                     ctx.solrClient.addBeans(listOf(zaakZoekObject))
@@ -2405,7 +2461,12 @@ class IndexingServiceTest : BehaviorSpec({
             )
         } returns zaakZoekObjectB
         every {
-            ctx.documentZoekObjectConverter.convert(any<ZaakInformatieObject>(), any<Zaak>(), any())
+            ctx.documentZoekObjectConverter.convert(
+                zaakInformatieobject = any<ZaakInformatieObject>(),
+                zaak = any<Zaak>(),
+                zaakAutorisatieGegevens = any(),
+                reindexCache = any()
+            )
         } returns documentZoekObject
 
         every { ctx.documentZoekObjectConverter.supports(ZoekObjectType.DOCUMENT) } returns true
@@ -2420,7 +2481,12 @@ class IndexingServiceTest : BehaviorSpec({
 
             then("the shared document is converted and indexed exactly once, not once per linked zaak") {
                 verify(exactly = 1) {
-                    ctx.documentZoekObjectConverter.convert(any<ZaakInformatieObject>(), any<Zaak>(), any())
+                    ctx.documentZoekObjectConverter.convert(
+                        zaakInformatieobject = any<ZaakInformatieObject>(),
+                        zaak = any<Zaak>(),
+                        zaakAutorisatieGegevens = any(),
+                        reindexCache = any()
+                    )
                     ctx.solrClient.addBeans(listOf(documentZoekObject))
                 }
                 logRecords.map { it.message } shouldContain
@@ -2648,7 +2714,12 @@ class IndexingServiceTest : BehaviorSpec({
             )
         } returns zaakZoekObject
         every {
-            ctx.documentZoekObjectConverter.convert(zaakInformatieobject, zaak, any())
+            ctx.documentZoekObjectConverter.convert(
+                zaakInformatieobject = zaakInformatieobject,
+                zaak = zaak,
+                zaakAutorisatieGegevens = any(),
+                reindexCache = any()
+            )
         } throws RuntimeException("fake document conversion failure")
 
         `when`("reindexAll is called for ZAAK and DOCUMENT") {
@@ -2799,7 +2870,14 @@ class IndexingServiceTest : BehaviorSpec({
                 reindexCache = any()
             )
         } returns zaakZoekObject
-        every { ctx.documentZoekObjectConverter.convert(zaakInformatieobject, zaak, any()) } returns documentZoekObject
+        every {
+            ctx.documentZoekObjectConverter.convert(
+                zaakInformatieobject = zaakInformatieobject,
+                zaak = zaak,
+                zaakAutorisatieGegevens = any(),
+                reindexCache = any()
+            )
+        } returns documentZoekObject
 
         `when`("reindexAll is called with the default set of all object types") {
             val logRecords = captureReindexLogTexts {
@@ -2952,11 +3030,7 @@ class IndexingServiceTest : BehaviorSpec({
         every {
             ctx.drcClientService.listEnkelvoudigInformatieObjecten(match<EnkelvoudigInformatieobjectListParameters> { it.page == 1 })
         } returns Results(listOf(orphanEnkelvoudigInformatieObject), 1)
-        // the orphan sweep falls back to the id-only convert(), which itself looks for a linked zaak
-        // and returns null (skipped) when there is none - exactly like today's independent DOCUMENT pass
-        every {
-            ctx.documentZoekObjectConverter.convert(orphanEnkelvoudigInformatieObject, any(), any())
-        } returns null
+        every { ctx.zrcClientService.listZaakinformatieobjecten(orphanEnkelvoudigInformatieObject) } returns emptyList()
 
         every {
             ctx.zaakZoekObjectConverter.convert(
@@ -2978,7 +3052,7 @@ class IndexingServiceTest : BehaviorSpec({
 
             then("the orphan document is still found by the sweep and counted as skipped") {
                 verify(exactly = 1) {
-                    ctx.documentZoekObjectConverter.convert(orphanEnkelvoudigInformatieObject, any(), any())
+                    ctx.zrcClientService.listZaakinformatieobjecten(orphanEnkelvoudigInformatieObject)
                 }
                 logRecords.map { it.message } shouldContain
                     "Reindexing finished [errorCount=0, objectType=DOCUMENT, outcome=SUCCESS, reindexedCount=0, skippedCount=1, solrDocumentCount=0, totalCount=1]"

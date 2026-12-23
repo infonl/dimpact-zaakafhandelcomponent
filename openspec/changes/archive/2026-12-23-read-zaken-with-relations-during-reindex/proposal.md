@@ -9,6 +9,7 @@ of the time goes to calls to Open Zaak: 7 to 8 calls for each zaak and 5 for eac
   cannot be read that way.
 - Process two pages of zaken at the same time.
 - Convert the documenten that the list returns, without reading each one again.
+- Read the zaken of a page of taken or documenten, and the documenten of a page of zaken, with one `_zoek` call.
 - Keep users, groups and recently read zaken in a cache that lives as long as the reindex.
 
 ## Capabilities
@@ -18,5 +19,5 @@ of the time goes to calls to Open Zaak: 7 to 8 calls for each zaak and 5 for eac
 
 ## Impact
 
-- `ZrcClient`, `ReindexSupportService`, `ZaakGedrevenReindexService` and the zoekobject converters.
+- `ZrcClient`, `DrcClient`, `ReindexSupportService`, `ZaakGedrevenReindexService` and the zoekobject converters.
 - The indexed data, the REST API and the configuration do not change.

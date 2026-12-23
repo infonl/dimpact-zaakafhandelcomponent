@@ -120,6 +120,9 @@ because one zaak of the page has a zaakgeometrie that ZAC does not support, ZAC 
 their relations; reading them one by one` and reads that page in the slower way. The reindex continues. Only when the
 log has this line for every page does something need attention: Open Zaak then does not support this `expand`.
 
+The same applies to `Cannot read the data of a page in one call; reading it one by one`, which is about the `_zoek`
+calls for the zaken of a page of taken or documenten, and for the documenten of a page of zaken.
+
 ### Deployment prerequisite for searching part of a word
 
 `SolrSchemaV10` adds an unstemmed copy of the free-text search fields, so that a searched word also finds the

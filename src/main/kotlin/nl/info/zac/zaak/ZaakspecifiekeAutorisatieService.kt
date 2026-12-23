@@ -12,9 +12,9 @@ import nl.info.client.zgw.shared.ZgwApiService
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.model.Rol
 import nl.info.client.zgw.zrc.model.RolMedewerker
-import nl.info.client.zgw.zrc.model.ZaakWithRelations
 import nl.info.client.zgw.zrc.model.generated.MedewerkerIdentificatie
 import nl.info.client.zgw.zrc.model.generated.Zaak
+import nl.info.client.zgw.zrc.model.generated.ZaakEigenschap
 import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
 import nl.info.client.zgw.zrc.util.isZaakspecifiekGeautoriseerd
 import nl.info.client.zgw.zrc.util.markZaakspecifiekGeautoriseerd
@@ -472,15 +472,17 @@ fun ZaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(
 }
 
 /**
- * Variant of [readZaakAutorisatieGegevens] for a zaak of which the relations are already read.
+ * Variant of [readZaakAutorisatieGegevens] for a zaak of which the eigenschappen are already read. When [rollen] is
+ * `null`, the rollen are only read when the medewerkers are used.
  */
-fun ZaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(zaakWithRelations: ZaakWithRelations) =
-    zaakWithRelations.zaakeigenschappen.isZaakspecifiekGeautoriseerd().let { isZaakspecifiekGeautoriseerd ->
-        ZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = isZaakspecifiekGeautoriseerd) {
-            readZaakToewijzing(
-                zaak = zaakWithRelations.zaak,
-                rollen = zaakWithRelations.rollen,
-                isZaakspecifiekGeautoriseerd = isZaakspecifiekGeautoriseerd
-            ).geautoriseerdeMedewerkerIds.toList()
-        }
+fun ZaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(
+    zaak: Zaak,
+    zaakeigenschappen: List<ZaakEigenschap>,
+    rollen: List<Rol<*>>? = null
+) = zaakeigenschappen.isZaakspecifiekGeautoriseerd().let { isZaakspecifiekGeautoriseerd ->
+    ZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = isZaakspecifiekGeautoriseerd) {
+        readZaakToewijzing(zaak = zaak, rollen = rollen, isZaakspecifiekGeautoriseerd = isZaakspecifiekGeautoriseerd)
+            .geautoriseerdeMedewerkerIds
+            .toList()
     }
+}

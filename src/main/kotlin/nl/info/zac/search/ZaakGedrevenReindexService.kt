@@ -228,6 +228,16 @@ class ZaakGedrevenReindexService @Inject constructor(
         val zaakUUIDs = zakenWithRelations?.map { it.zaak.uuid }
             ?: zrcClientService.listZakenUuids(reindexSupportService.zaakListParameters(pageNumber)).results().map { it.uuid }
         val zakenWithRelationsByUUID = zakenWithRelations.orEmpty().associateBy { it.zaak.uuid }
+        if (scope.shouldIncludeDocumenten) {
+            reindexSupportService.readDocumentsIntoCache(
+                documentUUIDs = zakenWithRelations.orEmpty()
+                    .flatMap { it.zaakinformatieobjecten }
+                    .map { it.informatieobject.extractUuid() }
+                    .distinct()
+                    .filterNot { it in alreadyIndexedInformatieobjectUUIDs },
+                reindexCache = reindexCache
+            )
+        }
 
         val pageResults = reindexSupportService.runConcurrentPageConversions(zaakUUIDs) { zaakUUID ->
             reindexZaakTakenDocumenten(
@@ -343,7 +353,12 @@ class ZaakGedrevenReindexService @Inject constructor(
                     // here ensures it is only converted/counted once for this run, via whichever of its
                     // zaken is processed first, instead of once per zaak it is linked to
                     if (alreadyIndexedInformatieobjectUUIDs.add(informatieobjectUUID)) {
-                        convertDocument(zaakInformatieobject, zaak, zaakAutorisatieGegevensReusingZaak)
+                        convertDocument(
+                            zaakInformatieobject = zaakInformatieobject,
+                            zaak = zaak,
+                            zaakAutorisatieGegevens = zaakAutorisatieGegevensReusingZaak,
+                            reindexCache = reindexCache
+                        )
                     } else {
                         null
                     }
@@ -380,12 +395,18 @@ class ZaakGedrevenReindexService @Inject constructor(
     private fun convertDocument(
         zaakInformatieobject: ZaakInformatieObject,
         zaak: Zaak,
-        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache
     ): ConversionOutcome =
         try {
             ConversionOutcome.Converted(
                 reindexSupportService.runTranslatingToIndexingException {
-                    documentZoekObjectConverter.convert(zaakInformatieobject, zaak, zaakAutorisatieGegevens)
+                    documentZoekObjectConverter.convert(
+                        zaakInformatieobject = zaakInformatieobject,
+                        zaak = zaak,
+                        zaakAutorisatieGegevens = zaakAutorisatieGegevens,
+                        reindexCache = reindexCache
+                    )
                 }
             )
         } catch (indexingException: IndexingException) {

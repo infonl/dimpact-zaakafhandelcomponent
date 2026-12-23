@@ -94,6 +94,7 @@ class TaakZoekObjectConverterTest : BehaviorSpec({
             val candidateIdentityLink = mockk<IdentityLinkInfo>()
 
             every { flowableTaskService.readTask(fakeTaskId) } returns taskInfo
+            every { taskInfo.id } returns fakeTaskId
             every { taskInfo.scopeType } returns null
             every { taskInfo.processVariables } returns mapOf(
                 VAR_ZAAK_UUID to zaakUUID,
@@ -191,6 +192,7 @@ class TaakZoekObjectConverterTest : BehaviorSpec({
             val zaakType = createZaakType(uri = zaak.zaaktype)
 
             every { flowableTaskService.readTask(fakeTaskId) } returns taskInfo
+            every { taskInfo.id } returns fakeTaskId
             every { taskInfo.scopeType } returns null
             every { taskInfo.processVariables } returns mapOf(
                 VAR_ZAAK_UUID to zaakUUID,
@@ -242,6 +244,7 @@ class TaakZoekObjectConverterTest : BehaviorSpec({
             val zaakType = createZaakType(uri = zaak.zaaktype)
 
             every { flowableTaskService.readTask(fakeTaskId) } returns taskInfo
+            every { taskInfo.id } returns fakeTaskId
             every { taskInfo.scopeType } returns null
             every { taskInfo.processVariables } returns mapOf(
                 VAR_ZAAK_UUID to zaak.uuid,

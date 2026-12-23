@@ -12,6 +12,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import jakarta.json.bind.JsonbException
 import nl.info.client.zgw.util.JSONB
 import nl.info.client.zgw.zrc.model.RolMedewerker
+import nl.info.client.zgw.zrc.model.ZaakWithEigenschappen
 import nl.info.client.zgw.zrc.model.ZaakWithRelations
 import java.util.UUID
 
@@ -90,6 +91,27 @@ class ZaakWithRelationsJsonbDeserializerTest : BehaviorSpec({
 
                 then("it is refused, so that the missing relation never looks absent") {
                     generateSequence<Throwable>(jsonbException) { it.cause }.last().message shouldContain "'$relation'"
+                }
+            }
+        }
+    }
+
+    listOf(
+        "a zaak of which the only eigenschap is expanded" to true,
+        "a zaak of which the only eigenschap is not expanded" to false
+    ).forEach { (description, isExpanded) ->
+        given(description) {
+            val json = zaakJson(expand = if (isExpanded) "{ $eigenschappenJson }" else "{}")
+
+            `when`("it is deserialized as a zaak with eigenschappen") {
+                val deserialize = { JSONB.fromJson(json, ZaakWithEigenschappen::class.java) }
+
+                then("the eigenschap is read, or else the zaak is refused") {
+                    if (isExpanded) {
+                        deserialize().zaakeigenschappen.single().waarde shouldBe "fakeWaarde"
+                    } else {
+                        shouldThrow<JsonbException> { deserialize() }
+                    }
                 }
             }
         }

@@ -11,6 +11,7 @@ import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
@@ -21,6 +22,7 @@ import nl.info.client.zgw.model.createZaak
 import nl.info.client.zgw.model.createZaakInformatieobjectForReads
 import nl.info.client.zgw.model.createZaakWithRelations
 import nl.info.client.zgw.shared.model.Results
+import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.model.ZaakListParameters
 import nl.info.client.zgw.zrc.model.ZaakUuid
@@ -287,7 +289,7 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
                 }
                 verify(exactly = 0) {
                     ctx.reindexSupportService.deleteExistingEntities(ZoekObjectType.DOCUMENT)
-                    ctx.reindexSupportService.indexeerDirectCountingSuccesses(any(), any(), any())
+                    ctx.reindexSupportService.indexDocumentsCountingSuccesses(any(), any(), any())
                 }
             }
         }
@@ -297,6 +299,7 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
         val ctx = setupContext()
         ctx.stubContinueOnExceptionsForwarding()
         ctx.stubZaakPageProcessing()
+        every { ctx.reindexSupportService.readDocumentsIntoCache(any(), any()) } just runs
         ctx.stubRunTranslatingToIndexingExceptionForwarding()
         val zaak = createZaak()
         val zaakZoekObject = createZaakZoekObject()
@@ -336,7 +339,14 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
             )
         } returns taakZoekObject
         every { ctx.zrcClientService.listZaakinformatieobjecten(zaak) } returns listOf(zaakInformatieobject)
-        every { ctx.documentZoekObjectConverter.convert(zaakInformatieobject, zaak, any()) } returns documentZoekObject
+        every {
+            ctx.documentZoekObjectConverter.convert(
+                zaakInformatieobject = zaakInformatieobject,
+                zaak = zaak,
+                zaakAutorisatieGegevens = any(),
+                reindexCache = any()
+            )
+        } returns documentZoekObject
         every {
             ctx.reindexSupportService.indexDocumentsCountingSuccesses(emptyList(), any(), any())
         } returns ReindexCounts()
@@ -365,7 +375,12 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
                         zaakAutorisatieGegevens = any(),
                         reindexCache = any()
                     )
-                    ctx.documentZoekObjectConverter.convert(zaakInformatieobject, zaak, any())
+                    ctx.documentZoekObjectConverter.convert(
+                        zaakInformatieobject = zaakInformatieobject,
+                        zaak = zaak,
+                        zaakAutorisatieGegevens = any(),
+                        reindexCache = any()
+                    )
                 }
             }
 
@@ -392,6 +407,7 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
         val zaakWithRelations = createZaakWithRelations(zaak = zaak, zaakinformatieobjecten = listOf(zaakInformatieobject))
         ctx.stubContinueOnExceptionsForwarding()
         ctx.stubZaakPageProcessing(zakenWithRelations = listOf(zaakWithRelations))
+        every { ctx.reindexSupportService.readDocumentsIntoCache(any(), any()) } just runs
         ctx.stubRunTranslatingToIndexingExceptionForwarding()
         every { ctx.zrcClientService.listZakenUuids(any()) } returns Results(listOf(ZaakUuid(zaak.uuid)), 1)
         every { ctx.drcClientService.listEnkelvoudigInformatieObjecten(any()) } returns Results(emptyList(), 1)
@@ -404,7 +420,12 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
             )
         } returns createZaakZoekObject()
         every {
-            ctx.documentZoekObjectConverter.convert(zaakInformatieobject, zaak, any())
+            ctx.documentZoekObjectConverter.convert(
+                zaakInformatieobject = zaakInformatieobject,
+                zaak = zaak,
+                zaakAutorisatieGegevens = any(),
+                reindexCache = any()
+            )
         } returns createDocumentZoekObject()
         every {
             ctx.reindexSupportService.indexDocumentsCountingSuccesses(emptyList(), any(), any())
@@ -417,6 +438,10 @@ class ZaakGedrevenReindexServiceTest : BehaviorSpec({
                 verify(exactly = 1) {
                     ctx.reindexSupportService.finishReindex(ZoekObjectType.ZAAK, ReindexSummary(1, 0, 1))
                     ctx.reindexSupportService.finishReindex(ZoekObjectType.DOCUMENT, ReindexSummary(1, 0, 1))
+                    ctx.reindexSupportService.readDocumentsIntoCache(
+                        listOf(zaakInformatieobject.informatieobject.extractUuid()),
+                        any()
+                    )
                 }
                 verify(exactly = 0) {
                     ctx.zrcClientService.readZaak(any<UUID>())

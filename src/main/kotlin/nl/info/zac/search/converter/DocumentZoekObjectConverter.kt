@@ -76,15 +76,29 @@ class DocumentZoekObjectConverter @Inject constructor(
         return convert(document, zaakAutorisatieGegevens)
     }
 
-    /**
-     * Converts the already-retrieved [document], or returns `null` when it is not linked to a zaak.
-     */
-    fun convert(
+    private fun convert(
         document: EnkelvoudigInformatieObject,
         zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
         reindexCache: ReindexCache? = null
-    ): DocumentZoekObject? {
-        val zaakInformatieobject = zrcClientService.listZaakinformatieobjecten(document).firstOrNull() ?: return null
+    ): DocumentZoekObject? =
+        zrcClientService.listZaakinformatieobjecten(document).firstOrNull()?.let { zaakInformatieobject ->
+            convert(
+                document = document,
+                zaakInformatieobject = zaakInformatieobject,
+                zaakAutorisatieGegevens = zaakAutorisatieGegevens,
+                reindexCache = reindexCache
+            )
+        }
+
+    /**
+     * Converts the already-retrieved [document] for the zaak that [zaakInformatieobject] links it to.
+     */
+    fun convert(
+        document: EnkelvoudigInformatieObject,
+        zaakInformatieobject: ZaakInformatieObject,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache?
+    ): DocumentZoekObject {
         val zaakUUID = zaakInformatieobject.zaakUUID
         val zaak = reindexCache?.readZaak(zaakUUID) { zrcClientService.readZaak(zaakUUID) }
             ?: zrcClientService.readZaak(zaakUUID)
@@ -108,9 +122,12 @@ class DocumentZoekObjectConverter @Inject constructor(
     fun convert(
         zaakInformatieobject: ZaakInformatieObject,
         zaak: Zaak,
-        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache? = null
     ): DocumentZoekObject {
-        val document = drcClientService.readEnkelvoudigInformatieobject(zaakInformatieobject.informatieobject.extractUuid())
+        val documentUUID = zaakInformatieobject.informatieobject.extractUuid()
+        val document = reindexCache?.readDocument(documentUUID) { drcClientService.readEnkelvoudigInformatieobject(documentUUID) }
+            ?: drcClientService.readEnkelvoudigInformatieobject(documentUUID)
         return convert(
             informatieobject = document,
             zaak = zaak,

@@ -21,6 +21,7 @@ import nl.info.client.zgw.zrc.model.RolListParameters
 import nl.info.client.zgw.zrc.model.ZaakInformatieobjectListParameters
 import nl.info.client.zgw.zrc.model.ZaakListParameters
 import nl.info.client.zgw.zrc.model.ZaakUuid
+import nl.info.client.zgw.zrc.model.ZaakWithEigenschappen
 import nl.info.client.zgw.zrc.model.ZaakWithRelations
 import nl.info.client.zgw.zrc.model.generated.Resultaat
 import nl.info.client.zgw.zrc.model.generated.Status
@@ -31,6 +32,7 @@ import nl.info.client.zgw.zrc.model.generated.ZaakBijwerken
 import nl.info.client.zgw.zrc.model.generated.ZaakEigenschap
 import nl.info.client.zgw.zrc.model.generated.ZaakInformatieObject
 import nl.info.client.zgw.zrc.model.generated.ZaakInformatieObjectRequest
+import nl.info.client.zgw.zrc.model.generated.ZaakZoekRequest
 import nl.info.client.zgw.zrc.model.zaakobjecten.Zaakobject
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectListParameters
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectRequest
@@ -152,6 +154,14 @@ class ZrcClientService @Inject constructor(
 
     fun listZakenWithRelations(filter: ZaakListParameters): Results<ZaakWithRelations> =
         zrcClient.zaakListWithRelations(filter)
+
+    /**
+     * Reads at most one page (100) of zaken in one call. A zaak that does not exist is absent from the result.
+     */
+    fun searchZakenWithEigenschappen(zaakUUIDs: List<UUID>): List<ZaakWithEigenschappen> =
+        zrcClient.zaakSearchWithEigenschappen(
+            ZaakZoekRequest().uuidIn(zaakUUIDs).expand(listOf(ZaakZoekRequest.ExpandEnum.EIGENSCHAPPEN))
+        ).results()
 
     fun listZaakinformatieobjecten(filter: ZaakInformatieobjectListParameters): List<ZaakInformatieObject> =
         zrcClient.zaakinformatieobjectList(filter)

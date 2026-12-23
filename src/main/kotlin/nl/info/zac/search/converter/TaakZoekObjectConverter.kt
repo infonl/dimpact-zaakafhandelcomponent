@@ -50,12 +50,26 @@ class TaakZoekObjectConverter @Inject constructor(
         id: String,
         zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
         reindexCache: ReindexCache?
+    ): TaakZoekObject = convert(flowableTaskService.readTask(id), zaakAutorisatieGegevens, reindexCache)
+
+    /**
+     * Converts the already-retrieved [taskInfo], which must include its variables and identity links.
+     */
+    fun convert(
+        taskInfo: TaskInfo,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache?
     ): TaakZoekObject {
-        val taskInfo = flowableTaskService.readTask(id)
         val zaakUUID = readZaakUUID(taskInfo)
         val zaak = reindexCache?.readZaak(zaakUUID) { zrcClientService.readZaak(zaakUUID) }
             ?: zrcClientService.readZaak(zaakUUID)
-        return convert(id, taskInfo, zaak, zaakAutorisatieGegevens, reindexCache)
+        return convert(
+            id = taskInfo.id,
+            taskInfo = taskInfo,
+            zaak = zaak,
+            zaakAutorisatieGegevens = zaakAutorisatieGegevens,
+            reindexCache = reindexCache
+        )
     }
 
     /**

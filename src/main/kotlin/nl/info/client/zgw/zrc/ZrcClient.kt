@@ -28,6 +28,7 @@ import nl.info.client.zgw.zrc.model.RolListParameters
 import nl.info.client.zgw.zrc.model.ZaakInformatieobjectListParameters
 import nl.info.client.zgw.zrc.model.ZaakListParameters
 import nl.info.client.zgw.zrc.model.ZaakUuid
+import nl.info.client.zgw.zrc.model.ZaakWithEigenschappen
 import nl.info.client.zgw.zrc.model.ZaakWithRelations
 import nl.info.client.zgw.zrc.model.generated.Resultaat
 import nl.info.client.zgw.zrc.model.generated.Status
@@ -37,6 +38,7 @@ import nl.info.client.zgw.zrc.model.generated.ZaakBijwerken
 import nl.info.client.zgw.zrc.model.generated.ZaakEigenschap
 import nl.info.client.zgw.zrc.model.generated.ZaakInformatieObject
 import nl.info.client.zgw.zrc.model.generated.ZaakInformatieObjectRequest
+import nl.info.client.zgw.zrc.model.generated.ZaakZoekRequest
 import nl.info.client.zgw.zrc.model.zaakobjecten.Zaakobject
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectListParameters
 import nl.info.client.zgw.zrc.model.zaakobjecten.ZaakobjectRequest
@@ -94,6 +96,14 @@ interface ZrcClient {
         @BeanParam parameters: ZaakListParameters,
         @QueryParam("expand") expand: String = ZaakWithRelations.EXPAND
     ): Results<ZaakWithRelations>
+
+    @POST
+    @Path("zaken/_zoek")
+    @ClientHeaderParams(
+        ClientHeaderParam(name = ACCEPT_CRS, value = arrayOf(ACCEPT_CRS_VALUE)),
+        ClientHeaderParam(name = CONTENT_CRS, value = arrayOf(CONTENT_CRS_VALUE))
+    )
+    fun zaakSearchWithEigenschappen(zaakZoekRequest: ZaakZoekRequest): Results<ZaakWithEigenschappen>
 
     @POST
     @Path("zaken")
