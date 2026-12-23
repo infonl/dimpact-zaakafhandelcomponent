@@ -63,7 +63,7 @@ function isShownFor(
   component: ExtendedComponentSchema,
   chosenResultaattype: string,
 ) {
-  return jsonLogic.apply(component.conditional.json, {
+  return jsonLogic.apply(component.conditional?.json, {
     data: { ZK_Result: chosenResultaattype },
   });
 }

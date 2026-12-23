@@ -56,7 +56,7 @@ describe(FormioSetupService.name, () => {
         );
 
         expect(
-          runCustomValidation(component.validate.custom, [
+          runCustomValidation(component.validate?.custom, [
             { selected: false },
             { selected: false },
           ]),
@@ -77,7 +77,7 @@ describe(FormioSetupService.name, () => {
         );
 
         expect(
-          runCustomValidation(component.validate.custom, [
+          runCustomValidation(component.validate?.custom, [
             { selected: false },
             { selected: true },
           ]),
@@ -96,8 +96,8 @@ describe(FormioSetupService.name, () => {
           taak,
         );
 
-        expect(component.validate.required).toBe(true);
-        expect(component.validate.custom).toContain("row.selected");
+        expect(component.validate?.required).toBe(true);
+        expect(component.validate?.custom).toContain("row.selected");
       });
 
       it("should leave a custom validation defined by the form author untouched", async () => {
@@ -112,7 +112,7 @@ describe(FormioSetupService.name, () => {
           taak,
         );
 
-        expect(component.validate.custom).toBe("valid = true");
+        expect(component.validate?.custom).toBe("valid = true");
       });
 
       it("should populate the datagrid with all zaak documents, unselected", async () => {
