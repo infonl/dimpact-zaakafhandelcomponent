@@ -1,11 +1,8 @@
 /*
- * SPDX-FileCopyrightText: 2022 Atos
+ * SPDX-FileCopyrightText: 2022 Atos, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-/**
- * @deprecated - use the `GeneratedType`
- */
 export enum FilterVeld {
   TYPE = "TYPE",
   ZAAKTYPE = "ZAAKTYPE",

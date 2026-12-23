@@ -7,7 +7,7 @@ import { ComponentFixture } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
-  provideAngularQuery,
+  provideTanStackQuery,
   QueryClient,
 } from "@tanstack/angular-query-experimental";
 import { fireEvent, render, screen, within } from "@testing-library/angular";
@@ -90,7 +90,7 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
     const view = await render(BpmnProcessDefinitionsComponent, {
       providers: [
         provideTranslateService(),
-        provideAngularQuery(
+        provideTanStackQuery(
           new QueryClient({ defaultOptions: { queries: { retry: false } } }),
         ),
         { provide: BpmnService, useValue: bpmnService },

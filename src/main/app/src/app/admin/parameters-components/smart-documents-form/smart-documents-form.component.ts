@@ -3,8 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { FlatTreeControl } from "@angular/cdk/tree";
-
 import {
   Component,
   effect,
@@ -25,11 +23,7 @@ import { MatChipsModule } from "@angular/material/chips";
 import { MatDividerModule } from "@angular/material/divider";
 import { MatIconModule } from "@angular/material/icon";
 import { MatSlideToggleModule } from "@angular/material/slide-toggle";
-import {
-  MatTreeFlatDataSource,
-  MatTreeFlattener,
-  MatTreeModule,
-} from "@angular/material/tree";
+import { MatTreeModule } from "@angular/material/tree";
 import { TranslatePipe } from "@ngx-translate/core";
 import {
   injectMutation,
@@ -44,11 +38,10 @@ import {
 } from "../../smart-documents.service";
 import { SmartDocumentsFormItemComponent } from "./smart-documents-form-item/smart-documents-form-item.component";
 
-type FlatNode = {
-  expandable: boolean;
-  name: string;
-  level: number;
+type Template = GeneratedType<"RestMappedSmartDocumentsTemplate"> & {
+  parentGroupId?: string;
 };
+type TemplateGroup = { id: string; name: string; templates: Template[] };
 
 @Component({
   selector: "zac-smart-documents-form",
@@ -144,8 +137,8 @@ export class SmartDocumentsFormComponent {
       ),
     );
 
-    this.dataSource.data = this.smartDocumentsService.flattenGroups(
-      this.newTemplateMappings,
+    this.templateGroups.set(
+      this.smartDocumentsService.flattenGroups(this.newTemplateMappings),
     );
   }
 
@@ -163,34 +156,13 @@ export class SmartDocumentsFormComponent {
     ),
   );
 
-  private _transformer = (node: Record<string, unknown>, level: number) => {
-    return {
-      ...node,
-      name: String(node.name),
-      level: level,
-      expandable: Boolean(
-        "templates" in node &&
-        Array.isArray(node.templates) &&
-        node.templates.length,
-      ),
-    };
-  };
+  protected readonly templateGroups = signal<TemplateGroup[]>([]);
 
-  treeControl = new FlatTreeControl<FlatNode>(
-    (node) => node.level,
-    (node) => node.expandable,
-  );
+  protected readonly childrenOf = (node: TemplateGroup | Template) =>
+    "templates" in node ? node.templates : [];
 
-  treeFlattener = new MatTreeFlattener(
-    this._transformer,
-    (node) => node.level,
-    (node) => node.expandable,
-    (node) => node.templates as Record<string, unknown>[],
-  );
-
-  dataSource = new MatTreeFlatDataSource(this.treeControl, this.treeFlattener);
-
-  hasChild = (_: number, node: { expandable: boolean }) => node.expandable;
+  protected readonly isGroup = (_: number, node: TemplateGroup | Template) =>
+    "templates" in node;
 
   private convertApiData(
     data?: GeneratedType<
@@ -213,16 +185,8 @@ export class SmartDocumentsFormComponent {
     }));
   }
 
-  hasSelected(id: string) {
-    const templates = this.dataSource.data.find(
-      (node) => node.id === id,
-    )?.templates;
-
-    if (!templates) return false;
-
-    return (templates as { informatieObjectTypeUUID: string }[]).some(
-      (templateNode) => templateNode.informatieObjectTypeUUID,
-    );
+  protected hasSelected({ templates }: TemplateGroup) {
+    return templates.some((template) => template.informatieObjectTypeUUID);
   }
 
   handleMatTreeNodeChange({
@@ -230,21 +194,11 @@ export class SmartDocumentsFormComponent {
     parentGroupId,
     informatieObjectTypeUUID,
   }: TemplateMapping) {
-    const changedNodes = this.dataSource.data
-      .flatMap(
-        (node) =>
-          (node.templates as
-            | {
-                id: string;
-                parentGroupId: string;
-                informatieObjectTypeUUID: string;
-              }[]
-            | undefined) ?? [],
-      )
+    const changedNodes = this.templateGroups()
+      .flatMap(({ templates }) => templates)
       .filter(
-        (templateNode) =>
-          templateNode.id === id &&
-          templateNode.parentGroupId === parentGroupId,
+        (template) =>
+          template.id === id && template.parentGroupId === parentGroupId,
       );
 
     for (const templateNode of changedNodes) {
