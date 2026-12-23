@@ -22,10 +22,9 @@ import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { waitFor } from "@testing-library/angular";
 import { ConfiguratieService } from "src/app/configuratie/configuratie.service";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { GeneratedType } from "../../utils/generated-types";
-import { required } from "../../utils/required";
 import { ZacFile } from "./file";
 
 const ALLOWED_FILE_TYPES_QUERY_KEY = ["/rest/configuratie/file-types"];

@@ -7,9 +7,9 @@ import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
+import { required } from "src/test-helpers";
 import { provideZacDateAdapter } from "../../../date-time";
 import { GeneratedType } from "../../utils/generated-types";
-import { required } from "../../utils/required";
 import { DateRangeFilterComponent } from "./date-range-filter.component";
 
 type DateRange = GeneratedType<"RestDateRange">;

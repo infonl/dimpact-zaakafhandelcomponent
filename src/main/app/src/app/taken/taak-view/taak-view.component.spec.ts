@@ -24,7 +24,7 @@ import { screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { randomUUID } from "crypto";
 import { EMPTY, ReplaySubject } from "rxjs";
-import { fromPartial, receiveScreenEvent } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { now, toApiDateTime } from "../../date-time";
 import { FormioCustomEvent } from "../../formulieren/formio-wrapper/formio-wrapper.component";
@@ -33,7 +33,6 @@ import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.
 import { FormField } from "../../shared/form/composed-form/form-field.types";
 import { StaleTimes } from "../../shared/http/zac-query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { ZakenService } from "../../zaken/zaken.service";
 import { TakenService } from "../taken.service";
 import { FormioSetupService } from "./formio/formio-setup-service";

@@ -15,11 +15,10 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { addDays, PickedDate, toApiDate, today } from "../../date-time";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { ZaakBrondatumZettenDialogComponent } from "./zaak-brondatum-zetten-dialog.component";
 
 const zaak = fromPartial<GeneratedType<"RestZaak">>({

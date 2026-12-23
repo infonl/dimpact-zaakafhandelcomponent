@@ -21,13 +21,12 @@ import {
   provideQueryClient,
 } from "@tanstack/angular-query-experimental";
 import { EMPTY } from "rxjs";
-import { fromPartial, runMutationOnSuccess } from "src/test-helpers";
+import { fromPartial, required, runMutationOnSuccess } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../setupJest";
 import { UtilService } from "../core/service/util.service";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
 import { QUERY_CLIENT } from "../shared/http/query-client";
 import { GeneratedType } from "../shared/utils/generated-types";
-import { required } from "../shared/utils/required";
 import { ZakenService } from "./zaken.service";
 
 describe(ZakenService.name, () => {

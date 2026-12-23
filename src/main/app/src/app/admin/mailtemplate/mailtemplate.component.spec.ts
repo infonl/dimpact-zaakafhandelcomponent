@@ -15,12 +15,11 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { required } from "../../shared/utils/required";
 import { MailtemplateComponent } from "./mailtemplate.component";
 
 const bestaandTemplate = fromPartial<GeneratedType<"RestMailtemplate">>({

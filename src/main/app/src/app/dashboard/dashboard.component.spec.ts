@@ -15,12 +15,11 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 
 import { sleep, testQueryClient } from "../../../setupJest";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { toI18nKey } from "../shared/utils/i18n-key";
-import { required } from "../shared/utils/required";
 import { DashboardCardContentComponent } from "./dashboard-card-content/dashboard-card-content.component";
 import { DashboardComponent } from "./dashboard.component";
 import { InformatieobjectenCardComponent } from "./informatieobjecten-card/informatieobjecten-card.component";

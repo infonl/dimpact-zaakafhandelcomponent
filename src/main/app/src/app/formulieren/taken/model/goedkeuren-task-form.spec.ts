@@ -11,10 +11,13 @@ import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { lastValueFrom, Observable } from "rxjs";
 import { testQueryClient } from "../../../../../setupJest";
-import { createQueryOptions, fromPartial } from "../../../../test-helpers";
+import {
+  createQueryOptions,
+  fromPartial,
+  required,
+} from "../../../../test-helpers";
 import { InformatieObjectenService } from "../../../informatie-objecten/informatie-objecten.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import { required } from "../../../shared/utils/required";
 import { GoedkeurenTaskForm } from "./goedkeuren-task-form";
 
 describe(GoedkeurenTaskForm.name, () => {

@@ -6,12 +6,11 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { TranslateService } from "@ngx-translate/core";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../setupJest";
 import { injectTestMutation } from "../../test-helpers";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../shared/utils/generated-types";
-import { required } from "../shared/utils/required";
 import {
   SmartDocumentsService,
   TemplateMapping,

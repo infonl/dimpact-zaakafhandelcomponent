@@ -19,10 +19,13 @@ import { provideTranslateService } from "@ngx-translate/core";
 import type { MutationFunctionContext } from "@tanstack/angular-query-experimental";
 import { EMPTY, of } from "rxjs";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { fromPartial, injectTestMutation } from "../../../test-helpers";
+import {
+  fromPartial,
+  injectTestMutation,
+  required,
+} from "../../../test-helpers";
 import { UtilService } from "../../core/service/util.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
-import { required } from "../utils/required";
 import { search } from "./invalidation";
 import { INVALIDATION_MAP } from "./invalidation-map";
 import { ZacQueryClient } from "./zac-query-client";

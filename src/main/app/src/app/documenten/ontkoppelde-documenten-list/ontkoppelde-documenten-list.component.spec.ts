@@ -27,10 +27,9 @@ import { of } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { PaginatorTranslator } from "src/app/shared/paginator/paginator-translator";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { provideZacDateAdapter } from "../../date-time";
-import { required } from "../../shared/utils/required";
 import { OntkoppeldeDocumentenService } from "../ontkoppelde-documenten.service";
 import { OntkoppeldeDocumentenListComponent } from "./ontkoppelde-documenten-list.component";
 

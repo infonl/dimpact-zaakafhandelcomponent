@@ -14,11 +14,10 @@ import {
 } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { createMutationOptions, fromPartial } from "src/test-helpers";
+import { createMutationOptions, fromPartial, required } from "src/test-helpers";
 import { sleep } from "../../../../../setupJest";
 import { FoutAfhandelingService } from "../../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import { required } from "../../../shared/utils/required";
 import { BpmnService } from "../../bpmn.service";
 import { readFileContent } from "../file.helper";
 import { BpmnProcessDefinitionItemComponent } from "./bpmn-process-definition-item.component";
