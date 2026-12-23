@@ -23,6 +23,7 @@ import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { BpmnService } from "../bpmn.service";
 import { BpmnProcessDefinitionsComponent } from "./bpmn-process-definitions.component";
 import { extractBpmnProcessKey, readFileContent } from "./file.helper";
@@ -123,12 +124,16 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
 
   function fileInput() {
     // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access -- the file input is `display: none` and label-less by design; the upload button opens it programmatically, so it is not in the accessibility tree
-    return container.querySelector<HTMLInputElement>('input[accept=".bpmn"]')!;
+    const element = container.querySelector<HTMLInputElement>(
+      'input[accept=".bpmn"]',
+    );
+    return required(element, "file input");
   }
 
   function groupRowOf(name: string) {
     // eslint-disable-next-line testing-library/no-node-access -- Angular Material's mat-nested-tree-node wraps both the row and its collapsed details in one treeitem, so the row alone is only reachable as the parent of its expand button
-    return screen.getByRole("button", { name }).parentElement!;
+    const element = screen.getByRole("button", { name }).parentElement;
+    return required(element, "parent element");
   }
 
   function dropFiles(...files: File[]) {

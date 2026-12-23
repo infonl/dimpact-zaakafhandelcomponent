@@ -25,6 +25,7 @@ import { ConfiguratieService } from "src/app/configuratie/configuratie.service";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { GeneratedType } from "../../utils/generated-types";
+import { required } from "../../utils/required";
 import { ZacFile } from "./file";
 
 const ALLOWED_FILE_TYPES_QUERY_KEY = ["/rest/configuratie/file-types"];
@@ -535,7 +536,10 @@ describe(ZacFile.name, () => {
     });
 
     it("should not open the file picker", () => {
-      const fileInput = component["fileInput"]()!.nativeElement;
+      const fileInput = required(
+        component["fileInput"](),
+        "file input",
+      ).nativeElement;
       const openPicker = jest.spyOn(fileInput, "click");
 
       component["openFilePicker"]();
@@ -631,7 +635,10 @@ describe(ZacFile.name, () => {
         .form()
         .controls.document.setValue(createMockFile("a.txt", 1024));
       fixture.detectChanges();
-      const fileInput = component["fileInput"]()!.nativeElement;
+      const fileInput = required(
+        component["fileInput"](),
+        "file input",
+      ).nativeElement;
       const openPicker = jest.spyOn(fileInput, "click");
 
       const deleteButton = await loader.getHarness(
@@ -652,7 +659,10 @@ describe(ZacFile.name, () => {
     });
 
     it("should keep the native cancel event from reaching the surrounding form", () => {
-      const fileInput = component["fileInput"]()!.nativeElement;
+      const fileInput = required(
+        component["fileInput"](),
+        "file input",
+      ).nativeElement;
       const cancelListener = jest.fn();
       fixture.nativeElement.addEventListener("cancel", cancelListener);
 

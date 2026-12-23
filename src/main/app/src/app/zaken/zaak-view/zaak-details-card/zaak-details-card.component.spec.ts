@@ -21,6 +21,7 @@ import { within } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { GeneratedType } from "../../../shared/utils/generated-types";
+import { required } from "../../../shared/utils/required";
 import { ZaakDetailsCardComponent } from "./zaak-details-card.component";
 
 describe(ZaakDetailsCardComponent.name, () => {
@@ -256,7 +257,7 @@ describe(ZaakDetailsCardComponent.name, () => {
         editLocationDetails,
       );
 
-      locatieEditButton()!.click();
+      required(locatieEditButton(), "edit location button").click();
 
       expect(editLocationDetails).toHaveBeenCalled();
     });
@@ -301,7 +302,7 @@ describe(ZaakDetailsCardComponent.name, () => {
       });
       fixture.componentInstance.editCaseDetails.subscribe(editCaseDetails);
 
-      zaakEditButton()!.click();
+      required(zaakEditButton(), "edit button").click();
 
       expect(editCaseDetails).toHaveBeenCalled();
     });

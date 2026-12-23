@@ -22,6 +22,7 @@ import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
 import { BagZakenTabelComponent } from "./bag-zaken-tabel.component";
 
@@ -67,7 +68,7 @@ describe(BagZakenTabelComponent.name, () => {
   }
 
   function lastSearch() {
-    return searches.at(-1)!;
+    return required(searches.at(-1), "search");
   }
 
   async function respondWith(

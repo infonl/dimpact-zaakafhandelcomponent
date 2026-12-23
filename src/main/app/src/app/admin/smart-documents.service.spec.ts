@@ -11,6 +11,7 @@ import { sleep, testQueryClient } from "../../../setupJest";
 import { injectTestMutation } from "../../test-helpers";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../shared/utils/generated-types";
+import { required } from "../shared/utils/required";
 import {
   SmartDocumentsService,
   TemplateMapping,
@@ -86,16 +87,25 @@ describe(SmartDocumentsService.name, () => {
     const result = smartDocumentsService.addParentIdsToTemplates(input);
 
     expect(
-      (result[0].templates![0] as unknown as { parentGroupId: string })
-        .parentGroupId,
-    ).toBe("group-1");
-    expect(
-      (result[0].templates![1] as unknown as { parentGroupId: string })
-        .parentGroupId,
+      (
+        required(result[0].templates, "templates")[0] as unknown as {
+          parentGroupId: string;
+        }
+      ).parentGroupId,
     ).toBe("group-1");
     expect(
       (
-        result[0].groups![0].templates![0] as unknown as {
+        required(result[0].templates, "templates")[1] as unknown as {
+          parentGroupId: string;
+        }
+      ).parentGroupId,
+    ).toBe("group-1");
+    expect(
+      (
+        required(
+          result[0].groups?.[0].templates,
+          "templates",
+        )[0] as unknown as {
           parentGroupId: string;
         }
       ).parentGroupId,
@@ -168,7 +178,9 @@ describe(SmartDocumentsService.name, () => {
 
     const result = smartDocumentsService.addTemplateMappings(groups, mappings);
 
-    expect(result[0].templates![0].informatieObjectTypeUUID).toBe("uuid-1");
+    expect(
+      required(result[0].templates, "templates")[0].informatieObjectTypeUUID,
+    ).toBe("uuid-1");
   });
 
   it(SmartDocumentsService.prototype.flattenGroups.name, () => {
@@ -246,8 +258,10 @@ describe(SmartDocumentsService.name, () => {
     const result = smartDocumentsService.getOnlyMappedTemplates(input);
 
     expect(result[0].templates).toHaveLength(1); // only mapped template
-    expect(result[0].templates![0].id).toBe("template-1");
-    expect(result[0].groups![0].templates![0].id).toBe("template-3");
+    expect(required(result[0].templates, "templates")[0].id).toBe("template-1");
+    expect(required(result[0].groups?.[0].templates, "templates")[0].id).toBe(
+      "template-3",
+    );
   });
 
   it(`${SmartDocumentsService.prototype.getTemplatesMappingQuery.name} resolves the API response flattened into {id, name, templates} groups`, async () => {

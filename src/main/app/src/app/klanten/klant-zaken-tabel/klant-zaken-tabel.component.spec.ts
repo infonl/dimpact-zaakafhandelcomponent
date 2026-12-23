@@ -24,6 +24,7 @@ import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
 import { KlantenService } from "../klanten.service";
 import { KlantZakenTabelComponent } from "./klant-zaken-tabel.component";
@@ -58,7 +59,7 @@ describe(KlantZakenTabelComponent.name, () => {
   let searches: ZoekParameters[];
 
   function lastSearch() {
-    return searches.at(-1)!;
+    return required(searches.at(-1), "search");
   }
 
   function betrokkenhedenOf(identificatie: string) {

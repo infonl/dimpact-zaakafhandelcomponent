@@ -17,6 +17,7 @@ import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { KlantenService } from "../../../klanten/klanten.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
+import { required } from "../../../shared/utils/required";
 import { ZaakInitiatorPanelComponent } from "./zaak-initiator-panel.component";
 
 describe(ZaakInitiatorPanelComponent.name, () => {
@@ -243,7 +244,7 @@ describe(ZaakInitiatorPanelComponent.name, () => {
       renderPanel(zaakWithoutInitiator());
       fixture.componentInstance.addOrEdit.subscribe(addOrEdit);
 
-      koppelButton()!.click();
+      required(koppelButton(), "link button").click();
 
       expect(addOrEdit).toHaveBeenCalled();
     });

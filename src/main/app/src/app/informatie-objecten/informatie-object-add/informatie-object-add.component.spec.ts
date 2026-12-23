@@ -30,6 +30,7 @@ import { now, toApiDate, toPickedDate, today } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 import { InformatieObjectAddComponent } from "./informatie-object-add.component";
 
@@ -175,7 +176,7 @@ describe(InformatieObjectAddComponent.name, () => {
       const [, ontvangstdatumInput, verzenddatumInput] =
         await loader.getAllHarnesses(MatDatepickerInputHarness);
 
-      await ontvangstdatumInput.setValue(toApiDate(today())!);
+      await ontvangstdatumInput.setValue(required(toApiDate(today()), "date"));
       expect(await verzenddatumInput.isDisabled()).toBe(true);
     });
   });

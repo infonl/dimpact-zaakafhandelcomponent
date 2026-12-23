@@ -28,6 +28,7 @@ import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.
 import { KlantenService } from "../../klanten/klanten.service";
 import { DialogWrite } from "../../shared/dialog/dialog-write";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { BetrokkeneIdentificatie } from "../model/betrokkeneIdentificatie";
 import { ZaakDialogService } from "../zaak-dialog.service";
 import { ZakenService } from "../zaken.service";
@@ -160,7 +161,7 @@ describe(ZaakBetrokkeneListComponent.name, () => {
       });
       testQueryClient.setQueryData(
         klantenService.readPersoon(
-          betrokkene.temporaryPersonId!,
+          required(betrokkene.temporaryPersonId, "temporaryPersonId"),
           fakeZaak.zaaktype.uuid,
         ).queryKey,
         fromPartial<GeneratedType<"RestPersoon">>({
@@ -242,9 +243,10 @@ describe(ZaakBetrokkeneListComponent.name, () => {
   describe("deleteBetrokkene", () => {
     function ontkoppelenWithReden(reden: string) {
       component["deleteBetrokkene"](makeBetrokkene({ rolid: "fake-rol-id" }));
-      const write = openOntkoppelBetrokkeneSpy.mock.calls.at(
-        -1,
-      )![1] as DialogWrite<string>;
+      const write = required(
+        openOntkoppelBetrokkeneSpy.mock.calls.at(-1),
+        "dialog call",
+      )[1] as DialogWrite<string>;
       return write.mutateAsync(reden);
     }
 

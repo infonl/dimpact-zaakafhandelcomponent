@@ -24,6 +24,7 @@ import { provideZacDateAdapter } from "../../date-time";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { toI18nKey } from "../../shared/utils/i18n-key";
+import { required } from "../../shared/utils/required";
 import { ZoekenService } from "../../zoeken/zoeken.service";
 import { ZaakCreateComponent } from "../zaak-create/zaak-create.component";
 import { ZaakLinkComponent } from "./zaak-link.component";
@@ -653,7 +654,7 @@ describe(ZaakLinkComponent.name, () => {
       screen.queryByRole("tab", { name: "zaak.koppelen.tab.nieuwe-zaak" });
 
     const openNewZaakTab = async () => {
-      await user.click(newZaakTab()!);
+      await user.click(required(newZaakTab(), "new zaak tab"));
       await sleep();
       fixture.detectChanges();
       expect(

@@ -24,6 +24,7 @@ import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
 import { UtilService } from "../../../core/service/util.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
+import { required } from "../../../shared/utils/required";
 import { ReferentieTabelItemComponent } from "./referentie-tabel-item.component";
 import { ReferentieTabelValueDialogComponent } from "./referentie-tabel-value-dialog/referentie-tabel-value-dialog.component";
 
@@ -125,7 +126,9 @@ describe(ReferentieTabelItemComponent.name, () => {
 
     expect(dialogOpen).toHaveBeenCalledWith(
       ReferentieTabelValueDialogComponent,
-      expect.objectContaining({ data: { tabel, value: tabel.values![0] } }),
+      expect.objectContaining({
+        data: { tabel, value: required(tabel.values, "values")[0] },
+      }),
     );
   });
 

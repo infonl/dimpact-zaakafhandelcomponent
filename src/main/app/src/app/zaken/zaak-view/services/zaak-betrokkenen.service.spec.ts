@@ -21,6 +21,7 @@ import { FoutAfhandelingService } from "../../../fout-afhandeling/fout-afhandeli
 import { KlantGegevens } from "../../../klanten/model/klanten/klant-gegevens";
 import { RedenDialogFormComponent } from "../../../shared/dialog/reden-dialog-form/reden-dialog-form.component";
 import { GeneratedType } from "../../../shared/utils/generated-types";
+import { required } from "../../../shared/utils/required";
 import { ZaakDialogService } from "../../zaak-dialog.service";
 import { ZakenService } from "../../zaken.service";
 import { ZaakBetrokkenenService } from "./zaak-betrokkenen.service";
@@ -210,10 +211,10 @@ describe(ZaakBetrokkenenService.name, () => {
         .mockImplementation(dialogRefClosingWithReden);
 
       service.initiatorGeselecteerd(zaakMetInitiator, initiator);
-      void jest
-        .mocked(zaakDialogService.openWijzigInitiator)
-        .mock.calls.at(-1)![1]
-        .mutateAsync("fakeReden");
+      void required(
+        jest.mocked(zaakDialogService.openWijzigInitiator).mock.calls.at(-1),
+        "dialog call",
+      )[1].mutateAsync("fakeReden");
       (await pendingRequest("/rest/zaken/initiator")).flush(gekoppeldeZaak);
       await settle();
 
@@ -241,9 +242,10 @@ describe(ZaakBetrokkenenService.name, () => {
         .mockImplementation(dialogRefClosingWithReden);
 
       service.initiatorGeselecteerd(zaakMetInitiator, initiator);
-      jest
-        .mocked(zaakDialogService.openWijzigInitiator)
-        .mock.calls.at(-1)![1]
+      required(
+        jest.mocked(zaakDialogService.openWijzigInitiator).mock.calls.at(-1),
+        "dialog call",
+      )[1]
         .mutateAsync("fakeReden")
         .catch(() => undefined);
 
@@ -283,9 +285,10 @@ describe(ZaakBetrokkenenService.name, () => {
 
     it("sends the reason the dialog collected to the initiator of the zaak", async () => {
       service.deleteInitiator(zaakMetInitiator);
-      jest
-        .mocked(zaakDialogService.openOntkoppelInitiator)
-        .mock.calls.at(-1)![0]
+      required(
+        jest.mocked(zaakDialogService.openOntkoppelInitiator).mock.calls.at(-1),
+        "dialog call",
+      )[0]
         .mutateAsync("fakeReden")
         .catch(() => undefined);
 
@@ -299,10 +302,10 @@ describe(ZaakBetrokkenenService.name, () => {
 
     it("reports the ontkoppelen once the server has removed the initiator", async () => {
       service.deleteInitiator(zaakMetInitiator);
-      void jest
-        .mocked(zaakDialogService.openOntkoppelInitiator)
-        .mock.calls.at(-1)![0]
-        .mutateAsync("fakeReden");
+      void required(
+        jest.mocked(zaakDialogService.openOntkoppelInitiator).mock.calls.at(-1),
+        "dialog call",
+      )[0].mutateAsync("fakeReden");
       (await pendingRequest("/rest/zaken/fakeZaakUuid/initiator")).flush(
         zaakZonderInitiator,
       );

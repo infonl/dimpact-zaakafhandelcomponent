@@ -29,6 +29,7 @@ import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { required } from "../../shared/utils/required";
 import { ZaakBetrokkeneListComponent } from "../zaak-betrokkenen-list/zaak-betrokkene-list.component";
 import { ZaakDialogService } from "../zaak-dialog.service";
 import { ZaakDocumentenComponent } from "../zaak-documenten/zaak-documenten.component";
@@ -359,7 +360,9 @@ describe(ZaakViewComponent.name, () => {
         }),
       );
 
-      expect(jest.mocked(dialog.open).mock.calls.at(-1)![1]).toMatchObject({
+      expect(
+        required(jest.mocked(dialog.open).mock.calls.at(-1), "dialog call")[1],
+      ).toMatchObject({
         data: {
           zaakUuid: zaak.uuid,
           gekoppeldeZaakIdentificatie: "fakeGerelateerdeZaakIdentificatie",
