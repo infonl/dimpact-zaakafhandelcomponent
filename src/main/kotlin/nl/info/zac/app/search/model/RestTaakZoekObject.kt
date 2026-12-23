@@ -12,8 +12,11 @@ import nl.info.zac.search.model.zoekobject.TaakZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.task.model.TaakStatus
 import nl.info.zac.time.toLocalDate
+import org.eclipse.microprofile.openapi.annotations.media.Schema
 import java.time.LocalDate
 
+// The REST operations only declare the base type, so without this annotation the type is not in the OpenAPI spec.
+@Schema(name = "RestTaakZoekObject")
 data class RestTaakZoekObject(
     override val id: String,
     override val type: ZoekObjectType,
