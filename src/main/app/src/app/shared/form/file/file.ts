@@ -117,6 +117,8 @@ export class ZacFile<
         if (file) {
           return;
         }
+        const fileInput = this.fileInput()?.nativeElement;
+        if (fileInput) fileInput.value = "";
         this.displayControl.reset();
       });
   }
