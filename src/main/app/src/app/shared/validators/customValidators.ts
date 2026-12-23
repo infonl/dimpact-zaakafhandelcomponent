@@ -62,7 +62,7 @@ export class CustomValidators {
       if (!control.value) {
         return null;
       }
-      const val = control.value;
+      const val = control.value as string;
       if (!this.isValidBSN(val)) {
         return { bsn: true };
       }
@@ -87,7 +87,7 @@ export class CustomValidators {
       if (!control.value) {
         return null;
       }
-      const val = control.value;
+      const val = control.value as string;
       if (
         !CustomValidators.nummerRegex.test(val) ||
         val.length !== KVK_LENGTH
@@ -103,7 +103,7 @@ export class CustomValidators {
       if (!control.value) {
         return null;
       }
-      const val = control.value;
+      const val = control.value as string;
       if (
         !CustomValidators.nummerRegex.test(val) ||
         val.length !== VESTIGINGSNUMMER_LENGTH
@@ -119,7 +119,7 @@ export class CustomValidators {
       if (!control.value) {
         return null;
       }
-      const val = control.value;
+      const val = control.value as string;
       if (
         !CustomValidators.nummerRegex.test(val) ||
         val.length !== BSN_LENGTH
@@ -135,7 +135,7 @@ export class CustomValidators {
       if (!control.value) {
         return null;
       }
-      const val = control.value;
+      const val = control.value as string;
       if (!CustomValidators.postcodeRegex.test(val)) {
         return { postcode: true };
       }
@@ -148,7 +148,7 @@ export class CustomValidators {
       if (!control.value) {
         return null;
       }
-      const val = control.value;
+      const val = control.value as string;
       if (
         multi
           ? !CustomValidators.emailsRegex.test(val)
@@ -165,7 +165,7 @@ export class CustomValidators {
       if (!control.value) {
         return null;
       }
-      const val = control.value;
+      const val = control.value as string;
       if (CustomValidators.bedrijfsnaamRegex.test(val)) {
         return { bedrijfsnaam: true };
       }
@@ -178,7 +178,7 @@ export class CustomValidators {
       if (!control.value) {
         return null;
       }
-      if (!CustomValidators.nummerRegex.test(control.value)) {
+      if (!CustomValidators.nummerRegex.test(control.value as string)) {
         return { huisnummer: true };
       }
       return null;
@@ -211,6 +211,7 @@ export class CustomValidators {
 
     const params = { label: translate.instant(label) };
     const errorKey = Object.keys(formControl.errors)[0];
+    const error = formControl.errors[errorKey] as Record<string, unknown>;
 
     switch (errorKey) {
       case "required":
@@ -218,34 +219,34 @@ export class CustomValidators {
       case "min":
         return translate.instant("msg.error.teklein", {
           label: label,
-          min: formControl.errors.min.min,
-          actual: formControl.errors.min.actual,
+          min: error.min,
+          actual: error.actual,
         });
       case "max":
         return translate.instant("msg.error.tegroot", {
           label: label,
-          max: formControl.errors.max.max,
-          actual: formControl.errors.max.actual,
+          max: error.max,
+          actual: error.actual,
         });
       case "minlength":
         return translate.instant("msg.error.tekort", {
           label: label,
-          requiredLength: formControl.errors.minlength.requiredLength,
-          actualLength: formControl.errors.minlength.actualLength,
+          requiredLength: error.requiredLength,
+          actualLength: error.actualLength,
         });
       case "maxlength":
         return translate.instant("msg.error.telang", {
           label: label,
-          requiredLength: formControl.errors.maxlength.requiredLength,
-          actualLength: formControl.errors.maxlength.actualLength,
+          requiredLength: error.requiredLength,
+          actualLength: error.actualLength,
         });
       case "email":
         return translate.instant("msg.error.invalid.email", params);
       case "pattern":
         return translate.instant("msg.error.invalid.formaat", {
           label: label,
-          requiredPattern: formControl.errors.pattern.requiredPattern,
-          actualValue: formControl.errors.pattern.actualValue,
+          requiredPattern: error.requiredPattern,
+          actualValue: error.actualValue,
         });
       case "bsn":
       case "kvk":
@@ -255,7 +256,7 @@ export class CustomValidators {
       case "huisnummer":
         return translate.instant(`msg.error.invalid.${errorKey}`, params);
       case "custom":
-        return translate.instant(formControl.errors.custom.message);
+        return translate.instant(error.message as string);
       default:
         return "";
     }

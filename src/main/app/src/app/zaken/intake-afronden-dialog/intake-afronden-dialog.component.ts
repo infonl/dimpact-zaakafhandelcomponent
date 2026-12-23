@@ -7,7 +7,6 @@ import { Component, OnDestroy, effect, inject, signal } from "@angular/core";
 import {
   AbstractControl,
   FormBuilder,
-  FormGroup,
   ReactiveFormsModule,
   Validators,
 } from "@angular/forms";
@@ -100,40 +99,46 @@ export class IntakeAfrondenDialogComponent implements OnDestroy {
   protected readonly contactEmailAddress = injectContactEmail(
     () => this.data.zaak,
   );
-  readonly formGroup: FormGroup = this.formBuilder.group({
-    ontvankelijk: [null, [Validators.required]],
-    reden: "",
-    sendMail: this.sendMailDefault,
-    verzender: [null, this.sendMailDefault ? [Validators.required] : null],
-    ontvanger: [
+  readonly formGroup = this.formBuilder.group({
+    ontvankelijk: this.formBuilder.control<boolean | null>(null, [
+      Validators.required,
+    ]),
+    reden: this.formBuilder.nonNullable.control(""),
+    sendMail: this.formBuilder.nonNullable.control(this.sendMailDefault),
+    verzender:
+      this.formBuilder.control<GeneratedType<"RestZaakAfzender"> | null>(
+        null,
+        this.sendMailDefault ? [Validators.required] : null,
+      ),
+    ontvanger: this.formBuilder.nonNullable.control(
       "",
       this.sendMailDefault
         ? [Validators.required, CustomValidators.email]
         : null,
-    ],
+    ),
   });
   private readonly readForm = trackControl(signal(this.formGroup));
   protected readonly formInvalid = this.readForm((form) => form.invalid);
   protected readonly ontvankelijkDirty = this.readForm(
-    (form) => form.get("ontvankelijk")?.dirty,
+    (form) => form.controls.ontvankelijk.dirty,
   );
   protected readonly ontvankelijk = this.readForm(
-    (form) => form.get("ontvankelijk")?.value,
+    (form) => form.controls.ontvankelijk.value,
   );
   protected readonly sendMail = this.readForm(
-    (form) => form.get("sendMail")?.value,
+    (form) => form.controls.sendMail.value,
   );
   protected readonly verzender = this.readForm(
-    (form) => form.get("verzender")?.value,
+    (form) => form.controls.verzender.value,
   );
   protected readonly redenLength = this.readForm(
-    (form) => form.get("reden")?.value.length,
+    (form) => form.controls.reden.value.length,
   );
   protected readonly redenError = this.readForm((form) =>
     this.getError(form.get("reden"), "reden-niet-ontvankelijk"),
   );
   protected readonly ontvangerLength = this.readForm(
-    (form) => form.get("ontvanger")?.value.length,
+    (form) => form.controls.ontvanger.value.length,
   );
   protected readonly ontvangerError = this.readForm((form) =>
     this.getError(form.get("ontvanger"), "ontvanger"),
@@ -185,7 +190,9 @@ export class IntakeAfrondenDialogComponent implements OnDestroy {
   }
 
   protected setOntvanger() {
-    this.formGroup.get("ontvanger")?.setValue(this.contactEmailAddress());
+    this.formGroup.controls.ontvanger.setValue(
+      this.contactEmailAddress() ?? "",
+    );
   }
 
   protected close(): void {
@@ -193,10 +200,13 @@ export class IntakeAfrondenDialogComponent implements OnDestroy {
   }
 
   protected afronden(): void {
-    const values = this.formGroup.value;
+    const values = this.formGroup.getRawValue();
+    const { verzender, ontvanger } = values;
     const mailtemplate = values.ontvankelijk
       ? this.zaakOntvankelijkMailQuery.data()
       : this.zaakNietOntvankelijkMailQuery.data();
+
+    if (values.sendMail && mailtemplate && !verzender?.mail) return;
 
     this.afrondenMutation.mutate({
       actie: "INTAKE_AFRONDEN",
@@ -205,11 +215,11 @@ export class IntakeAfrondenDialogComponent implements OnDestroy {
       isZaakOntvankelijk: values.ontvankelijk,
       resultaatToelichting: values.reden,
       restMailGegevens:
-        values.sendMail && mailtemplate
+        values.sendMail && mailtemplate && verzender?.mail
           ? {
-              verzender: values.verzender.mail,
-              replyTo: values.verzender.replyTo,
-              ontvanger: values.ontvanger,
+              verzender: verzender.mail,
+              replyTo: verzender.replyTo,
+              ontvanger,
               onderwerp: mailtemplate.onderwerp,
               body: mailtemplate.body,
               shouldCreateDocumentFromMail: true,

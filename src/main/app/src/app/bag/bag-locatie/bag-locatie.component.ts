@@ -42,7 +42,8 @@ type Geometry = GeneratedType<"RestGeometry">;
 })
 export class BagLocatieComponent implements OnInit, AfterViewInit {
   readonly bagGeometrie = input<Geometry>();
-  readonly openLayersMapRef = viewChild.required<ElementRef>("openLayersMap");
+  readonly openLayersMapRef =
+    viewChild.required<ElementRef<HTMLElement>>("openLayersMap");
 
   private map?: ol.Map;
   private geometrieSource = new source.Vector();
@@ -104,11 +105,11 @@ export class BagLocatieComponent implements OnInit, AfterViewInit {
     const width = extent.getWidth(projectionExtent) / 256;
     const extentMatrix = 20;
 
-    const resolutions = new Array(extentMatrix);
-    const matrixIds = new Array(extentMatrix);
+    const resolutions = new Array<number>(extentMatrix);
+    const matrixIds = new Array<string>(extentMatrix);
 
     for (let z = 0; z < extentMatrix; ++z) {
-      matrixIds[z] = z;
+      matrixIds[z] = String(z);
       resolutions[z] = width / Math.pow(2, z);
     }
 

@@ -172,7 +172,7 @@ export function injectLastSuccessfulSearch<TParams, TData>({
 
 /** The parameters are part of a query key, so they survive a trip through JSON. */
 function copyOf<T>(params: T): T {
-  return JSON.parse(JSON.stringify(params));
+  return JSON.parse(JSON.stringify(params)) as T;
 }
 
 export type LastSuccessfulSearch<TParams, TData> = ReturnType<

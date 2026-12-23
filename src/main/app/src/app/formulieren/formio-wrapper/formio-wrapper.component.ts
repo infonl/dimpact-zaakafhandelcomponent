@@ -56,7 +56,7 @@ import { FORMIO_NL_TRANSLATIONS } from "./formio-wrapper.i18n-translations.nl";
   host: { "(click)": "onClickInside($event)" },
 })
 export class FormioWrapperComponent implements OnInit, AfterViewInit {
-  private readonly elementRef = inject(ElementRef);
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
   private readonly bootstrapLoader = inject(FormioBootstrapLoaderService);
   private readonly customFunctions = inject(FormioCustomFunctions);
@@ -184,7 +184,9 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
     const ownerDocument = this.document;
     Object.defineProperty(ownerDocument, "activeElement", {
       get() {
-        let element = activeElementDescriptor.get?.call(ownerDocument);
+        let element = activeElementDescriptor.get?.call(
+          ownerDocument,
+        ) as Element | null;
         while (element?.shadowRoot?.activeElement) {
           element = element.shadowRoot.activeElement;
         }
@@ -281,8 +283,7 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
   }
 
   private async loadBootstrapStyles(): Promise<void> {
-    const shadowRoot = this.elementRef.nativeElement
-      .shadowRoot as ShadowRoot | null;
+    const shadowRoot = this.elementRef.nativeElement.shadowRoot;
     if (!shadowRoot) return;
 
     try {
@@ -306,17 +307,14 @@ export class FormioWrapperComponent implements OnInit, AfterViewInit {
 
   onFormioReady(formioBaseComponent: FormioBaseComponent) {
     const isDutch = navigator.language.toLowerCase().startsWith("nl");
-    if (!formioBaseComponent.formio) {
+    const formio = formioBaseComponent.formio as FormioInstance | undefined;
+    if (!formio) {
       console.error(
         "Cannot load NL translations: formio instance is not available",
       );
       return;
     }
-    formioBaseComponent.formio.addLanguage(
-      "nl",
-      FORMIO_NL_TRANSLATIONS,
-      isDutch,
-    );
+    formio.addLanguage("nl", FORMIO_NL_TRANSLATIONS, isDutch);
   }
 
   onCustomEvent(event: object) {
@@ -335,6 +333,14 @@ type FormioWebform = {
   options: { readOnly?: boolean; evalContext?: Record<string, unknown> };
   everyComponent(callback: (component: FormioLiveComponent) => void): void;
   redraw(): Promise<void>;
+};
+
+type FormioInstance = {
+  addLanguage(
+    code: string,
+    translations: typeof FORMIO_NL_TRANSLATIONS,
+    active: boolean,
+  ): void;
 };
 
 type FormioLiveComponent = {

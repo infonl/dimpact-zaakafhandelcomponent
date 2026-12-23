@@ -121,8 +121,9 @@ export class ZaakCreateComponent {
 
   protected readonly activeSideAction = signal<string | null>(null);
 
-  private readonly inboxProductaanvraag: GeneratedType<"RestInboxProductaanvraag"> =
-    this.router.currentNavigation()?.extras.state?.inboxProductaanvraag;
+  private readonly inboxProductaanvraag = this.router.currentNavigation()
+    ?.extras.state?.inboxProductaanvraag as
+    GeneratedType<"RestInboxProductaanvraag"> | undefined;
 
   private readonly appliedZaaktypeSettings = signal<
     GeneratedType<"RestZaaktypeAanmaakInstellingen"> | undefined

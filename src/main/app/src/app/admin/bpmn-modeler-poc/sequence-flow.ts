@@ -56,7 +56,7 @@ function branchesOfSource(sequenceFlow: ModdleObject) {
   const source = sourceOf(sequenceFlow);
   const flowElements = sequenceFlow.$parent?.get("flowElements");
   if (!source || !Array.isArray(flowElements)) return [];
-  return flowElements.filter(
+  return (flowElements as unknown[]).filter(
     (element) =>
       isModdleObject(element) &&
       element.$type === "bpmn:SequenceFlow" &&
