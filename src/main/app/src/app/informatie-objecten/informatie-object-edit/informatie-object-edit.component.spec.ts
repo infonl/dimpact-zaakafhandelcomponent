@@ -396,7 +396,7 @@ describe(InformatieObjectEditComponent.name, () => {
       const utilService = TestBed.inject(UtilService);
       const request = await submitAndUpload();
 
-      expect(request.request.reportProgress).toBe(true);
+      expect(request.request.reportUploadProgress).toBe(true);
       expect(utilService.progress()).toEqual({
         percentage: 0,
         description: "msg.document.uploaden.voortgang",

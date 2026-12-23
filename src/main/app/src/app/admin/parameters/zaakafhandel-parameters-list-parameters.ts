@@ -3,14 +3,15 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ListParameters } from "../../shared/model/list-parameters";
+import { SortDirection } from "@angular/material/sort";
 import { ToggleSwitchOptions } from "../../shared/table-zoek-filters/toggle-filter/toggle-switch-options";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakafhandelParametersListQuery } from "../zaakafhandel-parameters.service";
 
 export const ZAAKAFHANDELPARAMETERS_PAGE_SIZE = 25;
 
-export class ZaakafhandelParametersListParameters extends ListParameters {
+export class ZaakafhandelParametersListParameters {
+  page = 0;
   valide: ToggleSwitchOptions = ToggleSwitchOptions.CHECKED;
   geldig: ToggleSwitchOptions = ToggleSwitchOptions.CHECKED;
   zaaktype: GeneratedType<"RestZaaktypeFilterOptie"> | null = null;
@@ -25,6 +26,11 @@ export class ZaakafhandelParametersListParameters extends ListParameters {
     from: null,
     through: null,
   };
+
+  constructor(
+    public sort: string,
+    public order: SortDirection,
+  ) {}
 }
 
 const sortFields = {

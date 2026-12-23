@@ -5,9 +5,6 @@
 
 import { GeneratedType } from "../../shared/utils/generated-types";
 
-/**
- * @deprecated - use the `GeneratedType`
- */
 export type GekoppeldeZaakEnkelvoudigInformatieobject =
   GeneratedType<"RestEnkelvoudigInformatieobject"> & {
     relatieType?: GeneratedType<"RelatieType"> | null;
