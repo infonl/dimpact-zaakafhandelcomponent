@@ -3,14 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import {
-  animate,
-  state,
-  style,
-  transition,
-  trigger,
-} from "@angular/animations";
-
 import { Component, computed, inject, signal, viewChild } from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { MatCardModule } from "@angular/material/card";
@@ -32,6 +24,7 @@ import {
   keepPreviousData,
 } from "@tanstack/angular-query-experimental";
 import { debounceTime, distinctUntilChanged } from "rxjs";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
@@ -209,6 +202,7 @@ export function inrichtingscheckBevindingen(
 
 @Component({
   imports: [
+    DetailExpandComponent,
     MatSidenavModule,
     MatCardModule,
     MatExpansionModule,
@@ -230,16 +224,6 @@ export function inrichtingscheckBevindingen(
   standalone: true,
   templateUrl: "./inrichtingscheck.component.html",
   styleUrl: "./inrichtingscheck.component.less",
-  animations: [
-    trigger("detailExpand", [
-      state("collapsed", style({ height: "0px", minHeight: "0" })),
-      state("expanded", style({ height: "*" })),
-      transition(
-        "expanded <=> collapsed",
-        animate("225ms cubic-bezier(0.4, 0.0, 0.2, 1)"),
-      ),
-    ]),
-  ],
 })
 export class InrichtingscheckComponent extends AdminComponent {
   private readonly healthCheckService = inject(HealthCheckService);

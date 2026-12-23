@@ -4,7 +4,6 @@
  */
 
 import { ComponentFixture } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -38,7 +37,6 @@ describe(MultiFacetFilterComponent.name, () => {
     const view = await render(MultiFacetFilterComponent, {
       inputs: { label, filter, opties },
       on: { changed },
-      imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
     });
     fixture = view.fixture;

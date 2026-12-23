@@ -14,7 +14,6 @@ import {
 } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -113,7 +112,6 @@ describe(InformatieObjectLinkComponent.name, () => {
       InformatieObjectLinkComponent,
       {
         inputs: { ...inputs, infoObject: null },
-        imports: [NoopAnimationsModule],
         providers: [
           provideTranslateService(),
           provideRouter([]),

@@ -4,7 +4,6 @@
  */
 
 import { TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -19,7 +18,7 @@ describe(ColumnPickerComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ColumnPickerComponent, NoopAnimationsModule],
+      imports: [ColumnPickerComponent],
       providers: [provideTranslateService()],
     }).compileComponents();
 

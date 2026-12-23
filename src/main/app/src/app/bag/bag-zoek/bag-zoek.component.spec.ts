@@ -11,7 +11,6 @@ import {
 import { TestBed } from "@angular/core/testing";
 import { FormControl } from "@angular/forms";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter, Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -61,7 +60,6 @@ describe(BagZoekComponent.name, () => {
         isSelectable: !!onBagObject,
       },
       on: onBagObject ? { bagObject: onBagObject } : {},
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideQueryClient(testQueryClient),

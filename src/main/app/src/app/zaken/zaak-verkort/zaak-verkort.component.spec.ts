@@ -6,7 +6,6 @@
 import { provideHttpClient, withXhr } from "@angular/common/http";
 import { LOCALE_ID } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
@@ -30,7 +29,7 @@ const makeZaak = (fields: Partial<GeneratedType<"RestZaak">> = {}) =>
 
 const setup = (zaak = makeZaak()) => {
   TestBed.configureTestingModule({
-    imports: [ZaakVerkortComponent, NoopAnimationsModule],
+    imports: [ZaakVerkortComponent],
     providers: [
       provideTranslateService(),
       provideHttpClient(withXhr()),

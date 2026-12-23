@@ -181,9 +181,7 @@
           mat-cell
           [attr.colspan]="displayedColumns.length"
         >
-          <div
-            [@detailExpand]="row === expandedRow() ? 'expanded' : 'collapsed'"
-          >
+          <zac-detail-expand [expanded]="row === expandedRow()">
             @if (row === expandedRow()) {
               <object
                 type="application/pdf"
@@ -193,7 +191,7 @@
                 [data]="previewSrc()"
               ></object>
             }
-          </div>
+          </zac-detail-expand>
         </td>
       </ng-container>
       <tr *matHeaderRowDef="displayedColumns; sticky: true" mat-header-row></tr>

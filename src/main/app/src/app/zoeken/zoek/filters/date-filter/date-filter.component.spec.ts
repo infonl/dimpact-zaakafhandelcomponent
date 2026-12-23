@@ -8,7 +8,6 @@ import {
   MAT_DATE_LOCALE,
   provideNativeDateAdapter,
 } from "@angular/material/core";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -36,7 +35,6 @@ describe(DateFilterComponent.name, () => {
     const view = await render(DateFilterComponent, {
       inputs: { label: LABEL, ...inputs },
       on: { changed },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideNativeDateAdapter(),

@@ -11,7 +11,6 @@ import {
 } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatPaginatorIntl } from "@angular/material/paginator";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -108,7 +107,6 @@ describe(InrichtingscheckComponent.name, () => {
   } = {}) {
     user = userEvent.setup();
     ({ fixture } = await render(InrichtingscheckComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

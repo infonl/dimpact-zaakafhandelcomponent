@@ -15,7 +15,6 @@ import {
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
@@ -32,7 +31,6 @@ async function setup() {
   >({ close: jest.fn(), disableClose: false });
 
   const { fixture } = await render(ReferentieTabelCreateDialogComponent, {
-    imports: [NoopAnimationsModule],
     providers: [
       provideTranslateService(),
       provideZonelessChangeDetection(),

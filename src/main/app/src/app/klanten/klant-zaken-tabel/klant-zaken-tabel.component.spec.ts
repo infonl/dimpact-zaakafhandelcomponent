@@ -11,7 +11,6 @@ import { inputBinding } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatDialog } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -131,7 +130,6 @@ describe(KlantZakenTabelComponent.name, () => {
 
     const view = await render(KlantZakenTabelComponent, {
       bindings: [inputBinding("klant", () => klant)],
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideNativeDateAdapter(),

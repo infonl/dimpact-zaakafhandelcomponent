@@ -12,7 +12,6 @@ import {
 } from "@angular/forms";
 import { MatFormField } from "@angular/material/form-field";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -47,7 +46,7 @@ describe(ZacSelect.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZacSelect, ReactiveFormsModule, NoopAnimationsModule],
+      imports: [ZacSelect, ReactiveFormsModule],
       providers: [provideTranslateService()],
     }).compileComponents();
 

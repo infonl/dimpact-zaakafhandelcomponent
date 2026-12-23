@@ -1,25 +1,39 @@
 /*
- * SPDX-FileCopyrightText: 2021 - 2022 Atos
+ * SPDX-FileCopyrightText: 2021 - 2022 Atos, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
 .toolbar-footer {
   position: absolute;
   bottom: 0;
+
+  mat-icon {
+    transition: transform 300ms ease-out;
+
+    &.rotated {
+      transform: rotate(180deg);
+    }
+  }
 }
 
 mat-nav-list {
   margin-bottom: 64px;
+  interpolate-size: allow-keywords;
+  transition:
+    width 200ms ease-in,
+    min-width 200ms ease-in;
 
   .mat-mdc-subheader {
     color: #0000008a;
   }
 
-  mat-nav-list.closed {
+  &.closed {
     width: 65px;
+    min-width: 65px;
   }
 
-  mat-nav-list.open {
+  &.open {
+    width: max-content;
     min-width: 200px;
   }
 
@@ -38,5 +52,12 @@ mat-nav-list {
     padding-right: 16px;
     margin: 0;
     text-align: unset;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  mat-nav-list,
+  .toolbar-footer mat-icon {
+    transition: none;
   }
 }

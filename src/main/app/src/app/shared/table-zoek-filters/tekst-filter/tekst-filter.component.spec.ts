@@ -4,7 +4,6 @@
  */
 
 import { TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -15,7 +14,7 @@ describe(TekstFilterComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TekstFilterComponent, NoopAnimationsModule],
+      imports: [TekstFilterComponent],
       providers: [provideTranslateService()],
     }).compileComponents();
   });

@@ -17,7 +17,6 @@ import { MatInputHarness } from "@angular/material/input/testing";
 import { MatSelectHarness } from "@angular/material/select/testing";
 import { MatSidenavContainer } from "@angular/material/sidenav";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Router, RouterModule, Routes } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
@@ -117,7 +116,6 @@ describe(ZaakCreateComponent.name, () => {
       imports: [
         ZaakCreateComponent,
         RouterModule.forRoot(routes),
-        NoopAnimationsModule,
         MatHint,
         MatIcon,
         MatLabel,

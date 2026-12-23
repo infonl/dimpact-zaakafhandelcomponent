@@ -5,7 +5,6 @@
 
 import { Component, Type } from "@angular/core";
 import { FormControl, FormGroup } from "@angular/forms";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { MutationObserver } from "@tanstack/angular-query-experimental";
 import { render, screen, waitFor } from "@testing-library/angular";
@@ -30,7 +29,6 @@ describe.each(formFields)("%s", (_, component, extraInputs) => {
     });
 
     const { fixture } = await render(component, {
-      imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
       inputs: { form, key: "naam", label: "fakeLabel", ...extraInputs },
     });
@@ -100,7 +98,6 @@ class SilentChangeHostComponent {
 describe("a form field whose value code changes without events", () => {
   it("shows the new value once its parent is checked again", async () => {
     await render(SilentChangeHostComponent, {
-      imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
     });
     const user = userEvent.setup();

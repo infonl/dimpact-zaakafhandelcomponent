@@ -9,7 +9,6 @@ import { provideHttpClient, withXhr } from "@angular/common/http";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatCardHarness } from "@angular/material/card/testing";
 import { MatListItemHarness } from "@angular/material/list/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
@@ -38,7 +37,7 @@ describe(IdentityComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [IdentityComponent, NoopAnimationsModule],
+      imports: [IdentityComponent],
       providers: [
         provideTranslateService(),
         IdentityService,

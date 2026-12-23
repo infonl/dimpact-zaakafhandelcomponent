@@ -17,7 +17,6 @@ import {
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
 import { MatTableHarness } from "@angular/material/table/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
@@ -85,7 +84,7 @@ describe(ZaakBetrokkeneListComponent.name, () => {
     openOntkoppelBetrokkeneSpy = jest.fn().mockReturnValue(dialogRef);
 
     await TestBed.configureTestingModule({
-      imports: [ZaakBetrokkeneListComponent, NoopAnimationsModule],
+      imports: [ZaakBetrokkeneListComponent],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr(), withInterceptorsFromDi()),

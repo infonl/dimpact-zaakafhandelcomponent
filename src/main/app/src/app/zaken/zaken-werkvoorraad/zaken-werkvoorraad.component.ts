@@ -16,8 +16,6 @@ import {
 import { toSignal } from "@angular/core/rxjs-interop";
 import { map } from "rxjs";
 
-import { detailExpand } from "../../shared/animations/animations";
-
 import { SelectionModel } from "@angular/cdk/collections";
 import { CdkDrag, CdkDropList } from "@angular/cdk/drag-drop";
 import { ComponentType } from "@angular/cdk/portal";
@@ -73,6 +71,7 @@ import {
 import { BatchProcessService } from "src/app/shared/batch-progress/batch-process.service";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { PutBody } from "../../shared/http/http-client";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
@@ -82,6 +81,7 @@ import { ZakenWerkvoorraadDatasource } from "./zaken-werkvoorraad-datasource";
 
 @Component({
   imports: [
+    DetailExpandComponent,
     ZaakIdentificatieComponent,
     CdkDrag,
     CdkDropList,
@@ -113,7 +113,6 @@ import { ZakenWerkvoorraadDatasource } from "./zaken-werkvoorraad-datasource";
   standalone: true,
   templateUrl: "./zaken-werkvoorraad.component.html",
   styleUrl: "./zaken-werkvoorraad.component.less",
-  animations: [detailExpand],
 })
 export class ZakenWerkvoorraadComponent
   extends WerklijstComponent
