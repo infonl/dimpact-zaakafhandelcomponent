@@ -32,7 +32,6 @@ import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-r
 import { FacetFilterComponent } from "../../shared/table-zoek-filters/facet-filter/facet-filter.component";
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
 import { DateConditionals } from "../../shared/utils/date-conditionals";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 import { ZoekenService } from "../../zoeken/zoeken.service";
 import { TaakZoekObjectDetailsComponent } from "../taak-zoek-object-details/taak-zoek-object-details.component";
 
@@ -42,6 +41,7 @@ import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werklijst-component";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { TakenMijnDatasource } from "./taken-mijn-datasource";
 
@@ -86,7 +86,9 @@ export class TakenMijnComponent
   readonly paginator = viewChild.required(MatPaginator);
   readonly sort = viewChild.required(MatSort);
   readonly table = viewChild.required(MatTable);
-  readonly expandedRow = signal<TaakZoekObject | null>(null);
+  readonly expandedRow = signal<GeneratedType<"RestTaakZoekObject"> | null>(
+    null,
+  );
 
   fataledatumIcon: TextIcon = new TextIcon(
     DateConditionals.provideFormControlValue(DateConditionals.isExceeded),
@@ -111,8 +113,8 @@ export class TakenMijnComponent
     this.table().dataSource = this.dataSource;
   }
 
-  protected isAfterDate(datum: Date | string | null): boolean {
-    return DateConditionals.isExceeded(datum);
+  protected isAfterDate(datum: Date | string | null | undefined): boolean {
+    return DateConditionals.isExceeded(datum ?? null);
   }
 
   defaultColumns(): Map<ZoekenColumn, ColumnPickerValue> {

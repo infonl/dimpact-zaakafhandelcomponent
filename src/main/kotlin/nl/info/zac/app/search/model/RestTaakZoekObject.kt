@@ -15,8 +15,8 @@ import nl.info.zac.time.toLocalDate
 import java.time.LocalDate
 
 data class RestTaakZoekObject(
-    override val id: String? = null,
-    override val type: ZoekObjectType? = null,
+    override val id: String,
+    override val type: ZoekObjectType,
     override val identificatie: String? = null,
     val naam: String? = null,
     val toelichting: String? = null,
@@ -41,7 +41,7 @@ data class RestTaakZoekObject(
     val behandelaarGebruikersnaam: String? = null,
     val taakData: List<String>? = null,
     val taakInformatie: List<String>? = null,
-    val rechten: RestTaakRechten? = null
+    val rechten: RestTaakRechten
 ) : AbstractRestZoekObject(id, type, identificatie)
 
 fun TaakZoekObject.toRestTaakZoekObject(taakRechten: TaakRechten) = RestTaakZoekObject(

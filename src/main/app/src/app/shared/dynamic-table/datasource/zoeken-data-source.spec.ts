@@ -21,7 +21,6 @@ import {
 import { sleep } from "../../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { RELOAD_PAGE } from "../../../fout-afhandeling/fout-afhandeling.service";
-import { ZaakZoekObject } from "../../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekParameters } from "../../../zoeken/model/zoek-parameters";
 import { ZoekenService } from "../../../zoeken/zoeken.service";
 import {
@@ -35,7 +34,9 @@ const ZOEKEN_URL = "/rest/zoeken/list";
 const SESSION_KEY =
   "WERKVOORRAAD_ZAKEN_ZOEKPARAMETERS" satisfies WerklijstZoekParameter;
 
-class TestDataSource extends ZoekenDataSource<ZaakZoekObject> {
+class TestDataSource extends ZoekenDataSource<
+  GeneratedType<"RestZaakZoekObject">
+> {
   constructor(zoekenService: ZoekenService) {
     super("WERKVOORRAAD_ZAKEN", zoekenService);
   }
@@ -88,7 +89,7 @@ describe(ZoekenDataSource.name, () => {
 
   async function respondWith(
     request: TestRequest,
-    resultaten: ZaakZoekObject[] = [],
+    resultaten: GeneratedType<"RestZaakZoekObject">[] = [],
     totaal = 75,
   ) {
     request.flush({ totaal, resultaten, filters: {} });
@@ -204,7 +205,9 @@ describe(ZoekenDataSource.name, () => {
   });
 
   it("shows the rows of a search once it succeeds", async () => {
-    const zaak = fromPartial<ZaakZoekObject>({ identificatie: "ZAAK-001" });
+    const zaak = fromPartial<GeneratedType<"RestZaakZoekObject">>({
+      identificatie: "ZAAK-001",
+    });
 
     await respondWith(
       await showTable(
@@ -219,7 +222,9 @@ describe(ZoekenDataSource.name, () => {
   });
 
   it("lets an OnPush view follow the total, rows and filters of each search, also one without results", async () => {
-    const zaak = fromPartial<ZaakZoekObject>({ identificatie: "ZAAK-001" });
+    const zaak = fromPartial<GeneratedType<"RestZaakZoekObject">>({
+      identificatie: "ZAAK-001",
+    });
     const paginator = fromPartial<MatPaginator>({ pageIndex: 0, pageSize: 25 });
     const firstSearch = await showTable(paginator);
     const shown = computed(() => ({
@@ -260,7 +265,9 @@ describe(ZoekenDataSource.name, () => {
   });
 
   describe("given a search for another page that fails", () => {
-    const zaak = fromPartial<ZaakZoekObject>({ identificatie: "ZAAK-001" });
+    const zaak = fromPartial<GeneratedType<"RestZaakZoekObject">>({
+      identificatie: "ZAAK-001",
+    });
     let paginator: MatPaginator;
 
     beforeEach(async () => {
@@ -317,7 +324,7 @@ describe(ZoekenDataSource.name, () => {
 
   describe("given overlapping searches for different pages", () => {
     it("restores the paginator to the page of the rows when the later search fails", async () => {
-      const firstPageZaak = fromPartial<ZaakZoekObject>({
+      const firstPageZaak = fromPartial<GeneratedType<"RestZaakZoekObject">>({
         identificatie: "ZAAK-001",
       });
       const paginator = fromPartial<MatPaginator>({
@@ -334,7 +341,9 @@ describe(ZoekenDataSource.name, () => {
       const thirdPageSearch = await nextSearch();
 
       await respondWith(secondPageSearch, [
-        fromPartial<ZaakZoekObject>({ identificatie: "ZAAK-051" }),
+        fromPartial<GeneratedType<"RestZaakZoekObject">>({
+          identificatie: "ZAAK-051",
+        }),
       ]);
       await fail(thirdPageSearch);
 

@@ -15,9 +15,6 @@ import { openedFromSearchState } from "../../../shared/navigation/navigation-ori
 import { ReadMoreComponent } from "../../../shared/read-more/read-more.component";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../../shared/zaak-identificatie/zaak-identificatie.component";
-import { DocumentZoekObject } from "../../model/documenten/document-zoek-object";
-import { TaakZoekObject } from "../../model/taken/taak-zoek-object";
-import { ZaakZoekObject } from "../../model/zaken/zaak-zoek-object";
 
 @Component({
   selector: "zac-zoek-object-link",
@@ -61,25 +58,28 @@ export class ZoekObjectLinkComponent {
   }
 
   protected get zaakZoekObject() {
-    return this.zoekObject() as ZaakZoekObject;
+    return this.zoekObject() as GeneratedType<"RestZaakZoekObject">;
   }
 
   protected get documentZoekObject() {
-    return this.zoekObject() as DocumentZoekObject;
+    return this.zoekObject() as GeneratedType<"RestDocumentZoekObject">;
   }
 
   protected getLink() {
     const zoekObject = this.zoekObject();
     switch (zoekObject.type) {
       case "ZAAK":
-        return ["/zaken/", (zoekObject as ZaakZoekObject).identificatie];
+        return [
+          "/zaken/",
+          (zoekObject as GeneratedType<"RestZaakZoekObject">).identificatie,
+        ];
       case "TAAK":
         return ["/taken/", zoekObject.id];
       case "DOCUMENT":
         return ["/informatie-objecten/", zoekObject.id];
       default:
         throw new Error(
-          `Search object type ${zoekObject.type} is not supported`,
+          `Search object type ${String(zoekObject.type)} is not supported`,
         );
     }
   }
@@ -88,14 +88,15 @@ export class ZoekObjectLinkComponent {
     const zoekObject = this.zoekObject();
     switch (zoekObject.type) {
       case "ZAAK":
-        return (zoekObject as ZaakZoekObject).identificatie;
+        return (zoekObject as GeneratedType<"RestZaakZoekObject">)
+          .identificatie;
       case "TAAK":
-        return (zoekObject as TaakZoekObject).naam;
+        return (zoekObject as GeneratedType<"RestTaakZoekObject">).naam;
       case "DOCUMENT":
-        return (zoekObject as DocumentZoekObject).titel;
+        return (zoekObject as GeneratedType<"RestDocumentZoekObject">).titel;
       default:
         throw new Error(
-          `Search object type ${zoekObject.type} is not supported`,
+          `Search object type ${String(zoekObject.type)} is not supported`,
         );
     }
   }

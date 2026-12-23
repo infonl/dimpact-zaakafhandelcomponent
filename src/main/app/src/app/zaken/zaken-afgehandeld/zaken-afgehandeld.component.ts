@@ -43,8 +43,8 @@ import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/
 import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-range-filter/date-range-filter.component";
 import { FacetFilterComponent } from "../../shared/table-zoek-filters/facet-filter/facet-filter.component";
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekenService } from "../../zoeken/zoeken.service";
 import { ZaakZoekObjectDetailsComponent } from "../zaak-zoek-object-details/zaak-zoek-object-details.component";
 import { ZakenAfgehandeldDatasource } from "./zaken-afgehandeld-datasource";
@@ -95,7 +95,8 @@ export class ZakenAfgehandeldComponent
   private readonly paginator = viewChild.required(MatPaginator);
   private readonly sort = viewChild.required(MatSort);
   private readonly table = viewChild.required(MatTable);
-  protected readonly expandedRow = signal<ZaakZoekObject | null>(null);
+  protected readonly expandedRow =
+    signal<GeneratedType<"RestZaakZoekObject"> | null>(null);
   protected readonly indicatiesLayout = IndicatiesLayout;
 
   protected einddatumGeplandIcon: TextIcon = new TextIcon(
@@ -152,8 +153,11 @@ export class ZakenAfgehandeldComponent
     this.table().dataSource = this.dataSource;
   }
 
-  protected isAfterDateLimit(date: DateInput, dateLimit: DateInput): boolean {
-    return DateConditionals.isExceeded(date, dateLimit);
+  protected isAfterDateLimit(
+    date: DateInput | null | undefined,
+    dateLimit: DateInput | null | undefined,
+  ): boolean {
+    return DateConditionals.isExceeded(date ?? null, dateLimit ?? null);
   }
 
   protected resetColumns(): void {

@@ -24,7 +24,6 @@ import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
 import { KlantenService } from "../klanten.service";
 import { KlantZakenTabelComponent } from "./klant-zaken-tabel.component";
@@ -44,7 +43,11 @@ const bedrijf = fromPartial<GeneratedType<"RestBedrijf">>({
 const zaak = (
   identificatie: string,
   betrokkenen: Record<string, string[]> = {},
-) => fromPartial<ZaakZoekObject>({ identificatie, betrokkenen });
+) =>
+  fromPartial<GeneratedType<"RestZaakZoekObject">>({
+    identificatie,
+    betrokkenen,
+  });
 
 describe(KlantZakenTabelComponent.name, () => {
   const user = userEvent.setup();
@@ -84,7 +87,7 @@ describe(KlantZakenTabelComponent.name, () => {
 
   async function respondWith(
     request: TestRequest,
-    zaken: ZaakZoekObject[] = [],
+    zaken: GeneratedType<"RestZaakZoekObject">[] = [],
     totaal = zaken.length,
   ) {
     request.flush(
@@ -114,7 +117,7 @@ describe(KlantZakenTabelComponent.name, () => {
     roltypen = ["Initiator", "Belanghebbende", "Medewerker"],
   }: {
     klant?: GeneratedType<"RestBedrijf" | "RestPersoon">;
-    zaken?: ZaakZoekObject[];
+    zaken?: GeneratedType<"RestZaakZoekObject">[];
     totaal?: number;
     roltypen?: string[];
   } = {}) {

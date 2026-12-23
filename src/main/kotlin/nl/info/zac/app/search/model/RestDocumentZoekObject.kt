@@ -16,8 +16,8 @@ import java.time.LocalDate
 import java.util.EnumSet
 
 data class RestDocumentZoekObject(
-    override val id: String? = null,
-    override val type: ZoekObjectType? = null,
+    override val id: String,
+    override val type: ZoekObjectType,
     override val identificatie: String? = null,
     val titel: String? = null,
     val beschrijving: String? = null,
@@ -55,8 +55,8 @@ data class RestDocumentZoekObject(
     val isVergrendeld: Boolean = false,
 
     val vergrendeldDoor: String? = null,
-    val indicaties: EnumSet<DocumentIndicatie>? = null,
-    val rechten: RestDocumentRechten? = null,
+    val indicaties: EnumSet<DocumentIndicatie>,
+    val rechten: RestDocumentRechten,
     val hasGebruiksrecht: Boolean = false
 ) : AbstractRestZoekObject(id, type, identificatie)
 

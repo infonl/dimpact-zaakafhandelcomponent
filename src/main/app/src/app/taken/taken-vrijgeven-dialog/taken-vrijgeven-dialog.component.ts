@@ -18,7 +18,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 import { injectMutation } from "@tanstack/angular-query-experimental";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { TakenService } from "../taken.service";
 
 @Component({
@@ -43,7 +43,7 @@ export class TakenVrijgevenDialogComponent {
   private readonly takenService = inject(TakenService);
   private readonly formBuilder = inject(FormBuilder);
   protected readonly data = inject<{
-    taken: TaakZoekObject[];
+    taken: GeneratedType<"RestTaakZoekObject">[];
     screenEventResourceId: string;
   }>(MAT_DIALOG_DATA);
 
@@ -80,7 +80,7 @@ export class TakenVrijgevenDialogComponent {
         .filter(({ behandelaarGebruikersnaam }) => !!behandelaarGebruikersnaam)
         .map(({ zaakUuid, id }) => ({
           taakId: id,
-          zaakUuid,
+          zaakUuid: zaakUuid ?? "",
         })),
     });
   }
