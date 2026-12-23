@@ -25,6 +25,7 @@ import {
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   ExtendedComponentSchema,
+  Formio,
   FormioAppConfig,
   FormioBaseComponent,
   FormioComponent,
@@ -36,6 +37,12 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { FormioCustomFunctions } from "../formio-custom-functions/formio-custom-functions";
 import { FormioBootstrapLoaderService } from "./formio-bootstrap-loader.service";
 import { FORMIO_NL_TRANSLATIONS } from "./formio-wrapper.i18n-translations.nl";
+
+const SELF_HOSTED_FORMIO_LIBRARIES_URL = "/assets/vendor/formio";
+
+// The Content Security Policy of ZAC blocks the CDN of Form.io, so the scripts, styles and time zone data that
+// Form.io loads at runtime come from ZAC itself. Formio.cdn is global, so this runs once, when this chunk loads.
+Formio.cdn.setBaseUrl(SELF_HOSTED_FORMIO_LIBRARIES_URL);
 
 @Component({
   selector: "zac-formio-wrapper",

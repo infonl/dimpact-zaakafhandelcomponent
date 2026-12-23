@@ -52,6 +52,21 @@
                 "input": "node_modules/bootstrap/dist/css",
                 "output": "/assets/vendor/bootstrap"
               },
+              {
+                "glob": "{flatpickr.min.js,flatpickr.min.css,l10n/flatpickr-*.js}",
+                "input": "node_modules/flatpickr-formio/dist",
+                "output": "/assets/vendor/formio/flatpickr-formio"
+              },
+              {
+                "glob": "{shortcut-buttons-flatpickr.min.js,themes/light.min.css}",
+                "input": "node_modules/shortcut-buttons-flatpickr/dist",
+                "output": "/assets/vendor/formio/shortcut-buttons-flatpickr"
+              },
+              {
+                "glob": "data/packed/latest.json",
+                "input": "node_modules/moment-timezone",
+                "output": "/assets/vendor/formio/moment-timezone"
+              },
               "src/favicon.ico",
               "src/favicon.svg",
               "src/apple-touch-icon.png",

@@ -4,6 +4,7 @@
  */
 import { ElementRef } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { Formio } from "@formio/angular";
 import {
   configure,
   render,
@@ -500,6 +501,69 @@ describe(FormioWrapperComponent.name, () => {
             state: "submitted",
           }),
         );
+      });
+    });
+
+    describe("a library that Form.io loads when a field needs it", () => {
+      function formWith(component: Record<string, unknown>) {
+        return {
+          display: "form",
+          components: [
+            { key: "veld", label: "Veld", input: true, ...component },
+          ],
+        };
+      }
+
+      function loadedScripts() {
+        return Array.from(
+          // Form.io adds the scripts of its widgets to the head of the document, which has no role.
+          // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access
+          document.head.querySelectorAll<HTMLScriptElement>("script[src]"),
+        ).map((script) => script.getAttribute("src"));
+      }
+
+      it("should load the calendar of a date and time field from ZAC itself, which the Content-Security-Policy allows, and not from the CDN of Form.io", async () => {
+        const { formio } = await renderFormioWrapper({
+          form: formWith({ type: "datetime" }),
+        });
+        expect(await formio.findByText("Veld")).toBeInTheDocument();
+
+        await waitFor(() =>
+          expect(loadedScripts()).toContain(
+            "/assets/vendor/formio/flatpickr-formio/flatpickr.min.js",
+          ),
+        );
+      });
+
+      it("should load the shortcut buttons of a date and time field from ZAC itself", async () => {
+        const { formio } = await renderFormioWrapper({
+          form: formWith({
+            type: "datetime",
+            shortcutButtons: [
+              { label: "Vandaag", onClick: "date = new Date()" },
+            ],
+          }),
+        });
+        expect(await formio.findByText("Veld")).toBeInTheDocument();
+
+        await waitFor(() =>
+          expect(loadedScripts()).toContain(
+            "/assets/vendor/formio/shortcut-buttons-flatpickr/shortcut-buttons-flatpickr.min.js",
+          ),
+        );
+      });
+
+      it("should point every Form.io library URL at ZAC instead of the CDN of Form.io, including the time zones of a date and time field", async () => {
+        // Form.io fetches the time zones only once flatpickr runs, and jsdom runs no script that Form.io adds.
+        await renderFormioWrapper();
+
+        const libraryUrls = Object.keys(Formio.cdn.libs).map(
+          (library) => Formio.cdn[library],
+        );
+        expect(libraryUrls).toContain("/assets/vendor/formio/moment-timezone");
+        for (const libraryUrl of libraryUrls) {
+          expect(libraryUrl).toMatch(/^\/assets\/vendor\/formio\//);
+        }
       });
     });
 

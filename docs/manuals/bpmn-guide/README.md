@@ -131,6 +131,32 @@ For example, the emails can be validated by specifying `validate` and `type` key
 }
 ```
 
+### Unsupported components
+
+The Content Security Policy of ZAC only allows scripts, styles and requests from ZAC itself. Form.io loads some
+libraries only when a form needs them, and ZAC serves only the libraries of the date and time field itself. The
+following components therefore do not work in ZAC. Do not use them in a form:
+
+| Component                                        | What goes wrong                                                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Text Area with `"editor": "ckeditor"`            | The editor does not load, because ZAC does not include CKEditor.                                 |
+| Text Area with `"editor": "quill"`               | The editor does not load, because ZAC does not include Quill.                                    |
+| Text Area with `"editor": "ace"`                 | The editor does not load, because ZAC does not include Ace.                                      |
+| Text Area with `"wysiwyg": true` and no `editor` | Form.io falls back to CKEditor, which does not load. The field stays empty and cannot be edited. |
+| reCAPTCHA                                        | The script of Google is blocked. ZAC cannot include it, because it is an external service.       |
+| Address with the Google provider                 | The script of Google Maps is blocked. ZAC cannot include it, because it is an external service.  |
+
+Use a Text Area component without `editor` and `wysiwyg`, which renders as a plain text field:
+
+```json
+{
+  "label": "Toelichting",
+  "type": "textarea",
+  "key": "toelichting",
+  "input": true
+}
+```
+
 ### ZAC extensions
 
 ZAC extension fields are added to the Form.io form as an `ZAC_TYPE` `attribute` to the field component.
