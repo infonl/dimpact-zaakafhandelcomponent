@@ -93,7 +93,7 @@ async function setup(
   const httpTestingController = TestBed.inject(HttpTestingController);
 
   fixture.detectChanges();
-  TestBed.flushEffects();
+  TestBed.tick();
 
   if (data.taken.length > 0) {
     await sleep(); // mutation microtask fires → dispatch success → flush setTimeout scheduled

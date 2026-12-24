@@ -370,7 +370,7 @@ describe(NotitiesComponent.name, () => {
           notities: [notitie({ id: 1, tekst: "fakeBestaandeTekst" })],
           notitieRechten,
         });
-        fixture.autoDetectChanges(true);
+        fixture.autoDetectChanges();
 
         const request = await addNotitie("fakeNieuweTekst");
         await answerMutation(request, { ...request.request.body, id: 2 });

@@ -118,8 +118,6 @@ describe(DashboardComponent.name, () => {
       fromPartial<MediaQueryList>({
         matches: stacked && query.includes("max-width"),
         media: query,
-        addListener: jest.fn(),
-        removeListener: jest.fn(),
         addEventListener: jest.fn(),
         removeEventListener: jest.fn(),
         dispatchEvent: jest.fn(),
