@@ -221,7 +221,12 @@ describe(ZaakBetrokkeneListComponent.name, () => {
       );
     });
 
-    it("fetches the profiles of a rechtspersoon and shows the name and bezoekadres", async () => {
+    it("fetches the profiles of a rechtspersoon and shows the name, type rechtspersoon and bezoekadres", async () => {
+      const translateService = TestBed.inject(TranslateService);
+      translateService.setTranslation("nl", {
+        rechtspersoon: "Rechtspersoon",
+      });
+      translateService.use("nl");
       const betrokkene = makeBetrokkene({
         type: "NIET_NATUURLIJK_PERSOON",
         identificatieType: "RSIN",
@@ -243,7 +248,7 @@ describe(ZaakBetrokkeneListComponent.name, () => {
       await component["betrokkeneGegevensOphalen"](betrokkene);
 
       expect(component["betrokkeneGegevens"]().get(betrokkene)).toBe(
-        "fakeNaam,\nfakeStraat 1, 1234AB fakePlaats",
+        "fakeNaam,\nRechtspersoon,\nfakeStraat 1, 1234AB fakePlaats",
       );
     });
 
@@ -258,6 +263,7 @@ describe(ZaakBetrokkeneListComponent.name, () => {
         klantenService.readVestigingsprofiel("11112222").queryKey,
         fromPartial<GeneratedType<"RestBedrijfsprofiel">>({
           eersteHandelsnaam: "fakeBedrijfNaam",
+          type: "HOOFDVESTIGING",
           adressen: null,
         }),
       );
@@ -265,7 +271,7 @@ describe(ZaakBetrokkeneListComponent.name, () => {
       await component["betrokkeneGegevensOphalen"](betrokkene);
 
       expect(component["betrokkeneGegevens"]().get(betrokkene)).toBe(
-        "fakeBedrijfNaam",
+        "fakeBedrijfNaam,\nhoofdvestiging",
       );
     });
   });

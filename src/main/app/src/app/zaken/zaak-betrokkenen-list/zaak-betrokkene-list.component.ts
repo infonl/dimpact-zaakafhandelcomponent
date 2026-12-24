@@ -108,16 +108,15 @@ export class ZaakBetrokkeneListComponent {
 
         let gegevens = bedrijf.eersteHandelsnaam ?? bedrijf.naam ?? "";
 
-        if (bedrijf.type) {
-          gegevens += `,\n${this.translateService.instant(toI18nKey(bedrijf.type))}`;
-        }
+        const type = bedrijf.type ?? "rechtspersoon";
+        gegevens += `,\n${this.translateService.instant(toI18nKey(type))}`;
 
         if (bedrijf.adressen) {
           bedrijf.adressen.forEach((adres) => {
             if (adres.type === "bezoekadres") {
               gegevens += `,\n${adres.volledigAdres}`;
             }
-          })
+          });
         }
         this.setBetrokkeneGegevens(betrokkene, gegevens);
         break;
