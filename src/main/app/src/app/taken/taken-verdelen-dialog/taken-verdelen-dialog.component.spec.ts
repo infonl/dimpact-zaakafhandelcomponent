@@ -31,7 +31,6 @@ import { sleep, testQueryClient } from "../../../../setupJest";
 import { IdentityService } from "../../identity/identity.service";
 import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 import { TakenVerdelenDialogComponent } from "./taken-verdelen-dialog.component";
 
 const mockGroup: GeneratedType<"RestGroup"> = {
@@ -44,15 +43,15 @@ const mockUser: GeneratedType<"RestUser"> = {
   naam: "Test User",
 };
 
-const makeTaak = (id: string): TaakZoekObject =>
-  fromPartial<TaakZoekObject>({
+const makeTaak = (id: string): GeneratedType<"RestTaakZoekObject"> =>
+  fromPartial<GeneratedType<"RestTaakZoekObject">>({
     id,
     zaakUuid: `zaak-${id}`,
     zaaktypeOmschrijving: "fakeZaaktypeOmschrijving",
   });
 
 const makeDialogData = (
-  taken: TaakZoekObject[],
+  taken: GeneratedType<"RestTaakZoekObject">[],
   screenEventResourceId = "screen-event-1",
 ) => ({ taken, screenEventResourceId });
 

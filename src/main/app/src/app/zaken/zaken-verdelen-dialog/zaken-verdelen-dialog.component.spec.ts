@@ -26,11 +26,12 @@ import userEvent from "@testing-library/user-event";
 import { clearQueryClient, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZakenVerdelenDialogComponent } from "./zaken-verdelen-dialog.component";
 
-const makeZaakZoekObject = (fields: Partial<ZaakZoekObject> = {}) =>
-  fromPartial<ZaakZoekObject>({
+const makeZaakZoekObject = (
+  fields: Partial<GeneratedType<"RestZaakZoekObject">> = {},
+) =>
+  fromPartial<GeneratedType<"RestZaakZoekObject">>({
     id: "uuid-1",
     identificatie: "ZAAK-001",
     zaaktypeOmschrijving: "fakeZaaktypeOmschrijving",
@@ -42,7 +43,7 @@ const mockGroups: GeneratedType<"RestGroup">[] = [
 ];
 
 const setup = async (
-  data: ZaakZoekObject[],
+  data: GeneratedType<"RestZaakZoekObject">[],
   groups: GeneratedType<"RestGroup">[] = mockGroups,
 ) => {
   clearQueryClient();

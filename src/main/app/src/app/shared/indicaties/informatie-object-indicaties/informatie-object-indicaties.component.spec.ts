@@ -8,7 +8,6 @@ import { TranslateLoader, provideTranslateService } from "@ngx-translate/core";
 import { render, screen, within } from "@testing-library/angular";
 import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
-import { DocumentZoekObject } from "../../../zoeken/model/documenten/document-zoek-object";
 import { GeneratedType } from "../../utils/generated-types";
 import { toI18nKey } from "../../utils/i18n-key";
 import { IndicatiesLayout } from "../indicaties.component";
@@ -34,8 +33,8 @@ const makeDocument = (
 
 const makeDocumentZoekObject = (
   indicaties: GeneratedType<"DocumentIndicatie">[],
-): DocumentZoekObject =>
-  fromPartial<DocumentZoekObject>({
+): GeneratedType<"RestDocumentZoekObject"> =>
+  fromPartial<GeneratedType<"RestDocumentZoekObject">>({
     vergrendeldDoor: "fakeVergrendeldDoor",
     ondertekeningSoort: "fakeZoekObjectSoort",
     ondertekeningDatum: "2024-03-10",
@@ -54,7 +53,7 @@ const tooltipOf = (
 const setup = async (inputs: {
   layout: IndicatiesLayout;
   document?: GeneratedType<"RestEnkelvoudigInformatieobject">;
-  documentZoekObject?: DocumentZoekObject;
+  documentZoekObject?: GeneratedType<"RestDocumentZoekObject">;
 }) => {
   const view = await render(InformatieObjectIndicatiesComponent, {
     inputs,

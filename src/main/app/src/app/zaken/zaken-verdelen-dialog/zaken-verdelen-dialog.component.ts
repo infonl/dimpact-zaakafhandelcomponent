@@ -35,7 +35,6 @@ import { trackControl } from "../../shared/form/control-state";
 import { ZacInput } from "../../shared/form/input/input";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZakenService } from "../zaken.service";
 
 @Component({
@@ -67,7 +66,7 @@ export class ZakenVerdelenDialogComponent {
   private readonly identityService = inject(IdentityService);
 
   private readonly dialogData = inject<{
-    zaken: ZaakZoekObject[];
+    zaken: GeneratedType<"RestZaakZoekObject">[];
     screenEventResourceId: string;
   }>(MAT_DIALOG_DATA);
   protected readonly data = this.dialogData.zaken;
@@ -146,8 +145,8 @@ export class ZakenVerdelenDialogComponent {
     });
 
     this.groupsQuery.mutate({
-      zaaktypeDescriptions: this.data.map(
-        ({ zaaktypeOmschrijving }) => zaaktypeOmschrijving,
+      zaaktypeDescriptions: this.data.flatMap(
+        ({ zaaktypeOmschrijving }) => zaaktypeOmschrijving ?? [],
       ),
     });
 

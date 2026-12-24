@@ -29,7 +29,6 @@ import {
 } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 import { TakenMijnComponent } from "./taken-mijn.component";
 
 describe(TakenMijnComponent.name, () => {
@@ -80,7 +79,9 @@ describe(TakenMijnComponent.name, () => {
     await sleep();
   }
 
-  async function showTaken(taken: Partial<TaakZoekObject>[]) {
+  async function showTaken(
+    taken: Partial<GeneratedType<"RestTaakZoekObject">>[],
+  ) {
     await runEffects();
     httpTestingController
       .match("/rest/zoeken/list")
@@ -154,7 +155,7 @@ describe(TakenMijnComponent.name, () => {
     await renderTakenMijn();
 
     await showTaken([
-      fromPartial<TaakZoekObject>({
+      fromPartial<GeneratedType<"RestTaakZoekObject">>({
         id: "fakeTaakId",
         naam: "fakeTaakNaam",
         fataledatum: "2020-01-01",
@@ -168,7 +169,7 @@ describe(TakenMijnComponent.name, () => {
     await renderTakenMijn();
 
     await showTaken([
-      fromPartial<TaakZoekObject>({
+      fromPartial<GeneratedType<"RestTaakZoekObject">>({
         id: "fakeTaakId",
         naam: "fakeTaakNaam",
         fataledatum: "2999-01-01",
@@ -181,7 +182,7 @@ describe(TakenMijnComponent.name, () => {
   it("shows the toelichting of a taak and of its zaak, columns hidden by default, in the expanded row", async () => {
     await renderTakenMijn();
     await showTaken([
-      fromPartial<TaakZoekObject>({
+      fromPartial<GeneratedType<"RestTaakZoekObject">>({
         id: "fakeTaakId",
         naam: "fakeTaakNaam",
         toelichting: "fakeToelichting",
