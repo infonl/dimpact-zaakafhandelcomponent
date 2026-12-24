@@ -15,7 +15,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 
 import { sleep, testQueryClient } from "../../../setupJest";
 import { GeneratedType } from "../shared/utils/generated-types";
@@ -188,7 +188,10 @@ describe(DashboardComponent.name, () => {
 
   function flushAnimationFrames() {
     while (pendingRequestAnimationFrames.length > 0) {
-      const callback = pendingRequestAnimationFrames.shift()!;
+      const callback = required(
+        pendingRequestAnimationFrames.shift(),
+        "animation frame",
+      );
       callback(performance.now());
     }
   }
@@ -212,11 +215,14 @@ describe(DashboardComponent.name, () => {
   }
 
   function dashboardObserver() {
-    return FakeResizeObserver.instances.find((observer) =>
-      Array.from(observer.observed).some((element) =>
-        element.classList.contains("dashboard-card"),
+    return required(
+      FakeResizeObserver.instances.find((observer) =>
+        Array.from(observer.observed).some((element) =>
+          element.classList.contains("dashboard-card"),
+        ),
       ),
-    )!;
+      "instances",
+    );
   }
 
   function resizeWindow() {

@@ -227,7 +227,7 @@ describe(AanvullendeInformatieTaskForm.name, () => {
         const fields = await requestForm(mockZaak);
 
         const field = fields.find((f) => f.key === "body");
-        expect("variables" in field! ? field.variables : undefined).toEqual([]);
+        expect(field).toHaveProperty("variables", []);
       });
     });
 
@@ -240,9 +240,7 @@ describe(AanvullendeInformatieTaskForm.name, () => {
         const fields = await requestForm(mockZaak);
 
         const field = fields.find((f) => f.key === "verzender");
-        expect(
-          ("options" in field! ? (field.options as unknown[]) : []).length,
-        ).toBe(2);
+        expect(field).toHaveProperty("options.length", 2);
       });
 
       it("should pre-select the default afzender", async () => {
@@ -689,7 +687,7 @@ describe(AanvullendeInformatieTaskForm.name, () => {
 
         const field = fields.find((f) => f.key === "aanvullendeInformatie");
         expect(field?.type).toBe("radio");
-        expect("options" in field! ? field.options : []).toEqual([
+        expect(field).toHaveProperty("options", [
           "aanvullende-informatie.geleverd-akkoord",
           "aanvullende-informatie.geleverd-niet-akkoord",
           "aanvullende-informatie.niet-geleverd",

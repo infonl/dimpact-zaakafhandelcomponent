@@ -17,7 +17,7 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { fromPartial } from "../../../test-helpers";
+import { fromPartial, required } from "../../../test-helpers";
 import { UtilService } from "../../core/service/util.service";
 import { PaginatorTranslator } from "../../shared/paginator/paginator-translator";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -290,7 +290,9 @@ describe(InrichtingscheckComponent.name, () => {
       const filterRow = screen
         .getAllByRole("row")
         .find((row) => within(row).queryByRole("textbox", { name: "filter" }));
-      await user.click(within(filterRow!).getByRole("button"));
+      await user.click(
+        within(required(filterRow, "filter row")).getByRole("button"),
+      );
       await settle();
 
       const allZaaktypesRequest = await expectZaaktypesRequest();
@@ -302,7 +304,9 @@ describe(InrichtingscheckComponent.name, () => {
       });
       await respond(allZaaktypesRequest, []);
 
-      await user.click(within(filterRow!).getByRole("button"));
+      await user.click(
+        within(required(filterRow, "filter row")).getByRole("button"),
+      );
       await settle();
 
       const zaaktypesInOrdeRequest = await expectZaaktypesRequest();

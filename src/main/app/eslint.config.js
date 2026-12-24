@@ -398,7 +398,6 @@ module.exports = defineConfig(
     rules: {
       // expect(service.method) only reads the mock, it never calls the method without its object.
       "@typescript-eslint/unbound-method": "off",
-      "@typescript-eslint/no-non-null-assertion": "off",
       // Specs reject with HttpErrorResponse, as the app does. It implements Error but does not extend it.
       "@typescript-eslint/prefer-promise-reject-errors": "off",
       // Test host components keep their template next to the test that uses it.

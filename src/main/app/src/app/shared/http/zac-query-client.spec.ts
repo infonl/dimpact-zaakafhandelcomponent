@@ -19,7 +19,11 @@ import { provideTranslateService } from "@ngx-translate/core";
 import type { MutationFunctionContext } from "@tanstack/angular-query-experimental";
 import { EMPTY, of } from "rxjs";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { fromPartial, injectTestMutation } from "../../../test-helpers";
+import {
+  fromPartial,
+  injectTestMutation,
+  required,
+} from "../../../test-helpers";
 import { UtilService } from "../../core/service/util.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { search } from "./invalidation";
@@ -62,7 +66,7 @@ describe(ZacQueryClient.name, () => {
     it("shows every percentage on the global progress indicator while uploading and resolves with the response body", async () => {
       const options = zacQueryClient.POST_WITH_PROGRESS(path, parameters);
 
-      const response = options.mutationFn!(
+      const response = required(options.mutationFn, "mutationFn")(
         new FormData() as never,
         fromPartial<MutationFunctionContext>({}),
       );
@@ -99,7 +103,7 @@ describe(ZacQueryClient.name, () => {
     it("clears the global progress indicator once the upload has settled", async () => {
       const options = zacQueryClient.POST_WITH_PROGRESS(path, parameters);
 
-      const response = options.mutationFn!(
+      const response = required(options.mutationFn, "mutationFn")(
         new FormData() as never,
         fromPartial<MutationFunctionContext>({}),
       );
@@ -212,7 +216,7 @@ describe(ZacQueryClient.name, () => {
         { path: { uuid: "document-1" }, query: { zaak: "zaak-1" } },
       );
 
-      const response = options.mutationFn!(
+      const response = required(options.mutationFn, "mutationFn")(
         new FormData() as never,
         fromPartial<MutationFunctionContext>({}),
       );
@@ -272,7 +276,7 @@ describe(ZacQueryClient.name, () => {
           (id: number) => ({ parameters: { path: { id } } }),
         );
 
-        const response = options.mutationFn(
+        const response = required(options.mutationFn, "mutationFn")(
           42,
           fromPartial<MutationFunctionContext>({}),
         );
@@ -290,7 +294,7 @@ describe(ZacQueryClient.name, () => {
           }),
         );
 
-        const response = options.mutationFn(
+        const response = required(options.mutationFn, "mutationFn")(
           { zaakUuid: "fakeZaakUuid", reden: "fakeReden" },
           fromPartial<MutationFunctionContext>({}),
         );
@@ -308,7 +312,7 @@ describe(ZacQueryClient.name, () => {
       it("sends the variables as the request body", async () => {
         const options = zacQueryClient.DELETE("/rest/bag");
 
-        const response = options.mutationFn(
+        const response = required(options.mutationFn, "mutationFn")(
           { zaakUuid: "fakeZaakUuid" },
           fromPartial<MutationFunctionContext>({}),
         );
@@ -376,7 +380,7 @@ describe(ZacQueryClient.name, () => {
         rows: 10,
       });
 
-      const response = query.queryFn!({} as never);
+      const response = required(query.queryFn, "queryFn")({} as never);
       const request = httpTestingController.expectOne({
         method: "PUT",
         url: "/rest/zoeken/list",

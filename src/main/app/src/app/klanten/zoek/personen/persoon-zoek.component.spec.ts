@@ -26,7 +26,7 @@ import { UtilService } from "src/app/core/service/util.service";
 import { toPickedDate } from "src/app/date-time";
 import { PolicyService } from "src/app/policy/policy.service";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
 import { KlantenService } from "../../klanten.service";
 import { FormCommunicatieService } from "../form-communicatie-service";
@@ -471,7 +471,10 @@ describe(PersoonZoekComponent.name, () => {
             name: "actie.selecteren",
           }),
         );
-        const [ownUuid] = notifyItemSelected.mock.lastCall!;
+        const [ownUuid] = required(
+          notifyItemSelected.mock.lastCall,
+          "last call",
+        );
         await searchByBsn();
 
         itemSelected.next({ selected: true, uuid: ownUuid });

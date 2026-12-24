@@ -13,7 +13,7 @@ import {
   queryOptions,
 } from "@tanstack/angular-query-experimental";
 import { within } from "@testing-library/angular";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { KlantenService } from "../../../klanten/klanten.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
@@ -243,7 +243,7 @@ describe(ZaakInitiatorPanelComponent.name, () => {
       renderPanel(zaakWithoutInitiator());
       fixture.componentInstance.addOrEdit.subscribe(addOrEdit);
 
-      koppelButton()!.click();
+      required(koppelButton(), "link button").click();
 
       expect(addOrEdit).toHaveBeenCalled();
     });

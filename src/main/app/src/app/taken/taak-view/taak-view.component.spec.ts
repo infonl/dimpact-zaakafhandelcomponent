@@ -24,7 +24,7 @@ import { screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { randomUUID } from "crypto";
 import { EMPTY, ReplaySubject } from "rxjs";
-import { fromPartial, receiveScreenEvent } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { now, toApiDateTime } from "../../date-time";
 import { FormioCustomEvent } from "../../formulieren/formio-wrapper/formio-wrapper.component";
@@ -186,7 +186,7 @@ describe(TaakViewComponent.name, () => {
     it("reads the taak again when it changes elsewhere", async () => {
       const httpTestingController = TestBed.inject(HttpTestingController);
 
-      void receiveScreenEvent("TAAK", taak.id!);
+      void receiveScreenEvent("TAAK", required(taak.id, "id"));
       await sleep();
 
       httpTestingController.expectOne("/rest/taken/test-id").flush(taak);
@@ -196,7 +196,7 @@ describe(TaakViewComponent.name, () => {
       const httpTestingController = TestBed.inject(HttpTestingController);
       await answerReads();
 
-      void receiveScreenEvent("TAAK", taak.id!);
+      void receiveScreenEvent("TAAK", required(taak.id, "id"));
       await sleep();
       httpTestingController
         .expectOne("/rest/taken/test-id")
@@ -258,7 +258,7 @@ describe(TaakViewComponent.name, () => {
     const user = userEvent.setup();
     const answerAttachmentReadsOfRebuiltForm = answerReads;
     const changeElsewhere = async (changed: GeneratedType<"RestTask">) => {
-      void receiveScreenEvent("TAAK", taak.id!);
+      void receiveScreenEvent("TAAK", required(taak.id, "id"));
       await sleep();
       TestBed.inject(HttpTestingController)
         .expectOne("/rest/taken/test-id")
