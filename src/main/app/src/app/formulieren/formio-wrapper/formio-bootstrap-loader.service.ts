@@ -18,7 +18,11 @@ export class FormioBootstrapLoaderService {
     const response = await fetch("/assets/vendor/bootstrap/bootstrap.min.css");
     const css = await response.text();
     const styleSheet = new CSSStyleSheet();
-    await styleSheet.replace(css.replace(/:root\b/g, ":host"));
+    const hostScopedCss = css
+      .replace(/^@charset "[^"]*";/, "")
+      .replace(/:root\b/g, ":host");
+    // In a layer, the unlayered component styles win from Bootstrap at any specificity.
+    await styleSheet.replace(`@layer bootstrap { ${hostScopedCss} }`);
     return styleSheet;
   }
 }

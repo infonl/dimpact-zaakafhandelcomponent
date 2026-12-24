@@ -3,12 +3,169 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
+@import (reference) "../../../variables";
+
 /**
- * When importing Bootstrap here, the CSS will __ NOT __ be available in the Shadow DOM. 
- * By injecting BS programmatically into the shadow DOM (see component ngAfterViewInit),
- * the Bootstrap CSS styles the FormIO forms correctly. And because of the Shadow DOM,
- * the BS styles do not leak outside this component.
+ * Bootstrap is adopted into the shadow root at runtime in `@layer bootstrap` (see `FormioBootstrapLoaderService`),
+ * so every rule in this file wins from it, whatever its specificity.
+ *
+ * The rules below give Form.io's Bootstrap markup the look of ZAC's Angular Material controls: the theme's
+ * `--mat-*` tokens are inherited through the shadow boundary. The M2 prebuilt theme has no `--mat-sys-primary`,
+ * so the primary colour falls back to the app's own variable until the theme moves to M3.
  */
+:host {
+  --zac-formio-primary: var(--mat-sys-primary, @primary-background-color);
+  --zac-formio-on-primary: var(--mat-sys-on-primary, @primary-text-color);
+  --zac-formio-focus-ring: 0 0 0 4px color-mix(in srgb, var(--zac-formio-primary) 12%, transparent);
+
+  --bs-body-font-family: var(--mat-form-field-container-text-font);
+  --bs-body-color: var(--mat-app-text-color);
+  --bs-emphasis-color: var(--mat-app-text-color);
+  --bs-secondary-color: var(--mat-form-field-filled-label-text-color);
+  --bs-border-color: var(--mat-divider-color);
+  --bs-border-radius: var(--mat-form-field-filled-container-shape);
+  --bs-primary: var(--zac-formio-primary);
+  --bs-focus-ring-color: color-mix(in srgb, var(--zac-formio-primary) 12%, transparent);
+  --bs-form-invalid-color: var(--mat-form-field-error-text-color);
+  --bs-form-invalid-border-color: var(--mat-form-field-filled-error-active-indicator-color);
+}
+
+.form-label,
+.col-form-label {
+  color: var(--mat-form-field-filled-label-text-color);
+}
+
+// Material's filled field: a tinted container with an active indicator at the bottom instead of a border all round
+.form-control,
+.form-select {
+  color: var(--mat-form-field-filled-input-text-color);
+  background-color: var(--mat-form-field-filled-container-color);
+  border-color: transparent transparent var(--mat-form-field-filled-active-indicator-color);
+  border-radius: var(--mat-form-field-filled-container-shape) var(--mat-form-field-filled-container-shape) 0 0;
+
+  &::placeholder {
+    color: var(--mat-form-field-filled-input-text-placeholder-color);
+  }
+
+  &:hover {
+    border-bottom-color: var(--mat-form-field-filled-hover-active-indicator-color);
+  }
+
+  &:focus {
+    color: var(--mat-form-field-filled-input-text-color);
+    background-color: var(--mat-form-field-filled-container-color);
+    border-bottom-color: var(--mat-form-field-filled-focus-active-indicator-color);
+    caret-color: var(--mat-form-field-filled-caret-color);
+    box-shadow: inset 0 -1px 0 var(--mat-form-field-filled-focus-active-indicator-color);
+  }
+
+  &:disabled,
+  &.disabled {
+    color: var(--mat-form-field-filled-disabled-input-text-color);
+    background-color: var(--mat-form-field-filled-disabled-container-color);
+    border-bottom-color: var(--mat-form-field-filled-disabled-active-indicator-color);
+  }
+
+  &.is-invalid {
+    border-bottom-color: var(--mat-form-field-filled-error-active-indicator-color);
+
+    &:focus {
+      border-bottom-color: var(--mat-form-field-filled-error-focus-active-indicator-color);
+      box-shadow: inset 0 -1px 0 var(--mat-form-field-filled-error-focus-active-indicator-color);
+    }
+  }
+}
+
+.form-text {
+  color: var(--mat-form-field-filled-label-text-color);
+  font-size: var(--mat-form-field-subscript-text-size);
+}
+
+.invalid-feedback,
+.formio-errors .error {
+  color: var(--mat-form-field-error-text-color);
+  font-size: var(--mat-form-field-subscript-text-size);
+}
+
+.form-check-input {
+  &:focus {
+    box-shadow: var(--zac-formio-focus-ring);
+  }
+
+  &:checked,
+  &[type="checkbox"]:indeterminate {
+    background-color: var(--mat-checkbox-selected-icon-color);
+    border-color: var(--mat-checkbox-selected-icon-color);
+  }
+
+  // The theme sets the radio colour per `mat-radio-button` only; its default is the accent, like the checkbox
+  &[type="radio"]:checked {
+    background-color: var(--mat-radio-selected-icon-color, var(--mat-checkbox-selected-icon-color));
+    border-color: var(--mat-radio-selected-icon-color, var(--mat-checkbox-selected-icon-color));
+  }
+}
+
+// Material's raised button, which ZAC uses for the actions of its own forms
+.btn {
+  --bs-btn-font-family: var(--mat-button-protected-label-text-font);
+  --bs-btn-font-size: var(--mat-button-protected-label-text-size);
+  --bs-btn-font-weight: var(--mat-button-protected-label-text-weight);
+  --bs-btn-border-radius: var(--mat-button-protected-container-shape);
+  --bs-btn-padding-x: var(--mat-button-protected-horizontal-padding);
+  --bs-btn-focus-box-shadow: var(--mat-button-protected-focus-container-elevation-shadow);
+
+  min-height: var(--mat-button-protected-container-height);
+  letter-spacing: var(--mat-button-protected-label-text-tracking);
+  text-transform: var(--mat-button-protected-label-text-transform);
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-default,
+.btn-light {
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-border-color: transparent;
+  --bs-btn-disabled-bg: var(--mat-button-protected-disabled-container-color);
+  --bs-btn-disabled-color: var(--mat-button-protected-disabled-label-text-color);
+  --bs-btn-disabled-opacity: 1;
+
+  box-shadow: var(--mat-button-protected-container-elevation-shadow);
+
+  &:hover {
+    box-shadow: var(--mat-button-protected-hover-container-elevation-shadow);
+  }
+
+  &:active {
+    box-shadow: var(--mat-button-protected-pressed-container-elevation-shadow);
+  }
+
+  &:disabled,
+  &.disabled {
+    box-shadow: var(--mat-button-protected-disabled-container-elevation-shadow);
+  }
+}
+
+.btn-primary {
+  --bs-btn-color: var(--zac-formio-on-primary);
+  --bs-btn-bg: var(--zac-formio-primary);
+  --bs-btn-hover-color: var(--zac-formio-on-primary);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--zac-formio-on-primary) 8%, var(--zac-formio-primary));
+  --bs-btn-active-color: var(--zac-formio-on-primary);
+  --bs-btn-active-bg: color-mix(in srgb, var(--zac-formio-on-primary) 12%, var(--zac-formio-primary));
+}
+
+.btn-secondary,
+.btn-default,
+.btn-light {
+  --bs-btn-color: var(--mat-button-protected-label-text-color);
+  --bs-btn-bg: var(--mat-button-protected-container-color);
+  --bs-btn-hover-color: var(--mat-button-protected-label-text-color);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--mat-button-protected-state-layer-color) 4%, var(--mat-button-protected-container-color));
+  --bs-btn-active-color: var(--mat-button-protected-label-text-color);
+  --bs-btn-active-bg: color-mix(in srgb, var(--mat-button-protected-state-layer-color) 12%, var(--mat-button-protected-container-color));
+}
 
 /**
  * Override Font Awesome icons with Material Symbols for visual consistency across the application.
@@ -78,7 +235,7 @@
  * from the anchor and cannot be cancelled on the span.
  */
 a:has(> .material-symbols-outlined) {
-  color: rgba(0, 0, 0, 0.87);
+  color: var(--mat-app-text-color);
   text-decoration: none;
 }
 
@@ -87,8 +244,7 @@ a:has(> .material-symbols-outlined) {
   display: none;
 }
 
-// Bootstrap is injected after these styles, so equal specificity loses. Hence the element name.
-input.form-check-input {
+.form-check-input {
   width: 18px;
   height: 18px;
   border-width: 2px;
@@ -99,7 +255,7 @@ input.form-check-input {
   }
 
   &:not(:checked):not(:indeterminate) {
-    border-color: rgba(0, 0, 0, 0.54);
+    border-color: var(--mat-checkbox-unselected-icon-color);
   }
 }
 
@@ -112,11 +268,6 @@ input.form-check-input {
 .formio-component-datagrid table.datagrid-table,
 .formio-component-datagrid table.datagrid-table :is(th, td) {
   border: 1px solid var(--bs-border-color) !important;
-}
-
-// Bootstrap's cell padding widens the narrow columns past the widths set below
-.datagrid-table :is(th, td) {
-  padding: 0;
 }
 
 // Form.io asks for `table-layout: fixed` inline when read-only, which ignores those widths
