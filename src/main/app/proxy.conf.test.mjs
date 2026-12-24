@@ -59,6 +59,29 @@ describe("the development server proxy", () => {
     assert.equal(url, undefined);
   });
 
+  it("should send a page that ZAC redirects to the login to ZAC to log in", async () => {
+    zacResponse = new Response(null, {
+      status: 302,
+      headers: { Location: "/login" },
+    });
+
+    const url = await serveUnlessLoginIsNeeded(pageNavigation, fakeResponse());
+
+    assert.equal(url, undefined);
+  });
+
+  it("should serve a page as it is when ZAC is not running, because there is nothing to log in to", async () => {
+    globalThis.fetch = async () => {
+      throw new TypeError("fetch failed");
+    };
+    const response = fakeResponse();
+
+    const url = await serveUnlessLoginIsNeeded(pageNavigation, response);
+
+    assert.equal(url, pageNavigation.url);
+    assert.deepEqual(response.headers, {});
+  });
+
   it("should pass the websocket of ZAC on, so screen events arrive on the page of the development server", () => {
     assert.equal(proxyConfiguration["/websocket"].ws, true);
   });
