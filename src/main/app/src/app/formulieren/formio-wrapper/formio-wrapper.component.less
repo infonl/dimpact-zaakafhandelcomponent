@@ -25,6 +25,8 @@
   --bs-border-color: var(--mat-divider-color);
   --bs-border-radius: var(--mat-form-field-filled-container-shape);
   --bs-primary: var(--zac-formio-primary);
+  // `bg-primary` and the other `!important` utilities of the layer read this triple, which no token provides
+  --bs-primary-rgb: red(@primary-background-color), green(@primary-background-color), blue(@primary-background-color);
   --bs-focus-ring-color: color-mix(in srgb, var(--zac-formio-primary) 12%, transparent);
   --bs-form-invalid-color: var(--mat-form-field-error-text-color);
   --bs-form-invalid-border-color: var(--mat-form-field-filled-error-active-indicator-color);
@@ -122,7 +124,8 @@
 .btn-primary,
 .btn-secondary,
 .btn-default,
-.btn-light {
+.btn-light,
+@{formio-edit-grid-cancel} {
   --bs-btn-border-color: transparent;
   --bs-btn-hover-border-color: transparent;
   --bs-btn-active-border-color: transparent;
@@ -147,6 +150,9 @@
   }
 }
 
+// Form.io renders the Cancel of an edit grid row as `btn-danger`; ZAC's Cancel is the plain raised button
+@formio-edit-grid-cancel: ~'.btn-danger[ref$="-cancelRow"]';
+
 .btn-primary {
   --bs-btn-color: var(--zac-formio-on-primary);
   --bs-btn-bg: var(--zac-formio-primary);
@@ -158,7 +164,8 @@
 
 .btn-secondary,
 .btn-default,
-.btn-light {
+.btn-light,
+@{formio-edit-grid-cancel} {
   --bs-btn-color: var(--mat-button-protected-label-text-color);
   --bs-btn-bg: var(--mat-button-protected-container-color);
   --bs-btn-hover-color: var(--mat-button-protected-label-text-color);
@@ -168,11 +175,381 @@
 }
 
 /**
- * Override Font Awesome icons with Material Symbols for visual consistency across the application.
- * This affects all `.fa` classes within the scope of this component, replacing their font and appearance.
- * Currently, only the `fa-calendar` icon is specifically mapped to the Material Symbol `calendar_month`.
- * All other Font Awesome icons will display a generic fallback ("abc").
- * Additional icon mappings may be added here in the future as needed.
+ * Form.io's own stylesheet is in the shadow root as well, after these styles and not layered, so it wins every
+ * tie. Each rule below is one class more specific than the Form.io rule it undoes.
+ */
+
+// Material marks an invalid field with a red label and indicator, not with a tinted box around it
+.formio-component.formio-error-wrapper {
+  padding: 0;
+  color: inherit;
+  background-color: transparent;
+
+  .form-label,
+  .col-form-label {
+    color: var(--mat-form-field-error-text-color);
+  }
+}
+
+// Form.io greys every border inside a field with multiple values, which brings back a full border on the inputs
+.formio-component-multiple .form-control:not(.is-invalid) {
+  border-color: transparent transparent var(--mat-form-field-filled-active-indicator-color);
+}
+
+// The required marker takes the colour of its label, as in a `mat-form-field`, instead of Form.io's red
+.formio-component .field-required::after,
+.formio-component .required-star {
+  color: inherit;
+}
+
+// The read-only text area: Form.io swaps it for a `div` in a well, shown here as a disabled filled field
+.formio-component .card:has(.formio-editor-read-only-content) {
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+}
+
+.formio-component .formio-editor-read-only-content {
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  color: var(--mat-form-field-filled-disabled-input-text-color);
+  white-space: pre-wrap;
+  background-color: var(--mat-form-field-filled-disabled-container-color);
+  border-bottom: 1px solid var(--mat-form-field-filled-disabled-active-indicator-color);
+  border-radius: var(--mat-form-field-filled-container-shape) var(--mat-form-field-filled-container-shape) 0 0;
+}
+
+// The tags field: choices.js draws its own box, here a filled field like the others
+.choices .choices__inner {
+  min-height: 0;
+  padding: 0.375rem 0.75rem;
+  font-size: var(--mat-form-field-container-text-size);
+  background-color: var(--mat-form-field-filled-container-color);
+  border: 1px solid transparent;
+  border-bottom-color: var(--mat-form-field-filled-active-indicator-color);
+  border-radius: var(--mat-form-field-filled-container-shape) var(--mat-form-field-filled-container-shape) 0 0;
+}
+
+// choices.js greys the whole border while the field has focus; a `mat-form-field` shows the primary indicator
+.choices.is-focused .choices__inner,
+.choices.is-open .choices__inner {
+  border-color: transparent transparent var(--mat-form-field-filled-focus-active-indicator-color);
+  box-shadow: inset 0 -1px 0 var(--mat-form-field-filled-focus-active-indicator-color);
+}
+
+.choices .choices__input {
+  font-size: var(--mat-form-field-container-text-size);
+  background-color: transparent;
+}
+
+// The chosen items of a multiple select and of tags look like a `mat-chip`
+.choices .choices__list--multiple .choices__item {
+  padding: 4px 4px 4px 12px;
+  font-size: var(--mat-table-row-item-label-text-size);
+  font-weight: normal;
+  line-height: 1.25;
+  color: var(--mat-option-label-text-color);
+  background-color: var(--mat-option-selected-state-layer-color);
+  border: 0;
+  border-radius: var(--mat-form-field-filled-container-shape);
+}
+
+.formio-component .choices[data-type*="select-multiple"] .choices__button,
+.formio-component .choices[data-type*="text"] .choices__button {
+  width: 18px;
+  height: 18px;
+  margin: 0 0 0 4px;
+  padding: 0;
+  font-size: 0;
+  text-indent: 0;
+  vertical-align: middle;
+  background-image: none;
+  border-left: 0;
+  opacity: 0.54;
+
+  &::before {
+    content: "cancel";
+    font-family: "Material Symbols Outlined";
+    font-size: 18px;
+    font-variation-settings: "FILL" 1;
+    color: var(--mat-option-label-text-color);
+  }
+
+  &:hover {
+    opacity: 0.87;
+  }
+}
+
+.formio-component .choices[data-type*="select-one"]::after {
+  border-top-color: var(--mat-form-field-filled-label-text-color);
+}
+
+// The open list of a choices.js select looks like the panel of a `mat-select`
+.choices .choices__list--dropdown {
+  border: 0;
+  border-radius: var(--mat-form-field-filled-container-shape);
+  box-shadow: var(--mat-select-container-elevation-shadow);
+
+  .choices__item {
+    padding: 12px 16px;
+    font-family: var(--mat-option-label-text-font);
+    font-size: var(--mat-option-label-text-size);
+    letter-spacing: var(--mat-option-label-text-tracking);
+    color: var(--mat-option-label-text-color);
+  }
+
+  .choices__item--selectable.is-highlighted {
+    background-color: var(--mat-option-hover-state-layer-color);
+  }
+
+  .choices__item.is-selected {
+    color: var(--mat-option-selected-state-label-text-color);
+  }
+}
+
+.choices[data-type*="select-one"] .choices__list--dropdown .choices__input {
+  padding: 12px 16px;
+  background-color: transparent;
+  border-bottom: 1px solid var(--mat-divider-color);
+}
+
+// The row actions of grids and of fields with multiple values are icon buttons in ZAC
+.formio-button-remove-row,
+.btn[ref="removeRow"],
+.editgrid-listgroup .btn-group .btn {
+  --bs-btn-color: var(--mat-app-text-color);
+  --bs-btn-bg: transparent;
+  --bs-btn-hover-color: var(--mat-app-text-color);
+  --bs-btn-hover-bg: var(--mat-option-hover-state-layer-color);
+  --bs-btn-active-color: var(--mat-app-text-color);
+  --bs-btn-active-bg: var(--mat-option-focus-state-layer-color);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-border-color: transparent;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: none;
+
+  &:hover,
+  &:active {
+    box-shadow: none;
+  }
+
+  .fa,
+  .fa::before {
+    font-size: 24px !important;
+  }
+}
+
+// A prefix or suffix sits inside the filled field, as in a `mat-form-field`
+.input-group {
+  > .input-group-text {
+    color: var(--mat-form-field-filled-label-text-color);
+    background-color: var(--mat-form-field-filled-container-color);
+    border: 1px solid transparent;
+    border-bottom-color: var(--mat-form-field-filled-active-indicator-color);
+    border-radius: 0;
+  }
+
+  > .form-control {
+    border-radius: 0;
+  }
+
+  > :first-child {
+    border-top-left-radius: var(--mat-form-field-filled-container-shape);
+  }
+
+  > :last-child {
+    border-top-right-radius: var(--mat-form-field-filled-container-shape);
+  }
+}
+
+// Tables and lists divide their rows only, like a `mat-table`, with its header typography
+.table {
+  --bs-table-striped-bg: transparent;
+  --bs-table-border-color: var(--mat-table-row-item-outline-color);
+}
+
+.table-bordered > :not(caption) > * {
+  border-width: 0;
+
+  > * {
+    border-width: 0 0 1px;
+  }
+}
+
+.table > thead th,
+.list-group-header {
+  font-family: var(--mat-table-header-headline-font);
+  font-size: var(--mat-table-header-headline-size);
+  font-weight: var(--mat-table-header-headline-weight);
+  letter-spacing: var(--mat-table-header-headline-tracking);
+  color: var(--mat-table-header-headline-color);
+
+  strong {
+    font-weight: inherit;
+  }
+}
+
+.list-group {
+  --bs-list-group-border-color: var(--mat-table-row-item-outline-color);
+  --bs-list-group-border-radius: 0;
+}
+
+.list-group-item {
+  border-right-width: 0;
+  border-left-width: 0;
+}
+
+.list-group-striped .list-group-item:nth-child(even) {
+  background-color: transparent;
+}
+
+// A panel is a `mat-card` in the outlined appearance, a field set has a section heading as its legend
+.card {
+  --bs-card-border-color: var(--mat-divider-color);
+  --bs-card-border-radius: var(--mat-card-outlined-container-shape);
+  --bs-card-inner-border-radius: var(--mat-card-outlined-container-shape);
+  --bs-card-cap-bg: transparent;
+}
+
+.card-title {
+  font-family: var(--mat-card-subtitle-text-font);
+  font-size: var(--mat-card-subtitle-text-size);
+  font-weight: var(--mat-card-subtitle-text-weight);
+  letter-spacing: var(--mat-card-subtitle-text-tracking);
+}
+
+legend {
+  font-family: var(--mat-card-subtitle-text-font);
+  font-size: var(--mat-form-field-container-text-size);
+  font-weight: var(--mat-card-subtitle-text-weight);
+}
+
+// A well has no Material counterpart: it keeps its outline but loses Bootstrap's grey. `bg-light` is an
+// `!important` utility of the layer, so only the opacity it reads can take the grey away.
+.card.bg-light {
+  --bs-bg-opacity: 0;
+}
+
+.formio-component.formio-component-file .fileSelector {
+  border-color: var(--mat-divider-color);
+}
+
+.formio-component .signature-pad-footer {
+  color: var(--mat-form-field-filled-label-text-color);
+}
+
+// Form.io's spinner, for a select that loads its options or a file that uploads, in the primary colour
+.formio-component .loader {
+  border-color: var(--mat-progress-spinner-active-indicator-color) transparent transparent;
+}
+
+// The tooltip takes the shape and typography of a `mat-tooltip`; the theme sets its colour on the tooltip only
+[data-tippy-root] .tippy-box {
+  font-family: var(--mat-tooltip-supporting-text-font);
+  font-size: var(--mat-tooltip-supporting-text-size);
+  line-height: var(--mat-tooltip-supporting-text-line-height);
+  letter-spacing: var(--mat-tooltip-supporting-text-tracking);
+  border-radius: var(--mat-tooltip-container-shape);
+
+  .tippy-arrow {
+    display: none;
+  }
+}
+
+/**
+ * ZAC's `mat-tab-group` for the page links of a wizard (`.pagination`) and the tabs component (`.nav-tabs`).
+ * The theme sets the tab tokens on `.mat-mdc-tab-group` and `.mat-mdc-tab-header` only, so each falls back to an
+ * `html` token with the same value.
+ */
+:host {
+  --zac-formio-tab-active-color: var(--mat-tab-active-label-text-color, var(--zac-formio-primary));
+  --zac-formio-tab-inactive-color: var(
+    --mat-tab-inactive-label-text-color,
+    var(--mat-form-field-filled-label-text-color)
+  );
+}
+
+// Form.io's own stylesheet, later in the shadow root and not layered, colours the wizard pages with
+// `.formio-form > div > nav > ul.pagination ...`; the `aria-label` of its `nav` adds the specificity to win.
+@formio-wizard-pages: ~'.formio-form > div > nav[aria-label] > ul.pagination';
+
+@{formio-wizard-pages},
+.nav-tabs {
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  border-bottom: var(--mat-tab-header-divider-height) solid var(--mat-tab-header-divider-color);
+}
+
+@{formio-wizard-pages} {
+  margin-bottom: 16px;
+}
+
+@{formio-wizard-pages} .page-link,
+.nav-tabs .nav-link {
+  display: flex;
+  align-items: center;
+  min-height: var(--mat-tab-container-height);
+  margin: 0 0 calc(-1 * var(--mat-tab-header-divider-height));
+  padding: 0 24px;
+  font-family: var(--mat-tab-label-text-font, var(--mat-button-protected-label-text-font));
+  font-size: var(--mat-tab-label-text-size, var(--mat-button-protected-label-text-size));
+  font-weight: var(--mat-tab-label-text-weight, var(--mat-button-protected-label-text-weight));
+  letter-spacing: var(--mat-tab-label-text-tracking, var(--mat-button-protected-label-text-tracking));
+  color: var(--zac-formio-tab-inactive-color);
+  background-color: transparent;
+  border: 0;
+  border-bottom: var(--mat-tab-active-indicator-height) solid transparent;
+  border-radius: var(--mat-tab-active-indicator-shape);
+  box-shadow: none;
+
+  &:hover {
+    color: var(--zac-formio-tab-inactive-color);
+    background-color: color-mix(in srgb, var(--zac-formio-tab-active-color) 4%, transparent);
+  }
+
+  &:focus-visible {
+    color: var(--zac-formio-tab-inactive-color);
+    background-color: color-mix(in srgb, var(--zac-formio-tab-active-color) 12%, transparent);
+    box-shadow: none;
+  }
+}
+
+@{formio-wizard-pages} .page-item.active .page-link,
+.nav-tabs .nav-link.active {
+  color: var(--zac-formio-tab-active-color);
+  background-color: transparent;
+  border-bottom-color: var(--zac-formio-tab-active-color);
+}
+
+// A `mat-tab-group` has no card around it
+.card:has(> .card-header > .nav-tabs) {
+  background-color: transparent;
+  border: 0;
+
+  > .card-header {
+    padding: 0;
+    background-color: transparent;
+    border-bottom: 0;
+  }
+
+  > .card-body {
+    padding: 16px 0 0;
+  }
+}
+
+/**
+ * Form.io's templates ask for Font Awesome icons; these rules draw them with Material Symbols instead.
+ * `@formio-icons` maps every icon name the Bootstrap 5 templates use, after Form.io's own renaming for the
+ * `fa` icon set. An icon that is not in the map shows "abc", so a missing mapping is easy to spot.
  */
 
 .fa {
@@ -194,17 +571,43 @@
   }
 }
 
-.fa.fa-calendar {
-  &::before {
-    content: "calendar_month" !important;
-  }
+@formio-icons: {
+  arrows-alt: open_with;
+  asterisk: asterisk;
+  ban: block;
+  book: menu_book;
+  calendar: calendar_month;
+  camera: photo_camera;
+  check-circle: check_circle;
+  circle-xmark: cancel;
+  cloud-upload: cloud_upload;
+  cog: settings;
+  copy: content_copy;
+  edit: edit;
+  folder-open: folder_open;
+  microphone: mic;
+  minus-square: indeterminate_check_box;
+  plus: add;
+  plus-square: add_box;
+  question-circle: help;
+  refresh: refresh;
+  remove: close;
+  save: save;
+  search-minus: zoom_out;
+  search-plus: zoom_in;
+  times-circle: cancel;
+  trash: delete;
+  undo: undo;
+  video: videocam;
+  window-restore: open_in_new;
+  wrench: build;
 }
 
-.fa.fa-question-sign {
-  &::before {
-    content: "question_mark" !important;
+each(@formio-icons, {
+  .fa.fa-@{key}::before {
+    content: "@{value}" !important;
   }
-}
+});
 
 /**
  * Repeated from `styles.less`: class rules do not cross the shadow boundary, the `@font-face` does.
@@ -239,6 +642,11 @@ a:has(> .material-symbols-outlined) {
   text-decoration: none;
 }
 
+// ZAC shows links in the text colour, underlined, instead of Bootstrap's link blue
+a:not(.btn, .nav-link, .page-link) {
+  color: var(--mat-app-text-color);
+}
+
 // Hide Form.io's post-submit confirmation.
 [ref="buttonMessageContainer"] {
   display: none;
@@ -254,7 +662,8 @@ a:has(> .material-symbols-outlined) {
     height: 20px;
   }
 
-  &:not(:checked):not(:indeterminate) {
+  // A radio group with nothing chosen yet is `:indeterminate` too; only a checkbox draws that state
+  &:not(:checked):not([type="checkbox"]:indeterminate) {
     border-color: var(--mat-checkbox-unselected-icon-color);
   }
 }
@@ -264,10 +673,15 @@ a:has(> .material-symbols-outlined) {
   padding-bottom: 1px;
 }
 
-// Form.io ships `border: 3px !important`; `table` outweighs its selector, the flag matches its flag
-.formio-component-datagrid table.datagrid-table,
+// Form.io ships `border: 3px !important`; `table` outweighs its selector, the flag matches its flag.
+// A `mat-table` divides its rows only.
+.formio-component-datagrid table.datagrid-table {
+  border: 0 !important;
+}
+
 .formio-component-datagrid table.datagrid-table :is(th, td) {
-  border: 1px solid var(--bs-border-color) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--mat-table-row-item-outline-color) !important;
 }
 
 // Form.io asks for `table-layout: fixed` inline when read-only, which ignores those widths
