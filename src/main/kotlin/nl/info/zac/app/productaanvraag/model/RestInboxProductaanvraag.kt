@@ -13,7 +13,7 @@ import java.util.UUID
 @AllOpen
 @NoArgConstructor
 data class RestInboxProductaanvraag(
-    var id: Long = 0,
+    var id: Long,
     var productaanvraagObjectUUID: UUID,
     var aanvraagdocumentUUID: UUID? = null,
     var aantalBijlagen: Int = 0,

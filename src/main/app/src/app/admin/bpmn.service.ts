@@ -150,7 +150,7 @@ export class BpmnService {
       mutationOptions({
         mutationKey: upload.mutationKey,
         mutationFn: (forms: { filename: string; content: string }[], context) =>
-          Promise.all(forms.map((form) => upload.mutationFn!(form, context))),
+          Promise.all(forms.map((form) => upload.mutationFn(form, context))),
         meta: {
           ...upload.meta,
           invalidate: (outcome) =>
@@ -205,7 +205,7 @@ export class BpmnService {
           context,
         ) =>
           Promise.all(
-            toForms(forms).map((form) => remove.mutationFn!(form, context)),
+            toForms(forms).map((form) => remove.mutationFn(form, context)),
           ),
         meta: {
           ...remove.meta,

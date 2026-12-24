@@ -83,12 +83,14 @@ export class MailtemplateComponent extends AdminComponent {
   private readonly variabelenQuery = injectQuery(() => {
     const mail = this.selectedMail()?.value;
     return {
-      ...this.mailTemplateBeheerService.ophalenVariabelenVoorMail(mail!),
+      ...this.mailTemplateBeheerService.ophalenVariabelenVoorMail(
+        mail ?? "ZAAK_ALGEMEEN",
+      ),
       enabled: Boolean(mail),
     };
   });
   protected readonly variabelen = computed(
-    () => this.variabelenQuery.data() ?? [],
+    () => (this.selectedMail() && this.variabelenQuery.data()) ?? [],
   );
   private mailControlLocked = false;
   private readonly data = toSignal(this.route.data);
@@ -137,8 +139,9 @@ export class MailtemplateComponent extends AdminComponent {
 
   protected saveMailtemplate() {
     const data = this.form.getRawValue();
+    if (!data.mail) return;
     this.saveMailtemplateMutation.mutate({
-      mail: data.mail!.value,
+      mail: data.mail.value,
       mailTemplateNaam: data.mailTemplateNaam ?? "",
       onderwerp: data.onderwerp ?? "",
       body: data.body ?? "",

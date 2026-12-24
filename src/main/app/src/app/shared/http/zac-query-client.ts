@@ -7,6 +7,7 @@ import { HttpErrorResponse } from "@angular/common/http";
 import { inject, Service } from "@angular/core";
 import {
   type CreateMutationOptions,
+  type MutationFunction,
   type MutationKey,
   mutationOptions,
   queryOptions,
@@ -70,7 +71,10 @@ type MutationOptionsOf<
   HttpErrorResponse,
   Variables,
   void
-> & { mutationKey: MutationKey };
+> & {
+  mutationKey: MutationKey;
+  mutationFn: MutationFunction<Response<Path, Method>, Variables>;
+};
 
 @Service()
 export class ZacQueryClient {
@@ -378,6 +382,13 @@ export class ZacQueryClient {
       ? void
       : DeleteBody<Path>,
   >(
+    url: Path,
+    toRequest?: (variables: Variables) => {
+      parameters?: PathParameters<Path, "delete">;
+      body?: DeleteBody<Path>;
+    },
+  ): MutationOptionsOf<Path, "delete", Variables>;
+  public DELETE<Path extends PathsWithMethod<Paths, "delete">, Variables>(
     url: Path,
     toRequest: (variables: Variables) => {
       parameters?: PathParameters<Path, "delete">;

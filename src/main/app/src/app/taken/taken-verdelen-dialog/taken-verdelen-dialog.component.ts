@@ -141,14 +141,17 @@ export class TakenVerdelenDialogComponent {
   }
 
   protected verdeel() {
+    const { groep, medewerker, reden } = this.form.value;
+    if (!groep) return;
+
     this.mutation.mutate({
       taken: this.data.taken.map(({ id, zaakUuid }) => ({
         taakId: id,
         zaakUuid: zaakUuid ?? "",
       })),
-      behandelaarGebruikersnaam: this.form.value.medewerker?.username,
-      reden: this.form.value.reden ?? "",
-      groepId: this.form.value.groep!.id,
+      behandelaarGebruikersnaam: medewerker?.username,
+      reden: reden ?? "",
+      groepId: groep.id,
       screenEventResourceId: this.data.screenEventResourceId,
     });
   }

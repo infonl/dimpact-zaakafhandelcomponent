@@ -729,7 +729,7 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
             gerelateerdeZaken = mutableListOf(GerelateerdeZaak().url(gerelateerdeZaakUri))
         }
         val restEnkelvoudigInformatieobjectVoorZaak = createRestEnkelvoudigInformatieobject()
-        val restGekoppeldeZaakEnkelvoudigInformatieObject = RestGekoppeldeZaakEnkelvoudigInformatieObject()
+        val restGekoppeldeZaakEnkelvoudigInformatieObject = RestGekoppeldeZaakEnkelvoudigInformatieObject(uuid = UUID.randomUUID())
         val zaakInformatieobjecten = listOf(
             createZaakInformatieobjectForReads()
         )

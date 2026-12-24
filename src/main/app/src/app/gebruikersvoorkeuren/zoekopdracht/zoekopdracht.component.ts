@@ -126,7 +126,8 @@ export class ZoekopdrachtComponent implements OnInit, OnDestroy {
     zoekopdracht: GeneratedType<"RestZoekopdracht">,
   ) {
     $event.stopPropagation();
-    this.deleteZoekopdrachtMutation.mutate(zoekopdracht.id!);
+    if (!zoekopdracht.id) return;
+    this.deleteZoekopdrachtMutation.mutate(zoekopdracht.id);
   }
 
   protected clearActief(emit?: boolean) {

@@ -21,6 +21,7 @@ fun createRestTask(
     tabellen: MutableMap<String, List<String>> = emptyMap<String, List<String>>().toMutableMap(),
     zaakIdentificatie: String = "fakeZaakIndentificatie",
     zaakUuid: UUID = UUID.randomUUID(),
+    zaaktypeUUID: UUID = UUID.randomUUID(),
     formioFormulier: JsonObject? = null,
     toelichting: String? = "fakeToelichting"
 ) = RestTask(
@@ -30,6 +31,7 @@ fun createRestTask(
     tabellen = tabellen,
     zaakIdentificatie = zaakIdentificatie,
     zaakUuid = zaakUuid,
+    zaaktypeUUID = zaaktypeUUID,
     formioFormulier = formioFormulier,
     rechten = createRestTaakRechten(),
     toelichting = toelichting

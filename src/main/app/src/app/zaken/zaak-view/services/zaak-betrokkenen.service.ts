@@ -70,7 +70,7 @@ export class ZaakBetrokkenenService {
     this.sideActions.close();
     this.createBetrokkeneMutation.mutate({
       zaakUUID: zaak.uuid,
-      roltypeUUID: klantgegevens.betrokkeneRoltype.uuid!,
+      roltypeUUID: klantgegevens.betrokkeneRoltype.uuid,
       roltoelichting: klantgegevens.betrokkeneToelichting,
       roltypeNaam: klantgegevens.betrokkeneRoltype.naam,
       betrokkeneIdentificatie: new BetrokkeneIdentificatie(klantgegevens.klant),

@@ -143,7 +143,7 @@ describe(ZakenService.name, () => {
     });
 
     it("leaves the identificatie out of the body", async () => {
-      const request = service.koppelZaakMutation().mutationFn!(
+      const request = service.koppelZaakMutation().mutationFn(
         {
           zaakUuid: "fakeZaakUuid",
           teKoppelenZaakUuid: "fakeTeKoppelenZaakUuid",
