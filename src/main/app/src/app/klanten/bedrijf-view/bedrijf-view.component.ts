@@ -80,8 +80,7 @@ export class BedrijfViewComponent {
 
   constructor() {
     this.route.data.subscribe((data) => {
-      const bedrijf: GeneratedType<"RestBedrijf"> | null = data.bedrijf;
-      this.bedrijf.set(bedrijf);
+      this.bedrijf.set(data.bedrijf as GeneratedType<"RestBedrijf"> | null);
       this.profielOpgevraagd.set(false);
     });
   }

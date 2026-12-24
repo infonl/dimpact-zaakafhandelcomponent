@@ -83,7 +83,8 @@ export class CaseLocationEditComponent
   readonly sideNav = input.required<MatDrawer>();
   readonly locatie = output();
 
-  readonly openLayersMapRef = viewChild.required<ElementRef>("openLayersMap");
+  readonly openLayersMapRef =
+    viewChild.required<ElementRef<HTMLElement>>("openLayersMap");
 
   markerLocatie$ = new BehaviorSubject<GeneratedType<"RestGeometry"> | null>(
     null,
@@ -94,10 +95,11 @@ export class CaseLocationEditComponent
   protected readonly nearestAddress = signal<AddressResult | undefined>(
     undefined,
   );
-  searchControl = new FormControl();
-  reasonControl = new FormControl();
+  // selecting an address in the autocomplete puts the address itself in the control
+  searchControl = new FormControl<string | SuggestResult | null>(null);
+  reasonControl = new FormControl("", { nonNullable: true });
   protected readonly reasonLength = trackControl(signal(this.reasonControl))(
-    (control) => control.value?.length,
+    (control) => control.value.length,
   );
   protected readonly searchResults = signal<SuggestResult[]>([]);
 
@@ -135,7 +137,7 @@ export class CaseLocationEditComponent
     this.searchControl.valueChanges
       .pipe(takeUntil(this.unsubscribe$))
       .subscribe((value) => {
-        this.searchAddresses(value);
+        if (typeof value === "string") this.searchAddresses(value);
       });
 
     this.markerLocatie$
@@ -193,7 +195,7 @@ export class CaseLocationEditComponent
 
   selectAddress($event: MatAutocompleteSelectedEvent): void {
     this.locationService
-      .addressLookup($event.option.value.id)
+      .addressLookup(($event.option.value as SuggestResult).id)
       .subscribe((objectData) => {
         const nearestAddress = objectData.response.docs[0];
         this.nearestAddress.set(nearestAddress);

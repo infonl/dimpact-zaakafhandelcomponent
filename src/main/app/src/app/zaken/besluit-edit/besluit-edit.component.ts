@@ -231,7 +231,7 @@ export class BesluitEditComponent implements OnInit {
     control,
   ) => {
     const ingangsdatum = this.form.controls.ingangsdatum.value;
-    const vervaldatum = control.value;
+    const vervaldatum: unknown = control.value;
 
     if (!isPickedDate(ingangsdatum) || !isPickedDate(vervaldatum)) {
       return null;
@@ -245,7 +245,7 @@ export class BesluitEditComponent implements OnInit {
   };
 
   private readonly lastResponseDateNotBeforeMin: ValidatorFn = (control) => {
-    const value = control.value;
+    const value: unknown = control.value;
 
     if (!this.lastResponseDateMinDate || !isPickedDate(value)) {
       return null;

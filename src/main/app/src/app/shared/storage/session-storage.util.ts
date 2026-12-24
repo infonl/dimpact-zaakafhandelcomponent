@@ -12,9 +12,9 @@ export class SessionStorageUtil {
   static getItem(key: string): unknown;
   static getItem<T>(key: string, defaultValue: T): T;
   static getItem<T>(key: string, defaultValue?: T): T | null {
-    let item = JSON.parse(String(sessionStorage.getItem(key)));
+    let item = JSON.parse(String(sessionStorage.getItem(key))) as T | null;
     if (item === null && defaultValue !== undefined) {
-      item = JSON.parse(JSON.stringify(defaultValue));
+      item = JSON.parse(JSON.stringify(defaultValue)) as T;
       this.setItem(key, item);
     }
     return item;

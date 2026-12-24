@@ -451,7 +451,8 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     this.errorMessage.set(null);
     this.selectedElement = null;
     this.refreshPanel();
-    const previousDefinitions = this.modeler.getDefinitions();
+    const previousDefinitions = this.modeler.getDefinitions() as
+      ModdleObject | undefined;
     try {
       const { warnings } = await this.modeler.importXML(xml);
       this.importWarnings.set(relevantImportWarnings(warnings));
@@ -495,7 +496,8 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   private refreshProblems() {
     if (!this.modeler) return;
-    const definitions: ModdleObject | undefined = this.modeler.getDefinitions();
+    const definitions = this.modeler.getDefinitions() as
+      ModdleObject | undefined;
     if (!definitions) return;
     const registry = this.modeler.get<ElementRegistry>("elementRegistry");
     const problems = modelElementsOf(definitions).flatMap((businessObject) => {
@@ -538,7 +540,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
 
   private refreshPanel() {
     const element = this.selectedElement;
-    const businessObject: ModdleObject | undefined = element?.businessObject;
+    const businessObject = element && businessObjectOf(element);
     if (!element || !businessObject || !hasPropertiesCard(businessObject)) {
       this.panelElement.set(null);
       return;
@@ -603,7 +605,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   private updateProperties(properties: Record<string, unknown>) {
     const element = this.selectedElement;
     if (!this.modeler || !element) return;
-    const businessObject: ModdleObject = element.businessObject;
+    const businessObject = businessObjectOf(element);
     const changesNothing = Object.entries(properties).every(
       ([property, value]) => businessObject.get(property) === value,
     );
@@ -629,7 +631,7 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   private writeSequenceFlow() {
     const flow = this.selectedElement;
     if (!this.modeler || !flow || !("source" in flow) || !flow.source) return;
-    const businessObject: ModdleObject = flow.businessObject;
+    const businessObject = businessObjectOf(flow);
     const modeling = this.modeler.get<Modeling>("modeling");
     const { name, condition, isDefault } = this.sequenceFlowForm.getRawValue();
 
@@ -639,14 +641,16 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
     if (textOf(condition) !== conditionOf(businessObject)) {
       modeling.updateProperties(flow, {
         conditionExpression: condition
-          ? this.modeler
+          ? (this.modeler
               .get<BpmnFactory>("bpmnFactory")
-              .create("bpmn:FormalExpression", { body: condition })
+              .create("bpmn:FormalExpression", {
+                body: condition,
+              }) as ModdleObject)
           : undefined,
       });
     }
     if (isDefault !== isDefaultFlow(businessObject)) {
-      modeling.updateProperties(flow.source, {
+      modeling.updateProperties(flow.source as BpmnElement, {
         default: isDefault ? businessObject : undefined,
       });
     }
@@ -655,19 +659,23 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
   private writeFields(fields: DelegateField[]) {
     const element = this.selectedElement;
     if (!this.modeler || !element) return;
-    if (sameFields(fields, delegateFieldsOf(element.businessObject))) return;
+    if (sameFields(fields, delegateFieldsOf(businessObjectOf(element)))) return;
     const bpmnFactory = this.modeler.get<BpmnFactory>("bpmnFactory");
     const modeling = this.modeler.get<Modeling>("modeling");
-    const fieldElements = fields.map(({ name, kind, value }) =>
-      bpmnFactory.create("flowable:Field", { name, [kind]: value }),
+    const fieldElements = fields.map(
+      ({ name, kind, value }) =>
+        bpmnFactory.create("flowable:Field", {
+          name,
+          [kind]: value,
+        }) as ModdleObject,
     );
 
-    const extensionElements = extensionElementsOf(element.businessObject);
+    const extensionElements = extensionElementsOf(businessObjectOf(element));
     if (!extensionElements) {
       modeling.updateProperties(element, {
         extensionElements: bpmnFactory.create("bpmn:ExtensionElements", {
           values: fieldElements,
-        }),
+        }) as ModdleObject,
       });
       return;
     }
@@ -676,4 +684,9 @@ export class BpmnModelerPocComponent extends AdminComponent implements OnInit {
       values: replaceFields(extensionElements.values ?? [], fieldElements),
     });
   }
+}
+
+// bpmn-js types the business object as `any`
+function businessObjectOf(element: BpmnElement) {
+  return element.businessObject as ModdleObject;
 }

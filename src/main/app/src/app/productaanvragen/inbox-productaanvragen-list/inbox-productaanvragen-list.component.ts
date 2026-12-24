@@ -242,7 +242,9 @@ export class InboxProductaanvragenListComponent
       this.searchFirstPage(
         this.withSupportedSort({
           ...this.createDefaultParameters(),
-          ...JSON.parse(actieveZoekopdracht.json),
+          ...(JSON.parse(
+            actieveZoekopdracht.json,
+          ) as Partial<InboxProductaanvraagListParameters>),
         }),
         true,
       );

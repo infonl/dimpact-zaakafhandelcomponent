@@ -544,8 +544,7 @@ export class FormioSetupService {
     isEmpty: boolean,
     emptyMessageKey: string,
   ) {
-    const emptyMessage: string =
-      this.translateService.instant(emptyMessageKey) ?? "";
+    const emptyMessage = this.translateService.instant(emptyMessageKey);
     const authorClasses = String(component.customClass ?? "")
       .split(" ")
       .filter((cssClass) => cssClass && cssClass !== EMPTY_INPUT_FIELD_CLASS);

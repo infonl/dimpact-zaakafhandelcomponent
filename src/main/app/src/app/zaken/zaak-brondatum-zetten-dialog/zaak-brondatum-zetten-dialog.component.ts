@@ -122,7 +122,7 @@ export class ZaakBrondatumZettenDialogComponent {
 
   private brondatumNietVoorMinimum(): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
-      const value = control.value;
+      const value: unknown = control.value;
       const minimum = this.zaakEinddatum ?? now();
       if (!isPickedDate(value) || isSameOrAfter(value, minimum, "day")) {
         return null;

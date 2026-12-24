@@ -79,7 +79,7 @@ export class UtilService {
     Object.keys(enumValue).forEach((value) => {
       this.translate
         .get(toI18nKey(`${prefix}.${enumValue[value]}`))
-        .subscribe((result) => {
+        .subscribe((result: string) => {
           list.push({ label: result, value: value });
         });
     });
@@ -102,7 +102,7 @@ export class UtilService {
       .forEach((key) => {
         this.translate
           .get(toI18nKey(`${prefix}.${enum_[key]}`))
-          .subscribe((result) => {
+          .subscribe((result: string) => {
             list.push({ label: result, value: key });
           });
       });
@@ -147,15 +147,21 @@ export class UtilService {
     progressPercentage: Signal<number>;
     message: string;
   }): Observable<void> {
-    const dialogRef = this.dialog.open(ProgressDialogComponent, {
-      data: {
-        message: this.translate.instant(data.message),
-        progressPercentage: data.progressPercentage,
+    const dialogRef = this.dialog.open<ProgressDialogComponent, unknown, void>(
+      ProgressDialogComponent,
+      {
+        data: {
+          message: this.translate.instant(data.message),
+          progressPercentage: data.progressPercentage,
+        },
+        disableClose: true,
+        panelClass: "full-screen-dialog",
+        backdropClass: [
+          "cdk-overlay-dark-backdrop",
+          "progress-dialog-backdrop",
+        ],
       },
-      disableClose: true,
-      panelClass: "full-screen-dialog",
-      backdropClass: ["cdk-overlay-dark-backdrop", "progress-dialog-backdrop"],
-    });
+    );
 
     return dialogRef.afterClosed();
   }

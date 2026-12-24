@@ -53,6 +53,8 @@ export const RELOAD_PAGE = new InjectionToken<() => void>("RELOAD_PAGE", {
   factory: () => () => window.location.reload(),
 });
 
+type ServerError = { message?: string; exception?: string };
+
 @Service()
 export class FoutAfhandelingService {
   private readonly reloadPage = inject(RELOAD_PAGE);
@@ -159,7 +161,7 @@ export class FoutAfhandelingService {
       return `Er is een fout opgetreden. (${e.error.message})`;
     } else {
       if (e.error) {
-        return `De server heeft code ${e.status} geretourneerd. (${e.error.exception})`;
+        return `De server heeft code ${e.status} geretourneerd. (${(e.error as ServerError).exception})`;
       } else {
         return e.message;
       }
@@ -174,9 +176,10 @@ export class FoutAfhandelingService {
       return throwError(() => err.message);
     }
 
-    const errorMessage = err.error?.message || err.message;
+    const serverError = err.error as ServerError | null;
+    const errorMessage = serverError?.message || err.message;
 
-    const errorDetail = err.error?.exception;
+    const errorDetail = serverError?.exception;
 
     // The plain dialog has no room for the waarschuwing, so it goes to the detailed one.
     if (err.status === 400 && !errorDetail && !options.waarschuwing) {

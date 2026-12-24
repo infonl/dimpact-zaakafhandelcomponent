@@ -22,7 +22,7 @@ import { UtilService } from "../../core/service/util.service";
   selector: "[zacOutsideClick]",
 })
 export class OutsideClickDirective implements OnInit, OnDestroy {
-  private readonly element = inject(ElementRef);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
   private readonly platformId = inject<Record<string, unknown>>(PLATFORM_ID);
   private readonly utilService = inject(UtilService);
