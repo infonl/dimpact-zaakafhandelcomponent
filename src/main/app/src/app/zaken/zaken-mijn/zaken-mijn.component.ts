@@ -43,12 +43,13 @@ import { ZoekenService } from "../../zoeken/zoeken.service";
 import { ZaakZoekObjectDetailsComponent } from "../zaak-zoek-object-details/zaak-zoek-object-details.component";
 import { ZakenMijnDatasource } from "./zaken-mijn-datasource";
 
-import { detailExpand } from "../../shared/animations/animations";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 
 @Component({
   imports: [
+    DetailExpandComponent,
     ZaakIdentificatieComponent,
     CdkDrag,
     CdkDropList,
@@ -78,7 +79,6 @@ import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak
   standalone: true,
   templateUrl: "./zaken-mijn.component.html",
   styleUrl: "./zaken-mijn.component.less",
-  animations: [detailExpand],
 })
 export class ZakenMijnComponent
   extends WerklijstComponent

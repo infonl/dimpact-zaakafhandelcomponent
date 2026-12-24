@@ -14,7 +14,6 @@ import {
 } from "@angular/forms";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
@@ -57,7 +56,7 @@ describe(ZacComposedForm.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZacComposedForm, NoopAnimationsModule],
+      imports: [ZacComposedForm],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

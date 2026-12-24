@@ -13,7 +13,6 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { MatNavListItemHarness } from "@angular/material/list/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, Router } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { screen, waitFor } from "@testing-library/angular";
@@ -151,7 +150,7 @@ describe(InformatieObjectViewComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [InformatieObjectViewComponent, NoopAnimationsModule],
+      imports: [InformatieObjectViewComponent],
       providers: [
         provideTranslateService(),
         {

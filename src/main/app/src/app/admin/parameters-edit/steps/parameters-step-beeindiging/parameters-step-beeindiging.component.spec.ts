@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -53,7 +52,6 @@ describe("Beeindiging step", () => {
     const form = createZaakbeeindigingForm(configuration);
 
     await render(ParametersStepBeeindigingComponent, {
-      imports: [NoopAnimationsModule],
       inputs: { form, zaaktypeUuid: "zaaktype-uuid" },
       providers: [
         provideTranslateService(),

@@ -19,7 +19,6 @@ import { MatFormField } from "@angular/material/form-field";
 import { MatFormFieldHarness } from "@angular/material/form-field/testing";
 import { MatInputHarness } from "@angular/material/input/testing";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { ZacAutoComplete } from "./auto-complete";
 
@@ -62,7 +61,7 @@ describe(ZacAutoComplete.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZacAutoComplete, NoopAnimationsModule],
+      imports: [ZacAutoComplete],
       providers: [provideTranslateService()],
     }).compileComponents();
 

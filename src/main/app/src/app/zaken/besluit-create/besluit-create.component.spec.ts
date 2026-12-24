@@ -10,7 +10,6 @@ import {
 } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -81,7 +80,6 @@ describe(BesluitCreateComponent.name, () => {
 
     const { rerender, fixture } = await render(BesluitCreateComponent, {
       inputs: { zaak: fakeZaak, sideNav },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

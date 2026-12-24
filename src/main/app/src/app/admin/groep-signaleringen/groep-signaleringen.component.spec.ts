@@ -13,7 +13,6 @@ import {
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -46,7 +45,6 @@ describe(GroepSignaleringenComponent.name, () => {
 
   async function setup() {
     ({ fixture } = await render(GroepSignaleringenComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr(), withInterceptorsFromDi()),

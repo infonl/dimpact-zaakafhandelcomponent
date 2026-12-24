@@ -10,7 +10,6 @@ import {
 import { TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatDialog } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -92,7 +91,6 @@ describe(BagZakenTabelComponent.name, () => {
     searches = [];
     const view = await render(BagZakenTabelComponent, {
       inputs: { BagObjectIdentificatie: "0363010000000001" },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideNativeDateAdapter(),
@@ -149,7 +147,6 @@ describe(BagZakenTabelComponent.name, () => {
     searches = [];
     const view = await render(BagZakenTabelComponent, {
       inputs: { BagObjectIdentificatie: "0363010000000001" },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideNativeDateAdapter(),

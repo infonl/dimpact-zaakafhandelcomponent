@@ -8,7 +8,6 @@ import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { TestBed } from "@angular/core/testing";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { FoutDialogComponent } from "./fout-dialog.component";
 
@@ -18,7 +17,7 @@ function setup(data: string) {
   };
 
   TestBed.configureTestingModule({
-    imports: [FoutDialogComponent, NoopAnimationsModule],
+    imports: [FoutDialogComponent],
     providers: [
       provideTranslateService(),
       { provide: MatDialogRef, useValue: mockDialogRef },

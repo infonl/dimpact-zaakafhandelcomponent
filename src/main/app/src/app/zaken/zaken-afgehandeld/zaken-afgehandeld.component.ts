@@ -15,8 +15,6 @@ import {
   viewChild,
 } from "@angular/core";
 
-import { detailExpand } from "../../shared/animations/animations";
-
 import { MatIconAnchor, MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
 import { MatPaginator } from "@angular/material/paginator";
@@ -28,6 +26,7 @@ import { DateConditionals } from "src/app/shared/utils/date-conditionals";
 import { DateInput } from "../../date-time";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { ColumnPickerValue } from "../../shared/dynamic-table/column-picker/column-picker-value";
 import { ColumnPickerComponent } from "../../shared/dynamic-table/column-picker/column-picker.component";
@@ -52,6 +51,7 @@ import { ZakenAfgehandeldDatasource } from "./zaken-afgehandeld-datasource";
 
 @Component({
   imports: [
+    DetailExpandComponent,
     ZaakIdentificatieComponent,
     I18nKeyPipe,
     CdkDrag,
@@ -82,7 +82,6 @@ import { ZakenAfgehandeldDatasource } from "./zaken-afgehandeld-datasource";
   standalone: true,
   templateUrl: "./zaken-afgehandeld.component.html",
   styleUrl: "./zaken-afgehandeld.component.less",
-  animations: [detailExpand],
 })
 export class ZakenAfgehandeldComponent
   extends WerklijstComponent

@@ -11,7 +11,6 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { AbstractControl, FormControl, FormGroup } from "@angular/forms";
 import { MatCheckboxHarness } from "@angular/material/checkbox/testing";
 import { MatProgressSpinnerHarness } from "@angular/material/progress-spinner/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
@@ -55,7 +54,7 @@ describe(ZacDocuments.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZacDocuments, NoopAnimationsModule],
+      imports: [ZacDocuments],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

@@ -4,14 +4,6 @@
  */
 
 import {
-  animate,
-  state,
-  style,
-  transition,
-  trigger,
-} from "@angular/animations";
-
-import {
   Component,
   OnInit,
   computed,
@@ -42,6 +34,7 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../shared/confirm-dialog/confirm-dialog.component";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
@@ -53,6 +46,7 @@ import { MailtemplateKoppelingService } from "../mailtemplate-koppeling.service"
 
 @Component({
   imports: [
+    DetailExpandComponent,
     I18nKeyPipe,
     MatSidenavModule,
     MatTableModule,
@@ -72,16 +66,6 @@ import { MailtemplateKoppelingService } from "../mailtemplate-koppeling.service"
   standalone: true,
   templateUrl: "./mailtemplates.component.html",
   styleUrl: "./mailtemplates.component.less",
-  animations: [
-    trigger("detailExpand", [
-      state("collapsed", style({ height: "0px", minHeight: "0" })),
-      state("expanded", style({ height: "*" })),
-      transition(
-        "expanded <=> collapsed",
-        animate("225ms cubic-bezier(0.4, 0.0, 0.2, 1)"),
-      ),
-    ]),
-  ],
 })
 export class MailtemplatesComponent extends AdminComponent implements OnInit {
   private readonly dialog = inject(MatDialog);

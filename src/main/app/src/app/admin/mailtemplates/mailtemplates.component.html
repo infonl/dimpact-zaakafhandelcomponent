@@ -128,27 +128,24 @@
               mat-cell
               colspan="3"
             >
-              <div
-                class="detail flex-col"
-                [@detailExpand]="
-                  row === expandedRow() ? 'expanded' : 'collapsed'
-                "
+              <zac-detail-expand [expanded]="row === expandedRow()"
+                ><div class="detail flex-col">
+                  @for (koppeling of getKoppelingen(row); track koppeling.id) {
+                    @let koppelingLabel =
+                      "msg.mailtemplate.verwijderen.gekoppeld"
+                        | translate
+                          : {
+                              zaaktype:
+                                koppeling.zaakafhandelParameters?.zaaktype
+                                  ?.omschrijving ?? "",
+                              versie:
+                                koppeling.zaakafhandelParameters?.zaaktype
+                                  ?.uuid ?? "",
+                            };
+                    <div [title]="koppelingLabel">{{ koppelingLabel }}</div>
+                  }
+                </div></zac-detail-expand
               >
-                @for (koppeling of getKoppelingen(row); track koppeling.id) {
-                  @let koppelingLabel =
-                    "msg.mailtemplate.verwijderen.gekoppeld"
-                      | translate
-                        : {
-                            zaaktype:
-                              koppeling.zaakafhandelParameters?.zaaktype
-                                ?.omschrijving ?? "",
-                            versie:
-                              koppeling.zaakafhandelParameters?.zaaktype
-                                ?.uuid ?? "",
-                          };
-                  <div [title]="koppelingLabel">{{ koppelingLabel }}</div>
-                }
-              </div>
             </td>
           </ng-container>
           <ng-container matColumnDef="zoekFilter">
@@ -161,29 +158,26 @@
           </ng-container>
           <ng-container matColumnDef="expandedSuffix">
             <td *matCellDef="let row; dataSource: dataSource" mat-cell>
-              <div
-                class="detail-suffix flex-col"
-                [@detailExpand]="
-                  row === expandedRow() ? 'expanded' : 'collapsed'
-                "
+              <zac-detail-expand [expanded]="row === expandedRow()"
+                ><div class="detail-suffix flex-col">
+                  @for (koppeling of getKoppelingen(row); track koppeling.id) {
+                    <div>
+                      @if (koppeling.zaakafhandelParameters?.zaaktype?.uuid) {
+                        <a
+                          mat-icon-button
+                          [routerLink]="[
+                            '/admin/parameters/',
+                            koppeling.zaakafhandelParameters.zaaktype.uuid,
+                          ]"
+                          [title]="'actie.zaakafhandelparameters' | translate"
+                        >
+                          <mat-icon>visibility</mat-icon>
+                        </a>
+                      }
+                    </div>
+                  }
+                </div></zac-detail-expand
               >
-                @for (koppeling of getKoppelingen(row); track koppeling.id) {
-                  <div>
-                    @if (koppeling.zaakafhandelParameters?.zaaktype?.uuid) {
-                      <a
-                        mat-icon-button
-                        [routerLink]="[
-                          '/admin/parameters/',
-                          koppeling.zaakafhandelParameters.zaaktype.uuid,
-                        ]"
-                        [title]="'actie.zaakafhandelparameters' | translate"
-                      >
-                        <mat-icon>visibility</mat-icon>
-                      </a>
-                    }
-                  </div>
-                }
-              </div>
             </td>
           </ng-container>
           <tr

@@ -11,7 +11,6 @@ import {
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, RouterModule } from "@angular/router";
 import { ExtendedComponentSchema } from "@formio/angular";
 import { provideTranslateService } from "@ngx-translate/core";
@@ -170,7 +169,7 @@ export const taak: GeneratedType<"RestTask"> = {
 
 export function configureFormioSetupServiceTestBed() {
   TestBed.configureTestingModule({
-    imports: [MatSidenav, RouterModule.forRoot([]), NoopAnimationsModule],
+    imports: [MatSidenav, RouterModule.forRoot([])],
     providers: [
       UtilService,
       IdentityService,

@@ -13,7 +13,6 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { RouterModule } from "@angular/router";
 import { TranslatePipe } from "@ngx-translate/core";
 import { finalize } from "rxjs";
-import { rotate180, sideNavToggle } from "../animations/animations";
 import { ButtonMenuItem } from "./menu-item/button-menu-item";
 import { HrefMenuItem } from "./menu-item/href-menu-item";
 import { LinkMenuItem } from "./menu-item/link-menu-item";
@@ -36,7 +35,6 @@ import { SideNavUtil } from "./side-nav.util";
   standalone: true,
   templateUrl: "./side-nav.component.html",
   styleUrl: "./side-nav.component.less",
-  animations: [rotate180, sideNavToggle],
 })
 export class SideNavComponent {
   readonly menu = input.required<MenuItem[]>();

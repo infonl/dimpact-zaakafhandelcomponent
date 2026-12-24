@@ -15,7 +15,6 @@ import {
   Validators,
 } from "@angular/forms";
 import { MatErrorHarness } from "@angular/material/form-field/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import { Toolbar } from "ngx-editor";
@@ -44,7 +43,7 @@ describe(ZacHtmlEditor.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZacHtmlEditor, NoopAnimationsModule],
+      imports: [ZacHtmlEditor],
       providers: [provideTranslateService()],
     }).compileComponents();
 

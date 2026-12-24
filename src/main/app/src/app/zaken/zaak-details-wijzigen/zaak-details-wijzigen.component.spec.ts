@@ -18,7 +18,6 @@ import { MatFormField } from "@angular/material/form-field";
 import { MatSelectHarness } from "@angular/material/select/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -77,7 +76,7 @@ describe(CaseDetailsEditComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CaseDetailsEditComponent, NoopAnimationsModule],
+      imports: [CaseDetailsEditComponent],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

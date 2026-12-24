@@ -524,7 +524,7 @@
         mat-cell
         [colSpan]="dataSource.visibleColumns.length"
       >
-        <div [@detailExpand]="row === expandedRow() ? 'expanded' : 'collapsed'">
+        <zac-detail-expand [expanded]="row === expandedRow()">
           <div class="flex-row flex-wrap row-detail">
             <zac-zaak-zoek-object-details
               indicatiesClass="flex-1 w33"
@@ -536,7 +536,7 @@
               "
             />
           </div>
-        </div>
+        </zac-detail-expand>
       </td>
     </ng-container>
 

@@ -5,7 +5,6 @@
 
 import { LOCALE_ID } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -73,7 +72,6 @@ describe(ParametersStepProcesModelComponent.name, () => {
     } = {},
   ) {
     await render(ParametersStepProcesModelComponent, {
-      imports: [NoopAnimationsModule],
       inputs: {
         form,
         zaaktype,
