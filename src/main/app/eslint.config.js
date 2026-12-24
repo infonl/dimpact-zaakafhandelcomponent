@@ -352,11 +352,6 @@ module.exports = defineConfig(
     rules: unsafeAnyRules,
   },
   {
-    // Still to do: the form.io component schema is typed as `any`.
-    files: ["src/app/taken/taak-view/formio/**"],
-    rules: unsafeAnyRules,
-  },
-  {
     // dialog-write.ts hands the outcome of the caller's mutation to the dialog that runs it; a spec awaits the
     // outcome of a write to assert on it.
     files: [
