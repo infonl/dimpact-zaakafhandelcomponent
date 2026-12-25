@@ -290,16 +290,13 @@ export class ZakenService {
       this.zaakMutation(
         this.zacQueryClient.DELETE(
           "/rest/zaken/betrokkene/{uuid}",
-          ({
-            rolUuid,
-            reden,
-          }: {
+          (variables: {
             rolUuid: string;
             reden: string;
             betrokkeneOmschrijving: string;
           }) => ({
-            parameters: { path: { uuid: rolUuid } },
-            body: { reden },
+            parameters: { path: { uuid: variables.rolUuid } },
+            body: { reden: variables.reden },
           }),
         ),
       ),
@@ -402,17 +399,14 @@ export class ZakenService {
   deleteZaakspecifiekGeautoriseerdeMedewerker(uuid: string) {
     const remove = this.zacQueryClient.DELETE(
       "/rest/zaken/zaak/{uuid}/zaakspecifiek-geautoriseerde-medewerkers/{medewerkerId}",
-      ({
-        medewerkerId,
-        reden,
-      }: {
+      (variables: {
         medewerkerId: string;
         medewerkerNaam: string;
         reden: string;
         isLoggedInUser?: boolean;
       }) => ({
-        parameters: { path: { uuid, medewerkerId } },
-        body: { reden },
+        parameters: { path: { uuid, medewerkerId: variables.medewerkerId } },
+        body: { reden: variables.reden },
       }),
     );
 
