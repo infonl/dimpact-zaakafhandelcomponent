@@ -66,7 +66,7 @@ export class BpmnProcessDefinitionItemComponent {
     input.required<GeneratedType<"RestBpmnProcessDefinition">>();
 
   protected readonly bpmnFormFileInput =
-    viewChild.required<ElementRef>("bpmnFormFileInput");
+    viewChild.required<ElementRef<HTMLInputElement>>("bpmnFormFileInput");
 
   protected readonly columns = [
     "index",

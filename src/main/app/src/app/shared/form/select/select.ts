@@ -55,7 +55,7 @@ export class ZacSelect<
 
   protected displaySuffix = (option: Option) => {
     const suffix = this.suffix();
-    if (suffix && suffix in option) return option[suffix];
+    if (suffix && suffix in option) return option[suffix] as unknown;
 
     return null;
   };

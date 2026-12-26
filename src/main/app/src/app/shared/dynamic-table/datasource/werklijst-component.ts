@@ -35,7 +35,7 @@ export abstract class WerklijstComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.data.subscribe((data) => {
-      const tabelGegevens: TabelGegevens = data.tabelGegevens;
+      const tabelGegevens = data.tabelGegevens as TabelGegevens;
       this.aantalPerPagina.set(tabelGegevens.aantalPerPagina);
       this.pageSizeOptions.set(tabelGegevens.pageSizeOptions);
       this.werklijstRechten.set(tabelGegevens.werklijstRechten);

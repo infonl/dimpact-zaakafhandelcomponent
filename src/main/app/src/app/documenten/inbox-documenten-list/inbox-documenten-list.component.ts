@@ -258,7 +258,9 @@ export class InboxDocumentenListComponent
       this.searchFirstPage(
         {
           ...this.createDefaultParameters(),
-          ...JSON.parse(actieveZoekopdracht.json),
+          ...(JSON.parse(
+            actieveZoekopdracht.json,
+          ) as Partial<InboxDocumentSearch>),
         },
         true,
       );

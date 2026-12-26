@@ -171,7 +171,9 @@ export abstract class ZoekenDataSource<
   load() {
     setTimeout(() => {
       const zoekParameters = this.updateZoekParameters();
-      this.search.request(JSON.parse(JSON.stringify(zoekParameters)));
+      this.search.request(
+        JSON.parse(JSON.stringify(zoekParameters)) as ZoekParameters,
+      );
     });
   }
 
@@ -244,7 +246,12 @@ export abstract class ZoekenDataSource<
     const sessionColumnsString = SessionStorageUtil.getItem<string>(key, "");
     const sessionColumns: Map<ZoekenColumn, ColumnPickerValue> | undefined =
       sessionColumnsString !== ""
-        ? new Map(JSON.parse(sessionColumnsString))
+        ? new Map(
+            JSON.parse(sessionColumnsString) as [
+              ZoekenColumn,
+              ColumnPickerValue,
+            ][],
+          )
         : undefined;
     // sometimes we remove / add columns based on the logged in user / policies.
     // to support switching between users within the same session, the default columns must be leading.
@@ -329,7 +336,9 @@ export abstract class ZoekenDataSource<
     if (!this._drop) {
       // view is reinitialized after a drop event, but the data doesn't change, so don't reload the data after a drop event.
       if (actieveZoekopdracht?.json) {
-        this.zoekParameters = JSON.parse(actieveZoekopdracht.json);
+        this.zoekParameters = JSON.parse(
+          actieveZoekopdracht.json,
+        ) as ZoekParameters;
         if (this.zoekParameters.sorteerVeld)
           this.sort.active = this.zoekParameters.sorteerVeld;
         if (this.zoekParameters.sorteerRichting)

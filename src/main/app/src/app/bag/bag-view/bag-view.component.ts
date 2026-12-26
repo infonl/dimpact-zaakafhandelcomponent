@@ -60,7 +60,7 @@ export class BAGViewComponent implements OnInit {
 
   ngOnInit() {
     this.activatedRoute.data.subscribe((data) => {
-      const bagObject: GeneratedType<"RestBagObject"> = data.bagObject;
+      const bagObject = data.bagObject as GeneratedType<"RestBagObject">;
       this.bagIdentificatie.set(bagObject.identificatie ?? "");
       switch (bagObject.bagObjectType) {
         case "ADRES": {

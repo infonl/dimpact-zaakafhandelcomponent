@@ -497,7 +497,9 @@ export class OntkoppeldeDocumentenListComponent
     if (actieveZoekopdracht) {
       this.listParameters = {
         ...this.createDefaultParameters(),
-        ...JSON.parse(actieveZoekopdracht.json || "{}"),
+        ...(JSON.parse(
+          actieveZoekopdracht.json || "{}",
+        ) as Partial<DetachedDocumentSearch>),
       };
       this.sort().active =
         this.listParameters.sort ?? this.listParametersSort.sort;

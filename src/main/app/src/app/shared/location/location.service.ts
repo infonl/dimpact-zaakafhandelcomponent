@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { Service, inject } from "@angular/core";
 import { Observable } from "rxjs";
 import { catchError, mergeMap } from "rxjs/operators";
@@ -37,7 +37,9 @@ export class LocationService {
     return this.http
       .get<GeoDataResponse<SuggestResult>>(url)
       .pipe(
-        catchError((err) => this.foutAfhandelingService.foutAfhandelen(err)),
+        catchError((err: HttpErrorResponse) =>
+          this.foutAfhandelingService.foutAfhandelen(err),
+        ),
       );
   }
 
@@ -56,7 +58,9 @@ export class LocationService {
     return this.http
       .get<GeoDataResponse<SuggestResult>>(url)
       .pipe(
-        catchError((err) => this.foutAfhandelingService.foutAfhandelen(err)),
+        catchError((err: HttpErrorResponse) =>
+          this.foutAfhandelingService.foutAfhandelen(err),
+        ),
       );
   }
 
@@ -71,7 +75,9 @@ export class LocationService {
     return this.http
       .get<GeoDataResponse<AddressResult>>(url)
       .pipe(
-        catchError((err) => this.foutAfhandelingService.foutAfhandelen(err)),
+        catchError((err: HttpErrorResponse) =>
+          this.foutAfhandelingService.foutAfhandelen(err),
+        ),
       );
   }
 

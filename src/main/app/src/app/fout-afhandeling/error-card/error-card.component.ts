@@ -30,9 +30,14 @@ export class ErrorCardComponent {
     inject(ActivatedRoute)
       .data.pipe(takeUntilDestroyed())
       .subscribe((data) => {
-        if (data.title) this.displayedTitle.set(data.title);
-        if (data.text) this.displayedText.set(data.text);
-        if (data.iconName) this.displayedIconName.set(data.iconName);
+        const { title, text, iconName } = data as {
+          title?: string;
+          text?: string;
+          iconName?: string;
+        };
+        if (title) this.displayedTitle.set(title);
+        if (text) this.displayedText.set(text);
+        if (iconName) this.displayedIconName.set(iconName);
       });
   }
 }
