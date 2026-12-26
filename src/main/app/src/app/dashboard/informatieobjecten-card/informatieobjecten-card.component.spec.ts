@@ -5,7 +5,6 @@
 
 import { HttpTestingController } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -41,7 +40,6 @@ describe(InformatieobjectenCardComponent.name, () => {
   ) {
     ({ fixture } = await render(InformatieobjectenCardComponent, {
       inputs: { data: card },
-      imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
     }));
 

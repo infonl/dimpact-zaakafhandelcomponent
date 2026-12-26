@@ -17,7 +17,6 @@ import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { sleep, testQueryClient } from "../../../../setupJest";
@@ -42,7 +41,7 @@ async function setup(zoekopdrachten: GeneratedType<"RestZoekopdracht">[] = []) {
   });
 
   await TestBed.configureTestingModule({
-    imports: [ZoekopdrachtSaveDialogComponent, NoopAnimationsModule],
+    imports: [ZoekopdrachtSaveDialogComponent],
     providers: [
       provideTranslateService(),
       provideZonelessChangeDetection(),

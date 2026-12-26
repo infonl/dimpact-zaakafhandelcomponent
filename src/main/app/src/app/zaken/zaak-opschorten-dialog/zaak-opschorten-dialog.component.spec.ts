@@ -6,7 +6,6 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
@@ -44,7 +43,6 @@ describe(ZaakOpschortenDialogComponent.name, () => {
     };
 
     ({ fixture } = await render(ZaakOpschortenDialogComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideZacDateAdapter(),

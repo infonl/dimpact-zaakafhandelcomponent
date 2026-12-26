@@ -19,7 +19,6 @@ import { AbstractControl, FormBuilder } from "@angular/forms";
 import { MatFormFieldHarness } from "@angular/material/form-field/testing";
 import { MatInputHarness } from "@angular/material/input/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { screen, waitFor, within } from "@testing-library/angular";
@@ -83,7 +82,7 @@ describe("HumanTaskDoComponent", () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [HumanTaskDoComponent, NoopAnimationsModule],
+      imports: [HumanTaskDoComponent],
       providers: [
         provideTranslateService(),
         FormBuilder,

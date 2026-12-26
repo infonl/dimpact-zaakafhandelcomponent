@@ -5,7 +5,6 @@
 
 import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -76,7 +75,6 @@ describe(SmartDocumentsFormComponent.name, () => {
     enabledForZaaktype,
   }: { enabledGlobally?: boolean; enabledForZaaktype?: boolean } = {}) {
     const view = await render(SmartDocumentsFormComponent, {
-      imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
       inputs: {
         zaakTypeUuid: "fakeZaaktypeUuid",

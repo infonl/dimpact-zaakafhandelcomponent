@@ -5,7 +5,6 @@
 
 import { Component, input } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
@@ -54,7 +53,6 @@ const configureTestBed = (
 ) =>
   TestBed.configureTestingModule({
     imports: [
-      NoopAnimationsModule,
       PersoonViewComponent,
       KlantZakenTabelStubComponent,
       KlantContactmomentenTabelStubComponent,

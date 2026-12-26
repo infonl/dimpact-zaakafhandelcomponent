@@ -158,7 +158,7 @@
             mat-cell
             colspan="9"
           >
-            <div [@detailExpand]="row.expanded ? 'expanded' : 'collapsed'">
+            <zac-detail-expand [expanded]="row.expanded">
               <div class="flex-row flex-wrap gap-10">
                 <zac-static-text
                   label="uitkomst"
@@ -177,7 +177,7 @@
                   />
                 }
               </div>
-            </div>
+            </zac-detail-expand>
           </td>
         </ng-container>
         <tr

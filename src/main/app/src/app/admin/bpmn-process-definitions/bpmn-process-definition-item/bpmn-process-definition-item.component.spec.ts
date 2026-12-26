@@ -4,7 +4,6 @@
  */
 
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   fireEvent,
@@ -114,7 +113,6 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
   async function setup(processDefinition = baseProcessDefinition) {
     const view = await render(BpmnProcessDefinitionItemComponent, {
       inputs: { processDefinition },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         { provide: BpmnService, useValue: bpmnService },

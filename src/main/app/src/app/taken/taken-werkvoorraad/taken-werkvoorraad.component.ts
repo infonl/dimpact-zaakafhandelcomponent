@@ -47,7 +47,7 @@ import { UtilService } from "../../core/service/util.service";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
 import { IdentityService } from "../../identity/identity.service";
-import { detailExpand } from "../../shared/animations/animations";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { ColumnPickerValue } from "../../shared/dynamic-table/column-picker/column-picker-value";
 import { ColumnPickerComponent } from "../../shared/dynamic-table/column-picker/column-picker.component";
@@ -74,6 +74,7 @@ import { TakenWerkvoorraadDatasource } from "./taken-werkvoorraad-datasource";
 
 @Component({
   imports: [
+    DetailExpandComponent,
     ZaakIdentificatieComponent,
     CdkDrag,
     CdkDropList,
@@ -103,7 +104,6 @@ import { TakenWerkvoorraadDatasource } from "./taken-werkvoorraad-datasource";
   standalone: true,
   templateUrl: "./taken-werkvoorraad.component.html",
   styleUrl: "./taken-werkvoorraad.component.less",
-  animations: [detailExpand],
 })
 export class TakenWerkvoorraadComponent
   extends WerklijstComponent

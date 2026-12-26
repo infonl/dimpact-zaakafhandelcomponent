@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -38,7 +37,6 @@ describe(SmartDocumentsFormItemComponent.name, () => {
     const selectionChange = jest.fn();
 
     const view = await render(SmartDocumentsFormItemComponent, {
-      imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
       inputs: { node, informationObjectTypes },
       on: { selectionChange },

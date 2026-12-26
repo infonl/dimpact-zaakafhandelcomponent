@@ -291,7 +291,7 @@
         mat-cell
         [colSpan]="dataSource.visibleColumns.length"
       >
-        <div [@detailExpand]="row === expandedRow() ? 'expanded' : 'collapsed'">
+        <zac-detail-expand [expanded]="row === expandedRow()">
           <div class="flex-row flex-wrap gap-10 flex-fill">
             <zac-taak-zoek-object-details
               [taak]="row"
@@ -299,7 +299,7 @@
               [fataledatumIcon]="fataledatumIcon"
             />
           </div>
-        </div>
+        </zac-detail-expand>
       </td>
     </ng-container>
 

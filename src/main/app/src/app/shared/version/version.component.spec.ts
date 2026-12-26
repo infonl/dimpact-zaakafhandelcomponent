@@ -9,7 +9,6 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatCardHarness } from "@angular/material/card/testing";
 import { MatChipHarness } from "@angular/material/chips/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import { sleep } from "../../../../setupJest";
@@ -32,7 +31,7 @@ describe(VersionComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [VersionComponent, NoopAnimationsModule],
+      imports: [VersionComponent],
       providers: [provideTranslateService()],
     }).compileComponents();
 

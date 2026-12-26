@@ -36,7 +36,7 @@ import {
 import { DateConditionals } from "src/app/shared/utils/date-conditionals";
 import { DateInput } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
-import { detailExpand } from "../../shared/animations/animations";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { ExpandableTableData } from "../../shared/dynamic-table/model/expandable-table-data";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
@@ -51,6 +51,7 @@ import { TakenService } from "../../taken/taken.service";
 @Component({
   selector: "zac-zaak-taken",
   imports: [
+    DetailExpandComponent,
     I18nKeyPipe,
     MatCard,
     MatCardHeader,
@@ -77,7 +78,6 @@ import { TakenService } from "../../taken/taken.service";
   standalone: true,
   templateUrl: "./zaak-taken.component.html",
   styleUrl: "./zaak-taken.component.less",
-  animations: [detailExpand],
 })
 export class ZaakTakenComponent implements OnInit, AfterViewInit {
   private readonly takenService = inject(TakenService);

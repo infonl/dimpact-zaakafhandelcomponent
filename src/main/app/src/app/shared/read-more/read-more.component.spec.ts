@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { render, screen } from "@testing-library/angular";
 import { ReadMoreComponent } from "./read-more.component";
 
@@ -11,7 +10,6 @@ describe(ReadMoreComponent.name, () => {
   const setup = async (inputs: { text?: string; maxLength?: number }) => {
     const { fixture, container } = await render(ReadMoreComponent, {
       inputs,
-      imports: [NoopAnimationsModule],
     });
     await fixture.whenStable();
 
@@ -60,7 +58,7 @@ describe(ReadMoreComponent.name, () => {
     await render(
       `<zac-read-more text="fakeLongText" maxLength="10"></zac-read-more>`,
       {
-        imports: [ReadMoreComponent, NoopAnimationsModule],
+        imports: [ReadMoreComponent],
       },
     );
 

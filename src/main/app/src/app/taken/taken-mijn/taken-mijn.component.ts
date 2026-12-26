@@ -14,8 +14,6 @@ import {
   viewChild,
 } from "@angular/core";
 
-import { detailExpand } from "../../shared/animations/animations";
-
 import { DragDropModule } from "@angular/cdk/drag-drop";
 import { MatIconAnchor, MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
@@ -40,6 +38,7 @@ import { TaakZoekObjectDetailsComponent } from "../taak-zoek-object-details/taak
 
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werklijst-component";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
@@ -48,6 +47,7 @@ import { TakenMijnDatasource } from "./taken-mijn-datasource";
 
 @Component({
   imports: [
+    DetailExpandComponent,
     ZaakIdentificatieComponent,
     DragDropModule,
     MatTableModule,
@@ -73,7 +73,6 @@ import { TakenMijnDatasource } from "./taken-mijn-datasource";
   standalone: true,
   templateUrl: "./taken-mijn.component.html",
   styleUrl: "./taken-mijn.component.less",
-  animations: [detailExpand],
 })
 export class TakenMijnComponent
   extends WerklijstComponent

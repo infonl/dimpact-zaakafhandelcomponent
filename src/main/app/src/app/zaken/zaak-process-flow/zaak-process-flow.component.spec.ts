@@ -7,7 +7,6 @@ import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -55,7 +54,7 @@ describe(ZaakProcessFlowComponent.name, () => {
     closeMock = jest.fn();
 
     await TestBed.configureTestingModule({
-      imports: [ZaakProcessFlowComponent, NoopAnimationsModule],
+      imports: [ZaakProcessFlowComponent],
       providers: [provideTranslateService()],
     }).compileComponents();
 

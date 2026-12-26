@@ -4,7 +4,6 @@
  */
 
 import { TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { ToggleFilterComponent } from "./toggle-filter.component";
@@ -22,7 +21,7 @@ describe(ToggleFilterComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ToggleFilterComponent, NoopAnimationsModule],
+      imports: [ToggleFilterComponent],
     }).compileComponents();
   });
 

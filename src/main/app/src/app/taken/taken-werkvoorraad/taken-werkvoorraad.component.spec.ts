@@ -15,7 +15,6 @@ import {
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, Data, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -64,7 +63,7 @@ describe(TakenWerkvoorraadComponent.name, () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [TakenWerkvoorraadComponent, NoopAnimationsModule],
+      imports: [TakenWerkvoorraadComponent],
       providers: [
         provideTranslateService(),
         provideRouter([]),

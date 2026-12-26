@@ -17,7 +17,6 @@ import {
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatFormFieldHarness } from "@angular/material/form-field/testing";
 import { MatInputHarness } from "@angular/material/input/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
@@ -50,7 +49,7 @@ describe(ZacDate.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZacDate, NoopAnimationsModule],
+      imports: [ZacDate],
       providers: [
         provideTranslateService(),
         { provide: LOCALE_ID, useValue: "nl-NL" },

@@ -19,7 +19,6 @@ import { MatDatepickerInputHarness } from "@angular/material/datepicker/testing"
 import { MatInputHarness } from "@angular/material/input/testing";
 import { MatRadioGroupHarness } from "@angular/material/radio/testing";
 import { MatSelectHarness } from "@angular/material/select/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { RouterModule } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
@@ -129,11 +128,7 @@ describe(AbstractTaskForm.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        ReactiveFormsModule,
-        NoopAnimationsModule,
-        RouterModule.forRoot([]),
-      ],
+      imports: [ReactiveFormsModule, RouterModule.forRoot([])],
       providers: [provideTranslateService()],
     }).compileComponents();
 

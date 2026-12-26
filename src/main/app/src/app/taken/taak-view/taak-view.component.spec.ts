@@ -17,7 +17,6 @@ import { ComponentRef } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormControl, FormGroup } from "@angular/forms";
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, RouterModule } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -143,12 +142,7 @@ describe(TaakViewComponent.name, () => {
     };
 
     TestBed.configureTestingModule({
-      imports: [
-        TaakViewComponent,
-        MatSidenav,
-        RouterModule.forRoot([]),
-        NoopAnimationsModule,
-      ],
+      imports: [TaakViewComponent, MatSidenav, RouterModule.forRoot([])],
       providers: [
         provideTranslateService(),
         TakenService,
