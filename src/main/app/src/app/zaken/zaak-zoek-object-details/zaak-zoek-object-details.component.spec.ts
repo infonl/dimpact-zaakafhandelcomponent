@@ -7,16 +7,19 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakZoekObjectDetailsComponent } from "./zaak-zoek-object-details.component";
 
 describe(ZaakZoekObjectDetailsComponent.name, () => {
   async function renderDetails(
-    zaak: Partial<ZaakZoekObject>,
+    zaak: Partial<GeneratedType<"RestZaakZoekObject">>,
     columns: ZoekenColumn[],
   ) {
     await render(ZaakZoekObjectDetailsComponent, {
-      inputs: { zaak: fromPartial<ZaakZoekObject>(zaak), columns },
+      inputs: {
+        zaak: fromPartial<GeneratedType<"RestZaakZoekObject">>(zaak),
+        columns,
+      },
       providers: [provideTranslateService()],
     });
   }

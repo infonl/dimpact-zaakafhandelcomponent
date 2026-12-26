@@ -8,7 +8,6 @@ import { MatChipsModule } from "@angular/material/chips";
 import { MatIconModule } from "@angular/material/icon";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { DocumentZoekObject } from "../../../zoeken/model/documenten/document-zoek-object";
 import { IndicatieItem } from "../../model/indicatie-item";
 import { DatumPipe } from "../../pipes/datum.pipe";
 import { I18nKeyPipe } from "../../pipes/i18n-key.pipe";
@@ -33,7 +32,8 @@ export class InformatieObjectIndicatiesComponent extends IndicatiesComponent {
   datumPipe = new DatumPipe();
 
   readonly document = input<GeneratedType<"RestEnkelvoudigInformatieobject">>();
-  readonly documentZoekObject = input<DocumentZoekObject>();
+  readonly documentZoekObject =
+    input<GeneratedType<"RestDocumentZoekObject">>();
 
   protected readonly indicaties = computed(() => this.createIndicaties());
 

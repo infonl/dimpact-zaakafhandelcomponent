@@ -56,7 +56,6 @@ import { FacetFilterComponent } from "../../shared/table-zoek-filters/facet-filt
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
 import { DateConditionals } from "../../shared/utils/date-conditionals";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekenService } from "../../zoeken/zoeken.service";
 import { ZaakZoekObjectDetailsComponent } from "../zaak-zoek-object-details/zaak-zoek-object-details.component";
 import { ZakenService } from "../zaken.service";
@@ -158,7 +157,9 @@ export class ZakenWerkvoorraadComponent
   protected readonly pendingZaakIds = computed(
     () => new Set(this.pendingAssignments()),
   );
-  protected readonly selection = new SelectionModel<ZaakZoekObject>(true, []);
+  protected readonly selection = new SelectionModel<
+    GeneratedType<"RestZaakZoekObject">
+  >(true, []);
   private readonly selectedZaken = toSignal(
     this.selection.changed.pipe(map(({ source }) => source.selected)),
     { initialValue: [] },
@@ -170,7 +171,8 @@ export class ZakenWerkvoorraadComponent
   private readonly paginator = viewChild.required(MatPaginator);
   private readonly sort = viewChild.required(MatSort);
   private readonly table = viewChild.required(MatTable);
-  protected readonly expandedRow = signal<ZaakZoekObject | null>(null);
+  protected readonly expandedRow =
+    signal<GeneratedType<"RestZaakZoekObject"> | null>(null);
 
   protected einddatumGeplandIcon = new TextIcon(
     DateConditionals.provideFormControlValue(DateConditionals.isExceeded),
@@ -248,7 +250,7 @@ export class ZakenWerkvoorraadComponent
     return numSelected === numRows;
   }
 
-  protected isRowSelected(row: ZaakZoekObject) {
+  protected isRowSelected(row: GeneratedType<"RestZaakZoekObject">) {
     return this.selectedZaken().includes(row);
   }
 
@@ -268,7 +270,7 @@ export class ZakenWerkvoorraadComponent
     this.selection.select(...this.dataSource.data);
   }
 
-  protected checkboxLabel(row?: ZaakZoekObject): string {
+  protected checkboxLabel(row?: GeneratedType<"RestZaakZoekObject">): string {
     if (!row) {
       return `actie.alles.${
         this.isAllSelected() ? "deselecteren" : "selecteren"
@@ -296,20 +298,27 @@ export class ZakenWerkvoorraadComponent
     this.dataSource.filtersChanged();
   }
 
-  protected assignToMe(zaakZoekObject: ZaakZoekObject, $event: Event) {
+  protected assignToMe(
+    zaakZoekObject: GeneratedType<"RestZaakZoekObject">,
+    $event: Event,
+  ) {
     $event.stopPropagation();
+    if (!zaakZoekObject.groepId) return;
     this.assignToMeMutation.mutate({
       zaakUUID: zaakZoekObject.id,
       groepId: zaakZoekObject.groepId,
     });
   }
 
-  protected showAssignToMe(zaakZoekObject: ZaakZoekObject) {
+  protected showAssignToMe(
+    zaakZoekObject: GeneratedType<"RestZaakZoekObject">,
+  ) {
     if (!zaakZoekObject.rechten.canToekennen) return false;
     const loggedInUser = this.loggedInUserQuery.data();
     if (!loggedInUser) return false;
     if (loggedInUser.username === zaakZoekObject.behandelaarGebruikersnaam)
       return false;
+    if (!zaakZoekObject.groepId) return false;
     return loggedInUser.groupIds?.includes(zaakZoekObject.groepId) ?? false;
   }
 
@@ -321,7 +330,10 @@ export class ZakenWerkvoorraadComponent
     this.handleAssigmentOrReleaseWorkflow(ZakenVrijgevenDialogComponent, true);
   }
 
-  private updateRow(id: string, changes: Partial<ZaakZoekObject>) {
+  private updateRow(
+    id: string,
+    changes: Partial<GeneratedType<"RestZaakZoekObject">>,
+  ) {
     const replacedRow = this.dataSource.replaceRow(id, changes);
     if (!replacedRow) return;
 

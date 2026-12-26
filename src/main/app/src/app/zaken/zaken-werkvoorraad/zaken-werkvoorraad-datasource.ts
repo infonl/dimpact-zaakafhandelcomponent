@@ -4,14 +4,16 @@
  */
 
 import { ZoekenDataSource } from "../../shared/dynamic-table/datasource/zoeken-data-source";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
 import { ZoekenService } from "../../zoeken/zoeken.service";
 
 /**
  * Datasource voor de werkvoorraad zaken. Via deze class wordt de data voor de tabel opgehaald
  */
-export class ZakenWerkvoorraadDatasource extends ZoekenDataSource<ZaakZoekObject> {
+export class ZakenWerkvoorraadDatasource extends ZoekenDataSource<
+  GeneratedType<"RestZaakZoekObject">
+> {
   constructor(zoekenService: ZoekenService) {
     super("WERKVOORRAAD_ZAKEN", zoekenService);
   }
