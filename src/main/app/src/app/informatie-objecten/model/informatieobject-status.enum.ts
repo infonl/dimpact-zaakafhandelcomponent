@@ -3,9 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-/**
- * @deprecated - use the `GeneratedType`
- */
 export const InformatieobjectStatus = {
   IN_BEWERKING: "in_bewerking",
   TER_VASTSTELLING: "ter_vaststelling",

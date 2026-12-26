@@ -152,7 +152,7 @@ export class HttpClient {
           ...this.addHttpOptions(parameters),
           body,
           observe: "events",
-          reportProgress: true,
+          reportUploadProgress: true,
         },
       )
       .pipe(

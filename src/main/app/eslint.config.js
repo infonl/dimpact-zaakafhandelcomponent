@@ -172,7 +172,6 @@ const typeScriptLanguageOptions = {
 // Rules of the type-checked presets that the code does not pass yet. Fix the findings of a rule, then remove it here.
 const typeCheckedRulesNotYetOn = Object.fromEntries(
   [
-    "no-deprecated",
     "no-non-null-assertion",
     "no-unsafe-argument",
     "no-unsafe-assignment",

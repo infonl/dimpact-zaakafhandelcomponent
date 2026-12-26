@@ -508,7 +508,7 @@ describe(ZaakViewComponent.name, () => {
         .mockReturnValue(of("openBesluitVastleggen"));
 
       const listItem = await loader.getHarnessOrNull(
-        MatNavListItemHarness.with({ text: /planitem.intake-afronden/ }),
+        MatNavListItemHarness.with({ fullText: /planitem.intake-afronden/ }),
       );
 
       await listItem?.click();
@@ -521,7 +521,7 @@ describe(ZaakViewComponent.name, () => {
       jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of("otherValue"));
 
       const listItem = await loader.getHarnessOrNull(
-        MatNavListItemHarness.with({ text: /planitem.intake-afronden/ }),
+        MatNavListItemHarness.with({ fullText: /planitem.intake-afronden/ }),
       );
 
       await listItem?.click();

@@ -212,7 +212,9 @@ describe(SideNavComponent.name, () => {
       const headers = screen.getAllByRole("heading", { level: 3 });
       const links = await loader.getAllHarnesses(MatNavListItemHarness);
 
-      const linkTexts = await Promise.all(links.map((item) => item.getText()));
+      const linkTexts = await Promise.all(
+        links.map((item) => item.getFullText()),
+      );
       const matchingLinks = linkTexts.filter(
         (text) => text.includes("test.link") || text.includes("test.href"),
       );

@@ -10,11 +10,7 @@ export class BetrokkeneIdentificatie implements GeneratedType<"BetrokkeneIdentif
   public readonly bsn?: string | null = null;
   public readonly kvkNummer?: string | null = null;
   public readonly vestigingsnummer?: string | null = null;
-  /**
-   * @deprecated - use `kvkNummer` instead
-   *
-   * This should only be used for backwards compatibility and fetching data from the API.
-   */
+  // Older data can have an rsin and no kvkNummer.
   public readonly rsin?: string | null = null;
   public readonly type: GeneratedType<"IdentificatieType">;
 
@@ -60,7 +56,7 @@ export class BetrokkeneIdentificatie implements GeneratedType<"BetrokkeneIdentif
           ("rsin" in betrokkene && betrokkene.rsin !== null)
         ) {
           this.kvkNummer = betrokkene.kvkNummer; // A `rechtspersoon` has the type RSIN
-          this.rsin = betrokkene.rsin; // For backwards compatibility
+          this.rsin = betrokkene.rsin;
           break;
         }
         throw new Error(
