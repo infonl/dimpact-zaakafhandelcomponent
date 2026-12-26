@@ -22,6 +22,7 @@ import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { waitFor } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { ConfiguratieService } from "src/app/configuratie/configuratie.service";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
@@ -306,6 +307,26 @@ describe(ZacFile.name, () => {
       fixture.detectChanges();
 
       expect(component["displayControl"].value).toBeNull();
+    });
+  });
+
+  describe("when the form clears the value", () => {
+    it("accepts the same file again, so that a user can add it to a second document", async () => {
+      const form = createTestForm();
+      componentRef.setInput("form", form);
+      componentRef.setInput("key", "document");
+      await loadAllowedFileTypes();
+      const user = userEvent.setup();
+      const fileInput = component["fileInput"]()
+        ?.nativeElement as HTMLInputElement;
+      const file = createMockFile("brief.txt", 1024);
+      await user.upload(fileInput, file);
+      expect(form.controls.document.value).toBe(file);
+
+      form.reset();
+      await user.upload(fileInput, file);
+
+      expect(form.controls.document.value).toBe(file);
     });
   });
 
