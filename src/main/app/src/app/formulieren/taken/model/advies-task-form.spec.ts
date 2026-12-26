@@ -118,9 +118,7 @@ describe(AdviesTaskForm.name, () => {
         const fields = await formulier.requestForm(mockZaak);
 
         const field = fields.find((f) => f.key === "relevanteDocumenten");
-        expect(
-          "viewDocumentInNewTab" in field! ? field.viewDocumentInNewTab : false,
-        ).toBe(true);
+        expect(field).toHaveProperty("viewDocumentInNewTab", true);
       });
 
       it("should fetch documents for the zaak", async () => {
@@ -139,9 +137,7 @@ describe(AdviesTaskForm.name, () => {
         const fields = await formulier.requestForm(mockZaak);
 
         const field = fields.find((f) => f.key === "relevanteDocumenten");
-        expect("options" in field! ? field.options : []).toEqual([
-          mockDocument,
-        ]);
+        expect(field).toHaveProperty("options", [mockDocument]);
       });
     });
   });
@@ -274,10 +270,7 @@ describe(AdviesTaskForm.name, () => {
         const fields = await formulier.handleForm(mockTaak);
 
         const field = fields.find((f) => f.key === "advies");
-        expect("options" in field! ? field.options : []).toEqual([
-          "akkoord",
-          "niet-akkoord",
-        ]);
+        expect(field).toHaveProperty("options", ["akkoord", "niet-akkoord"]);
       });
 
       it("should fall back to empty options when ADVIES key is absent from tabellen", async () => {
@@ -291,7 +284,7 @@ describe(AdviesTaskForm.name, () => {
         const fields = await formulier.handleForm(taakWithoutAdviesTabellen);
 
         const field = fields.find((f) => f.key === "advies");
-        expect("options" in field! ? field.options : null).toEqual([]);
+        expect(field).toHaveProperty("options", []);
       });
 
       it("should require advies", async () => {

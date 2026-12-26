@@ -20,7 +20,7 @@ import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
 import { UtilService } from "../../../core/service/util.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
@@ -125,7 +125,9 @@ describe(ReferentieTabelItemComponent.name, () => {
 
     expect(dialogOpen).toHaveBeenCalledWith(
       ReferentieTabelValueDialogComponent,
-      expect.objectContaining({ data: { tabel, value: tabel.values![0] } }),
+      expect.objectContaining({
+        data: { tabel, value: required(tabel.values, "values")[0] },
+      }),
     );
   });
 

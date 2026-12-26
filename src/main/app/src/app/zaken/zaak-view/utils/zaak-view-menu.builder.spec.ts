@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { fromPartial } from "../../../../test-helpers";
+import { fromPartial, required } from "../../../../test-helpers";
 import { ButtonMenuItem } from "../../../shared/side-nav/menu-item/button-menu-item";
 import { MenuItem } from "../../../shared/side-nav/menu-item/menu-item";
 import { GeneratedType } from "../../../shared/utils/generated-types";
@@ -413,7 +413,7 @@ describe(buildZaakMenu.name, () => {
     it("opens the side action panel", () => {
       const menu = buildMenuWithNotities(createZaak(), 0);
 
-      buttonNamed(menu, "notities")!.fn();
+      required(buttonNamed(menu, "notities"), "notities button").fn();
 
       expect(handlers.openSideAction).toHaveBeenCalled();
     });

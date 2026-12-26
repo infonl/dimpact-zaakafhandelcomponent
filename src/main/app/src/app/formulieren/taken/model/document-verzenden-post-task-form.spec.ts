@@ -12,7 +12,11 @@ import { FormGroup } from "@angular/forms";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { sleep, testQueryClient } from "../../../../../setupJest";
-import { createQueryOptions, fromPartial } from "../../../../test-helpers";
+import {
+  createQueryOptions,
+  fromPartial,
+  required,
+} from "../../../../test-helpers";
 import {
   isPickedDate,
   toApiDate,
@@ -129,10 +133,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         const field = fields.find(
           (field) => field.key === "documentenVerzendenPost",
         );
-        expect("options" in field! ? field.options : []).toEqual([
-          mockDocument1,
-          mockDocument2,
-        ]);
+        expect(field).toHaveProperty("options", [mockDocument1, mockDocument2]);
       });
 
       it("should expose the fetched documents as selectable options", async () => {
@@ -141,10 +142,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         const field = fields.find(
           (field) => field.key === "documentenVerzendenPost",
         );
-        expect("options" in field! ? field.options : []).toEqual([
-          mockDocument1,
-          mockDocument2,
-        ]);
+        expect(field).toHaveProperty("options", [mockDocument1, mockDocument2]);
       });
 
       it("should initialize the control as an empty array", async () => {
@@ -327,10 +325,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         const field = fields.find(
           (field) => field.key === "documentenVerzendenPost",
         );
-        expect("options" in field! ? field.options : []).toEqual([
-          mockDocument1,
-          mockDocument2,
-        ]);
+        expect(field).toHaveProperty("options", [mockDocument1, mockDocument2]);
         expect(field?.control?.value).toEqual([mockDocument1, mockDocument2]);
       });
 
@@ -348,7 +343,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         const field = fields.find(
           (field) => field.key === "documentenVerzendenPost",
         );
-        expect("options" in field! ? field.options : null).toEqual([]);
+        expect(field).toHaveProperty("options", []);
         expect(field?.control?.value).toEqual([]);
       });
 
@@ -363,7 +358,7 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         const field = fields.find(
           (field) => field.key === "documentenVerzendenPost",
         );
-        expect("options" in field! ? field.options : null).toEqual([]);
+        expect(field).toHaveProperty("options", []);
         expect(field?.control?.value).toEqual([]);
         expect(
           informatieObjectenService.listEnkelvoudigInformatieobjecten,
@@ -417,7 +412,9 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         const verzenddatum = fields.find(
           (field) => field.key === "verzenddatum",
         )?.control;
-        const formGroup = new FormGroup({ verzenddatum: verzenddatum! });
+        const formGroup = new FormGroup({
+          verzenddatum: required(verzenddatum, "verzenddatum"),
+        });
 
         expect(mapFormGroupToTaskData(formGroup, {})).toEqual({
           verzenddatum: "2026-01-30",
@@ -431,7 +428,9 @@ describe(DocumentVerzendenPostTaskForm.name, () => {
         )?.control;
         verzenddatum?.setValue(toPickedDate("2026-03-15"));
 
-        const formGroup = new FormGroup({ verzenddatum: verzenddatum! });
+        const formGroup = new FormGroup({
+          verzenddatum: required(verzenddatum, "verzenddatum"),
+        });
 
         expect(mapFormGroupToTaskData(formGroup, {})).toEqual({
           verzenddatum: "2026-03-15",

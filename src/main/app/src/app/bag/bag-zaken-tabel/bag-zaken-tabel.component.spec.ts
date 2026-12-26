@@ -17,6 +17,7 @@ import {
   fromPartial,
   provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
+  required,
 } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
@@ -67,7 +68,7 @@ describe(BagZakenTabelComponent.name, () => {
   }
 
   function lastSearch() {
-    return searches.at(-1)!;
+    return required(searches.at(-1), "search");
   }
 
   async function respondWith(

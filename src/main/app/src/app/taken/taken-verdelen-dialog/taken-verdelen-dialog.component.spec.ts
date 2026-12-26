@@ -23,7 +23,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
-import { fromPartial, reconnectWebsocket } from "src/test-helpers";
+import { fromPartial, reconnectWebsocket, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { IdentityService } from "../../identity/identity.service";
 import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
@@ -276,7 +276,9 @@ describe(TakenVerdelenDialogComponent.name, () => {
         .find((el) => el.componentInstance.key() === "groep");
 
       expect(groepAutoComplete).toBeDefined();
-      expect(groepAutoComplete!.componentInstance.readonly()).toBe(true);
+      expect(
+        required(groepAutoComplete, "group field").componentInstance.readonly(),
+      ).toBe(true);
     });
   });
 });

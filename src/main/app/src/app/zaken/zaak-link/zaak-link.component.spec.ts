@@ -17,7 +17,7 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY } from "rxjs";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { provideZacDateAdapter } from "../../date-time";
@@ -653,7 +653,7 @@ describe(ZaakLinkComponent.name, () => {
       screen.queryByRole("tab", { name: "zaak.koppelen.tab.nieuwe-zaak" });
 
     const openNewZaakTab = async () => {
-      await user.click(newZaakTab()!);
+      await user.click(required(newZaakTab(), "new zaak tab"));
       await sleep();
       fixture.detectChanges();
       expect(

@@ -23,7 +23,7 @@ import {
 } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { now, toApiDate, toPickedDate, today } from "../../date-time";
@@ -175,7 +175,7 @@ describe(InformatieObjectAddComponent.name, () => {
       const [, ontvangstdatumInput, verzenddatumInput] =
         await loader.getAllHarnesses(MatDatepickerInputHarness);
 
-      await ontvangstdatumInput.setValue(toApiDate(today())!);
+      await ontvangstdatumInput.setValue(required(toApiDate(today()), "date"));
       expect(await verzenddatumInput.isDisabled()).toBe(true);
     });
   });

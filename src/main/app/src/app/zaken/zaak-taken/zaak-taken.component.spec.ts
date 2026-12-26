@@ -20,7 +20,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial, receiveScreenEvent } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { SessionStorageUtil } from "../../shared/storage/session-storage.util";
@@ -480,7 +480,9 @@ describe(ZaakTakenComponent.name, () => {
     it("assigns the taak of the row it was clicked on", async () => {
       await setup();
 
-      await user.click(assignToMeButtonIn("fakeTaakNaam")!);
+      await user.click(
+        required(assignToMeButtonIn("fakeTaakNaam"), "assign to me button"),
+      );
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -499,7 +501,9 @@ describe(ZaakTakenComponent.name, () => {
     it("shows the assigned behandelaar on the row it was clicked on", async () => {
       await setup();
 
-      await user.click(assignToMeButtonIn("fakeTaakNaam")!);
+      await user.click(
+        required(assignToMeButtonIn("fakeTaakNaam"), "assign to me button"),
+      );
       await sleep();
       httpTestingController.expectOne("/rest/taken/toekennen/mij").flush(
         taak({
@@ -527,7 +531,9 @@ describe(ZaakTakenComponent.name, () => {
       await user.click(rowOf("taakNaamA"));
       await user.click(rowOf("taakNaamB"));
 
-      await user.click(assignToMeButtonIn("taakNaamA")!);
+      await user.click(
+        required(assignToMeButtonIn("taakNaamA"), "assign to me button"),
+      );
       await sleep();
       httpTestingController
         .expectOne("/rest/taken/toekennen/mij")
@@ -546,9 +552,13 @@ describe(ZaakTakenComponent.name, () => {
         taak({ id: "taakIdB", naam: "taakNaamB" }),
       ]);
 
-      await user.click(assignToMeButtonIn("taakNaamA")!);
+      await user.click(
+        required(assignToMeButtonIn("taakNaamA"), "assign to me button"),
+      );
       await sleep();
-      await user.click(assignToMeButtonIn("taakNaamB")!);
+      await user.click(
+        required(assignToMeButtonIn("taakNaamB"), "assign to me button"),
+      );
       await sleep();
       httpTestingController
         .match("/rest/taken/toekennen/mij")
@@ -581,7 +591,9 @@ describe(ZaakTakenComponent.name, () => {
     it("refuses a second click while the assignment is in flight", async () => {
       await setup();
 
-      await user.click(assignToMeButtonIn("fakeTaakNaam")!);
+      await user.click(
+        required(assignToMeButtonIn("fakeTaakNaam"), "assign to me button"),
+      );
       await sleep();
       fixture.detectChanges();
 
@@ -597,7 +609,9 @@ describe(ZaakTakenComponent.name, () => {
     it("offers the taak again once the assignment settled on somebody else", async () => {
       await setup();
 
-      await user.click(assignToMeButtonIn("fakeTaakNaam")!);
+      await user.click(
+        required(assignToMeButtonIn("fakeTaakNaam"), "assign to me button"),
+      );
       await sleep();
       httpTestingController.expectOne("/rest/taken/toekennen/mij").flush(
         taak({

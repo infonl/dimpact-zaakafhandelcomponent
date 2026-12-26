@@ -21,7 +21,7 @@ import {
   provideQueryClient,
 } from "@tanstack/angular-query-experimental";
 import { EMPTY } from "rxjs";
-import { fromPartial, runMutationOnSuccess } from "src/test-helpers";
+import { fromPartial, required, runMutationOnSuccess } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../setupJest";
 import { UtilService } from "../core/service/util.service";
 import { FoutAfhandelingService } from "../fout-afhandeling/fout-afhandeling.service";
@@ -391,7 +391,10 @@ describe(ZakenService.name, () => {
 
   describe("deleteInitiator", () => {
     it("addresses the zaak by its uuid and sends the reden as the body", async () => {
-      const request = service.deleteInitiator().mutationFn!(
+      const request = required(
+        service.deleteInitiator().mutationFn,
+        "mutationFn",
+      )(
         { zaakUuid: "fakeZaakUuid", reden: "fakeReden" },
         fromPartial<MutationFunctionContext>({ client: testQueryClient }),
       );
@@ -407,7 +410,10 @@ describe(ZakenService.name, () => {
 
   describe("updateZaak", () => {
     it("addresses the zaak by its uuid and sends only the changed zaakgegevens with the reden", async () => {
-      const request = service.updateZaak("fakeZaakUuid").mutationFn!(
+      const request = required(
+        service.updateZaak("fakeZaakUuid").mutationFn,
+        "mutationFn",
+      )(
         { zaak: { omschrijving: "fakeOmschrijving" }, reden: "fakeReden" },
         fromPartial<MutationFunctionContext>({ client: testQueryClient }),
       );
@@ -425,7 +431,10 @@ describe(ZakenService.name, () => {
     });
 
     it("sends the release of the behandelaar along with the zaakgegevens", async () => {
-      const request = service.updateZaak("fakeZaakUuid").mutationFn!(
+      const request = required(
+        service.updateZaak("fakeZaakUuid").mutationFn,
+        "mutationFn",
+      )(
         { zaak: {}, reden: "fakeReden", isBehandelaarVrijgegeven: true },
         fromPartial<MutationFunctionContext>({ client: testQueryClient }),
       );
@@ -499,7 +508,10 @@ describe(ZakenService.name, () => {
 
   describe("deleteBetrokkene", () => {
     it("addresses the rol by its uuid and sends the reden as the body", async () => {
-      const request = service.deleteBetrokkene().mutationFn!(
+      const request = required(
+        service.deleteBetrokkene().mutationFn,
+        "mutationFn",
+      )(
         {
           rolUuid: "fakeRolUuid",
           reden: "fakeReden",
@@ -560,9 +572,11 @@ describe(ZakenService.name, () => {
     });
 
     it("addresses the medewerker of the zaak and sends the reden as the body", async () => {
-      const request = service.deleteZaakspecifiekGeautoriseerdeMedewerker(
-        "fakeZaakUuid",
-      ).mutationFn!(
+      const request = required(
+        service.deleteZaakspecifiekGeautoriseerdeMedewerker("fakeZaakUuid")
+          .mutationFn,
+        "mutationFn",
+      )(
         variables,
         fromPartial<MutationFunctionContext>({ client: testQueryClient }),
       );
