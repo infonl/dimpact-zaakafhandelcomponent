@@ -83,7 +83,7 @@ export class BedrijfZoekComponent implements OnInit, OnDestroy {
     PutBody<"/rest/klanten/bedrijven"> | undefined
   >(undefined);
   private readonly bedrijvenQuery = injectQuery(() => ({
-    ...this.klantenService.listBedrijven(this.searchCriteria()!),
+    ...this.klantenService.listBedrijven(this.searchCriteria() ?? {}),
     enabled: this.searchCriteria() !== undefined,
   }));
   private readonly searchResult = computed(() =>

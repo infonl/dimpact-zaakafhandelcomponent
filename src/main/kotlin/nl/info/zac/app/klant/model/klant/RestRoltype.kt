@@ -14,7 +14,7 @@ import java.util.UUID
 @AllOpen
 @NoArgConstructor
 data class RestRoltype(
-    var uuid: UUID? = null,
+    var uuid: UUID,
     var naam: String? = null,
     var omschrijvingGeneriekEnum: OmschrijvingGeneriekEnum? = null
 )

@@ -72,7 +72,7 @@ export class BesluitViewComponent {
 
   private readonly geopendBesluitUuid = signal<string | null>(null);
   private readonly historieQuery = injectQuery(() => ({
-    ...this.zakenService.listBesluitHistorie(this.geopendBesluitUuid()!),
+    ...this.zakenService.listBesluitHistorie(this.geopendBesluitUuid() ?? ""),
     enabled: !!this.geopendBesluitUuid(),
   }));
 

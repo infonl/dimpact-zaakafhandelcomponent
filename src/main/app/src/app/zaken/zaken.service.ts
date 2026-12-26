@@ -144,7 +144,7 @@ export class ZakenService {
         mutationFn: (
           variables: ZaakDetailsUpdateVariables,
           context: MutationFunctionContext,
-        ) => patch.mutationFn!(toBody(variables), context),
+        ) => patch.mutationFn(toBody(variables), context),
         // the variables have the shape of the body, so the rule of the PATCH reads them as is
         meta: patch.meta,
       }),

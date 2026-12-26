@@ -140,7 +140,9 @@ export class ZaakViewComponent
   });
 
   get zaak(): GeneratedType<"RestZaak"> {
-    return this.zaakQuery.data()!;
+    const zaak = this.zaakQuery.data();
+    if (!zaak) throw new Error("The zaak is not loaded yet");
+    return zaak;
   }
 
   private readonly opschortingQuery = injectQuery(() => {
@@ -188,7 +190,7 @@ export class ZaakViewComponent
       this.menuHandlers,
       this.dialogs,
       this.hasBrpSearchRight(),
-      this.zaak.isZaakdataGearchiveerd!,
+      this.zaak.isZaakdataGearchiveerd ?? false,
       this.mayViewNotities() ? (this.notitiesQuery.data()?.length ?? 0) : null,
     );
   });
@@ -213,9 +215,8 @@ export class ZaakViewComponent
   readonly teWijzigenBesluit = signal<GeneratedType<"RestBesluit"> | null>(
     null,
   );
-  readonly documentToMove = signal<Partial<
-    GeneratedType<"RestEnkelvoudigInformatieobject">
-  > | null>(null);
+  readonly documentToMove =
+    signal<GeneratedType<"RestEnkelvoudigInformatieobject"> | null>(null);
 
   viewInitialized = signal(false);
 
@@ -367,7 +368,7 @@ export class ZaakViewComponent
   }
 
   protected documentMoveToCase(
-    $event: Partial<GeneratedType<"RestEnkelvoudigInformatieobject">>,
+    $event: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {
     this.documentToMove.set($event);
     this.sideActions.open("actie.document.verplaatsen");

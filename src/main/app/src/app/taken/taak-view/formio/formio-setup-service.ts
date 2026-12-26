@@ -245,11 +245,17 @@ export class FormioSetupService {
     component.template = "{{ item.naam }}";
     component.data = {
       custom: async () => {
+        const { zaaktypeOmschrijving } = taak;
+        if (!zaaktypeOmschrijving) {
+          throw new Error("The task has no zaaktypeOmschrijving");
+        }
         const data = await this.queryClient.query(
           this.zacQueryClient.GET(
             "/rest/identity/zaaktype/{zaaktypeDescription}/behandelaar-groups",
             {
-              path: { zaaktypeDescription: taak.zaaktypeOmschrijving! },
+              path: {
+                zaaktypeDescription: zaaktypeOmschrijving,
+              },
             },
           ),
         );
@@ -272,7 +278,7 @@ export class FormioSetupService {
     component.template = "{{ item.naam }}";
     component.data = {
       custom: async () => {
-        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID!);
+        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID);
         return data
           .map((templateGroup) => ({
             id: templateGroup.id,
@@ -292,7 +298,7 @@ export class FormioSetupService {
     component.template = "{{ item.naam }}";
     component.data = {
       custom: async () => {
-        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID!);
+        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID);
         const templateGroupId = this.formioChangeData?.[component.refreshOn];
         const templateGroup = data.find(
           (group) => group.id === templateGroupId,
@@ -638,7 +644,7 @@ export class FormioSetupService {
       custom: () =>
         this.queryClient.query(
           this.zacQueryClient.GET("/rest/zaken/resultaattypes/{zaaktypeUUID}", {
-            path: { zaaktypeUUID: taak.zaaktypeUUID! },
+            path: { zaaktypeUUID: taak.zaaktypeUUID },
           }),
         ),
     };
@@ -662,7 +668,7 @@ export class FormioSetupService {
     if (!chosenResultaatKey) return;
 
     const resultaattypes = await this.queryClient
-      .query(this.zakenService.listResultaattypes(taak.zaaktypeUUID!))
+      .query(this.zakenService.listResultaattypes(taak.zaaktypeUUID))
       .catch(() => undefined);
     if (!resultaattypes) return;
 
@@ -719,7 +725,7 @@ export class FormioSetupService {
     component.data = {
       custom: () =>
         this.queryClient.query(
-          this.zakenService.listStatustypes(taak.zaaktypeUUID!),
+          this.zakenService.listStatustypes(taak.zaaktypeUUID),
         ),
     };
   }

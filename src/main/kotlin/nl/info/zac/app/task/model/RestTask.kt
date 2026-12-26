@@ -43,7 +43,7 @@ data class RestTask(
 
     var zaaktypeOmschrijving: String? = null,
 
-    var zaaktypeUUID: UUID? = null,
+    var zaaktypeUUID: UUID,
 
     var status: TaakStatus? = null,
 

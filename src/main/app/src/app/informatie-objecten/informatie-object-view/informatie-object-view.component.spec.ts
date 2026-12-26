@@ -144,7 +144,7 @@ describe(InformatieObjectViewComponent.name, () => {
   function sendDocumentUpdate() {
     void receiveScreenEvent(
       "ENKELVOUDIG_INFORMATIEOBJECT",
-      enkelvoudigInformatieobject.uuid!,
+      enkelvoudigInformatieobject.uuid,
     );
   }
 
@@ -280,7 +280,7 @@ describe(InformatieObjectViewComponent.name, () => {
 
       void receiveScreenEvent(
         "ENKELVOUDIG_INFORMATIEOBJECT",
-        enkelvoudigInformatieobject.uuid!,
+        enkelvoudigInformatieobject.uuid,
       );
       await answerReads({ laatsteVersie });
 
@@ -301,7 +301,7 @@ describe(InformatieObjectViewComponent.name, () => {
       ).toHaveAttribute(
         "href",
         TestBed.inject(InformatieObjectenService).getDownloadURL(
-          enkelvoudigInformatieobject.uuid!,
+          enkelvoudigInformatieobject.uuid,
           1,
         ),
       );

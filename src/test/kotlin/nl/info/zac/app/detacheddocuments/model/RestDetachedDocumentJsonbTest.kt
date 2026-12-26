@@ -10,7 +10,7 @@ import jakarta.json.bind.JsonbBuilder
 
 class RestDetachedDocumentJsonbTest : BehaviorSpec({
     given("a locked detached document that no longer exists in Open Zaak") {
-        val restDetachedDocument = RestDetachedDocument(isVergrendeld = true, isOntbreektInOpenZaak = true)
+        val restDetachedDocument = RestDetachedDocument(id = 1L, isVergrendeld = true, isOntbreektInOpenZaak = true)
 
         `when`("it is converted to JSON") {
             val json = JsonbBuilder.create().use { it.toJson(restDetachedDocument) }

@@ -14,7 +14,7 @@ import java.util.UUID
 // Cannot be a data class because Kotlin does not allow data classes to extend other data classes
 @NoArgConstructor
 @AllOpen
-class RestGekoppeldeZaakEnkelvoudigInformatieObject : RestEnkelvoudigInformatieobject() {
+class RestGekoppeldeZaakEnkelvoudigInformatieObject(uuid: UUID) : RestEnkelvoudigInformatieobject(uuid = uuid) {
     var relatieType: RelatieType? = null
 
     var zaakIdentificatie: String? = null

@@ -20,10 +20,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatToolbarHarness } from "@angular/material/toolbar/testing";
 import { By } from "@angular/platform-browser";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  mutationOptions,
-  provideTanStackQuery,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { fromPartial, reconnectWebsocket } from "src/test-helpers";
@@ -80,12 +77,10 @@ async function setup(
   const identityService = TestBed.inject(IdentityService);
   jest
     .spyOn(identityService, "listBehandelaarGroupsForZaaktypesQuery")
-    .mockReturnValue(
-      mutationOptions({
-        mutationKey: ["/rest/identity/behandelaar-groups"],
-        mutationFn: () => Promise.resolve(groups),
-      }),
-    );
+    .mockReturnValue({
+      mutationKey: ["/rest/identity/behandelaar-groups"],
+      mutationFn: () => Promise.resolve(groups),
+    });
 
   const fixture = TestBed.createComponent(TakenVerdelenDialogComponent);
   const component = fixture.componentInstance;

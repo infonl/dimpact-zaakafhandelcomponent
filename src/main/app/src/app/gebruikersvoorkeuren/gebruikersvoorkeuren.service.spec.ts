@@ -209,10 +209,9 @@ describe(GebruikersvoorkeurenService.name, () => {
 
   describe("deleteZoekOpdrachten", () => {
     it("addresses the zoekopdracht by its id", async () => {
-      const request = service.deleteZoekOpdrachten().mutationFn!(
-        7,
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const request = service
+        .deleteZoekOpdrachten()
+        .mutationFn(7, fromPartial<MutationFunctionContext>({}));
       httpTestingController
         .expectOne("/rest/gebruikersvoorkeuren/zoekopdracht/7")
         .flush(null);
@@ -223,10 +222,9 @@ describe(GebruikersvoorkeurenService.name, () => {
 
   describe("removeZoekopdrachtActief", () => {
     it("addresses the werklijst the zoekopdracht is active for", async () => {
-      const request = service.removeZoekopdrachtActief().mutationFn!(
-        "MIJN_ZAKEN",
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const request = service
+        .removeZoekopdrachtActief()
+        .mutationFn("MIJN_ZAKEN", fromPartial<MutationFunctionContext>({}));
       httpTestingController
         .expectOne("/rest/gebruikersvoorkeuren/zoekopdracht/MIJN_ZAKEN/actief")
         .flush(null);

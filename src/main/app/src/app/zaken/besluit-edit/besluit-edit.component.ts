@@ -90,7 +90,7 @@ export class BesluitEditComponent implements OnInit {
     return {
       ...this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
         zaakUUID: this.zaak().uuid,
-        besluittypeUUID: besluittypeId!,
+        besluittypeUUID: besluittypeId,
       }),
       enabled: Boolean(besluittypeId),
     };
@@ -115,7 +115,7 @@ export class BesluitEditComponent implements OnInit {
     >([]),
     publicationDate: this.formBuilder.control<PickedDate | null>(null),
     lastResponseDate: this.formBuilder.control<PickedDate | null>(null),
-    reden: this.formBuilder.control<string | null>(null, [
+    reden: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(80),
     ]),
@@ -216,15 +216,14 @@ export class BesluitEditComponent implements OnInit {
       toelichting,
       ingangsdatum: toApiDate(ingangsdatum),
       vervaldatum: toApiDate(vervaldatum),
-      informatieobjecten:
-        documenten?.map(({ uuid }) => uuid!).filter(Boolean) ?? [],
+      informatieobjecten: documenten?.map(({ uuid }) => uuid) ?? [],
       ...(besluit.besluittype?.publication.isEnabled
         ? {
             publicationDate: toApiDate(publicationDate),
             lastResponseDate: toApiDate(lastResponseDate),
           }
         : {}),
-      reden: reden!,
+      reden,
     });
   }
 
