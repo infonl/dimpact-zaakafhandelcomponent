@@ -79,7 +79,7 @@
     "@angular/compiler-cli": "22.3.4",
     "@angular/language-service": "22.3.4",
     "@eslint/js": "10.0.1",
-    "@formio/core": "2.9.3",
+    "@formio/core": "2.9.4",
     "@testing-library/angular": "19.7.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
