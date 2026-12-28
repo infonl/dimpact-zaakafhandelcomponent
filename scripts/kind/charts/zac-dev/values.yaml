@@ -151,7 +151,7 @@ wiremock:
   image: wiremock/wiremock:3.13.3@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
 
 greenmail:
-  image: greenmail/standalone:2.1.18@sha256:11ba29c211422f2fcceeec22b963fa7cec888a6737a754bfefaf45ea5098a73a
+  image: greenmail/standalone:2.1.19@sha256:9828726bf37261e8db743800b618ec3838717ba449ed8fcea19f4f4edd47e1c1
 
 
 # -- the optional services, which the options of ./start-kind.sh switch on
