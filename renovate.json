@@ -593,6 +593,16 @@
       ]
     },
     {
+      "groupName": "Java",
+      "matchPackageNames": [
+        "java-jre",
+        "eclipse-temurin"
+      ],
+      "description": [
+        "Group the Java version in mise.toml with the eclipse-temurin base image in the Dockerfile, so the JDK that builds ZAC and the JRE that runs it stay in step"
+      ]
+    },
+    {
       "groupName": "PostGIS docker image",
       "matchPackageNames": [
         "postgis/postgis",
