@@ -238,8 +238,11 @@ describe(BpmnService.name, () => {
 
   describe("deleteProcessDefinition", () => {
     it("addresses the process definition by its key", async () => {
-      const request = service.deleteProcessDefinition().mutationFn!(
-        { key: "fakeProcessDefinitionKey", name: "fakeProcessDefinitionName" },
+      const request = service.deleteProcessDefinition().mutationFn(
+        {
+          key: "fakeProcessDefinitionKey",
+          name: "fakeProcessDefinitionName",
+        },
         fromPartial<MutationFunctionContext>({}),
       );
       httpTestingController

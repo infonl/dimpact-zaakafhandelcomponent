@@ -16,7 +16,6 @@ import { MatDatepickerInputHarness } from "@angular/material/datepicker/testing"
 import { MatFormFieldHarness } from "@angular/material/form-field/testing";
 import { MatIconModule } from "@angular/material/icon";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   provideQueryClient,
@@ -24,7 +23,7 @@ import {
 } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { now, toApiDate, toPickedDate, today } from "../../date-time";
@@ -112,7 +111,6 @@ describe(InformatieObjectAddComponent.name, () => {
         FormsModule,
         ReactiveFormsModule,
         MatIconModule,
-        NoopAnimationsModule,
         VertrouwelijkaanduidingToTranslationKeyPipe,
       ],
       providers: [
@@ -177,7 +175,7 @@ describe(InformatieObjectAddComponent.name, () => {
       const [, ontvangstdatumInput, verzenddatumInput] =
         await loader.getAllHarnesses(MatDatepickerInputHarness);
 
-      await ontvangstdatumInput.setValue(toApiDate(today())!);
+      await ontvangstdatumInput.setValue(required(toApiDate(today()), "date"));
       expect(await verzenddatumInput.isDisabled()).toBe(true);
     });
   });
@@ -307,7 +305,7 @@ describe(InformatieObjectAddComponent.name, () => {
       const utilService = TestBed.inject(UtilService);
       const request = await submitAndUpload();
 
-      expect(request.request.reportProgress).toBe(true);
+      expect(request.request.reportUploadProgress).toBe(true);
       expect(utilService.progress()).toEqual({
         percentage: 0,
         description: "msg.document.uploaden.voortgang",

@@ -77,12 +77,14 @@ export class InformatieObjectVerzendenComponent {
   }));
 
   protected submit() {
-    const { documenten, verzenddatum, toelichting } = this.form.value;
+    const { documenten, toelichting } = this.form.value;
+    const verzenddatum = toApiDate(this.form.value.verzenddatum);
+    if (!verzenddatum) return;
 
     this.verzendenMutation.mutate({
       zaakUuid: this.zaak().uuid,
-      verzenddatum: toApiDate(verzenddatum)!,
-      informatieobjecten: documenten?.map(({ uuid }) => uuid!) ?? [],
+      verzenddatum,
+      informatieobjecten: documenten?.map(({ uuid }) => uuid) ?? [],
       toelichting,
     });
   }

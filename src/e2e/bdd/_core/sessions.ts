@@ -49,6 +49,21 @@ export function sessionOf(role: Role, testInfo: TestInfo) {
   return path.join(SESSIONS_DIRECTORY, ENV.target, `${role}.json`);
 }
 
+/**
+ * Waits until ZAC answers without a server error. ZAC of a shared environment can be unreachable for a moment, for
+ * example while it restarts, and then the connection is refused. Reading the start page is safe to repeat.
+ */
+export async function waitUntilZacIsReachable(page: Page) {
+  // expect.poll does not retry when the request itself fails, such as on a refused connection.
+  await expect(async () => {
+    const response = await page.request.get("/", { maxRedirects: 0 });
+    expect(response.status(), "ZAC does not answer").toBeLessThan(500);
+  }).toPass({
+    intervals: [1_000, 2_000, 5_000],
+    timeout: ENV.timeouts.expectMilliseconds,
+  });
+}
+
 /** Signs in as the role and saves the session, which the scenarios of the role then reuse. */
 export async function saveSessionOf(
   role: Role,
@@ -56,6 +71,7 @@ export async function saveSessionOf(
   testInfo: TestInfo,
 ) {
   const account = accountOrSkip(role, testInfo);
+  await waitUntilZacIsReachable(page);
   await page.goto("/");
   await signIn(page, account);
   await expect(dashboard(page)).toBeVisible();

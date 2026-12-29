@@ -8,7 +8,6 @@ import { provideLocationMocks } from "@angular/common/testing";
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { Title } from "@angular/platform-browser";
-import { provideNoopAnimations } from "@angular/platform-browser/animations";
 import {
   ActivatedRouteSnapshot,
   provideRouter,
@@ -160,7 +159,6 @@ describe(BreadcrumbsComponent.name, () => {
         ]),
         { provide: TitleStrategy, useClass: ZacTitleStrategy },
         provideLocationMocks(),
-        provideNoopAnimations(),
       ],
     });
     TestBed.inject(TranslateService).setTranslation("nl", {

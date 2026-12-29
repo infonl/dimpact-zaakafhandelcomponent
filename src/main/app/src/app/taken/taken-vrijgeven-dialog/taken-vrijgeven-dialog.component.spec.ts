@@ -15,7 +15,6 @@ import {
 import { provideZonelessChangeDetection } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
@@ -23,11 +22,11 @@ import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { TakenVrijgevenDialogComponent } from "./taken-vrijgeven-dialog.component";
 
-const makeTaak = (fields: Partial<TaakZoekObject> = {}) =>
-  fromPartial<TaakZoekObject>({
+const makeTaak = (fields: Partial<GeneratedType<"RestTaakZoekObject">> = {}) =>
+  fromPartial<GeneratedType<"RestTaakZoekObject">>({
     id: "fakeTaakId",
     zaakUuid: "fakeZaakUuid",
     behandelaarGebruikersnaam: "fakeBehandelaar",
@@ -45,14 +44,15 @@ describe(TakenVrijgevenDialogComponent.name, () => {
     user = userEvent.setup();
   });
 
-  async function setup(taken: TaakZoekObject[] = [makeTaak()]) {
+  async function setup(
+    taken: GeneratedType<"RestTaakZoekObject">[] = [makeTaak()],
+  ) {
     dialogRef = fromPartial<MatDialogRef<TakenVrijgevenDialogComponent>>({
       close: jest.fn(),
       disableClose: false,
     });
 
     ({ fixture } = await render(TakenVrijgevenDialogComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideZonelessChangeDetection(),

@@ -18,9 +18,10 @@ const val ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD = "ZAAK_GEAUTORISEERD"
 private const val ZAAKEIGENSCHAP_WAARDE_GEAUTORISEERD = "true"
 
 fun ZrcClientService.isZaakspecifiekGeautoriseerd(zaakUUID: UUID): Boolean =
-    listZaakeigenschappen(zaakUUID).any {
-        it.naam == ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD && it.waarde == ZAAKEIGENSCHAP_WAARDE_GEAUTORISEERD
-    }
+    listZaakeigenschappen(zaakUUID).isZaakspecifiekGeautoriseerd()
+
+fun List<ZaakEigenschap>.isZaakspecifiekGeautoriseerd() =
+    any { it.naam == ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD && it.waarde == ZAAKEIGENSCHAP_WAARDE_GEAUTORISEERD }
 
 fun ZrcClientService.markZaakspecifiekGeautoriseerd(
     zaak: Zaak,

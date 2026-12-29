@@ -47,7 +47,7 @@ import { UtilService } from "../../core/service/util.service";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
 import { IdentityService } from "../../identity/identity.service";
-import { detailExpand } from "../../shared/animations/animations";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { ColumnPickerValue } from "../../shared/dynamic-table/column-picker/column-picker-value";
 import { ColumnPickerComponent } from "../../shared/dynamic-table/column-picker/column-picker.component";
@@ -64,7 +64,6 @@ import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filt
 import { DateConditionals } from "../../shared/utils/date-conditionals";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 import { ZoekenService } from "../../zoeken/zoeken.service";
 import { TaakZoekObjectDetailsComponent } from "../taak-zoek-object-details/taak-zoek-object-details.component";
 import { TakenVerdelenDialogComponent } from "../taken-verdelen-dialog/taken-verdelen-dialog.component";
@@ -74,6 +73,7 @@ import { TakenWerkvoorraadDatasource } from "./taken-werkvoorraad-datasource";
 
 @Component({
   imports: [
+    DetailExpandComponent,
     ZaakIdentificatieComponent,
     CdkDrag,
     CdkDropList,
@@ -103,7 +103,6 @@ import { TakenWerkvoorraadDatasource } from "./taken-werkvoorraad-datasource";
   standalone: true,
   templateUrl: "./taken-werkvoorraad.component.html",
   styleUrl: "./taken-werkvoorraad.component.less",
-  animations: [detailExpand],
 })
 export class TakenWerkvoorraadComponent
   extends WerklijstComponent
@@ -121,7 +120,9 @@ export class TakenWerkvoorraadComponent
   private readonly translateService = inject(TranslateService);
   private readonly batchProcessService = inject(BatchProcessService);
 
-  protected readonly selection = new SelectionModel<TaakZoekObject>(true, []);
+  protected readonly selection = new SelectionModel<
+    GeneratedType<"RestTaakZoekObject">
+  >(true, []);
   private readonly selectedTaken = toSignal(
     this.selection.changed.pipe(map(({ source }) => source.selected)),
     { initialValue: [] },
@@ -133,7 +134,8 @@ export class TakenWerkvoorraadComponent
   private readonly paginator = viewChild.required(MatPaginator);
   private readonly sort = viewChild.required(MatSort);
   private readonly table = viewChild.required(MatTable);
-  protected readonly expandedRow = signal<TaakZoekObject | null>(null);
+  protected readonly expandedRow =
+    signal<GeneratedType<"RestTaakZoekObject"> | null>(null);
 
   protected fataledatumIcon = new TextIcon(
     DateConditionals.provideFormControlValue(DateConditionals.isExceeded),
@@ -179,12 +181,15 @@ export class TakenWerkvoorraadComponent
     this.table().dataSource = this.dataSource;
   }
 
-  protected showAssignToMe(taakZoekObject: TaakZoekObject) {
+  protected showAssignToMe(
+    taakZoekObject: GeneratedType<"RestTaakZoekObject">,
+  ) {
     if (!taakZoekObject.rechten.canToekennen) return false;
     const loggedInUser = this.loggedInUserQuery.data();
     if (!loggedInUser) return false;
     if (loggedInUser.username === taakZoekObject.behandelaarGebruikersnaam)
       return false;
+    if (!taakZoekObject.groepID) return false;
     return loggedInUser.groupIds?.includes(taakZoekObject.groepID) ?? false;
   }
 
@@ -204,8 +209,12 @@ export class TakenWerkvoorraadComponent
     () => new Set(this.pendingAssignments()),
   );
 
-  protected assignToMe(taakZoekObject: TaakZoekObject, event: MouseEvent) {
+  protected assignToMe(
+    taakZoekObject: GeneratedType<"RestTaakZoekObject">,
+    event: MouseEvent,
+  ) {
     event.stopPropagation();
+    if (!taakZoekObject.groepID) return;
     this.assignToMeMutation.mutate({
       taakId: taakZoekObject.id,
       zaakUuid: taakZoekObject.zaakUuid,
@@ -227,7 +236,7 @@ export class TakenWerkvoorraadComponent
     this.selection.select(...this.dataSource.data);
   }
 
-  protected checkboxLabel(row?: TaakZoekObject): string {
+  protected checkboxLabel(row?: GeneratedType<"RestTaakZoekObject">): string {
     if (!row) {
       return `actie.alles.${
         this.isAllSelected() ? "deselecteren" : "selecteren"
@@ -237,7 +246,7 @@ export class TakenWerkvoorraadComponent
     return `actie.${this.isRowSelected(row) ? "deselecteren" : "selecteren"}`;
   }
 
-  protected isRowSelected(row: TaakZoekObject) {
+  protected isRowSelected(row: GeneratedType<"RestTaakZoekObject">) {
     return this.selectedTaken().includes(row);
   }
 
@@ -256,8 +265,8 @@ export class TakenWerkvoorraadComponent
     this.handleAssignOrReleaseWorkflow(TakenVrijgevenDialogComponent, true);
   }
 
-  protected isAfterDate(datum: Date | string) {
-    return DateConditionals.isExceeded(datum);
+  protected isAfterDate(datum: Date | string | null | undefined) {
+    return DateConditionals.isExceeded(datum ?? null);
   }
 
   protected defaultColumns(): Map<ZoekenColumn, ColumnPickerValue> {
@@ -296,7 +305,10 @@ export class TakenWerkvoorraadComponent
     this.dataSource.filtersChanged();
   }
 
-  private updateRow(id: string, changes: Partial<TaakZoekObject>) {
+  private updateRow(
+    id: string,
+    changes: Partial<GeneratedType<"RestTaakZoekObject">>,
+  ) {
     const replacedRow = this.dataSource.replaceRow(id, changes);
     if (!replacedRow) return;
 
@@ -357,7 +369,7 @@ export class TakenWerkvoorraadComponent
         },
       })
       .beforeClosed()
-      .subscribe((result) => {
+      .subscribe((result: typeof this.toekenning | boolean) => {
         this.toekenning = typeof result === "object" ? result : undefined;
         if (!result) {
           this.batchProcessService.stop();

@@ -55,6 +55,7 @@ fun createTaakZoekObject(
     zaaktypeIdentificatie: String = "fakeZaaktypeIdentificatie",
     zaaktypeOmschrijving: String = "fakeZaaktypeOmschrijving",
     zaaktypeUuid: String = UUID.randomUUID().toString(),
+    zaakUUID: String = UUID.randomUUID().toString(),
     zaakIdentificatie: String = "identificatie",
     zaakOmschrijving: String = "fakeOmschrijving",
     behandelaarGebruikersnaam: String? = null,
@@ -64,6 +65,7 @@ fun createTaakZoekObject(
 ) = TaakZoekObject(
     id = uuidAsString,
     type = type.name,
+    zaakUUID = zaakUUID,
     zaakIdentificatie = zaakIdentificatie,
     zaakOmschrijving = zaakOmschrijving,
     zaaktypeIdentificatie = zaaktypeIdentificatie,

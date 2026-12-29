@@ -11,7 +11,6 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatIconHarness } from "@angular/material/icon/testing";
 import { MatProgressSpinnerHarness } from "@angular/material/progress-spinner/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -73,7 +72,7 @@ describe(BedrijfsgegevensComponent.name, () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [BedrijfsgegevensComponent, NoopAnimationsModule],
+      imports: [BedrijfsgegevensComponent],
       providers: [provideTranslateService(), KlantenService],
     });
 

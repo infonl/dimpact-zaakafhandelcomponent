@@ -15,12 +15,11 @@ import {
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../../setupJest";
 import { UtilService } from "../../../../core/service/util.service";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
@@ -46,7 +45,6 @@ async function setup(data: ReferentieTabelValueDialogData) {
   >({ close: jest.fn(), disableClose: false });
 
   const { fixture } = await render(ReferentieTabelValueDialogComponent, {
-    imports: [NoopAnimationsModule],
     providers: [
       provideTranslateService(),
       provideZonelessChangeDetection(),
@@ -81,7 +79,7 @@ describe(ReferentieTabelValueDialogComponent.name, () => {
   });
 
   it("shows the edit title and pre-fills the name when a value is passed", async () => {
-    await setup({ tabel, value: tabel.values![0] });
+    await setup({ tabel, value: required(tabel.values, "values")[0] });
 
     expect(
       screen.getByRole("heading", {
@@ -118,7 +116,7 @@ describe(ReferentieTabelValueDialogComponent.name, () => {
   });
 
   it("does not offer to save an unchanged value", async () => {
-    await setup({ tabel, value: tabel.values![0] });
+    await setup({ tabel, value: required(tabel.values, "values")[0] });
 
     expect(saveButton()).toBeDisabled();
   });
@@ -166,7 +164,7 @@ describe(ReferentieTabelValueDialogComponent.name, () => {
 
   it("renames the selected value when editing", async () => {
     const { user, httpTestingController, dialogRef, openSnackbar } =
-      await setup({ tabel, value: tabel.values![0] });
+      await setup({ tabel, value: required(tabel.values, "values")[0] });
     await user.type(valueField(), " gewijzigd");
 
     await user.click(saveButton());

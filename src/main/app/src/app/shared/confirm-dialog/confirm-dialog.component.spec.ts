@@ -5,7 +5,6 @@
 
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -23,7 +22,7 @@ function setup(data: ConfirmDialogData | (() => ConfirmDialogData)) {
   > = { close: jest.fn(), disableClose: false };
 
   TestBed.configureTestingModule({
-    imports: [ConfirmDialogComponent, NoopAnimationsModule],
+    imports: [ConfirmDialogComponent],
     providers: [
       provideTranslateService(),
       { provide: MatDialogRef, useValue: mockDialogRef },

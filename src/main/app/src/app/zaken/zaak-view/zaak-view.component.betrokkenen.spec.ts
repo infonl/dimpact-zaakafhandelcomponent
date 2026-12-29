@@ -8,14 +8,13 @@ import { LOCALE_ID } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { queryOptions } from "@tanstack/angular-query-experimental";
 import { of, ReplaySubject } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
@@ -102,7 +101,6 @@ describe(ZaakViewComponent.name, () => {
         StaticTextComponent,
         ZaakProcessFlowComponent,
         VertrouwelijkaanduidingToTranslationKeyPipe,
-        NoopAnimationsModule,
         EmptyPipe,
       ],
       providers: [
@@ -302,7 +300,10 @@ describe(ZaakViewComponent.name, () => {
 
     const confirmWithReden = () => {
       const dialog = TestBed.inject(MatDialog);
-      const { data } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!;
+      const { data } = required(
+        jest.mocked(dialog.open).mock.calls.at(-1)?.[1],
+        "dialog call",
+      );
       (data as { write: DialogWrite<string> }).write
         .mutateAsync("fakeReden")
         .catch(() => undefined);

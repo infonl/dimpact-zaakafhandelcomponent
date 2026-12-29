@@ -13,7 +13,6 @@ import {
   MatSubheaderHarness,
 } from "@angular/material/list/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
@@ -136,7 +135,6 @@ describe(ZaakViewComponent.name, () => {
         StaticTextComponent,
         ZaakProcessFlowComponent,
         VertrouwelijkaanduidingToTranslationKeyPipe,
-        NoopAnimationsModule,
         EmptyPipe,
       ],
       providers: [
@@ -510,7 +508,7 @@ describe(ZaakViewComponent.name, () => {
         .mockReturnValue(of("openBesluitVastleggen"));
 
       const listItem = await loader.getHarnessOrNull(
-        MatNavListItemHarness.with({ text: /planitem.intake-afronden/ }),
+        MatNavListItemHarness.with({ fullText: /planitem.intake-afronden/ }),
       );
 
       await listItem?.click();
@@ -523,7 +521,7 @@ describe(ZaakViewComponent.name, () => {
       jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of("otherValue"));
 
       const listItem = await loader.getHarnessOrNull(
-        MatNavListItemHarness.with({ text: /planitem.intake-afronden/ }),
+        MatNavListItemHarness.with({ fullText: /planitem.intake-afronden/ }),
       );
 
       await listItem?.click();

@@ -177,9 +177,7 @@ describe(ExternAdviesMailTaskForm.name, () => {
           .mockReturnValue(afzendersQuery([mockAfzender, mockDefaultAfzender]));
         fields = await requestForm(mockZaak);
         const field = fields.find((f) => f.key === "verzender");
-        expect(
-          "options" in field! ? (field.options as unknown[]).length : 0,
-        ).toBe(2);
+        expect(field).toHaveProperty("options.length", 2);
       });
 
       it("offers the suffix of a cached afzender as a translation key, so that the task form shows the same label as a component", async () => {
@@ -197,7 +195,7 @@ describe(ExternAdviesMailTaskForm.name, () => {
         fields = await requestForm(mockZaak);
 
         const field = fields.find((f) => f.key === "verzender");
-        expect("options" in field! && field.options).toEqual([
+        expect(field).toHaveProperty("options", [
           expect.objectContaining({
             suffix: "gegevens.mail.afzender.medewerker",
           }),

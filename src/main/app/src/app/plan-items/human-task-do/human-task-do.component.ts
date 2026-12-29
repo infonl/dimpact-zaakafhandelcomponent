@@ -139,9 +139,13 @@ export class HumanTaskDoComponent implements OnInit {
         ]);
       this.form.addControl("group", groupControl);
 
+      const zaaktypeOmschrijving = this.zaak().zaaktype.omschrijving;
+      if (!zaaktypeOmschrijving) {
+        throw new Error("The zaaktype has no omschrijving");
+      }
       const groups = await this.queryClient.query(
         this.identityService.listBehandelaarGroupsForZaaktype(
-          this.zaak().zaaktype.omschrijving!,
+          zaaktypeOmschrijving,
         ),
       );
 
@@ -217,10 +221,14 @@ export class HumanTaskDoComponent implements OnInit {
   }
 
   protected onFormSubmit(formGroup: FormGroup) {
+    const planItem = this.planItem();
+    const groupControl = this.form.get("group");
+    if (!planItem || !groupControl) return;
+
     this.doHumanTaskPlanItemMutation.mutate({
-      planItemInstanceId: this.planItem()!.id,
-      groep: this.form.get("group")!.value,
-      medewerker: this.form.get("user")!.value,
+      planItemInstanceId: planItem.id,
+      groep: groupControl.value,
+      medewerker: this.form.get("user")?.value,
       fataledatum: toApiDate(this.form.get("taakFataledatum")?.value),
       taakdata: mapFormGroupToTaskData(formGroup, {
         ignoreKeys: ["group", "user"],

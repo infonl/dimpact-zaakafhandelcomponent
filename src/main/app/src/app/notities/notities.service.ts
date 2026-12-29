@@ -64,8 +64,8 @@ export class NotitieService {
     return this.zacQueryClient.withEffects(
       this.zacQueryClient.DELETE(
         "/rest/notities/{id}",
-        ({ id }: { id: number; zaakUuid: string }) => ({
-          parameters: { path: { id } },
+        (variables: { id: number; zaakUuid: string }) => ({
+          parameters: { path: { id: variables.id } },
         }),
       ),
       {

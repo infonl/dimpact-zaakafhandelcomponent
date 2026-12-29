@@ -240,9 +240,11 @@ class DocumentZoekObjectConverterTest : BehaviorSpec({
         every { brcClientService.isInformatieObjectGekoppeldAanBesluit(any()) } returns false
 
         `when`("convert is called with the zaak and zaakinformatieobject supplied directly") {
-            val documentZoekObject = documentZoekObjectConverter.convert(zaakInformatieobject, zaak) {
-                createZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = true)
-            }
+            val documentZoekObject = documentZoekObjectConverter.convert(
+                zaakInformatieobject = zaakInformatieobject,
+                zaak = zaak,
+                zaakAutorisatieGegevens = { createZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = true) }
+            )
 
             then("the document zoek object resolves its zaak fields from the supplied zaak") {
                 documentZoekObject.zaakUuid shouldBe zaak.uuid.toString()

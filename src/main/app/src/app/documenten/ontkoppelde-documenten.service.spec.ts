@@ -58,10 +58,9 @@ describe(OntkoppeldeDocumentenService.name, () => {
         GeneratedType<"RestDetachedDocument">
       >({ id: 42 });
 
-      const request = service.delete().mutationFn!(
-        detachedDocument,
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const request = service
+        .delete()
+        .mutationFn(detachedDocument, fromPartial<MutationFunctionContext>({}));
       httpTestingController
         .expectOne("/rest/ontkoppeldedocumenten/42")
         .flush(null);
@@ -117,10 +116,12 @@ describe(OntkoppeldeDocumentenService.name, () => {
     });
 
     it("sends the ids to the bulk delete endpoint", async () => {
-      const request = service.deleteOntkoppeldeDocumenten().mutationFn!(
-        { ids: [1, 2], documenten: [] },
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const request = service
+        .deleteOntkoppeldeDocumenten()
+        .mutationFn(
+          { ids: [1, 2], documenten: [] },
+          fromPartial<MutationFunctionContext>({}),
+        );
       const testRequest = httpTestingController.expectOne(
         "/rest/ontkoppeldedocumenten/lijst/verwijderen",
       );
@@ -182,10 +183,12 @@ describe(OntkoppeldeDocumentenService.name, () => {
     });
 
     it("sends the ids and the zaak to the bulk link endpoint", async () => {
-      const request = service.linkOntkoppeldeDocumenten().mutationFn!(
-        { ids: [1, 2], nieuweZaakID: "ZAAK-001", documenten: [] },
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const request = service
+        .linkOntkoppeldeDocumenten()
+        .mutationFn(
+          { ids: [1, 2], nieuweZaakID: "ZAAK-001", documenten: [] },
+          fromPartial<MutationFunctionContext>({}),
+        );
       const testRequest = httpTestingController.expectOne(
         "/rest/ontkoppeldedocumenten/lijst/koppelen",
       );

@@ -18,7 +18,7 @@ import { TranslatePipe } from "@ngx-translate/core";
 import { injectMutation } from "@tanstack/angular-query-experimental";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 
 @Component({
@@ -42,7 +42,7 @@ export class ZakenVrijgevenDialogComponent {
   private readonly zakenService = inject(ZakenService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly dialogData = inject<{
-    zaken: ZaakZoekObject[];
+    zaken: GeneratedType<"RestZaakZoekObject">[];
     screenEventResourceId: string;
   }>(MAT_DIALOG_DATA);
   protected readonly data = this.dialogData.zaken;

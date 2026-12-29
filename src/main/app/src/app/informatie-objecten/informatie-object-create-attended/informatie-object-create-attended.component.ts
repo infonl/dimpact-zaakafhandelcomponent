@@ -107,7 +107,7 @@ export class InformatieObjectCreateAttendedComponent
         null,
         [Validators.required],
       ),
-    title: this.formBuilder.control<string | null>(null, [
+    title: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(100),
     ]),
@@ -119,7 +119,7 @@ export class InformatieObjectCreateAttendedComponent
     creationDate: this.formBuilder.control<PickedDate | null>(now(), [
       Validators.required,
     ]),
-    author: this.formBuilder.control<string | null>(null, [
+    author: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.pattern("\\S.*"),
       Validators.maxLength(50),
@@ -148,7 +148,7 @@ export class InformatieObjectCreateAttendedComponent
   constructor() {
     effect(() => {
       this.form.controls.author.setValue(
-        this.loggedInUserQuery.data()?.naam ?? null,
+        this.loggedInUserQuery.data()?.naam ?? "",
       );
     });
   }
@@ -267,19 +267,22 @@ export class InformatieObjectCreateAttendedComponent
   }
 
   protected onFormSubmit(formData?: typeof this.form) {
-    const values = formData?.getRawValue();
-
-    if (!formData?.valid || !values) {
+    if (!formData?.valid) {
       void this.sideNav().close();
       return;
     }
 
+    const values = formData.getRawValue();
+    const { templateGroup, template } = values;
+    const creationDate = toApiDate(values.creationDate);
+    if (!templateGroup || !template || !creationDate) return;
+
     const data: GeneratedType<"RestDocumentCreationAttendedData"> = {
-      author: values.author!,
-      smartDocumentsTemplateGroupId: values.templateGroup!.id,
-      smartDocumentsTemplateId: values.template!.id,
-      title: values.title!,
-      creationDate: toApiDate(values.creationDate)!,
+      author: values.author,
+      smartDocumentsTemplateGroupId: templateGroup.id,
+      smartDocumentsTemplateId: template.id,
+      title: values.title,
+      creationDate,
       description: values.description,
       zaakUuid: this.zaak().uuid,
       taskId: this.taak()?.id,

@@ -37,7 +37,8 @@ export class LocatieTonenComponent implements AfterViewInit {
 
   readonly currentLocation = input.required<GeneratedType<"RestGeometry">>();
 
-  readonly openLayersMapRef = viewChild.required<ElementRef>("openLayersMap");
+  readonly openLayersMapRef =
+    viewChild.required<ElementRef<HTMLElement>>("openLayersMap");
 
   protected readonly nearestAddress = signal<AddressResult | undefined>(
     undefined,

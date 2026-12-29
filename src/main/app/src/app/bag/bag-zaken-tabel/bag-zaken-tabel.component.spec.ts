@@ -10,7 +10,6 @@ import {
 import { TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatDialog } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -18,12 +17,12 @@ import {
   fromPartial,
   provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
+  required,
 } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
 import { BagZakenTabelComponent } from "./bag-zaken-tabel.component";
 
@@ -69,7 +68,7 @@ describe(BagZakenTabelComponent.name, () => {
   }
 
   function lastSearch() {
-    return searches.at(-1)!;
+    return required(searches.at(-1), "search");
   }
 
   async function respondWith(
@@ -92,7 +91,6 @@ describe(BagZakenTabelComponent.name, () => {
     searches = [];
     const view = await render(BagZakenTabelComponent, {
       inputs: { BagObjectIdentificatie: "0363010000000001" },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideNativeDateAdapter(),
@@ -111,7 +109,11 @@ describe(BagZakenTabelComponent.name, () => {
   const twentyFiveZaken = () =>
     makeZoekResultaat({
       totaal: 25,
-      resultaten: [fromPartial<ZaakZoekObject>({ identificatie: "ZAAK-001" })],
+      resultaten: [
+        fromPartial<GeneratedType<"RestZaakZoekObject">>({
+          identificatie: "ZAAK-001",
+        }),
+      ],
     });
 
   it("searches for the zaken of the bag object it was given", async () => {
@@ -119,7 +121,7 @@ describe(BagZakenTabelComponent.name, () => {
       makeZoekResultaat({
         totaal: 1,
         resultaten: [
-          fromPartial<ZaakZoekObject>({
+          fromPartial<GeneratedType<"RestZaakZoekObject">>({
             identificatie: "ZAAK-001",
           }),
         ],
@@ -149,7 +151,6 @@ describe(BagZakenTabelComponent.name, () => {
     searches = [];
     const view = await render(BagZakenTabelComponent, {
       inputs: { BagObjectIdentificatie: "0363010000000001" },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideNativeDateAdapter(),

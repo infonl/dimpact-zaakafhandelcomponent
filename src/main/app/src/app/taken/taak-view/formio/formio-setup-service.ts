@@ -78,6 +78,11 @@ const ROW_LINKS: Record<string, RowLink> = {
   [KNOWN_ZAC_FIELDS.GEKOZEN_DOCUMENTEN_NIET_ONDERTEKEND]: DOCUMENT_ROW_LINK,
 };
 
+function attributeOf(component: ExtendedComponentSchema, name: string) {
+  const attributes = component.attributes as Record<string, string> | undefined;
+  return attributes?.[name];
+}
+
 @Service()
 export class FormioSetupService {
   readonly utilService = inject(UtilService);
@@ -118,13 +123,11 @@ export class FormioSetupService {
     parentZacType?: string,
   ) {
     for (const component of components ?? []) {
-      const zacType: string =
-        component.attributes?.[ZAC_FIELD_ATTRIBUTE] ?? component.type;
+      const zacAttribute = attributeOf(component, ZAC_FIELD_ATTRIBUTE);
+      const zacType = zacAttribute ?? component.type;
 
       await this.safeInit(
-        component.attributes?.[ZAC_FIELD_ATTRIBUTE] ??
-          component.key ??
-          component.type,
+        zacAttribute ?? component.key ?? component.type ?? "unknown field",
         async () => {
           switch (zacType) {
             case KNOWN_ZAC_FIELDS.GROEP:
@@ -195,7 +198,7 @@ export class FormioSetupService {
 
   // Form.io flags an unknown `type` itself, but a misspelled `ZAC_TYPE` renders a silently empty field.
   private markUnknownZacType(component: ExtendedComponentSchema) {
-    const zacType = component.attributes?.[ZAC_FIELD_ATTRIBUTE];
+    const zacType = attributeOf(component, ZAC_FIELD_ATTRIBUTE);
     if (!zacType) return;
 
     renderFieldError(component, `Undefined ZAC_TYPE: '${zacType}'`);
@@ -214,22 +217,28 @@ export class FormioSetupService {
   private getChildComponents(fieldsetComponent: ExtendedComponentSchema) {
     return "components" in fieldsetComponent &&
       Array.isArray(fieldsetComponent.components)
-      ? Array.from(fieldsetComponent.components)
+      ? (fieldsetComponent.components as ExtendedComponentSchema[])
       : [];
+  }
+
+  private changedValueOf(key: string | undefined) {
+    return key ? this.formioChangeData?.[key] : undefined;
   }
 
   private initializeMedewerkerField(component: ExtendedComponentSchema) {
     component.valueProperty = "username";
     component.template = "{{ item.naam }}";
     component.data = {
-      custom: () =>
-        this.formioChangeData?.[component.refreshOn]
+      custom: () => {
+        const groupId = this.changedValueOf(component.refreshOn);
+        return groupId
           ? this.queryClient.query(
               this.zacQueryClient.GET("/rest/identity/groups/{groupId}/users", {
-                path: { groupId: this.formioChangeData[component.refreshOn] },
+                path: { groupId },
               }),
             )
-          : Promise.resolve([]),
+          : Promise.resolve([]);
+      },
     };
   }
 
@@ -245,11 +254,17 @@ export class FormioSetupService {
     component.template = "{{ item.naam }}";
     component.data = {
       custom: async () => {
+        const { zaaktypeOmschrijving } = taak;
+        if (!zaaktypeOmschrijving) {
+          throw new Error("The task has no zaaktypeOmschrijving");
+        }
         const data = await this.queryClient.query(
           this.zacQueryClient.GET(
             "/rest/identity/zaaktype/{zaaktypeDescription}/behandelaar-groups",
             {
-              path: { zaaktypeDescription: taak.zaaktypeOmschrijving! },
+              path: {
+                zaaktypeDescription: zaaktypeOmschrijving,
+              },
             },
           ),
         );
@@ -272,7 +287,7 @@ export class FormioSetupService {
     component.template = "{{ item.naam }}";
     component.data = {
       custom: async () => {
-        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID!);
+        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID);
         return data
           .map((templateGroup) => ({
             id: templateGroup.id,
@@ -292,8 +307,8 @@ export class FormioSetupService {
     component.template = "{{ item.naam }}";
     component.data = {
       custom: async () => {
-        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID!);
-        const templateGroupId = this.formioChangeData?.[component.refreshOn];
+        const data = await this.getSmartDocumentTemplates(taak.zaaktypeUUID);
+        const templateGroupId = this.changedValueOf(component.refreshOn);
         const templateGroup = data.find(
           (group) => group.id === templateGroupId,
         );
@@ -342,7 +357,8 @@ export class FormioSetupService {
   }
 
   private initializeReferenceTableField(component: ExtendedComponentSchema) {
-    const referenceTableCode = component.properties.ReferenceTable_Code;
+    const { ReferenceTable_Code: referenceTableCode } =
+      component.properties as Record<string, string>;
     component.valueProperty = "id";
     component.template = "{{ item.name }}";
     component.data = {
@@ -376,9 +392,7 @@ export class FormioSetupService {
   private requireASelectedRow(component: ExtendedComponentSchema) {
     if (component.validate?.custom) return;
 
-    const message: string = this.translateService.instant(
-      SELECT_A_DOCUMENT_MESSAGE,
-    );
+    const message = this.translateService.instant(SELECT_A_DOCUMENT_MESSAGE);
     component.validate = {
       ...component.validate,
       custom:
@@ -481,7 +495,7 @@ export class FormioSetupService {
     // without a document
     component.initEmpty = true;
     component.defaultValue = rows;
-    if (taak.taakdata) {
+    if (taak.taakdata && component.key) {
       taak.taakdata[component.key] = rows;
     }
     this.applyEmptyState(
@@ -509,7 +523,7 @@ export class FormioSetupService {
       );
     }
 
-    const linkText: string = this.translateService.instant(rowLink.textKey);
+    const linkText = this.translateService.instant(rowLink.textKey);
 
     component.tag ||= "a";
     component.content ||= asIcon ? VIEW_ICON_CONTENT : linkText;
@@ -538,9 +552,8 @@ export class FormioSetupService {
     isEmpty: boolean,
     emptyMessageKey: string,
   ) {
-    const emptyMessage: string =
-      this.translateService.instant(emptyMessageKey) ?? "";
-    const authorClasses = String(component.customClass ?? "")
+    const emptyMessage = this.translateService.instant(emptyMessageKey);
+    const authorClasses = (component.customClass ?? "")
       .split(" ")
       .filter((cssClass) => cssClass && cssClass !== EMPTY_INPUT_FIELD_CLASS);
     const authorDescription =
@@ -603,14 +616,17 @@ export class FormioSetupService {
     };
   }
 
-  private getStoredRows(taak: GeneratedType<"RestTask">, key: string) {
-    const rows = taak.taakdata?.[key];
+  private getStoredRows(
+    taak: GeneratedType<"RestTask">,
+    key: string | undefined,
+  ) {
+    const rows = key ? taak.taakdata?.[key] : undefined;
     return Array.isArray(rows) ? (rows as DocumentRow[]) : [];
   }
 
   private getSelectedRows(
     taak: GeneratedType<"RestTask">,
-    refreshOnKey: string,
+    refreshOnKey: string | undefined,
   ) {
     return this.getStoredRows(taak, refreshOnKey).filter((row) => row.selected);
   }
@@ -638,7 +654,7 @@ export class FormioSetupService {
       custom: () =>
         this.queryClient.query(
           this.zacQueryClient.GET("/rest/zaken/resultaattypes/{zaaktypeUUID}", {
-            path: { zaaktypeUUID: taak.zaaktypeUUID! },
+            path: { zaaktypeUUID: taak.zaaktypeUUID },
           }),
         ),
     };
@@ -655,14 +671,19 @@ export class FormioSetupService {
     const fallbackLabel = this.translateService.instant("zaak.brondatum");
     const minDate = toApiDate(today());
     component.label = fallbackLabel;
-    component.datePicker = { ...component.datePicker, minDate };
+    component.datePicker = {
+      ...(component.datePicker as object | undefined),
+      minDate,
+    };
 
-    const chosenResultaatKey: string | undefined =
-      component.attributes?.[ZAC_TOON_BRONDATUM_ATTRIBUTE];
+    const chosenResultaatKey = attributeOf(
+      component,
+      ZAC_TOON_BRONDATUM_ATTRIBUTE,
+    );
     if (!chosenResultaatKey) return;
 
     const resultaattypes = await this.queryClient
-      .query(this.zakenService.listResultaattypes(taak.zaaktypeUUID!))
+      .query(this.zakenService.listResultaattypes(taak.zaaktypeUUID))
       .catch(() => undefined);
     if (!resultaattypes) return;
 
@@ -719,7 +740,7 @@ export class FormioSetupService {
     component.data = {
       custom: () =>
         this.queryClient.query(
-          this.zakenService.listStatustypes(taak.zaaktypeUUID!),
+          this.zakenService.listStatustypes(taak.zaaktypeUUID),
         ),
     };
   }

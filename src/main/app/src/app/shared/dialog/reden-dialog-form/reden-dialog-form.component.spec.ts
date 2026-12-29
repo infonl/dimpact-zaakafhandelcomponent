@@ -6,7 +6,6 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen, waitFor } from "@testing-library/angular";
 import { injectPendingTestMutation } from "../../../../test-helpers";
@@ -24,7 +23,7 @@ const setup = (
   const dialogRefMock = { close: jest.fn(), disableClose: false };
 
   TestBed.configureTestingModule({
-    imports: [RedenDialogFormComponent, NoopAnimationsModule],
+    imports: [RedenDialogFormComponent],
     providers: [
       provideTranslateService(),
       {

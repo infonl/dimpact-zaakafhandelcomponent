@@ -8,7 +8,6 @@ import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { TestBed } from "@angular/core/testing";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { ActieOnmogelijkDialogComponent } from "./actie-onmogelijk-dialog.component";
 
@@ -19,7 +18,7 @@ function setup() {
   > = { close: jest.fn() };
 
   TestBed.configureTestingModule({
-    imports: [ActieOnmogelijkDialogComponent, NoopAnimationsModule],
+    imports: [ActieOnmogelijkDialogComponent],
     providers: [
       provideTranslateService(),
       { provide: MatDialogRef, useValue: mockDialogRef },

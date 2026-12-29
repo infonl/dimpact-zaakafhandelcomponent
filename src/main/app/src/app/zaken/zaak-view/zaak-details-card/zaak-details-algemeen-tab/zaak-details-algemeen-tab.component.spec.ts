@@ -8,7 +8,6 @@ import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { LOCALE_ID } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatIconHarness } from "@angular/material/icon/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { within } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
@@ -45,7 +44,7 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZaakDetailsAlgemeenTabComponent, NoopAnimationsModule],
+      imports: [ZaakDetailsAlgemeenTabComponent],
       providers: [
         provideTranslateService(),
         { provide: LOCALE_ID, useValue: "nl-NL" },

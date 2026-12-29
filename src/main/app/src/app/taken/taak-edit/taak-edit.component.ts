@@ -160,12 +160,16 @@ export class TaakEditComponent {
   }
 
   protected formSubmit() {
+    const { id, zaakUuid } = this.task();
+    const { groep, behandelaar, reden } = this.form.value;
+    if (!id || !groep) return;
+
     this.mutation.mutate({
-      taakId: this.task().id!,
-      zaakUuid: this.task().zaakUuid,
-      groepId: this.form.value.groep!.id,
-      behandelaarId: this.form.value.behandelaar?.username,
-      reden: this.form.value.reden,
+      taakId: id,
+      zaakUuid,
+      groepId: groep.id,
+      behandelaarId: behandelaar?.username,
+      reden,
     });
   }
 }

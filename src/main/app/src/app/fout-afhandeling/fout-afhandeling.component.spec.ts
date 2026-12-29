@@ -10,7 +10,6 @@ import {
 } from "@angular/common/http/testing";
 import { inject } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
@@ -29,7 +28,7 @@ const SERVER_ERROR_TEXTS_URL = "/rest/referentietabellen/server-error-text";
 describe(FoutAfhandelingComponent.name, () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [FoutAfhandelingComponent, NoopAnimationsModule],
+      imports: [FoutAfhandelingComponent],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

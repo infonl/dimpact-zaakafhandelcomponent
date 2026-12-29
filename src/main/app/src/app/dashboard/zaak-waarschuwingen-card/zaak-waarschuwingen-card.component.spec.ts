@@ -14,7 +14,6 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatSortHeaderHarness } from "@angular/material/sort/testing";
 import { MatTableHarness } from "@angular/material/table/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
@@ -55,7 +54,7 @@ describe(ZaakWaarschuwingenCardComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZaakWaarschuwingenCardComponent, NoopAnimationsModule],
+      imports: [ZaakWaarschuwingenCardComponent],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),

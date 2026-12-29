@@ -4,11 +4,19 @@
  */
 package nl.info.zac.app.search.model
 
+import nl.info.zac.app.policy.model.toRestDocumentRechten
+import nl.info.zac.app.policy.model.toRestTaakRechten
+import nl.info.zac.app.policy.model.toRestZaakRechten
+import nl.info.zac.policy.output.createDocumentRechten
+import nl.info.zac.policy.output.createTaakRechten
+import nl.info.zac.policy.output.createZaakRechten
 import nl.info.zac.search.model.DatumVeld
+import nl.info.zac.search.model.DocumentIndicatie
 import nl.info.zac.search.model.FilterParameters
 import nl.info.zac.search.model.FilterResultaat
 import nl.info.zac.search.model.FilterVeld
 import nl.info.zac.search.model.SorteerVeld
+import nl.info.zac.search.model.ZaakIndicatie
 import nl.info.zac.search.model.ZoekParameters
 import nl.info.zac.search.model.ZoekResultaat
 import nl.info.zac.search.model.createZaakZoekObject
@@ -17,6 +25,7 @@ import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.time.DateRange
 import java.util.EnumMap
+import java.util.EnumSet
 import java.util.UUID
 
 fun createRestDocumentZoekObject(
@@ -26,17 +35,22 @@ fun createRestDocumentZoekObject(
 ) = RestDocumentZoekObject(
     id = id,
     type = type,
-    identificatie = identificatie
+    identificatie = identificatie,
+    indicaties = EnumSet.noneOf(DocumentIndicatie::class.java),
+    rechten = createDocumentRechten().toRestDocumentRechten()
 )
 
 fun createRestTaakZoekObject(
     id: String = "fakeId",
     type: ZoekObjectType = ZoekObjectType.TAAK,
     identificatie: String = "fakeIdentificatie",
+    zaakUuid: String = "fakeZaakUuid",
 ) = RestTaakZoekObject(
     id = id,
     type = type,
-    identificatie = identificatie
+    identificatie = identificatie,
+    zaakUuid = zaakUuid,
+    rechten = createTaakRechten().toRestTaakRechten()
 )
 
 fun createRestZaakKoppelenZoekObject(
@@ -56,7 +70,9 @@ fun createRestZaakZoekObject(
 ) = RestZaakZoekObject(
     id = id,
     type = type,
-    identificatie = identificatie
+    identificatie = identificatie,
+    indicaties = EnumSet.noneOf(ZaakIndicatie::class.java),
+    rechten = createZaakRechten().toRestZaakRechten()
 )
 
 @Suppress("LongParameterList")

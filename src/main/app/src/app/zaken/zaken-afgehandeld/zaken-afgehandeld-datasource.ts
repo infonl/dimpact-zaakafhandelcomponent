@@ -4,11 +4,13 @@
  */
 
 import { ZoekenDataSource } from "../../shared/dynamic-table/datasource/zoeken-data-source";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
 import { ZoekenService } from "../../zoeken/zoeken.service";
 
-export class ZakenAfgehandeldDatasource extends ZoekenDataSource<ZaakZoekObject> {
+export class ZakenAfgehandeldDatasource extends ZoekenDataSource<
+  GeneratedType<"RestZaakZoekObject">
+> {
   constructor(zoekenService: ZoekenService) {
     super("AFGEHANDELDE_ZAKEN", zoekenService);
   }

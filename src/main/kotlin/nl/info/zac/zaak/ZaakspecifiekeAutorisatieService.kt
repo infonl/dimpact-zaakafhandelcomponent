@@ -14,6 +14,7 @@ import nl.info.client.zgw.zrc.model.Rol
 import nl.info.client.zgw.zrc.model.RolMedewerker
 import nl.info.client.zgw.zrc.model.generated.MedewerkerIdentificatie
 import nl.info.client.zgw.zrc.model.generated.Zaak
+import nl.info.client.zgw.zrc.model.generated.ZaakEigenschap
 import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
 import nl.info.client.zgw.zrc.util.isZaakspecifiekGeautoriseerd
 import nl.info.client.zgw.zrc.util.markZaakspecifiekGeautoriseerd
@@ -465,6 +466,22 @@ fun ZaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(
 ) = zrcClientService.isZaakspecifiekGeautoriseerd(zaakUuid).let { isZaakspecifiekGeautoriseerd ->
     ZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = isZaakspecifiekGeautoriseerd) {
         readZaakToewijzing(zaak = zaakSupplier(), isZaakspecifiekGeautoriseerd = isZaakspecifiekGeautoriseerd)
+            .geautoriseerdeMedewerkerIds
+            .toList()
+    }
+}
+
+/**
+ * Variant of [readZaakAutorisatieGegevens] for a zaak of which the eigenschappen are already read. When [rollen] is
+ * `null`, the rollen are only read when the medewerkers are used.
+ */
+fun ZaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(
+    zaak: Zaak,
+    zaakeigenschappen: List<ZaakEigenschap>,
+    rollen: List<Rol<*>>? = null
+) = zaakeigenschappen.isZaakspecifiekGeautoriseerd().let { isZaakspecifiekGeautoriseerd ->
+    ZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = isZaakspecifiekGeautoriseerd) {
+        readZaakToewijzing(zaak = zaak, rollen = rollen, isZaakspecifiekGeautoriseerd = isZaakspecifiekGeautoriseerd)
             .geautoriseerdeMedewerkerIds
             .toList()
     }

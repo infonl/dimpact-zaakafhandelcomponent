@@ -11,12 +11,11 @@ import {
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { addDays, PickedDate, toApiDate, today } from "../../date-time";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -59,7 +58,6 @@ describe(ZaakBrondatumZettenDialogComponent.name, () => {
     });
 
     await render(ZaakBrondatumZettenDialogComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideZonelessChangeDetection(),
@@ -82,7 +80,10 @@ describe(ZaakBrondatumZettenDialogComponent.name, () => {
   }
 
   async function fillInBrondatum(date: PickedDate) {
-    await user.type(screen.getByLabelText("zaak.brondatum"), toApiDate(date)!);
+    await user.type(
+      screen.getByLabelText("zaak.brondatum"),
+      required(toApiDate(date), "date"),
+    );
   }
 
   it("keeps the submit button disabled while no brondatum has been filled in", async () => {

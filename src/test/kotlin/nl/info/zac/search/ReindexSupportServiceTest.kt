@@ -11,38 +11,36 @@ import io.kotest.matchers.shouldBe
 import io.mockk.checkUnnecessaryStub
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
-import jakarta.enterprise.inject.Instance
 import jakarta.ws.rs.ProcessingException
-import kotlinx.coroutines.Dispatchers
-import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.drc.model.EnkelvoudigInformatieobjectListParameters
-import nl.info.client.zgw.drc.model.createEnkelvoudigInformatieObject
 import nl.info.client.zgw.model.createMedewerkerIdentificatie
 import nl.info.client.zgw.model.createRolMedewerker
 import nl.info.client.zgw.model.createZaak
 import nl.info.client.zgw.model.createZaakEigenschap
+import nl.info.client.zgw.model.createZaakWithRelations
 import nl.info.client.zgw.shared.model.Results
-import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.exception.ZaakGeometrieNotSupportedException
 import nl.info.client.zgw.zrc.model.ZaakListParameters
 import nl.info.client.zgw.zrc.model.ZaakUuid
 import nl.info.client.zgw.zrc.util.ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD
 import nl.info.zac.authentication.LoggedInUserProvider
 import nl.info.zac.authentication.runAsSystemUser
-import nl.info.zac.flowable.task.FlowableTaskService
+import nl.info.zac.flowable.ZaakVariabelenService.Companion.VAR_ZAAK_UUID
 import nl.info.zac.log.LogCapture
 import nl.info.zac.log.captureLogTexts
+import nl.info.zac.search.converter.TaakZoekObjectConverter
+import nl.info.zac.search.converter.ZaakZoekObjectConverter
 import nl.info.zac.search.converter.ZoekObjectConverter
+import nl.info.zac.search.model.ZaakAutorisatieGegevens
+import nl.info.zac.search.model.createTaakZoekObject
 import nl.info.zac.search.model.createZaakZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObject
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.shared.model.SorteerRichting
-import nl.info.zac.solr.SolrClientFactory
 import nl.info.zac.task.model.TaakSortering
-import nl.info.zac.zaak.ZaakspecifiekeAutorisatieService
 import nl.info.zac.zaak.model.createZaakToewijzing
-import org.apache.solr.client.solrj.jetty.HttpJettySolrClient
 import org.apache.solr.client.solrj.request.SolrQuery
 import org.apache.solr.client.solrj.response.QueryResponse
 import org.apache.solr.client.solrj.response.UpdateResponse
@@ -52,58 +50,11 @@ import org.apache.solr.common.params.CursorMarkParams
 import org.flowable.task.api.Task
 import java.util.UUID
 
-private data class ReindexSupportServiceTestContext(
-    val solrClient: HttpJettySolrClient,
-    val converterInstances: Instance<ZoekObjectConverter<out ZoekObject>>,
-    val converterInstancesIterator: MutableIterator<ZoekObjectConverter<out ZoekObject>>,
-    val zrcClientService: ZrcClientService,
-    val drcClientService: DrcClientService,
-    val flowableTaskService: FlowableTaskService,
-    val zaakspecifiekeAutorisatieService: ZaakspecifiekeAutorisatieService,
-    val reindexSupportService: ReindexSupportService
-)
-
-
-private fun setupContext(): ReindexSupportServiceTestContext {
-    val solrClient = mockk<HttpJettySolrClient>()
-    val solrClientFactory = mockk<SolrClientFactory> {
-        every { createSolrClient(any()) } returns solrClient
-    }
-
-    val converterInstances = mockk<Instance<ZoekObjectConverter<out ZoekObject>>>()
-    val converterInstancesIterator = mockk<MutableIterator<ZoekObjectConverter<out ZoekObject>>>()
-    val zrcClientService = mockk<ZrcClientService>()
-    val drcClientService = mockk<DrcClientService>()
-    val flowableTaskService = mockk<FlowableTaskService>()
-    val zaakspecifiekeAutorisatieService = mockk<ZaakspecifiekeAutorisatieService>()
-
-    val reindexSupportService = ReindexSupportService(
-        converterInstances = converterInstances,
-        zrcClientService = zrcClientService,
-        drcClientService = drcClientService,
-        flowableTaskService = flowableTaskService,
-        zaakspecifiekeAutorisatieService = zaakspecifiekeAutorisatieService,
-        solrClientFactory = solrClientFactory,
-        dispatcher = Dispatchers.IO
-    )
-
-    return ReindexSupportServiceTestContext(
-        solrClient,
-        converterInstances,
-        converterInstancesIterator,
-        zrcClientService,
-        drcClientService,
-        flowableTaskService,
-        zaakspecifiekeAutorisatieService,
-        reindexSupportService
-    )
-}
-
 class ReindexSupportServiceTest : BehaviorSpec({
     afterEach { checkUnnecessaryStub() }
 
     given("getConverter for an object type a registered converter supports") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         val zaakZoekObjectConverter = mockk<ZoekObjectConverter<out ZoekObject>>()
         every { zaakZoekObjectConverter.supports(ZoekObjectType.ZAAK) } returns true
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
@@ -120,7 +71,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("getConverter when no registered converter supports the object type") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
         every { ctx.converterInstancesIterator.hasNext() } returns false
 
@@ -136,7 +87,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("addToSolrIndex with an empty list of zoekobjecten") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
 
         `when`("addToSolrIndex is called") {
             ctx.reindexSupportService.addToSolrIndex(emptyList(), performCommit = false)
@@ -148,7 +99,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("addToSolrIndex with performCommit set to true") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         val zaakZoekObject = createZaakZoekObject()
         every { ctx.solrClient.addBeans(listOf(zaakZoekObject)) } returns UpdateResponse()
         every { ctx.solrClient.commit(null, true, true) } returns UpdateResponse()
@@ -166,7 +117,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("removeFromSolrIndex for a single id") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         val taskID = "fakeTaskId1"
         every { ctx.solrClient.deleteById(taskID) } returns UpdateResponse()
 
@@ -180,7 +131,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("commit") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         every { ctx.solrClient.commit(null, true, true) } returns UpdateResponse()
 
         `when`("commit is called") {
@@ -193,7 +144,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("softCommit") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         every { ctx.solrClient.commit(null, true, true, true) } returns UpdateResponse()
 
         `when`("softCommit is called") {
@@ -206,7 +157,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("finishReindex when reindexing was aborted, i.e. the summary is null") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         val emptyDocumentList = SolrDocumentList()
         val queryResponse = mockk<QueryResponse>()
         every { queryResponse.results } returns emptyDocumentList
@@ -233,7 +184,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("finishReindex when reindexing finished, i.e. the summary is non-null") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         val emptyDocumentList = SolrDocumentList()
         val queryResponse = mockk<QueryResponse>()
         every { queryResponse.results } returns emptyDocumentList
@@ -264,7 +215,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("continueOnExceptions when the wrapped function completes normally") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
 
         `when`("continueOnExceptions is called") {
             val result = ctx.reindexSupportService.continueOnExceptions(ZoekObjectType.ZAAK) { "fakeResult" }
@@ -276,7 +227,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("continueOnExceptions when the wrapped function throws") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
 
         `when`("continueOnExceptions is called") {
             var result: String? = "not yet overwritten"
@@ -300,7 +251,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("memoizedIsZaakspecifiekGeautoriseerd invoked twice for the same zaak") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         val zaakUUID = UUID.randomUUID()
         every { ctx.zrcClientService.listZaakeigenschappen(zaakUUID) } returns listOf(
             createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, waarde = "true")
@@ -323,7 +274,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("a zaakspecifiek geautoriseerde zaak whose behandelaar handed it over to another medewerker") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         val zaak = createZaak()
         every { ctx.zrcClientService.listZaakeigenschappen(zaak.uuid) } returns listOf(
             createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, waarde = "true")
@@ -365,7 +316,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("a zaakspecifiek geautoriseerde zaak with a medewerker that only holds a zaakspecifieke autorisatie") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         val zaak = createZaak()
         every { ctx.zrcClientService.listZaakeigenschappen(zaak.uuid) } returns listOf(
             createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, waarde = "true")
@@ -399,7 +350,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("reindexAllZaken when the zaken count cannot be determined") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         every {
             ctx.zrcClientService.listZakenUuids(match<ZaakListParameters> { it.page == 1 })
         } throws RuntimeException("fake zaken count failure")
@@ -414,11 +365,73 @@ class ReindexSupportServiceTest : BehaviorSpec({
         }
     }
 
+    given("a zaakspecifiek geautoriseerde zaak that the Zaken API returns with its relations") {
+        val ctx = setupReindexSupportServiceTestContext()
+        val zaakWithRelations = createZaakWithRelations(
+            zaakeigenschappen = listOf(createZaakEigenschap(naam = ZAAKEIGENSCHAP_NAAM_GEAUTORISEERD, waarde = "true"))
+        )
+        val zaak = zaakWithRelations.zaak
+        val zaakZoekObject = createZaakZoekObject()
+        val zaakZoekObjectConverter = mockk<ZaakZoekObjectConverter>()
+        val zaakAutorisatieGegevens = slot<(UUID) -> ZaakAutorisatieGegevens>()
+        val queryResponse = mockk<QueryResponse>()
+        every { queryResponse.results } returns SolrDocumentList()
+        every { queryResponse.nextCursorMark } returns CursorMarkParams.CURSOR_MARK_START
+        every { ctx.solrClient.query(any()) } returns queryResponse
+        every { ctx.solrClient.addBeans(listOf(zaakZoekObject)) } returns UpdateResponse()
+        every { ctx.zrcClientService.listZakenUuids(any()) } returns Results(listOf(ZaakUuid(zaak.uuid)), 1)
+        every {
+            ctx.zrcClientService.listZakenWithRelations(match { it.page == 1 })
+        } returns Results(listOf(zaakWithRelations), 1)
+        every { zaakZoekObjectConverter.supports(ZoekObjectType.ZAAK) } returns true
+        every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
+        every { ctx.converterInstancesIterator.hasNext() } returns true
+        every { ctx.converterInstancesIterator.next() } returns zaakZoekObjectConverter
+        every {
+            zaakZoekObjectConverter.convert(
+                zaak = zaak,
+                zaakAutorisatieGegevens = capture(zaakAutorisatieGegevens),
+                zaakWithRelations = zaakWithRelations,
+                reindexCache = any()
+            )
+        } returns zaakZoekObject
+
+        `when`("reindexAllZaken is called") {
+            val summary = ctx.reindexSupportService.reindexAllZaken()
+
+            then("the zaak is indexed without reading it or its eigenschappen one by one") {
+                summary shouldBe ReindexSummary(successCount = 1, skippedCount = 0, totalCount = 1)
+                verify(exactly = 0) {
+                    ctx.zrcClientService.readZaak(any<UUID>())
+                    ctx.zrcClientService.listZaakeigenschappen(any())
+                }
+            }
+
+            and("the zaak is still marked as zaakspecifiek geautoriseerd") {
+                zaakAutorisatieGegevens.captured(zaak.uuid).isZaakspecifiekGeautoriseerd shouldBe true
+            }
+        }
+    }
+
+    given("a page of zaken that cannot be read with their relations") {
+        val ctx = setupReindexSupportServiceTestContext()
+        val processingException = ProcessingException("fake deserialization failure")
+        every { ctx.zrcClientService.listZakenWithRelations(any()) } throws processingException
+
+        `when`("the page is read") {
+            val zakenWithRelations = ctx.reindexSupportService.findZakenWithRelations(pageNumber = 1)
+
+            then("the caller learns that it has to read the zaken one by one") {
+                zakenWithRelations shouldBe null
+            }
+        }
+    }
+
     given("reindexAllZaken with a single zaak") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         val zaak = createZaak()
         val zaakZoekObject = createZaakZoekObject()
-        val zaakZoekObjectConverter = mockk<ZoekObjectConverter<out ZoekObject>>()
+        val zaakZoekObjectConverter = mockk<ZaakZoekObjectConverter>()
 
         val emptyDocumentList = SolrDocumentList()
         val queryResponse = mockk<QueryResponse>()
@@ -434,7 +447,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
         every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
         every { ctx.converterInstancesIterator.next() } returns zaakZoekObjectConverter
-        every { zaakZoekObjectConverter.convert(zaak.uuid.toString(), any()) } returns zaakZoekObject
+        every { zaakZoekObjectConverter.convert(zaak.uuid.toString(), any(), any()) } returns zaakZoekObject
 
         `when`("reindexAllZaken is called") {
             val summary = ctx.reindexSupportService.reindexAllZaken()
@@ -451,11 +464,11 @@ class ReindexSupportServiceTest : BehaviorSpec({
     given(
         "reindexAllZaken with one zaak whose zaakgeometrie is unsupported and another zaak that converts successfully"
     ) {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         val zaakWithUnsupportedZaakgeometrie = createZaak()
         val zaakThatConvertsSuccessfully = createZaak()
         val zaakZoekObject = createZaakZoekObject()
-        val zaakZoekObjectConverter = mockk<ZoekObjectConverter<out ZoekObject>>()
+        val zaakZoekObjectConverter = mockk<ZaakZoekObjectConverter>()
 
         val emptyDocumentList = SolrDocumentList()
         val queryResponse = mockk<QueryResponse>()
@@ -474,13 +487,13 @@ class ReindexSupportServiceTest : BehaviorSpec({
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
         every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
         every { ctx.converterInstancesIterator.next() } returns zaakZoekObjectConverter
-        every { zaakZoekObjectConverter.convert(zaakWithUnsupportedZaakgeometrie.uuid.toString(), any()) } throws
+        every { zaakZoekObjectConverter.convert(zaakWithUnsupportedZaakgeometrie.uuid.toString(), any(), any()) } throws
             ZaakGeometrieNotSupportedException(
                 "Zaak '${zaakWithUnsupportedZaakgeometrie.uuid}' has an unsupported zaakgeometrie type. " +
                     "Only 'Point' zaakgeometrie is supported.",
                 ProcessingException("fake JSON-B deserialization failure")
             )
-        every { zaakZoekObjectConverter.convert(zaakThatConvertsSuccessfully.uuid.toString(), any()) } returns
+        every { zaakZoekObjectConverter.convert(zaakThatConvertsSuccessfully.uuid.toString(), any(), any()) } returns
             zaakZoekObject
 
         `when`("reindexAllZaken is called") {
@@ -499,7 +512,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("reindexAllInformatieobjecten when the informatieobjecten count cannot be determined") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         every {
             ctx.drcClientService.listEnkelvoudigInformatieObjecten(any<EnkelvoudigInformatieobjectListParameters>())
         } throws RuntimeException("fake informatieobjecten count failure")
@@ -514,45 +527,8 @@ class ReindexSupportServiceTest : BehaviorSpec({
         }
     }
 
-    given("reindexAllInformatieobjecten with a single informatieobject") {
-        val ctx = setupContext()
-        val informatieobjectUUID = UUID.randomUUID()
-        val enkelvoudigInformatieObject = createEnkelvoudigInformatieObject(uuid = informatieobjectUUID)
-        val documentZoekObject = createZaakZoekObject()
-        val documentZoekObjectConverter = mockk<ZoekObjectConverter<out ZoekObject>>()
-
-        val emptyDocumentList = SolrDocumentList()
-        val queryResponse = mockk<QueryResponse>()
-        every { queryResponse.results } returns emptyDocumentList
-        every { queryResponse.nextCursorMark } returns CursorMarkParams.CURSOR_MARK_START
-        every { ctx.solrClient.query(any()) } returns queryResponse
-        every { ctx.solrClient.addBeans(listOf(documentZoekObject)) } returns UpdateResponse()
-
-        every {
-            ctx.drcClientService.listEnkelvoudigInformatieObjecten(match<EnkelvoudigInformatieobjectListParameters> { it.page == 1 })
-        } returns Results(listOf(enkelvoudigInformatieObject), 1)
-        every { documentZoekObjectConverter.supports(ZoekObjectType.DOCUMENT) } returns true
-        every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
-        every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
-        every { ctx.converterInstancesIterator.next() } returns documentZoekObjectConverter
-        every {
-            documentZoekObjectConverter.convert(informatieobjectUUID.toString(), any())
-        } returns documentZoekObject
-
-        `when`("reindexAllInformatieobjecten is called") {
-            val summary = ctx.reindexSupportService.reindexAllInformatieobjecten()
-
-            then("existing DOCUMENT entities are deleted and the informatieobject is reindexed") {
-                verify(exactly = 1) {
-                    ctx.solrClient.addBeans(listOf(documentZoekObject))
-                }
-                summary shouldBe ReindexSummary(successCount = 1, skippedCount = 0, totalCount = 1)
-            }
-        }
-    }
-
     given("reindexAllTaken when the taken count cannot be determined") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         every { ctx.flowableTaskService.countOpenTasks() } throws RuntimeException("fake taken count failure")
 
         `when`("reindexAllTaken is called") {
@@ -566,10 +542,15 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("reindexAllTaken with a single open taak") {
-        val ctx = setupContext()
-        val openTask = mockk<Task>().apply { every { id } returns "fakeOpenTaskId" }
-        val taakZoekObject = createZaakZoekObject()
-        val taakZoekObjectConverter = mockk<ZoekObjectConverter<out ZoekObject>>()
+        val ctx = setupReindexSupportServiceTestContext()
+        val openTask = mockk<Task> {
+            every { id } returns "fakeOpenTaskId"
+            every { processVariables } returns mapOf(VAR_ZAAK_UUID to UUID.randomUUID())
+            every { taskLocalVariables } returns emptyMap()
+            every { scopeType } returns null
+        }
+        val taakZoekObject = createTaakZoekObject()
+        val taakZoekObjectConverter = mockk<TaakZoekObjectConverter>()
 
         val emptyDocumentList = SolrDocumentList()
         val queryResponse = mockk<QueryResponse>()
@@ -587,11 +568,12 @@ class ReindexSupportServiceTest : BehaviorSpec({
                 maxResults = 100
             )
         } returns listOf(openTask)
+        every { ctx.flowableTaskService.readTask("fakeOpenTaskId") } returns openTask
         every { taakZoekObjectConverter.supports(ZoekObjectType.TAAK) } returns true
         every { ctx.converterInstances.iterator() } returns ctx.converterInstancesIterator
         every { ctx.converterInstancesIterator.hasNext() } returns true andThen false
         every { ctx.converterInstancesIterator.next() } returns taakZoekObjectConverter
-        every { taakZoekObjectConverter.convert("fakeOpenTaskId", any()) } returns taakZoekObject
+        every { taakZoekObjectConverter.convert(openTask, any(), any()) } returns taakZoekObject
 
         `when`("reindexAllTaken is called") {
             val summary = ctx.reindexSupportService.reindexAllTaken()
@@ -607,7 +589,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
 
     context("Running page conversions as the system user") {
         given("page conversions started inside system user work") {
-            val reindexSupportService = setupContext().reindexSupportService
+            val reindexSupportService = setupReindexSupportServiceTestContext().reindexSupportService
 
             `when`("a conversion runs on the page conversion dispatcher") {
                 var isSystemUserDuringConversion: Boolean? = null
@@ -625,7 +607,7 @@ class ReindexSupportServiceTest : BehaviorSpec({
     }
 
     given("a zaak with more indexed documents than fit on one page of Solr results") {
-        val ctx = setupContext()
+        val ctx = setupReindexSupportServiceTestContext()
         val zaakUUID = UUID.randomUUID()
         val firstPage = mockk<QueryResponse>()
         val secondPage = mockk<QueryResponse>()

@@ -13,13 +13,12 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { MatNavListItemHarness } from "@angular/material/list/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, Router } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of, ReplaySubject } from "rxjs";
-import { fromPartial, receiveScreenEvent } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { ConfirmDialogData } from "../../shared/confirm-dialog/confirm-dialog.component";
@@ -145,13 +144,13 @@ describe(InformatieObjectViewComponent.name, () => {
   function sendDocumentUpdate() {
     void receiveScreenEvent(
       "ENKELVOUDIG_INFORMATIEOBJECT",
-      enkelvoudigInformatieobject.uuid!,
+      enkelvoudigInformatieobject.uuid,
     );
   }
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [InformatieObjectViewComponent, NoopAnimationsModule],
+      imports: [InformatieObjectViewComponent],
       providers: [
         provideTranslateService(),
         {
@@ -281,7 +280,7 @@ describe(InformatieObjectViewComponent.name, () => {
 
       void receiveScreenEvent(
         "ENKELVOUDIG_INFORMATIEOBJECT",
-        enkelvoudigInformatieobject.uuid!,
+        enkelvoudigInformatieobject.uuid,
       );
       await answerReads({ laatsteVersie });
 
@@ -302,7 +301,7 @@ describe(InformatieObjectViewComponent.name, () => {
       ).toHaveAttribute(
         "href",
         TestBed.inject(InformatieObjectenService).getDownloadURL(
-          enkelvoudigInformatieobject.uuid!,
+          enkelvoudigInformatieobject.uuid,
           1,
         ),
       );
@@ -629,10 +628,12 @@ describe(InformatieObjectViewComponent.name, () => {
       await user.click(
         screen.getByRole("button", { name: "actie.ondertekenen" }),
       );
-      const { write } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
-        .data as ConfirmDialogData;
+      const { write } = required(
+        jest.mocked(dialog.open).mock.calls.at(-1)?.[1],
+        "dialog call",
+      ).data as ConfirmDialogData;
       const onSigned = jest.fn();
-      void write!.mutateAsync(undefined).then(onSigned);
+      void required(write, "write").mutateAsync(undefined).then(onSigned);
       await sleep();
 
       const request = httpTestingController.expectOne(
@@ -678,9 +679,13 @@ describe(InformatieObjectViewComponent.name, () => {
         component.zaak.set(zaak);
 
         component["openDocumentVerwijderenDialog"]();
-        const { write } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
-          .data as RedenDialogData;
-        write!.mutateAsync("fakeReden").catch(() => undefined);
+        const { write } = required(
+          jest.mocked(dialog.open).mock.calls.at(-1)?.[1],
+          "dialog call",
+        ).data as RedenDialogData;
+        required(write, "write")
+          .mutateAsync("fakeReden")
+          .catch(() => undefined);
         await new Promise(requestAnimationFrame);
         httpTestingController
           .expectOne(documentUrl)
@@ -703,9 +708,11 @@ describe(InformatieObjectViewComponent.name, () => {
         component.zaak.set(zaak);
 
         component["openDocumentVerwijderenDialog"]();
-        const { write } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!
-          .data as RedenDialogData;
-        const deleted = write!.mutateAsync("fakeReden");
+        const { write } = required(
+          jest.mocked(dialog.open).mock.calls.at(-1)?.[1],
+          "dialog call",
+        ).data as RedenDialogData;
+        const deleted = required(write, "write").mutateAsync("fakeReden");
         await new Promise(requestAnimationFrame);
         httpTestingController.expectOne(documentUrl).flush(null);
         await deleted;

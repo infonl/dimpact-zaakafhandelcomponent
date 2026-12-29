@@ -13,16 +13,22 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import nl.info.client.zgw.drc.DrcClientService
 import nl.info.client.zgw.drc.model.EnkelvoudigInformatieobjectListParameters
+import nl.info.client.zgw.drc.model.generated.EnkelvoudigInformatieObject
 import nl.info.client.zgw.shared.ZgwApiService
 import nl.info.client.zgw.shared.model.Results
-import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.model.ZaakListParameters
+import nl.info.client.zgw.zrc.model.ZaakWithRelations
 import nl.info.client.zgw.zrc.model.generated.Zaak
+import nl.info.client.zgw.zrc.model.zaakUUID
 import nl.info.zac.authentication.systemUserContext
 import nl.info.zac.flowable.task.FlowableTaskService
+import nl.info.zac.flowable.task.readZaakUUID
 import nl.info.zac.log.LogEvent
 import nl.info.zac.log.ZacLogger
+import nl.info.zac.search.converter.DocumentZoekObjectConverter
+import nl.info.zac.search.converter.TaakZoekObjectConverter
+import nl.info.zac.search.converter.ZaakZoekObjectConverter
 import nl.info.zac.search.converter.ZoekObjectConverter
 import nl.info.zac.search.log.ReindexEvent
 import nl.info.zac.search.log.ReindexProgress
@@ -85,11 +91,18 @@ class ReindexSupportService @Inject constructor(
         private const val SOLR_MAX_RESULTS = 100
         private const val TAKEN_MAX_RESULTS = 100
         private const val PAGE_CONVERSION_PARALLELISM = 8
+        private const val ZAKEN_PAGE_PARALLELISM = 2
 
         private val LOG = ZacLogger.getLogger(ReindexSupportService::class)
     }
 
     private val pageConversionDispatcher = dispatcher.limitedParallelism(PAGE_CONVERSION_PARALLELISM)
+
+    /**
+     * Separate from [pageConversionDispatcher]: a page waits for its own conversions, so on one shared dispatcher the
+     * pages could take every thread that those conversions need.
+     */
+    private val zakenPageDispatcher = dispatcher.limitedParallelism(ZAKEN_PAGE_PARALLELISM)
 
     private val solrClient: SolrClient = solrClientFactory.createSolrClient(IndexingService.SOLR_CORE)
 
@@ -141,10 +154,14 @@ class ReindexSupportService @Inject constructor(
         converter: ZoekObjectConverter<out ZoekObject>,
         objectType: ZoekObjectType,
         objectId: String,
-        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens,
+        reindexCache: ReindexCache?
     ): ConversionOutcome =
+        toConversionOutcome(objectType) { converter.convert(objectId, zaakAutorisatieGegevens, reindexCache) }
+
+    private fun toConversionOutcome(objectType: ZoekObjectType, convert: () -> ZoekObject?): ConversionOutcome =
         try {
-            runTranslatingToIndexingException { converter.convert(objectId, zaakAutorisatieGegevens) }
+            runTranslatingToIndexingException(convert)
                 ?.let { ConversionOutcome.Converted(it) }
                 ?: ConversionOutcome.Skipped
         } catch (indexingException: IndexingException) {
@@ -163,6 +180,30 @@ class ReindexSupportService @Inject constructor(
         }
 
     /**
+     * Runs [reindexPage] for every page of zaken, a few pages at once, because most of the time of a page is spent on
+     * waiting for the one call that reads its zaken. A page that fails is logged and left out of the result.
+     */
+    internal fun <T : Any> reindexZakenPages(numberOfZaken: Int, reindexPage: (Int) -> T): List<T> {
+        val numberOfPages = (numberOfZaken + Results.DEFAULT_ZGW_PAGE_SIZE.toInt() - 1) / Results.DEFAULT_ZGW_PAGE_SIZE.toInt()
+        return runBlocking(zakenPageDispatcher + systemUserContext()) {
+            (ZgwApiService.FIRST_PAGE_NUMBER_ZGW_APIS..numberOfPages)
+                .map { pageNumber -> async { continueOnExceptions(ZoekObjectType.ZAAK) { reindexPage(pageNumber) } } }
+                .awaitAll()
+                .filterNotNull()
+        }
+    }
+
+    /**
+     * Reads a page of zaken with their relations in one call, or returns `null` when that fails, for example because
+     * one zaak of the page has an unsupported zaakgeometrie. The caller then reads the zaken of the page one by one, so
+     * that only that zaak is lost.
+     */
+    internal fun findZakenWithRelations(pageNumber: Int): List<ZaakWithRelations>? =
+        continueOnExceptions(ZoekObjectType.ZAAK, ReindexEvent::ReindexingWithoutRelations) {
+            zrcClientService.listZakenWithRelations(zaakListParameters(pageNumber)).results()
+        }
+
+    /**
      * Converts [objectIds] concurrently, sharing one
      * [zaakAutorisatieGegevens] lookup across all of them by default, memoized per zaak UUID via
      * [memoizedZaakAutorisatieGegevens] so that objects linked to the same zaak (e.g. several
@@ -172,24 +213,90 @@ class ReindexSupportService @Inject constructor(
     internal fun convertObjects(
         objectIds: List<String>,
         objectType: ZoekObjectType,
-        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens = memoizedZaakAutorisatieGegevens()
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens = memoizedZaakAutorisatieGegevens(),
+        reindexCache: ReindexCache? = null
     ): List<ConversionOutcome> =
         getConverter(objectType).let { converter ->
-            runConcurrentPageConversions(objectIds) { objectId -> convert(converter, objectType, objectId, zaakAutorisatieGegevens) }
+            runConcurrentPageConversions(objectIds) { objectId ->
+                convert(converter, objectType, objectId, zaakAutorisatieGegevens, reindexCache)
+            }
         }
 
     /**
-     * Converts and adds [objectIds] to the Solr index, returning how many were successfully
-     * converted and added versus legitimately skipped by the converter (as opposed to the
-     * number of [objectIds] passed in), so that callers can report skips separately from
-     * objects that failed to reindex due to errors.
+     * Converts and indexes documents that the caller already read, for example because listing them returns them
+     * completely.
      */
-    internal fun indexeerDirectCountingSuccesses(
-        objectIds: List<String>,
-        objectType: ZoekObjectType,
-        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens = memoizedZaakAutorisatieGegevens()
+    internal fun indexDocumentsCountingSuccesses(
+        documents: List<EnkelvoudigInformatieObject>,
+        reindexCache: ReindexCache,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
     ): ReindexCounts {
-        val outcomes = convertObjects(objectIds, objectType, zaakAutorisatieGegevens)
+        val converter = getConverter(ZoekObjectType.DOCUMENT) as DocumentZoekObjectConverter
+        val documentsWithLinks = runConcurrentPageConversions(documents) { document ->
+            document to continueOnExceptions(ZoekObjectType.DOCUMENT) { zrcClientService.listZaakinformatieobjecten(document) }
+        }
+        val zaakAutorisatieGegevensOfPage = readZakenOfPage(
+            zaakUUIDs = documentsWithLinks.mapNotNull { (_, links) -> links?.firstOrNull()?.zaakUUID },
+            objectType = ZoekObjectType.DOCUMENT,
+            reindexCache = reindexCache,
+            zaakAutorisatieGegevens = zaakAutorisatieGegevens
+        )
+        return runConcurrentPageConversions(documentsWithLinks) { (document, links) ->
+            if (links == null) {
+                ConversionOutcome.Errored
+            } else {
+                toConversionOutcome(ZoekObjectType.DOCUMENT) {
+                    links.firstOrNull()?.let { zaakInformatieobject ->
+                        converter.convert(
+                            document = document,
+                            zaakInformatieobject = zaakInformatieobject,
+                            zaakAutorisatieGegevens = zaakAutorisatieGegevensOfPage,
+                            reindexCache = reindexCache
+                        )
+                    }
+                }
+            }
+        }.let(::indexCountingSuccesses)
+    }
+
+    /**
+     * Reads the zaken of one page with their eigenschappen in one call, for the conversions of that page. A zaak that is
+     * not in the result, or every zaak when the call fails, is read on its own by the conversion that needs it.
+     *
+     * @return the lookup for the zaak-level data, which uses [zaakAutorisatieGegevens] for a zaak that is not in the result
+     */
+    private fun readZakenOfPage(
+        zaakUUIDs: List<UUID>,
+        objectType: ZoekObjectType,
+        reindexCache: ReindexCache,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+    ): (UUID) -> ZaakAutorisatieGegevens {
+        if (zaakUUIDs.isEmpty()) return zaakAutorisatieGegevens
+        val zaken = continueOnExceptions(objectType, ReindexEvent::ReindexingWithoutBatch) {
+            zrcClientService.searchZakenWithEigenschappen(zaakUUIDs.distinct())
+        }.orEmpty()
+        zaken.forEach { reindexCache.putZaak(it.zaak) }
+        val zaakAutorisatieGegevensByZaakUUID = zaken.associate {
+            it.zaak.uuid to zaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(
+                zaak = it.zaak,
+                zaakeigenschappen = it.zaakeigenschappen
+            )
+        }
+        return { zaakUUID -> zaakAutorisatieGegevensByZaakUUID[zaakUUID] ?: zaakAutorisatieGegevens(zaakUUID) }
+    }
+
+    /**
+     * Reads the documents in as few calls as possible into [reindexCache]. A document that is not in the result is read on
+     * its own by the conversion that needs it.
+     */
+    internal fun readDocumentsIntoCache(documentUUIDs: List<UUID>, reindexCache: ReindexCache) =
+        documentUUIDs.chunked(Results.DEFAULT_ZGW_PAGE_SIZE.toInt()).forEach { chunk ->
+            continueOnExceptions(ZoekObjectType.DOCUMENT, ReindexEvent::ReindexingWithoutBatch) {
+                drcClientService.searchEnkelvoudigInformatieObjecten(chunk).forEach(reindexCache::putDocument)
+            }
+        }
+
+    private fun indexCountingSuccesses(outcomes: List<ConversionOutcome>): ReindexCounts {
         addToSolrIndex(outcomes.zoekObjecten(), performCommit = false)
         return ReindexCounts(
             successCount = outcomes.count { it is ConversionOutcome.Converted },
@@ -378,6 +485,13 @@ class ReindexSupportService @Inject constructor(
     internal fun zaakAutorisatieGegevens(zaak: Zaak) =
         zaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(zrcClientService, zaak)
 
+    internal fun zaakAutorisatieGegevens(zaakWithRelations: ZaakWithRelations) =
+        zaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(
+            zaak = zaakWithRelations.zaak,
+            zaakeigenschappen = zaakWithRelations.zaakeigenschappen,
+            rollen = zaakWithRelations.rollen
+        )
+
     internal fun zaakAutorisatieGegevens(zaakUUID: UUID) =
         zaakspecifiekeAutorisatieService.readZaakAutorisatieGegevens(zrcClientService, zaakUUID)
 
@@ -391,25 +505,41 @@ class ReindexSupportService @Inject constructor(
         }
         deleteExistingEntities(ZoekObjectType.ZAAK)
 
-        val numberOfPages: Int = (numberOfZaken + Results.DEFAULT_ZGW_PAGE_SIZE.toInt() - 1) /
-            Results.DEFAULT_ZGW_PAGE_SIZE.toInt()
-
-        var counts = ReindexCounts()
-        for (pageNumber in ZgwApiService.FIRST_PAGE_NUMBER_ZGW_APIS..numberOfPages) {
-            continueOnExceptions(ZoekObjectType.ZAAK) {
-                reindexZakenPage(pageNumber, numberOfZaken)
-            }?.let { counts += it }
-        }
+        val reindexCache = ReindexCache()
+        val counts = reindexZakenPages(numberOfZaken) { reindexZakenPage(it, numberOfZaken, reindexCache) }
+            .fold(ReindexCounts(), ReindexCounts::plus)
         return ReindexSummary(counts.successCount, counts.skippedCount, numberOfZaken)
     }
 
-    private fun reindexZakenPage(pageNumber: Int, totalCount: Int): ReindexCounts {
-        val zaakResults = zrcClientService.listZakenUuids(zaakListParameters(pageNumber))
-        val ids = zaakResults.results().map { it.uuid.toString() }
-        val counts = indexeerDirectCountingSuccesses(ids, ZoekObjectType.ZAAK)
-        val progress = (pageNumber - ZgwApiService.FIRST_PAGE_NUMBER_ZGW_APIS) * Results.DEFAULT_ZGW_PAGE_SIZE + ids.size
+    private fun reindexZakenPage(pageNumber: Int, totalCount: Int, reindexCache: ReindexCache): ReindexCounts {
+        val zakenWithRelations = findZakenWithRelations(pageNumber)
+        val outcomes = if (zakenWithRelations == null) {
+            val ids = zrcClientService.listZakenUuids(zaakListParameters(pageNumber)).results().map { it.uuid.toString() }
+            convertObjects(objectIds = ids, objectType = ZoekObjectType.ZAAK, reindexCache = reindexCache)
+        } else {
+            convertZakenWithRelations(zakenWithRelations, reindexCache)
+        }
+        val counts = indexCountingSuccesses(outcomes)
+        val progress = (pageNumber - ZgwApiService.FIRST_PAGE_NUMBER_ZGW_APIS) * Results.DEFAULT_ZGW_PAGE_SIZE + outcomes.size
         LOG.info(ReindexProgress(objectType = ZoekObjectType.ZAAK, progress = progress, totalCount = totalCount))
         return counts
+    }
+
+    private fun convertZakenWithRelations(
+        zakenWithRelations: List<ZaakWithRelations>,
+        reindexCache: ReindexCache
+    ): List<ConversionOutcome> {
+        val converter = getConverter(ZoekObjectType.ZAAK) as ZaakZoekObjectConverter
+        return runConcurrentPageConversions(zakenWithRelations) { zaakWithRelations ->
+            toConversionOutcome(ZoekObjectType.ZAAK) {
+                converter.convert(
+                    zaak = zaakWithRelations.zaak,
+                    zaakAutorisatieGegevens = { zaakAutorisatieGegevens(zaakWithRelations) },
+                    zaakWithRelations = zaakWithRelations,
+                    reindexCache = reindexCache
+                )
+            }
+        }
     }
 
     /**
@@ -435,11 +565,17 @@ class ReindexSupportService @Inject constructor(
         val numberOfPages: Int = (numberOfInformatieobjecten + Results.DEFAULT_ZGW_PAGE_SIZE.toInt() - 1) /
             Results.DEFAULT_ZGW_PAGE_SIZE.toInt()
 
+        val reindexCache = ReindexCache()
         val zaakAutorisatieGegevens = memoizedZaakAutorisatieGegevens()
         var counts = ReindexCounts()
         for (pageNumber in ZgwApiService.FIRST_PAGE_NUMBER_ZGW_APIS..numberOfPages) {
             continueOnExceptions(ZoekObjectType.DOCUMENT) {
-                reindexInformatieobjectenPage(pageNumber, numberOfInformatieobjecten, zaakAutorisatieGegevens)
+                reindexInformatieobjectenPage(
+                    pageNumber = pageNumber,
+                    totalCount = numberOfInformatieobjecten,
+                    reindexCache = reindexCache,
+                    zaakAutorisatieGegevens = zaakAutorisatieGegevens
+                )
             }?.let { counts += it }
         }
         return ReindexSummary(counts.successCount, counts.skippedCount, numberOfInformatieobjecten)
@@ -448,14 +584,14 @@ class ReindexSupportService @Inject constructor(
     private fun reindexInformatieobjectenPage(
         pageNumber: Int,
         totalCount: Int,
+        reindexCache: ReindexCache,
         zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
     ): ReindexCounts {
-        val informationObjectsResults = drcClientService.listEnkelvoudigInformatieObjecten(
+        val documents = drcClientService.listEnkelvoudigInformatieObjecten(
             EnkelvoudigInformatieobjectListParameters().apply { page = pageNumber }
-        )
-        val ids = informationObjectsResults.results().map { it.url.extractUuid().toString() }
-        val counts = indexeerDirectCountingSuccesses(ids, ZoekObjectType.DOCUMENT, zaakAutorisatieGegevens)
-        val progress = (pageNumber - ZgwApiService.FIRST_PAGE_NUMBER_ZGW_APIS) * Results.DEFAULT_ZGW_PAGE_SIZE + ids.size
+        ).results()
+        val counts = indexDocumentsCountingSuccesses(documents, reindexCache, zaakAutorisatieGegevens)
+        val progress = (pageNumber - ZgwApiService.FIRST_PAGE_NUMBER_ZGW_APIS) * Results.DEFAULT_ZGW_PAGE_SIZE + documents.size
         LOG.info(ReindexProgress(objectType = ZoekObjectType.DOCUMENT, progress = progress, totalCount = totalCount))
         return counts
     }
@@ -475,11 +611,17 @@ class ReindexSupportService @Inject constructor(
 
         val numberOfPages: Int = (numberOfTasks.toInt() + TAKEN_MAX_RESULTS - 1) / TAKEN_MAX_RESULTS
 
+        val reindexCache = ReindexCache()
         val zaakAutorisatieGegevens = memoizedZaakAutorisatieGegevens()
         var counts = ReindexCounts()
         for (pageNumber in 0 until numberOfPages) {
             continueOnExceptions(ZoekObjectType.TAAK) {
-                reindexTakenPage(pageNumber, numberOfTasks.toInt(), zaakAutorisatieGegevens)
+                reindexTakenPage(
+                    pageNumber = pageNumber,
+                    totalCount = numberOfTasks.toInt(),
+                    reindexCache = reindexCache,
+                    zaakAutorisatieGegevens = zaakAutorisatieGegevens
+                )
             }?.let { counts += it }
         }
         return ReindexSummary(counts.successCount, counts.skippedCount, numberOfTasks.toInt())
@@ -488,6 +630,7 @@ class ReindexSupportService @Inject constructor(
     private fun reindexTakenPage(
         pageNumber: Int,
         totalCount: Int,
+        reindexCache: ReindexCache,
         zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
     ): ReindexCounts {
         val firstResult = pageNumber * TAKEN_MAX_RESULTS
@@ -500,10 +643,34 @@ class ReindexSupportService @Inject constructor(
         if (tasks.isEmpty()) {
             return ReindexCounts()
         }
-        val counts = indexeerDirectCountingSuccesses(tasks.map { it.id }, ZoekObjectType.TAAK, zaakAutorisatieGegevens)
+        val counts = indexTakenCountingSuccesses(tasks.map { it.id }, reindexCache, zaakAutorisatieGegevens)
         val progress = firstResult + tasks.size
         LOG.info(ReindexProgress(objectType = ZoekObjectType.TAAK, progress = progress.toLong(), totalCount = totalCount))
         return counts
+    }
+
+    private fun indexTakenCountingSuccesses(
+        taskIds: List<String>,
+        reindexCache: ReindexCache,
+        zaakAutorisatieGegevens: (UUID) -> ZaakAutorisatieGegevens
+    ): ReindexCounts {
+        val converter = getConverter(ZoekObjectType.TAAK) as TaakZoekObjectConverter
+        val tasksWithZaakUUIDs = runConcurrentPageConversions(taskIds) { taskId ->
+            continueOnExceptions(ZoekObjectType.TAAK) { flowableTaskService.readTask(taskId).let { it to readZaakUUID(it) } }
+        }
+        val zaakAutorisatieGegevensOfPage = readZakenOfPage(
+            zaakUUIDs = tasksWithZaakUUIDs.mapNotNull { it?.second },
+            objectType = ZoekObjectType.TAAK,
+            reindexCache = reindexCache,
+            zaakAutorisatieGegevens = zaakAutorisatieGegevens
+        )
+        return runConcurrentPageConversions(tasksWithZaakUUIDs) { taskWithZaakUUID ->
+            taskWithZaakUUID?.let { (taskInfo, _) ->
+                toConversionOutcome(ZoekObjectType.TAAK) {
+                    converter.convert(taskInfo, zaakAutorisatieGegevensOfPage, reindexCache)
+                }
+            } ?: ConversionOutcome.Errored
+        }.let(::indexCountingSuccesses)
     }
 
     @Suppress("TooGenericExceptionCaught")

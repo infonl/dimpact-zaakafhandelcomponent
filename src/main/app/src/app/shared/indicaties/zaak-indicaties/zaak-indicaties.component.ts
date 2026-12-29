@@ -9,7 +9,6 @@ import { MatChipsModule } from "@angular/material/chips";
 import { MatIconModule } from "@angular/material/icon";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
-import { ZaakZoekObject } from "../../../zoeken/model/zaken/zaak-zoek-object";
 import { IndicatieItem } from "../../model/indicatie-item";
 import { I18nKeyPipe } from "../../pipes/i18n-key.pipe";
 import { GeneratedType } from "../../utils/generated-types";
@@ -32,7 +31,7 @@ import { IndicatiesComponent } from "../indicaties.component";
 export class ZaakIndicatiesComponent extends IndicatiesComponent {
   private readonly translateService = inject(TranslateService);
 
-  readonly zaakZoekObject = input<ZaakZoekObject>();
+  readonly zaakZoekObject = input<GeneratedType<"RestZaakZoekObject">>();
   readonly zaak = input<GeneratedType<"RestZaak">>();
 
   protected readonly indicaties = computed(() => this.createIndicaties());

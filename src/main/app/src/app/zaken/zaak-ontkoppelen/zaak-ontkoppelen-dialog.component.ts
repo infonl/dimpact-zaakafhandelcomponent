@@ -46,7 +46,7 @@ export class ZaakOntkoppelenDialogComponent {
   private readonly formBuilder = inject(FormBuilder);
 
   protected readonly form = this.formBuilder.group({
-    reden: this.formBuilder.control<string>("", [
+    reden: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(100),
     ]),
@@ -69,7 +69,7 @@ export class ZaakOntkoppelenDialogComponent {
   protected ontkoppel() {
     this.ontkoppelZaakMutation.mutate({
       ...this.data,
-      reden: this.form.value.reden!,
+      reden: this.form.getRawValue().reden,
     });
   }
 }

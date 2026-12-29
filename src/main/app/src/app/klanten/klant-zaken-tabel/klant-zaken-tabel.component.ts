@@ -32,7 +32,6 @@ import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filt
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { BetrokkeneIdentificatie } from "../../zaken/model/betrokkeneIdentificatie";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import {
   getDefaultZoekParameters,
   hasActiveSearchFilters,
@@ -147,7 +146,8 @@ export class KlantZakenTabelComponent {
   protected readonly zoekResultaat = computed(() => {
     const zoekResultaat = this.search.data();
     return {
-      resultaten: (zoekResultaat?.resultaten ?? []) as ZaakZoekObject[],
+      resultaten: (zoekResultaat?.resultaten ??
+        []) as GeneratedType<"RestZaakZoekObject">[],
       totaal: zoekResultaat?.totaal ?? 0,
       filters: zoekResultaat?.filters ?? {},
     };
@@ -176,7 +176,7 @@ export class KlantZakenTabelComponent {
     return "";
   }
 
-  protected getBetrokkenheid(zaak: ZaakZoekObject) {
+  protected getBetrokkenheid(zaak: GeneratedType<"RestZaakZoekObject">) {
     const betrokkene = new BetrokkeneIdentificatie(this.klant());
 
     return Object.entries(zaak.betrokkenen ?? {}).reduce<string[]>(

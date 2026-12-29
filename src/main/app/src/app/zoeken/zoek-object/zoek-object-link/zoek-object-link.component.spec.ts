@@ -4,23 +4,21 @@
  */
 
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import { DocumentZoekObject } from "../../model/documenten/document-zoek-object";
-import { TaakZoekObject } from "../../model/taken/taak-zoek-object";
-import { ZaakZoekObject } from "../../model/zaken/zaak-zoek-object";
 import { ZoekObjectLinkComponent } from "./zoek-object-link.component";
 
 type ZoekObject =
   GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">;
 
-const makeZaakZoekObject = (fields: Partial<ZaakZoekObject> = {}) =>
-  fromPartial<ZaakZoekObject>({
+const makeZaakZoekObject = (
+  fields: Partial<GeneratedType<"RestZaakZoekObject">> = {},
+) =>
+  fromPartial<GeneratedType<"RestZaakZoekObject">>({
     type: "ZAAK",
     id: "fakeZaakUuid",
     identificatie: "fakeZaakIdentificatie",
@@ -28,16 +26,20 @@ const makeZaakZoekObject = (fields: Partial<ZaakZoekObject> = {}) =>
     ...fields,
   });
 
-const makeTaakZoekObject = (fields: Partial<TaakZoekObject> = {}) =>
-  fromPartial<TaakZoekObject>({
+const makeTaakZoekObject = (
+  fields: Partial<GeneratedType<"RestTaakZoekObject">> = {},
+) =>
+  fromPartial<GeneratedType<"RestTaakZoekObject">>({
     type: "TAAK",
     id: "fakeTaakId",
     naam: "fakeTaakNaam",
     ...fields,
   });
 
-const makeDocumentZoekObject = (fields: Partial<DocumentZoekObject> = {}) =>
-  fromPartial<DocumentZoekObject>({
+const makeDocumentZoekObject = (
+  fields: Partial<GeneratedType<"RestDocumentZoekObject">> = {},
+) =>
+  fromPartial<GeneratedType<"RestDocumentZoekObject">>({
     type: "DOCUMENT",
     id: "fakeDocumentUuid",
     titel: "fakeDocumentTitel",
@@ -51,7 +53,6 @@ describe(ZoekObjectLinkComponent.name, () => {
     const sideNav = fromPartial<MatSidenav>({ close: jest.fn() });
     const { fixture } = await render(ZoekObjectLinkComponent, {
       inputs: { zoekObject, sideNav },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideRouter([{ path: "**", children: [] }]),

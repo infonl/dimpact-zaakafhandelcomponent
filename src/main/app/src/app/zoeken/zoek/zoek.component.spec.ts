@@ -11,7 +11,6 @@ import { EventEmitter } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -62,7 +61,7 @@ describe(ZoekComponent.name, () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      imports: [ZoekComponent, NoopAnimationsModule],
+      imports: [ZoekComponent],
       providers: [
         provideTranslateService(),
         provideZoekenServiceWithoutRetries(),

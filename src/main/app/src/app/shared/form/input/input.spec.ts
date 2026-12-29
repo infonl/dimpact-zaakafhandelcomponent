@@ -18,7 +18,6 @@ import {
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatFormFieldHarness } from "@angular/material/form-field/testing";
 import { MatInputHarness } from "@angular/material/input/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import { ZacInput } from "./input";
@@ -48,7 +47,7 @@ describe(ZacInput.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZacInput, ReactiveFormsModule, NoopAnimationsModule],
+      imports: [ZacInput, ReactiveFormsModule],
       providers: [provideTranslateService()],
     }).compileComponents();
 
@@ -493,7 +492,7 @@ describe(`${ZacInput.name} content projection into the suffix slot`, () => {
     await render(
       `<zac-input [form]="form" key="name"><button type="button">Zoeken</button></zac-input>`,
       {
-        imports: [ZacInput, ReactiveFormsModule, NoopAnimationsModule],
+        imports: [ZacInput, ReactiveFormsModule],
         providers: [provideTranslateService()],
         componentProperties: {
           form: new FormGroup({

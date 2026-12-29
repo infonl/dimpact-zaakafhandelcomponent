@@ -53,9 +53,11 @@ export class BedrijfsgegevensComponent {
   protected readonly delete = output<GeneratedType<"RestBedrijf"> | null>();
   protected readonly edit = output<GeneratedType<"RestBedrijf"> | null>();
 
-  protected readonly initiatorIdentificatie = computed(
-    () => this.zaak().initiatorIdentificatie!,
-  );
+  protected readonly initiatorIdentificatie = computed(() => {
+    const { initiatorIdentificatie } = this.zaak();
+    if (!initiatorIdentificatie) throw new Error("The zaak has no initiator");
+    return initiatorIdentificatie;
+  });
 
   protected readonly bedrijfQuery = injectQuery(() =>
     this.klantenService.readBedrijf(

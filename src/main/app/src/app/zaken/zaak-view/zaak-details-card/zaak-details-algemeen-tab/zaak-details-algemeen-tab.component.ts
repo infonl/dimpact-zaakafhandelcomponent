@@ -11,6 +11,7 @@ import { MatDivider } from "@angular/material/divider";
 import { MatIcon } from "@angular/material/icon";
 import { TranslatePipe, TranslateService } from "@ngx-translate/core";
 import { DateConditionals } from "src/app/shared/utils/date-conditionals";
+import { DateInput } from "../../../../date-time";
 import { TextIcon } from "../../../../shared/edit/text-icon";
 import { DatumPipe } from "../../../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../../../shared/pipes/empty.pipe";
@@ -105,10 +106,8 @@ export class ZaakDetailsAlgemeenTabComponent {
       {
         show: zaak.archiefNominatie === "BLIJVEND_BEWAREN",
         label: "archief-nominatie",
-        value: String(
-          this.translate.instant(
-            toI18nKey(`archief-nominatie.${zaak.archiefNominatie}`),
-          ),
+        value: this.translate.instant(
+          toI18nKey(`archief-nominatie.${zaak.archiefNominatie}`),
         ),
       },
     ];
@@ -128,10 +127,8 @@ export class ZaakDetailsAlgemeenTabComponent {
       return zaak.resultaat?.resultaattype?.datumKenmerkOmschrijving ?? null;
     }
 
-    return String(
-      this.translate.instant(
-        toI18nKey(`afleidingswijze-brondatum.${afleidingswijzeBrondatum}`),
-      ),
+    return this.translate.instant(
+      toI18nKey(`afleidingswijze-brondatum.${afleidingswijzeBrondatum}`),
     );
   }
 
@@ -140,7 +137,7 @@ export class ZaakDetailsAlgemeenTabComponent {
       ? "msg.einddatum.overschreden"
       : "msg.datum.overschreden";
     const isExceeded = (control: FormControl) =>
-      DateConditionals.isExceeded(control.value, einddatum);
+      DateConditionals.isExceeded(control.value as DateInput | null, einddatum);
 
     return new Map<string, TextIcon>([
       [

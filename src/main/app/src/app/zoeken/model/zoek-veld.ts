@@ -1,11 +1,8 @@
 /*
- * SPDX-FileCopyrightText: 2021 Atos
+ * SPDX-FileCopyrightText: 2021 Atos, 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-/**
- * @deprecated - use the `GeneratedType`
- */
 export enum ZoekVeld {
   ALLE = "ALLE",
 

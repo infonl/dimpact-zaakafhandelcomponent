@@ -107,7 +107,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
             val restListParameters = RestDetachedDocumentListParameters()
             val detachedDocument = createDetachedDocument()
             val informatieObject = createEnkelvoudigInformatieObject()
-            val restDocument = RestDetachedDocument()
+            val restDocument = RestDetachedDocument(id = 1L)
             val resultaat = DetachedDocumentResult(listOf(detachedDocument), 1L, emptyList())
             every { policyService.readWerklijstRechten() } returns werklijstRechten
             every { detachedDocumentService.getDetachedDocumentResult(any()) } returns resultaat
@@ -134,7 +134,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
         given("a detached document that no longer exists in Open Zaak") {
             val werklijstRechten = createWerklijstRechten(inbox = true)
             val detachedDocument = createDetachedDocument()
-            val restDocument = RestDetachedDocument()
+            val restDocument = RestDetachedDocument(id = 1L)
             val resultaat = DetachedDocumentResult(listOf(detachedDocument), 1L, emptyList())
             every { policyService.readWerklijstRechten() } returns werklijstRechten
             every { detachedDocumentService.getDetachedDocumentResult(any()) } returns resultaat
@@ -170,7 +170,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
             }
             val document = createDetachedDocument()
             val informatieObject = createEnkelvoudigInformatieObject()
-            val restDocument = RestDetachedDocument()
+            val restDocument = RestDetachedDocument(id = 1L)
             val resultaat = DetachedDocumentResult(listOf(document), 1L, emptyList())
             every { policyService.readWerklijstRechten() } returns werklijstRechten
             every { detachedDocumentService.getDetachedDocumentResult(any()) } returns resultaat
@@ -198,7 +198,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
             val restListParameters = RestDetachedDocumentListParameters()
             val document = createDetachedDocument()
             val informatieObject = createEnkelvoudigInformatieObject()
-            val restDocument = RestDetachedDocument()
+            val restDocument = RestDetachedDocument(id = 1L)
             val dbUsernames = listOf("fakeUsername1", "fakeUsername2")
             val convertedUsers = listOf(
                 createRestUser(username = "fakeUsername1", name = "fakeUserName1"),

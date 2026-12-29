@@ -18,13 +18,12 @@ import {
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatFormFieldHarness } from "@angular/material/form-field/testing";
 import { MatInputHarness } from "@angular/material/input/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { ConfiguratieService } from "src/app/configuratie/configuratie.service";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { GeneratedType } from "../../utils/generated-types";
 import { ZacFile } from "./file";
@@ -77,7 +76,7 @@ describe(ZacFile.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZacFile, NoopAnimationsModule],
+      imports: [ZacFile],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),
@@ -557,7 +556,10 @@ describe(ZacFile.name, () => {
     });
 
     it("should not open the file picker", () => {
-      const fileInput = component["fileInput"]()!.nativeElement;
+      const fileInput = required(
+        component["fileInput"](),
+        "file input",
+      ).nativeElement;
       const openPicker = jest.spyOn(fileInput, "click");
 
       component["openFilePicker"]();
@@ -653,7 +655,10 @@ describe(ZacFile.name, () => {
         .form()
         .controls.document.setValue(createMockFile("a.txt", 1024));
       fixture.detectChanges();
-      const fileInput = component["fileInput"]()!.nativeElement;
+      const fileInput = required(
+        component["fileInput"](),
+        "file input",
+      ).nativeElement;
       const openPicker = jest.spyOn(fileInput, "click");
 
       const deleteButton = await loader.getHarness(
@@ -674,7 +679,10 @@ describe(ZacFile.name, () => {
     });
 
     it("should keep the native cancel event from reaching the surrounding form", () => {
-      const fileInput = component["fileInput"]()!.nativeElement;
+      const fileInput = required(
+        component["fileInput"](),
+        "file input",
+      ).nativeElement;
       const cancelListener = jest.fn();
       fixture.nativeElement.addEventListener("cancel", cancelListener);
 

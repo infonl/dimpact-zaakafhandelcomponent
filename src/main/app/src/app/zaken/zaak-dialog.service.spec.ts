@@ -8,7 +8,7 @@ import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { of } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { DialogWrite } from "../shared/dialog/dialog-write";
 import {
   RedenDialogData,
@@ -39,7 +39,7 @@ const setup = () => {
 
 // Reads the RedenDialogData passed to the most recent MatDialog.open call.
 const openedRedenData = (open: jest.Mock): RedenDialogData =>
-  open.mock.calls.at(-1)![1].data;
+  required(open.mock.calls.at(-1), "dialog call")[1].data;
 
 describe(ZaakDialogService.name, () => {
   it("heropenen opens a reden dialog with title, maxlength and write", () => {
@@ -141,7 +141,7 @@ describe(ZaakDialogService.name, () => {
       ZaakAfbrekenDialogFormComponent,
       expect.anything(),
     );
-    const data = open.mock.calls.at(-1)![1].data;
+    const data = required(open.mock.calls.at(-1), "dialog call")[1].data;
     expect(data.options).toBe(options);
     expect(data.write).toBe(dialogWriteStub);
   });

@@ -29,6 +29,7 @@ import nl.info.client.zgw.drc.model.generated.EnkelvoudigInformatieObject
 import nl.info.client.zgw.drc.model.generated.EnkelvoudigInformatieObjectCreateLockRequest
 import nl.info.client.zgw.drc.model.generated.EnkelvoudigInformatieObjectCreateLockSub
 import nl.info.client.zgw.drc.model.generated.EnkelvoudigInformatieObjectWithLockRequest
+import nl.info.client.zgw.drc.model.generated.EnkelvoudiginformatieobjectZoekRequest
 import nl.info.client.zgw.drc.model.generated.Gebruiksrechten
 import nl.info.client.zgw.drc.model.generated.LockEnkelvoudigInformatieObject
 import nl.info.client.zgw.drc.model.generated.ObjectInformatieObject
@@ -94,6 +95,12 @@ interface DrcClient {
     @Path("enkelvoudiginformatieobjecten")
     fun enkelvoudigInformatieobjectList(
         @BeanParam parameters: EnkelvoudigInformatieobjectListParameters
+    ): Results<EnkelvoudigInformatieObject>
+
+    @POST
+    @Path("enkelvoudiginformatieobjecten/_zoek")
+    fun enkelvoudigInformatieobjectSearch(
+        enkelvoudiginformatieobjectZoekRequest: EnkelvoudiginformatieobjectZoekRequest
     ): Results<EnkelvoudigInformatieObject>
 
     @GET

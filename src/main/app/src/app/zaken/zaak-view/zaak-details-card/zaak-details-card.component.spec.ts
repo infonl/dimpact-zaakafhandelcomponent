@@ -14,12 +14,11 @@ import {
 } from "@angular/core/testing";
 import { MatIconHarness } from "@angular/material/icon/testing";
 import { MatTabGroupHarness } from "@angular/material/tabs/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { within } from "@testing-library/angular";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { ZaakDetailsCardComponent } from "./zaak-details-card.component";
@@ -99,7 +98,7 @@ describe(ZaakDetailsCardComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZaakDetailsCardComponent, NoopAnimationsModule],
+      imports: [ZaakDetailsCardComponent],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),
@@ -257,7 +256,7 @@ describe(ZaakDetailsCardComponent.name, () => {
         editLocationDetails,
       );
 
-      locatieEditButton()!.click();
+      required(locatieEditButton(), "edit location button").click();
 
       expect(editLocationDetails).toHaveBeenCalled();
     });
@@ -302,7 +301,7 @@ describe(ZaakDetailsCardComponent.name, () => {
       });
       fixture.componentInstance.editCaseDetails.subscribe(editCaseDetails);
 
-      zaakEditButton()!.click();
+      required(zaakEditButton(), "edit button").click();
 
       expect(editCaseDetails).toHaveBeenCalled();
     });

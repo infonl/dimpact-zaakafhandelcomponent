@@ -44,7 +44,7 @@ import { InformatieObjectenService } from "../../informatie-objecten/informatie-
 import { FileFormatUtil } from "../../informatie-objecten/model/file-format";
 import { FileIcon } from "../../informatie-objecten/model/file-icon";
 import { GekoppeldeZaakEnkelvoudigInformatieobject } from "../../informatie-objecten/model/gekoppelde.zaak.enkelvoudig.informatieobject";
-import { detailExpand } from "../../shared/animations/animations";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DocumentIconComponent } from "../../shared/document-icon/document-icon.component";
@@ -118,6 +118,7 @@ const GEKOPPELDE_COLUMNS = [
 @Component({
   selector: "zac-zaak-documenten",
   imports: [
+    DetailExpandComponent,
     ZaakIdentificatieComponent,
     RouterLink,
     MatButton,
@@ -145,7 +146,6 @@ const GEKOPPELDE_COLUMNS = [
   standalone: true,
   templateUrl: "./zaak-documenten.component.html",
   styleUrl: "./zaak-documenten.component.less",
-  animations: [detailExpand],
 })
 export class ZaakDocumentenComponent implements AfterViewInit {
   private readonly informatieObjectenService = inject(
@@ -287,7 +287,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
           melding,
           dialogWrite(this.ontkoppelMutation, (reden: string) => ({
             zaakUUID: this.zaak().uuid,
-            documentUUID: informatieobject.uuid!,
+            documentUUID: informatieobject.uuid,
             reden,
             documentTitel: informatieobject.titel,
           })),
@@ -327,9 +327,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   }
 
   downloadAlsZip() {
-    const uuids = this.downloadAlsZipSelection.selected.map(
-      ({ uuid }) => uuid!,
-    );
+    const uuids = this.downloadAlsZipSelection.selected.map(({ uuid }) => uuid);
 
     this.downloadAlsZipSelection.clear();
     this.selectAll.set(false);
@@ -354,9 +352,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   }
 
   getDownloadURL(informatieObject: GekoppeldeZaakEnkelvoudigInformatieobject) {
-    return this.informatieObjectenService.getDownloadURL(
-      informatieObject.uuid!,
-    );
+    return this.informatieObjectenService.getDownloadURL(informatieObject.uuid);
   }
 
   getFileIcon(
@@ -384,7 +380,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     enkelvoudigInformatieobject: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {
     this.editMutation.mutate({
-      uuid: enkelvoudigInformatieobject.uuid!,
+      uuid: enkelvoudigInformatieobject.uuid,
       zaakUuid: this.zaak().uuid,
     });
   }

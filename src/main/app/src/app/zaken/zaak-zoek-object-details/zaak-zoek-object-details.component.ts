@@ -14,11 +14,16 @@ import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { StaticTextComponent } from "../../shared/static-text/static-text.component";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 
 const TEXT_VALUES: Partial<
-  Record<ZoekenColumn, (zaak: ZaakZoekObject) => string | number | undefined>
+  Record<
+    ZoekenColumn,
+    (
+      zaak: GeneratedType<"RestZaakZoekObject">,
+    ) => string | number | null | undefined
+  >
 > = {
   [ZoekenColumn.BEHANDELAAR]: (zaak) => zaak.behandelaarNaam,
   [ZoekenColumn.COMMUNICATIEKANAAL]: (zaak) => zaak.communicatiekanaal,
@@ -47,7 +52,7 @@ const TEXT_VALUES: Partial<
   styleUrl: "./zaak-zoek-object-details.component.less",
 })
 export class ZaakZoekObjectDetailsComponent {
-  readonly zaak = input.required<ZaakZoekObject>();
+  readonly zaak = input.required<GeneratedType<"RestZaakZoekObject">>();
   readonly columns = input.required<ZoekenColumn[]>();
   readonly einddatumGeplandIcon = input<TextIcon>();
   readonly dagenTotStreefdatumIcon = input<TextIcon>();

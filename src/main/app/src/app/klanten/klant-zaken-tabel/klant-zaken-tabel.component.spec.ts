@@ -11,7 +11,6 @@ import { inputBinding } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatDialog } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -20,12 +19,12 @@ import {
   fromPartial,
   provideReloadPageStub,
   provideZoekenServiceWithoutRetries,
+  required,
 } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
 import { KlantenService } from "../klanten.service";
 import { KlantZakenTabelComponent } from "./klant-zaken-tabel.component";
@@ -45,7 +44,11 @@ const bedrijf = fromPartial<GeneratedType<"RestBedrijf">>({
 const zaak = (
   identificatie: string,
   betrokkenen: Record<string, string[]> = {},
-) => fromPartial<ZaakZoekObject>({ identificatie, betrokkenen });
+) =>
+  fromPartial<GeneratedType<"RestZaakZoekObject">>({
+    identificatie,
+    betrokkenen,
+  });
 
 describe(KlantZakenTabelComponent.name, () => {
   const user = userEvent.setup();
@@ -56,7 +59,7 @@ describe(KlantZakenTabelComponent.name, () => {
   let searches: ZoekParameters[];
 
   function lastSearch() {
-    return searches.at(-1)!;
+    return required(searches.at(-1), "search");
   }
 
   function betrokkenhedenOf(identificatie: string) {
@@ -85,7 +88,7 @@ describe(KlantZakenTabelComponent.name, () => {
 
   async function respondWith(
     request: TestRequest,
-    zaken: ZaakZoekObject[] = [],
+    zaken: GeneratedType<"RestZaakZoekObject">[] = [],
     totaal = zaken.length,
   ) {
     request.flush(
@@ -115,7 +118,7 @@ describe(KlantZakenTabelComponent.name, () => {
     roltypen = ["Initiator", "Belanghebbende", "Medewerker"],
   }: {
     klant?: GeneratedType<"RestBedrijf" | "RestPersoon">;
-    zaken?: ZaakZoekObject[];
+    zaken?: GeneratedType<"RestZaakZoekObject">[];
     totaal?: number;
     roltypen?: string[];
   } = {}) {
@@ -131,7 +134,6 @@ describe(KlantZakenTabelComponent.name, () => {
 
     const view = await render(KlantZakenTabelComponent, {
       bindings: [inputBinding("klant", () => klant)],
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideNativeDateAdapter(),

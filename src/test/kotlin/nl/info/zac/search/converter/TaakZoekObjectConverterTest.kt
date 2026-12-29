@@ -94,6 +94,7 @@ class TaakZoekObjectConverterTest : BehaviorSpec({
             val candidateIdentityLink = mockk<IdentityLinkInfo>()
 
             every { flowableTaskService.readTask(fakeTaskId) } returns taskInfo
+            every { taskInfo.id } returns fakeTaskId
             every { taskInfo.scopeType } returns null
             every { taskInfo.processVariables } returns mapOf(
                 VAR_ZAAK_UUID to zaakUUID,
@@ -191,6 +192,7 @@ class TaakZoekObjectConverterTest : BehaviorSpec({
             val zaakType = createZaakType(uri = zaak.zaaktype)
 
             every { flowableTaskService.readTask(fakeTaskId) } returns taskInfo
+            every { taskInfo.id } returns fakeTaskId
             every { taskInfo.scopeType } returns null
             every { taskInfo.processVariables } returns mapOf(
                 VAR_ZAAK_UUID to zaakUUID,
@@ -242,6 +244,7 @@ class TaakZoekObjectConverterTest : BehaviorSpec({
             val zaakType = createZaakType(uri = zaak.zaaktype)
 
             every { flowableTaskService.readTask(fakeTaskId) } returns taskInfo
+            every { taskInfo.id } returns fakeTaskId
             every { taskInfo.scopeType } returns null
             every { taskInfo.processVariables } returns mapOf(
                 VAR_ZAAK_UUID to zaak.uuid,
@@ -259,9 +262,11 @@ class TaakZoekObjectConverterTest : BehaviorSpec({
             every { taskInfo.identityLinks } returns emptyList()
 
             `when`("convert is called with the zaak supplied directly") {
-                val taakZoekObject = taakZoekObjectConverter.convert(fakeTaskId, zaak) {
-                    createZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = true)
-                }
+                val taakZoekObject = taakZoekObjectConverter.convert(
+                    id = fakeTaskId,
+                    zaak = zaak,
+                    zaakAutorisatieGegevens = { createZaakAutorisatieGegevens(isZaakspecifiekGeautoriseerd = true) }
+                )
 
                 then("the taak zoek object still resolves its zaak fields from the supplied zaak") {
                     taakZoekObject.zaakUUID shouldBe zaak.uuid.toString()

@@ -13,7 +13,6 @@ import {
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
@@ -173,7 +172,6 @@ describe(CaseLocationEditComponent.name, () => {
         sideNav,
       },
       on: { locatie: locatieChanged },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideZonelessChangeDetection(),
@@ -257,6 +255,16 @@ describe(CaseLocationEditComponent.name, () => {
       geometrie: point,
     });
     request.flush(null);
+  });
+
+  it("does not search again for the address that the user picks", async () => {
+    await setup();
+
+    await pickAddressFromSearch();
+
+    expect(locationService.addressSuggest).toHaveBeenLastCalledWith(
+      "fakeStraat",
+    );
   });
 
   it("announces the new location and closes the side nav after saving", async () => {

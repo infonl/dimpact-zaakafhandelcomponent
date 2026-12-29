@@ -5,7 +5,6 @@
 
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter, Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -14,7 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { Subject } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
 import { KlantenService } from "../../klanten.service";
 import { FormCommunicatieService } from "../form-communicatie-service";
@@ -64,7 +63,6 @@ describe(BedrijfZoekComponent.name, () => {
         isSelectable: !!onBedrijf,
       },
       on: { ...(onBedrijf && { bedrijf: onBedrijf }) },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideQueryClient(testQueryClient),
@@ -290,7 +288,10 @@ describe(BedrijfZoekComponent.name, () => {
             name: "actie.selecteren",
           }),
         );
-        const [ownUuid] = notifyItemSelected.mock.lastCall!;
+        const [ownUuid] = required(
+          notifyItemSelected.mock.lastCall,
+          "last call",
+        );
         await searchByKvkNummer();
 
         itemSelected.next({ selected: true, uuid: ownUuid });

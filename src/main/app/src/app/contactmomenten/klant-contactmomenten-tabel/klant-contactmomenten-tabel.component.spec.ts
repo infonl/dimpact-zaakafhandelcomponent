@@ -10,12 +10,11 @@ import {
 } from "@angular/common/http";
 import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ContactmomentenService } from "../contactmomenten.service";
@@ -50,13 +49,12 @@ describe(KlantContactmomentenTabelComponent.name, () => {
   );
 
   function lastSearch() {
-    return listContactmomenten.mock.lastCall![0];
+    return required(listContactmomenten.mock.lastCall, "last call")[0];
   }
 
   async function setup(inputs: { bsn?: string; vestigingsnummer?: string }) {
     const view = await render(KlantContactmomentenTabelComponent, {
       inputs,
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideQueryClient(testQueryClient),

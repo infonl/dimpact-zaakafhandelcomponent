@@ -10,13 +10,12 @@ import {
 } from "@angular/common/http/testing";
 import { Component, input } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 
 import { sleep, testQueryClient } from "../../../setupJest";
 import { GeneratedType } from "../shared/utils/generated-types";
@@ -119,8 +118,6 @@ describe(DashboardComponent.name, () => {
       fromPartial<MediaQueryList>({
         matches: stacked && query.includes("max-width"),
         media: query,
-        addListener: jest.fn(),
-        removeListener: jest.fn(),
         addEventListener: jest.fn(),
         removeEventListener: jest.fn(),
         dispatchEvent: jest.fn(),
@@ -157,7 +154,6 @@ describe(DashboardComponent.name, () => {
     });
 
     const view = await render(DashboardComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),
@@ -192,7 +188,10 @@ describe(DashboardComponent.name, () => {
 
   function flushAnimationFrames() {
     while (pendingRequestAnimationFrames.length > 0) {
-      const callback = pendingRequestAnimationFrames.shift()!;
+      const callback = required(
+        pendingRequestAnimationFrames.shift(),
+        "animation frame",
+      );
       callback(performance.now());
     }
   }
@@ -216,11 +215,14 @@ describe(DashboardComponent.name, () => {
   }
 
   function dashboardObserver() {
-    return FakeResizeObserver.instances.find((observer) =>
-      Array.from(observer.observed).some((element) =>
-        element.classList.contains("dashboard-card"),
+    return required(
+      FakeResizeObserver.instances.find((observer) =>
+        Array.from(observer.observed).some((element) =>
+          element.classList.contains("dashboard-card"),
+        ),
       ),
-    )!;
+      "dashboard resize observer",
+    );
   }
 
   function resizeWindow() {
