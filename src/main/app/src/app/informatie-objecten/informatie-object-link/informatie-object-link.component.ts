@@ -138,7 +138,14 @@ export class InformatieObjectLinkComponent {
     PutBody<"/rest/zoeken/zaken"> | undefined
   >(undefined);
   private readonly casesQuery = injectQuery(() => ({
-    ...this.zoekenService.listDocumentKoppelbareZaken(this.searchCriteria()!),
+    ...this.zoekenService.listDocumentKoppelbareZaken(
+      this.searchCriteria() ?? {
+        zaakIdentificator: "",
+        informationObjectTypeUuids: [],
+        page: 0,
+        rows: LINKABLE_ZAKEN_PAGINATION_SIZE,
+      },
+    ),
     enabled: this.searchCriteria() !== undefined,
   }));
   protected readonly foundCases = computed(
@@ -159,7 +166,7 @@ export class InformatieObjectLinkComponent {
   ] as const;
 
   protected form = this.formBuilder.group({
-    caseSearch: this.formBuilder.control<string | null>(null, [
+    caseSearch: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.minLength(2),
     ]),
@@ -202,9 +209,9 @@ export class InformatieObjectLinkComponent {
     const informationObjectTypeUuids = this.informatieobjectTypeUuids();
     if (informationObjectTypeUuids.length === 0) return;
 
-    const { caseSearch } = this.form.value;
+    const { caseSearch } = this.form.getRawValue();
     const criteria = {
-      zaakIdentificator: caseSearch!,
+      zaakIdentificator: caseSearch,
       informationObjectTypeUuids,
       page: 0,
       rows: LINKABLE_ZAKEN_PAGINATION_SIZE,
@@ -259,7 +266,7 @@ export class InformatieObjectLinkComponent {
   private linkBulkDocuments(row: GeneratedType<"RestZaakKoppelenZoekObject">) {
     const documenten = this.bulkDocuments();
     this.linkOntkoppeldeDocumentenMutation.mutate({
-      ids: documenten.map(({ id }) => id!),
+      ids: documenten.map(({ id }) => id),
       nieuweZaakID: row.identificatie ?? "",
       documenten,
     });
@@ -268,7 +275,7 @@ export class InformatieObjectLinkComponent {
   private getDocumentUUID(): string {
     const infoObject = this.infoObject();
     if (!infoObject) return "";
-    if ("uuid" in infoObject) return infoObject.uuid ?? "";
+    if ("uuid" in infoObject) return infoObject.uuid;
     if ("documentUUID" in infoObject) return infoObject.documentUUID ?? "";
     if ("enkelvoudiginformatieobjectUUID" in infoObject)
       return infoObject.enkelvoudiginformatieobjectUUID ?? "";

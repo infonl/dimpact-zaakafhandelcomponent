@@ -8,6 +8,7 @@ package nl.info.zac.app.informatieobjecten.model.validation
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
 import nl.info.zac.app.informatieobjecten.model.RestEnkelvoudigInformatieobject
+import java.util.UUID
 
 class ValidRestEnkelvoudigInformatieobjectFileUploadFormValidatorTest : BehaviorSpec({
 
@@ -15,7 +16,7 @@ class ValidRestEnkelvoudigInformatieobjectFileUploadFormValidatorTest : Behavior
         ValidRestEnkelvoudigInformatieFileUploadFormValidator()
 
     given("a REST enkelvoudig informatie object with an allowed extension") {
-        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject()
+        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject(uuid = UUID.randomUUID())
             .apply {
                 bestandsnaam = "fakeFileName.txt"
                 formaat = "text/plain"
@@ -41,7 +42,7 @@ class ValidRestEnkelvoudigInformatieobjectFileUploadFormValidatorTest : Behavior
     }
 
     given("a REST enkelvoudig informatie object with file bytes but no bestandsnaam") {
-        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject()
+        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject(uuid = UUID.randomUUID())
             .apply {
                 bestandsnaam = null
                 formaat = "application/pdf"
@@ -58,7 +59,7 @@ class ValidRestEnkelvoudigInformatieobjectFileUploadFormValidatorTest : Behavior
     }
 
     given("a REST enkelvoudig informatie object with file bytes but a blank bestandsnaam") {
-        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject()
+        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject(uuid = UUID.randomUUID())
             .apply {
                 bestandsnaam = "   "
                 formaat = "application/pdf"
@@ -75,7 +76,7 @@ class ValidRestEnkelvoudigInformatieobjectFileUploadFormValidatorTest : Behavior
     }
 
     given("a metadata-only update without a filename") {
-        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject()
+        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject(uuid = UUID.randomUUID())
 
         `when`("validated") {
             val isValid = validator.isValid(restEnkelvoudigInformatieobject, null)
@@ -87,7 +88,7 @@ class ValidRestEnkelvoudigInformatieobjectFileUploadFormValidatorTest : Behavior
     }
 
     given("a REST enkelvoudig informatie object with a disallowed extension") {
-        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject()
+        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject(uuid = UUID.randomUUID())
             .apply {
                 bestandsnaam = "malicious.exe"
                 formaat = "application/x-msdownload"
@@ -104,7 +105,7 @@ class ValidRestEnkelvoudigInformatieobjectFileUploadFormValidatorTest : Behavior
     }
 
     given("a REST enkelvoudig informatie object whose extension and media type disagree") {
-        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject()
+        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject(uuid = UUID.randomUUID())
             .apply {
                 bestandsnaam = "document.pdf"
                 formaat = "image/png"
@@ -121,7 +122,7 @@ class ValidRestEnkelvoudigInformatieobjectFileUploadFormValidatorTest : Behavior
     }
 
     given("a REST enkelvoudig informatie object with an allowed extension but no media type") {
-        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject()
+        val restEnkelvoudigInformatieobject = RestEnkelvoudigInformatieobject(uuid = UUID.randomUUID())
             .apply {
                 bestandsnaam = "report.PDF"
                 formaat = null

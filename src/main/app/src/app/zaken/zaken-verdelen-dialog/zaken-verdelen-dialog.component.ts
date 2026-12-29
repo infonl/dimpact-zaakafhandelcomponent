@@ -167,12 +167,15 @@ export class ZakenVerdelenDialogComponent {
   }
 
   protected verdeel() {
+    const { groep, medewerker, reden } = this.form.value;
+    if (!groep) return;
+
     this.mutation.mutate({
       uuids: this.data.map(({ id }) => id),
       screenEventResourceId: this.dialogData.screenEventResourceId,
-      groepId: this.form.value.groep!.id,
-      behandelaarGebruikersnaam: this.form.value.medewerker?.username,
-      reden: this.form.value.reden,
+      groepId: groep.id,
+      behandelaarGebruikersnaam: medewerker?.username,
+      reden,
     });
   }
 }

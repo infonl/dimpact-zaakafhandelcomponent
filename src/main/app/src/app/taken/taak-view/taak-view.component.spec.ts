@@ -51,6 +51,7 @@ describe(TaakViewComponent.name, () => {
   const taak: GeneratedType<"RestTask"> = {
     id: "test-id",
     zaakUuid: "test-zaakUuid",
+    zaaktypeUUID: "test-zaaktypeUuid",
     behandelaar: undefined,
     groep: undefined,
     naam: "test-taak",

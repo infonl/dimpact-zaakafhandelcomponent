@@ -39,6 +39,7 @@ import { VertrouwelijkaanduidingToTranslationKeyPipe } from "src/app/shared/pipe
 import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { ReferentieTabelService } from "../../admin/referentie-tabel.service";
 import { BagZoekComponent } from "../../bag/bag-zoek/bag-zoek.component";
+import { UtilService } from "../../core/service/util.service";
 import { now, PickedDate, toApiDate } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
 import { KlantenService } from "../../klanten/klanten.service";
@@ -96,6 +97,7 @@ export class ZaakCreateComponent {
   private readonly klantenService = inject(KlantenService);
   private readonly referentieTabelService = inject(ReferentieTabelService);
   private readonly queryClient = inject(QueryClient);
+  private readonly utilService = inject(UtilService);
 
   readonly koppeling = input<ZaakCreateKoppeling | null>(null);
   /**
@@ -109,9 +111,13 @@ export class ZaakCreateComponent {
   static DEFAULT_CHANNEL = "E-formulier";
 
   private readonly ownSidenav = viewChild(MatSidenav);
-  protected readonly actionsSidenav = computed(
-    () => this.hostSidenav() ?? this.ownSidenav()!,
-  );
+  protected readonly actionsSidenav = computed(() => {
+    const sidenav = this.hostSidenav() ?? this.ownSidenav();
+    if (!sidenav) {
+      throw new Error("There is no side panel to show the actions in");
+    }
+    return sidenav;
+  });
   readonly sideActions =
     viewChild.required<TemplateRef<unknown>>("sideActions");
 
@@ -193,7 +199,7 @@ export class ZaakCreateComponent {
     vertrouwelijkheidaanduiding: this.formBuilder.control<
       (typeof this.confidentialityNotices)[number] | null | undefined
     >(null, [Validators.required]),
-    omschrijving: this.formBuilder.control("", [
+    omschrijving: this.formBuilder.nonNullable.control("", [
       Validators.maxLength(80),
       Validators.required,
     ]),
@@ -364,6 +370,7 @@ export class ZaakCreateComponent {
   formSubmit() {
     if (!this.areZaaktypeSettingsApplied()) return;
     const value = this.form.getRawValue();
+    if (!value.zaaktype) return;
 
     this.createZaakMutation.mutate({
       zaak: {
@@ -373,8 +380,8 @@ export class ZaakCreateComponent {
           : null,
         vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
         startdatum: toApiDate(value.startdatum),
-        omschrijving: value.omschrijving!,
-        zaaktype: { uuid: value.zaaktype!.uuid },
+        omschrijving: value.omschrijving,
+        zaaktype: { uuid: value.zaaktype.uuid },
       },
       bagObjecten: value.bagObjecten,
       inboxProductaanvraag: this.inboxProductaanvraag,
@@ -453,9 +460,16 @@ export class ZaakCreateComponent {
   }
 
   async initiatorSelected(user: GeneratedType<"RestPersoon" | "RestBedrijf">) {
+    if (!user.identificatieType) {
+      this.utilService.openSnackbarError(
+        "msg.error.bedrijf.geen.identificatie",
+      );
+      return;
+    }
+
     this.form.controls.initiatorIdentificatie.setValue({
       ...user,
-      type: user.identificatieType!,
+      type: user.identificatieType,
     });
     await this.actionsSidenav().close();
   }
@@ -511,9 +525,10 @@ export class ZaakCreateComponent {
           ...this.klantenService.readPersoon(initiatorID),
           staleTime: "static",
         });
+        if (!result.identificatieType) return;
         this.form.controls.initiatorIdentificatie.setValue({
           ...result,
-          type: result.identificatieType!,
+          type: result.identificatieType,
         });
         break;
       }
@@ -527,9 +542,10 @@ export class ZaakCreateComponent {
           ),
           staleTime: "static",
         });
+        if (!result.identificatieType) return;
         this.form.controls.initiatorIdentificatie.setValue({
           ...result,
-          type: result.identificatieType!,
+          type: result.identificatieType,
         });
         break;
       }

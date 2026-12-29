@@ -239,12 +239,12 @@ export class ZaakTakenComponent implements OnInit, AfterViewInit {
     $event: MouseEvent,
   ) {
     $event.stopPropagation();
-    if (!taak.id || this.isAssigningTaakToMe(taak)) return;
+    if (!taak.id || !taak.groep || this.isAssigningTaakToMe(taak)) return;
 
     this.assignToMeMutation.mutate({
       taakId: taak.id,
       zaakUuid: taak.zaakUuid,
-      groepId: taak.groep!.id,
+      groepId: taak.groep.id,
     });
   }
 

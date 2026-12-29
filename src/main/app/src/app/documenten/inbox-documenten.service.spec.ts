@@ -48,10 +48,9 @@ describe(InboxDocumentenService.name, () => {
         id: 42,
       });
 
-      const request = service.delete().mutationFn!(
-        inboxDocument,
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const request = service
+        .delete()
+        .mutationFn(inboxDocument, fromPartial<MutationFunctionContext>({}));
       httpTestingController.expectOne("/rest/inboxdocumenten/42").flush(null);
 
       await request;

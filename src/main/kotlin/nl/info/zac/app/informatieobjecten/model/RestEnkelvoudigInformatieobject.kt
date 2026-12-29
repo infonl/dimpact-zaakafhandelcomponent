@@ -26,7 +26,7 @@ import java.util.UUID
 @NoArgConstructor
 @AllOpen
 data class RestEnkelvoudigInformatieobject(
-    var uuid: UUID? = null,
+    var uuid: UUID,
 
     @field:FormParam("identificatie")
     var identificatie: String? = null,

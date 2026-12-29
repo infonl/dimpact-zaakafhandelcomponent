@@ -74,8 +74,8 @@ export class BetrokkeneIdentificatie implements GeneratedType<"BetrokkeneIdentif
       "RestPersoon" | "RestBedrijf" | "BetrokkeneIdentificatie"
     >,
   ): GeneratedType<"IdentificatieType"> {
-    if ("identificatieType" in betrokkene) {
-      return betrokkene.identificatieType!;
+    if ("identificatieType" in betrokkene && betrokkene.identificatieType) {
+      return betrokkene.identificatieType;
     }
 
     if ("type" in betrokkene) {

@@ -255,23 +255,29 @@ export class ZaakAfhandelenDialogComponent {
 
   private afsluiten() {
     const { value } = this.form;
+    if (!value.resultaattype) return;
+
     this.afsluitenMutation.mutate({
       reden: value.toelichting,
-      resultaattypeUuid: value.resultaattype!.id,
+      resultaattypeUuid: value.resultaattype.id,
       brondatum: toApiDate(value.brondatum),
     });
   }
 
   private planItemAfhandelen(planItem: GeneratedType<"RestPlanItem">) {
     const { value } = this.form;
+    const { verzender, ontvanger } = value;
     const mailtemplate = this.mailtemplateQuery.data();
+    if (value.sendMail && mailtemplate && !(verzender?.mail && ontvanger)) {
+      return;
+    }
 
     const restMailGegevens =
-      value.sendMail && mailtemplate
+      value.sendMail && mailtemplate && verzender?.mail && ontvanger
         ? ({
-            verzender: value.verzender!.mail!,
-            replyTo: value.verzender?.replyTo,
-            ontvanger: value.ontvanger!,
+            verzender: verzender.mail,
+            replyTo: verzender.replyTo,
+            ontvanger,
             onderwerp: mailtemplate.onderwerp,
             body: mailtemplate.body,
             shouldCreateDocumentFromMail: true,

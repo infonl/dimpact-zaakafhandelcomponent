@@ -287,7 +287,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
           melding,
           dialogWrite(this.ontkoppelMutation, (reden: string) => ({
             zaakUUID: this.zaak().uuid,
-            documentUUID: informatieobject.uuid!,
+            documentUUID: informatieobject.uuid,
             reden,
             documentTitel: informatieobject.titel,
           })),
@@ -327,9 +327,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   }
 
   downloadAlsZip() {
-    const uuids = this.downloadAlsZipSelection.selected.map(
-      ({ uuid }) => uuid!,
-    );
+    const uuids = this.downloadAlsZipSelection.selected.map(({ uuid }) => uuid);
 
     this.downloadAlsZipSelection.clear();
     this.selectAll.set(false);
@@ -354,9 +352,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
   }
 
   getDownloadURL(informatieObject: GekoppeldeZaakEnkelvoudigInformatieobject) {
-    return this.informatieObjectenService.getDownloadURL(
-      informatieObject.uuid!,
-    );
+    return this.informatieObjectenService.getDownloadURL(informatieObject.uuid);
   }
 
   getFileIcon(
@@ -384,7 +380,7 @@ export class ZaakDocumentenComponent implements AfterViewInit {
     enkelvoudigInformatieobject: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {
     this.editMutation.mutate({
-      uuid: enkelvoudigInformatieobject.uuid!,
+      uuid: enkelvoudigInformatieobject.uuid,
       zaakUuid: this.zaak().uuid,
     });
   }

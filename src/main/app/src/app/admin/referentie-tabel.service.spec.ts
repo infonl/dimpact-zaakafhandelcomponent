@@ -288,10 +288,9 @@ describe(ReferentieTabelService.name, () => {
         id: 42,
       });
 
-      const request = service.deleteReferentieTabel().mutationFn!(
-        referenceTable,
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const request = service
+        .deleteReferentieTabel()
+        .mutationFn(referenceTable, fromPartial<MutationFunctionContext>({}));
       httpTestingController
         .expectOne("/rest/referentietabellen/42")
         .flush(null);

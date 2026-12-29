@@ -272,7 +272,7 @@ describe(ZacQueryClient.name, () => {
           (id: number) => ({ parameters: { path: { id } } }),
         );
 
-        const response = options.mutationFn!(
+        const response = options.mutationFn(
           42,
           fromPartial<MutationFunctionContext>({}),
         );
@@ -290,7 +290,7 @@ describe(ZacQueryClient.name, () => {
           }),
         );
 
-        const response = options.mutationFn!(
+        const response = options.mutationFn(
           { zaakUuid: "fakeZaakUuid", reden: "fakeReden" },
           fromPartial<MutationFunctionContext>({}),
         );
@@ -308,7 +308,7 @@ describe(ZacQueryClient.name, () => {
       it("sends the variables as the request body", async () => {
         const options = zacQueryClient.DELETE("/rest/bag");
 
-        const response = options.mutationFn!(
+        const response = options.mutationFn(
           { zaakUuid: "fakeZaakUuid" },
           fromPartial<MutationFunctionContext>({}),
         );

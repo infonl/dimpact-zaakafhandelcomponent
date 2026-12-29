@@ -102,7 +102,7 @@ export class BagZoekComponent {
   private readonly searchedTrefwoorden = signal<string | undefined>(undefined);
   private readonly adressenQuery = injectQuery(() => ({
     ...this.bagService.listAdressen({
-      trefwoorden: this.searchedTrefwoorden()!,
+      trefwoorden: this.searchedTrefwoorden(),
     }),
     enabled: this.searchedTrefwoorden() !== undefined,
   }));

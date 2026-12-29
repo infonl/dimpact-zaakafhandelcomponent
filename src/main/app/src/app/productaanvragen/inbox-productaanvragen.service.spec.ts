@@ -43,10 +43,9 @@ describe(InboxProductaanvragenService.name, () => {
 
   describe("delete", () => {
     it("addresses the productaanvraag by its id", async () => {
-      const request = service.delete().mutationFn!(
-        42,
-        fromPartial<MutationFunctionContext>({}),
-      );
+      const request = service
+        .delete()
+        .mutationFn(42, fromPartial<MutationFunctionContext>({}));
       httpTestingController
         .expectOne("/rest/inbox-productaanvragen/42")
         .flush(null);

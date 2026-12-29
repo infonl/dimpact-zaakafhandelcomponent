@@ -106,7 +106,7 @@ export class InformatieObjectenService {
             return;
           }
           this.dialog.open(NotificationDialogComponent, {
-            data: new NotificationDialogData(message!),
+            data: new NotificationDialogData(message ?? ""),
           });
         },
       },
