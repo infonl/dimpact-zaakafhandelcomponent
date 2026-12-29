@@ -95,7 +95,7 @@
     "jest-environment-jsdom": "30.5.2",
     "jest-extended": "7.0.0",
     "jest-junit": "17.0.0",
-    "jest-preset-angular": "17.0.3",
+    "jest-preset-angular": "18.0.0",
     "less": "4.9.1",
     "openapi-typescript": "7.13.0",
     "postcss-less": "9.0.0",
