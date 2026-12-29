@@ -39,6 +39,7 @@ import { VertrouwelijkaanduidingToTranslationKeyPipe } from "src/app/shared/pipe
 import { GeneratedType } from "src/app/shared/utils/generated-types";
 import { ReferentieTabelService } from "../../admin/referentie-tabel.service";
 import { BagZoekComponent } from "../../bag/bag-zoek/bag-zoek.component";
+import { UtilService } from "../../core/service/util.service";
 import { now, PickedDate, toApiDate } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
 import { KlantenService } from "../../klanten/klanten.service";
@@ -96,6 +97,7 @@ export class ZaakCreateComponent {
   private readonly klantenService = inject(KlantenService);
   private readonly referentieTabelService = inject(ReferentieTabelService);
   private readonly queryClient = inject(QueryClient);
+  private readonly utilService = inject(UtilService);
 
   readonly koppeling = input<ZaakCreateKoppeling | null>(null);
   /**
@@ -458,7 +460,12 @@ export class ZaakCreateComponent {
   }
 
   async initiatorSelected(user: GeneratedType<"RestPersoon" | "RestBedrijf">) {
-    if (!user.identificatieType) return;
+    if (!user.identificatieType) {
+      this.utilService.openSnackbarError(
+        "msg.error.bedrijf.geen.identificatie",
+      );
+      return;
+    }
 
     this.form.controls.initiatorIdentificatie.setValue({
       ...user,
