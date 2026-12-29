@@ -24,7 +24,15 @@
     />
   </mat-date-range-input>
   @if (hasRange()) {
-    <mat-icon matSuffix (click)="clearDate($event)">clear</mat-icon>
+    <button
+      type="button"
+      mat-icon-button
+      matSuffix
+      [attr.aria-label]="'actie.wissen.aria-label' | translate"
+      (click)="clearDate($event)"
+    >
+      <mat-icon>clear</mat-icon>
+    </button>
   } @else {
     <mat-datepicker-toggle matSuffix [for]="datumPicker" />
   }

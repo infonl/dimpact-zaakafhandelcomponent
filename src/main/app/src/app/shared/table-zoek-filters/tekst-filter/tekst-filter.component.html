@@ -12,5 +12,13 @@
     (blur)="change()"
     (keyup.enter)="change()"
   />
-  <mat-icon matSuffix (click)="change()">search</mat-icon>
+  <button
+    type="button"
+    mat-icon-button
+    matSuffix
+    [attr.aria-label]="`${('actie.zoeken' | translate)}: ${(label() | translate)}`"
+    (click)="change()"
+  >
+    <mat-icon>search</mat-icon>
+  </button>
 </mat-form-field>

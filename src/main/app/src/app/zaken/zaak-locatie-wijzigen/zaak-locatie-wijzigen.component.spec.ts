@@ -15,7 +15,7 @@ import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY, of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
@@ -403,7 +403,7 @@ describe(CaseLocationEditComponent.name, () => {
   it("closes the side nav with the close button of the toolbar", async () => {
     await setup();
 
-    await user.click(within(screen.getByRole("heading")).getByRole("button"));
+    await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
 
     expect(sideNav.close).toHaveBeenCalled();
   });

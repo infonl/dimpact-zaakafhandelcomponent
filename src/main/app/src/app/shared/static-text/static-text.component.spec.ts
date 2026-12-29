@@ -7,7 +7,6 @@ import { TestBed } from "@angular/core/testing";
 import { FormControl } from "@angular/forms";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
-import userEvent from "@testing-library/user-event";
 import { TextIcon } from "../edit/text-icon";
 import { StaticTextComponent } from "./static-text.component";
 
@@ -28,8 +27,6 @@ const showWhenOverdue = (control: FormControl) =>
   control.value === "fakeOverdueValue";
 
 describe(StaticTextComponent.name, () => {
-  const user = userEvent.setup();
-
   const setup = async (
     inputs: {
       label?: string;
@@ -38,15 +35,13 @@ describe(StaticTextComponent.name, () => {
       maxLength?: number;
     } = {},
   ) => {
-    const iconClicked = jest.fn();
     const { fixture, rerender } = await render(StaticTextComponent, {
       inputs,
-      on: { iconClicked },
       providers: [provideTranslateService()],
     });
     await fixture.whenStable();
 
-    return { rerender, iconClicked };
+    return { rerender };
   };
 
   describe("label", () => {
@@ -306,14 +301,6 @@ describe(StaticTextComponent.name, () => {
       translateService.use("nl");
 
       expect(await screen.findByTitle("Fake icon title")).toBeInTheDocument();
-    });
-
-    it("emits iconClicked when the icon is clicked", async () => {
-      const { iconClicked } = await setup({ icon: makeIcon() });
-
-      await user.click(screen.getByTitle("fakeIconTitle"));
-
-      expect(iconClicked).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -10,9 +10,15 @@
     [attr.aria-label]="progress.description | translate"
   />
 } @else if (isMutating()) {
-  <mat-progress-bar mode="indeterminate" />
+  <mat-progress-bar
+    mode="indeterminate"
+    [attr.aria-label]="'msg.saving' | translate"
+  />
 } @else if (isLoading()) {
-  <mat-progress-bar mode="query" />
+  <mat-progress-bar
+    mode="query"
+    [attr.aria-label]="'msg.loading' | translate"
+  />
 } @else {
-  <mat-progress-bar mode="determinate" value="100" />
+  <mat-progress-bar mode="determinate" value="100" aria-hidden="true" />
 }

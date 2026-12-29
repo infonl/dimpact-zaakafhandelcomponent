@@ -82,7 +82,11 @@ describe(ZaakdataComponent.name, () => {
 
   it("has no save/cancel buttons", async () => {
     await setup();
-    expect(screen.getByRole("button")).toHaveTextContent("close");
+    const buttons = screen.getAllByRole("button", {
+      name: /^(?!action.copy-text)/,
+    });
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveAccessibleName("actie.sluiten");
   });
 
   describe("when the zaak reloads while the panel is open", () => {
@@ -136,7 +140,9 @@ describe(ZaakdataComponent.name, () => {
       );
       const clipboard = TestBed.inject(Clipboard);
       jest.spyOn(clipboard, "copy");
-      await user.click(screen.getByText("content_copy"));
+      await user.click(
+        screen.getByRole("button", { name: "action.copy-text: myField" }),
+      );
       expect(clipboard.copy).toHaveBeenCalledWith("myField");
     });
 

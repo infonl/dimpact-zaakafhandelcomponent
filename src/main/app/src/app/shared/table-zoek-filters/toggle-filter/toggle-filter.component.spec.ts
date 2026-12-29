@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
+import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { ToggleFilterComponent } from "./toggle-filter.component";
@@ -21,15 +22,29 @@ describe(ToggleFilterComponent.name, () => {
   const setup = async (inputs: ToggleFilterInputs = {}) => {
     const changed = jest.fn<void, [ToggleSwitchOptions]>();
     const { rerender } = await render(ToggleFilterComponent, {
-      inputs,
+      inputs: { label: "fakeLabel", ...inputs },
       on: { changed },
+      providers: [provideTranslateService()],
     });
     const bindSelected = (selected: ToggleSwitchOptions) =>
       rerender({ inputs: { selected }, on: { changed }, partialUpdate: true });
     return { bindSelected, changed };
   };
 
-  const toggleButton = () => screen.getByRole("button");
+  const toggleButton = () => screen.getByRole("button", { name: "fakeLabel" });
+
+  it.each([
+    [ToggleSwitchOptions.CHECKED, "true"],
+    [ToggleSwitchOptions.UNCHECKED, "false"],
+    [ToggleSwitchOptions.INDETERMINATE, "mixed"],
+  ])(
+    "tells a screen reader that the state %s is pressed: %s",
+    async (selected, pressed) => {
+      await setup({ selected });
+
+      expect(toggleButton()).toHaveAttribute("aria-pressed", pressed);
+    },
+  );
 
   describe("the icon", () => {
     it("is the indeterminate icon when no state is bound", async () => {

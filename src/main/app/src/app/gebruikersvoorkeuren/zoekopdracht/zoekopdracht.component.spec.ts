@@ -259,8 +259,8 @@ describe(ZoekopdrachtComponent.name, () => {
 
       await user.click(selectButton());
 
-      expect(screen.getByRole("menuitem", { name: /Zoek A/ })).toBeVisible();
-      expect(screen.getByRole("menuitem", { name: /Zoek B/ })).toBeVisible();
+      expect(screen.getByRole("menuitem", { name: "Zoek A" })).toBeVisible();
+      expect(screen.getByRole("menuitem", { name: "Zoek B" })).toBeVisible();
     });
 
     it("activates and reports the saved search that is chosen", async () => {
@@ -270,7 +270,7 @@ describe(ZoekopdrachtComponent.name, () => {
       ]);
 
       await user.click(selectButton());
-      await user.click(screen.getByRole("menuitem", { name: /Klik mij/ }));
+      await user.click(screen.getByRole("menuitem", { name: "Klik mij" }));
       await sleep();
 
       const request = httpTestingController.expectOne(ACTIEF_URL);
@@ -353,9 +353,9 @@ describe(ZoekopdrachtComponent.name, () => {
 
       await user.click(selectButton());
       await user.click(
-        within(screen.getByRole("menuitem")).getByTitle(
-          "actie.zoekopdracht.verwijderen",
-        ),
+        screen.getByRole("menuitem", {
+          name: /^actie.zoekopdracht.verwijderen: /,
+        }),
       );
       await sleep();
 
@@ -462,7 +462,7 @@ describe(ZoekopdrachtComponent.name, () => {
       await user.click(selectButton());
 
       expect(
-        screen.getByRole("menuitem", { name: /Andere werklijst/ }),
+        screen.getByRole("menuitem", { name: "Andere werklijst" }),
       ).toBeVisible();
     });
 

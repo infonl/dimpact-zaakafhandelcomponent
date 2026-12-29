@@ -261,7 +261,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
     await setup();
     await showProductaanvragen([inboxProductaanvraag]);
 
-    await user.click(screen.getByRole("combobox", { name: "filter.alle" }));
+    await user.click(screen.getByRole("combobox", { name: "type" }));
     await user.click(screen.getByRole("option", { name: "type-B" }));
 
     expect(await lastListRequestBody()).toEqual({

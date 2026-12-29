@@ -146,7 +146,7 @@ describe(KlantZakenTabelComponent.name, () => {
 
   async function chooseRoltype(roltype: string) {
     await user.click(
-      screen.getByRole("combobox", { name: "betrokkene-roltype.kies" }),
+      screen.getByRole("combobox", { name: "betrokkene-roltype" }),
     );
     await user.click(screen.getByRole("option", { name: roltype }));
   }
@@ -198,7 +198,7 @@ describe(KlantZakenTabelComponent.name, () => {
     it("keeps the zaken it is showing", async () => {
       await waitFor(() =>
         expect(
-          screen.getByRole("combobox", { name: "betrokkene-roltype.kies" }),
+          screen.getByRole("combobox", { name: "betrokkene-roltype" }),
         ).not.toHaveTextContent("Behandelaar"),
       );
       expect(screen.getByRole("row", { name: /ZAAK-001/ })).toBeVisible();
@@ -207,7 +207,7 @@ describe(KlantZakenTabelComponent.name, () => {
     it("puts the roltype filter back on that of the zaken it is showing", async () => {
       await waitFor(() =>
         expect(
-          screen.getByRole("combobox", { name: "betrokkene-roltype.kies" }),
+          screen.getByRole("combobox", { name: "betrokkene-roltype" }),
         ).not.toHaveTextContent("Behandelaar"),
       );
     });

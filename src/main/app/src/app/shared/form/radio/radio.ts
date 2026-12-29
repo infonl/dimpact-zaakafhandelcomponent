@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component } from "@angular/core";
+import { _IdGenerator } from "@angular/cdk/a11y";
+import { Component, inject } from "@angular/core";
 import { AbstractControl, ReactiveFormsModule } from "@angular/forms";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatRadioModule } from "@angular/material/radio";
@@ -28,4 +29,6 @@ export class ZacRadio<
   Key extends keyof Form,
   Option extends Form[Key]["value"],
   OptionDisplayValue extends keyof Option | ((option: Option) => string),
-> extends MultiInputFormField<Form, Key, Option, OptionDisplayValue> {}
+> extends MultiInputFormField<Form, Key, Option, OptionDisplayValue> {
+  protected readonly labelId = inject(_IdGenerator).getId("zac-radio-label-");
+}

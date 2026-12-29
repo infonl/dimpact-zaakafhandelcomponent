@@ -3,18 +3,23 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
-<mat-toolbar role="heading" class="gap-16" mat-dialog-title>
+<mat-toolbar class="gap-16" mat-dialog-title>
   <mat-icon>assignment_ind</mat-icon>
   @if (data.taken.length === 1) {
-    <span class="flex-grow-1">
+    <span role="heading" aria-level="2" class="flex-grow-1">
       {{ "msg.verdelen.taak" | translate }}
     </span>
   } @else {
-    <span class="flex-grow-1">
+    <span role="heading" aria-level="2" class="flex-grow-1">
       {{ "msg.verdelen.taken" | translate: { aantal: data.taken.length } }}
     </span>
   }
-  <button type="button" mat-icon-button (click)="close()">
+  <button
+    type="button"
+    mat-icon-button
+    [attr.aria-label]="'actie.sluiten' | translate"
+    (click)="close()"
+  >
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>

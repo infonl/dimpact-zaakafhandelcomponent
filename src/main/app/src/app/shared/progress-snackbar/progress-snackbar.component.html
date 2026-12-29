@@ -4,4 +4,8 @@
   -->
 
 <div matSnackBarLabel>{{ data.message }}</div>
-<mat-progress-bar [mode]="progressMode()" [value]="data.progressPercentage()" />
+<mat-progress-bar
+  [attr.aria-label]="data.message"
+  [mode]="progressMode()"
+  [value]="data.progressPercentage()"
+/>

@@ -89,7 +89,7 @@ describe(TekstFilterComponent.name, () => {
       const { changed, user } = await setup({ value: "fakeOldValue" });
 
       await replaceText(user, "fakeNewValue");
-      await user.click(screen.getByText("search"));
+      await user.click(screen.getByRole("button", { name: /^actie.zoeken: / }));
 
       expect(changed).toHaveBeenCalledTimes(1);
       expect(changed).toHaveBeenCalledWith("fakeNewValue");
@@ -120,7 +120,7 @@ describe(TekstFilterComponent.name, () => {
       await replaceText(user, "fakeNewValue");
       await user.keyboard("{Enter}");
       await user.tab();
-      await user.click(screen.getByText("search"));
+      await user.click(screen.getByRole("button", { name: /^actie.zoeken: / }));
       await replaceText(user, "fakeNewerValue");
       await user.tab();
 

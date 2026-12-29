@@ -29,12 +29,17 @@
           <button
             mat-icon-button
             type="button"
+            [attr.aria-label]="'actie.verwijderen' | translate"
             (click)="$event.stopPropagation(); reset()"
           >
             <mat-icon>delete</mat-icon>
           </button>
         } @else {
-          <button mat-icon-button type="button">
+          <button
+            mat-icon-button
+            type="button"
+            [attr.aria-label]="'actie.bestand.kiezen' | translate"
+          >
             <mat-icon>upload</mat-icon>
           </button>
         }

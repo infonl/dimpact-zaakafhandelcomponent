@@ -43,7 +43,10 @@ describe(FoutDialogComponent.name, () => {
   it("actions close button calls dialogRef.close()", async () => {
     const { user, mockDialogRef } = await setup("error.key");
 
-    await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
+    const [, actionsClose] = screen.getAllByRole("button", {
+      name: "actie.sluiten",
+    });
+    await user.click(actionsClose);
 
     expect(mockDialogRef.close).toHaveBeenCalled();
   });

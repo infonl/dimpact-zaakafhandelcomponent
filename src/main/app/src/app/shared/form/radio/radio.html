@@ -4,13 +4,17 @@
 -->
 
 <section class="flex-col gap-5" [formGroup]="form()">
-  <mat-label class="mb-2 font-bold">
+  <mat-label class="mb-2 font-bold" [id]="labelId">
     <ng-content select="mat-label">
       {{ labelKey() | translate | zacCapitalizeFirstLetter }}
       {{ isRequired() ? "*" : "" }}
     </ng-content>
   </mat-label>
-  <mat-radio-group class="flex flex-col gap-5" [formControlName]="key()">
+  <mat-radio-group
+    class="flex flex-col gap-5"
+    [attr.aria-labelledby]="labelId"
+    [formControlName]="key()"
+  >
     @for (option of availableOptions(); track option) {
       <mat-radio-button
         [required]="isRequired()"

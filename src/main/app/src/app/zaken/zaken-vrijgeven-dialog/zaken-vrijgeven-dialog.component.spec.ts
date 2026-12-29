@@ -7,7 +7,7 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen, waitFor, within } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -38,8 +38,7 @@ const renderDialog = async (zaken: GeneratedType<"RestZaakZoekObject">[]) => {
   return { dialogRef, user: userEvent.setup() };
 };
 
-const closeButton = () =>
-  within(screen.getByRole("heading")).getByRole("button");
+const closeButton = () => screen.getByRole("button", { name: "actie.sluiten" });
 const redenField = () => screen.getByRole("textbox", { name: /reden/i });
 const vrijgevenButton = () =>
   screen.getByRole("button", { name: "actie.vrijgeven" });

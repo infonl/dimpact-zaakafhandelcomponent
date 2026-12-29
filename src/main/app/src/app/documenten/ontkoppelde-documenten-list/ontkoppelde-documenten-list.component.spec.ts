@@ -229,8 +229,8 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
     await showDocuments([detachedDocument]);
 
     expect(
-      await screen.findByRole("combobox", { name: "fakeUserName1" }),
-    ).toBeVisible();
+      await screen.findByRole("combobox", { name: "ontkoppeld-door" }),
+    ).toHaveTextContent("fakeUserName1");
   });
 
   it("goes back to the first page when a filter changes", async () => {
@@ -303,7 +303,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
     await setup();
     await showDocuments([detachedDocument]);
 
-    await user.click(screen.getByRole("combobox", { name: "filter.alle" }));
+    await user.click(screen.getByRole("combobox", { name: "ontkoppeld-door" }));
     await user.click(screen.getByRole("option", { name: "fakeUserName1" }));
 
     expect(await lastListRequestBody()).toEqual({
@@ -424,7 +424,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
     ]);
     listRequests();
 
-    await user.click(screen.getByRole("combobox", { name: /filter.alle/ }));
+    await user.click(screen.getByRole("combobox", { name: "ontkoppeld-door" }));
 
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
       expect.stringContaining("filter.alle"),

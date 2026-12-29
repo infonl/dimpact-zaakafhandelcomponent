@@ -3,13 +3,18 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 
-<mat-toolbar role="heading" class="gap-16">
+<mat-toolbar class="gap-16">
   <mat-icon>play_shapes</mat-icon>
   <h3 class="flex-grow-1">
     {{ "actie.procesverloop.bekijken" | translate }} —
     {{ zaak().identificatie }}
   </h3>
-  <button type="button" mat-icon-button (click)="sideNav().close()">
+  <button
+    type="button"
+    mat-icon-button
+    [attr.aria-label]="'actie.sluiten' | translate"
+    (click)="sideNav().close()"
+  >
     <mat-icon>close</mat-icon>
   </button>
 </mat-toolbar>
@@ -32,6 +37,7 @@
       type="button"
       mat-icon-button
       [disabled]="zoomLevel() >= 4"
+      [attr.aria-label]="'actie.zoom.in' | translate"
       [matTooltip]="'actie.zoom.in' | translate"
       (click)="zoomIn()"
     >
@@ -40,6 +46,7 @@
     <button
       type="button"
       mat-icon-button
+      [attr.aria-label]="'actie.zoom.reset' | translate"
       [matTooltip]="'actie.zoom.reset' | translate"
       (click)="resetZoom()"
     >
@@ -49,6 +56,7 @@
       type="button"
       mat-icon-button
       [disabled]="zoomLevel() <= 0.25"
+      [attr.aria-label]="'actie.zoom.out' | translate"
       [matTooltip]="'actie.zoom.out' | translate"
       (click)="zoomOut()"
     >

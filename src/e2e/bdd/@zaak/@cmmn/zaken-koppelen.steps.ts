@@ -63,7 +63,8 @@ Then(
     await expect(fout).toContainText(
       "Deze deelzaken moeten eerst afgesloten worden voordat de zaak afgesloten kan worden.",
     );
-    await confirmDialog(fout, "Sluiten");
+    await fout.getByRole("button", { name: "Sluiten" }).last().click();
+    await expect(fout).toBeHidden();
   },
 );
 

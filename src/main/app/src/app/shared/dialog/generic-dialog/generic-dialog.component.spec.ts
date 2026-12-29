@@ -4,7 +4,7 @@
  */
 
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { GenericDialogComponent } from "./generic-dialog.component";
 
@@ -32,8 +32,7 @@ const setup = async ({
   return { onCancelled };
 };
 
-const closeButton = () =>
-  within(screen.getByRole("heading")).getByRole("button");
+const closeButton = () => screen.getByRole("button", { name: "actie.sluiten" });
 
 describe(GenericDialogComponent.name, () => {
   it("renders the title and the projected content", async () => {

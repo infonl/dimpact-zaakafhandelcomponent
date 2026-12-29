@@ -9,14 +9,22 @@
   [formGroup]="formGroup"
 >
   <mat-card-title-group>
-    <mat-card-title>{{
+    <mat-card-title role="heading" aria-level="2">{{
       `zoeken.filter.${(label() | lowercase)}` | zacI18nKey | translate
     }}</mat-card-title>
-    @if (inverse()) {
-      <mat-icon class="off" (click)="invert()">toggle_on</mat-icon>
-    } @else {
-      <mat-icon class="on" (click)="invert()">toggle_off</mat-icon>
-    }
+    <button
+      type="button"
+      class="icon-only-button"
+      [attr.aria-label]="'zoeken.filter.omkeren' | translate"
+      [attr.aria-pressed]="inverse()"
+      (click)="invert()"
+    >
+      @if (inverse()) {
+        <mat-icon class="off">toggle_on</mat-icon>
+      } @else {
+        <mat-icon class="on">toggle_off</mat-icon>
+      }
+    </button>
   </mat-card-title-group>
   <mat-card-content>
     @for (facetWaarde of opties(); track facetWaarde) {

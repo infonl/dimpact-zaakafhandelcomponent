@@ -121,10 +121,16 @@
                     />
                   }
                 } @loading {
-                  <mat-progress-bar mode="query" />
+                  <mat-progress-bar
+                    mode="query"
+                    [attr.aria-label]="'msg.loading' | translate"
+                  />
                 }
                 @if (!formioFormulier() && !formFields().length) {
-                  <mat-progress-bar mode="query" />
+                  <mat-progress-bar
+                    mode="query"
+                    [attr.aria-label]="'msg.loading' | translate"
+                  />
                 }
               </div>
             </mat-card-content>
@@ -132,7 +138,9 @@
           <div class="flex-col flex w50">
             <mat-card class="taak-card">
               <mat-card-header>
-                <mat-card-title>{{ "taak" | translate }}</mat-card-title>
+                <mat-card-title role="heading" aria-level="2">{{
+                  "taak" | translate
+                }}</mat-card-title>
               </mat-card-header>
               <mat-card-content>
                 <mat-tab-group mat-stretch-tabs="false">
@@ -199,6 +207,7 @@
                         <button
                           type="button"
                           mat-icon-button
+                          [attr.aria-label]="'actie.bewerken' | translate"
                           [disabled]="!taak()"
                           (click)="editTaak()"
                         >
@@ -334,12 +343,15 @@
         @if (!initialized()) {
           <mat-card>
             <mat-card-header>
-              <mat-card-title>{{
+              <mat-card-title role="heading" aria-level="2">{{
                 "enkelvoudig-informatie-objecten" | translate
               }}</mat-card-title>
             </mat-card-header>
             <mat-card-content>
-              <mat-progress-bar mode="query" />
+              <mat-progress-bar
+                mode="query"
+                [attr.aria-label]="'msg.loading' | translate"
+              />
             </mat-card-content>
           </mat-card>
         }

@@ -3,15 +3,20 @@
   ~ SPDX-License-Identifier: EUPL-1.2+
   -->
 <div class="side-nav-container">
-  <mat-toolbar role="heading" class="gap-16">
+  <mat-toolbar class="gap-16">
     <mat-icon>person_add_alt_1</mat-icon>
-    <span class="flex-grow-1">
+    <span role="heading" aria-level="2" class="flex-grow-1">
       {{
         (initiator() ? "actie.initiator.koppelen" : "actie.betrokkene.koppelen")
           | translate
       }}
     </span>
-    <button type="button" mat-icon-button (click)="sideNav().close()">
+    <button
+      type="button"
+      mat-icon-button
+      [attr.aria-label]="'actie.sluiten' | translate"
+      (click)="sideNav().close()"
+    >
       <mat-icon>close</mat-icon>
     </button>
   </mat-toolbar>

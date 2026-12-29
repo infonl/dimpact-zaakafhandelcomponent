@@ -20,7 +20,7 @@
   <mat-sidenav-content class="flex-col gap-20">
     <mat-card>
       <mat-card-header>
-        <mat-card-title>
+        <mat-card-title role="heading" aria-level="2">
           {{ "health-check.zaaktype.inrichtingscheck" | translate }}
         </mat-card-title>
       </mat-card-header>
@@ -28,7 +28,10 @@
         <mat-card>
           <mat-card-content>
             @if (loadingZaaktypes()) {
-              <mat-progress-bar mode="indeterminate" />
+              <mat-progress-bar
+                mode="indeterminate"
+                [attr.aria-label]="'msg.loading' | translate"
+              />
             }
             <div class="table-wrapper">
               <table
@@ -228,6 +231,7 @@
                 <ng-container matColumnDef="valideFilter">
                   <th *matHeaderCellDef mat-header-cell colspan="2">
                     <zac-toggle-filter
+                      label="valide"
                       unCheckedIcon="error"
                       [selected]="valideFilter()"
                       (changed)="valideFilterChanged($event)"
@@ -287,7 +291,7 @@
 
     <mat-card>
       <mat-card-header>
-        <mat-card-title>
+        <mat-card-title role="heading" aria-level="2">
           {{ "health-check.referentielijsten.inrichtingscheck" | translate }}
         </mat-card-title>
       </mat-card-header>
@@ -340,7 +344,7 @@
 
     <mat-card>
       <mat-card-header>
-        <mat-card-title>
+        <mat-card-title role="heading" aria-level="2">
           {{ "health-check.build-informatie" | translate }}
         </mat-card-title>
       </mat-card-header>

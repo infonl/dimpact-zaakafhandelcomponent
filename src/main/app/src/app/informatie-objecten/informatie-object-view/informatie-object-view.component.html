@@ -44,7 +44,7 @@
         <div class="flex-row flex-wrap flex-col-xl gap-10">
           <mat-card class="w50 documenten-card flex-1" appearance="outlined">
             <mat-card-header class="flex-row space-between">
-              <mat-card-title>{{
+              <mat-card-title role="heading" aria-level="2">{{
                 "informatieobject" | translate
               }}</mat-card-title>
               <zac-informatie-object-indicaties
@@ -176,6 +176,7 @@
                       <button
                         type="button"
                         mat-icon-button
+                        [attr.aria-label]="'actie.versie.vorige' | translate"
                         [disabled]="infoObject().versie === 1"
                         (click)="haalAangrenzendeVersieOp(-1)"
                       >
@@ -185,6 +186,7 @@
                       <button
                         type="button"
                         mat-icon-button
+                        [attr.aria-label]="'actie.versie.volgende' | translate"
                         [disabled]="
                           laatsteVersieInfoObject() &&
                           infoObject().versie ===
@@ -343,7 +345,7 @@
               <mat-card class="zaak-gegevens">
                 <mat-card-header>
                   <mat-card-title-group>
-                    <mat-card-title
+                    <mat-card-title role="heading" aria-level="2"
                       >{{ "zaak" | translate }}
                       <zac-zaak-identificatie
                         [identificatie]="zaak.zaakIdentificatie"

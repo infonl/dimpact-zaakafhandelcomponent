@@ -17,9 +17,15 @@
         (dateChange)="change()"
       />
       @if (hasStartDate()) {
-        <mat-icon matSuffix (click)="startDate.setValue(null); change()"
-          >clear</mat-icon
+        <button
+          type="button"
+          mat-icon-button
+          matSuffix
+          [attr.aria-label]="'actie.wissen.aria-label' | translate"
+          (click)="startDate.setValue(null); change()"
         >
+          <mat-icon>clear</mat-icon>
+        </button>
       } @else {
         <mat-datepicker-toggle matSuffix [for]="pickerVan" />
       }
@@ -34,9 +40,15 @@
         (dateChange)="change()"
       />
       @if (hasEndDate()) {
-        <mat-icon matSuffix (click)="endDate.setValue(null); change()"
-          >clear</mat-icon
+        <button
+          type="button"
+          mat-icon-button
+          matSuffix
+          [attr.aria-label]="'actie.wissen.aria-label' | translate"
+          (click)="endDate.setValue(null); change()"
         >
+          <mat-icon>clear</mat-icon>
+        </button>
       } @else {
         <mat-datepicker-toggle matSuffix [for]="pickerTM" />
       }

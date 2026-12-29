@@ -20,7 +20,7 @@ import {
   provideQueryClient,
   provideTanStackQuery,
 } from "@tanstack/angular-query-experimental";
-import { render, screen, waitFor, within } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY } from "rxjs";
 import { fromPartial } from "src/test-helpers";
@@ -404,11 +404,7 @@ describe(InformatieObjectCreateAttendedComponent.name, () => {
   it("closes the drawer from its toolbar", async () => {
     await setup();
 
-    await user.click(
-      within(
-        screen.getByRole("heading", { name: /actie.document.maken/ }),
-      ).getByRole("button"),
-    );
+    await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
 
     expect(sideNav.close).toHaveBeenCalled();
   });

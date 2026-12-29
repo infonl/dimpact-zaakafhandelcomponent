@@ -22,12 +22,16 @@
     [formControlName]="key()"
   />
   @if (!value()) {
-    <button mat-icon-button matSuffix type="button" [disabled]="disabled()">
-      <mat-icon>search</mat-icon>
-    </button>
+    <mat-icon matSuffix>search</mat-icon>
   }
   @if (!disabled() && value()) {
-    <button mat-icon-button matSuffix type="button" (click)="reset()">
+    <button
+      mat-icon-button
+      matSuffix
+      type="button"
+      [attr.aria-label]="'actie.wissen.aria-label' | translate"
+      (click)="reset()"
+    >
       <mat-icon>clear</mat-icon>
     </button>
   }
