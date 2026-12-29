@@ -14,7 +14,7 @@ import { queryOptions } from "@tanstack/angular-query-experimental";
 import { of, ReplaySubject } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
@@ -300,7 +300,10 @@ describe(ZaakViewComponent.name, () => {
 
     const confirmWithReden = () => {
       const dialog = TestBed.inject(MatDialog);
-      const { data } = jest.mocked(dialog.open).mock.calls.at(-1)![1]!;
+      const { data } = required(
+        jest.mocked(dialog.open).mock.calls.at(-1)?.[1],
+        "dialog call",
+      );
       (data as { write: DialogWrite<string> }).write
         .mutateAsync("fakeReden")
         .catch(() => undefined);

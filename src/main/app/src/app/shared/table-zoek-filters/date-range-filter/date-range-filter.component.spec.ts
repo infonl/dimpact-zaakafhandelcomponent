@@ -7,6 +7,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
+import { required } from "src/test-helpers";
 import { provideZacDateAdapter } from "../../../date-time";
 import { GeneratedType } from "../../utils/generated-types";
 import { DateRangeFilterComponent } from "./date-range-filter.component";
@@ -209,7 +210,7 @@ describe(DateRangeFilterComponent.name, () => {
     it("neither sets the model nor emits", async () => {
       const { changed, rangeChange } = await setup({ range: null });
 
-      await user.click(calendarToggle()!);
+      await user.click(required(calendarToggle(), "calendar toggle"));
       await user.click(screen.getByRole("button", { name: "Close calendar" }));
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

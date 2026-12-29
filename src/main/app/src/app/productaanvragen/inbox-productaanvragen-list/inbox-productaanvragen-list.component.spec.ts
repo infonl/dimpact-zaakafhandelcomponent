@@ -22,7 +22,7 @@ import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { provideZacDateAdapter } from "../../date-time";
 import { InboxProductaanvragenListComponent } from "./inbox-productaanvragen-list.component";
@@ -134,7 +134,9 @@ describe(InboxProductaanvragenListComponent.name, () => {
   }
 
   function rememberedParameters() {
-    return JSON.parse(sessionStorage.getItem(SEARCH_PARAMETERS_KEY)!);
+    return JSON.parse(
+      required(sessionStorage.getItem(SEARCH_PARAMETERS_KEY), "stored search"),
+    );
   }
 
   function productaanvraagRow() {

@@ -11,7 +11,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { render, RenderResult, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY, of } from "rxjs";
-import { fromPartial, receiveScreenEvent } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { DocumentDialogService } from "../../informatie-objecten/document-dialog.service";
@@ -395,9 +395,13 @@ describe(ZaakDocumentenComponent.name, () => {
       ];
       await setup(fakeZaakMetRelaties, documents);
 
-      await user.click(linkedDocumentsToggle()!);
+      await user.click(
+        required(linkedDocumentsToggle(), "linked documents toggle"),
+      );
       await flushList(documents);
-      await user.click(linkedDocumentsToggle()!);
+      await user.click(
+        required(linkedDocumentsToggle(), "linked documents toggle"),
+      );
       await settle();
       await sortBy("titel");
 
@@ -411,7 +415,9 @@ describe(ZaakDocumentenComponent.name, () => {
       ];
       await setup(fakeZaakMetRelaties, documents);
 
-      await user.click(linkedDocumentsToggle()!);
+      await user.click(
+        required(linkedDocumentsToggle(), "linked documents toggle"),
+      );
       await flushList(documents);
       await sortBy("titel");
 
@@ -439,7 +445,9 @@ describe(ZaakDocumentenComponent.name, () => {
   it("drops the related case columns and reloads when the toggle is switched off", async () => {
     await setup(fakeZaakMetRelaties);
 
-    await user.click(linkedDocumentsToggle()!);
+    await user.click(
+      required(linkedDocumentsToggle(), "linked documents toggle"),
+    );
     await flushList([fakeDocument]);
 
     expect(
@@ -541,7 +549,9 @@ describe(ZaakDocumentenComponent.name, () => {
       await user.click(
         screen.getByRole("checkbox", { name: "actie.alles.selecteren" }),
       );
-      await user.click(linkedDocumentsToggle()!);
+      await user.click(
+        required(linkedDocumentsToggle(), "linked documents toggle"),
+      );
       await flushList([fakeDocument, fakeEditableDocument]);
 
       expect(zipButton()).toBeDisabled();

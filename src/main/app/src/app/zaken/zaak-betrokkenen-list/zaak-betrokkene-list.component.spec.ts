@@ -21,7 +21,7 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
 import { of } from "rxjs";
-import { clearQueryClient, fromPartial } from "src/test-helpers";
+import { clearQueryClient, fromPartial, required } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
@@ -160,7 +160,7 @@ describe(ZaakBetrokkeneListComponent.name, () => {
       });
       testQueryClient.setQueryData(
         klantenService.readPersoon(
-          betrokkene.temporaryPersonId!,
+          required(betrokkene.temporaryPersonId, "temporaryPersonId"),
           fakeZaak.zaaktype.uuid,
         ).queryKey,
         fromPartial<GeneratedType<"RestPersoon">>({
@@ -242,9 +242,10 @@ describe(ZaakBetrokkeneListComponent.name, () => {
   describe("deleteBetrokkene", () => {
     function ontkoppelenWithReden(reden: string) {
       component["deleteBetrokkene"](makeBetrokkene({ rolid: "fake-rol-id" }));
-      const write = openOntkoppelBetrokkeneSpy.mock.calls.at(
-        -1,
-      )![1] as DialogWrite<string>;
+      const write = required(
+        openOntkoppelBetrokkeneSpy.mock.calls.at(-1),
+        "dialog call",
+      )[1] as DialogWrite<string>;
       return write.mutateAsync(reden);
     }
 

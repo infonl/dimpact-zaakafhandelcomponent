@@ -24,7 +24,7 @@ import {
 } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
@@ -236,7 +236,7 @@ describe(InformatieObjectEditComponent.name, () => {
     it("should disable verzenddatum and status when ontvangstdatum is set", async () => {
       const [ontvangstdatumInput, verzenddatumInput] =
         await loader.getAllHarnesses(MatDatepickerInputHarness);
-      await ontvangstdatumInput.setValue(toApiDate(today())!);
+      await ontvangstdatumInput.setValue(required(toApiDate(today()), "date"));
 
       expect(await verzenddatumInput.isDisabled()).toBe(true);
     });

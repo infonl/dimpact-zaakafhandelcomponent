@@ -14,7 +14,7 @@ import {
 } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { createMutationOptions, fromPartial } from "src/test-helpers";
+import { createMutationOptions, fromPartial, required } from "src/test-helpers";
 import { sleep } from "../../../../../setupJest";
 import { FoutAfhandelingService } from "../../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
@@ -127,7 +127,8 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
 
   function fileInput() {
     // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access -- the file input is `display: none` and label-less by design; the upload button opens it programmatically, so it is not in the accessibility tree
-    return container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const input = container.querySelector<HTMLElement>('input[type="file"]');
+    return required(input, "file input");
   }
 
   function dropFiles(...files: File[]) {
@@ -370,7 +371,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
 
     await user.upload(fileInput(), new File(["{}"], "test-form.json"));
 
-    expect(fileInput().value).toBe("");
+    expect(fileInput()).toHaveValue("");
   });
 
   it("reports a task form that cannot be read", async () => {
