@@ -44,10 +44,12 @@ fun createRestTaakZoekObject(
     id: String = "fakeId",
     type: ZoekObjectType = ZoekObjectType.TAAK,
     identificatie: String = "fakeIdentificatie",
+    zaakUuid: String = "fakeZaakUuid",
 ) = RestTaakZoekObject(
     id = id,
     type = type,
     identificatie = identificatie,
+    zaakUuid = zaakUuid,
     rechten = createTaakRechten().toRestTaakRechten()
 )
 

@@ -35,7 +35,7 @@ class RestZoekResultaatConverterTest : BehaviorSpec({
 
     context("convert with ZoekResultaat and RestZoekParameters") {
         given("a ZoekResultaat containing a TaakZoekObject") {
-            val taakZoekObject = createTaakZoekObject()
+            val taakZoekObject = createTaakZoekObject(zaakUUID = "fakeZaakUuid")
             val zoekResultaat = ZoekResultaat(listOf(taakZoekObject), 1L)
             val zoekParameters = createRestZoekParameters(type = ZoekObjectType.TAAK, filters = emptyMap())
             val taakRechten = createTaakRechten()
@@ -48,7 +48,7 @@ class RestZoekResultaatConverterTest : BehaviorSpec({
                 then("it returns a RestZoekResultaat with the correct count") {
                     result.resultCount shouldBe 1L
                     result.results shouldHaveSize 1
-                    (result.results.first() is RestTaakZoekObject) shouldBe true
+                    (result.results.first() as RestTaakZoekObject).zaakUuid shouldBe "fakeZaakUuid"
                 }
             }
         }

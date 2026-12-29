@@ -144,7 +144,7 @@ export class TakenVerdelenDialogComponent {
     this.mutation.mutate({
       taken: this.data.taken.map(({ id, zaakUuid }) => ({
         taakId: id,
-        zaakUuid: zaakUuid ?? "",
+        zaakUuid,
       })),
       behandelaarGebruikersnaam: this.form.value.medewerker?.username,
       reden: this.form.value.reden ?? "",

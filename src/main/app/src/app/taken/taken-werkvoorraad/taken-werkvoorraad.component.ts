@@ -217,7 +217,7 @@ export class TakenWerkvoorraadComponent
     if (!taakZoekObject.groepID) return;
     this.assignToMeMutation.mutate({
       taakId: taakZoekObject.id,
-      zaakUuid: taakZoekObject.zaakUuid ?? "",
+      zaakUuid: taakZoekObject.zaakUuid,
       groepId: taakZoekObject.groepID,
     });
   }

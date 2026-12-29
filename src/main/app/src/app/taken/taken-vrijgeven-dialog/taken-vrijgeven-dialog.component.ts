@@ -80,7 +80,7 @@ export class TakenVrijgevenDialogComponent {
         .filter(({ behandelaarGebruikersnaam }) => !!behandelaarGebruikersnaam)
         .map(({ zaakUuid, id }) => ({
           taakId: id,
-          zaakUuid: zaakUuid ?? "",
+          zaakUuid,
         })),
     });
   }
