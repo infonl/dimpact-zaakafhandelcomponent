@@ -11,7 +11,6 @@ import userEvent from "@testing-library/user-event";
 import { Subject } from "rxjs";
 import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
-import { ZoekVeld } from "../../../model/zoek-veld";
 import { KlantZoekDialog } from "./klant-zoek-dialog.component";
 import { ZaakBetrokkeneFilterComponent } from "./zaak-betrokkene-filter.component";
 
@@ -104,26 +103,14 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
     });
 
     it.each([
-      [ZoekVeld.ZAAK_BETROKKENEN, "betrokkene-roltype.alle"],
-      [ZoekVeld.ZAAK_INITIATOR, "betrokkene-roltype.initiator"],
-      [
-        ZoekVeld.ZAAK_BETROKKENE_MEDE_INITIATOR,
-        "betrokkene-roltype.mede-initiator",
-      ],
-      [
-        ZoekVeld.ZAAK_BETROKKENE_BELANGHEBBENDE,
-        "betrokkene-roltype.belanghebbende",
-      ],
-      [ZoekVeld.ZAAK_BETROKKENE_BESLISSER, "betrokkene-roltype.beslisser"],
-      [ZoekVeld.ZAAK_BETROKKENE_ADVISEUR, "betrokkene-roltype.adviseur"],
-      [
-        ZoekVeld.ZAAK_BETROKKENE_KLANTCONTACTER,
-        "betrokkene-roltype.klantcontacter",
-      ],
-      [
-        ZoekVeld.ZAAK_BETROKKENE_ZAAKCOORDINATOR,
-        "betrokkene-roltype.zaakcoordinator",
-      ],
+      ["ZAAK_BETROKKENEN", "betrokkene-roltype.alle"],
+      ["ZAAK_INITIATOR", "betrokkene-roltype.initiator"],
+      ["ZAAK_BETROKKENE_MEDE_INITIATOR", "betrokkene-roltype.mede-initiator"],
+      ["ZAAK_BETROKKENE_BELANGHEBBENDE", "betrokkene-roltype.belanghebbende"],
+      ["ZAAK_BETROKKENE_BESLISSER", "betrokkene-roltype.beslisser"],
+      ["ZAAK_BETROKKENE_ADVISEUR", "betrokkene-roltype.adviseur"],
+      ["ZAAK_BETROKKENE_KLANTCONTACTER", "betrokkene-roltype.klantcontacter"],
+      ["ZAAK_BETROKKENE_ZAAKCOORDINATOR", "betrokkene-roltype.zaakcoordinator"],
     ])(
       "selects the roltype %s and shows its id, so a recreated filter shows the search it belongs to",
       async (zoekVeld, label) => {
@@ -135,9 +122,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
     );
 
     it("selects the roltype that holds an empty id", async () => {
-      await setup(
-        makeZoekParameters({ [ZoekVeld.ZAAK_BETROKKENE_BESLISSER]: "" }),
-      );
+      await setup(makeZoekParameters({ ZAAK_BETROKKENE_BESLISSER: "" }));
 
       expect(roltypeSelect()).toHaveTextContent("betrokkene-roltype.beslisser");
     });
@@ -151,8 +136,8 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
     it("shows the id of all betrokkenen before that of the initiator", async () => {
       await setup(
         makeZoekParameters({
-          [ZoekVeld.ZAAK_INITIATOR]: "fakeInitiatorId",
-          [ZoekVeld.ZAAK_BETROKKENEN]: "fakeBetrokkeneId",
+          ZAAK_INITIATOR: "fakeInitiatorId",
+          ZAAK_BETROKKENEN: "fakeBetrokkeneId",
         }),
       );
 
@@ -169,14 +154,14 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
   describe("entering an id", () => {
     it("writes the id into the zoekparameters of the parent and emits changed when the field loses focus", async () => {
       const zoekparameters = makeZoekParameters({
-        [ZoekVeld.ZAAK_INITIATOR]: "fakeOldId",
+        ZAAK_INITIATOR: "fakeOldId",
       });
       await setup(zoekparameters);
 
       await enterId("fakeNewId");
 
       expect(zoekparameters.zoeken).toEqual({
-        [ZoekVeld.ZAAK_INITIATOR]: "fakeNewId",
+        ZAAK_INITIATOR: "fakeNewId",
       });
       expect(changed).toHaveBeenCalledTimes(1);
       expect(changed).toHaveBeenCalledWith(undefined);
@@ -189,26 +174,26 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
       await user.type(idField(), "fakeNewId{Enter}");
 
       expect(zoekparameters.zoeken).toEqual({
-        [ZoekVeld.ZAAK_INITIATOR]: "fakeNewId",
+        ZAAK_INITIATOR: "fakeNewId",
       });
       expect(changed).toHaveBeenCalledTimes(1);
     });
 
     it("writes the id under the roltype that the zoekparameters hold", async () => {
       const zoekparameters = makeZoekParameters({
-        [ZoekVeld.ZAAK_BETROKKENE_BESLISSER]: "fakeOldId",
+        ZAAK_BETROKKENE_BESLISSER: "fakeOldId",
       });
       await setup(zoekparameters);
 
       await enterId("fakeNewId");
 
       expect(zoekparameters.zoeken).toEqual({
-        [ZoekVeld.ZAAK_BETROKKENE_BESLISSER]: "fakeNewId",
+        ZAAK_BETROKKENE_BESLISSER: "fakeNewId",
       });
     });
 
     it("does not emit changed when the id is unchanged", async () => {
-      await setup(makeZoekParameters({ [ZoekVeld.ZAAK_INITIATOR]: "fakeId" }));
+      await setup(makeZoekParameters({ ZAAK_INITIATOR: "fakeId" }));
 
       await user.click(idField());
       await user.tab();
@@ -230,14 +215,14 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
   describe("changing the roltype", () => {
     it("moves the id to the selected roltype and emits changed", async () => {
       const zoekparameters = makeZoekParameters({
-        [ZoekVeld.ZAAK_INITIATOR]: "fakeId",
+        ZAAK_INITIATOR: "fakeId",
       });
       await setup(zoekparameters);
 
       await selectRoltype("betrokkene-roltype.adviseur");
 
       expect(zoekparameters.zoeken).toEqual({
-        [ZoekVeld.ZAAK_BETROKKENE_ADVISEUR]: "fakeId",
+        ZAAK_BETROKKENE_ADVISEUR: "fakeId",
       });
       expect(changed).toHaveBeenCalledTimes(1);
     });
@@ -249,7 +234,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
       await selectRoltype("betrokkene-roltype.beslisser");
 
       expect(zoekparameters.zoeken).toEqual({
-        [ZoekVeld.ZAAK_BETROKKENE_BESLISSER]: "",
+        ZAAK_BETROKKENE_BESLISSER: "",
       });
       expect(changed).not.toHaveBeenCalled();
     });
@@ -262,7 +247,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
       await enterId("fakeId");
 
       expect(zoekparameters.zoeken).toEqual({
-        [ZoekVeld.ZAAK_BETROKKENE_ZAAKCOORDINATOR]: "fakeId",
+        ZAAK_BETROKKENE_ZAAKCOORDINATOR: "fakeId",
       });
     });
 
@@ -314,7 +299,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
 
     it("writes the id of the chosen klant into the zoekparameters of the parent and emits changed", async () => {
       const zoekparameters = makeZoekParameters({
-        [ZoekVeld.ZAAK_BETROKKENE_ADVISEUR]: "fakeOldId",
+        ZAAK_BETROKKENE_ADVISEUR: "fakeOldId",
       });
       await setup(zoekparameters);
       await user.click(
@@ -325,7 +310,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
 
       expect(idField()).toHaveValue("fakeBsn");
       expect(zoekparameters.zoeken).toEqual({
-        [ZoekVeld.ZAAK_BETROKKENE_ADVISEUR]: "fakeBsn",
+        ZAAK_BETROKKENE_ADVISEUR: "fakeBsn",
       });
       expect(changed).toHaveBeenCalledTimes(1);
     });
@@ -350,12 +335,8 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
     ])(
       "uses %s as the id of the chosen klant",
       async (_description, klant, id) => {
-        await setup(
-          makeZoekParameters({ [ZoekVeld.ZAAK_INITIATOR]: "fakeOldId" }),
-        );
-        await user.click(
-          screen.getByRole("button", { name: "actie.zoeken.betrokkene" }),
-        );
+        await setup(makeZoekParameters({ ZAAK_INITIATOR: "fakeOldId" }));
+        await user.click(screen.getByText("person"));
 
         await closeDialogWith(fromPartial<Klant>(klant));
 
@@ -365,7 +346,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
 
     it("keeps the zoekparameters and does not emit changed when the dialog closes without a klant", async () => {
       const zoekparameters = makeZoekParameters({
-        [ZoekVeld.ZAAK_INITIATOR]: "fakeOldId",
+        ZAAK_INITIATOR: "fakeOldId",
       });
       await setup(zoekparameters);
       await user.click(
@@ -376,7 +357,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
 
       expect(screen.getByText("person")).not.toHaveClass("active");
       expect(zoekparameters.zoeken).toEqual({
-        [ZoekVeld.ZAAK_INITIATOR]: "fakeOldId",
+        ZAAK_INITIATOR: "fakeOldId",
       });
       expect(changed).not.toHaveBeenCalled();
     });

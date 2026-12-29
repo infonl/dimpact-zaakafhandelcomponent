@@ -6,6 +6,8 @@ package nl.info.zac.util
 
 import jakarta.ws.rs.ApplicationPath
 import jakarta.ws.rs.core.Application
+import nl.info.zac.search.model.FilterVeld
+import nl.info.zac.search.model.ZoekVeld
 import nl.info.zac.websocket.event.FixedScreenEventResourceId
 import nl.info.zac.websocket.event.ScreenEvent
 import org.eclipse.microprofile.openapi.annotations.Components
@@ -18,11 +20,13 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema
 @AllOpen
 @OpenAPIDefinition(
     info = Info(title = "Zaakafhandelcomponent backend API", version = "1.0"),
-    // The websocket messages are not part of any REST operation, so they are added to the OpenAPI spec explicitly
-    // to generate the frontend types for the websocket contract from it.
+    // The websocket messages are not part of any REST operation, and the search fields are only the keys of a map,
+    // which the OpenAPI spec describes as strings. They are added explicitly to generate the frontend types from them.
     components = Components(
         schemas = [
             Schema(name = "ScreenEvent", implementation = ScreenEvent::class),
+            Schema(name = "ZoekVeld", implementation = ZoekVeld::class),
+            Schema(name = "FilterVeld", implementation = FilterVeld::class),
             Schema(
                 name = "FixedScreenEventResourceId",
                 type = SchemaType.STRING,

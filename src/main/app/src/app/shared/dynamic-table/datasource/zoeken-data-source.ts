@@ -10,7 +10,6 @@ import { MatPaginator } from "@angular/material/paginator";
 import { MatSort } from "@angular/material/sort";
 import { BehaviorSubject, Observable, Subscription, merge } from "rxjs";
 import { tap } from "rxjs/operators";
-import { FilterVeld } from "../../../zoeken/model/filter-veld";
 import {
   ZoekParameters,
   getDefaultZoekParameters,
@@ -34,7 +33,9 @@ export abstract class ZoekenDataSource<
     getDefaultZoekParameters(),
   );
   private readonly beschikbareFiltersState = signal<
-    Partial<Record<FilterVeld, GeneratedType<"FilterResultaat">[]>>
+    Partial<
+      Record<GeneratedType<"FilterVeld">, GeneratedType<"FilterResultaat">[]>
+    >
   >({});
   private readonly totalItemsState = signal(0);
   private readonly rows = signal<OBJECT[]>([]);
@@ -53,7 +54,7 @@ export abstract class ZoekenDataSource<
 
   set beschikbareFilters(
     beschikbareFilters: Partial<
-      Record<FilterVeld, GeneratedType<"FilterResultaat">[]>
+      Record<GeneratedType<"FilterVeld">, GeneratedType<"FilterResultaat">[]>
     >,
   ) {
     this.beschikbareFiltersState.set(beschikbareFilters);

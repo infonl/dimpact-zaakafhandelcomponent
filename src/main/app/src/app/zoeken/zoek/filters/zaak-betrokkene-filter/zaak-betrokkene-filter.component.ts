@@ -20,34 +20,33 @@ import { MatInputModule } from "@angular/material/input";
 import { MatSelectModule } from "@angular/material/select";
 import { TranslatePipe } from "@ngx-translate/core";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
-import { ZoekVeld } from "../../../model/zoek-veld";
 import { KlantZoekDialog } from "./klant-zoek-dialog.component";
 
 const ROLTYPEN = [
-  { zoekVeld: ZoekVeld.ZAAK_BETROKKENEN, label: "betrokkene-roltype.alle" },
-  { zoekVeld: ZoekVeld.ZAAK_INITIATOR, label: "betrokkene-roltype.initiator" },
+  { zoekVeld: "ZAAK_BETROKKENEN", label: "betrokkene-roltype.alle" },
+  { zoekVeld: "ZAAK_INITIATOR", label: "betrokkene-roltype.initiator" },
   {
-    zoekVeld: ZoekVeld.ZAAK_BETROKKENE_MEDE_INITIATOR,
+    zoekVeld: "ZAAK_BETROKKENE_MEDE_INITIATOR",
     label: "betrokkene-roltype.mede-initiator",
   },
   {
-    zoekVeld: ZoekVeld.ZAAK_BETROKKENE_BELANGHEBBENDE,
+    zoekVeld: "ZAAK_BETROKKENE_BELANGHEBBENDE",
     label: "betrokkene-roltype.belanghebbende",
   },
   {
-    zoekVeld: ZoekVeld.ZAAK_BETROKKENE_BESLISSER,
+    zoekVeld: "ZAAK_BETROKKENE_BESLISSER",
     label: "betrokkene-roltype.beslisser",
   },
   {
-    zoekVeld: ZoekVeld.ZAAK_BETROKKENE_ADVISEUR,
+    zoekVeld: "ZAAK_BETROKKENE_ADVISEUR",
     label: "betrokkene-roltype.adviseur",
   },
   {
-    zoekVeld: ZoekVeld.ZAAK_BETROKKENE_KLANTCONTACTER,
+    zoekVeld: "ZAAK_BETROKKENE_KLANTCONTACTER",
     label: "betrokkene-roltype.klantcontacter",
   },
   {
-    zoekVeld: ZoekVeld.ZAAK_BETROKKENE_ZAAKCOORDINATOR,
+    zoekVeld: "ZAAK_BETROKKENE_ZAAKCOORDINATOR",
     label: "betrokkene-roltype.zaakcoordinator",
   },
 ] as const;
@@ -76,12 +75,12 @@ export class ZaakBetrokkeneFilterComponent {
   readonly changed = output();
 
   protected readonly roltypen = ROLTYPEN;
-  protected readonly roltype = linkedSignal<ZoekVeld>(
+  protected readonly roltype = linkedSignal<GeneratedType<"ZoekVeld">>(
     () =>
       ROLTYPEN.find(
         ({ zoekVeld }) =>
           this.zoekparameters().zoeken?.[zoekVeld] !== undefined,
-      )?.zoekVeld ?? ZoekVeld.ZAAK_INITIATOR,
+      )?.zoekVeld ?? "ZAAK_INITIATOR",
   );
   protected readonly klantId = linkedSignal(
     () => this.zoekparameters().zoeken?.[this.roltype()] ?? "",
@@ -123,7 +122,7 @@ export class ZaakBetrokkeneFilterComponent {
     this.changed.emit();
   }
 
-  protected roltypeChanged(roltype: ZoekVeld): void {
+  protected roltypeChanged(roltype: GeneratedType<"ZoekVeld">): void {
     const zoeken = this.zoekparameters().zoeken;
     const id = zoeken?.[this.roltype()];
     if (zoeken) {

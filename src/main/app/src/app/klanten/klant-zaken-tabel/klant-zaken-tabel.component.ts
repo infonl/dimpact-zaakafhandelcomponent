@@ -37,7 +37,6 @@ import {
   hasActiveSearchFilters,
   ZoekParameters,
 } from "../../zoeken/model/zoek-parameters";
-import { ZoekVeld } from "../../zoeken/model/zoek-veld";
 import { ZoekenService } from "../../zoeken/zoeken.service";
 import { KlantenService } from "../klanten.service";
 
@@ -209,7 +208,7 @@ export class KlantZakenTabelComponent {
   private setBetrokkeneFieldToSolrKeyName(betrokkene: string | null): string {
     return betrokkene
       ? "zaak_betrokkene_" + betrokkene.replace(/ /g, "_")
-      : ZoekVeld.ZAAK_BETROKKENEN;
+      : "ZAAK_BETROKKENEN";
   }
 
   private makeSolrKeyNameReadableBetrokkeneType(fieldName: string): string {
