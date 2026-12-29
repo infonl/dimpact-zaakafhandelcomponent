@@ -112,7 +112,7 @@ describe(ZoekComponent.name, () => {
       const request = await nextSearchRequest();
       expect(request.request.body).toEqual(
         expect.objectContaining({
-          zoeken: { [ZoekVeld.ALLE]: "fakeTrefwoord" },
+          zoeken: { ALLE: "fakeTrefwoord" },
         }),
       );
       request.flush(makeZoekResultaat());

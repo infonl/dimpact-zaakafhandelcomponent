@@ -65,7 +65,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
         val response = itestHttpClient.performPutRequest(
             url = "$ZAC_API_URI/ontkoppeldedocumenten",
             requestBodyAsString = JSONObject(
-                mapOf("page" to 0, "maxResults" to 100, "sort" to "", "order" to "") + filters
+                mapOf("page" to 0, "maxResults" to 100, "sort" to "") + filters
             ).toString(),
             testUser = COORDINATOR_1
         )
@@ -130,7 +130,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
 
         `when`("the list is filtered on part of the titel in another case and sorted on ontkoppeldOp ascending") {
             val documentUuids = listDetachedDocumentUuids(
-                mapOf(titleFilter, "sort" to "ontkoppeldOp", "order" to "asc")
+                mapOf(titleFilter, "sort" to "ontkoppeldOp", "order" to "ASC")
             )
 
             then("both documents are listed, the first detached one first") {
@@ -140,7 +140,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
 
         `when`("the list is sorted on ontkoppeldOp descending") {
             val documentUuids = listDetachedDocumentUuids(
-                mapOf(titleFilter, "sort" to "ontkoppeldOp", "order" to "desc")
+                mapOf(titleFilter, "sort" to "ontkoppeldOp", "order" to "DESC")
             )
 
             then("the last detached document is listed first") {
@@ -214,7 +214,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
                             "page": 0,
                             "maxResults": 25,
                             "sort": "",
-                            "order": ""
+                            "order": null
                         }
                     """.trimIndent(),
                     testUser = COORDINATOR_1
@@ -259,7 +259,7 @@ class DetachedDocumentRestServiceTest : BehaviorSpec({
                                     "page": 0,
                                     "maxResults": 25,
                                     "sort": "",
-                                    "order": ""
+                                    "order": null
                                 }
                             """.trimIndent(),
                             testUser = COORDINATOR_1

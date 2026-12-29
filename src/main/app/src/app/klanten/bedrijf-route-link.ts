@@ -7,7 +7,7 @@ import { GeneratedType } from "../shared/utils/generated-types";
 import { BetrokkeneIdentificatie } from "../zaken/model/betrokkeneIdentificatie";
 
 export function buildBedrijfRouteLink(
-  bedrijf?: GeneratedType<"RestBedrijf"> | null,
+  bedrijf?: GeneratedType<"RestBedrijf" | "RestZaakBetrokkene"> | null,
 ) {
   if (!bedrijf) return;
   const tempBedrijf = new BetrokkeneIdentificatie(bedrijf);

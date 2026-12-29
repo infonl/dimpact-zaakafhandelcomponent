@@ -27,8 +27,8 @@ import nl.info.zac.identity.IdentityService
 import nl.info.zac.identity.model.createGroup
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.exception.PolicyException
-import nl.info.zac.search.model.SorteerRichting
 import nl.info.zac.search.model.SorteerVeld
+import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.signalering.SignaleringService
 import nl.info.zac.signalering.model.CheckedSignaleringen
 import nl.info.zac.signalering.model.InvalidSignalering

@@ -39,7 +39,9 @@ import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell
 import { injectLastSuccessfulSearch } from "../../shared/http/last-successful-search";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
+import { SortDirectionPipe } from "../../shared/pipes/sort-direction.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { toSorteerRichting } from "../../shared/utils/sort-direction";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { TakenMijnDatasource } from "../../taken/taken-mijn/taken-mijn-datasource";
 import {
@@ -52,6 +54,7 @@ import { DashboardCardComponent } from "../dashboard-card/dashboard-card.compone
 @Component({
   selector: "zac-taak-zoeken-card",
   imports: [
+    SortDirectionPipe,
     ZaakIdentificatieComponent,
     MatTable,
     MatSort,
@@ -104,7 +107,7 @@ export class TaakZoekenCardComponent extends DashboardCardComponent<
   private readonly requestedZoekParameters = signal<ZoekParameters>({
     ...TakenMijnDatasource.mijnLopendeTaken(getDefaultZoekParameters()),
     sorteerVeld: "TAAK_CREATIEDATUM",
-    sorteerRichting: "desc",
+    sorteerRichting: "DESC",
     rows: this.pageSize,
     page: 0,
   });
@@ -146,7 +149,7 @@ export class TaakZoekenCardComponent extends DashboardCardComponent<
         this.search.request({
           ...this.zoekParameters(),
           sorteerVeld: active as GeneratedType<"SorteerVeld">,
-          sorteerRichting: direction,
+          sorteerRichting: toSorteerRichting(direction),
           page: 0,
         });
       });

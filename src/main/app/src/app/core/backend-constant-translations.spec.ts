@@ -148,9 +148,8 @@ const dashboardCardIds = valuesOf<GeneratedType<"DashboardCardId">>({
   MIJN_ZAKEN_WAARSCHUWING: true,
 });
 
-// The ZGW client serialises EMPTY as "", which the templates skip as falsy.
 const informatieobjectStatuses = valuesOf<
-  Exclude<GeneratedType<"RestInformatieobjectStatus">, "EMPTY">
+  GeneratedType<"RestInformatieobjectStatus">
 >({
   IN_BEWERKING: true,
   TER_VASTSTELLING: true,
@@ -158,10 +157,7 @@ const informatieobjectStatuses = valuesOf<
   GEARCHIVEERD: true,
 });
 
-// The ZGW client serialises EMPTY as "", which the templates skip as falsy.
-const vervalredenen = valuesOf<
-  Exclude<GeneratedType<"RestBesluitVervalreden">, "EMPTY">
->({
+const vervalredenen = valuesOf<GeneratedType<"RestBesluitVervalreden">>({
   TIJDELIJK: true,
   INGETROKKEN_OVERHEID: true,
   INGETROKKEN_BELANGHEBBENDE: true,
@@ -260,6 +256,17 @@ const bedrijfTypes = valuesOf<GeneratedType<"BedrijfType">>({
   HOOFDVESTIGING: true,
   NEVENVESTIGING: true,
   RECHTSPERSOON: true,
+});
+
+const bedrijfAdresTypes = valuesOf<GeneratedType<"RestBedrijfAdresType">>({
+  BEZOEKADRES: true,
+  CORRESPONDENTIEADRES: true,
+});
+
+const ondertekeningSoorten = valuesOf<GeneratedType<"RestOndertekeningSoort">>({
+  ANALOOG: true,
+  DIGITAAL: true,
+  PKI: true,
 });
 
 const snackbarScreenEventObjectTypes: GeneratedType<"ScreenEventType">[] = [
@@ -403,6 +410,16 @@ const DYNAMIC_KEYS = [
   {
     description: "bedrijf type",
     keys: bedrijfTypes.map((type) => toI18nKey(type)),
+  },
+  {
+    description: "bedrijf adres type",
+    keys: bedrijfAdresTypes.map((type) => toI18nKey(type)),
+  },
+  {
+    description: "ondertekening soort",
+    keys: ondertekeningSoorten.map((soort) =>
+      toI18nKey(`ondertekening.soort.${soort}`),
+    ),
   },
   {
     description: "changed object type and operation in a screen event",

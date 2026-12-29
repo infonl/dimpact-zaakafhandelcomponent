@@ -4,6 +4,7 @@
  */
 package nl.info.zac.app.klant.model.bedrijven
 
+import nl.info.client.kvk.model.BedrijfType
 import nl.info.client.kvk.zoeken.model.generated.AdresType
 import nl.info.client.kvk.zoeken.model.generated.ResultaatItem
 import nl.info.zac.app.klant.model.klant.RestKlant
@@ -12,7 +13,6 @@ import nl.info.zac.identification.IdentificatieType
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NON_BREAKING_SPACE
 import nl.info.zac.util.NoArgConstructor
-import java.util.Locale
 
 @AllOpen
 @NoArgConstructor
@@ -21,7 +21,7 @@ data class RestBedrijf(
     var kvkNummer: String? = null,
     var rsin: String? = null,
     var adres: RestBedrijfAdres? = null,
-    var type: String? = null,
+    var type: BedrijfType? = null,
     override var emailadres: String? = null,
     override var naam: String? = null,
     override var telefoonnummer: String? = null
@@ -51,10 +51,10 @@ fun ResultaatItem.toRestBedrijf(): RestBedrijf {
         vestigingsnummer = this.vestigingsnummer,
         naam = this.toName(),
         rsin = this.rsin,
-        type = this.type.uppercase(Locale.getDefault()),
+        type = BedrijfType.fromValue(this.type),
         adres = volledigAdres?.let {
             RestBedrijfAdres(
-                type = adresType.toString(),
+                type = RestBedrijfAdresType.BEZOEKADRES,
                 isAfgeschermd = false,
                 volledigAdres = it,
                 postcode = this.adres?.binnenlandsAdres?.postcode

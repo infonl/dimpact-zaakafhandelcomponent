@@ -25,7 +25,7 @@
           matSortDisableClear
           [dataSource]="documenten()"
           [matSortActive]="listParameters().sort ?? ''"
-          [matSortDirection]="listParameters().order ?? ''"
+          [matSortDirection]="listParameters().order | zacSortDirection"
           (matSortChange)="sortChanged($event)"
         >
           <ng-container matColumnDef="identificatie_filter">

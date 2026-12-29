@@ -24,7 +24,7 @@ export class ZakenWerkvoorraadDatasource extends ZoekenDataSource<
       type: "ZAAK",
       alleenOpenstaandeZaken: true,
       sorteerVeld: "ZAAK_IDENTIFICATIE",
-      sorteerRichting: "asc",
+      sorteerRichting: "ASC",
     } satisfies ZoekParameters;
   }
 }

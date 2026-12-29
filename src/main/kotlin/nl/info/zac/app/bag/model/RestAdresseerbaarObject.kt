@@ -18,7 +18,9 @@ import nl.info.zac.util.joinNonBlank
 class RestAdresseerbaarObject : RestBagObject() {
     var typeAdresseerbaarObject: RestAdresseerbaarObjectType? = null
 
-    var status: String? = null
+    var status: RestAdresseerbaarObjectStatus? = null
+
+    var statusWeergave: String? = null
 
     var vboDoel: String? = null
 
@@ -47,7 +49,8 @@ fun AdresseerbaarObjectIOHal.toRestAdresseerbaarObject() =
 private fun Ligplaats.toRestAdresseerbaarObject() = RestAdresseerbaarObject().apply {
     typeAdresseerbaarObject = RestAdresseerbaarObjectType.LIGPLAATS
     identificatie = this@toRestAdresseerbaarObject.identificatie
-    status = this@toRestAdresseerbaarObject.status.toString()
+    status = this@toRestAdresseerbaarObject.status?.toEnumWithSameName()
+    statusWeergave = this@toRestAdresseerbaarObject.status?.toString()
     isGeconstateerd = this@toRestAdresseerbaarObject.geconstateerd == Indicatie.J
     geometry = this@toRestAdresseerbaarObject.geometrie.toRestGeometry()
 }
@@ -55,7 +58,8 @@ private fun Ligplaats.toRestAdresseerbaarObject() = RestAdresseerbaarObject().ap
 private fun Standplaats.toRestAdresseerbaarObject() = RestAdresseerbaarObject().apply {
     typeAdresseerbaarObject = RestAdresseerbaarObjectType.STANDPLAATS
     identificatie = this@toRestAdresseerbaarObject.identificatie
-    status = this@toRestAdresseerbaarObject.status.toString()
+    status = this@toRestAdresseerbaarObject.status?.toEnumWithSameName()
+    statusWeergave = this@toRestAdresseerbaarObject.status?.toString()
     isGeconstateerd = this@toRestAdresseerbaarObject.geconstateerd == Indicatie.J
     geometry = this@toRestAdresseerbaarObject.geometrie.toRestGeometry()
 }
@@ -63,7 +67,8 @@ private fun Standplaats.toRestAdresseerbaarObject() = RestAdresseerbaarObject().
 private fun Verblijfsobject.toRestAdresseerbaarObject() = RestAdresseerbaarObject().apply {
     typeAdresseerbaarObject = RestAdresseerbaarObjectType.VERBLIJFSOBJECT
     identificatie = this@toRestAdresseerbaarObject.identificatie
-    status = this@toRestAdresseerbaarObject.status.toString()
+    status = this@toRestAdresseerbaarObject.status?.toEnumWithSameName()
+    statusWeergave = this@toRestAdresseerbaarObject.status?.toString()
     isGeconstateerd = this@toRestAdresseerbaarObject.geconstateerd == Indicatie.J
     vboDoel = this@toRestAdresseerbaarObject.gebruiksdoelen.orEmpty().joinToString(", ")
     vboOppervlakte = this@toRestAdresseerbaarObject.oppervlakte ?: 0

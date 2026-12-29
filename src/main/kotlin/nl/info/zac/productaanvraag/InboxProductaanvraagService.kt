@@ -70,7 +70,7 @@ class InboxProductaanvraagService @Inject constructor(
         val query = builder.createQuery(InboxProductaanvraag::class.java)
         val root = query.from(InboxProductaanvraag::class.java)
         listParameters.sorting?.let { sorting ->
-            if (sorting.direction == SorteerRichting.ASCENDING) {
+            if (sorting.direction == SorteerRichting.ASC) {
                 query.orderBy(builder.asc(root.get<Any>(sorting.field)))
             } else {
                 query.orderBy(builder.desc(root.get<Any>(sorting.field)))

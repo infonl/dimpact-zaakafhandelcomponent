@@ -143,7 +143,7 @@ class InboxProductaanvraagServiceTest : BehaviorSpec({
 
         given("list parameters with ascending sorting") {
             val listParameters = InboxProductaanvraagListParameters().apply {
-                sorting = Sorting(InboxProductaanvraag.TYPE, SorteerRichting.ASCENDING)
+                sorting = Sorting(InboxProductaanvraag.TYPE, SorteerRichting.ASC)
             }
             val typedQuery = mockk<TypedQuery<InboxProductaanvraag>>(relaxed = true) {
                 every { resultList } returns emptyList()
@@ -162,7 +162,7 @@ class InboxProductaanvraagServiceTest : BehaviorSpec({
 
         given("list parameters with descending sorting") {
             val listParameters = InboxProductaanvraagListParameters().apply {
-                sorting = Sorting(InboxProductaanvraag.TYPE, SorteerRichting.DESCENDING)
+                sorting = Sorting(InboxProductaanvraag.TYPE, SorteerRichting.DESC)
             }
             val typedQuery = mockk<TypedQuery<InboxProductaanvraag>>(relaxed = true) {
                 every { resultList } returns emptyList()

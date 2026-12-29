@@ -21,6 +21,7 @@ import {
   WerklijstZoekParameter,
 } from "../../storage/session-storage.util";
 import { GeneratedType } from "../../utils/generated-types";
+import { toSortDirection, toSorteerRichting } from "../../utils/sort-direction";
 import { ColumnPickerValue } from "../column-picker/column-picker-value";
 import { ZoekenColumn } from "../model/zoeken-column";
 
@@ -111,7 +112,7 @@ export abstract class ZoekenDataSource<
     this.zoekParameters = {
       ...getDefaultZoekParameters(),
       ...SessionStorageUtil.getItem(
-        `${werklijst}_ZOEKPARAMETERS` satisfies WerklijstZoekParameter,
+        `${werklijst}_LIJSTPARAMETERS` satisfies WerklijstZoekParameter,
         getDefaultZoekParameters(),
       ),
     };
@@ -131,13 +132,15 @@ export abstract class ZoekenDataSource<
     this.zoekParameters = this.initZoekparameters(this.zoekParameters);
     this.zoekParameters.page = this.paginator.pageIndex;
     this.zoekParameters.rows = this.paginator.pageSize;
-    this.zoekParameters.sorteerRichting = this.sort.direction;
+    this.zoekParameters.sorteerRichting = toSorteerRichting(
+      this.sort.direction,
+    );
     this.zoekParameters.sorteerVeld = this.sort.active
       ? (this.sort.active as GeneratedType<"SorteerVeld">)
       : undefined;
 
     return SessionStorageUtil.setItem(
-      `${this.werklijst}_ZOEKPARAMETERS` satisfies WerklijstZoekParameter,
+      `${this.werklijst}_LIJSTPARAMETERS` satisfies WerklijstZoekParameter,
       this.zoekParameters,
     );
   }
@@ -180,7 +183,7 @@ export abstract class ZoekenDataSource<
 
   private revert(zoekParameters: ZoekParameters) {
     this.zoekParameters = SessionStorageUtil.setItem(
-      `${this.werklijst}_ZOEKPARAMETERS` satisfies WerklijstZoekParameter,
+      `${this.werklijst}_LIJSTPARAMETERS` satisfies WerklijstZoekParameter,
       zoekParameters,
     );
     this.paginator.pageIndex = zoekParameters.page;
@@ -290,11 +293,11 @@ export abstract class ZoekenDataSource<
 
   reset() {
     this.zoekParameters = SessionStorageUtil.setItem(
-      `${this.werklijst}_ZOEKPARAMETERS` satisfies WerklijstZoekParameter,
+      `${this.werklijst}_LIJSTPARAMETERS` satisfies WerklijstZoekParameter,
       { ...getDefaultZoekParameters(), rows: this.paginator.pageSize },
     );
     this.sort.active = this.zoekParameters.sorteerVeld ?? "";
-    this.sort.direction = this.zoekParameters.sorteerRichting;
+    this.sort.direction = toSortDirection(this.zoekParameters.sorteerRichting);
     this.paginator.pageIndex = 0;
     this.load();
   }
@@ -343,7 +346,9 @@ export abstract class ZoekenDataSource<
         if (this.zoekParameters.sorteerVeld)
           this.sort.active = this.zoekParameters.sorteerVeld;
         if (this.zoekParameters.sorteerRichting)
-          this.sort.direction = this.zoekParameters.sorteerRichting;
+          this.sort.direction = toSortDirection(
+            this.zoekParameters.sorteerRichting,
+          );
         this.load();
       } else if (actieveZoekopdracht === null) {
         this.reset();
@@ -357,7 +362,7 @@ export abstract class ZoekenDataSource<
     this.zoekParameters.page = 0;
 
     SessionStorageUtil.setItem(
-      `${this.werklijst}_ZOEKPARAMETERS` satisfies WerklijstZoekParameter,
+      `${this.werklijst}_LIJSTPARAMETERS` satisfies WerklijstZoekParameter,
       this.zoekParameters,
     );
   }

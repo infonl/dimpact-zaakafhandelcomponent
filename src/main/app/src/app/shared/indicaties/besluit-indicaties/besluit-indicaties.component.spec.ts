@@ -84,15 +84,15 @@ describe(BesluitIndicatiesComponent.name, () => {
   it("shows INGETROKKEN once the besluit input changes to an ingetrokken besluit", async () => {
     const { rerender } = await setup(makeBesluit({ isIngetrokken: false }));
 
-    fixture.componentRef.setInput(
-      "besluit",
-      makeBesluit({
-        isIngetrokken: true,
-        vervalreden: "INGETROKKEN_BELANGHEBBENDE",
-      }),
-    );
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await rerender({
+      inputs: {
+        besluit: makeBesluit({
+          isIngetrokken: true,
+          vervalreden: "INGETROKKEN_BELANGHEBBENDE",
+        }),
+      },
+      partialUpdate: true,
+    });
 
     const chip = await screen.findByRole("presentation", {
       description: "Ingetrokken door de belanghebbende",

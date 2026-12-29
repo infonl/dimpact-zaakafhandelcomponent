@@ -9,7 +9,7 @@ import jakarta.validation.constraints.PositiveOrZero
 import jakarta.ws.rs.DefaultValue
 import jakarta.ws.rs.QueryParam
 import nl.info.zac.app.shared.RestPageParameters
-import nl.info.zac.search.model.SorteerRichting
+import nl.info.zac.shared.model.SorteerRichting
 import java.time.LocalDate
 
 // Not a data class: RESTEasy fills a @BeanParam through a no-arg constructor that must run the initializers.

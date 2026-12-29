@@ -16,7 +16,10 @@ export class BetrokkeneIdentificatie implements GeneratedType<"BetrokkeneIdentif
 
   constructor(
     betrokkene: GeneratedType<
-      "RestPersoon" | "RestBedrijf" | "BetrokkeneIdentificatie"
+      | "RestPersoon"
+      | "RestBedrijf"
+      | "RestZaakBetrokkene"
+      | "BetrokkeneIdentificatie"
     >,
   ) {
     this.type = this.getType(betrokkene);
@@ -56,7 +59,7 @@ export class BetrokkeneIdentificatie implements GeneratedType<"BetrokkeneIdentif
           ("rsin" in betrokkene && betrokkene.rsin !== null)
         ) {
           this.kvkNummer = betrokkene.kvkNummer; // A `rechtspersoon` has the type RSIN
-          this.rsin = betrokkene.rsin;
+          if ("rsin" in betrokkene) this.rsin = betrokkene.rsin;
           break;
         }
         throw new Error(
@@ -71,7 +74,10 @@ export class BetrokkeneIdentificatie implements GeneratedType<"BetrokkeneIdentif
 
   private getType(
     betrokkene: GeneratedType<
-      "RestPersoon" | "RestBedrijf" | "BetrokkeneIdentificatie"
+      | "RestPersoon"
+      | "RestBedrijf"
+      | "RestZaakBetrokkene"
+      | "BetrokkeneIdentificatie"
     >,
   ): GeneratedType<"IdentificatieType"> {
     if ("identificatieType" in betrokkene && betrokkene.identificatieType) {
@@ -79,15 +85,13 @@ export class BetrokkeneIdentificatie implements GeneratedType<"BetrokkeneIdentif
     }
 
     if ("type" in betrokkene) {
-      switch (
-        betrokkene.type as GeneratedType<"BedrijfType" | "IdentificatieType">
-      ) {
+      switch (betrokkene.type) {
         case "RECHTSPERSOON":
         case "RSIN":
           return "RSIN";
         case "VN":
         case "BSN":
-          return betrokkene.type as GeneratedType<"IdentificatieType">;
+          return betrokkene.type;
         default:
           throw new Error(`Unsupported betrokkene type "${betrokkene.type}"`);
       }

@@ -30,11 +30,11 @@ import { provideZacDateAdapter } from "../../date-time";
 import { OntkoppeldeDocumentenService } from "../ontkoppelde-documenten.service";
 import { OntkoppeldeDocumentenListComponent } from "./ontkoppelde-documenten-list.component";
 
-const SEARCH_PARAMETERS_KEY = "ONTKOPPELDE_DOCUMENTEN_ZOEKPARAMETERS";
+const SEARCH_PARAMETERS_KEY = "ONTKOPPELDE_DOCUMENTEN_LIJSTPARAMETERS";
 
 const UNFILTERED_REQUEST_BODY = {
   sort: "ontkoppeldOp",
-  order: "desc",
+  order: "DESC",
   filtersType: "DetachedDocumentListParameters",
   page: 0,
   maxResults: 10,
@@ -320,7 +320,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
 
     expect(await lastListRequestBody()).toMatchObject({
       sort: "titel",
-      order: "asc",
+      order: "ASC",
     });
   });
 
@@ -350,7 +350,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
 
     expect(rememberedParameters()).toMatchObject({
       sort: "titel",
-      order: "asc",
+      order: "ASC",
       page: 0,
     });
   });
@@ -545,7 +545,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
           json: JSON.stringify({
             titel: "Aanvraag",
             sort: "titel",
-            order: "asc",
+            order: "ASC",
             filtersType: "DetachedDocumentListParameters",
           }),
         }),
@@ -554,7 +554,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
       expect(await lastListRequestBody()).toMatchObject({
         titel: "Aanvraag",
         sort: "titel",
-        order: "asc",
+        order: "ASC",
       });
     });
 

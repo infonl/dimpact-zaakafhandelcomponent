@@ -20,8 +20,11 @@
       [value]="adresseerbaarObject().vboDoel"
     />
   }
-  @if (adresseerbaarObject().status) {
-    <zac-static-text label="status" [value]="adresseerbaarObject().status" />
+  @if (adresseerbaarObject().statusWeergave) {
+    <zac-static-text
+      label="status"
+      [value]="adresseerbaarObject().statusWeergave"
+    />
   }
   @if (
     adresseerbaarObject().typeAdresseerbaarObject === "VERBLIJFSOBJECT" &&

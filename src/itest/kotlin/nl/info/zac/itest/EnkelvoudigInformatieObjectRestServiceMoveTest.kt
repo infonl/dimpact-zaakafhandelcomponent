@@ -43,7 +43,7 @@ class EnkelvoudigInformatieObjectRestServiceMoveTest : BehaviorSpec({
         val response = itestHttpClient.performPutRequest(
             url = "$ZAC_API_URI/$worklist",
             requestBodyAsString = JSONObject(
-                mapOf("page" to 0, "maxResults" to 10, "sort" to "", "order" to "", "titel" to title)
+                mapOf("page" to 0, "maxResults" to 10, "sort" to "", "titel" to title)
             ).toString(),
             testUser = COORDINATOR_1
         )

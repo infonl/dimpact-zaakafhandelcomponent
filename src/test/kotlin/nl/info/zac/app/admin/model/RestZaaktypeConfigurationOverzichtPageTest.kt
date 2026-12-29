@@ -13,7 +13,7 @@ import nl.info.zac.app.admin.model.RestZaaktypeConfigurationSortField.EINDE_GELD
 import nl.info.zac.app.admin.model.RestZaaktypeConfigurationSortField.OMSCHRIJVING
 import nl.info.zac.app.admin.model.RestZaaktypeConfigurationSortField.PROCESS_DEFINITION
 import nl.info.zac.app.admin.model.RestZaaktypeConfigurationSortField.VALIDE
-import nl.info.zac.search.model.SorteerRichting
+import nl.info.zac.shared.model.SorteerRichting
 import java.time.LocalDate
 
 class RestZaaktypeConfigurationOverzichtPageTest : BehaviorSpec({

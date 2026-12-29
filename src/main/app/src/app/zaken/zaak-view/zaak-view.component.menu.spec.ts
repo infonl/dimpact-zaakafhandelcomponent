@@ -469,16 +469,14 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("should not show the button when the afleidingswijze is not EIGENSCHAP", async () => {
-      mockActivatedRoute.data.next({
-        zaak: {
-          ...brondatumZettenZaak,
-          resultaat: fromPartial<GeneratedType<"RestZaakResultaat">>({
-            resultaattype: fromPartial<GeneratedType<"RestResultaattype">>({
-              bronArchiefprocedure: fromPartial<
-                GeneratedType<"RestBrondatumArchiefprocedure">
-              >({
-                afleidingswijze: "TERMIJN",
-              }),
+      await renderZaak({
+        ...brondatumZettenZaak,
+        resultaat: fromPartial<GeneratedType<"RestZaakResultaat">>({
+          resultaattype: fromPartial<GeneratedType<"RestResultaattype">>({
+            bronArchiefprocedure: fromPartial<
+              GeneratedType<"RestBrondatumArchiefprocedure">
+            >({
+              afleidingswijze: "TERMIJN",
             }),
           }),
         }),

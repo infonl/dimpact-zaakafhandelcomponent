@@ -44,9 +44,9 @@ import nl.info.zac.mail.model.Bronnen
 import nl.info.zac.mailtemplates.model.MailGegevens
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.search.SearchService
-import nl.info.zac.search.model.SorteerRichting
 import nl.info.zac.search.model.SorteerVeld
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
+import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.signalering.log.InvalidSignaleringFound
 import nl.info.zac.signalering.log.InvalidSignaleringenKept
 import nl.info.zac.signalering.log.OldSignaleringenDeletionCompleted

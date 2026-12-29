@@ -155,25 +155,6 @@ class ZaaktypeConfigurationRestServicePagingTest : BehaviorSpec({
             }
         }
 
-        `when`("the beheerder lists the zaaktype configurations with an empty sort order") {
-            val emptySortOrder = listZaaktypeConfigurationPage(
-                "rows" to ALL_ROWS,
-                "sortField" to "OMSCHRIJVING",
-                "sortOrder" to ""
-            )
-            val ascendingSortOrder = listZaaktypeConfigurationPage(
-                "rows" to ALL_ROWS,
-                "sortField" to "OMSCHRIJVING",
-                "sortOrder" to "ASC"
-            )
-
-            then("the configurations are sorted ascending, as without a sort order") {
-                emptySortOrder.code shouldBe HTTP_OK
-                emptySortOrder.zaaktypeConfigurationOverzichten().zaaktypeUuids() shouldBe
-                    ascendingSortOrder.zaaktypeConfigurationOverzichten().zaaktypeUuids()
-            }
-        }
-
         `when`("the beheerder lists the zaaktype configurations with a begin geldigheid that has a time in UTC") {
             val response = listZaaktypeConfigurationPage("beginGeldigheidFrom" to "2025-06-30T22:00:00.000Z")
 

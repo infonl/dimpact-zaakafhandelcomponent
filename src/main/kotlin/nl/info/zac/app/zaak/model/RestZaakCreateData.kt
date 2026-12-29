@@ -7,13 +7,14 @@ package nl.info.zac.app.zaak.model
 import jakarta.json.bind.annotation.JsonbProperty
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Size
-import nl.info.client.zgw.zrc.model.generated.VertrouwelijkheidaanduidingEnum
 import nl.info.client.zgw.zrc.model.generated.Zaak
 import nl.info.client.zgw.zrc.model.generated.Zaak.OMSCHRIJVING_MAX_LENGTH
 import nl.info.client.zgw.zrc.model.generated.Zaak.TOELICHTING_MAX_LENGTH
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.app.identity.model.RestGroup
 import nl.info.zac.app.identity.model.RestUser
+import nl.info.zac.app.shared.RestVertrouwelijkheidaanduiding
+import nl.info.zac.app.shared.toEnumWithSameName
 import nl.info.zac.identification.BetrokkeneIdentificatie
 import nl.info.zac.time.ZacTime
 import nl.info.zac.util.AllOpen
@@ -48,7 +49,7 @@ data class RestZaakCreateData(
     var toelichting: String? = null,
 
     var uiterlijkeEinddatumAfdoening: LocalDate? = null,
-    var vertrouwelijkheidaanduiding: String? = null,
+    var vertrouwelijkheidaanduiding: RestVertrouwelijkheidaanduiding? = null,
     var zaakgeometrie: RestGeometry? = null,
     var zaaktype: RestZaaktype
 )
@@ -79,10 +80,7 @@ fun RestZaakCreateData.toZaak(
     this.omschrijving = this@toZaak.omschrijving
     this.toelichting = this@toZaak.toelichting
     this.registratiedatum = ZacTime.today()
-    this.vertrouwelijkheidaanduiding = this@toZaak.vertrouwelijkheidaanduiding?.let {
-        // convert this enum to uppercase in case the client sends it in lowercase
-        VertrouwelijkheidaanduidingEnum.valueOf(it.uppercase())
-    }
+    this.vertrouwelijkheidaanduiding = this@toZaak.vertrouwelijkheidaanduiding?.toEnumWithSameName()
     this.zaakgeometrie = this@toZaak.zaakgeometrie?.toGeoJSONGeometry()
 }
 
@@ -96,10 +94,7 @@ fun RestZaakCreateData.toPatchZaak() = Zaak().apply {
     startdatum = this@toPatchZaak.startdatum
     einddatumGepland = this@toPatchZaak.einddatumGepland
     uiterlijkeEinddatumAfdoening = this@toPatchZaak.uiterlijkeEinddatumAfdoening
-    vertrouwelijkheidaanduiding = this@toPatchZaak.vertrouwelijkheidaanduiding?.let {
-        // convert this enum to uppercase in case the client sends it in lowercase
-        VertrouwelijkheidaanduidingEnum.valueOf(it.uppercase())
-    }
+    vertrouwelijkheidaanduiding = this@toPatchZaak.vertrouwelijkheidaanduiding?.toEnumWithSameName()
     communicatiekanaalNaam = this@toPatchZaak.communicatiekanaal
     zaakgeometrie = this@toPatchZaak.zaakgeometrie?.toGeoJSONGeometry()
 }

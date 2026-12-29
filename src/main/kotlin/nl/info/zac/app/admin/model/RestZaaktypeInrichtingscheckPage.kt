@@ -7,7 +7,7 @@ package nl.info.zac.app.admin.model
 import nl.info.zac.app.shared.RestResultaat
 import nl.info.zac.app.shared.takePage
 import nl.info.zac.healthcheck.model.ZaaktypeInrichtingscheck
-import nl.info.zac.search.model.SorteerRichting
+import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.util.dutchCollator
 
 fun List<ZaaktypeInrichtingscheck>.toRestZaaktypeInrichtingscheckResultaat(

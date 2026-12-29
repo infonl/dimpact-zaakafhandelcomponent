@@ -27,8 +27,10 @@ Some models of the ZAC REST API used an enum of a generated API client, such as 
 Chosen option: "Give the REST API its own enums, which write the name of the constant in upper case", because it is the only option that gives all enum values of the REST API one form.
 
 * A REST model never has an enum of a generated API client as the type of a field. It has a Kotlin enum of the REST layer, such as `RestInformatieobjectStatus`, without a serializer, so JSON-B writes and reads the name of the constant.
-* The REST enum has the same constant names as the client enum. `toEnumWithSameName()` in `nl.info.zac.app.shared` converts in both directions.
-* The blank value of a ZGW enum (`EMPTY`, written as `""`) has no constant in the REST enum. It becomes `null`.
+* A field with a fixed set of values has an enum as its type, never a string. `ArchitectureTest` cannot see such a string, so a reviewer checks this.
+* There is one converter. The REST enum has the same constant names as the client enum, and `toEnumWithSameName()` in `nl.info.zac.app.shared` converts in both directions.
+* The blank value of a ZGW enum (`EMPTY`, written as `""`) has no constant in the REST enum. `toNullableEnumWithSameName()` makes it `null`.
+* The rule also holds for values that ZAC defines itself. The sort direction is `ASC` or `DESC` in the REST API and in the state of the frontend, and `null` when a list has no sort direction. The saved searches in the database hold that state, so a Flyway migration changes them.
 * The frontend shows an enum value through its translation key, never as text. A text of an external API that ZAC shows as it is, such as `statusWeergave`, is a string.
 
 ### Consequences

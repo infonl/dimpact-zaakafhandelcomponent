@@ -19,7 +19,6 @@ import nl.info.zac.search.model.ZoekParameters
 import nl.info.zac.search.model.ZoekVeld
 import nl.info.zac.search.model.zoekobject.TaakZoekObject
 import nl.info.zac.search.model.zoekobject.ZaakZoekObject
-import nl.info.zac.shared.model.toSorteerRichting
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import org.apache.commons.lang3.BooleanUtils
@@ -59,7 +58,7 @@ class RestZoekParametersConverter @Inject constructor(
             }
         }
         restZoekParameters.sorteerVeld?.let {
-            zoekParameters.setSortering(it, restZoekParameters.sorteerRichting.toSorteerRichting())
+            zoekParameters.setSortering(it, restZoekParameters.sorteerRichting)
         }
         zoekParameters.start = restZoekParameters.page * restZoekParameters.rows
         zoekParameters.rows = restZoekParameters.rows

@@ -27,11 +27,11 @@ import { sleep, testQueryClient } from "../../../../setupJest";
 import { provideZacDateAdapter } from "../../date-time";
 import { InboxProductaanvragenListComponent } from "./inbox-productaanvragen-list.component";
 
-const SEARCH_PARAMETERS_KEY = "INBOX_PRODUCTAANVRAGEN_ZOEKPARAMETERS";
+const SEARCH_PARAMETERS_KEY = "INBOX_PRODUCTAANVRAGEN_LIJSTPARAMETERS";
 
 const UNFILTERED_REQUEST_BODY = {
   sort: "id",
-  order: "desc",
+  order: "DESC",
   filtersType: "InboxProductaanvraagListParameters",
   page: 0,
   maxResults: 10,
@@ -188,7 +188,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
   it("reuses the filters remembered from a previous visit", async () => {
     sessionStorage.setItem(
       SEARCH_PARAMETERS_KEY,
-      JSON.stringify({ sort: "id", order: "desc", type: "type-B" }),
+      JSON.stringify({ sort: "id", order: "DESC", type: "type-B" }),
     );
 
     await setup();
@@ -208,7 +208,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
 
     expect(await lastListRequestBody()).toMatchObject({
       sort: "id",
-      order: "desc",
+      order: "DESC",
       type: "type-B",
     });
   });
@@ -225,7 +225,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
 
     expect(await lastListRequestBody()).toMatchObject({
       sort: "type",
-      order: "desc",
+      order: "DESC",
       type: "type-B",
     });
     expect(screen.getByRole("columnheader", { name: "type" })).toHaveAttribute(
@@ -237,7 +237,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
   it("forgets the remembered filters and asks for the default first page again", async () => {
     sessionStorage.setItem(
       SEARCH_PARAMETERS_KEY,
-      JSON.stringify({ sort: "type", order: "asc", type: "type-B" }),
+      JSON.stringify({ sort: "type", order: "ASC", type: "type-B" }),
     );
     await setup();
     await showProductaanvragen([inboxProductaanvraag]);
@@ -313,7 +313,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
 
     expect(await lastListRequestBody()).toMatchObject({
       sort: "type",
-      order: "asc",
+      order: "ASC",
       page: 0,
     });
   });
@@ -326,7 +326,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
 
     expect(await lastListRequestBody()).toMatchObject({
       sort: "initiatorID",
-      order: "asc",
+      order: "ASC",
       page: 0,
     });
   });
@@ -334,14 +334,14 @@ describe(InboxProductaanvragenListComponent.name, () => {
   it("falls back to the default sort when a remembered sort field is not sortable", async () => {
     sessionStorage.setItem(
       SEARCH_PARAMETERS_KEY,
-      JSON.stringify({ sort: "initiator", order: "asc", type: "type-B" }),
+      JSON.stringify({ sort: "initiator", order: "ASC", type: "type-B" }),
     );
 
     await setup();
 
     expect(await lastListRequestBody()).toMatchObject({
       sort: "id",
-      order: "desc",
+      order: "DESC",
       type: "type-B",
     });
   });
@@ -352,7 +352,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
 
     fixture.componentInstance["zoekopdrachtChanged"](
       fromPartial<GeneratedType<"RestZoekopdracht">>({
-        json: JSON.stringify({ sort: "initiator", order: "asc" }),
+        json: JSON.stringify({ sort: "initiator", order: "ASC" }),
       }),
     );
     await waitFor(() => expect(productaanvraagRow()).toBeVisible());
@@ -393,7 +393,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
 
       expect(await lastListRequestBody()).toMatchObject({
         sort: "type",
-        order: "asc",
+        order: "ASC",
       });
     });
 

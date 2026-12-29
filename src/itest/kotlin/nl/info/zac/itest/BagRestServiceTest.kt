@@ -192,7 +192,8 @@ class BagRestServiceTest : BehaviorSpec({
                           "type" : "POINT"
                         },
                         "omschrijving" : "Verblijfsobject 0363010003761571",
-                        "status" : "Verblijfsobject in gebruik",
+                        "status" : "VERBLIJFSOBJECT_IN_GEBRUIK",
+                        "statusWeergave" : "Verblijfsobject in gebruik",
                         "typeAdresseerbaarObject" : "VERBLIJFSOBJECT",
                         "vboDoel" : "winkelfunctie",
                         "vboOppervlakte" : 23820

@@ -23,7 +23,7 @@ import java.util.UUID
 @AllOpen
 data class RestZaak(
     var archiefActiedatum: LocalDate?,
-    var archiefNominatie: String?,
+    var archiefNominatie: RestArchiefnominatie?,
     var behandelaar: RestUser?,
     var besluiten: List<RestBesluit>?,
     var bpmnProcessDefinition: RestZaakBpmnProcessDefinition?,

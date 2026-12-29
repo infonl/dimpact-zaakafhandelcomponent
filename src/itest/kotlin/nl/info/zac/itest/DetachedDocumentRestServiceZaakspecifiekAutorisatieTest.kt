@@ -53,7 +53,7 @@ class DetachedDocumentRestServiceZaakspecifiekAutorisatieTest : BehaviorSpec({
                     "page": 0,
                     "maxResults": 100,
                     "sort": "",
-                    "order": ""
+                    "order": null
                 }
             """.trimIndent(),
             testUser = COORDINATOR_1

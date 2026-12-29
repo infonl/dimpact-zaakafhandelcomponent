@@ -16,6 +16,7 @@ import nl.info.client.zgw.ztc.model.createBrondatumArchiefprocedure
 import nl.info.client.zgw.ztc.model.createEigenschap
 import nl.info.client.zgw.ztc.model.createResultaatType
 import nl.info.client.zgw.ztc.model.generated.AfleidingswijzeEnum
+import nl.info.zac.app.zaak.model.RestArchiefnominatie
 import java.net.URI
 import java.util.UUID
 
@@ -60,7 +61,7 @@ class RestZaakResultaatConverterTest : BehaviorSpec({
                         naam shouldBe resultaattype.omschrijving
                         naamGeneriek shouldBe resultaattype.omschrijvingGeneriek
                         toelichting shouldBe resultaattype.toelichting
-                        archiefNominatie shouldBe resultaattype.archiefnominatie.name
+                        archiefNominatie shouldBe RestArchiefnominatie.BLIJVEND_BEWAREN
                         archiefTermijn shouldBe resultaattype.archiefactietermijn
                         isBesluitVerplicht shouldBe true
                         isVervaldatumBesluitVerplicht shouldBe true

@@ -14,6 +14,7 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
+import { SortDirectionPipe } from "../../shared/pipes/sort-direction.pipe";
 
 import { MatIconAnchor, MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
@@ -51,6 +52,7 @@ import { ZakenAfgehandeldDatasource } from "./zaken-afgehandeld-datasource";
 
 @Component({
   imports: [
+    SortDirectionPipe,
     DetailExpandComponent,
     ZaakIdentificatieComponent,
     I18nKeyPipe,

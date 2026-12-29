@@ -23,7 +23,7 @@ fun createZaakZoekObject(
     identificatie: String = "identificatie",
     omschrijving: String = "fakeOmschrijving",
     statustypeOmschrijving: String = "fakeStatustypeOmschrijving",
-    archiefNominatie: String? = ArchiefnominatieEnum.BLIJVEND_BEWAREN.toString(),
+    archiefNominatie: String? = ArchiefnominatieEnum.BLIJVEND_BEWAREN.name,
     isAfgehandeld: Boolean = false,
     indicatie: ZaakIndicatie? = null,
     behandelaarGebruikersnaam: String? = null,

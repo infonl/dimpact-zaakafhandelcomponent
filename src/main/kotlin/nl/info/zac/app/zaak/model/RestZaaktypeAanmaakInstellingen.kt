@@ -9,7 +9,7 @@ import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.ztc.model.generated.ZaakType
 import nl.info.zac.admin.model.ZaaktypeConfiguration
 import nl.info.zac.app.shared.RestVertrouwelijkheidaanduiding
-import nl.info.zac.app.shared.toRestVertrouwelijkheidaanduiding
+import nl.info.zac.app.shared.toEnumWithSameName
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import java.util.UUID
@@ -40,7 +40,7 @@ fun ZaakType.toRestZaaktypeAanmaakInstellingen(zaaktypeConfiguration: ZaaktypeCo
         RestZaaktypeAanmaakInstellingen(
             uuid = url.extractUuid(),
             omschrijving = omschrijving,
-            vertrouwelijkheidaanduiding = vertrouwelijkheidaanduiding?.toRestVertrouwelijkheidaanduiding(),
+            vertrouwelijkheidaanduiding = vertrouwelijkheidaanduiding?.toEnumWithSameName(),
             defaultGroepId = zaaktypeConfiguration.groepID,
             defaultBehandelaarId = zaaktypeConfiguration.defaultBehandelaarId,
             isKvkKoppelenEnabled = betrokkeneParameters.isKvkKoppelenEnabled == true,

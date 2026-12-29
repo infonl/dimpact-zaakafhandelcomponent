@@ -260,7 +260,7 @@ def upload_document_to_zaak(
         ("formaat", document["formaat"], None, None),
         ("informatieobjectTypeUUID", informatieobjecttype_uuid, None, None),
         ("vertrouwelijkheidaanduiding", "OPENBAAR", None, None),
-        ("status", "in_bewerking", None, None),
+        ("status", "IN_BEWERKING", None, None),
         ("creatiedatum", creatiedatum, None, None),
         ("auteur", "load-test", None, None),
         ("taal", "dut", None, None),

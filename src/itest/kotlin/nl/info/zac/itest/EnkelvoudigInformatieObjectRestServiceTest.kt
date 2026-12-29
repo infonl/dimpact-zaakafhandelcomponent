@@ -257,7 +257,7 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
                       "isBesluitDocument" : false,
                       "ondertekening" : {
                         "datum" : "$today",
-                        "soort" : "digitaal"
+                        "soort" : "DIGITAAL"
                       },
                       "rechten" : {
                         "canConverteren" : true,

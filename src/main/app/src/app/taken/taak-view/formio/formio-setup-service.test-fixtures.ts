@@ -135,7 +135,7 @@ export const document2 = { uuid: "doc-2", titel: "Document Two" };
 export const signedDocument = {
   uuid: "doc-3",
   titel: "Document Three",
-  ondertekening: { soort: "Digitaal", datum: "2026-01-01" },
+  ondertekening: { soort: "DIGITAAL", datum: "2026-01-01" },
 };
 
 export const taak: GeneratedType<"RestTask"> = {

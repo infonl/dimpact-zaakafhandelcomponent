@@ -83,7 +83,7 @@ class VisitedListHostComponent {
 const cachedPageKey = (service: ZaakafhandelParametersService, page: number) =>
   service.listZaakafhandelParameters(
     toZaaktypeConfigurationListQuery({
-      ...new ZaakafhandelParametersListParameters("geldig", "desc"),
+      ...new ZaakafhandelParametersListParameters("geldig", "DESC"),
       page,
     }),
   ).queryKey;
@@ -130,7 +130,7 @@ describe(ParametersComponent.name, () => {
     changes: Partial<ZaakafhandelParametersListParameters>,
   ) {
     jest.spyOn(SessionStorageUtil, "getItem").mockReturnValue({
-      ...new ZaakafhandelParametersListParameters("geldig", "desc"),
+      ...new ZaakafhandelParametersListParameters("geldig", "DESC"),
       ...changes,
     });
   }
@@ -328,7 +328,7 @@ describe(ParametersComponent.name, () => {
       expect.objectContaining({ page: "0" }),
     );
     expect(setItem).toHaveBeenCalledWith(
-      "zaakafhandelParametersListParameters",
+      "ZAAKAFHANDELPARAMETERS_LIJSTPARAMETERS",
       expect.objectContaining({ page: 0 }),
     );
   });
@@ -380,7 +380,7 @@ describe(ParametersComponent.name, () => {
       }),
     );
     expect(setItem).toHaveBeenCalledWith(
-      "zaakafhandelParametersListParameters",
+      "ZAAKAFHANDELPARAMETERS_LIJSTPARAMETERS",
       expect.objectContaining({
         page: 0,
         zaaktype: {
@@ -446,7 +446,7 @@ describe(ParametersComponent.name, () => {
     sessionStorage.setItem(
       "parameterFilters",
       JSON.stringify({
-        ...new ZaakafhandelParametersListParameters("valide", "asc"),
+        ...new ZaakafhandelParametersListParameters("valide", "ASC"),
       }),
     );
     await renderParameters();
@@ -481,7 +481,7 @@ describe(toZaaktypeConfigurationListQuery.name, () => {
     "filters on valide and geldig %s as %s",
     (toggleSwitchOption, expected) => {
       const query = toZaaktypeConfigurationListQuery({
-        ...new ZaakafhandelParametersListParameters("geldig", "desc"),
+        ...new ZaakafhandelParametersListParameters("geldig", "DESC"),
         valide: toggleSwitchOption,
         geldig: toggleSwitchOption,
       });
@@ -501,14 +501,14 @@ describe(toZaaktypeConfigurationListQuery.name, () => {
   ])("sorts the column %s on the field %s", (column, sortField) => {
     expect(
       toZaaktypeConfigurationListQuery(
-        new ZaakafhandelParametersListParameters(column, "asc"),
+        new ZaakafhandelParametersListParameters(column, "ASC"),
       ).sortField,
     ).toBe(sortField);
   });
 
   it("sends the dates of a range as the date filter gives them", () => {
     const query = toZaaktypeConfigurationListQuery({
-      ...new ZaakafhandelParametersListParameters("geldig", "desc"),
+      ...new ZaakafhandelParametersListParameters("geldig", "DESC"),
       beginGeldigheid: { from: "2025-01-01", through: "2025-01-31" },
     });
 
@@ -520,7 +520,7 @@ describe(toZaaktypeConfigurationListQuery.name, () => {
     const query = toZaaktypeConfigurationListQuery(
       JSON.parse(
         JSON.stringify({
-          ...new ZaakafhandelParametersListParameters("geldig", "desc"),
+          ...new ZaakafhandelParametersListParameters("geldig", "DESC"),
           beginGeldigheid: { van: "2024-12-31T23:00:00.000Z", tot: null },
         }),
       ),
@@ -533,7 +533,7 @@ describe(toZaaktypeConfigurationListQuery.name, () => {
   it("keeps the order of the catalogus when the sort is cleared", () => {
     expect(
       toZaaktypeConfigurationListQuery(
-        new ZaakafhandelParametersListParameters("omschrijving", ""),
+        new ZaakafhandelParametersListParameters("omschrijving", null),
       ).sortField,
     ).toBeNull();
   });

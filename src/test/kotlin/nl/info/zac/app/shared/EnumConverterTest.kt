@@ -11,24 +11,37 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import nl.info.client.bag.model.generated.StatusNaamgeving
 import nl.info.client.bag.model.generated.StatusPand
+import nl.info.client.bag.model.generated.StatusPlaats
+import nl.info.client.bag.model.generated.StatusVerblijfsobject
 import nl.info.client.bag.model.generated.StatusWoonplaats
 import nl.info.client.bag.model.generated.TypeAdresseerbaarObject
 import nl.info.client.bag.model.generated.TypeOpenbareRuimte
 import nl.info.client.zgw.brc.model.generated.VervalredenEnum
+import nl.info.client.zgw.drc.model.generated.SoortEnum
 import nl.info.client.zgw.drc.model.generated.StatusEnum
+import nl.info.client.zgw.zrc.model.generated.BetrokkeneTypeEnum
+import nl.info.client.zgw.zrc.model.generated.GeometryTypeEnum
 import nl.info.client.zgw.ztc.model.generated.AfleidingswijzeEnum
 import nl.info.client.zgw.ztc.model.generated.OmschrijvingGeneriekEnum
+import nl.info.zac.app.bag.model.RestAdresseerbaarObjectStatus
 import nl.info.zac.app.bag.model.RestAdresseerbaarObjectType
 import nl.info.zac.app.bag.model.RestNaamgevingStatus
 import nl.info.zac.app.bag.model.RestOpenbareRuimteType
 import nl.info.zac.app.bag.model.RestPandStatus
 import nl.info.zac.app.bag.model.RestWoonplaatsStatus
 import nl.info.zac.app.informatieobjecten.model.RestInformatieobjectStatus
-import nl.info.zac.app.informatieobjecten.model.toRestInformatieobjectStatus
+import nl.info.zac.app.informatieobjecten.model.RestOndertekeningSoort
 import nl.info.zac.app.klant.model.klant.RestRoltypeOmschrijvingGeneriek
 import nl.info.zac.app.zaak.model.RestAfleidingswijze
+import nl.info.zac.app.zaak.model.RestArchiefnominatie
+import nl.info.zac.app.zaak.model.RestBetrokkeneType
+import nl.info.zac.app.zaak.model.RestGeometryType
 import nl.info.zac.app.zaak.model.besluit.RestBesluitVervalreden
-import nl.info.zac.app.zaak.model.besluit.toRestBesluitVervalreden
+import nl.info.client.zgw.drc.model.generated.VertrouwelijkheidaanduidingEnum as DrcVertrouwelijkheidaanduidingEnum
+import nl.info.client.zgw.zrc.model.generated.ArchiefnominatieEnum as ZrcArchiefnominatieEnum
+import nl.info.client.zgw.zrc.model.generated.VertrouwelijkheidaanduidingEnum as ZrcVertrouwelijkheidaanduidingEnum
+import nl.info.client.zgw.ztc.model.generated.ArchiefnominatieEnum as ZtcArchiefnominatieEnum
+import nl.info.client.zgw.ztc.model.generated.VertrouwelijkheidaanduidingEnum as ZtcVertrouwelijkheidaanduidingEnum
 
 private const val EMPTY = "EMPTY"
 
@@ -72,7 +85,16 @@ class EnumConverterTest : BehaviorSpec({
             RestInformatieobjectStatus.entries to StatusEnum.entries,
             RestRoltypeOmschrijvingGeneriek.entries to OmschrijvingGeneriekEnum.entries,
             RestAfleidingswijze.entries to AfleidingswijzeEnum.entries,
-            RestBesluitVervalreden.entries to VervalredenEnum.entries
+            RestBesluitVervalreden.entries to VervalredenEnum.entries,
+            RestAdresseerbaarObjectStatus.entries to StatusPlaats.entries + StatusVerblijfsobject.entries,
+            RestArchiefnominatie.entries to ZrcArchiefnominatieEnum.entries,
+            RestArchiefnominatie.entries to ZtcArchiefnominatieEnum.entries,
+            RestBetrokkeneType.entries to BetrokkeneTypeEnum.entries,
+            RestGeometryType.entries to GeometryTypeEnum.entries,
+            RestOndertekeningSoort.entries to SoortEnum.entries,
+            RestVertrouwelijkheidaanduiding.entries to DrcVertrouwelijkheidaanduidingEnum.entries,
+            RestVertrouwelijkheidaanduiding.entries to ZrcVertrouwelijkheidaanduidingEnum.entries,
+            RestVertrouwelijkheidaanduiding.entries to ZtcVertrouwelijkheidaanduidingEnum.entries
         ) { (restEnum, clientEnum) ->
             restEnum.map { it.name } shouldContainExactlyInAnyOrder clientEnum.map { it.name }.minus(EMPTY)
         }
@@ -82,7 +104,7 @@ class EnumConverterTest : BehaviorSpec({
         given("a document without a status") {
             `when`("the status is converted to the REST enum") {
                 then("the result is null, so that the REST API has no blank enum value") {
-                    StatusEnum.EMPTY.toRestInformatieobjectStatus() shouldBe null
+                    StatusEnum.EMPTY.toNullableEnumWithSameName<RestInformatieobjectStatus>() shouldBe null
                 }
             }
         }
@@ -90,7 +112,7 @@ class EnumConverterTest : BehaviorSpec({
         given("a besluit without a vervalreden") {
             `when`("the vervalreden is converted to the REST enum") {
                 then("the result is null, so that the REST API has no blank enum value") {
-                    VervalredenEnum.EMPTY.toRestBesluitVervalreden() shouldBe null
+                    VervalredenEnum.EMPTY.toNullableEnumWithSameName<RestBesluitVervalreden>() shouldBe null
                 }
             }
         }

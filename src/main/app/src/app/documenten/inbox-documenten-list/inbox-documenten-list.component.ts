@@ -25,12 +25,7 @@ import {
   MatDrawerContainer,
   MatDrawerContent,
 } from "@angular/material/sidenav";
-import {
-  MatSort,
-  MatSortHeader,
-  Sort,
-  SortDirection,
-} from "@angular/material/sort";
+import { MatSort, MatSortHeader, Sort } from "@angular/material/sort";
 import {
   MatCell,
   MatCellDef,
@@ -61,6 +56,7 @@ import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werkli
 import { PutBody } from "../../shared/http/http-client";
 import { injectLastSuccessfulSearch } from "../../shared/http/last-successful-search";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
+import { SortDirectionPipe } from "../../shared/pipes/sort-direction.pipe";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
 import {
   SessionStorageUtil,
@@ -69,15 +65,16 @@ import {
 import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-range-filter/date-range-filter.component";
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { toSorteerRichting } from "../../shared/utils/sort-direction";
 import { InboxDocumentenService } from "../inbox-documenten.service";
 
-type InboxDocumentSearch = Omit<PutBody<"/rest/inboxdocumenten">, "order"> & {
-  order?: SortDirection;
+type InboxDocumentSearch = PutBody<"/rest/inboxdocumenten"> & {
   filtersType: ZoekFilters["filtersType"];
 };
 
 @Component({
   imports: [
+    SortDirectionPipe,
     RouterLink,
     MatDrawerContainer,
     MatDrawer,
@@ -169,7 +166,7 @@ export class InboxDocumentenListComponent
       const search = this.search.requested();
       if (search) {
         SessionStorageUtil.setItem(
-          "INBOX_DOCUMENTEN_ZOEKPARAMETERS" satisfies WerklijstZoekParameter,
+          "INBOX_DOCUMENTEN_LIJSTPARAMETERS" satisfies WerklijstZoekParameter,
           search,
         );
       }
@@ -180,7 +177,7 @@ export class InboxDocumentenListComponent
     super.ngOnInit();
     this.search.request({
       ...SessionStorageUtil.getItem<InboxDocumentSearch>(
-        "INBOX_DOCUMENTEN_ZOEKPARAMETERS" satisfies WerklijstZoekParameter,
+        "INBOX_DOCUMENTEN_LIJSTPARAMETERS" satisfies WerklijstZoekParameter,
         this.createDefaultParameters(),
       ),
       page: 0,
@@ -222,7 +219,7 @@ export class InboxDocumentenListComponent
   protected sortChanged({ active, direction }: Sort) {
     this.searchFirstPage({
       sort: active,
-      order: direction,
+      order: toSorteerRichting(direction),
     });
   }
 
@@ -246,7 +243,7 @@ export class InboxDocumentenListComponent
   createDefaultParameters(): InboxDocumentSearch {
     return {
       sort: "creatiedatum",
-      order: "desc",
+      order: "DESC",
       filtersType: "InboxDocumentListParameters",
     };
   }
@@ -291,7 +288,7 @@ export class InboxDocumentenListComponent
 
   ngOnDestroy() {
     SessionStorageUtil.setItem(
-      "INBOX_DOCUMENTEN_ZOEKPARAMETERS" satisfies WerklijstZoekParameter,
+      "INBOX_DOCUMENTEN_LIJSTPARAMETERS" satisfies WerklijstZoekParameter,
       { ...this.listParameters(), page: 0 },
     );
   }

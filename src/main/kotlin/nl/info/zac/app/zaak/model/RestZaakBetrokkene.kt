@@ -15,6 +15,7 @@ import nl.info.client.zgw.zrc.model.generated.BetrokkeneTypeEnum.NATUURLIJK_PERS
 import nl.info.client.zgw.zrc.model.generated.BetrokkeneTypeEnum.NIET_NATUURLIJK_PERSOON
 import nl.info.client.zgw.zrc.model.generated.BetrokkeneTypeEnum.ORGANISATORISCHE_EENHEID
 import nl.info.client.zgw.zrc.model.generated.BetrokkeneTypeEnum.VESTIGING
+import nl.info.zac.app.shared.toEnumWithSameName
 import nl.info.zac.identification.IdentificatieType
 import nl.info.zac.identification.IdentificationService
 import nl.info.zac.util.AllOpen
@@ -28,11 +29,7 @@ data class RestZaakBetrokkene(
     var roltype: String,
     var roltoelichting: String?,
 
-    /**
-     * The type of the betrokkene, as the name of [nl.info.client.zgw.zrc.model.generated.BetrokkeneTypeEnum].
-     * We should just use an enum itself here (maybe our own enum), instead of a String.
-     */
-    var type: String,
+    var type: RestBetrokkeneType,
 
     /** Only populated when type is [NATUURLIJK_PERSOON] */
     var bsn: String?,
@@ -118,7 +115,7 @@ fun Rol<*>.toRestZaakBetrokkene(identificationService: IdentificationService? = 
         rolid = this.uuid.toString(),
         roltype = this.omschrijving,
         roltoelichting = this.roltoelichting,
-        type = betrokkeneType.name,
+        type = betrokkeneType.toEnumWithSameName(),
         bsn = bsn,
         temporaryPersonId = temporaryPersonId,
         identificatieType = identificatieType,

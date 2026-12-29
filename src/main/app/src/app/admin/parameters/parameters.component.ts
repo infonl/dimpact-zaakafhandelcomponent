@@ -34,6 +34,7 @@ import {
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
+import { SortDirectionPipe } from "../../shared/pipes/sort-direction.pipe";
 import { ReadMoreComponent } from "../../shared/read-more/read-more.component";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { SessionStorageUtil } from "../../shared/storage/session-storage.util";
@@ -41,6 +42,7 @@ import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-r
 import { ToggleFilterComponent } from "../../shared/table-zoek-filters/toggle-filter/toggle-filter.component";
 import { ToggleSwitchOptions } from "../../shared/table-zoek-filters/toggle-filter/toggle-switch-options";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { toSorteerRichting } from "../../shared/utils/sort-direction";
 import { AdminComponent } from "../admin/admin.component";
 import { ZaakafhandelParametersService } from "../zaakafhandel-parameters.service";
 import {
@@ -52,6 +54,7 @@ import {
 
 @Component({
   imports: [
+    SortDirectionPipe,
     RouterLink,
     TranslatePipe,
     MatSidenavModule,
@@ -85,7 +88,7 @@ export class ParametersComponent extends AdminComponent implements OnInit {
 
   protected readonly pageSize = ZAAKAFHANDELPARAMETERS_PAGE_SIZE;
   protected readonly filterParameters = signal(
-    new ZaakafhandelParametersListParameters("geldig", "desc"),
+    new ZaakafhandelParametersListParameters("geldig", "DESC"),
   );
   protected parameters = new MatTableDataSource<
     GeneratedType<"RestZaaktypeConfigurationOverzicht">
@@ -105,7 +108,7 @@ export class ParametersComponent extends AdminComponent implements OnInit {
     () => this.parametersQuery.data()?.totaal ?? 0,
   );
 
-  private storedParameterFilters = "zaakafhandelParametersListParameters";
+  private storedParameterFilters = "ZAAKAFHANDELPARAMETERS_LIJSTPARAMETERS";
 
   protected readonly zaaktypes = computed(
     () => this.parametersQuery.data()?.filterZaaktypes ?? [],
@@ -144,7 +147,7 @@ export class ParametersComponent extends AdminComponent implements OnInit {
     this.filterParameters.set(
       SessionStorageUtil.getItem(
         this.storedParameterFilters,
-        new ZaakafhandelParametersListParameters("geldig", "desc"),
+        new ZaakafhandelParametersListParameters("geldig", "DESC"),
       ),
     );
   }
@@ -173,7 +176,11 @@ export class ParametersComponent extends AdminComponent implements OnInit {
   }
 
   protected applySort({ active, direction }: Sort) {
-    this.updateFilterParameters({ sort: active, order: direction, page: 0 });
+    this.updateFilterParameters({
+      sort: active,
+      order: toSorteerRichting(direction),
+      page: 0,
+    });
   }
 
   protected applyPage({ pageIndex }: PageEvent) {

@@ -96,7 +96,7 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
         )
         val zaakZoekObject = createZaakZoekObject(
             type = ZAAK,
-            archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.toString(),
+            archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.name,
             isAfgehandeld = true
         )
         val zoekResultaat = ZoekResultaat(listOf(zaakZoekObject), 1)
@@ -239,7 +239,7 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
         val sourceZaak = createZaak(archiefnominatie = null)
         val zaakZoekObject = createZaakZoekObject(
             type = ZAAK,
-            archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.toString(),
+            archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.name,
             isAfgehandeld = true
         )
         val zoekResultaat = ZoekResultaat(listOf(zaakZoekObject), 1)
@@ -294,7 +294,7 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
     given("A source zaak that is already related to a found zaak which is also closed") {
         val zaakZoekObject = createZaakZoekObject(
             type = ZAAK,
-            archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.toString(),
+            archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.name,
             isAfgehandeld = true
         )
         val sourceZaak = createZaak(archiefnominatie = null).apply {
@@ -334,7 +334,7 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
         val sourceZaak = createZaak(archiefnominatie = null)
         val zaakZoekObject = createZaakZoekObject(
             type = ZAAK,
-            archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.toString(),
+            archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.name,
             isAfgehandeld = true
         )
         val loggedInUser = createLoggedInUser()
@@ -374,7 +374,7 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
         val sourceZaak = createZaak(archiefnominatie = null)
         val zaakZoekObject = createZaakZoekObject(
             type = ZAAK,
-            archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.toString(),
+            archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.name,
             isAfgehandeld = true,
             indicatie = ZaakIndicatie.DEELZAAK
         )
@@ -935,7 +935,7 @@ class ZaakKoppelenRestServiceTest : BehaviorSpec({
             )
             val zaakZoekObject = createZaakZoekObject(
                 type = ZAAK,
-                archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.toString(),
+                archiefNominatie = ArchiefnominatieEnum.BLIJVEND_BEWAREN.name,
             isAfgehandeld = true
             )
             val zoekResultaat = ZoekResultaat(listOf(zaakZoekObject), 1)

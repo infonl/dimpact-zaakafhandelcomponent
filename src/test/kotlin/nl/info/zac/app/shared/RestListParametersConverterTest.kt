@@ -16,7 +16,7 @@ class RestListParametersConverterTest : BehaviorSpec({
         given("REST list parameters with a sort field, order, page and maximum number of results") {
             val restListParameters = RestListParameters().apply {
                 sort = "fakeSortField"
-                order = "desc"
+                order = SorteerRichting.ASC
                 page = 2
                 maxResults = 25
             }
@@ -25,8 +25,20 @@ class RestListParametersConverterTest : BehaviorSpec({
                 val listParameters = restListParameters.applyCommonParametersTo(ListParameters())
 
                 then("the sorting and paging are set") {
-                    listParameters.sorting shouldBe Sorting("fakeSortField", SorteerRichting.DESCENDING)
+                    listParameters.sorting shouldBe Sorting("fakeSortField", SorteerRichting.ASC)
                     listParameters.paging shouldBe Paging(2, 25)
+                }
+            }
+        }
+
+        given("REST list parameters with a sort field, but without an order") {
+            val restListParameters = RestListParameters().apply { sort = "fakeSortField" }
+
+            `when`("they are applied to list parameters") {
+                val listParameters = restListParameters.applyCommonParametersTo(ListParameters())
+
+                then("the list is sorted descending") {
+                    listParameters.sorting shouldBe Sorting("fakeSortField", SorteerRichting.DESC)
                 }
             }
         }

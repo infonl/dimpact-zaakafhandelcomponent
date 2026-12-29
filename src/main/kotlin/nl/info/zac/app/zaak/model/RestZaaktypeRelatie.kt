@@ -6,6 +6,7 @@ package nl.info.zac.app.zaak.model
 
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.ztc.model.generated.ZaakTypenRelatie
+import nl.info.zac.app.shared.toEnumWithSameName
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import nl.info.zac.zaak.model.RelatieType
@@ -29,5 +30,5 @@ fun RelatieType.toRestZaaktypeRelatie(zaaktypUri: URI) =
 fun ZaakTypenRelatie.toRestZaaktypeRelatie() =
     RestZaaktypeRelatie(
         zaaktypeUuid = this.zaaktype.extractUuid(),
-        relatieType = RelatieType.valueOf(this.aardRelatie.name)
+        relatieType = this.aardRelatie.toEnumWithSameName()
     )

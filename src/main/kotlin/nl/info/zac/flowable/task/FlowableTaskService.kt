@@ -59,7 +59,7 @@ class FlowableTaskService @Inject constructor(
             TaakSortering.FATALEDATUM -> taskQuery.orderByTaskDueDate()
             TaakSortering.BEHANDELAAR -> taskQuery.orderByTaskAssignee()
         }
-        if (sorteerRichting == SorteerRichting.ASCENDING) taskQuery.asc() else taskQuery.desc()
+        if (sorteerRichting == SorteerRichting.ASC) taskQuery.asc() else taskQuery.desc()
         return taskQuery.listPage(firstResult, maxResults)
     }
 

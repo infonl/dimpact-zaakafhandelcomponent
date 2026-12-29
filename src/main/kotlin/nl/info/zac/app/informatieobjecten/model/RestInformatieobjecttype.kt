@@ -9,7 +9,7 @@ import jakarta.json.bind.annotation.JsonbProperty
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.ztc.model.generated.InformatieObjectType
 import nl.info.zac.app.shared.RestVertrouwelijkheidaanduiding
-import nl.info.zac.app.shared.toRestVertrouwelijkheidaanduiding
+import nl.info.zac.app.shared.toEnumWithSameName
 import java.util.UUID
 
 data class RestInformatieobjecttype(
@@ -26,5 +26,5 @@ fun InformatieObjectType.toRestInformatieobjecttype() = RestInformatieobjecttype
     uuid = this.url.extractUuid(),
     isConcept = this.concept,
     omschrijving = this.omschrijving,
-    vertrouwelijkheidaanduiding = this.vertrouwelijkheidaanduiding?.toRestVertrouwelijkheidaanduiding()
+    vertrouwelijkheidaanduiding = this.vertrouwelijkheidaanduiding?.toEnumWithSameName()
 )

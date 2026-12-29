@@ -21,12 +21,7 @@ import { MatFormField } from "@angular/material/form-field";
 import { MatIcon } from "@angular/material/icon";
 import { MatPaginator, PageEvent } from "@angular/material/paginator";
 import { MatOption, MatSelect } from "@angular/material/select";
-import {
-  MatSort,
-  MatSortHeader,
-  Sort,
-  SortDirection,
-} from "@angular/material/sort";
+import { MatSort, MatSortHeader, Sort } from "@angular/material/sort";
 import {
   MatCell,
   MatCellDef,
@@ -56,6 +51,7 @@ import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell
 import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werklijst-component";
 import { injectLastSuccessfulSearch } from "../../shared/http/last-successful-search";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
+import { SortDirectionPipe } from "../../shared/pipes/sort-direction.pipe";
 import {
   SessionStorageUtil,
   WerklijstZoekParameter,
@@ -63,17 +59,18 @@ import {
 import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-range-filter/date-range-filter.component";
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { toSorteerRichting } from "../../shared/utils/sort-direction";
 import { InboxProductaanvragenService } from "../inbox-productaanvragen.service";
 
 type InboxProductaanvraagListParameters =
   GeneratedType<"RestInboxProductaanvraagListParameters"> & {
     sort: string;
-    order: SortDirection;
     filtersType: "InboxProductaanvraagListParameters";
   };
 
 @Component({
   imports: [
+    SortDirectionPipe,
     DetailExpandComponent,
     RouterLink,
     MatTable,
@@ -183,7 +180,7 @@ export class InboxProductaanvragenListComponent
       const search = this.search.requested();
       if (search) {
         SessionStorageUtil.setItem(
-          `${this.getWerklijst()}_ZOEKPARAMETERS` satisfies WerklijstZoekParameter,
+          `${this.getWerklijst()}_LIJSTPARAMETERS` satisfies WerklijstZoekParameter,
           search,
         );
       }
@@ -195,7 +192,7 @@ export class InboxProductaanvragenListComponent
     this.search.request(
       this.withSupportedSort({
         ...SessionStorageUtil.getItem<InboxProductaanvraagListParameters>(
-          `${this.getWerklijst()}_ZOEKPARAMETERS` satisfies WerklijstZoekParameter,
+          `${this.getWerklijst()}_LIJSTPARAMETERS` satisfies WerklijstZoekParameter,
           this.createDefaultParameters(),
         ),
         page: 0,
@@ -219,7 +216,7 @@ export class InboxProductaanvragenListComponent
   }
 
   protected sortChanged({ active, direction }: Sort) {
-    this.searchFirstPage({ sort: active, order: direction });
+    this.searchFirstPage({ sort: active, order: toSorteerRichting(direction) });
   }
 
   protected pageChanged(event: PageEvent) {
@@ -281,7 +278,7 @@ export class InboxProductaanvragenListComponent
   protected createDefaultParameters(): InboxProductaanvraagListParameters {
     return {
       sort: "id",
-      order: "desc",
+      order: "DESC",
       filtersType: "InboxProductaanvraagListParameters",
     };
   }
@@ -331,7 +328,7 @@ export class InboxProductaanvragenListComponent
 
   ngOnDestroy() {
     SessionStorageUtil.setItem(
-      `${this.getWerklijst()}_ZOEKPARAMETERS` satisfies WerklijstZoekParameter,
+      `${this.getWerklijst()}_LIJSTPARAMETERS` satisfies WerklijstZoekParameter,
       { ...this.listParameters(), page: 0 },
     );
   }

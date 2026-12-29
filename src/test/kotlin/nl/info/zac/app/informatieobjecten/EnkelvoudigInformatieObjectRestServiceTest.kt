@@ -49,6 +49,7 @@ import nl.info.zac.app.informatieobjecten.model.RestDocumentVerwijderenGegevens
 import nl.info.zac.app.informatieobjecten.model.RestGekoppeldeZaakEnkelvoudigInformatieObject
 import nl.info.zac.app.informatieobjecten.model.RestInformatieobjectZoekParameters
 import nl.info.zac.app.informatieobjecten.model.RestOndertekening
+import nl.info.zac.app.informatieobjecten.model.RestOndertekeningSoort
 import nl.info.zac.app.informatieobjecten.model.createRestDocumentVerzendGegevens
 import nl.info.zac.app.informatieobjecten.model.createRestEnkelvoudigInformatieObjectVersieGegevens
 import nl.info.zac.app.informatieobjecten.model.createRestEnkelvoudigInformatieobject
@@ -2062,7 +2063,7 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
                     expectedIndicaties = setOf(DocumentIndicatie.VERGRENDELD)
                 ),
                 TestCase(
-                    ondertekening = RestOndertekening(soort = "fakeSoort", datum = LocalDate.of(2026, 1, 1)),
+                    ondertekening = RestOndertekening(soort = RestOndertekeningSoort.DIGITAAL, datum = LocalDate.of(2026, 1, 1)),
                     expectedIndicaties = setOf(DocumentIndicatie.ONDERTEKEND)
                 ),
                 TestCase(
@@ -2079,7 +2080,7 @@ class EnkelvoudigInformatieObjectRestServiceTest : BehaviorSpec({
                 ),
                 TestCase(
                     gelockedDoor = RestUser(username = "fakeId", naam = "fakeName"),
-                    ondertekening = RestOndertekening(soort = "fakeSoort", datum = LocalDate.of(2026, 1, 1)),
+                    ondertekening = RestOndertekening(soort = RestOndertekeningSoort.DIGITAAL, datum = LocalDate.of(2026, 1, 1)),
                     hasGebruiksrecht = true,
                     isBesluitDocument = true,
                     verzenddatum = LocalDate.of(2026, 1, 1),

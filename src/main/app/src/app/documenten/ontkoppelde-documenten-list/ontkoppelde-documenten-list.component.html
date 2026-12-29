@@ -27,7 +27,7 @@
           matSortDisableClear
           [dataSource]="dataSource"
           [matSortActive]="listParametersSort.sort"
-          [matSortDirection]="listParametersSort.order"
+          [matSortDirection]="listParametersSort.order | zacSortDirection"
         >
           <ng-container matColumnDef="select_filter">
             <th *matHeaderCellDef mat-header-cell></th>

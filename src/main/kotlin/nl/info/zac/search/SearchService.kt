@@ -95,11 +95,11 @@ class SearchService @Inject constructor(
         query.rows = zoekParameters.rows
         query.start = zoekParameters.start
         val primarySorteerVeld = zoekParameters.sortering.sorteerVeld
-            .takeIf { zoekParameters.sortering.richting != SorteerRichting.NONE }
+            .takeIf { zoekParameters.sortering.richting != null }
         primarySorteerVeld?.let {
             query.addSort(
                 it.veld,
-                if (zoekParameters.sortering.richting == SorteerRichting.DESCENDING) {
+                if (zoekParameters.sortering.richting == SorteerRichting.DESC) {
                     SolrQuery.ORDER.desc
                 } else {
                     SolrQuery.ORDER.asc

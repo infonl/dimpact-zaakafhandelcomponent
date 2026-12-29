@@ -26,7 +26,7 @@
             matSort
             [dataSource]="parameters"
             [matSortActive]="filterParameters().sort"
-            [matSortDirection]="filterParameters().order"
+            [matSortDirection]="filterParameters().order | zacSortDirection"
             (matSortChange)="applySort($event)"
           >
             <ng-container matColumnDef="valide_filter">

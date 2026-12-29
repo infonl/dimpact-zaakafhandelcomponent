@@ -10,7 +10,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import jakarta.validation.Validation
 import jakarta.ws.rs.BadRequestException
-import nl.info.zac.search.model.SorteerRichting
+import nl.info.zac.shared.model.SorteerRichting
 
 class RestInrichtingscheckParametersTest : BehaviorSpec({
     val validator = Validation.buildDefaultValidatorFactory().validator

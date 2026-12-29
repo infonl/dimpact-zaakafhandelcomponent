@@ -32,6 +32,7 @@ import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { ToggleFilterComponent } from "../../shared/table-zoek-filters/toggle-filter/toggle-filter.component";
 import { ToggleSwitchOptions } from "../../shared/table-zoek-filters/toggle-filter/toggle-switch-options";
 import { GeneratedType } from "../../shared/utils/generated-types";
+import { toSorteerRichting } from "../../shared/utils/sort-direction";
 import {
   VersionComponent,
   VersionLayout,
@@ -267,7 +268,7 @@ export class InrichtingscheckComponent extends AdminComponent {
         direction && isSortColumn(active)
           ? SORT_FIELD_BY_COLUMN[active]
           : "OMSCHRIJVING",
-      sortOrder: direction === "desc" ? "DESC" : "ASC",
+      sortOrder: toSorteerRichting(direction) ?? "ASC",
     };
   });
 

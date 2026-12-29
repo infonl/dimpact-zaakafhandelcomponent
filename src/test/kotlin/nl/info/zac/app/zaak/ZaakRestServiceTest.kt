@@ -79,6 +79,7 @@ import nl.info.zac.app.zaak.exception.BetrokkeneNotAllowedException
 import nl.info.zac.app.zaak.exception.CommunicationChannelNotFound
 import nl.info.zac.app.zaak.exception.DueDateNotAllowed
 import nl.info.zac.app.zaak.model.CreateZaakResponse
+import nl.info.zac.app.zaak.model.RestBetrokkeneType
 import nl.info.zac.app.zaak.model.RestReden
 import nl.info.zac.app.zaak.model.RestZaakAanmaakGegevens
 import nl.info.zac.app.zaak.model.RestZaakAanmaakKoppeling
@@ -1815,7 +1816,7 @@ class ZaakRestServiceTest : BehaviorSpec({
                             rolid shouldBe rolNatuurlijkPersoon.uuid.toString()
                             roltype shouldBe rolNatuurlijkPersoon.omschrijving
                             roltoelichting shouldBe rolNatuurlijkPersoon.roltoelichting
-                            type shouldBe "NATUURLIJK_PERSOON"
+                            type shouldBe RestBetrokkeneType.NATUURLIJK_PERSOON
                             temporaryPersonId shouldBe expectedPersonId
                             identificatieType shouldBe IdentificatieType.BSN
                         }
@@ -1823,14 +1824,14 @@ class ZaakRestServiceTest : BehaviorSpec({
                             rolid shouldBe rolNietNatuurlijkPersoonWithVestigingsnummer.uuid.toString()
                             roltype shouldBe rolNietNatuurlijkPersoonWithVestigingsnummer.omschrijving
                             roltoelichting shouldBe rolNietNatuurlijkPersoonWithVestigingsnummer.roltoelichting
-                            type shouldBe "NIET_NATUURLIJK_PERSOON"
+                            type shouldBe RestBetrokkeneType.NIET_NATUURLIJK_PERSOON
                             identificatieType shouldBe IdentificatieType.VN
                         }
                         with(last()) {
                             rolid shouldBe rolNietNatuurlijkPersoonWithRSIN.uuid.toString()
                             roltype shouldBe rolNietNatuurlijkPersoonWithRSIN.omschrijving
                             roltoelichting shouldBe rolNietNatuurlijkPersoonWithRSIN.roltoelichting
-                            type shouldBe "NIET_NATUURLIJK_PERSOON"
+                            type shouldBe RestBetrokkeneType.NIET_NATUURLIJK_PERSOON
                             identificatieType shouldBe IdentificatieType.RSIN
                         }
                     }

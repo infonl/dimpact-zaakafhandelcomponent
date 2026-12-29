@@ -25,12 +25,11 @@ import nl.info.zac.app.informatieobjecten.model.RestEnkelvoudigInformatieObjectV
 import nl.info.zac.app.informatieobjecten.model.RestEnkelvoudigInformatieobject
 import nl.info.zac.app.informatieobjecten.model.RestFileUpload
 import nl.info.zac.app.informatieobjecten.model.RestGekoppeldeZaakEnkelvoudigInformatieObject
-import nl.info.zac.app.informatieobjecten.model.toRestInformatieobjectStatus
 import nl.info.zac.app.informatieobjecten.model.toRestOndertekening
 import nl.info.zac.app.policy.model.toRestDocumentRechten
 import nl.info.zac.app.shared.toDrcVertrouwelijkheidaanduidingEnum
 import nl.info.zac.app.shared.toEnumWithSameName
-import nl.info.zac.app.shared.toRestVertrouwelijkheidaanduiding
+import nl.info.zac.app.shared.toNullableEnumWithSameName
 import nl.info.zac.app.task.model.RestTaskDocumentData
 import nl.info.zac.authentication.LoggedInUser
 import nl.info.zac.configuration.ConfigurationService
@@ -155,10 +154,10 @@ class RestInformatieobjectConverter @Inject constructor(
         restEnkelvoudigInformatieobject.creatiedatum = enkelvoudigInformatieObject.creatiedatum
         if (enkelvoudigInformatieObject.vertrouwelijkheidaanduiding != null) {
             restEnkelvoudigInformatieobject.vertrouwelijkheidaanduiding =
-                enkelvoudigInformatieObject.vertrouwelijkheidaanduiding.toRestVertrouwelijkheidaanduiding()
+                enkelvoudigInformatieObject.vertrouwelijkheidaanduiding.toNullableEnumWithSameName()
         }
         restEnkelvoudigInformatieobject.auteur = enkelvoudigInformatieObject.auteur
-        restEnkelvoudigInformatieobject.status = enkelvoudigInformatieObject.status?.toRestInformatieobjectStatus()
+        restEnkelvoudigInformatieobject.status = enkelvoudigInformatieObject.status?.toNullableEnumWithSameName()
         restEnkelvoudigInformatieobject.formaat = enkelvoudigInformatieObject.formaat
 
         val taal = enkelvoudigInformatieObject.taal?.let { configurationService.findTaal(it) }
@@ -247,10 +246,10 @@ class RestInformatieobjectConverter @Inject constructor(
     ): RestEnkelvoudigInformatieObjectVersieGegevens {
         val restEnkelvoudigInformatieObjectVersieGegevens = RestEnkelvoudigInformatieObjectVersieGegevens()
         restEnkelvoudigInformatieObjectVersieGegevens.uuid = informatieobject.url.extractUuid()
-        restEnkelvoudigInformatieObjectVersieGegevens.status = informatieobject.status?.toRestInformatieobjectStatus()
+        restEnkelvoudigInformatieObjectVersieGegevens.status = informatieobject.status?.toNullableEnumWithSameName()
         if (informatieobject.vertrouwelijkheidaanduiding != null) {
             restEnkelvoudigInformatieObjectVersieGegevens.vertrouwelijkheidaanduiding =
-                informatieobject.vertrouwelijkheidaanduiding.toRestVertrouwelijkheidaanduiding()
+                informatieobject.vertrouwelijkheidaanduiding.toNullableEnumWithSameName()
         }
         restEnkelvoudigInformatieObjectVersieGegevens.beschrijving = informatieobject.beschrijving
         restEnkelvoudigInformatieObjectVersieGegevens.verzenddatum = informatieobject.verzenddatum

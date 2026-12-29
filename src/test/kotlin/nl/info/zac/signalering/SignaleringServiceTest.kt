@@ -63,9 +63,9 @@ import nl.info.zac.mailtemplates.model.createMailTemplate
 import nl.info.zac.policy.PolicyService
 import nl.info.zac.policy.output.createTaakRechten
 import nl.info.zac.search.SearchService
-import nl.info.zac.search.model.SorteerRichting
 import nl.info.zac.search.model.SorteerVeld
 import nl.info.zac.search.model.zoekobject.ZoekObjectType
+import nl.info.zac.shared.model.SorteerRichting
 import nl.info.zac.signalering.model.InvalidSignalering
 import nl.info.zac.signalering.model.Signalering
 import nl.info.zac.signalering.model.SignaleringInstellingen

@@ -116,7 +116,10 @@
         />
       }
       @for (adres of adressen(); track adres) {
-        <zac-static-text [label]="adres.type" [value]="adres.volledigAdres" />
+        <zac-static-text
+          [label]="adres.type | zacI18nKey"
+          [value]="adres.volledigAdres"
+        />
       }
       <div class="flex-column gap-2">
         <zac-static-text

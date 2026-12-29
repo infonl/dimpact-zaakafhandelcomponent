@@ -31,7 +31,8 @@ class RestAdresseerbaarObjectTest : BehaviorSpec({
             then("it should return the correct data") {
                 with(result) {
                     typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.LIGPLAATS
-                    status shouldBe "Plaats aangewezen"
+                    status shouldBe RestAdresseerbaarObjectStatus.PLAATS_AANGEWEZEN
+                    statusWeergave shouldBe "Plaats aangewezen"
                     vboDoel shouldBe null
                     vboOppervlakte shouldBe 0
                     with(geometry.shouldNotBeNull()) {
@@ -58,7 +59,8 @@ class RestAdresseerbaarObjectTest : BehaviorSpec({
             then("it should return the correct data") {
                 with(result) {
                     typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.STANDPLAATS
-                    status shouldBe "Plaats aangewezen"
+                    status shouldBe RestAdresseerbaarObjectStatus.PLAATS_AANGEWEZEN
+                    statusWeergave shouldBe "Plaats aangewezen"
                     vboDoel shouldBe null
                     vboOppervlakte shouldBe 0
                     with(geometry.shouldNotBeNull()) {
@@ -85,7 +87,8 @@ class RestAdresseerbaarObjectTest : BehaviorSpec({
             then("it should return the correct data") {
                 with(result) {
                     typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.VERBLIJFSOBJECT
-                    status shouldBe "Verblijfsobject gevormd"
+                    status shouldBe RestAdresseerbaarObjectStatus.VERBLIJFSOBJECT_GEVORMD
+                    statusWeergave shouldBe "Verblijfsobject gevormd"
                     vboDoel shouldBe ""
                     vboOppervlakte shouldBe 0
                     with(geometry.shouldNotBeNull()) {

@@ -19,60 +19,18 @@ type TestForm = {
   documents: FormControl<Document[] | null>;
 };
 
-describe(ZacDocuments.name, () => {
-  let component: ZacDocuments<TestForm, "documents", Document>;
-  let componentRef: ComponentRef<typeof component>;
-  let fixture: ComponentFixture<typeof component>;
-  let loader: HarnessLoader;
-  let informatieObjectenService: InformatieObjectenService;
-
-  const makeDocument = (fields: Partial<Document> = {}): Document =>
-    fromPartial<Document>({
-      uuid: "doc-uuid-1",
-      titel: "Test Document",
-      bestandsnaam: "test.pdf",
-      informatieobjectTypeOmschrijving: "Bijlage",
-      status: "DEFINITIEF",
-      versie: 1,
-      auteur: "Auteur",
-      creatiedatum: "2026-01-01",
-      bestandsomvang: 1024,
-      ...fields,
-    });
-
-  const createTestForm = () =>
-    new FormGroup<TestForm>({
-      documents: new FormControl<Document[] | null>(null),
-    });
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ZacDocuments],
-      providers: [
-        provideTranslateService(),
-        provideHttpClient(withXhr()),
-        provideRouter([]),
-      ],
-    }).compileComponents();
-
-    informatieObjectenService = TestBed.inject(InformatieObjectenService);
-    jest
-      .spyOn(informatieObjectenService, "getDownloadURL")
-      .mockReturnValue("/download/doc-uuid-1");
-
-    fixture = TestBed.createComponent(
-      ZacDocuments<TestForm, "documents", Document>,
-    );
-    component = fixture.componentInstance;
-    componentRef = fixture.componentRef;
-    loader = TestbedHarnessEnvironment.loader(fixture);
-
-    componentRef.setInput("form", createTestForm());
-    componentRef.setInput("key", "documents");
-    componentRef.setInput("options", of([]));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+const makeDocument = (fields: Partial<Document> = {}): Document =>
+  fromPartial<Document>({
+    uuid: "doc-uuid-1",
+    titel: "Test Document",
+    bestandsnaam: "test.pdf",
+    informatieobjectTypeOmschrijving: "Bijlage",
+    status: "DEFINITIEF",
+    versie: 1,
+    auteur: "Auteur",
+    creatiedatum: "2026-01-01",
+    bestandsomvang: 1024,
+    ...fields,
   });
 
 const renderDocuments = async (

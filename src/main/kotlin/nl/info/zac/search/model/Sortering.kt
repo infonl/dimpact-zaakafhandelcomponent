@@ -6,4 +6,4 @@ package nl.info.zac.search.model
 
 import nl.info.zac.shared.model.SorteerRichting
 
-data class Sortering(val sorteerVeld: SorteerVeld, val richting: SorteerRichting)
+data class Sortering(val sorteerVeld: SorteerVeld, val richting: SorteerRichting?)

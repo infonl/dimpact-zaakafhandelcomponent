@@ -129,7 +129,7 @@ describe(ZaakZoekenCardComponent.name, () => {
     expect(request.request.method).toBe("PUT");
     expect(request.request.body).toMatchObject({
       sorteerVeld: "ZAAK_STARTDATUM",
-      sorteerRichting: "desc",
+      sorteerRichting: "DESC",
       rows: 5,
       page: 0,
     });
@@ -161,7 +161,7 @@ describe(ZaakZoekenCardComponent.name, () => {
 
     expect(request.request.body).toMatchObject({
       sorteerVeld: "ZAAK_IDENTIFICATIE",
-      sorteerRichting: "asc",
+      sorteerRichting: "ASC",
       page: 0,
     });
   });
@@ -176,7 +176,7 @@ describe(ZaakZoekenCardComponent.name, () => {
 
     expect(request.request.body).toMatchObject({
       sorteerVeld: "ZAAK_STARTDATUM",
-      sorteerRichting: "asc",
+      sorteerRichting: "ASC",
     });
   });
 

@@ -284,7 +284,7 @@ class SearchServiceTest : BehaviorSpec({
                 createZoekParameters(
                     zoekObjectType = ZoekObjectType.DOCUMENT,
                     sorteerVeld = SorteerVeld.INFORMATIEOBJECT_TITEL,
-                    sorteerRichting = SorteerRichting.DESCENDING
+                    sorteerRichting = SorteerRichting.DESC
                 )
             )
 
@@ -432,11 +432,11 @@ class SearchServiceTest : BehaviorSpec({
         every { solrDocumentList.numFound } returns 2
         every { queryResponse.facetFields } returns emptyList()
 
-        `when`("searching ${SorteerRichting.ASCENDING.value}") {
+        `when`("searching ascending") {
             zoekService.search(
                 createZoekParameters(
                     zoekObjectType = ZoekObjectType.ZAAK,
-                    sorteerRichting = SorteerRichting.ASCENDING,
+                    sorteerRichting = SorteerRichting.ASC,
                     sorteerVeld = SorteerVeld.ZAAK_STATUS
                 )
             )
@@ -448,11 +448,11 @@ class SearchServiceTest : BehaviorSpec({
             }
         }
 
-        `when`("searching ${SorteerRichting.DESCENDING.value}") {
+        `when`("searching descending") {
             zoekService.search(
                 createZoekParameters(
                     zoekObjectType = ZoekObjectType.ZAAK,
-                    sorteerRichting = SorteerRichting.DESCENDING,
+                    sorteerRichting = SorteerRichting.DESC,
                     sorteerVeld = SorteerVeld.ZAAK_STATUS
                 )
             )
@@ -464,11 +464,11 @@ class SearchServiceTest : BehaviorSpec({
             }
         }
 
-        `when`("searching ${SorteerRichting.NONE.value}") {
+        `when`("searching without a sort direction") {
             zoekService.search(
                 createZoekParameters(
                     zoekObjectType = ZoekObjectType.ZAAK,
-                    sorteerRichting = SorteerRichting.NONE,
+                    sorteerRichting = null,
                     sorteerVeld = SorteerVeld.ZAAK_STATUS
                 )
             )
@@ -480,11 +480,11 @@ class SearchServiceTest : BehaviorSpec({
             }
         }
 
-        `when`("searching ${SorteerRichting.NONE.value} on ${SorteerVeld.ZAAK_IDENTIFICATIE}") {
+        `when`("searching without a sort direction on ${SorteerVeld.ZAAK_IDENTIFICATIE}") {
             zoekService.search(
                 createZoekParameters(
                     zoekObjectType = ZoekObjectType.ZAAK,
-                    sorteerRichting = SorteerRichting.NONE,
+                    sorteerRichting = null,
                     sorteerVeld = SorteerVeld.ZAAK_IDENTIFICATIE
                 )
             )
@@ -496,11 +496,11 @@ class SearchServiceTest : BehaviorSpec({
             }
         }
 
-        `when`("searching ${SorteerRichting.NONE.value} on ${SorteerVeld.CREATED}") {
+        `when`("searching without a sort direction on ${SorteerVeld.CREATED}") {
             zoekService.search(
                 createZoekParameters(
                     zoekObjectType = ZoekObjectType.ZAAK,
-                    sorteerRichting = SorteerRichting.NONE,
+                    sorteerRichting = null,
                     sorteerVeld = SorteerVeld.CREATED
                 )
             )

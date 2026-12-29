@@ -32,7 +32,7 @@ import { ZoekenDataSource } from "./zoeken-data-source";
 
 const ZOEKEN_URL = "/rest/zoeken/list";
 const SESSION_KEY =
-  "WERKVOORRAAD_ZAKEN_ZOEKPARAMETERS" satisfies WerklijstZoekParameter;
+  "WERKVOORRAAD_ZAKEN_LIJSTPARAMETERS" satisfies WerklijstZoekParameter;
 
 class TestDataSource extends ZoekenDataSource<
   GeneratedType<"RestZaakZoekObject">
@@ -180,7 +180,7 @@ describe(ZoekenDataSource.name, () => {
 
       it("puts the sort back on the default", () => {
         expect(searchedFor(request).sorteerVeld).toBeUndefined();
-        expect(searchedFor(request).sorteerRichting).toBe("");
+        expect(searchedFor(request).sorteerRichting).toBeNull();
       });
 
       it("goes back to the first page", () => {

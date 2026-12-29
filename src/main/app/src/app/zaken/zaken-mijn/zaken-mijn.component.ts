@@ -34,6 +34,7 @@ import { ZaakIndicatiesComponent } from "../../shared/indicaties/zaak-indicaties
 import { DagenPipe } from "../../shared/pipes/dagen.pipe";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { EmptyPipe } from "../../shared/pipes/empty.pipe";
+import { SortDirectionPipe } from "../../shared/pipes/sort-direction.pipe";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-range-filter/date-range-filter.component";
 import { FacetFilterComponent } from "../../shared/table-zoek-filters/facet-filter/facet-filter.component";
@@ -49,6 +50,7 @@ import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak
 
 @Component({
   imports: [
+    SortDirectionPipe,
     DetailExpandComponent,
     ZaakIdentificatieComponent,
     CdkDrag,
