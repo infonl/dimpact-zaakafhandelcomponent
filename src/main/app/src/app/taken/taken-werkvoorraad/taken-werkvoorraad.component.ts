@@ -369,7 +369,7 @@ export class TakenWerkvoorraadComponent
         },
       })
       .beforeClosed()
-      .subscribe((result) => {
+      .subscribe((result: typeof this.toekenning | boolean) => {
         this.toekenning = typeof result === "object" ? result : undefined;
         if (!result) {
           this.batchProcessService.stop();

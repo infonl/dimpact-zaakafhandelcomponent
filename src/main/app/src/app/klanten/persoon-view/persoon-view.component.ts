@@ -37,7 +37,7 @@ export class PersoonViewComponent {
 
   constructor() {
     this.route.data.subscribe((data) => {
-      this.persoon.set(data.persoon);
+      this.persoon.set(data.persoon as GeneratedType<"RestPersoon"> | null);
     });
   }
 }

@@ -7,6 +7,7 @@ import { inject, Service } from "@angular/core";
 import { ActivatedRouteSnapshot } from "@angular/router";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { GebruikersvoorkeurenService } from "../../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
+import { GeneratedType } from "../../utils/generated-types";
 
 @Service()
 export class TabelGegevensResolver {
@@ -17,7 +18,9 @@ export class TabelGegevensResolver {
 
   resolve(route: ActivatedRouteSnapshot) {
     return this.queryClient.query(
-      this.gebruikersvoorkeurenService.readTabelGegevens(route.data.werklijst),
+      this.gebruikersvoorkeurenService.readTabelGegevens(
+        route.data.werklijst as GeneratedType<"Werklijst">,
+      ),
     );
   }
 }

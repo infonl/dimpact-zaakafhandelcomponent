@@ -22,9 +22,7 @@ data class RestZaakAfzender(
     @get:JsonbProperty("isDefaultMail")
     @set:JsonbProperty("isDefaultMail")
     var isDefaultMail: Boolean = false,
-    // should be non-nullable but for now leave it nullable because making
-    // any of these field non-nullable currently breaks the ZAC frontend code build ('Conversion of type' errors)
-    var mail: String? = null,
+    var mail: String,
     var suffix: String? = null,
     var replyTo: String? = null,
 
@@ -36,7 +34,7 @@ data class RestZaakAfzender(
 fun RestZaakAfzender.toZaakAfzender() = ZaaktypeZaakafzenderParameters().apply {
     id = this@toZaakAfzender.id
     isDefaultMail = this@toZaakAfzender.isDefaultMail
-    this@toZaakAfzender.mail?.let { mail = it }
+    mail = this@toZaakAfzender.mail
     this@toZaakAfzender.replyTo?.let { replyTo = it }
 }
 

@@ -4,7 +4,7 @@
  */
 
 import { HttpClient } from "@angular/common/http";
-import { TranslateLoader } from "@ngx-translate/core";
+import { TranslateLoader, TranslationObject } from "@ngx-translate/core";
 import { of } from "rxjs";
 import { catchError, map } from "rxjs/operators";
 
@@ -30,9 +30,9 @@ export class CacheBustingTranslateLoader implements TranslateLoader {
     return this.http.get(url).pipe(
       map((response: unknown) => {
         if (typeof response === "string") {
-          return JSON.parse(response);
+          return JSON.parse(response) as TranslationObject;
         }
-        return response;
+        return response as TranslationObject;
       }),
       catchError((error) => {
         console.error(

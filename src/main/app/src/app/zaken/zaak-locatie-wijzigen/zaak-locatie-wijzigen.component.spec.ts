@@ -257,6 +257,16 @@ describe(CaseLocationEditComponent.name, () => {
     request.flush(null);
   });
 
+  it("does not search again for the address that the user picks", async () => {
+    await setup();
+
+    await pickAddressFromSearch();
+
+    expect(locationService.addressSuggest).toHaveBeenLastCalledWith(
+      "fakeStraat",
+    );
+  });
+
   it("announces the new location and closes the side nav after saving", async () => {
     await setup();
     const updatedZaak = fromPartial<GeneratedType<"RestZaak">>({

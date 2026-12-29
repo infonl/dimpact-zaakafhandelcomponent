@@ -15,10 +15,10 @@ import { formatForDisplay, isPickedDate } from "../../date-time";
 import { toI18nKey } from "../utils/i18n-key";
 
 function toDisplayParameters(
-  parameters: ValidationErrors[string],
+  parameters: unknown,
   locale: string,
-) {
-  if (!parameters || typeof parameters !== "object") return parameters;
+): Record<string, unknown> | undefined {
+  if (!parameters || typeof parameters !== "object") return undefined;
   return Object.fromEntries(
     Object.entries(parameters).map(([name, value]) => [
       name,
@@ -29,6 +29,13 @@ function toDisplayParameters(
   );
 }
 
+type ValidatorLimits = {
+  maxlength?: { requiredLength: number };
+  minLength?: { requiredLength: number };
+  min?: { min: number };
+  max?: { max: number };
+};
+
 export class FormHelper {
   static getErrorMessage(
     errors: ValidationErrors | null,
@@ -37,7 +44,7 @@ export class FormHelper {
   ): string | null {
     if (!errors) return null;
 
-    const [error, parameters] = Object.entries(errors)[0];
+    const [error, parameters] = Object.entries<unknown>(errors)[0];
 
     if (error === "custom") {
       const { message, ...rest } = parameters as ReturnType<
@@ -57,20 +64,23 @@ export class FormHelper {
     control?: AbstractControl | null,
   ) {
     if (!control?.validator) return null;
+    const { validator } = control;
+    const errorsFor = (value: unknown) =>
+      validator(new FormControl(value)) as ValidatorLimits | null;
 
     switch (key) {
       case Validators.maxLength.name:
-        return control.validator(new FormControl({ length: Infinity }))
-          ?.maxlength?.requiredLength as number | null;
+        return (
+          errorsFor({ length: Infinity })?.maxlength?.requiredLength ?? null
+        );
       case Validators.minLength.name:
-        return control.validator(new FormControl({ length: -Infinity }))
-          ?.minLength?.requiredLength as number | null;
+        return (
+          errorsFor({ length: -Infinity })?.minLength?.requiredLength ?? null
+        );
       case Validators.min.name:
-        return control.validator(new FormControl(-Infinity))?.min?.min as
-          number | null;
+        return errorsFor(-Infinity)?.min?.min ?? null;
       case Validators.max.name:
-        return control.validator(new FormControl(Infinity))?.max?.max as
-          number | null;
+        return errorsFor(Infinity)?.max?.max ?? null;
       default:
         return null;
     }

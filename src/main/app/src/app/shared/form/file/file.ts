@@ -65,7 +65,7 @@ export class ZacFile<
   private readonly queryClient = inject(QueryClient);
 
   protected maxFileSizeMB = input(0, { transform: numberAttribute });
-  protected fileInput = viewChild<ElementRef>("fileInput");
+  protected fileInput = viewChild<ElementRef<HTMLInputElement>>("fileInput");
 
   protected fileSize = computed(() => {
     const maxFileSizeMB = this.maxFileSizeMB();
@@ -128,7 +128,7 @@ export class ZacFile<
 
   protected reset() {
     const nativeElement = this.fileInput()?.nativeElement;
-    nativeElement.value = null;
+    if (nativeElement) nativeElement.value = "";
     this.updateInputControls(null);
   }
 

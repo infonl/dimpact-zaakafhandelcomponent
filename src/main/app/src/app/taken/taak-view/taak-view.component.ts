@@ -250,10 +250,11 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
   ngOnInit() {
     this.route.data.subscribe((data) => {
-      this.createZaakFromTaak(data.taak);
-      this.init(data.taak);
+      const taak = data.taak as GeneratedType<"RestTask">;
+      this.createZaakFromTaak(taak);
+      this.init(taak);
 
-      this.followTaak(data.taak);
+      this.followTaak(taak);
 
       this.historieSrc.sortingDataAccessor = (item, property) => {
         switch (property) {
@@ -267,7 +268,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
       this.changeDetectorRef.detectChanges();
 
-      if (data.taak.status === "AFGEROND") return;
+      if (taak.status === "AFGEROND") return;
 
       this.fataledatumIcon.set(
         new TextIcon(
@@ -502,7 +503,8 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
           ignoreKeys: ["bijlagen"],
         }),
       },
-      toelichting: formGroup.get("toelichting")?.value,
+      toelichting: formGroup.get("toelichting")?.value as
+        string | null | undefined,
       taakinformatie: {
         ...taak.taakinformatie,
         ...mapTaskdataToTaskInformation(

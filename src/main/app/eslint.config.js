@@ -169,8 +169,7 @@ const typeScriptLanguageOptions = {
   },
 };
 
-// Rules of the type-checked presets that the code does not pass yet. Fix the findings of a rule, then remove it here.
-const typeCheckedRulesNotYetOn = Object.fromEntries(
+const unsafeAnyRules = Object.fromEntries(
   [
     "no-unsafe-argument",
     "no-unsafe-assignment",
@@ -345,8 +344,17 @@ module.exports = defineConfig(
         "error",
         { terms: ["pz-", "drt-"], location: "anywhere" },
       ],
-      ...typeCheckedRulesNotYetOn,
     },
+  },
+  {
+    // The matchers and mocks of Jest are typed as `any`, so these rules find the test tools and not mistakes.
+    files: ["src/**/*.spec.ts", "src/test-helpers.ts"],
+    rules: unsafeAnyRules,
+  },
+  {
+    // Still to do: the form.io component schema is typed as `any`.
+    files: ["src/app/taken/taak-view/formio/**"],
+    rules: unsafeAnyRules,
   },
   {
     // dialog-write.ts hands the outcome of the caller's mutation to the dialog that runs it; a spec awaits the

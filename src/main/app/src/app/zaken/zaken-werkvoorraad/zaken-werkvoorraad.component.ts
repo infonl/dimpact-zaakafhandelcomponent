@@ -404,7 +404,7 @@ export class ZakenWerkvoorraadComponent
         data: { zaken, screenEventResourceId },
       })
       .beforeClosed()
-      .subscribe((result) => {
+      .subscribe((result: typeof this.toekenning | boolean) => {
         this.toekenning = typeof result === "object" ? result : undefined;
         if (!result) {
           this.batchProcessService.stop();

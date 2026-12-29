@@ -10,7 +10,7 @@ import { AfterViewInit, Directive, ElementRef, inject } from "@angular/core";
   standalone: true,
 })
 export class EnhanceMatErrorDirective implements AfterViewInit {
-  private readonly elRef = inject(ElementRef);
+  private readonly elRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   ngAfterViewInit() {
     const css = `

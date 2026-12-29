@@ -1039,20 +1039,18 @@ class ZaakRestService @Inject constructor(
 
     private fun resolveZaakAfzenderMail(
         restZaakAfzenders: List<RestZaakAfzender>
-    ): List<RestZaakAfzender> = restZaakAfzenders.mapNotNull { restZaakAfzender ->
-        restZaakAfzender.mail?.let { mail ->
-            val specialMail = speciaalMail(mail)
-            RestZaakAfzender(
-                id = restZaakAfzender.id,
-                isDefaultMail = restZaakAfzender.isDefaultMail,
-                isSpeciaal = specialMail != null,
-                mail = specialMail?.let { resolveSpecialMail(it) } ?: mail,
-                suffix = specialMail?.let { "gegevens.mail.afzender.$specialMail" },
-                replyTo = restZaakAfzender.replyTo?.let { replyTo ->
-                    speciaalMail(replyTo)?.let { resolveSpecialMail(it) } ?: replyTo
-                }
-            )
-        }
+    ): List<RestZaakAfzender> = restZaakAfzenders.map { restZaakAfzender ->
+        val specialMail = speciaalMail(restZaakAfzender.mail)
+        RestZaakAfzender(
+            id = restZaakAfzender.id,
+            isDefaultMail = restZaakAfzender.isDefaultMail,
+            isSpeciaal = specialMail != null,
+            mail = specialMail?.let { resolveSpecialMail(it) } ?: restZaakAfzender.mail,
+            suffix = specialMail?.let { "gegevens.mail.afzender.$specialMail" },
+            replyTo = restZaakAfzender.replyTo?.let { replyTo ->
+                speciaalMail(replyTo)?.let { resolveSpecialMail(it) } ?: replyTo
+            }
+        )
     }
 
     private fun sortAndRemoveDuplicateAfzenders(
@@ -1060,7 +1058,7 @@ class ZaakRestService @Inject constructor(
     ): List<RestZaakAfzender> =
         afzenders
             .sortedWith(
-                compareBy<RestZaakAfzender> { it.mail.orEmpty() }
+                compareBy<RestZaakAfzender> { it.mail }
                     .thenByDescending { it.isDefaultMail }
             )
             .distinctBy { it.mail }
