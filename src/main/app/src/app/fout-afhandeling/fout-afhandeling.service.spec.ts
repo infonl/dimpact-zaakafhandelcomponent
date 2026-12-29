@@ -106,7 +106,6 @@ describe("FoutAfhandelingService", () => {
 
   it("should translate the violation messages when a Jakarta bean validation error is handled", async () => {
     const validationError = {
-      statusText: "Bad Request",
       error: {
         classViolations: [],
         parameterViolations: [

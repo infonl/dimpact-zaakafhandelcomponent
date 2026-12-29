@@ -150,7 +150,7 @@ export class FoutAfhandelingService {
     return (error: unknown) => {
       console.error(error); // log to console instead
       this.utilService.openSnackbarError(melding);
-      return throwError(error);
+      return throwError(() => error);
     };
   }
 

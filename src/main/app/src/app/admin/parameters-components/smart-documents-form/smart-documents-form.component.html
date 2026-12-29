@@ -27,7 +27,11 @@
       <mat-divider class="my-3" />
       @if (isEnabledForZaaktype()) {
         <form class="flex-col">
-          <mat-tree [dataSource]="dataSource" [treeControl]="treeControl">
+          <mat-tree
+            #tree
+            [childrenAccessor]="childrenOf"
+            [dataSource]="templateGroups()"
+          >
             <mat-tree-node
               *matTreeNodeDef="let node"
               matTreeNodePadding
@@ -42,7 +46,7 @@
               />
             </mat-tree-node>
             <mat-tree-node
-              *matTreeNodeDef="let node; when: hasChild"
+              *matTreeNodeDef="let node; when: isGroup"
               class="group"
               matTreeNodeToggle
             >
@@ -53,16 +57,12 @@
                 [attr.aria-label]="`Toggle ${node.name}`"
               >
                 <mat-icon class="mat-icon-rtl-mirror">
-                  {{
-                    treeControl.isExpanded(node)
-                      ? "expand_more"
-                      : "chevron_right"
-                  }}
+                  {{ tree.isExpanded(node) ? "expand_more" : "chevron_right" }}
                 </mat-icon>
               </button>
               <div class="flex-1">{{ node.name }}</div>
-              <mat-chip [highlighted]="hasSelected(node.id)">
-                {{ (hasSelected(node.id) ? "actief" : "inactief") | translate }}
+              <mat-chip [highlighted]="hasSelected(node)">
+                {{ (hasSelected(node) ? "actief" : "inactief") | translate }}
               </mat-chip>
             </mat-tree-node>
           </mat-tree>

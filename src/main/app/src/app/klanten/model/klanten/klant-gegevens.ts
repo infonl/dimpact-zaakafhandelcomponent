@@ -5,9 +5,6 @@
 
 import { GeneratedType } from "../../../shared/utils/generated-types";
 
-/**
- * @deprecated - use the `GeneratedType`
- */
 export class KlantGegevens {
   constructor(public klant: GeneratedType<"RestPersoon" | "RestBedrijf">) {}
 

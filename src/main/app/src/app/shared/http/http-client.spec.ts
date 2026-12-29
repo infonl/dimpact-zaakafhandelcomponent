@@ -148,7 +148,7 @@ describe(HttpClient.name, () => {
       const request = httpTestingController.expectOne(
         "/rest/informatieobjecten/informatieobject/zaak-1/reference-1?taakObject=false",
       );
-      expect(request.request.reportProgress).toBe(true);
+      expect(request.request.reportUploadProgress).toBe(true);
       request.event({
         type: HttpEventType.UploadProgress,
         loaded: 25,
@@ -250,7 +250,7 @@ describe(HttpClient.name, () => {
         "/rest/informatieobjecten/informatieobject/document-1?zaak=zaak-1",
       );
       expect(request.request.method).toBe("PUT");
-      expect(request.request.reportProgress).toBe(true);
+      expect(request.request.reportUploadProgress).toBe(true);
       request.event({
         type: HttpEventType.UploadProgress,
         loaded: 50,

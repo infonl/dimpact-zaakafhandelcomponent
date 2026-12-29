@@ -5,7 +5,6 @@
 
 import { HarnessLoader } from "@angular/cdk/testing";
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { NgIf } from "@angular/common";
 import {
   provideHttpClient,
   withInterceptorsFromDi,
@@ -78,7 +77,6 @@ describe(KlantZoekComponent.name, () => {
       .overrideComponent(KlantZoekComponent, {
         set: {
           imports: [
-            NgIf,
             MatTabsModule,
             MatIconModule,
             TranslatePipe,
