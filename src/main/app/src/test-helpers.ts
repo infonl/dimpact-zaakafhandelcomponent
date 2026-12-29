@@ -15,7 +15,6 @@ import {
 } from "@angular/common/http/testing";
 import type { Provider, Type } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import type {
@@ -214,7 +213,6 @@ async function renderWerklijst(
 ) {
   const user = userEvent.setup();
   const { fixture } = await render(component, {
-    imports: [NoopAnimationsModule],
     providers: [
       provideTranslateService(),
       provideRouter([]),

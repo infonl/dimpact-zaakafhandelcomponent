@@ -5,7 +5,6 @@
 
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
@@ -38,7 +37,7 @@ describe(DocumentZoekObjectComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DocumentZoekObjectComponent, NoopAnimationsModule],
+      imports: [DocumentZoekObjectComponent],
       providers: [
         provideTranslateService(),
         provideRouter([{ path: "**", children: [] }]),

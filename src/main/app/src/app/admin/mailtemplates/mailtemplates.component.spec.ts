@@ -5,7 +5,6 @@
 
 import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { render, screen, waitFor, within } from "@testing-library/angular";
@@ -48,7 +47,6 @@ describe(MailtemplatesComponent.name, () => {
     utilServiceMock = { openSnackbar: jest.fn() };
 
     const view = await render(MailtemplatesComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideRouter([]),

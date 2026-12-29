@@ -95,3 +95,24 @@
     font-style: normal;
   }
 }
+
+.fade-in {
+  animation: fade 750ms ease-in;
+}
+
+.fade-out {
+  animation: fade 750ms ease-out reverse;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in,
+  .fade-out {
+    animation: none;
+  }
+}

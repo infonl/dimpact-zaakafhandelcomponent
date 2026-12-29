@@ -4,7 +4,6 @@
  */
 
 import { TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -25,7 +24,7 @@ describe(DateRangeFilterComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DateRangeFilterComponent, NoopAnimationsModule],
+      imports: [DateRangeFilterComponent],
       providers: [provideTranslateService(), provideZacDateAdapter()],
     }).compileComponents();
   });

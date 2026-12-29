@@ -9,7 +9,6 @@ import {
 } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
@@ -50,7 +49,6 @@ describe(NotitiesComponent.name, () => {
 
     ({ fixture } = await render(NotitiesComponent, {
       inputs: { sideNav, zaakUuid: "fakeZaakUuid", notitieRechten },
-      imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
     }));
 

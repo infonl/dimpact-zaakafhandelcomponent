@@ -5,7 +5,6 @@
 
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter, Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -64,7 +63,6 @@ describe(BedrijfZoekComponent.name, () => {
         isSelectable: !!onBedrijf,
       },
       on: { ...(onBedrijf && { bedrijf: onBedrijf }) },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideQueryClient(testQueryClient),

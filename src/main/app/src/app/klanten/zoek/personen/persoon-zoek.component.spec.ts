@@ -15,7 +15,6 @@ import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputHarness } from "@angular/material/input/testing";
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
@@ -59,7 +58,6 @@ describe(PersoonZoekComponent.name, () => {
         FormsModule,
         ReactiveFormsModule,
         MatIconModule,
-        NoopAnimationsModule,
       ],
       providers: [
         provideTranslateService(),

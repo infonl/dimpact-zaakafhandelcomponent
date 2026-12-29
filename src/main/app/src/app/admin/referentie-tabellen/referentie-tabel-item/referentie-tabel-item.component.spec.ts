@@ -15,7 +15,6 @@ import {
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
@@ -53,7 +52,6 @@ describe(ReferentieTabelItemComponent.name, () => {
   ) {
     await render(ReferentieTabelItemComponent, {
       inputs: { tabel: referenceTable },
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideZonelessChangeDetection(),

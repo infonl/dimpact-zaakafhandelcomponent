@@ -272,15 +272,11 @@
             mat-cell
             [attr.colspan]="documentColumns().length"
           >
-            <div
-              [@detailExpand]="
-                row === documentPreviewRow() ? 'expanded' : 'collapsed'
-              "
-            >
+            <zac-detail-expand [expanded]="row === documentPreviewRow()">
               @if (row === documentPreviewRow()) {
                 <zac-document-viewer [document]="row" />
               }
-            </div>
+            </zac-detail-expand>
           </td>
         </ng-container>
         <tr *matHeaderRowDef="documentColumns()" mat-header-row></tr>

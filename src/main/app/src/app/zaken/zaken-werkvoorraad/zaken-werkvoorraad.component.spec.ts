@@ -10,7 +10,6 @@ import {
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, Data } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, waitFor } from "@testing-library/angular";
@@ -62,7 +61,6 @@ describe(ZakenWerkvoorraadComponent.name, () => {
     const { fixture: renderedFixture } = await render(
       ZakenWerkvoorraadComponent,
       {
-        imports: [NoopAnimationsModule],
         providers: [
           provideTranslateService(),
           {

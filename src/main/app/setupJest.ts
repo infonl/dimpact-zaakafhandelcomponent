@@ -11,6 +11,7 @@ import {
 } from "@angular/common/http/testing";
 import "@angular/compiler";
 import { TestBed } from "@angular/core/testing";
+import { MATERIAL_ANIMATIONS } from "@angular/material/core";
 import { provideRouter } from "@angular/router";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import "@testing-library/jest-dom";
@@ -188,6 +189,7 @@ beforeEach(() => {
       provideRouter([]),
       provideZacDateAdapter(),
       provideQueryClient(testQueryClient),
+      { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
     ],
   });
 });

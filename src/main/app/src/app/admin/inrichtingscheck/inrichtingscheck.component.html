@@ -182,38 +182,35 @@
                     mat-cell
                     [attr.colspan]="columnsToDisplay.length - 2"
                   >
-                    <div
-                      class="detail"
-                      [@detailExpand]="
-                        isExpanded(row) ? 'expanded' : 'collapsed'
-                      "
+                    <zac-detail-expand
+                      [expanded]="isExpanded(row)"
                       [attr.aria-hidden]="!isExpanded(row)"
-                    >
-                      <table
-                        class="bevindingen"
-                        [attr.aria-label]="
-                          'health-check.zaaktype.bevindingen' | translate
-                        "
-                      >
-                        <colgroup>
-                          <col class="bevinding-categorie" />
-                          <col />
-                        </colgroup>
-                        <tbody>
-                          @for (bevinding of bevindingen(row); track $index) {
-                            <tr>
-                              <td>{{ bevinding.categorie | translate }}</td>
-                              <td
-                                [innerHTML]="
-                                  bevinding.melding
-                                    | translate: bevinding.parameters
-                                "
-                              ></td>
-                            </tr>
-                          }
-                        </tbody>
-                      </table>
-                    </div>
+                      ><div class="detail">
+                        <table
+                          class="bevindingen"
+                          [attr.aria-label]="
+                            'health-check.zaaktype.bevindingen' | translate
+                          "
+                        >
+                          <colgroup>
+                            <col class="bevinding-categorie" />
+                            <col />
+                          </colgroup>
+                          <tbody>
+                            @for (bevinding of bevindingen(row); track $index) {
+                              <tr>
+                                <td>{{ bevinding.categorie | translate }}</td>
+                                <td
+                                  [innerHTML]="
+                                    bevinding.melding
+                                      | translate: bevinding.parameters
+                                  "
+                                ></td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table></div
+                    ></zac-detail-expand>
                   </td>
                 </ng-container>
                 <ng-container matColumnDef="zoekFilter">

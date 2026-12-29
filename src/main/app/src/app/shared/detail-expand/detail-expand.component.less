@@ -1,0 +1,42 @@
+/*
+ * SPDX-FileCopyrightText: 2026 INFO.nl
+ * SPDX-License-Identifier: EUPL-1.2+
+ */
+
+:host {
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 225ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:host(.expanded) {
+  grid-template-rows: 1fr;
+}
+
+.collapsible {
+  min-height: 0;
+  overflow: hidden;
+}
+
+:host(.expanded) .collapsible {
+  overflow: visible;
+  animation: clip-while-opening 225ms;
+}
+
+@keyframes clip-while-opening {
+  from,
+  to {
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    transition: none;
+  }
+
+  :host(.expanded) .collapsible {
+    animation: none;
+  }
+}

@@ -5,7 +5,6 @@
 
 import { booleanAttribute, Component, input, output } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService, TranslatePipe } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -68,7 +67,7 @@ describe(KlantKoppelInitiator.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [KlantKoppelInitiator, NoopAnimationsModule],
+      imports: [KlantKoppelInitiator],
       providers: [provideTranslateService()],
     })
       .overrideComponent(KlantKoppelInitiator, {

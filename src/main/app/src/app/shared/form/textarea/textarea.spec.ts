@@ -21,7 +21,6 @@ import {
 } from "@angular/material/form-field/testing";
 import { MatInputModule } from "@angular/material/input";
 import { MatInputHarness } from "@angular/material/input/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { CapitalizeFirstLetterPipe } from "../../pipes/capitalizeFirstLetter.pipe";
 import { ZacTextarea } from "./textarea";
@@ -59,7 +58,6 @@ describe(ZacTextarea.name, () => {
       imports: [
         HostComponent,
         ReactiveFormsModule,
-        NoopAnimationsModule,
         MatFormFieldModule,
         MatInputModule,
         CapitalizeFirstLetterPipe,

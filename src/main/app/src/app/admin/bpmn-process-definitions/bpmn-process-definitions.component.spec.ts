@@ -5,7 +5,6 @@
 
 import { ComponentFixture } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   provideAngularQuery,
@@ -89,7 +88,6 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
     });
 
     const view = await render(BpmnProcessDefinitionsComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideAngularQuery(

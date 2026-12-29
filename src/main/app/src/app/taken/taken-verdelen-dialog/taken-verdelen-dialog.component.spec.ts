@@ -19,7 +19,6 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatToolbarHarness } from "@angular/material/toolbar/testing";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   mutationOptions,
@@ -65,9 +64,8 @@ async function setup(
     close: jest.fn(),
   });
 
-  TestBed.resetTestingModule();
   await TestBed.configureTestingModule({
-    imports: [TakenVerdelenDialogComponent, NoopAnimationsModule],
+    imports: [TakenVerdelenDialogComponent],
     providers: [
       provideTranslateService(),
       provideZoneChangeDetection(),

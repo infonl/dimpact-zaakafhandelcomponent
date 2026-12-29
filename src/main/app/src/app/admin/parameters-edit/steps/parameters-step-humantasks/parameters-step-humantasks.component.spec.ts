@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -75,7 +74,6 @@ describe(ParametersStepHumantasksComponent.name, () => {
     const form = createHumanTasksForm(humanTaskParameters);
 
     await render(ParametersStepHumantasksComponent, {
-      imports: [NoopAnimationsModule],
       inputs: { form, zaaktypeOmschrijving: "fakeOmschrijving" },
       providers: [
         provideTranslateService(),

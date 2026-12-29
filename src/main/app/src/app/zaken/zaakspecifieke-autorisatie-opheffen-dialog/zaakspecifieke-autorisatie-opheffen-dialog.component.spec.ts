@@ -4,7 +4,6 @@
  */
 
 import { MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
@@ -16,7 +15,6 @@ describe(ZaakspecifiekeAutorisatieOpheffenDialogComponent.name, () => {
   async function setup() {
     dialogRef = { close: jest.fn() };
     await render(ZaakspecifiekeAutorisatieOpheffenDialogComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         { provide: MatDialogRef, useValue: dialogRef },
