@@ -16,7 +16,6 @@ permissions:
   contents: read
 
 env:
-  JAVA_VERSION: "25.0.5"
 
 # Only allow a single concurrent run per branch. Cancel in-progress runs on multiple pushes when not on main branch.  
 concurrency:
@@ -73,10 +72,9 @@ jobs:
 
       - name: Setup JDK
         if: matrix.language == 'java-kotlin'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
-          java-version: ${{ env.JAVA_VERSION }}
-          distribution: "temurin"
+          install_args: java
 
       - name: Setup Gradle
         if: matrix.language == 'java-kotlin'

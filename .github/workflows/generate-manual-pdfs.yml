@@ -56,11 +56,15 @@ jobs:
           ref: ${{ inputs.release-tag || github.sha }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
-          node-version-file: .nvmrc
-          cache: npm
-          cache-dependency-path: ${{ env.GENERATOR_DIRECTORY }}/package-lock.json
+          install_args: node
+
+      - name: Cache npm packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-npm-${{ hashFiles('${{ env.GENERATOR_DIRECTORY }}/package-lock.json') }}
 
       - name: Install dependencies
         working-directory: ${{ env.GENERATOR_DIRECTORY }}

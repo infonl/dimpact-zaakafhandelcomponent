@@ -34,7 +34,6 @@ permissions:
   contents: read
 
 env:
-  JAVA_VERSION: "25.0.5"
   # the number of shards in the matrix of the 'playwright-kind' job
   E2E_SHARDS: 3
 
@@ -113,9 +112,9 @@ jobs:
             .
           rm target/zaakafhandelcomponent.jar
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
-          node-version-file: .nvmrc
+          install_args: node
 
       - name: Install the e2e dependencies and the browser
         timeout-minutes: 20
@@ -141,10 +140,9 @@ jobs:
 
       - name: Setup JDK
         if: ${{ inputs.zac-jar-artifact == '' }}
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
-          java-version: ${{ env.JAVA_VERSION }}
-          distribution: 'temurin'
+          install_args: java
 
       - name: Setup Gradle
         if: ${{ inputs.zac-jar-artifact == '' }}
@@ -251,9 +249,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
-          node-version-file: .nvmrc
+          install_args: node
 
       - name: Install the e2e dependencies
         run: |

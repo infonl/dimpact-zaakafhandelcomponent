@@ -65,18 +65,6 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/workflows/.+\\.ya?ml$/"
-      ],
-      "matchStrings": [
-        "\\sJAVA_VERSION: \"(?<currentValue>[^\"]+)\""
-      ],
-      "datasourceTemplate": "java-version",
-      "depNameTemplate": "java-jre",
-      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)[+]"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
         "/(^|/)mise\\.toml$/"
       ],
       "matchStrings": [
