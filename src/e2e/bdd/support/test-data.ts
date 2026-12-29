@@ -392,7 +392,7 @@ async function addDocumentTo(
           bestandsomvang: Buffer.byteLength(inhoud),
           informatieobjectTypeUUID: type.uuid,
           vertrouwelijkheidaanduiding: "OPENBAAR",
-          status: "DEFINITIEF",
+          status: "definitief",
           creatiedatum: new Date().toISOString().slice(0, 10),
           auteur: "E2E",
           taal: "dut",

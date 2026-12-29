@@ -537,8 +537,7 @@ describe(buildZaakMenu.name, () => {
             resultaat: fromPartial({
               resultaattype: fromPartial({
                 bronArchiefprocedure: fromPartial({
-                  afleidingswijze:
-                    "eigenschap",
+                  afleidingswijze: "eigenschap",
                 }),
               }),
             }),

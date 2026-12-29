@@ -442,8 +442,7 @@ describe(ZaakViewComponent.name, () => {
           >({
             // the backend returns this value in lowercase, unlike the
             // uppercase generated typescript enum type
-            afleidingswijze:
-              "eigenschap",
+            afleidingswijze: "eigenschap",
           }),
         }),
       }),
