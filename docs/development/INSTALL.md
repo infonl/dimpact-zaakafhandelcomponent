@@ -7,8 +7,21 @@ General ZAC usage instructions may be found in the [README.md](../../README.md) 
 
 ### Prerequisites
 
-- Java JDK (we use the `Temurin` distribution). Please check the [Gradle build file](../../build.gradle.kts) for the minimum version of Java that is required.
-- Node.js
+- [mise](https://mise.jdx.dev), which installs the pinned versions of Java (Temurin JDK) and Node.js/npm.
+  The Java version is pinned in [mise.toml](../../mise.toml), the Node.js version in [.nvmrc](../../.nvmrc)
+  and the Python version in [.python-version](../../.python-version).
+
+Install mise, activate it in your shell and install the pinned tools:
+
+```shell
+brew install mise
+echo 'eval "$(mise activate zsh)"' >> ~/.zshrc
+mise install
+```
+
+mise switches to the pinned versions when you enter the project directory.
+You do not need SDKMAN or nvm. Gradle reads the Java version from `mise.toml`, so there is one place to change it.
+Kotlin and Gradle are not installed separately: the Gradle wrapper and the Gradle build pin them.
 
 ### Gradle build
 

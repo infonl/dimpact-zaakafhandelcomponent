@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 INFO.nl
+# SPDX-License-Identifier: EUPL-1.2+
+
+[settings]
+# Node.js and Python versions stay in .nvmrc and .python-version, which CI and Renovate also read.
+idiomatic_version_file_enable_tools = ["node", "python"]
+
+[tools]
+java = "temurin-25.0.5"

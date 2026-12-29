@@ -77,6 +77,18 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "/(^|/)mise\\.toml$/"
+      ],
+      "matchStrings": [
+        "java\\s*=\\s*\"temurin-(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "datasourceTemplate": "java-version",
+      "depNameTemplate": "java-jre",
+      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+\\.\\d+)[+]"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
         "/workflows/.+\\.ya?ml$/"
       ],
       "matchStrings": [

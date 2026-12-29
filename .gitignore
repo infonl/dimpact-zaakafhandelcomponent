@@ -37,9 +37,6 @@ scripts/python/.venv/*
 ### DIRENV ###
 .envrc
 
-### SDKMAN ###
-.sdkmanrc
-
 ### JENV ###
 .java-version
 

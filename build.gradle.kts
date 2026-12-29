@@ -66,11 +66,14 @@ buildscript {
 group = "nl.info.common-ground"
 description = "Zaakafhandelcomponent"
 
-// Sets the Java version for all Kotlin and Java compilation tasks (source and target compatibility).
-// Make sure this Java version is supported by the version of Kotlin and of the WildFly Application Server that we use
-// and try to keep this Java version in sync with the JRE and JDK versions used in the
+// The Java version for all Kotlin and Java compilation tasks (source and target compatibility) comes from mise.toml,
+// the single place where we pin it. Make sure this Java version is supported by the version of Kotlin and of the
+// WildFly Application Server that we use and try to keep it in sync with the JRE and JDK versions used in the
 // ZAC Docker image and in our GitHub workflows.
-val javaVersion = 25
+val javaVersion = Regex("""java\s*=\s*"temurin-(\d+)""")
+    .find(file("mise.toml").readText())
+    ?.groupValues?.get(1)?.toInt()
+    ?: error("No Temurin Java version found in mise.toml")
 
 val branchName = if (project.hasProperty("branchName")) {
     project.property("branchName").toString()
