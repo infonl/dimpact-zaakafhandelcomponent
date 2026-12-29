@@ -206,8 +206,6 @@ export class IntakeAfrondenDialogComponent implements OnDestroy {
       ? this.zaakOntvankelijkMailQuery.data()
       : this.zaakNietOntvankelijkMailQuery.data();
 
-    if (values.sendMail && mailtemplate && !verzender?.mail) return;
-
     this.afrondenMutation.mutate({
       actie: "INTAKE_AFRONDEN",
       planItemInstanceId: this.data.planItem.id,
@@ -215,7 +213,7 @@ export class IntakeAfrondenDialogComponent implements OnDestroy {
       isZaakOntvankelijk: values.ontvankelijk,
       resultaatToelichting: values.reden,
       restMailGegevens:
-        values.sendMail && mailtemplate && verzender?.mail
+        values.sendMail && mailtemplate && verzender
           ? {
               verzender: verzender.mail,
               replyTo: verzender.replyTo,

@@ -61,7 +61,7 @@ export function createZaakAfzenderForm({
 }: GeneratedType<"RestZaakAfzender">): ZaakAfzenderForm {
   return new FormGroup({
     id: new FormControl(id ?? null),
-    mail: new FormControl(mail ?? "", { nonNullable: true }),
+    mail: new FormControl(mail, { nonNullable: true }),
     suffix: new FormControl(suffix ?? null),
     isSpeciaal: new FormControl(isSpeciaal ?? false, { nonNullable: true }),
     isDefaultMail: new FormControl(isDefaultMail ?? false, {

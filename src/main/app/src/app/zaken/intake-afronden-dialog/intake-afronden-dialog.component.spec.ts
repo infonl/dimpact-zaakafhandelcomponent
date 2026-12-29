@@ -9,7 +9,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { deepFreeze, fromPartial, required } from "src/test-helpers";
+import { deepFreeze, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { KlantenService } from "../../klanten/klanten.service";
@@ -487,9 +487,7 @@ describe(IntakeAfrondenDialogComponent.name, () => {
       httpTestingController.expectNone(
         "/rest/zaken/zaak/fakeZaakUuid/afzender",
       );
-      expect(verzenderSelect()).toHaveTextContent(
-        required(afzender.mail, "mail"),
-      );
+      expect(verzenderSelect()).toHaveTextContent(afzender.mail);
 
       await user.click(verzenderSelect());
       expect(
@@ -514,9 +512,7 @@ describe(IntakeAfrondenDialogComponent.name, () => {
         afzenders: [{ ...afzender, isDefaultMail: false }, andereAfzender],
       });
 
-      expect(verzenderSelect()).not.toHaveTextContent(
-        required(afzender.mail, "mail"),
-      );
+      expect(verzenderSelect()).not.toHaveTextContent(afzender.mail);
     });
 
     it("keeps the verzender the user chose when a re-read of the afzenders arrives", async () => {
