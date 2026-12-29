@@ -6,9 +6,6 @@
 import { Component, input } from "@angular/core";
 import { MatSidenav } from "@angular/material/sidenav";
 import { GeneratedType } from "../../../shared/utils/generated-types";
-import { DocumentZoekObject } from "../../model/documenten/document-zoek-object";
-import { TaakZoekObject } from "../../model/taken/taak-zoek-object";
-import { ZaakZoekObject } from "../../model/zaken/zaak-zoek-object";
 import { DocumentZoekObjectComponent } from "../../zoek-object/document-zoek-object/document-zoek-object.component";
 import { TaakZoekObjectComponent } from "../../zoek-object/taak-zoek-object/taak-zoek-object.component";
 import { ZaakZoekObjectComponent } from "../../zoek-object/zaak-zoek-object/zaak-zoek-object.component";
@@ -32,19 +29,19 @@ export class ZoekResultaatComponent {
 
   protected getZaakZoekObject(
     zoekObject: GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">,
-  ): ZaakZoekObject {
-    return zoekObject as ZaakZoekObject;
+  ): GeneratedType<"RestZaakZoekObject"> {
+    return zoekObject as GeneratedType<"RestZaakZoekObject">;
   }
 
   protected getTaakZoekObject(
     zoekObject: GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">,
-  ): TaakZoekObject {
-    return zoekObject as TaakZoekObject;
+  ): GeneratedType<"RestTaakZoekObject"> {
+    return zoekObject as GeneratedType<"RestTaakZoekObject">;
   }
 
   protected getDocumentZoekObject(
     zoekObject: GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">,
-  ): DocumentZoekObject {
-    return zoekObject as DocumentZoekObject;
+  ): GeneratedType<"RestDocumentZoekObject"> {
+    return zoekObject as GeneratedType<"RestDocumentZoekObject">;
   }
 }

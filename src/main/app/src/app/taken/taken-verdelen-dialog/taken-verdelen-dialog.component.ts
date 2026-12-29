@@ -35,7 +35,6 @@ import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { ZacFormActions } from "../../shared/form/form-actions/form-actions.component";
 import { ZacInput } from "../../shared/form/input/input";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 import { TakenService } from "../taken.service";
 
 @Component({
@@ -66,7 +65,7 @@ export class TakenVerdelenDialogComponent {
   private readonly identityService = inject(IdentityService);
 
   protected readonly data = inject<{
-    taken: TaakZoekObject[];
+    taken: GeneratedType<"RestTaakZoekObject">[];
     screenEventResourceId: string;
   }>(MAT_DIALOG_DATA);
 
@@ -124,8 +123,8 @@ export class TakenVerdelenDialogComponent {
     }
 
     this.groupsQuery.mutate({
-      zaaktypeDescriptions: this.data.taken.map(
-        ({ zaaktypeOmschrijving }) => zaaktypeOmschrijving,
+      zaaktypeDescriptions: this.data.taken.flatMap(
+        ({ zaaktypeOmschrijving }) => zaaktypeOmschrijving ?? [],
       ),
     });
 

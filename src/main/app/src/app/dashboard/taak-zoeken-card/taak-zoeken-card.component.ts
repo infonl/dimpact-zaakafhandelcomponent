@@ -42,7 +42,6 @@ import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 import { TakenMijnDatasource } from "../../taken/taken-mijn/taken-mijn-datasource";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 import {
   getDefaultZoekParameters,
   ZoekParameters,
@@ -85,7 +84,9 @@ import { DashboardCardComponent } from "../dashboard-card/dashboard-card.compone
     "./taak-zoeken-card.component.less",
   ],
 })
-export class TaakZoekenCardComponent extends DashboardCardComponent<TaakZoekObject> {
+export class TaakZoekenCardComponent extends DashboardCardComponent<
+  GeneratedType<"RestTaakZoekObject">
+> {
   private readonly zoekenService = inject(ZoekenService);
 
   private readonly destroyRef = inject(DestroyRef);

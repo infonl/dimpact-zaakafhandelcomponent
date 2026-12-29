@@ -22,7 +22,6 @@ import { sleep } from "../../../../setupJest";
 import { FoutDetailedDialogComponent } from "../../fout-afhandeling/dialog/fout-detailed-dialog.component";
 import { RELOAD_PAGE } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekParameters } from "../../zoeken/model/zoek-parameters";
 import { BagZakenTabelComponent } from "./bag-zaken-tabel.component";
 
@@ -109,7 +108,11 @@ describe(BagZakenTabelComponent.name, () => {
   const twentyFiveZaken = () =>
     makeZoekResultaat({
       totaal: 25,
-      resultaten: [fromPartial<ZaakZoekObject>({ identificatie: "ZAAK-001" })],
+      resultaten: [
+        fromPartial<GeneratedType<"RestZaakZoekObject">>({
+          identificatie: "ZAAK-001",
+        }),
+      ],
     });
 
   it("searches for the zaken of the bag object it was given", async () => {
@@ -117,7 +120,7 @@ describe(BagZakenTabelComponent.name, () => {
       makeZoekResultaat({
         totaal: 1,
         resultaten: [
-          fromPartial<ZaakZoekObject>({
+          fromPartial<GeneratedType<"RestZaakZoekObject">>({
             identificatie: "ZAAK-001",
           }),
         ],

@@ -25,8 +25,7 @@ import { DashboardCard } from "../model/dashboard-card";
   styleUrl: "./dashboard-card.component.less",
 })
 export abstract class DashboardCardComponent<
-  T extends
-    GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject"> =
+  T extends object =
     GeneratedType<"AbstractRestZoekObjectExtendsAbstractRestZoekObject">,
   D extends DashboardCard = DashboardCard,
 >

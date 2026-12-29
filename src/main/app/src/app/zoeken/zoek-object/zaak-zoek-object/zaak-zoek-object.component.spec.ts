@@ -10,11 +10,11 @@ import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
-import { ZaakZoekObject } from "../../model/zaken/zaak-zoek-object";
+import { GeneratedType } from "../../../shared/utils/generated-types";
 import { ZaakZoekObjectComponent } from "./zaak-zoek-object.component";
 
-const makeZaak = (fields: Partial<ZaakZoekObject> = {}) =>
-  fromPartial<ZaakZoekObject>({
+const makeZaak = (fields: Partial<GeneratedType<"RestZaakZoekObject">> = {}) =>
+  fromPartial<GeneratedType<"RestZaakZoekObject">>({
     type: "ZAAK",
     id: "fakeZaakUuid",
     identificatie: "fakeZaakIdentificatie",

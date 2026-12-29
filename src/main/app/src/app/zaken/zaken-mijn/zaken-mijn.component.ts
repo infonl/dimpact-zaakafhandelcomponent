@@ -38,13 +38,13 @@ import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/
 import { DateRangeFilterComponent } from "../../shared/table-zoek-filters/date-range-filter/date-range-filter.component";
 import { FacetFilterComponent } from "../../shared/table-zoek-filters/facet-filter/facet-filter.component";
 import { TekstFilterComponent } from "../../shared/table-zoek-filters/tekst-filter/tekst-filter.component";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZoekenService } from "../../zoeken/zoeken.service";
 import { ZaakZoekObjectDetailsComponent } from "../zaak-zoek-object-details/zaak-zoek-object-details.component";
 import { ZakenMijnDatasource } from "./zaken-mijn-datasource";
 
 import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakIdentificatieComponent } from "../../shared/zaak-identificatie/zaak-identificatie.component";
 
 @Component({
@@ -93,7 +93,9 @@ export class ZakenMijnComponent
   readonly paginator = viewChild.required(MatPaginator);
   readonly sort = viewChild.required(MatSort);
   readonly table = viewChild.required(MatTable);
-  readonly expandedRow = signal<ZaakZoekObject | null>(null);
+  readonly expandedRow = signal<GeneratedType<"RestZaakZoekObject"> | null>(
+    null,
+  );
 
   einddatumGeplandIcon = new TextIcon(
     DateConditionals.provideFormControlValue(DateConditionals.isExceeded),
@@ -144,8 +146,8 @@ export class ZakenMijnComponent
     this.table().dataSource = this.dataSource;
   }
 
-  isAfterDate(datum: DateInput) {
-    return DateConditionals.isExceeded(datum);
+  isAfterDate(datum: DateInput | null | undefined) {
+    return DateConditionals.isExceeded(datum ?? null);
   }
 
   resetColumns() {

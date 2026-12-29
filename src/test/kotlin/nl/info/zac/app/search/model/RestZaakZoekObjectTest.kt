@@ -6,6 +6,7 @@ package nl.info.zac.app.search.model
 
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
+import nl.info.zac.app.shared.RestVertrouwelijkheidaanduiding
 import nl.info.zac.policy.output.createZaakRechten
 import nl.info.zac.search.model.createZaakZoekObject
 import java.time.LocalDate
@@ -13,6 +14,18 @@ import java.time.ZoneId
 import java.util.Date
 
 class RestZaakZoekObjectTest : BehaviorSpec({
+    given("a zaak in the search index with a vertrouwelijkheidaanduiding") {
+        val zaakZoekObject = createZaakZoekObject().apply { vertrouwelijkheidaanduiding = "ZAAKVERTROUWELIJK" }
+
+        `when`("it is converted to a REST zaak zoek object") {
+            val restZaakZoekObject = zaakZoekObject.toRestZaakZoekObject(createZaakRechten())
+
+            then("it has the same vertrouwelijkheidaanduiding") {
+                restZaakZoekObject.vertrouwelijkheidaanduiding shouldBe RestVertrouwelijkheidaanduiding.ZAAKVERTROUWELIJK
+            }
+        }
+    }
+
     given("a zaak zoek object of a zaakspecifiek geautoriseerde zaak") {
         val zaakZoekObject = createZaakZoekObject(isZaakspecifiekGeautoriseerd = true)
 
