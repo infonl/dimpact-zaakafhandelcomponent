@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 INFO.nl
 // SPDX-License-Identifier: EUPL-1.2+
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
+import { render, screen, waitFor } from "@testing-library/angular";
 
 jest.mock("ol/coordinate.js", () => ({}));
 jest.mock("ol/extent.js", () => ({
@@ -69,7 +69,6 @@ jest.mock("proj4", () => ({
 import * as ol from "ol/index.js";
 import * as source from "ol/source.js";
 import { fromPartial, required } from "src/test-helpers";
-import { sleep } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BagLocatieComponent } from "./bag-locatie.component";
 
@@ -87,8 +86,6 @@ const polygon = (...coordinates: [number, number][]) =>
   });
 
 describe(BagLocatieComponent.name, () => {
-  let fixture: ComponentFixture<BagLocatieComponent>;
-
   const map = () =>
     required(jest.mocked(ol.Map).mock.results.at(-1), "created map").value;
   const geometrieSource = () =>
@@ -104,45 +101,38 @@ describe(BagLocatieComponent.name, () => {
           feature.getGeometry().coordinates,
       );
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [BagLocatieComponent],
+  const renderLocatie = async (bagGeometrie?: Geometry) => {
+    const { rerender } = await render(BagLocatieComponent, {
+      inputs: { bagGeometrie },
       providers: [provideTranslateService()],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(BagLocatieComponent);
-  });
-
-  function render(bagGeometrie?: Geometry) {
-    if (bagGeometrie) {
-      fixture.componentRef.setInput("bagGeometrie", bagGeometrie);
-    }
-    fixture.detectChanges();
-  }
-
-  function changeGeometrie(bagGeometrie?: Geometry) {
-    fixture.componentRef.setInput("bagGeometrie", bagGeometrie);
-    fixture.detectChanges();
-  }
+    });
+    const changeGeometrie = (changedGeometrie?: Geometry) =>
+      rerender({
+        inputs: { bagGeometrie: changedGeometrie },
+        partialUpdate: true,
+      });
+    return { changeGeometrie };
+  };
 
   it("attaches the map to its container once the view has been rendered", async () => {
-    render(point(5.1, 52.1));
-    await sleep();
+    await renderLocatie(point(5.1, 52.1));
 
-    expect(map().setTarget).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "open-layers-map" }),
+    await waitFor(() =>
+      expect(map().setTarget).toHaveBeenCalledWith(
+        screen.getByRole("region", { name: "kaart" }),
+      ),
     );
   });
 
-  it("draws nothing and does not zoom without a geometry", () => {
-    render();
+  it("draws nothing and does not zoom without a geometry", async () => {
+    await renderLocatie();
 
     expect(drawnCoordinates()).toEqual([]);
     expect(map().getView().fit).not.toHaveBeenCalled();
   });
 
-  it("draws a point geometry once and zooms the map to it", () => {
-    render(point(5.1, 52.1));
+  it("draws a point geometry once and zooms the map to it", async () => {
+    await renderLocatie(point(5.1, 52.1));
 
     expect(drawnCoordinates()).toEqual([[5.1, 52.1]]);
     expect(map().getView().fit).toHaveBeenCalledWith(
@@ -151,8 +141,8 @@ describe(BagLocatieComponent.name, () => {
     );
   });
 
-  it("draws a polygon geometry", () => {
-    render(polygon([4.9, 52.3], [4.91, 52.3], [4.9, 52.31]));
+  it("draws a polygon geometry", async () => {
+    await renderLocatie(polygon([4.9, 52.3], [4.91, 52.3], [4.9, 52.31]));
 
     expect(drawnCoordinates()).toEqual([
       expect.arrayContaining([
@@ -165,8 +155,8 @@ describe(BagLocatieComponent.name, () => {
     ]);
   });
 
-  it("draws every geometry of a geometry collection", () => {
-    render(
+  it("draws every geometry of a geometry collection", async () => {
+    await renderLocatie(
       fromPartial<Geometry>({
         type: "GEOMETRY_COLLECTION",
         geometrycollection: [
@@ -189,21 +179,21 @@ describe(BagLocatieComponent.name, () => {
     expect(map().getView().fit).toHaveBeenCalledTimes(1);
   });
 
-  it("replaces the drawn geometry and zooms again when the geometry changes", () => {
-    render(point(5.1, 52.1));
+  it("replaces the drawn geometry and zooms again when the geometry changes", async () => {
+    const { changeGeometrie } = await renderLocatie(point(5.1, 52.1));
 
-    changeGeometrie(point(4.9, 52.3));
+    await changeGeometrie(point(4.9, 52.3));
 
-    expect(drawnCoordinates()).toEqual([[4.9, 52.3]]);
+    await waitFor(() => expect(drawnCoordinates()).toEqual([[4.9, 52.3]]));
     expect(map().getView().fit).toHaveBeenCalledTimes(2);
   });
 
-  it("keeps the drawn geometry when the geometry is removed", () => {
-    render(point(5.1, 52.1));
+  it("keeps the drawn geometry when the geometry is removed", async () => {
+    const { changeGeometrie } = await renderLocatie(point(5.1, 52.1));
 
-    changeGeometrie(undefined);
+    await changeGeometrie(undefined);
 
-    expect(drawnCoordinates()).toEqual([[5.1, 52.1]]);
+    await waitFor(() => expect(drawnCoordinates()).toEqual([[5.1, 52.1]]));
     expect(map().getView().fit).toHaveBeenCalledTimes(1);
   });
 });

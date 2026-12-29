@@ -4,9 +4,9 @@
  */
 
 import { HttpTestingController } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
@@ -26,7 +26,6 @@ const informatieobject = (
   });
 
 describe(InformatieobjectenCardComponent.name, () => {
-  let fixture: ComponentFixture<InformatieobjectenCardComponent>;
   let httpTestingController: HttpTestingController;
 
   const user = userEvent.setup();
@@ -38,10 +37,10 @@ describe(InformatieobjectenCardComponent.name, () => {
       "ZAAK_DOCUMENT_TOEGEVOEGD",
     ),
   ) {
-    ({ fixture } = await render(InformatieobjectenCardComponent, {
+    await render(InformatieobjectenCardComponent, {
       inputs: { data: card },
       providers: [provideTranslateService()],
-    }));
+    });
 
     httpTestingController = TestBed.inject(HttpTestingController);
   }
@@ -55,8 +54,9 @@ describe(InformatieobjectenCardComponent.name, () => {
       )
       .flush(informatieobjecten);
     await sleep();
-    await sleep();
-    fixture.detectChanges();
+    await waitFor(() =>
+      expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(),
+    );
   }
 
   function informatieobjectTitels() {
@@ -103,7 +103,9 @@ describe(InformatieobjectenCardComponent.name, () => {
       informatieobject({ titel: "Document B" }),
     ]);
 
-    expect(informatieobjectTitels()).toEqual(["Document B"]);
+    await waitFor(() =>
+      expect(informatieobjectTitels()).toEqual(["Document B"]),
+    );
   });
 
   it("does not read the informatieobjecten again when a signalering of another type changes", async () => {
@@ -131,14 +133,12 @@ describe(InformatieobjectenCardComponent.name, () => {
     await user.click(
       screen.getByRole("columnheader", { name: "documenttitel" }),
     );
-    fixture.detectChanges();
 
     expect(informatieobjectTitels()).toEqual(["Alpha", "Bravo", "Charlie"]);
 
     await user.click(
       screen.getByRole("columnheader", { name: "documenttitel" }),
     );
-    fixture.detectChanges();
 
     expect(informatieobjectTitels()).toEqual(["Charlie", "Bravo", "Alpha"]);
   });

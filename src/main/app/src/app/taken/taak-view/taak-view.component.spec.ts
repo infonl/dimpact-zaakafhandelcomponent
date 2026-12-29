@@ -4,26 +4,15 @@
  *
  */
 
-import {
-  provideHttpClient,
-  withInterceptorsFromDi,
-  withXhr,
-} from "@angular/common/http";
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from "@angular/common/http/testing";
-import { ComponentRef } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { HttpTestingController } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
 import { FormControl, FormGroup } from "@angular/forms";
-import { MatSidenav } from "@angular/material/sidenav";
-import { ActivatedRoute, RouterModule } from "@angular/router";
+import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { screen, within } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { randomUUID } from "crypto";
-import { EMPTY, ReplaySubject } from "rxjs";
+import { BehaviorSubject, EMPTY } from "rxjs";
 import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { now, toApiDateTime } from "../../date-time";
@@ -33,21 +22,10 @@ import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.
 import { FormField } from "../../shared/form/composed-form/form-field.types";
 import { StaleTimes } from "../../shared/http/zac-query-client";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZakenService } from "../../zaken/zaken.service";
-import { TakenService } from "../taken.service";
 import { FormioSetupService } from "./formio/formio-setup-service";
 import { TaakViewComponent } from "./taak-view.component";
 
 describe(TaakViewComponent.name, () => {
-  let fixture: ComponentFixture<TaakViewComponent>;
-  let component: ComponentRef<TaakViewComponent>;
-
-  let taakFormulierenService: TaakFormulierenService;
-
-  let mockActivatedRoute: {
-    data: ReplaySubject<{ taak: GeneratedType<"RestTask"> }>;
-  };
-
   const taak: GeneratedType<"RestTask"> = {
     id: "test-id",
     zaakUuid: "test-zaakUuid",
@@ -109,10 +87,41 @@ describe(TaakViewComponent.name, () => {
       }),
     });
 
-  /**
-   * The view reads the zaak of the taak first, and only then the reads that
-   * depend on it. A read left open keeps the app from becoming stable.
-   */
+  async function renderTaakView({
+    routedTaak = taak,
+    formFields,
+    onTaskCompleted = jest.fn().mockReturnValue([]),
+  }: {
+    routedTaak?: GeneratedType<"RestTask">;
+    formFields?: FormField[];
+    onTaskCompleted?: jest.Mock;
+  } = {}) {
+    const routeData = new BehaviorSubject({ taak: routedTaak });
+    const { fixture } = await render(TaakViewComponent, {
+      providers: [
+        provideTranslateService(),
+        { provide: ActivatedRoute, useValue: { data: routeData } },
+      ],
+      configureTestBed: (testBed) => {
+        const taakFormulierenService = testBed.inject(TaakFormulierenService);
+        jest
+          .spyOn(taakFormulierenService, "getAngularTaskForm")
+          .mockReturnValue(fromPartial({ onTaskCompleted }));
+        if (formFields) {
+          jest
+            .spyOn(taakFormulierenService, "getAngularHandleFormBuilder")
+            .mockResolvedValue(formFields);
+        }
+      },
+    });
+    return { component: fixture.componentInstance, routeData };
+  }
+
+  function requestTo(url: string) {
+    return waitFor(() => TestBed.inject(HttpTestingController).expectOne(url));
+  }
+
+  /** The view reads the zaak of the taak first, and only then the reads that depend on it. */
   async function answerReads(answer: GeneratedType<"RestZaak"> = zaak) {
     const httpTestingController = TestBed.inject(HttpTestingController);
     await sleep();
@@ -134,79 +143,54 @@ describe(TaakViewComponent.name, () => {
       .match("/rest/informatieobjecten/informatieobjectenList")
       .forEach((request) => request.flush([]));
     await sleep();
-    fixture.detectChanges();
   }
-
-  beforeEach(() => {
-    mockActivatedRoute = {
-      data: new ReplaySubject<{ taak: GeneratedType<"RestTask"> }>(1),
-    };
-
-    TestBed.configureTestingModule({
-      imports: [TaakViewComponent, MatSidenav, RouterModule.forRoot([])],
-      providers: [
-        provideTranslateService(),
-        TakenService,
-        ZakenService,
-        TaakFormulierenService,
-        {
-          provide: ActivatedRoute,
-          useValue: mockActivatedRoute,
-        },
-        provideHttpClient(withXhr(), withInterceptorsFromDi()),
-        provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
-      ],
-    });
-
-    fixture = TestBed.createComponent(TaakViewComponent);
-    component = fixture.componentRef;
-    mockActivatedRoute.data.next({ taak });
-    fixture.detectChanges();
-
-    taakFormulierenService = TestBed.inject(TaakFormulierenService);
-  });
-
-  afterEach(() => answerReads());
 
   describe(TaakViewComponent.prototype.documentCreated.name, () => {
     it("reloads the historie when a document is added to the zaak, also when SmartDocuments adds it later", async () => {
-      const httpTestingController = TestBed.inject(HttpTestingController);
-      await sleep();
-      httpTestingController.expectOne("/rest/taken/test-id/historie").flush([]);
-      await sleep();
-
-      component.instance.documentCreated();
-      void receiveScreenEvent("ZAAK_INFORMATIEOBJECTEN", taak.zaakUuid);
+      const { component } = await renderTaakView();
+      (await requestTo("/rest/taken/test-id/historie")).flush([]);
       await sleep();
 
-      httpTestingController.expectOne("/rest/taken/test-id/historie").flush([]);
+      component.documentCreated();
+      const followed = receiveScreenEvent(
+        "ZAAK_INFORMATIEOBJECTEN",
+        taak.zaakUuid,
+      );
+
+      (await requestTo("/rest/taken/test-id/historie")).flush([]);
+      await followed;
     });
 
     it("reads the taak again when it changes elsewhere", async () => {
-      const httpTestingController = TestBed.inject(HttpTestingController);
+      await renderTaakView();
 
-      void receiveScreenEvent("TAAK", required(taak.id, "id"));
-      await sleep();
+      const followed = receiveScreenEvent("TAAK", required(taak.id, "id"));
 
-      httpTestingController.expectOne("/rest/taken/test-id").flush(taak);
+      (await requestTo("/rest/taken/test-id")).flush(taak);
+      await answerReads();
+      await followed;
     });
 
     it("reads the historie of the taak again once when the taak changes elsewhere", async () => {
-      const httpTestingController = TestBed.inject(HttpTestingController);
+      await renderTaakView();
       await answerReads();
 
-      void receiveScreenEvent("TAAK", required(taak.id, "id"));
-      await sleep();
-      httpTestingController
-        .expectOne("/rest/taken/test-id")
-        .flush({ ...taak, toelichting: "fakeGewijzigdeToelichting" });
-      await sleep();
+      const followed = receiveScreenEvent("TAAK", required(taak.id, "id"));
+      (await requestTo("/rest/taken/test-id")).flush({
+        ...taak,
+        toelichting: "fakeGewijzigdeToelichting",
+      });
 
-      httpTestingController.expectOne("/rest/taken/test-id/historie").flush([]);
+      (await requestTo("/rest/taken/test-id/historie")).flush([]);
+      await followed;
+
+      TestBed.inject(HttpTestingController).expectNone(
+        "/rest/taken/test-id/historie",
+      );
     });
 
     it("does not read the taak again when it opens, as it starts from the routed taak", async () => {
+      await renderTaakView();
       await answerReads();
 
       TestBed.inject(HttpTestingController).expectNone("/rest/taken/test-id");
@@ -215,11 +199,14 @@ describe(TaakViewComponent.name, () => {
 
   describe("opening a taak whose zaak is cached", () => {
     it("shows the cached zaak without reading it again, because the maps keep it current", async () => {
+      const { routeData } = await renderTaakView();
       await answerReads();
+      expect(await screen.findByText("Test Zaaktype")).toBeInTheDocument();
 
-      mockActivatedRoute.data.next({ taak });
+      routeData.next({ taak });
       await sleep();
 
+      expect(await screen.findByText("Test Zaaktype")).toBeInTheDocument();
       TestBed.inject(HttpTestingController).expectNone(
         `/rest/zaken/zaak/${taak.zaakUuid}`,
       );
@@ -227,13 +214,8 @@ describe(TaakViewComponent.name, () => {
   });
 
   describe("angular basic task form", () => {
-    beforeEach(() => {
-      jest
-        .spyOn(taakFormulierenService, "getAngularHandleFormBuilder")
-        .mockResolvedValue([]);
-    });
-
     it("shows only the explanation field once the zaak of the taak is read", async () => {
+      await renderTaakView({ formFields: [] });
       await answerReads();
 
       expect(await screen.findAllByRole("textbox")).toHaveLength(1);
@@ -241,13 +223,10 @@ describe(TaakViewComponent.name, () => {
   });
 
   describe("angular task form with fields", () => {
-    beforeEach(() => {
-      jest
-        .spyOn(taakFormulierenService, "getAngularHandleFormBuilder")
-        .mockResolvedValue([{ type: "input", key: "question" }]);
-    });
-
     it("shows the field of the form next to the explanation once the zaak of the taak is read", async () => {
+      await renderTaakView({
+        formFields: [{ type: "input", key: "question" }],
+      });
       await answerReads();
 
       expect(await screen.findAllByRole("textbox")).toHaveLength(2);
@@ -259,47 +238,49 @@ describe(TaakViewComponent.name, () => {
     const answerAttachmentReadsOfRebuiltForm = answerReads;
     const changeElsewhere = async (changed: GeneratedType<"RestTask">) => {
       void receiveScreenEvent("TAAK", required(taak.id, "id"));
-      await sleep();
-      TestBed.inject(HttpTestingController)
-        .expectOne("/rest/taken/test-id")
-        .flush(changed);
+      (await requestTo("/rest/taken/test-id")).flush(changed);
       await answerReads();
       await answerAttachmentReadsOfRebuiltForm();
     };
 
-    const toelichting = async () =>
-      (await screen.findAllByRole("textbox")).at(-1) as HTMLTextAreaElement;
+    const toelichting = () =>
+      required(screen.getAllByRole("textbox").at(-1), "toelichting");
+    const typeToelichting = async (text: string) =>
+      user.type(await waitFor(toelichting), text);
+    const expectToelichting = (text: string) =>
+      waitFor(() => expect(toelichting()).toHaveValue(text));
     let laterNow: jest.SpyInstance | undefined;
 
     afterEach(() => laterNow?.mockRestore());
 
-    beforeEach(async () => {
-      jest
-        .spyOn(taakFormulierenService, "getAngularHandleFormBuilder")
-        .mockResolvedValue([]);
+    const openForm = async () => {
+      await renderTaakView({ formFields: [] });
       await answerReads();
-    });
+    };
 
     it("shows the new data in a form the user did not change", async () => {
+      await openForm();
       await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
 
-      expect(await toelichting()).toHaveValue("fakeToelichtingElders");
+      await expectToelichting("fakeToelichtingElders");
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
 
     it("keeps the user's input and says that saving overwrites the change elsewhere", async () => {
-      await user.type(await toelichting(), "fakeEigenToelichting");
+      await openForm();
+      await typeToelichting("fakeEigenToelichting");
 
       await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
 
       expect(await screen.findByRole("status")).toHaveTextContent(
         "msg.taak.gewijzigd.elders",
       );
-      expect(await toelichting()).toHaveValue("fakeEigenToelichting");
+      await expectToelichting("fakeEigenToelichting");
     });
 
     it("shows the change elsewhere instead of the user's input when the user loads it", async () => {
-      await user.type(await toelichting(), "fakeEigenToelichting");
+      await openForm();
+      await typeToelichting("fakeEigenToelichting");
       await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
 
       await user.click(
@@ -309,14 +290,18 @@ describe(TaakViewComponent.name, () => {
       );
       await answerReads();
 
-      expect(await toelichting()).toHaveValue("fakeToelichtingElders");
+      await expectToelichting("fakeToelichtingElders");
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
 
     it("shows only the form of the newest change when an earlier build of the form finishes after it", async () => {
+      await openForm();
       let finishEarlierBuild!: (formFields: FormField[]) => void;
       jest
-        .spyOn(taakFormulierenService, "getAngularHandleFormBuilder")
+        .spyOn(
+          TestBed.inject(TaakFormulierenService),
+          "getAngularHandleFormBuilder",
+        )
         .mockReturnValueOnce(
           new Promise((resolve) => (finishEarlierBuild = resolve)),
         )
@@ -332,14 +317,15 @@ describe(TaakViewComponent.name, () => {
       await answerReads();
 
       expect(await screen.findAllByRole("textbox")).toHaveLength(1);
-      expect(await toelichting()).toHaveValue("fakeTweedeToelichting");
+      await expectToelichting("fakeTweedeToelichting");
     });
 
     it("reports a failed read of the attachments when the user loads the change elsewhere", async () => {
+      await openForm();
       const foutAfhandelen = jest
         .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
         .mockReturnValue(EMPTY);
-      await user.type(await toelichting(), "fakeEigenToelichting");
+      await typeToelichting("fakeEigenToelichting");
       await changeElsewhere({ ...taak, toelichting: "fakeToelichtingElders" });
       const later = Date.now() + StaleTimes.Short + 1;
       laterNow = jest.spyOn(Date, "now").mockReturnValue(later);
@@ -349,19 +335,17 @@ describe(TaakViewComponent.name, () => {
           name: "actie.taak.wijzigingen.laden",
         }),
       );
-      await sleep();
-      TestBed.inject(HttpTestingController)
-        .match("/rest/informatieobjecten/informatieobjectenList")
-        .forEach((request) =>
-          request.flush(null, { status: 400, statusText: "Bad Request" }),
-        );
-      await sleep();
+      const request = await requestTo(
+        "/rest/informatieobjecten/informatieobjectenList",
+      );
+      request.flush(null, { status: 400, statusText: "Bad Request" });
 
-      expect(foutAfhandelen).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(foutAfhandelen).toHaveBeenCalledTimes(1));
     });
 
     it("shows what was saved and who completed the taak when someone else completes it", async () => {
-      await user.type(await toelichting(), "fakeEigenToelichting");
+      await openForm();
+      await typeToelichting("fakeEigenToelichting");
 
       await changeElsewhere({
         ...taak,
@@ -375,7 +359,7 @@ describe(TaakViewComponent.name, () => {
       expect(await screen.findByRole("status")).toHaveTextContent(
         "msg.taak.afgerond.door",
       );
-      expect(await toelichting()).toHaveValue("fakeToelichtingVanCoordinator");
+      await expectToelichting("fakeToelichtingVanCoordinator");
     });
   });
 
@@ -402,6 +386,7 @@ describe(TaakViewComponent.name, () => {
     test.each(smartDocumentVariants)(
       "smartDocuments = %o",
       async ({ enabledGlobally, enabledForZaaktype, canMaken }) => {
+        await renderTaakView();
         await answerReads(
           zaakWithSmartDocuments({
             isEnabledGlobally: enabledGlobally as boolean,
@@ -409,8 +394,9 @@ describe(TaakViewComponent.name, () => {
           }),
         );
 
+        expect(await screen.findByText("Test Zaaktype")).toBeInTheDocument();
         expect(
-          await screen.findByRole("button", {
+          screen.getByRole("button", {
             name: /actie\.document\.toevoegen/,
           }),
         ).toBeInTheDocument();
@@ -423,8 +409,6 @@ describe(TaakViewComponent.name, () => {
   });
 
   describe(TaakViewComponent.prototype.onDocumentCreate.name, () => {
-    let formioSetupService: FormioSetupService;
-
     const event: FormioCustomEvent = {
       type: "click",
       component: { key: "AM_SmartDocuments_Create" },
@@ -434,219 +418,169 @@ describe(TaakViewComponent.name, () => {
       },
     };
 
-    beforeEach(() => {
-      formioSetupService = TestBed.inject(FormioSetupService);
-    });
-
-    it("should set smartDocumentsGroupId from extractSmartDocumentsGroupId", () => {
+    async function renderWithTemplate({
+      groupId,
+      templateId,
+    }: { groupId?: string; templateId?: string } = {}) {
+      const { component } = await renderTaakView();
+      const formioSetupService = TestBed.inject(FormioSetupService);
       jest
         .spyOn(formioSetupService, "extractSmartDocumentsGroupId")
-        .mockReturnValue("group-id");
+        .mockReturnValue(groupId);
       jest
         .spyOn(formioSetupService, "extractSmartDocumentsTemplateId")
-        .mockReturnValue("template-id");
+        .mockReturnValue(templateId);
+      const openSpy = jest.spyOn(component.actionsSidenav(), "open");
+      return { component, openSpy };
+    }
 
-      component.instance.onDocumentCreate(event);
+    it("should set smartDocumentsGroupId from extractSmartDocumentsGroupId", async () => {
+      const { component } = await renderWithTemplate({
+        groupId: "group-id",
+        templateId: "template-id",
+      });
 
-      expect(
-        (
-          component.instance as unknown as Record<string, () => string>
-        ).smartDocumentsGroupId(),
-      ).toBe("group-id");
+      component.onDocumentCreate(event);
+
+      expect(component["smartDocumentsGroupId"]()).toBe("group-id");
     });
 
-    it("should set smartDocumentsTemplateId from extractSmartDocumentsTemplateId", () => {
-      jest
-        .spyOn(formioSetupService, "extractSmartDocumentsGroupId")
-        .mockReturnValue("group-id");
-      jest
-        .spyOn(formioSetupService, "extractSmartDocumentsTemplateId")
-        .mockReturnValue("template-id");
+    it("should set smartDocumentsTemplateId from extractSmartDocumentsTemplateId", async () => {
+      const { component } = await renderWithTemplate({
+        groupId: "group-id",
+        templateId: "template-id",
+      });
 
-      component.instance.onDocumentCreate(event);
+      component.onDocumentCreate(event);
 
-      expect(
-        (
-          component.instance as unknown as Record<string, () => string>
-        ).smartDocumentsTemplateId(),
-      ).toBe("template-id");
+      expect(component["smartDocumentsTemplateId"]()).toBe("template-id");
     });
 
-    it("should not open the sidenav when no template is selected", () => {
-      jest
-        .spyOn(formioSetupService, "extractSmartDocumentsGroupId")
-        .mockReturnValue(undefined);
-      jest
-        .spyOn(formioSetupService, "extractSmartDocumentsTemplateId")
-        .mockReturnValue(undefined);
-      const openSpy = jest.spyOn(component.instance.actionsSidenav(), "open");
+    it("should not open the sidenav when no template is selected", async () => {
+      const { component, openSpy } = await renderWithTemplate();
 
-      component.instance.onDocumentCreate(event);
+      component.onDocumentCreate(event);
 
       expect(openSpy).not.toHaveBeenCalled();
     });
 
-    it("should open the sidenav with 'actie.document.maken' when a template is selected", () => {
-      jest
-        .spyOn(formioSetupService, "extractSmartDocumentsGroupId")
-        .mockReturnValue("group-id");
-      jest
-        .spyOn(formioSetupService, "extractSmartDocumentsTemplateId")
-        .mockReturnValue("template-id");
-      const openSpy = jest.spyOn(component.instance.actionsSidenav(), "open");
+    it("should open the sidenav with 'actie.document.maken' when a template is selected", async () => {
+      const { component, openSpy } = await renderWithTemplate({
+        groupId: "group-id",
+        templateId: "template-id",
+      });
 
-      component.instance.onDocumentCreate(event);
+      component.onDocumentCreate(event);
 
-      expect(
-        (
-          component.instance as unknown as Record<string, () => string>
-        ).activeSideAction(),
-      ).toBe("actie.document.maken");
+      expect(component["activeSideAction"]()).toBe("actie.document.maken");
       expect(openSpy).toHaveBeenCalled();
     });
   });
 
   describe(TaakViewComponent.prototype.editTaak.name, () => {
-    it("should open the actions sidenav with 'actie.taak.wijzigen'", () => {
-      const openSpy = jest.spyOn(component.instance.actionsSidenav(), "open");
+    it("should open the actions sidenav with 'actie.taak.wijzigen'", async () => {
+      const { component } = await renderTaakView();
+      const openSpy = jest.spyOn(component.actionsSidenav(), "open");
 
-      component.instance.editTaak();
+      component.editTaak();
 
-      expect(
-        (
-          component.instance as unknown as Record<string, () => string>
-        ).activeSideAction(),
-      ).toBe("actie.taak.wijzigen");
+      expect(component["activeSideAction"]()).toBe("actie.taak.wijzigen");
       expect(openSpy).toHaveBeenCalled();
     });
   });
 
   describe("inactive group indicator", () => {
-    it("should show '(inactief)' label when groep is inactive", () => {
-      mockActivatedRoute.data.next({
-        taak: {
-          ...taak,
-          groep: { id: "fakeGroupId", naam: "fakeGroupNaam", isActive: false },
-        },
-      });
-      fixture.detectChanges();
+    const renderWithGroep = (groep: GeneratedType<"RestTask">["groep"]) =>
+      renderTaakView({ routedTaak: { ...taak, groep } });
 
-      expect(
-        within(fixture.nativeElement as HTMLElement).getByText("(inactief)"),
-      ).toBeInTheDocument();
+    it("should show '(inactief)' label when groep is inactive", async () => {
+      await renderWithGroep({
+        id: "fakeGroupId",
+        naam: "fakeGroupNaam",
+        isActive: false,
+      });
+
+      expect(screen.getByText("(inactief)")).toBeInTheDocument();
     });
 
-    it("should not show '(inactief)' label when groep is active", () => {
-      mockActivatedRoute.data.next({
-        taak: {
-          ...taak,
-          groep: { id: "fakeGroupId", naam: "fakeGroupNaam", isActive: true },
-        },
+    it("should not show '(inactief)' label when groep is active", async () => {
+      await renderWithGroep({
+        id: "fakeGroupId",
+        naam: "fakeGroupNaam",
+        isActive: true,
       });
-      fixture.detectChanges();
 
-      expect(
-        within(fixture.nativeElement as HTMLElement).queryByText("(inactief)"),
-      ).toBeNull();
+      expect(screen.getByText("fakeGroupNaam")).toBeInTheDocument();
+      expect(screen.queryByText("(inactief)")).not.toBeInTheDocument();
     });
 
-    it("should not crash when groep is undefined", () => {
-      mockActivatedRoute.data.next({ taak: { ...taak, groep: undefined } });
-      fixture.detectChanges();
+    it("should not crash when groep is undefined", async () => {
+      await renderWithGroep(undefined);
 
-      expect(
-        within(fixture.nativeElement as HTMLElement).queryByText("(inactief)"),
-      ).toBeNull();
+      expect(screen.getByText("test-taak")).toBeInTheDocument();
+      expect(screen.queryByText("(inactief)")).not.toBeInTheDocument();
     });
   });
+
   describe(TaakViewComponent.prototype.onFormioFormSubmit.name, () => {
-    let httpTestingController: HttpTestingController;
-
-    const flushMutationQueue = async () => {
-      for (let tick = 0; tick < 3; tick++) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
-      }
-    };
-
-    beforeEach(() => {
-      httpTestingController = TestBed.inject(HttpTestingController);
-      jest
-        .spyOn(taakFormulierenService, "getAngularTaskForm")
-        .mockReturnValue(
-          fromPartial({ onTaskCompleted: jest.fn().mockReturnValue([]) }),
-        );
-    });
-
     it("should report a failure when saving fails", async () => {
-      component.instance.onFormioFormSubmit({ data: {}, state: "draft" });
-      await flushMutationQueue();
+      const { component } = await renderTaakView();
 
-      httpTestingController
-        .expectOne("/rest/taken/taakdata")
-        .flush("fakeServerError", {
-          status: 500,
-          statusText: "Internal Server Error",
-        });
-      await flushMutationQueue();
+      component.onFormioFormSubmit({ data: {}, state: "draft" });
+      (await requestTo("/rest/taken/taakdata")).flush("fakeServerError", {
+        status: 500,
+        statusText: "Internal Server Error",
+      });
 
-      expect(component.instance["hasFailed"]()).toBe(true);
+      await waitFor(() => expect(component["hasFailed"]()).toBe(true));
     });
 
     it("should not report a failure when a successful complete follows a failed save", async () => {
-      component.instance.onFormioFormSubmit({ data: {}, state: "draft" });
-      await flushMutationQueue();
-      httpTestingController
-        .expectOne("/rest/taken/taakdata")
-        .flush("fakeServerError", {
-          status: 500,
-          statusText: "Internal Server Error",
-        });
-      await flushMutationQueue();
+      const onTaskCompleted = jest.fn().mockReturnValue([]);
+      const { component } = await renderTaakView({ onTaskCompleted });
+      component.onFormioFormSubmit({ data: {}, state: "draft" });
+      (await requestTo("/rest/taken/taakdata")).flush("fakeServerError", {
+        status: 500,
+        statusText: "Internal Server Error",
+      });
+      await waitFor(() => expect(component["hasFailed"]()).toBe(true));
 
-      component.instance.onFormioFormSubmit({ data: {}, state: "submitted" });
-      await flushMutationQueue();
-      httpTestingController.expectOne("/rest/taken/complete").flush(taak);
-      await flushMutationQueue();
+      component.onFormioFormSubmit({ data: {}, state: "submitted" });
+      (await requestTo("/rest/taken/complete")).flush(taak);
+      await waitFor(() => expect(onTaskCompleted).toHaveBeenCalled());
 
-      expect(component.instance["hasFailed"]()).toBe(false);
+      expect(component["hasFailed"]()).toBe(false);
     });
 
     it("saves the Form.io values as taakdata, without the submit and save buttons", async () => {
-      component.instance.onFormioFormSubmit({
+      const { component } = await renderTaakView({
+        routedTaak: { ...taak, taakdata: {} },
+      });
+
+      component.onFormioFormSubmit({
         data: { vraag: "antwoord", submit: "true", save: "true" },
         state: "draft",
       });
-      await flushMutationQueue();
 
-      const request = httpTestingController.expectOne("/rest/taken/taakdata");
-      expect(request.request.body.taakdata).toEqual({ vraag: "antwoord" });
-      request.flush(taak);
+      const { request } = await requestTo("/rest/taken/taakdata");
+      expect(request.body.taakdata).toEqual({ vraag: "antwoord" });
     });
   });
 
   describe(TaakViewComponent.prototype.onHardCodedFormSubmit.name, () => {
-    let httpTestingController: HttpTestingController;
-    let onTaskCompleted: jest.Mock;
-
     const formGroup = () =>
       new FormGroup({
         vraag: new FormControl("antwoord"),
         toelichting: new FormControl("uitleg"),
       });
 
-    beforeEach(() => {
-      httpTestingController = TestBed.inject(HttpTestingController);
-      onTaskCompleted = jest.fn().mockReturnValue([]);
-      jest
-        .spyOn(taakFormulierenService, "getAngularTaskForm")
-        .mockReturnValue(fromPartial({ onTaskCompleted }));
-    });
-
     it("saves the form values without completing the taak when the form is saved part-way", async () => {
-      component.instance.onHardCodedFormSubmit(formGroup(), true);
-      await sleep();
+      const onTaskCompleted = jest.fn().mockReturnValue([]);
+      const { component } = await renderTaakView({ onTaskCompleted });
 
-      const request = httpTestingController.expectOne("/rest/taken/taakdata");
+      component.onHardCodedFormSubmit(formGroup(), true);
+
+      const request = await requestTo("/rest/taken/taakdata");
       expect(request.request.method).toBe("PUT");
       expect(request.request.body).toEqual(
         expect.objectContaining({
@@ -655,28 +589,32 @@ describe(TaakViewComponent.name, () => {
         }),
       );
       request.flush(taak);
+      await waitFor(() => expect(testQueryClient.isMutating()).toBe(0));
       await sleep();
 
-      httpTestingController.expectNone("/rest/taken/complete");
+      TestBed.inject(HttpTestingController).expectNone("/rest/taken/complete");
       expect(onTaskCompleted).not.toHaveBeenCalled();
     });
 
     it("completes the taak with the form values and hands the completed taak to its form", async () => {
-      component.instance.onHardCodedFormSubmit(formGroup());
-      await sleep();
+      const onTaskCompleted = jest.fn().mockReturnValue([]);
+      const { component } = await renderTaakView({ onTaskCompleted });
 
-      const request = httpTestingController.expectOne("/rest/taken/complete");
+      component.onHardCodedFormSubmit(formGroup());
+
+      const request = await requestTo("/rest/taken/complete");
       expect(request.request.method).toBe("PATCH");
       expect(request.request.body.taakdata).toEqual(
         expect.objectContaining({ vraag: "antwoord" }),
       );
       request.flush({ ...taak, status: "AFGEROND" });
-      await sleep();
 
-      expect(onTaskCompleted).toHaveBeenCalledWith(
-        expect.objectContaining({ status: "AFGEROND" }),
-        expect.anything(),
-        expect.anything(),
+      await waitFor(() =>
+        expect(onTaskCompleted).toHaveBeenCalledWith(
+          expect.objectContaining({ status: "AFGEROND" }),
+          expect.anything(),
+          expect.anything(),
+        ),
       );
     });
 
@@ -684,16 +622,19 @@ describe(TaakViewComponent.name, () => {
       const completedFields: FormField[] = [
         { type: "documents", key: "ondertekenen", options: [] },
       ];
-      onTaskCompleted.mockResolvedValue(completedFields);
-      component.instance.onHardCodedFormSubmit(formGroup());
-      await sleep();
+      const { component } = await renderTaakView({
+        onTaskCompleted: jest.fn().mockResolvedValue(completedFields),
+      });
 
-      httpTestingController
-        .expectOne("/rest/taken/complete")
-        .flush({ ...taak, status: "AFGEROND" });
-      await sleep();
+      component.onHardCodedFormSubmit(formGroup());
+      (await requestTo("/rest/taken/complete")).flush({
+        ...taak,
+        status: "AFGEROND",
+      });
 
-      expect(component.instance["formFields"]()).toEqual(completedFields);
+      await waitFor(() =>
+        expect(component["formFields"]()).toEqual(completedFields),
+      );
     });
   });
 
@@ -702,39 +643,41 @@ describe(TaakViewComponent.name, () => {
       GeneratedType<"RestEnkelvoudigInformatieobject">
     >({ uuid: "fakeDocumentUuid", titel: "fakeDocument" });
 
-    it("links a new document to the taak and checks it as an attachment", () => {
+    it("links a new document to the taak and checks it as an attachment", async () => {
+      const { component } = await renderTaakView({
+        routedTaak: { ...taak, taakdocumenten: [] },
+      });
       const existingAttachment = fromPartial<
         GeneratedType<"RestEnkelvoudigInformatieobject">
       >({ uuid: "fakeExistingUuid" });
-      component.instance["form"].addControl(
+      component["form"].addControl(
         "bijlagen",
         new FormControl([existingAttachment]),
       );
-      component.instance["formFields"].set([
+      component["formFields"].set([
         fromPartial({ type: "documents", key: "bijlagen", options: [] }),
       ]);
 
-      component.instance.updateTaakdocumenten(document);
+      component.updateTaakdocumenten(document);
 
-      expect(component.instance["taak"]()?.taakdocumenten).toContain(
-        "fakeDocumentUuid",
-      );
-      expect(component.instance["form"].get("bijlagen")?.value).toEqual([
+      expect(component["taak"]()?.taakdocumenten).toContain("fakeDocumentUuid");
+      expect(component["form"].get("bijlagen")?.value).toEqual([
         existingAttachment,
         document,
       ]);
-      expect(component.instance["formFields"]()[0]).toEqual(
+      expect(component["formFields"]()[0]).toEqual(
         expect.objectContaining({ options: [existingAttachment, document] }),
       );
     });
 
-    it("only links the document to the taak when its form has no attachments", () => {
-      component.instance.updateTaakdocumenten(document);
+    it("only links the document to the taak when its form has no attachments", async () => {
+      const { component } = await renderTaakView({
+        routedTaak: { ...taak, taakdocumenten: [] },
+      });
+      component.updateTaakdocumenten(document);
 
-      expect(component.instance["taak"]()?.taakdocumenten).toContain(
-        "fakeDocumentUuid",
-      );
-      expect(component.instance["form"].get("bijlagen")).toBeNull();
+      expect(component["taak"]()?.taakdocumenten).toContain("fakeDocumentUuid");
+      expect(component["form"].get("bijlagen")).toBeNull();
     });
   });
 });

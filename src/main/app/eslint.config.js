@@ -91,6 +91,17 @@ const restrictedImportPaths = [
       "React to an input with computed() or effect() instead of ngOnChanges.",
   },
 ];
+const restrictedImportPatterns = [
+  {
+    group: [
+      "@angular/cdk/testing",
+      "@angular/cdk/testing/**",
+      "@angular/material/*/testing",
+    ],
+    message:
+      "Use Testing Library instead of a component harness: query with screen.getByRole() and act with userEvent. See https://testing-library.com/docs/queries/about/#priority",
+  },
+];
 const restrictedSyntax = [noNgDeep, typedMatCellDefImport];
 
 const NO_DIRECT_HTTP_CLIENT_MESSAGE =
@@ -310,6 +321,7 @@ module.exports = defineConfig(
             ...httpClientRestrictedImportPaths,
           ],
           patterns: [
+            ...restrictedImportPatterns,
             ...dateTimeRestrictedImportPatterns,
             ...httpClientRestrictedImportPatterns,
           ],
@@ -372,7 +384,10 @@ module.exports = defineConfig(
         "error",
         {
           paths: [...restrictedImportPaths, ...dateTimeRestrictedImportPaths],
-          patterns: [...dateTimeRestrictedImportPatterns],
+          patterns: [
+            ...restrictedImportPatterns,
+            ...dateTimeRestrictedImportPatterns,
+          ],
         },
       ],
     },
@@ -384,7 +399,10 @@ module.exports = defineConfig(
         "error",
         {
           paths: [...restrictedImportPaths, ...httpClientRestrictedImportPaths],
-          patterns: [...httpClientRestrictedImportPatterns],
+          patterns: [
+            ...restrictedImportPatterns,
+            ...httpClientRestrictedImportPatterns,
+          ],
         },
       ],
       "no-restricted-syntax": [
@@ -413,9 +431,6 @@ module.exports = defineConfig(
       ],
       "testing-library/prefer-user-event": "error",
       "testing-library/prefer-user-event-setup": "error",
-      // testing-library/no-node-access only sees specs that import @testing-library/*,
-      // so it cannot reach the specs that query the DOM through Angular's TestBed
-      // instead. These two selectors cover that gap.
       "no-restricted-syntax": [
         "error",
         noNgDeep,
@@ -427,9 +442,28 @@ module.exports = defineConfig(
             "Use Testing Library instead of By.css: query by role or label, e.g. screen.getByRole('button', { name: '…' }). See https://testing-library.com/docs/queries/about/#priority",
         },
         {
-          selector: "MemberExpression[property.name=/^querySelector(All)?$/]",
+          selector:
+            "CallExpression[callee.object.name='TestBed'][callee.property.name='createComponent']",
           message:
-            "Use Testing Library instead of querySelector: query by role or label, e.g. screen.getByRole('row', { name: '…' }) with within(). See https://testing-library.com/docs/queries/about/#priority",
+            "Use render() from @testing-library/angular instead of TestBed.createComponent: it runs change detection after user events, findBy* and waitFor.",
+        },
+        {
+          selector:
+            "CallExpression:matches([callee.name='detectChanges'], [callee.property.name='detectChanges'])",
+          message:
+            "render() runs change detection after user events and during findBy* and waitFor. After a request, a control or a signal changed, await screen.findBy…() or waitFor().",
+        },
+        {
+          selector:
+            "CallExpression[callee.object.property.name='componentRef'][callee.property.name='setInput']",
+          message:
+            "Change an input with await rerender({ inputs: { … }, partialUpdate: true }) from render().",
+        },
+        {
+          selector:
+            "Program:has(ImportSpecifier[imported.name='render']) MemberExpression[object.name='TestBed'][property.name!='inject']",
+          message:
+            "A spec that renders uses TestBed only for TestBed.inject(). Pass providers and imports to render(), and set up service spies in its configureTestBed option.",
         },
         {
           selector:

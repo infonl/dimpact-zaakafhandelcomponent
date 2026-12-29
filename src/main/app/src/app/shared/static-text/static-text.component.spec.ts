@@ -39,14 +39,14 @@ describe(StaticTextComponent.name, () => {
     } = {},
   ) => {
     const iconClicked = jest.fn();
-    const { fixture } = await render(StaticTextComponent, {
+    const { fixture, rerender } = await render(StaticTextComponent, {
       inputs,
       on: { iconClicked },
       providers: [provideTranslateService()],
     });
     await fixture.whenStable();
 
-    return { fixture, iconClicked };
+    return { rerender, iconClicked };
   };
 
   describe("label", () => {
@@ -57,21 +57,22 @@ describe(StaticTextComponent.name, () => {
     });
 
     it("translates the label", async () => {
-      const { fixture } = await setup({ label: "fakeLabel" });
+      await setup({ label: "fakeLabel" });
 
       const translateService = TestBed.inject(TranslateService);
       translateService.setTranslation("nl", { fakeLabel: "Fake label" });
       translateService.use("nl");
-      fixture.detectChanges();
 
-      expect(screen.getByText("Fake label")).toBeInTheDocument();
+      expect(await screen.findByText("Fake label")).toBeInTheDocument();
     });
 
     it("shows the new label once the label changes", async () => {
-      const { fixture } = await setup({ label: "fakeLabel" });
+      const { rerender } = await setup({ label: "fakeLabel" });
 
-      fixture.componentRef.setInput("label", "fakeOtherLabel");
-      fixture.detectChanges();
+      await rerender({
+        inputs: { label: "fakeOtherLabel" },
+        partialUpdate: true,
+      });
 
       expect(screen.getByText("fakeOtherLabel")).toBeInTheDocument();
     });
@@ -99,10 +100,12 @@ describe(StaticTextComponent.name, () => {
     });
 
     it("shows the new value once the value changes", async () => {
-      const { fixture } = await setup({ value: "fakeValue" });
+      const { rerender } = await setup({ value: "fakeValue" });
 
-      fixture.componentRef.setInput("value", "fakeOtherValue");
-      fixture.detectChanges();
+      await rerender({
+        inputs: { value: "fakeOtherValue" },
+        partialUpdate: true,
+      });
 
       expect(screen.getByText("fakeOtherValue")).toBeInTheDocument();
     });
@@ -164,28 +167,31 @@ describe(StaticTextComponent.name, () => {
     });
 
     it("starts cutting the value once maxLength is given", async () => {
-      const { fixture } = await setup({ value: "fakeLongValue" });
+      const { rerender } = await setup({ value: "fakeLongValue" });
 
-      fixture.componentRef.setInput("maxLength", 8);
-      fixture.detectChanges();
+      await rerender({ inputs: { maxLength: 8 }, partialUpdate: true });
 
       expect(screen.getByText("fakeL...")).toBeInTheDocument();
     });
 
     it("stops cutting the value once maxLength is removed", async () => {
-      const { fixture } = await setup({ value: "fakeLongValue", maxLength: 8 });
+      const { rerender } = await setup({
+        value: "fakeLongValue",
+        maxLength: 8,
+      });
 
-      fixture.componentRef.setInput("maxLength", undefined);
-      fixture.detectChanges();
+      await rerender({ inputs: { maxLength: undefined }, partialUpdate: true });
 
       expect(screen.getByText("fakeLongValue")).toBeInTheDocument();
     });
 
     it("cuts a changed value with the same maxLength", async () => {
-      const { fixture } = await setup({ value: "fakeValue", maxLength: 8 });
+      const { rerender } = await setup({ value: "fakeValue", maxLength: 8 });
 
-      fixture.componentRef.setInput("value", "fakeLongValue");
-      fixture.detectChanges();
+      await rerender({
+        inputs: { value: "fakeLongValue" },
+        partialUpdate: true,
+      });
 
       expect(screen.getByText("fakeL...")).toBeInTheDocument();
     });
@@ -227,46 +233,48 @@ describe(StaticTextComponent.name, () => {
     });
 
     it("shows the icon once the value changes into one that meets its condition", async () => {
-      const { fixture } = await setup({
+      const { rerender } = await setup({
         value: "fakeValue",
         icon: makeIcon(showWhenOverdue),
       });
 
-      fixture.componentRef.setInput("value", "fakeOverdueValue");
-      fixture.detectChanges();
+      await rerender({
+        inputs: { value: "fakeOverdueValue" },
+        partialUpdate: true,
+      });
 
       expect(screen.getByTitle("fakeIconTitle")).toBeInTheDocument();
     });
 
     it("hides the icon once the value changes into one that does not meet its condition", async () => {
-      const { fixture } = await setup({
+      const { rerender } = await setup({
         value: "fakeOverdueValue",
         icon: makeIcon(showWhenOverdue),
       });
 
-      fixture.componentRef.setInput("value", "fakeValue");
-      fixture.detectChanges();
+      await rerender({ inputs: { value: "fakeValue" }, partialUpdate: true });
 
       expect(screen.queryByTitle("fakeIconTitle")).not.toBeInTheDocument();
     });
 
     it("shows the icon once an icon is given after the first render", async () => {
-      const { fixture } = await setup({ value: "fakeOverdueValue" });
+      const { rerender } = await setup({ value: "fakeOverdueValue" });
 
-      fixture.componentRef.setInput("icon", makeIcon(showWhenOverdue));
-      fixture.detectChanges();
+      await rerender({
+        inputs: { icon: makeIcon(showWhenOverdue) },
+        partialUpdate: true,
+      });
 
       expect(screen.getByTitle("fakeIconTitle")).toBeInTheDocument();
     });
 
     it("hides the icon once the icon is removed", async () => {
-      const { fixture } = await setup({
+      const { rerender } = await setup({
         value: "fakeOverdueValue",
         icon: makeIcon(),
       });
 
-      fixture.componentRef.setInput("icon", null);
-      fixture.detectChanges();
+      await rerender({ inputs: { icon: null }, partialUpdate: true });
 
       expect(screen.queryByTitle("fakeIconTitle")).not.toBeInTheDocument();
     });
@@ -289,16 +297,15 @@ describe(StaticTextComponent.name, () => {
     });
 
     it("translates the icon title", async () => {
-      const { fixture } = await setup({ icon: makeIcon() });
+      await setup({ icon: makeIcon() });
 
       const translateService = TestBed.inject(TranslateService);
       translateService.setTranslation("nl", {
         fakeIconTitle: "Fake icon title",
       });
       translateService.use("nl");
-      fixture.detectChanges();
 
-      expect(screen.getByTitle("Fake icon title")).toBeInTheDocument();
+      expect(await screen.findByTitle("Fake icon title")).toBeInTheDocument();
     });
 
     it("emits iconClicked when the icon is clicked", async () => {

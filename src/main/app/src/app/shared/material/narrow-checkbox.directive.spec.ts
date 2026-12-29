@@ -3,28 +3,15 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component } from "@angular/core";
-import { TestBed } from "@angular/core/testing";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import { ZacNarrowMatCheckboxDirective } from "./narrow-checkbox.directive";
 
-@Component({
-  imports: [ZacNarrowMatCheckboxDirective],
-  template: "<div zacNarrowMatCheckbox>checkbox</div>",
-})
-class TestHostComponent {}
-
 describe(ZacNarrowMatCheckboxDirective.name, () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent],
-    }).compileComponents();
+  it("should add mat-narrow-checkbox class to the host element", async () => {
+    await render("<div zacNarrowMatCheckbox>checkbox</div>", {
+      imports: [ZacNarrowMatCheckboxDirective],
+    });
 
-    const fixture = TestBed.createComponent(TestHostComponent);
-    fixture.detectChanges();
-  });
-
-  it("should add mat-narrow-checkbox class to the host element", () => {
     expect(screen.getByText("checkbox")).toHaveClass("mat-narrow-checkbox");
   });
 });

@@ -3,109 +3,85 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { Component, signal } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import { MatCheckboxModule } from "@angular/material/checkbox";
-import { MatCheckboxHarness } from "@angular/material/checkbox/testing";
-import { MatErrorHarness } from "@angular/material/form-field/testing";
+import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { provideTranslateService } from "@ngx-translate/core";
-import { CapitalizeFirstLetterPipe } from "../../pipes/capitalizeFirstLetter.pipe";
+import { render, screen, waitFor } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { ZacCheckbox } from "./checkbox";
 
 type SimpleForm = { active: FormControl<boolean | null> };
 
-const makeForm = (
+const setup = async (
   control: FormControl<boolean | null> = new FormControl(false),
-): FormGroup<SimpleForm> => new FormGroup<SimpleForm>({ active: control });
+) => {
+  await render(`<zac-checkbox [form]="form" key="active" />`, {
+    imports: [ZacCheckbox],
+    componentProperties: {
+      form: new FormGroup<SimpleForm>({ active: control }),
+    },
+    providers: [provideTranslateService()],
+  });
+  return { control, user: userEvent.setup() };
+};
 
-@Component({
-  imports: [ZacCheckbox],
-  template: `<zac-checkbox [form]="form()" key="active" [label]="label()" />`,
-})
-class HostComponent {
-  readonly form = signal(makeForm());
-  readonly label = signal<string | undefined>(undefined);
-}
+const checkbox = () => screen.getByRole("checkbox", { name: "Active" });
 
 describe(ZacCheckbox.name, () => {
-  let fixture: ComponentFixture<HostComponent>;
-  let host: HostComponent;
-  let loader: HarnessLoader;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        HostComponent,
-        ReactiveFormsModule,
-        MatCheckboxModule,
-        CapitalizeFirstLetterPipe,
-      ],
-      providers: [provideTranslateService()],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(HostComponent);
-    host = fixture.componentInstance;
-    loader = TestbedHarnessEnvironment.loader(fixture);
-    fixture.detectChanges();
-  });
-
   it("reflects form control value — unchecked when false", async () => {
-    host.form().controls.active.setValue(false);
-    fixture.detectChanges();
-    const checkbox = await loader.getHarness(MatCheckboxHarness);
-    expect(await checkbox.isChecked()).toBe(false);
+    await setup(new FormControl(false));
+
+    expect(checkbox()).not.toBeChecked();
   });
 
   it("reflects form control value — checked when true", async () => {
-    host.form().controls.active.setValue(true);
-    fixture.detectChanges();
-    const checkbox = await loader.getHarness(MatCheckboxHarness);
-    expect(await checkbox.isChecked()).toBe(true);
+    await setup(new FormControl(true));
+
+    expect(checkbox()).toBeChecked();
+  });
+
+  it("follows a value that is set on the form control later", async () => {
+    const { control } = await setup();
+
+    control.setValue(true);
+
+    await waitFor(() => expect(checkbox()).toBeChecked());
   });
 
   it("updates the form control when the user toggles the checkbox", async () => {
-    const checkbox = await loader.getHarness(MatCheckboxHarness);
-    await checkbox.check();
-    expect(host.form().controls.active.value).toBe(true);
+    const { control, user } = await setup();
+
+    await user.click(checkbox());
+
+    expect(control.value).toBe(true);
   });
 
   it("is disabled when the form control is disabled", async () => {
-    host.form().controls.active.disable();
-    fixture.detectChanges();
-    const checkbox = await loader.getHarness(MatCheckboxHarness);
-    expect(await checkbox.isDisabled()).toBe(true);
+    const { control } = await setup();
+
+    control.disable();
+
+    await waitFor(() => expect(checkbox()).toBeDisabled());
   });
 
-  it("shows mat-error when the control has a validation error", async () => {
-    const control = new FormControl<boolean | null>(null, Validators.required);
-    host.form.set(new FormGroup<SimpleForm>({ active: control }));
-    fixture.detectChanges();
+  it("shows the error when the control has a validation error", async () => {
+    const { control } = await setup(
+      new FormControl<boolean | null>(null, Validators.required),
+    );
+
     control.markAsTouched();
-    control.setErrors({ required: true });
-    fixture.detectChanges();
-    const errors = await loader.getAllHarnesses(MatErrorHarness);
-    expect(errors.length).toBeGreaterThan(0);
+
+    expect(await screen.findByText("validators.required")).toBeInTheDocument();
   });
 
-  it("hides mat-error when the control has no errors", async () => {
-    fixture.detectChanges();
-    const errors = await loader.getAllHarnesses(MatErrorHarness);
-    expect(errors.length).toBe(0);
+  it("shows no error when the control has no errors", async () => {
+    await setup();
+
+    expect(screen.queryByText("validators.required")).not.toBeInTheDocument();
   });
 
   it("marks the checkbox as required when the control has the required validator", async () => {
-    const control = new FormControl<boolean | null>(null, Validators.required);
-    host.form.set(new FormGroup<SimpleForm>({ active: control }));
-    fixture.detectChanges();
-    const checkbox = await loader.getHarness(MatCheckboxHarness);
-    expect(await checkbox.isRequired()).toBe(true);
+    await setup(new FormControl<boolean | null>(null, Validators.required));
+
+    expect(checkbox()).toBeRequired();
   });
 });

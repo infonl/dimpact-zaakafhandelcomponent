@@ -19,8 +19,7 @@ You did NOT write this spec. Treat it with completely fresh eyes.
 4. Derive the template path (`.component.html`), read it if it exists.
 5. From `src/main/app/`, run the check that CI applies to a touched spec, and treat every problem it reports as a FAIL:
    `npx eslint <spec path relative to src/main/app>`.
-   It already covers `any`, `NO_ERRORS_SCHEMA`, DOM queries outside Testing Library (`By.css`, `querySelector`, node access such as `.children` or `.closest()`), `fireEvent` instead of `userEvent.setup()`, rendering in `beforeEach`, and object literals cast through `unknown`.
-   Fix those as `.claude/rules/angular-specs.md` describes; never replace one banned query with another.
+   Fix those as the message and `.claude/rules/angular-specs.md` describe; never replace one banned query with another.
    It does not catch `debugElement.query(By.directive(…))` or `within(fixture.nativeElement)`; mark those FAIL yourself.
 
 **Step 2 — Audit**
@@ -35,19 +34,20 @@ For each item, mark **PASS** or **FAIL** with a one-line reason and the exact li
 
 **Spec structure**
 - [ ] `describe(ClassName.name, ...)` — class name reference, not a string literal
-- [ ] `imports: [Component]`: the component under test is imported directly (every component is standalone)
-- [ ] **Services should use `TestBed.inject()` + `jest.spyOn()` — avoid `useValue: mockObject`.**
+- [ ] **Services should be the real service + `jest.spyOn()` in the `configureTestBed` option of `render()` — avoid `useValue: mockObject`.**
   - **Reason: type safety.** `useValue` accepts any object — typos, missing methods, wrong return types all silently pass. `jest.spyOn` is checked against the real service type, so the compiler catches mismatches.
   - Strongly preferred pattern:
     ```typescript
-    providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MyService],
-    // ...
-    myService = TestBed.inject(MyService);
-    jest.spyOn(myService, "someMethod").mockReturnValue(of(result));
+    await render(MyComponent, {
+      providers: [provideTranslateService()],
+      configureTestBed: (testBed) => {
+        jest.spyOn(testBed.inject(MyService), "someMethod").mockReturnValue(of(result));
+      },
+    });
     ```
   - `useValue` is acceptable when genuinely difficult to avoid (e.g. a service with a deeply complex DI tree that cannot be satisfied without significant setup). Flag it with a comment explaining why.
   - **Always acceptable exceptions**: Angular built-in injection tokens (`MAT_DIALOG_DATA`, `LOCALE_ID`, `APP_BASE_HREF`, etc.) where no real class exists to inject.
-  - `TranslateService` → use `provideTranslateService()` in `providers`, then `TestBed.inject(TranslateService)` + `jest.spyOn`.
+  - `TranslateService` → use `provideTranslateService()` in `providers`, then inject it in `configureTestBed`.
   - Services using `ZacQueryClient` or `HttpClient` → add `provideHttpClient()` and `provideHttpClientTesting()` to providers.
   - Services using `Router` → add `provideRouter([])` to providers.
 - [ ] `provideHttpClient()` and `provideHttpClientTesting()` present if any service in the tree uses `ZacQueryClient` or `HttpClient`

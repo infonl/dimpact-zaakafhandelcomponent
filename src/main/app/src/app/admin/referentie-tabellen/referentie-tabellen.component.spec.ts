@@ -78,10 +78,8 @@ describe(ReferentieTabellenComponent.name, () => {
   const originalScrollIntoView = Element.prototype.scrollIntoView;
 
   async function flushRendering() {
-    fixture.detectChanges();
     await fixture.whenStable();
     await sleep();
-    fixture.detectChanges();
     await fixture.whenStable();
   }
 

@@ -8,22 +8,19 @@ paths:
 An Angular spec owns what the screen shows and allows, not server rules. See
 [testing-strategy.md](../../docs/development/testing-strategy.md).
 
-- Import the standalone component under test directly; it declares its own template dependencies in its `imports` array.
-- Use `fromPartial` from `src/test-helpers` to create partial mocks of generated types.
+Use `fromPartial` from `src/test-helpers` to create partial mocks of generated types.
 
-## Query the DOM through Testing Library, not through Angular
-New and modified specs use [Testing Library](https://testing-library.com/docs/queries/about/#priority)
-to reach the DOM. Prefer `getByRole` with an accessible name; fall back to `getByLabelText`
-and `getByText` only when no role fits. A spec that queries by role fails when the markup
-stops being accessible, which is behaviour worth testing on its own.
-
-```ts
-// Before
-const row = fixture.nativeElement.querySelector("tr.zaak-row");
-// After
-const row = screen.getByRole("row", { name: /ZAAK-001/ });
-```
+## Query by role
+Prefer `getByRole` with an accessible name; fall back to `getByLabelText` and `getByText` only when no role fits. A spec
+that queries by role fails when the markup stops being accessible, which is behaviour worth testing on its own.
 
 Where a third-party widget renders nothing queryable — `ngx-editor` sets no role on its
 ProseMirror element, OpenLayers draws to a canvas, a file input is `display: none` —
 disable the rule on that line with a comment saying which widget forces it.
+
+## Prove that something stays absent
+`waitFor` accepts a condition that already holds. Before a check that something is not shown, first await something that
+shows that the update was processed.
+
+`rerender()` drops every `on` listener that is not passed again. Pass `on` along with the new inputs; otherwise a check
+that an output did not emit passes without testing anything.

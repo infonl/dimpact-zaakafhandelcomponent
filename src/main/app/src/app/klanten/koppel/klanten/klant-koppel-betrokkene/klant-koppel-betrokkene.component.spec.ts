@@ -5,12 +5,12 @@
 
 import { HttpTestingController } from "@angular/common/http/testing";
 import { booleanAttribute, Component, input, output } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
-import { sleep } from "../../../../../../setupJest";
+import { sleep, testQueryClient } from "../../../../../../setupJest";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { KlantGegevens } from "../../../model/klanten/klant-gegevens";
 import { BedrijfZoekComponent } from "../../../zoek/bedrijven/bedrijf-zoek.component";
@@ -75,50 +75,33 @@ class BedrijfZoekStubComponent {
 describe(KlantKoppelBetrokkeneComponent.name, () => {
   const user = userEvent.setup();
 
-  let fixture: ComponentFixture<KlantKoppelBetrokkeneComponent>;
-  let httpTestingController: HttpTestingController;
-  let onKlantGegevens: jest.Mock<void, [KlantGegevens]>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [KlantKoppelBetrokkeneComponent],
-      providers: [provideTranslateService()],
-    })
-      .overrideComponent(KlantKoppelBetrokkeneComponent, {
-        remove: { imports: [PersoonZoekComponent, BedrijfZoekComponent] },
-        add: { imports: [PersoonZoekStubComponent, BedrijfZoekStubComponent] },
-      })
-      .compileComponents();
-
-    httpTestingController = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(KlantKoppelBetrokkeneComponent);
-    onKlantGegevens = jest.fn();
-    fixture.componentInstance.klantGegevens.subscribe(onKlantGegevens);
-  });
-
   async function initialiseWith(inputs: {
     type: "persoon" | "bedrijf";
     zaaktypeUUID?: string | null;
   }) {
-    Object.entries(inputs).forEach(([name, value]) =>
-      fixture.componentRef.setInput(name, value),
-    );
-    fixture.detectChanges();
-    if (!inputs.zaaktypeUUID) return;
-
-    await sleep();
-    httpTestingController
-      .expectOne(`/rest/klanten/roltype/${inputs.zaaktypeUUID}/betrokkene`)
-      .flush([fakeRoltype]);
-    await sleep();
-    fixture.detectChanges();
-    await sleep();
-    fixture.detectChanges();
+    const onKlantGegevens = jest.fn<void, [KlantGegevens]>();
+    const { rerender } = await render(KlantKoppelBetrokkeneComponent, {
+      inputs,
+      on: { klantGegevens: onKlantGegevens },
+      providers: [provideTranslateService()],
+      importOverrides: [
+        { replace: PersoonZoekComponent, with: PersoonZoekStubComponent },
+        { replace: BedrijfZoekComponent, with: BedrijfZoekStubComponent },
+      ],
+    });
+    if (inputs.zaaktypeUUID) {
+      (await roltypenRequest(inputs.zaaktypeUUID)).flush([fakeRoltype]);
+      await waitFor(() => expect(testQueryClient.isFetching()).toBe(0));
+      await sleep();
+    }
+    return { rerender, onKlantGegevens };
   }
 
-  function roltypenRequests() {
-    return httpTestingController.match((request) =>
-      request.url.startsWith("/rest/klanten/roltype/"),
+  function roltypenRequest(zaaktypeUUID: string) {
+    return waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne(
+        `/rest/klanten/roltype/${zaaktypeUUID}/betrokkene`,
+      ),
     );
   }
 
@@ -129,7 +112,6 @@ describe(KlantKoppelBetrokkeneComponent.name, () => {
   async function chooseRoltype() {
     await user.click(roltypeField());
     await user.click(screen.getByRole("option", { name: "fakeRoltype" }));
-    fixture.detectChanges();
   }
 
   function queryPersoonZoek() {
@@ -156,10 +138,9 @@ describe(KlantKoppelBetrokkeneComponent.name, () => {
     });
 
     it("switches from the persoon search to the bedrijf search when the type changes", async () => {
-      await initialiseWith({ type: "persoon" });
+      const { rerender } = await initialiseWith({ type: "persoon" });
 
-      fixture.componentRef.setInput("type", "bedrijf");
-      fixture.detectChanges();
+      await rerender({ inputs: { type: "bedrijf" }, partialUpdate: true });
 
       expect(queryBedrijfZoek()).toBeInTheDocument();
       expect(queryPersoonZoek()).not.toBeInTheDocument();
@@ -209,13 +190,15 @@ describe(KlantKoppelBetrokkeneComponent.name, () => {
     });
 
     it("passes the new zaaktypeUUID to the persoon search when the zaaktypeUUID changes", async () => {
-      await initialiseWith({
+      const { rerender } = await initialiseWith({
         type: "persoon",
         zaaktypeUUID: "fakeZaaktypeUuid",
       });
 
-      fixture.componentRef.setInput("zaaktypeUUID", "fakeOtherZaaktypeUuid");
-      fixture.detectChanges();
+      await rerender({
+        inputs: { zaaktypeUUID: "fakeOtherZaaktypeUuid" },
+        partialUpdate: true,
+      });
 
       expect(
         screen.getByText("persoon-zoek zaaktypeUUID: fakeOtherZaaktypeUuid"),
@@ -242,22 +225,23 @@ describe(KlantKoppelBetrokkeneComponent.name, () => {
 
       await sleep();
 
-      expect(roltypenRequests()).toHaveLength(0);
+      TestBed.inject(HttpTestingController).expectNone((request) =>
+        request.url.startsWith("/rest/klanten/roltype/"),
+      );
     });
 
     it("loads the betrokkene roltypen of the new zaaktype when the zaaktypeUUID changes", async () => {
-      await initialiseWith({
+      const { rerender } = await initialiseWith({
         type: "persoon",
         zaaktypeUUID: "fakeZaaktypeUuid",
       });
 
-      fixture.componentRef.setInput("zaaktypeUUID", "fakeOtherZaaktypeUuid");
-      fixture.detectChanges();
-      await sleep();
+      await rerender({
+        inputs: { zaaktypeUUID: "fakeOtherZaaktypeUuid" },
+        partialUpdate: true,
+      });
 
-      httpTestingController.expectOne(
-        "/rest/klanten/roltype/fakeOtherZaaktypeUuid/betrokkene",
-      );
+      expect(await roltypenRequest("fakeOtherZaaktypeUuid")).toBeDefined();
     });
   });
 
@@ -299,7 +283,7 @@ describe(KlantKoppelBetrokkeneComponent.name, () => {
 
   describe("selecting a klant", () => {
     it("emits the persoon with the chosen roltype and the toelichting", async () => {
-      await initialiseWith({
+      const { onKlantGegevens } = await initialiseWith({
         type: "persoon",
         zaaktypeUUID: "fakeZaaktypeUuid",
       });
@@ -322,7 +306,7 @@ describe(KlantKoppelBetrokkeneComponent.name, () => {
     });
 
     it("emits an empty toelichting when none is filled in", async () => {
-      await initialiseWith({
+      const { onKlantGegevens } = await initialiseWith({
         type: "persoon",
         zaaktypeUUID: "fakeZaaktypeUuid",
       });
@@ -338,7 +322,7 @@ describe(KlantKoppelBetrokkeneComponent.name, () => {
     });
 
     it("emits the bedrijf with the chosen roltype", async () => {
-      await initialiseWith({
+      const { onKlantGegevens } = await initialiseWith({
         type: "bedrijf",
         zaaktypeUUID: "fakeZaaktypeUuid",
       });

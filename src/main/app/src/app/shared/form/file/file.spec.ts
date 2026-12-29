@@ -4,691 +4,515 @@
  *
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import { ComponentRef } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  Validators,
-} from "@angular/forms";
-import { MatButtonHarness } from "@angular/material/button/testing";
-import { MatFormFieldHarness } from "@angular/material/form-field/testing";
-import { MatInputHarness } from "@angular/material/input/testing";
+import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { waitFor } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { ConfiguratieService } from "src/app/configuratie/configuratie.service";
 import { fromPartial, required } from "src/test-helpers";
-import { testQueryClient } from "../../../../../setupJest";
 import { GeneratedType } from "../../utils/generated-types";
 import { ZacFile } from "./file";
 
-const ALLOWED_FILE_TYPES_QUERY_KEY = ["/rest/configuratie/file-types"];
+type AllowedFileType = GeneratedType<"RestAllowedFileType">;
 
 type TestForm = {
   document: FormControl<File | null>;
-  attachment: FormControl<File | null>;
-  requiredDocument: FormControl<File | null>;
-} & Record<string, AbstractControl>;
+};
+
+const createMockFile = (
+  name: string,
+  size: number,
+  type = "text/plain",
+): File => {
+  const file = new File(["test content"], name, { type });
+  Object.defineProperty(file, "size", { value: size });
+  return file;
+};
+
+const selectionOf = (file: File) =>
+  fromPartial<Event>({
+    target: fromPartial<HTMLInputElement>({ files: [file] }),
+  });
+
+const fileListOf = (...files: File[]) => files as unknown as FileList;
+
+const renderFile = async ({
+  control = new FormControl<File | null>(null),
+  inputs = {},
+  translations = {},
+  readAllowedFileTypes = () =>
+    Promise.resolve([
+      { extension: ".txt", mediaType: "text/plain" },
+      { extension: ".pdf", mediaType: "application/pdf" },
+    ]),
+}: {
+  control?: FormControl<File | null>;
+  inputs?: { label?: string; readonly?: boolean; maxFileSizeMB?: number };
+  translations?: Record<string, string>;
+  readAllowedFileTypes?: () => Promise<AllowedFileType[]>;
+} = {}) => {
+  const { fixture } = await render(ZacFile<TestForm, keyof TestForm>, {
+    inputs: {
+      form: new FormGroup<TestForm>({ document: control }),
+      key: "document",
+      ...inputs,
+    },
+    providers: [provideTranslateService()],
+    configureTestBed: (testBed) => {
+      const configuratieService = testBed.inject(ConfiguratieService);
+      jest.spyOn(configuratieService, "readMaxFileSizeMB").mockReturnValue(
+        fromPartial({
+          queryKey: ["/rest/configuratie/max-file-size-mb"],
+          queryFn: () => Promise.resolve(10),
+        }),
+      );
+      jest
+        .spyOn(configuratieService, "readAllowedFileTypesQuery")
+        .mockReturnValue(
+          fromPartial({
+            queryKey: ["/rest/configuratie/file-types"],
+            queryFn: readAllowedFileTypes,
+          }),
+        );
+
+      const translateService = testBed.inject(TranslateService);
+      translateService.setTranslation("en", translations);
+      translateService.use("en");
+    },
+  });
+  return {
+    component: fixture.componentInstance,
+    hostElement: fixture.nativeElement as HTMLElement,
+    control,
+    user: userEvent.setup(),
+  };
+};
+
+const fileNameInput = () => screen.getByRole("textbox");
+
+const renderFileOnceTypesLoaded = async (
+  options: Parameters<typeof renderFile>[0] = {},
+) => {
+  const view = await renderFile(options);
+  await waitFor(() => expect(fileNameInput()).toBeEnabled());
+  return view;
+};
 
 // These tests are not perfect as they are calling internal (protected) methods -- e.g., `component['selectedFile']`
 // It is (near) impossible to mock the actual file uploading so we fake it in these tests
 describe(ZacFile.name, () => {
-  let component: ZacFile<TestForm, keyof TestForm>;
-  let componentRef: ComponentRef<typeof component>;
-  let fixture: ComponentFixture<typeof component>;
-  let loader: HarnessLoader;
-  let translateService: TranslateService;
-  let configuratieService: ConfiguratieService;
-
-  const createTestForm = () => {
-    return new FormGroup<TestForm>({
-      document: new FormControl<File | null>(null, { nonNullable: true }),
-      attachment: new FormControl<File | null>(null, { nonNullable: true }),
-      requiredDocument: new FormControl<File | null>(null, {
-        nonNullable: true,
-      }),
-    });
-  };
-
-  const createMockFile = (
-    name: string,
-    size: number,
-    type = "text/plain",
-  ): File => {
-    const file = new File(["test content"], name, { type });
-    Object.defineProperty(file, "size", { value: size });
-    return file;
-  };
-
-  const loadAllowedFileTypes = async () => {
-    fixture.detectChanges();
-    await waitFor(() =>
-      expect(component["allowedFileTypesQuery"].isPending()).toBe(false),
-    );
-    fixture.detectChanges();
-  };
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ZacFile],
-      providers: [
-        provideTranslateService(),
-        provideHttpClient(withXhr()),
-        provideTanStackQuery(testQueryClient),
-      ],
-    }).compileComponents();
-
-    translateService = TestBed.inject(TranslateService);
-
-    configuratieService = TestBed.inject(ConfiguratieService);
-    jest.spyOn(configuratieService, "readMaxFileSizeMB").mockReturnValue(
-      fromPartial({
-        queryKey: ["/rest/configuratie/max-file-size-mb"],
-        queryFn: () => Promise.resolve(10),
-      }),
-    );
-    jest
-      .spyOn(configuratieService, "readAllowedFileTypesQuery")
-      .mockReturnValue(
-        fromPartial({
-          queryKey: ALLOWED_FILE_TYPES_QUERY_KEY,
-          queryFn: () =>
-            Promise.resolve([
-              { extension: ".txt", mediaType: "text/plain" },
-              { extension: ".pdf", mediaType: "application/pdf" },
-            ]),
-        }),
-      );
-
-    fixture = TestBed.createComponent(ZacFile<TestForm, keyof TestForm>);
-    component = fixture.componentInstance;
-    componentRef = fixture.componentRef;
-    loader = TestbedHarnessEnvironment.loader(fixture);
-  });
-
   describe("Basic functionality", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      fixture.detectChanges();
-    });
+    it("should name the field after its key", async () => {
+      await renderFile();
 
-    it("should display the form field", async () => {
-      const formField = await loader.getHarness(MatFormFieldHarness);
-      expect(formField).toBeTruthy();
+      expect(fileNameInput()).toHaveAccessibleName("Document");
     });
 
     it("should display the input field", async () => {
-      const input = await loader.getHarness(MatInputHarness);
-      expect(input).toBeTruthy();
+      await renderFile();
+
+      expect(fileNameInput()).toBeInTheDocument();
     });
 
     it("should be readonly by default", async () => {
-      const input = await loader.getHarness(MatInputHarness);
-      expect(await input.isReadonly()).toBe(true);
+      await renderFile();
+
+      expect(fileNameInput()).toHaveAttribute("readonly");
     });
   });
 
   describe("Label display", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      translateService.setTranslation("en", {
-        document: "Test document label",
-      });
-      translateService.use("en");
-      fixture.detectChanges();
-    });
+    const translations = { document: "Test document label" };
 
     it("should display translated key as label when no label is provided", async () => {
-      const formField = await loader.getHarness(MatFormFieldHarness);
-      const label = await formField.getLabel();
-      expect(label).toBe("Test document label");
+      await renderFile({ translations });
+
+      expect(fileNameInput()).toHaveAccessibleName("Test document label");
     });
 
     it("should display custom label when provided", async () => {
-      componentRef.setInput("label", "Custom Document Label");
-      fixture.detectChanges();
+      await renderFile({
+        inputs: { label: "Custom Document Label" },
+        translations,
+      });
 
-      const formField = await loader.getHarness(MatFormFieldHarness);
-      const label = await formField.getLabel();
-      expect(label).toBe("Custom Document Label");
+      expect(fileNameInput()).toHaveAccessibleName("Custom Document Label");
     });
   });
 
   describe("File selection", () => {
-    beforeEach(async () => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      await loadAllowedFileTypes();
-    });
-
     it("should handle file selection via input change event", async () => {
-      const mockFile = createMockFile("test.txt", 1024);
-      const mockEvent = fromPartial<Event>({
-        target: fromPartial<HTMLInputElement>({
-          files: [mockFile],
-        }),
-      });
+      const { component, control } = await renderFileOnceTypesLoaded();
+      const file = createMockFile("test.txt", 1024);
 
-      await component["selectedFile"](mockEvent);
+      await component["selectedFile"](selectionOf(file));
 
-      expect(component.form().controls.document.value).toBe(mockFile);
+      expect(control.value).toBe(file);
     });
 
     it("should handle file drop", async () => {
-      const mockFile = createMockFile("test.txt", 1024);
-      const mockFileList = [mockFile] as unknown as FileList;
+      const { component, control } = await renderFileOnceTypesLoaded();
+      const file = createMockFile("test.txt", 1024);
 
-      await component["droppedFile"](mockFileList);
+      await component["droppedFile"](fileListOf(file));
 
-      expect(component.form().controls.document.value).toBe(mockFile);
+      expect(control.value).toBe(file);
     });
 
     it("should not process empty file list", async () => {
-      const emptyFileList = [] as unknown as FileList;
-      const initialValue = component.form().controls.document.value;
+      const file = createMockFile("test.txt", 1024);
+      const { component, control } = await renderFileOnceTypesLoaded({
+        control: new FormControl<File | null>(file),
+      });
 
-      await component["droppedFile"](emptyFileList);
+      await component["droppedFile"](fileListOf());
 
-      expect(component.form().controls.document.value).toBe(initialValue);
+      expect(control.value).toBe(file);
     });
   });
 
   describe("File validation", () => {
-    beforeEach(async () => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      await loadAllowedFileTypes();
-    });
-
     it("should validate file type", async () => {
-      const invalidFile = createMockFile("test.doc", 1024);
-      const mockEvent = fromPartial<Event>({
-        target: fromPartial<HTMLInputElement>({
-          files: [invalidFile],
-        }),
-      });
+      const { component, control } = await renderFileOnceTypesLoaded();
 
-      await component["selectedFile"](mockEvent);
+      await component["selectedFile"](
+        selectionOf(createMockFile("test.doc", 1024)),
+      );
 
-      expect(component.form().controls.document.errors).toEqual({
-        fileTypeInvalid: { type: "doc" },
-      });
+      expect(control.errors).toEqual({ fileTypeInvalid: { type: "doc" } });
     });
 
     it("should validate file size", async () => {
-      componentRef.setInput("maxFileSizeMB", 1);
-      const largeFile = createMockFile("test.txt", 2 * 1024 * 1024); // 2MB
-      const mockEvent = fromPartial<Event>({
-        target: fromPartial<HTMLInputElement>({
-          files: [largeFile],
-        }),
+      const { component, control } = await renderFileOnceTypesLoaded({
+        inputs: { maxFileSizeMB: 1 },
       });
 
-      await component["selectedFile"](mockEvent);
+      await component["selectedFile"](
+        selectionOf(createMockFile("test.txt", 2 * 1024 * 1024)),
+      );
 
-      expect(component.form().controls.document.errors).toEqual({
-        fileTooLarge: { size: 2 },
-      });
+      expect(control.errors).toEqual({ fileTooLarge: { size: 2 } });
     });
 
     it("should validate empty file", async () => {
-      const emptyFile = createMockFile("test.txt", 0);
-      const mockEvent = fromPartial<Event>({
-        target: fromPartial<HTMLInputElement>({
-          files: [emptyFile],
-        }),
-      });
+      const { component, control } = await renderFileOnceTypesLoaded();
 
-      await component["selectedFile"](mockEvent);
+      await component["selectedFile"](
+        selectionOf(createMockFile("test.txt", 0)),
+      );
 
-      expect(component.form().controls.document.errors).toEqual({
-        fileEmpty: true,
-      });
+      expect(control.errors).toEqual({ fileEmpty: true });
     });
 
     it("should accept valid file", async () => {
-      componentRef.setInput("maxFileSizeMB", 5);
-      const validFile = createMockFile("test.txt", 1024);
-      const mockEvent = fromPartial<Event>({
-        target: fromPartial<HTMLInputElement>({
-          files: [validFile],
-        }),
+      const { component, control } = await renderFileOnceTypesLoaded({
+        inputs: { maxFileSizeMB: 5 },
       });
+      const file = createMockFile("test.txt", 1024);
 
-      await component["selectedFile"](mockEvent);
+      await component["selectedFile"](selectionOf(file));
 
-      expect(component.form().controls.document.value).toBe(validFile);
-      expect(component.form().controls.document.errors).toBeNull();
+      expect(control.value).toBe(file);
+      expect(control.errors).toBeNull();
     });
   });
 
   describe("File reset functionality", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      fixture.detectChanges();
-    });
-
     it("should reset file when reset button is clicked", async () => {
-      // First set a file
-      const mockFile = createMockFile("test.txt", 1024);
-      component.form().controls.document.setValue(mockFile);
-      fixture.detectChanges();
+      const { control, user } = await renderFile({
+        control: new FormControl<File | null>(createMockFile("test.txt", 1024)),
+      });
 
-      // Find and click the reset button
-      const resetButton = await loader.getHarness(MatButtonHarness);
-      await resetButton.click();
-      fixture.detectChanges();
+      await user.click(screen.getByRole("button"));
 
-      expect(component.form().controls.document.value).toBeNull();
+      expect(control.value).toBeNull();
     });
 
-    it("should clear display control when file is reset", async () => {
-      const mockFile = createMockFile("test.txt", 1024);
-      component.form().controls.document.setValue(mockFile);
-      fixture.detectChanges();
+    it("should clear the file name when file is reset", async () => {
+      const { component, user } = await renderFileOnceTypesLoaded();
+      await component["selectedFile"](
+        selectionOf(createMockFile("test.txt", 1024)),
+      );
+      expect(fileNameInput()).toHaveValue("test");
 
-      const resetButton = await loader.getHarness(MatButtonHarness);
-      await resetButton.click();
-      fixture.detectChanges();
+      await user.click(screen.getByRole("button"));
 
-      expect(component["displayControl"].value).toBeNull();
+      expect(fileNameInput()).toHaveValue("");
     });
   });
 
   describe("when the form clears the value", () => {
     it("accepts the same file again, so that a user can add it to a second document", async () => {
-      const form = createTestForm();
-      componentRef.setInput("form", form);
-      componentRef.setInput("key", "document");
-      await loadAllowedFileTypes();
-      const user = userEvent.setup();
+      const { component, control, user } = await renderFileOnceTypesLoaded();
       const fileInput = required(
         component["fileInput"](),
         "file input",
       ).nativeElement;
       const file = createMockFile("brief.txt", 1024);
       await user.upload(fileInput, file);
-      expect(form.controls.document.value).toBe(file);
+      expect(control.value).toBe(file);
 
-      form.reset();
+      control.reset();
       await user.upload(fileInput, file);
 
-      expect(form.controls.document.value).toBe(file);
+      expect(control.value).toBe(file);
     });
   });
 
   describe("Button visibility", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      fixture.detectChanges();
-    });
-
     it("should show upload button when no file is selected", async () => {
-      const uploadButton = await loader.getHarness(MatButtonHarness);
-      expect(uploadButton).toBeTruthy();
+      await renderFile();
+
+      expect(screen.getByRole("button")).toHaveTextContent("upload");
     });
 
     it("should show delete button when file is selected", async () => {
-      const mockFile = createMockFile("test.txt", 1024);
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      component.form().controls.document.setValue(mockFile);
-      fixture.detectChanges();
+      await renderFile({
+        control: new FormControl<File | null>(createMockFile("test.txt", 1024)),
+      });
 
-      const deleteButton = await loader.getHarness(MatButtonHarness);
-      expect(deleteButton).toBeTruthy();
+      expect(screen.getByRole("button")).toHaveTextContent("delete");
     });
   });
 
   describe("Required field validation", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "requiredDocument");
-      component.ngOnInit();
-      component
-        .form()
-        .controls.requiredDocument.addValidators(Validators.required);
-      fixture.detectChanges();
-    });
+    it("should indicate required field", async () => {
+      const { component } = await renderFile({
+        control: new FormControl<File | null>(null, Validators.required),
+      });
 
-    it("should indicate required field", () => {
       expect(component["isRequired"]()).toBe(true);
     });
 
     it("should show required attribute on input", async () => {
-      const input = await loader.getHarness(MatInputHarness);
-      expect(await input.isRequired()).toBe(true);
+      await renderFile({
+        control: new FormControl<File | null>(null, Validators.required),
+      });
+
+      expect(fileNameInput()).toBeRequired();
     });
   });
 
   describe("File type restrictions", () => {
-    beforeEach(async () => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      await loadAllowedFileTypes();
-    });
-
     it("should accept file with allowed extension", async () => {
-      const validFile = createMockFile("document.txt", 1024);
-      const mockEvent = fromPartial<Event>({
-        target: fromPartial<HTMLInputElement>({
-          files: [validFile],
-        }),
-      });
+      const { component, control } = await renderFileOnceTypesLoaded();
+      const file = createMockFile("document.pdf", 1024, "application/pdf");
 
-      await component["selectedFile"](mockEvent);
+      await component["selectedFile"](selectionOf(file));
 
-      expect(component.form().controls.document.value).toBe(validFile);
-      expect(component.form().controls.document.errors).toBeNull();
+      expect(control.value).toBe(file);
+      expect(control.errors).toBeNull();
     });
   });
 
   describe("File size restrictions", () => {
-    beforeEach(async () => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      await loadAllowedFileTypes();
-    });
-
     it("should accept file within size limit", async () => {
-      componentRef.setInput("maxFileSizeMB", 2);
-      fixture.detectChanges();
-      const validFile = createMockFile("test.txt", 1024 * 1024); // 1MB
-      const mockEvent = fromPartial<Event>({
-        target: fromPartial<HTMLInputElement>({
-          files: [validFile],
-        }),
+      const { component, control } = await renderFileOnceTypesLoaded({
+        inputs: { maxFileSizeMB: 2 },
       });
+      const file = createMockFile("test.txt", 1024 * 1024);
 
-      await component["selectedFile"](mockEvent);
+      await component["selectedFile"](selectionOf(file));
 
-      expect(component.form().controls.document.value).toBe(validFile);
-      expect(component.form().controls.document.errors).toBeNull();
+      expect(control.value).toBe(file);
+      expect(control.errors).toBeNull();
     });
   });
 
   describe("Display control updates", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      fixture.detectChanges();
-    });
+    it("should show the file name without extension", async () => {
+      const { component } = await renderFileOnceTypesLoaded();
 
-    it("should update display control with file name without extension", async () => {
-      const mockFile = createMockFile("test-document.txt", 1024);
-      const mockEvent = fromPartial<Event>({
-        target: fromPartial<HTMLInputElement>({
-          files: [mockFile],
-        }),
-      });
-
-      await component["selectedFile"](mockEvent);
-
-      expect(component["displayControl"].value).toBe("test-document");
-    });
-
-    it("should clear display control when file is reset", async () => {
-      const mockFile = createMockFile("test.txt", 1024);
-      component.form().controls.document.setValue(mockFile);
-      component["displayControl"].setValue("test");
-
-      const resetButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "delete" }),
+      await component["selectedFile"](
+        selectionOf(createMockFile("test-document.txt", 1024)),
       );
-      await resetButton.click();
 
-      expect(component["displayControl"].value).toBeNull();
+      expect(fileNameInput()).toHaveValue("test-document");
+    });
+
+    it("should clear the file name when the form control is emptied", async () => {
+      const { component, control } = await renderFileOnceTypesLoaded();
+      await component["selectedFile"](
+        selectionOf(createMockFile("test.txt", 1024)),
+      );
+      expect(fileNameInput()).toHaveValue("test");
+
+      control.reset();
+
+      expect(fileNameInput()).toHaveValue("");
     });
   });
 
   describe("Component lifecycle", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      fixture.detectChanges();
-    });
+    it("should handle destroy when no subscription exists", async () => {
+      const { component } = await renderFile();
 
-    it("should handle destroy when no subscription exists", () => {
       expect(() => component.ngOnDestroy()).not.toThrow();
     });
   });
 
   describe("Readonly mode", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      fixture.detectChanges();
-    });
-
     it("should be readonly when readonly input is true", async () => {
-      componentRef.setInput("readonly", true);
-      fixture.detectChanges();
-      const input = await loader.getHarness(MatInputHarness);
-      expect(await input.isReadonly()).toBe(true);
+      await renderFile({ inputs: { readonly: true } });
+
+      expect(fileNameInput()).toHaveAttribute("readonly");
     });
   });
 
   describe("Hint display", () => {
-    beforeEach(async () => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      componentRef.setInput("maxFileSizeMB", 5);
-      translateService.setTranslation("en", {
-        "form.input.file.hint.max-size": "Max size: {{sizeInMB}}MB",
-        "form.input.file.hint.formats": "Formats: {{formats}}",
-      });
-      translateService.use("en");
-      await loadAllowedFileTypes();
-    });
-
     it("should display hint with file size and formats", async () => {
-      const formField = await loader.getHarness(MatFormFieldHarness);
-      const [hint] = await formField.getTextHints();
-      expect(hint).toContain("Max size: 5MB");
-      expect(hint).toContain("Formats: .txt, .pdf");
+      await renderFile({
+        inputs: { maxFileSizeMB: 5 },
+        translations: {
+          "form.input.file.hint.max-size": "Max size: {{sizeInMB}}MB",
+          "form.input.file.hint.formats": "Formats: {{formats}}",
+        },
+      });
+
+      expect(await screen.findByText("Max size: 5MB")).toBeInTheDocument();
+      expect(
+        await screen.findByText("Formats: .txt, .pdf"),
+      ).toBeInTheDocument();
     });
   });
 
   describe("While the allowed file types are loading", () => {
-    beforeEach(() => {
-      jest
-        .spyOn(configuratieService, "readAllowedFileTypesQuery")
-        .mockReturnValue(
-          fromPartial({
-            queryKey: ALLOWED_FILE_TYPES_QUERY_KEY,
-            queryFn: () =>
-              new Promise<GeneratedType<"RestAllowedFileType">[]>(() => {}),
-          }),
-        );
-
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      componentRef.setInput("maxFileSizeMB", 5);
-      component.ngOnInit();
-      translateService.setTranslation("en", {
-        "form.input.file.hint.max-size": "Max size: {{sizeInMB}}MB",
-        "form.input.file.hint.formats": "Formats: {{formats}}",
-        "form.input.file.hint.formats-loading": "Loading formats",
+    const renderWhileLoading = () =>
+      renderFile({
+        readAllowedFileTypes: () => new Promise<AllowedFileType[]>(() => {}),
+        translations: {
+          "form.input.file.hint.formats": "Formats: {{formats}}",
+          "form.input.file.hint.formats-loading": "Loading formats",
+        },
       });
-      translateService.use("en");
-      fixture.detectChanges();
-    });
 
     it("should disable the field", async () => {
-      const input = await loader.getHarness(MatInputHarness);
-      expect(await input.isDisabled()).toBe(true);
+      await renderWhileLoading();
+
+      expect(fileNameInput()).toBeDisabled();
     });
 
     it("should tell the user the allowed formats are being loaded", async () => {
-      const formField = await loader.getHarness(MatFormFieldHarness);
-      const [hint] = await formField.getTextHints();
-      expect(hint).toContain("Loading formats");
-      expect(hint).not.toContain("Formats:");
+      await renderWhileLoading();
+
+      expect(screen.getByText("Loading formats")).toBeInTheDocument();
+      expect(screen.queryByText(/Formats:/)).not.toBeInTheDocument();
     });
 
     it("should ignore a dropped file", async () => {
-      await component["droppedFile"]([
-        createMockFile("test.txt", 1024),
-      ] as unknown as FileList);
+      const { component, control } = await renderWhileLoading();
 
-      expect(component.form().controls.document.value).toBeNull();
+      await component["droppedFile"](
+        fileListOf(createMockFile("test.txt", 1024)),
+      );
+
+      expect(control.value).toBeNull();
     });
 
-    it("should not open the file picker", () => {
-      const fileInput = required(
-        component["fileInput"](),
-        "file input",
-      ).nativeElement;
-      const openPicker = jest.spyOn(fileInput, "click");
+    it("should not open the file picker", async () => {
+      const { component, user } = await renderWhileLoading();
+      const fileInput = required(component["fileInput"](), "file input");
+      const openPicker = jest.spyOn(fileInput.nativeElement, "click");
 
-      component["openFilePicker"]();
+      await user.click(screen.getByRole("button"));
 
       expect(openPicker).not.toHaveBeenCalled();
     });
   });
 
   describe("When the allowed file types failed to load", () => {
-    beforeEach(async () => {
-      jest
-        .spyOn(configuratieService, "readAllowedFileTypesQuery")
-        .mockReturnValue(
-          fromPartial({
-            queryKey: ALLOWED_FILE_TYPES_QUERY_KEY,
-            queryFn: () => Promise.reject(new Error("fakeNetworkFailure")),
-          }),
-        );
-
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      componentRef.setInput("maxFileSizeMB", 5);
-      component.ngOnInit();
-      translateService.setTranslation("en", {
-        "form.input.file.hint.max-size": "Max size: {{sizeInMB}}MB",
-        "form.input.file.hint.formats-loading": "Loading formats",
-        "form.input.file.hint.formats-unavailable": "Formats unavailable",
+    const renderAfterFailure = async () => {
+      const view = await renderFile({
+        readAllowedFileTypes: () =>
+          Promise.reject(new Error("fakeNetworkFailure")),
+        translations: {
+          "form.input.file.hint.formats-loading": "Loading formats",
+          "form.input.file.hint.formats-unavailable": "Formats unavailable",
+        },
       });
-      translateService.use("en");
-      await loadAllowedFileTypes();
-    });
+      expect(
+        await screen.findByText("Formats unavailable"),
+      ).toBeInTheDocument();
+      return view;
+    };
 
     it("should keep the field disabled", async () => {
-      const input = await loader.getHarness(MatInputHarness);
-      expect(await input.isDisabled()).toBe(true);
+      await renderAfterFailure();
+
+      expect(fileNameInput()).toBeDisabled();
     });
 
     it("should tell the user the allowed formats could not be loaded", async () => {
-      const formField = await loader.getHarness(MatFormFieldHarness);
-      const [hint] = await formField.getTextHints();
-      expect(hint).toContain("Formats unavailable");
+      await renderAfterFailure();
+
+      expect(screen.queryByText("Loading formats")).not.toBeInTheDocument();
     });
 
     it("should ignore a dropped file", async () => {
-      await component["droppedFile"]([
-        createMockFile("test.txt", 1024),
-      ] as unknown as FileList);
+      const { component, control } = await renderAfterFailure();
 
-      expect(component.form().controls.document.value).toBeNull();
+      await component["droppedFile"](
+        fileListOf(createMockFile("test.txt", 1024)),
+      );
+
+      expect(control.value).toBeNull();
     });
   });
 
   describe("Once the allowed file types have loaded", () => {
-    beforeEach(async () => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      translateService.setTranslation("en", {
-        "validators.file-type-invalid": "Type {{type}} is not allowed",
-      });
-      translateService.use("en");
-      await loadAllowedFileTypes();
-    });
+    it("should enable the field and open the file picker", async () => {
+      const { component, user } = await renderFileOnceTypesLoaded();
+      const fileInput = required(component["fileInput"](), "file input");
+      const openPicker = jest.spyOn(fileInput.nativeElement, "click");
 
-    it("should enable the field", async () => {
-      const input = await loader.getHarness(MatInputHarness);
-      expect(await input.isDisabled()).toBe(false);
+      await user.click(screen.getByRole("button"));
+
+      expect(fileNameInput()).toBeEnabled();
+      expect(openPicker).toHaveBeenCalled();
     });
 
     it("should show an error for a dropped file of a disallowed type", async () => {
-      await component["droppedFile"]([
-        createMockFile("test.exe", 1024),
-      ] as unknown as FileList);
-      fixture.detectChanges();
+      const { component } = await renderFileOnceTypesLoaded({
+        translations: {
+          "validators.file-type-invalid": "Type {{type}} is not allowed",
+        },
+      });
 
-      const formField = await loader.getHarness(MatFormFieldHarness);
-      expect(await formField.getTextErrors()).toEqual([
-        "Type exe is not allowed",
-      ]);
+      await component["droppedFile"](
+        fileListOf(createMockFile("test.exe", 1024)),
+      );
+
+      expect(
+        await screen.findByText("Type exe is not allowed"),
+      ).toBeInTheDocument();
     });
   });
 
   describe("Removing the chosen file", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      fixture.detectChanges();
-    });
-
     it("should not reopen the file picker", async () => {
-      component
-        .form()
-        .controls.document.setValue(createMockFile("a.txt", 1024));
-      fixture.detectChanges();
-      const fileInput = required(
-        component["fileInput"](),
-        "file input",
-      ).nativeElement;
-      const openPicker = jest.spyOn(fileInput, "click");
+      const { component, control, user } = await renderFileOnceTypesLoaded({
+        control: new FormControl<File | null>(createMockFile("a.txt", 1024)),
+      });
+      const fileInput = required(component["fileInput"](), "file input");
+      const openPicker = jest.spyOn(fileInput.nativeElement, "click");
 
-      const deleteButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "delete" }),
-      );
-      await deleteButton.click();
+      await user.click(screen.getByRole("button"));
 
+      expect(control.value).toBeNull();
       expect(openPicker).not.toHaveBeenCalled();
     });
   });
 
   describe("Dismissing the operating system file picker", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "document");
-      component.ngOnInit();
-      fixture.detectChanges();
-    });
-
-    it("should keep the native cancel event from reaching the surrounding form", () => {
-      const fileInput = required(
-        component["fileInput"](),
-        "file input",
-      ).nativeElement;
+    it("should keep the native cancel event from reaching the surrounding form", async () => {
+      const { component, hostElement } = await renderFile();
+      const fileInput = required(component["fileInput"](), "file input");
       const cancelListener = jest.fn();
-      fixture.nativeElement.addEventListener("cancel", cancelListener);
+      hostElement.addEventListener("cancel", cancelListener);
 
-      fileInput.dispatchEvent(new Event("cancel", { bubbles: true }));
+      fileInput.nativeElement.dispatchEvent(
+        new Event("cancel", { bubbles: true }),
+      );
 
       expect(cancelListener).not.toHaveBeenCalled();
     });

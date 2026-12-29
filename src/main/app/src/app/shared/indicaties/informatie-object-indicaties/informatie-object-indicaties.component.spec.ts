@@ -5,7 +5,7 @@
 
 import { LOCALE_ID } from "@angular/core";
 import { TranslateLoader, provideTranslateService } from "@ngx-translate/core";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../utils/generated-types";
@@ -188,14 +188,15 @@ describe(InformatieObjectIndicatiesComponent.name, () => {
     });
 
     it("replaces the indicaties when the document input changes", async () => {
-      const { fixture } = await setup({
+      const { rerender } = await setup({
         layout: IndicatiesLayout.EXTENDED,
         document: makeDocument(["VERGRENDELD", "BESLUIT"]),
       });
 
-      fixture.componentRef.setInput("document", makeDocument(["BESLUIT"]));
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await rerender({
+        inputs: { document: makeDocument(["BESLUIT"]) },
+        partialUpdate: true,
+      });
 
       const options = screen.getAllByRole("option");
       expect(options).toHaveLength(1);
@@ -262,24 +263,24 @@ describe(InformatieObjectIndicatiesComponent.name, () => {
     );
 
     it("replaces the indicaties when the documentZoekObject input changes", async () => {
-      const { fixture } = await setup({
+      const { rerender } = await setup({
         layout: IndicatiesLayout.SEARCH,
         documentZoekObject: makeDocumentZoekObject(["VERGRENDELD"]),
       });
 
-      fixture.componentRef.setInput(
-        "documentZoekObject",
-        makeDocumentZoekObject(["VERZONDEN"]),
-      );
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await rerender({
+        inputs: { documentZoekObject: makeDocumentZoekObject(["VERZONDEN"]) },
+        partialUpdate: true,
+      });
 
+      await waitFor(() =>
+        expect(
+          chipWithTooltip(
+            tooltipOf("VERZONDEN", dutchShortDate("15", "03", "2024")),
+          ),
+        ).toBeInTheDocument(),
+      );
       expect(screen.getAllByRole("option")).toHaveLength(1);
-      expect(
-        chipWithTooltip(
-          tooltipOf("VERZONDEN", dutchShortDate("15", "03", "2024")),
-        ),
-      ).toBeInTheDocument();
     });
   });
 

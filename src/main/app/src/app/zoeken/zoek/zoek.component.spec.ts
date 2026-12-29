@@ -8,11 +8,11 @@ import {
   TestRequest,
 } from "@angular/common/http/testing";
 import { EventEmitter } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { MatSidenav } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
   fromPartial,
@@ -57,84 +57,100 @@ const zakenResultaat = () =>
 
 describe(ZoekComponent.name, () => {
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
-  let httpTestingController: HttpTestingController;
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [ZoekComponent],
+  async function renderZoek({
+    sidenavOpened = false,
+    trefwoorden,
+    canZoeken = false,
+  }: {
+    sidenavOpened?: boolean;
+    trefwoorden?: string;
+    canZoeken?: boolean;
+  } = {}) {
+    const { fixture } = await render(ZoekComponent, {
+      inputs: {
+        zoekenSideNav: fromPartial<MatSidenav>({
+          opened: sidenavOpened,
+          openedStart: new EventEmitter<void>(),
+        }),
+      },
       providers: [
         provideTranslateService(),
         provideZoekenServiceWithoutRetries(),
         { provide: MatDialog, useValue: dialog },
         provideReloadPageStub(),
       ],
+      configureTestBed: (testBed) => {
+        testQueryClient.setQueryData(
+          testBed.inject(PolicyService).readBrpRechten().queryKey,
+          fromPartial<GeneratedType<"RestBrpRechten">>({ canZoeken }),
+        );
+        if (trefwoorden) {
+          testBed.inject(ZoekenService).trefwoorden.set(trefwoorden);
+        }
+      },
     });
-  });
-
-  /** Instantiates the test module, so a suite that overrides the component calls it after that. */
-  function start() {
-    httpTestingController = TestBed.inject(HttpTestingController);
-    testQueryClient.setQueryData(
-      TestBed.inject(PolicyService).readBrpRechten().queryKey,
-      fromPartial<GeneratedType<"RestBrpRechten">>({ canZoeken: false }),
-    );
+    return { component: fixture.componentInstance };
   }
 
-  function sidenav(opened: boolean) {
-    return fromPartial<MatSidenav>({
-      opened,
-      openedStart: new EventEmitter<void>(),
+  function trefwoordenInput() {
+    return screen.getByRole("textbox", { name: "actie.zoeken" });
+  }
+
+  async function nextSearchRequest() {
+    let requests: TestRequest[] = [];
+    await waitFor(() => {
+      requests = TestBed.inject(HttpTestingController).match(ZOEKEN_URL);
+      expect(requests).toHaveLength(1);
     });
+    return requests[0];
   }
 
   describe("when it loads", () => {
-    beforeEach(start);
-
-    async function load(opened: boolean) {
-      TestBed.inject(ZoekenService).trefwoorden.set("fakeTrefwoord");
-      const fixture = TestBed.createComponent(ZoekComponent);
-      fixture.componentRef.setInput("zoekenSideNav", sidenav(opened));
-      fixture.detectChanges();
-      await sleep();
-      fixture.detectChanges();
-      await sleep();
-    }
-
     it("searches when the sidenav was opened before it loaded", async () => {
-      await load(true);
+      await renderZoek({ sidenavOpened: true, trefwoorden: "fakeTrefwoord" });
 
-      httpTestingController.expectOne(ZOEKEN_URL).flush(makeZoekResultaat());
+      const request = await nextSearchRequest();
+      expect(request.request.body).toEqual(
+        expect.objectContaining({
+          zoeken: { [ZoekVeld.ALLE]: "fakeTrefwoord" },
+        }),
+      );
+      request.flush(makeZoekResultaat());
     });
 
     it("does not search while the sidenav is closed", async () => {
-      await load(false);
+      await renderZoek({ trefwoorden: "fakeTrefwoord" });
+      await waitFor(() =>
+        expect(trefwoordenInput()).toHaveValue("fakeTrefwoord"),
+      );
+      await sleep();
 
-      httpTestingController.expectNone(ZOEKEN_URL);
+      TestBed.inject(HttpTestingController).expectNone(ZOEKEN_URL);
     });
 
-    it("renders without errors when the sidenav is open and there are no trefwoorden", () => {
-      const fixture = TestBed.createComponent(ZoekComponent);
-      fixture.componentRef.setInput("zoekenSideNav", sidenav(true));
+    it("renders without errors when the sidenav is open and there are no trefwoorden", async () => {
+      await renderZoek({ sidenavOpened: true });
 
-      expect(() => fixture.detectChanges()).not.toThrow();
+      expect(trefwoordenInput()).toHaveValue("");
     });
   });
 
   describe("searching", () => {
     const user = userEvent.setup();
-    let fixture: ComponentFixture<ZoekComponent>;
-    let searches: Record<string, unknown>[];
+    const searches: Record<string, unknown>[] = [];
+
+    beforeEach(() => {
+      searches.length = 0;
+    });
 
     async function settle() {
+      await waitFor(() => expect(testQueryClient.isFetching()).toBe(0));
       await sleep();
-      fixture.detectChanges();
-      await sleep();
-      fixture.detectChanges();
     }
 
     async function nextSearch() {
-      await settle();
-      const request = httpTestingController.expectOne(ZOEKEN_URL);
+      const request = await nextSearchRequest();
       searches.push(request.request.body);
       return request;
     }
@@ -155,10 +171,6 @@ describe(ZoekComponent.name, () => {
       await settle();
     }
 
-    function trefwoordenInput() {
-      return screen.getByRole("textbox", { name: "actie.zoeken" });
-    }
-
     function betrokkeneRoltype() {
       return screen.getByRole("combobox", {
         name: "zoeken.filter.zaak-betrokkene",
@@ -176,16 +188,8 @@ describe(ZoekComponent.name, () => {
       return nextSearch();
     }
 
-    beforeEach(async () => {
-      start();
-      searches = [];
-      fixture = TestBed.createComponent(ZoekComponent);
-      fixture.componentRef.setInput("zoekenSideNav", sidenav(false));
-      fixture.detectChanges();
-      await settle();
-    });
-
     it("searches for the trefwoorden in the chosen zoekveld, on the first page", async () => {
+      await renderZoek();
       await respondWith(await searchFor("fakeTrefwoord"));
 
       expect(searches.at(-1)).toEqual(
@@ -198,31 +202,38 @@ describe(ZoekComponent.name, () => {
     });
 
     it("says that nothing was found when a search finds nothing", async () => {
+      await renderZoek();
       await respondWith(await searchFor("fakeTrefwoord"));
 
-      expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
+      expect(
+        await screen.findByText("msg.geen.gegevens.gevonden"),
+      ).toBeVisible();
     });
 
     describe("a search that fails", () => {
       it("keeps the results and the page it is showing", async () => {
+        await renderZoek();
         await respondWith(await searchFor("fakeTrefwoord"), zakenResultaat());
         await respondWith(await nextPage(), zakenResultaat());
 
         await fail(await nextPage());
 
-        expect(screen.getByText("11 – 20 of 25")).toBeVisible();
+        expect(await screen.findByText("11 – 20 of 25")).toBeVisible();
         expect(
           screen.getByRole("checkbox", { name: "type.zaak" }),
         ).toBeInTheDocument();
       });
 
       it("goes back to the first page when the results were cleared before it", async () => {
+        await renderZoek();
         await respondWith(await searchFor("fakeTrefwoord"), zakenResultaat());
         await respondWith(await nextPage(), zakenResultaat());
         await user.clear(trefwoordenInput());
         await user.type(trefwoordenInput(), "{Enter}");
-        await settle();
-        httpTestingController.expectNone(ZOEKEN_URL);
+        await waitFor(() =>
+          expect(screen.queryByText(/of 25/)).not.toBeInTheDocument(),
+        );
+        TestBed.inject(HttpTestingController).expectNone(ZOEKEN_URL);
 
         await fail(await searchFor("otherTrefwoord"));
 
@@ -233,13 +244,15 @@ describe(ZoekComponent.name, () => {
       });
 
       describe("after a filter was changed", () => {
-        beforeEach(async () => {
+        async function failAfterFilterChange() {
+          await renderZoek();
           await respondWith(await searchFor("fakeTrefwoord"), zakenResultaat());
           await user.click(screen.getByRole("checkbox", { name: "type.zaak" }));
           await fail(await nextSearch());
-        });
+        }
 
-        it("searched with that filter", () => {
+        it("searched with that filter", async () => {
+          await failAfterFilterChange();
           expect(searches.at(-1)).toEqual(
             expect.objectContaining({
               filters: { TYPE: { values: ["ZAAK"], inverse: false } },
@@ -247,13 +260,15 @@ describe(ZoekComponent.name, () => {
           );
         });
 
-        it("puts the filters back on those of the results it is showing", () => {
+        it("puts the filters back on those of the results it is showing", async () => {
+          await failAfterFilterChange();
           expect(
             screen.getByRole("checkbox", { name: "type.zaak" }),
           ).not.toBeChecked();
         });
 
-        it("opens one dialog that says the previous results and filters are shown again", () => {
+        it("opens one dialog that says the previous results and filters are shown again", async () => {
+          await failAfterFilterChange();
           expect(dialog.open).toHaveBeenCalledTimes(1);
           expect(dialog.open).toHaveBeenCalledWith(
             FoutDetailedDialogComponent,
@@ -268,6 +283,7 @@ describe(ZoekComponent.name, () => {
       });
 
       it("puts the betrokkene filter back on the roltype and id of the results it is showing", async () => {
+        await renderZoek();
         await respondWith(await searchFor("fakeTrefwoord"), zakenResultaat());
         await user.click(betrokkeneRoltype());
         await user.click(
@@ -282,11 +298,11 @@ describe(ZoekComponent.name, () => {
         await respondWith(await nextSearch(), zakenResultaat());
 
         await fail(await searchFor("otherTrefwoord"));
-        // mat-select renders its selected option a tick after the recreated filter renders
-        await settle();
 
-        expect(betrokkeneRoltype()).toHaveTextContent(
-          "betrokkene-roltype.klantcontacter",
+        await waitFor(() =>
+          expect(betrokkeneRoltype()).toHaveTextContent(
+            "betrokkene-roltype.klantcontacter",
+          ),
         );
         expect(
           screen.getByPlaceholderText("bsn.vestigingsnummer.rsin"),
@@ -294,15 +310,14 @@ describe(ZoekComponent.name, () => {
       });
 
       it("pages through a filter change that is still loading, rather than through the results it is showing", async () => {
+        await renderZoek();
         await respondWith(await searchFor("fakeTrefwoord"), zakenResultaat());
         await user.click(screen.getByRole("checkbox", { name: "type.zaak" }));
-        await settle();
+        await nextSearch();
 
-        await user.click(screen.getByRole("button", { name: "Next page" }));
-        await settle();
+        await nextPage();
 
-        const requests = httpTestingController.match(ZOEKEN_URL);
-        expect(requests.at(-1)?.request.body).toEqual(
+        expect(searches.at(-1)).toEqual(
           expect.objectContaining({
             filters: { TYPE: { values: ["ZAAK"], inverse: false } },
             page: 1,
@@ -311,15 +326,17 @@ describe(ZoekComponent.name, () => {
       });
 
       it("keeps the trefwoorden the user typed, though it shows the results of the previous ones", async () => {
+        await renderZoek();
         await respondWith(await searchFor("fakeTrefwoord"), zakenResultaat());
 
         await fail(await searchFor("otherTrefwoord"));
 
         expect(trefwoordenInput()).toHaveValue("otherTrefwoord");
-        expect(screen.getByText("1 – 10 of 25")).toBeVisible();
+        expect(await screen.findByText("1 – 10 of 25")).toBeVisible();
       });
 
       it("pages through the results it is showing, not through the trefwoorden that failed", async () => {
+        await renderZoek();
         await respondWith(await searchFor("fakeTrefwoord"), zakenResultaat());
         await fail(await searchFor("otherTrefwoord"));
 
@@ -332,31 +349,35 @@ describe(ZoekComponent.name, () => {
         );
         await respondWith(request, zakenResultaat());
 
-        expect(screen.getByText("11 – 20 of 25")).toBeVisible();
+        expect(await screen.findByText("11 – 20 of 25")).toBeVisible();
       });
 
       it("searches for the same trefwoorden again when the user asks for it", async () => {
+        await renderZoek();
         await fail(await searchFor("fakeTrefwoord"));
 
         await user.click(screen.getByRole("button", { name: "actie.zoeken" }));
         await respondWith(await nextSearch(), zakenResultaat());
 
         expect(searches).toHaveLength(2);
-        expect(screen.getByText("1 – 10 of 25")).toBeVisible();
+        expect(await screen.findByText("1 – 10 of 25")).toBeVisible();
       });
 
       it("reloads the page when the session has expired, so that ZAC logs the user in again", async () => {
+        await renderZoek();
         (await searchFor("fakeTrefwoord")).error(new ProgressEvent("error"), {
           status: 0,
         });
-        await settle();
 
-        expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
+        await waitFor(() =>
+          expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled(),
+        );
         expect(dialog.open).not.toHaveBeenCalled();
       });
     });
 
     it("searches in the zoekveld the user chose", async () => {
+      await renderZoek();
       await respondWith(await searchFor("fakeTrefwoord"));
 
       await user.click(screen.getByRole("combobox", { name: "Zoeken in" }));
@@ -373,19 +394,22 @@ describe(ZoekComponent.name, () => {
     });
 
     it("clears the trefwoorden and the results when it is reset", async () => {
+      await renderZoek();
       await respondWith(await searchFor("fakeTrefwoord"), zakenResultaat());
 
       await user.click(
         screen.getByRole("button", { name: "actie.zoekopdracht.wissen" }),
       );
-      await settle();
 
+      await waitFor(() =>
+        expect(screen.queryByText(/of 25/)).not.toBeInTheDocument(),
+      );
       expect(trefwoordenInput()).toHaveValue("");
-      expect(screen.queryByText(/of 25/)).not.toBeInTheDocument();
       expect(TestBed.inject(ZoekenService).hasSearched()).toBe(false);
     });
 
     it("keeps the page size the user chose when it is reset", async () => {
+      await renderZoek();
       await respondWith(await searchFor("fakeTrefwoord"), zakenResultaat());
       await user.click(
         screen.getByRole("combobox", { name: /Items per page/ }),
@@ -396,7 +420,6 @@ describe(ZoekComponent.name, () => {
       await user.click(
         screen.getByRole("button", { name: "actie.zoekopdracht.wissen" }),
       );
-      await settle();
       await searchFor("otherTrefwoord");
 
       expect(searches.at(-1)).toEqual(
@@ -410,34 +433,22 @@ describe(ZoekComponent.name, () => {
   });
 
   describe("component logic", () => {
-    let component: ZoekComponent;
-    let fixture: ComponentFixture<ZoekComponent>;
-
-    beforeEach(async () => {
-      await TestBed.overrideComponent(ZoekComponent, {
-        set: { template: "", imports: [] },
-      }).compileComponents();
-      start();
-
-      fixture = TestBed.createComponent(ZoekComponent);
-      fixture.componentRef.setInput("zoekenSideNav", sidenav(false));
-      component = fixture.componentInstance;
-      fixture.detectChanges();
-    });
-
     describe("hasOption", () => {
-      it("returns false for empty array", () => {
+      it("returns false for empty array", async () => {
+        const { component } = await renderZoek();
         expect(component["hasOption"]([])).toBe(false);
       });
 
-      it("returns false when only option is -NULL-", () => {
+      it("returns false when only option is -NULL-", async () => {
+        const { component } = await renderZoek();
         const options = [
           fromPartial<GeneratedType<"FilterResultaat">>({ naam: "-NULL-" }),
         ];
         expect(component["hasOption"](options)).toBe(false);
       });
 
-      it("returns true when real options are present", () => {
+      it("returns true when real options are present", async () => {
+        const { component } = await renderZoek();
         const options = [
           fromPartial<GeneratedType<"FilterResultaat">>({ naam: "ZAAK" }),
         ];
@@ -446,40 +457,49 @@ describe(ZoekComponent.name, () => {
     });
 
     describe("betrokkeneActief", () => {
-      function searchWithZoeken(zoeken: Record<string, string>) {
+      function searchWithZoeken(
+        component: ZoekComponent,
+        zoeken: Record<string, string>,
+      ) {
         component["zoeken"]({ ...component["zoekParameters"](), zoeken });
       }
 
-      it("returns false when no betrokkene fields are set", () => {
+      it("returns false when no betrokkene fields are set", async () => {
+        const { component } = await renderZoek();
         expect(component["betrokkeneActief"]()).toBe(false);
       });
 
-      it("returns true when ZAAK_BETROKKENEN is set", () => {
-        searchWithZoeken({ ZAAK_BETROKKENEN: "test" });
+      it("returns true when ZAAK_BETROKKENEN is set", async () => {
+        const { component } = await renderZoek();
+        searchWithZoeken(component, { ZAAK_BETROKKENEN: "test" });
         expect(component["betrokkeneActief"]()).toBe(true);
       });
 
-      it("returns true when ZAAK_INITIATOR is set", () => {
-        searchWithZoeken({ ZAAK_INITIATOR: "test" });
+      it("returns true when ZAAK_INITIATOR is set", async () => {
+        const { component } = await renderZoek();
+        searchWithZoeken(component, { ZAAK_INITIATOR: "test" });
         expect(component["betrokkeneActief"]()).toBe(true);
       });
     });
 
     describe("setZoektype", () => {
-      it("enables trefwoordenControl when set to ZAC", () => {
+      it("enables trefwoordenControl when set to ZAC", async () => {
+        const { component } = await renderZoek();
         component["setZoektype"](ZoekType.PERSONEN);
         component["setZoektype"](ZoekType.ZAC);
         expect(component["trefwoordenControl"].enabled).toBe(true);
         expect(component["zoekType"]()).toBe(ZoekType.ZAC);
       });
 
-      it("disables trefwoordenControl when set to PERSONEN", () => {
+      it("disables trefwoordenControl when set to PERSONEN", async () => {
+        const { component } = await renderZoek();
         component["setZoektype"](ZoekType.PERSONEN);
         expect(component["trefwoordenControl"].disabled).toBe(true);
         expect(component["zoekType"]()).toBe(ZoekType.PERSONEN);
       });
 
-      it("disables trefwoordenControl when set to BEDRIJVEN", () => {
+      it("disables trefwoordenControl when set to BEDRIJVEN", async () => {
+        const { component } = await renderZoek();
         component["setZoektype"](ZoekType.BEDRIJVEN);
         expect(component["trefwoordenControl"].disabled).toBe(true);
         expect(component["zoekType"]()).toBe(ZoekType.BEDRIJVEN);
@@ -487,7 +507,8 @@ describe(ZoekComponent.name, () => {
     });
 
     describe("filterChanged", () => {
-      it("sets filter value for a key", () => {
+      it("sets filter value for a key", async () => {
+        const { component } = await renderZoek();
         const filterValue = fromPartial<GeneratedType<"FilterParameters">>({
           values: ["ZAAK"],
         });
@@ -497,7 +518,8 @@ describe(ZoekComponent.name, () => {
         );
       });
 
-      it("removes filter when value is undefined", () => {
+      it("removes filter when value is undefined", async () => {
+        const { component } = await renderZoek();
         const filterValue = fromPartial<GeneratedType<"FilterParameters">>({
           values: ["ZAAK"],
         });
@@ -508,7 +530,8 @@ describe(ZoekComponent.name, () => {
     });
 
     describe("dateFilterChange", () => {
-      it("sets date range for a key", () => {
+      it("sets date range for a key", async () => {
+        const { component } = await renderZoek();
         const range = fromPartial<GeneratedType<"RestDateRange">>({
           from: "2024-01-01",
           through: "2024-12-31",
@@ -519,7 +542,8 @@ describe(ZoekComponent.name, () => {
     });
 
     describe("reset", () => {
-      it("resets search state", () => {
+      it("resets search state", async () => {
+        const { component } = await renderZoek();
         component["hasSearched"].set(true);
         component["reset"]();
         expect(component["hasSearched"]()).toBe(false);
@@ -528,7 +552,8 @@ describe(ZoekComponent.name, () => {
         expect(component["hasDocument"]()).toBe(false);
       });
 
-      it("resets trefwoordenControl value", () => {
+      it("resets trefwoordenControl value", async () => {
+        const { component } = await renderZoek();
         component["trefwoordenControl"].setValue("test");
         component["reset"]();
         expect(component["trefwoordenControl"].value).toBe("");
@@ -537,27 +562,10 @@ describe(ZoekComponent.name, () => {
   });
 
   describe("personen button", () => {
-    let fixture: ComponentFixture<ZoekComponent>;
-    let policyService: PolicyService;
-
-    beforeEach(() => {
-      start();
-      policyService = TestBed.inject(PolicyService);
-
-      testQueryClient.setQueryData(
-        policyService.readBrpRechten().queryKey,
-        fromPartial<GeneratedType<"RestBrpRechten">>({
-          canZoeken: true,
-        }),
-      );
-
-      fixture = TestBed.createComponent(ZoekComponent);
-      fixture.componentRef.setInput("zoekenSideNav", sidenav(false));
-      fixture.detectChanges();
-    });
-
     describe("when brpZoeken is true", () => {
-      it("should show the personen button", () => {
+      it("should show the personen button", async () => {
+        await renderZoek({ canZoeken: true });
+
         expect(
           screen.getByRole("button", { name: "actie.zoeken.persoon" }),
         ).toBeVisible();
@@ -565,19 +573,9 @@ describe(ZoekComponent.name, () => {
     });
 
     describe("when brpZoeken is false", () => {
-      beforeEach(() => {
-        testQueryClient.setQueryData(
-          policyService.readBrpRechten().queryKey,
-          fromPartial<GeneratedType<"RestBrpRechten">>({
-            canZoeken: false,
-          }),
-        );
-        fixture = TestBed.createComponent(ZoekComponent);
-        fixture.componentRef.setInput("zoekenSideNav", sidenav(false));
-        fixture.detectChanges();
-      });
+      it("should hide the personen button", async () => {
+        await renderZoek();
 
-      it("should hide the personen button", () => {
         expect(
           screen.queryByRole("button", { name: "actie.zoeken.persoon" }),
         ).not.toBeInTheDocument();

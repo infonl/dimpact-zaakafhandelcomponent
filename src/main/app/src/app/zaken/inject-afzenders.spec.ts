@@ -4,11 +4,11 @@
  */
 
 import { Component } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormControl } from "@angular/forms";
 import { provideTranslateService } from "@ngx-translate/core";
+import { render, screen } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../setupJest";
+import { testQueryClient } from "../../../setupJest";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { injectAfzenders } from "./inject-afzenders";
 
@@ -26,7 +26,13 @@ const andereAfzender = fromPartial<GeneratedType<"RestZaakAfzender">>({
   isDefaultMail: false,
 });
 
-@Component({ template: "" })
+@Component({
+  template: `
+    @for (afzender of afzendersQuery.data(); track $index) {
+      <p>{{ afzender.mail }} default: {{ afzender.isDefaultMail }}</p>
+    }
+  `,
+})
 class TestHostComponent {
   readonly verzender =
     new FormControl<GeneratedType<"RestZaakAfzender"> | null>(null);
@@ -37,29 +43,26 @@ class TestHostComponent {
 }
 
 describe(injectAfzenders.name, () => {
-  let fixture: ComponentFixture<TestHostComponent>;
-
-  async function settle() {
-    for (let cycle = 0; cycle < 3; cycle++) {
-      await sleep();
-      fixture.detectChanges();
+  async function expectOffered(afzenders: GeneratedType<"RestZaakAfzender">[]) {
+    for (const { mail, isDefaultMail } of afzenders) {
+      expect(
+        await screen.findByText(`${mail} default: ${isDefaultMail}`),
+      ).toBeInTheDocument();
     }
   }
 
   async function setup(afzenders: GeneratedType<"RestZaakAfzender">[]) {
-    TestBed.configureTestingModule({
-      imports: [TestHostComponent],
+    testQueryClient.setQueryData(afzendersKey, afzenders);
+    const { fixture } = await render(TestHostComponent, {
       providers: [provideTranslateService()],
     });
-    testQueryClient.setQueryData(afzendersKey, afzenders);
-    fixture = TestBed.createComponent(TestHostComponent);
-    await settle();
+    await expectOffered(afzenders);
     return fixture.componentInstance;
   }
 
   async function arriveReRead(afzenders: GeneratedType<"RestZaakAfzender">[]) {
     testQueryClient.setQueryData(afzendersKey, afzenders);
-    await settle();
+    await expectOffered(afzenders);
   }
 
   it("selects the default from the afzenders it offers, so that the verzender is always one of the options", async () => {

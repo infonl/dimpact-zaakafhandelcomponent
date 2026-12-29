@@ -17,7 +17,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { ActivatedRoute, Router, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
@@ -99,6 +99,13 @@ describe(InboxProductaanvragenListComponent.name, () => {
     return httpTestingController.match("/rest/inbox-productaanvragen");
   }
 
+  async function waitUntilLoaded() {
+    await settle();
+    await waitFor(() =>
+      expect(screen.queryByText("msg.loading")).not.toBeInTheDocument(),
+    );
+  }
+
   async function showProductaanvragen(
     productaanvragen: GeneratedType<"RestInboxProductaanvraag">[],
     totaal = productaanvragen.length,
@@ -112,24 +119,26 @@ describe(InboxProductaanvragenListComponent.name, () => {
         filterType,
       }),
     );
-    await settle();
+    await waitUntilLoaded();
   }
 
   async function settle() {
     await sleep();
-    fixture.detectChanges();
     await sleep();
-    fixture.detectChanges();
   }
 
   async function lastListRequestBody() {
     await settle();
-    const requests = listRequests();
+    const requests = await waitFor(() => {
+      const pendingRequests = listRequests();
+      expect(pendingRequests).not.toHaveLength(0);
+      return pendingRequests;
+    });
     const body = requests[requests.length - 1].request.body;
     requests.forEach((request) =>
       request.flush({ totaal: 0, resultaten: [], filterType: [] }),
     );
-    await settle();
+    await waitUntilLoaded();
     return body;
   }
 
@@ -346,6 +355,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
         json: JSON.stringify({ sort: "initiator", order: "asc" }),
       }),
     );
+    await waitFor(() => expect(productaanvraagRow()).toBeVisible());
     await settle();
 
     expect(listRequests()).toHaveLength(0);
@@ -357,9 +367,11 @@ describe(InboxProductaanvragenListComponent.name, () => {
       listRequests().forEach((request) =>
         request.flush(null, { status: 400, statusText: "Bad Request" }),
       );
-      await settle();
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
       TestBed.inject(MatDialog).closeAll();
-      await settle();
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
     }
 
     it("stops announcing that it is loading", async () => {
@@ -367,8 +379,10 @@ describe(InboxProductaanvragenListComponent.name, () => {
 
       await failSearch();
 
+      expect(
+        await screen.findByText("msg.geen.gegevens.gevonden"),
+      ).toBeVisible();
       expect(screen.queryByText("msg.loading")).toBeNull();
-      expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
     });
 
     it("searches again when the sorting changes", async () => {
@@ -389,7 +403,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
       await user.click(screen.getByRole("button", { name: "Next page" }));
       await failSearch();
 
-      expect(screen.getByText("1 – 10 of 30")).toBeVisible();
+      expect(await screen.findByText("1 – 10 of 30")).toBeVisible();
 
       await user.click(screen.getByRole("button", { name: "Next page" }));
 
@@ -451,7 +465,6 @@ describe(InboxProductaanvragenListComponent.name, () => {
     await user.click(
       within(productaanvraagRow()).getByRole("button", { name: "expand row" }),
     );
-    fixture.detectChanges();
 
     expect(screen.getByTitle("aanvraagdocument.pdf")).toHaveAttribute(
       "data",
@@ -467,9 +480,7 @@ describe(InboxProductaanvragenListComponent.name, () => {
       name: "expand row",
     });
     await user.click(expandButton);
-    fixture.detectChanges();
     await user.click(expandButton);
-    fixture.detectChanges();
 
     expect(screen.queryByTitle("aanvraagdocument.pdf")).toBeNull();
   });

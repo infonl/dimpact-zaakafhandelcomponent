@@ -11,7 +11,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatDialog } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
   fromPartial,
@@ -44,25 +44,16 @@ const makeZoekResultaat = (
 describe(BagZakenTabelComponent.name, () => {
   const user = userEvent.setup();
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
-  let detectChanges: () => void;
   let rerender: (options: {
     inputs: { BagObjectIdentificatie: string };
   }) => Promise<void>;
   let httpTestingController: HttpTestingController;
   let searches: ZoekParameters[];
 
-  async function settle() {
-    await sleep();
-    detectChanges();
-    await sleep();
-    // the table creates the row views in one pass and binds their cells in the next
-    detectChanges();
-    detectChanges();
-  }
-
   async function nextSearch() {
-    await settle();
-    const request = httpTestingController.expectOne(ZOEKEN_URL);
+    const request = await waitFor(() =>
+      httpTestingController.expectOne(ZOEKEN_URL),
+    );
     searches.push(request.request.body as ZoekParameters);
     return request;
   }
@@ -76,7 +67,11 @@ describe(BagZakenTabelComponent.name, () => {
     zoekResultaat = makeZoekResultaat(),
   ) {
     request.flush(zoekResultaat);
-    await settle();
+    await sleep();
+    const text =
+      zoekResultaat.resultaten?.[0]?.identificatie ??
+      "msg.geen.gegevens.gevonden";
+    await waitFor(() => expect(screen.getByText(text)).toBeVisible());
   }
 
   async function fail(request: TestRequest) {
@@ -84,7 +79,7 @@ describe(BagZakenTabelComponent.name, () => {
       { message: "fakeMessage", exception: "fakeException" },
       { status: 400, statusText: "Bad Request" },
     );
-    await settle();
+    await waitFor(() => expect(dialog.open).toHaveBeenCalled());
   }
 
   async function setup(zoekResultaat = makeZoekResultaat()) {
@@ -100,7 +95,6 @@ describe(BagZakenTabelComponent.name, () => {
       ],
     });
 
-    detectChanges = view.detectChanges;
     rerender = view.rerender;
     httpTestingController = TestBed.inject(HttpTestingController);
     await respondWith(await nextSearch(), zoekResultaat);
@@ -142,14 +136,14 @@ describe(BagZakenTabelComponent.name, () => {
   it("searches once when it is first rendered", async () => {
     await setup();
 
-    await settle();
+    await sleep();
     httpTestingController.expectNone(ZOEKEN_URL);
     expect(searches).toHaveLength(1);
   });
 
   it("shows that it is loading until the first search answers", async () => {
     searches = [];
-    const view = await render(BagZakenTabelComponent, {
+    await render(BagZakenTabelComponent, {
       inputs: { BagObjectIdentificatie: "0363010000000001" },
       providers: [
         provideTranslateService(),
@@ -157,7 +151,6 @@ describe(BagZakenTabelComponent.name, () => {
         provideZoekenServiceWithoutRetries(),
       ],
     });
-    detectChanges = view.detectChanges;
     httpTestingController = TestBed.inject(HttpTestingController);
     const firstSearch = await nextSearch();
 
@@ -221,7 +214,7 @@ describe(BagZakenTabelComponent.name, () => {
     await fail(await nextSearch());
 
     expect(screen.getByRole("row", { name: /ZAAK-001/ })).toBeVisible();
-    expect(screen.getByText("1 – 10 of 25")).toBeVisible();
+    expect(await screen.findByText("1 – 10 of 25")).toBeVisible();
   });
 
   it("keeps searching after a search has failed", async () => {
@@ -235,7 +228,7 @@ describe(BagZakenTabelComponent.name, () => {
     await respondWith(await nextSearch(), twentyFiveZaken());
 
     expect(lastSearch().page).toBe(1);
-    expect(screen.getByText("11 – 20 of 25")).toBeVisible();
+    expect(await screen.findByText("11 – 20 of 25")).toBeVisible();
   });
 
   describe("when a search with another filter fails", () => {
@@ -247,10 +240,12 @@ describe(BagZakenTabelComponent.name, () => {
       await fail(await nextSearch());
     });
 
-    it("puts the filter back on that of the zaken it is showing", () => {
-      expect(
-        screen.getByRole("switch", { name: "toon-afgeronde-zaken" }),
-      ).not.toBeChecked();
+    it("puts the filter back on that of the zaken it is showing", async () => {
+      await waitFor(() =>
+        expect(
+          screen.getByRole("switch", { name: "toon-afgeronde-zaken" }),
+        ).not.toBeChecked(),
+      );
     });
 
     it("searches with the filter of the zaken it is showing when the page changes next", async () => {
@@ -276,9 +271,8 @@ describe(BagZakenTabelComponent.name, () => {
 
     await user.click(screen.getByRole("button", { name: "Next page" }));
     (await nextSearch()).error(new ProgressEvent("error"), { status: 0 });
-    await settle();
 
-    expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
+    await waitFor(() => expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled());
     expect(dialog.open).not.toHaveBeenCalled();
   });
 

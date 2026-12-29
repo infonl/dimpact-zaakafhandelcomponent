@@ -5,15 +5,15 @@
 
 import { HttpTestingController } from "@angular/common/http/testing";
 import { LOCALE_ID } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { DeferBlockBehavior, TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { By } from "@angular/platform-browser";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { queryOptions } from "@tanstack/angular-query-experimental";
-import { of, ReplaySubject } from "rxjs";
+import { render, waitFor } from "@testing-library/angular";
+import { BehaviorSubject, of } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
-import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
 import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { BAGService } from "../../bag/bag.service";
@@ -24,18 +24,11 @@ import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { PolicyService } from "../../policy/policy.service";
 import { DialogWrite } from "../../shared/dialog/dialog-write";
 import { RedenDialogFormComponent } from "../../shared/dialog/reden-dialog-form/reden-dialog-form.component";
-import { ZaakIndicatiesComponent } from "../../shared/indicaties/zaak-indicaties/zaak-indicaties.component";
-import { EmptyPipe } from "../../shared/pipes/empty.pipe";
 import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
-import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZaakBetrokkeneListComponent } from "../zaak-betrokkenen-list/zaak-betrokkene-list.component";
 import { ZaakDialogService } from "../zaak-dialog.service";
-import { ZaakDocumentenComponent } from "../zaak-documenten/zaak-documenten.component";
-import { ZaakProcessFlowComponent } from "../zaak-process-flow/zaak-process-flow.component";
 import { ZakenService } from "../zaken.service";
 import { ZaakSideActionService } from "./services/zaak-side-action.service";
-import { ZaakDetailsCardComponent } from "./zaak-details-card/zaak-details-card.component";
 import { ZaakInitiatorPanelComponent } from "./zaak-initiator-panel/zaak-initiator-panel.component";
 import { ZaakViewComponent } from "./zaak-view.component";
 
@@ -47,20 +40,6 @@ const planItemsQuery = (planItems: GeneratedType<"RestPlanItem">[]) =>
   }) as ReturnType<PlanItemsService["listHumanTaskPlanItemsQuery"]>;
 
 describe(ZaakViewComponent.name, () => {
-  let fixture: ComponentFixture<ZaakViewComponent>;
-  let sideActions: ZaakSideActionService;
-
-  let utilService: UtilService;
-  let zakenService: ZakenService;
-  let bagService: BAGService;
-  let bagObjectenQuery: ReturnType<typeof createQueryOptions<never[]>>;
-  let planItemsService: PlanItemsService;
-  let dialogRef: MatDialogRef<unknown>;
-
-  const mockActivatedRoute = {
-    data: new ReplaySubject<{ zaak: GeneratedType<"RestZaak"> }>(1),
-  };
-
   const zaak = fromPartial<GeneratedType<"RestZaak">>({
     uuid: "1234",
     zaaktype: fromPartial<GeneratedType<"RestZaaktype">>({
@@ -80,109 +59,100 @@ describe(ZaakViewComponent.name, () => {
     }),
   });
 
-  beforeEach(async () => {
-    dialogRef = fromPartial<MatDialogRef<unknown>>({
-      afterClosed: jest.fn().mockReturnValue(of(undefined)),
-    });
-
-    const dialogMock = {
-      open: jest.fn().mockReturnValue(dialogRef),
+  const renderZaak = async (
+    zaakToShow: GeneratedType<"RestZaak">,
+    configureTestBed?: (testBed: TestBed) => void,
+  ) => {
+    const routeData = new BehaviorSubject({ zaak: zaakToShow });
+    const openDialog = jest
+      .fn()
+      .mockReturnValue({ afterClosed: () => of(undefined) });
+    const bagObjectenQuery = {
+      ...createQueryOptions([]),
+      queryKey: ["fakeBagObjectenQueryKey"],
     };
 
-    await TestBed.configureTestingModule({
-      imports: [
-        ZaakViewComponent,
-        ZaakDocumentenComponent,
-        ZaakBetrokkeneListComponent,
-        ZaakDetailsCardComponent,
-        ZaakInitiatorPanelComponent,
-        ZaakIndicatiesComponent,
-        SideNavComponent,
-        StaticTextComponent,
-        ZaakProcessFlowComponent,
-        VertrouwelijkaanduidingToTranslationKeyPipe,
-        EmptyPipe,
-      ],
+    const { fixture } = await render(ZaakViewComponent, {
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
       providers: [
         provideTranslateService(),
-        PlanItemsService,
-        {
-          provide: ActivatedRoute,
-          useValue: mockActivatedRoute,
-        },
-        {
-          provide: MatDialog,
-          useValue: dialogMock,
-        },
+        { provide: ActivatedRoute, useValue: { data: routeData } },
+        { provide: MatDialog, useValue: { open: openDialog } },
         VertrouwelijkaanduidingToTranslationKeyPipe,
         // matches the locale the app provides, so dates format as they do in production
         { provide: LOCALE_ID, useValue: "nl-NL" },
       ],
-    }).compileComponents();
+      configureTestBed: (testBed) => {
+        jest
+          .spyOn(testBed.inject(BAGService), "list")
+          .mockReturnValue(bagObjectenQuery as never);
 
-    utilService = TestBed.inject(UtilService);
+        const planItemsService = testBed.inject(PlanItemsService);
+        jest
+          .spyOn(planItemsService, "listUserEventListenerPlanItemsQuery")
+          .mockReturnValue(
+            planItemsQuery([
+              fromPartial<GeneratedType<"RestPlanItem">>({
+                userEventListenerActie: "INTAKE_AFRONDEN",
+              }),
+            ]),
+          );
+        jest
+          .spyOn(planItemsService, "listHumanTaskPlanItemsQuery")
+          .mockReturnValue(planItemsQuery([]));
 
-    zakenService = TestBed.inject(ZakenService);
-    bagService = TestBed.inject(BAGService);
-    bagObjectenQuery = {
-      ...createQueryOptions([]),
-      queryKey: ["fakeBagObjectenQueryKey"],
+        const klantenService = testBed.inject(KlantenService);
+        jest.spyOn(klantenService, "readPersoon").mockReturnValue(
+          queryOptions({
+            queryKey: ["fakePersoon"],
+            queryFn: () =>
+              Promise.resolve(
+                fromPartial<GeneratedType<"RestPersoon">>({
+                  naam: "fakePersoonNaam",
+                  indicaties: [],
+                }),
+              ),
+          }) as ReturnType<KlantenService["readPersoon"]>,
+        );
+        jest.spyOn(klantenService, "readBedrijf").mockReturnValue(
+          queryOptions({
+            queryKey: ["fakeBedrijf"],
+            queryFn: () =>
+              Promise.resolve(
+                fromPartial<GeneratedType<"RestBedrijf">>({
+                  naam: "fakeBedrijfNaam",
+                  identificatieType: "VN",
+                  vestigingsnummer: "fakeVestigingsnummer",
+                  kvkNummer: "fakeKvkNummer",
+                }),
+              ),
+          }) as ReturnType<KlantenService["readBedrijf"]>,
+        );
+
+        configureTestBed?.(testBed);
+      },
+    });
+
+    return {
+      fixture,
+      component: fixture.componentInstance,
+      sideActions: fixture.debugElement.injector.get(ZaakSideActionService),
+      bagObjectenQuery,
+      openDialog,
+      routeData,
     };
-    jest.spyOn(bagService, "list").mockReturnValue(bagObjectenQuery as never);
+  };
 
-    planItemsService = TestBed.inject(PlanItemsService);
-    jest
-      .spyOn(planItemsService, "listUserEventListenerPlanItemsQuery")
-      .mockReturnValue(
-        planItemsQuery([
-          fromPartial<GeneratedType<"RestPlanItem">>({
-            userEventListenerActie: "INTAKE_AFRONDEN",
-          }),
-        ]),
-      );
-    jest
-      .spyOn(planItemsService, "listHumanTaskPlanItemsQuery")
-      .mockReturnValue(planItemsQuery([]));
-
-    jest.spyOn(KlantenService.prototype, "readPersoon").mockReturnValue(
-      queryOptions({
-        queryKey: ["fakePersoon"],
-        queryFn: () =>
-          Promise.resolve(
-            fromPartial<GeneratedType<"RestPersoon">>({
-              naam: "fakePersoonNaam",
-              indicaties: [],
-            }),
-          ),
-      }) as ReturnType<KlantenService["readPersoon"]>,
-    );
-    jest.spyOn(KlantenService.prototype, "readBedrijf").mockReturnValue(
-      queryOptions({
-        queryKey: ["fakeBedrijf"],
-        queryFn: () =>
-          Promise.resolve(
-            fromPartial<GeneratedType<"RestBedrijf">>({
-              naam: "fakeBedrijfNaam",
-              identificatieType: "VN",
-              vestigingsnummer: "fakeVestigingsnummer",
-              kvkNummer: "fakeKvkNummer",
-            }),
-          ),
-      }) as ReturnType<KlantenService["readBedrijf"]>,
-    );
-
-    TestBed.inject(KlantenService);
-
-    TestBed.inject(PolicyService);
-    TestBed.inject(MatDialog);
-
-    fixture = TestBed.createComponent(ZaakViewComponent);
-    sideActions = fixture.debugElement.injector.get(ZaakSideActionService);
-  });
+  // Opening the zaak starts several unrelated requests; answering none of them
+  // leaves only the request of the action under test.
+  const renderSettledZaak = async (zaakToShow: GeneratedType<"RestZaak">) => {
+    const view = await renderZaak(zaakToShow);
+    await sleep();
+    TestBed.inject(HttpTestingController).match(() => true);
+    return view;
+  };
 
   describe("allowPersoon", () => {
-    let policyService: PolicyService;
-
     const zaakWithPersoonRechten = {
       ...zaak,
       rechten: {
@@ -201,27 +171,31 @@ describe(ZaakViewComponent.name, () => {
       },
     } satisfies GeneratedType<"RestZaak">;
 
-    beforeEach(async () => {
-      policyService = TestBed.inject(PolicyService);
-
+    const setBrpZoeken = (canZoeken: boolean) =>
       testQueryClient.setQueryData(
-        policyService.readBrpRechten().queryKey,
-        fromPartial<GeneratedType<"RestBrpRechten">>({
-          canZoeken: true,
-        }),
+        TestBed.inject(PolicyService).readBrpRechten().queryKey,
+        fromPartial<GeneratedType<"RestBrpRechten">>({ canZoeken }),
       );
 
-      mockActivatedRoute.data.next({ zaak: zaakWithPersoonRechten });
-      await sleep();
-      fixture.detectChanges();
-    });
+    const renderAllowedZaak = async () => {
+      const { component, routeData } = await renderZaak(
+        zaakWithPersoonRechten,
+        () => setBrpZoeken(true),
+      );
+      await waitFor(() => expect(component["allowPersoon"]()).toBe(true));
+      return { component, routeData };
+    };
 
-    it("should return true when toevoegenInitiatorPersoon, brpKoppelen and brpZoeken are all true", () => {
-      expect(fixture.componentInstance["allowPersoon"]()).toBe(true);
+    it("should return true when toevoegenInitiatorPersoon, brpKoppelen and brpZoeken are all true", async () => {
+      const { component } = await renderAllowedZaak();
+
+      expect(component["allowPersoon"]()).toBe(true);
     });
 
     it("should return false when toevoegenInitiatorPersoon is false", async () => {
-      mockActivatedRoute.data.next({
+      const { component, routeData } = await renderAllowedZaak();
+
+      routeData.next({
         zaak: {
           ...zaakWithPersoonRechten,
           rechten: {
@@ -230,14 +204,14 @@ describe(ZaakViewComponent.name, () => {
           },
         },
       });
-      await sleep();
-      fixture.detectChanges();
 
-      expect(fixture.componentInstance["allowPersoon"]()).toBe(false);
+      await waitFor(() => expect(component["allowPersoon"]()).toBe(false));
     });
 
     it("should return false when brpKoppelen is false", async () => {
-      mockActivatedRoute.data.next({
+      const { component, routeData } = await renderAllowedZaak();
+
+      routeData.next({
         zaak: {
           ...zaakWithPersoonRechten,
           zaaktype: {
@@ -252,56 +226,49 @@ describe(ZaakViewComponent.name, () => {
           },
         },
       });
-      await sleep();
-      fixture.detectChanges();
 
-      expect(fixture.componentInstance["allowPersoon"]()).toBe(false);
+      await waitFor(() => expect(component["allowPersoon"]()).toBe(false));
     });
 
     it("should return false when brpZoeken is false", async () => {
-      testQueryClient.setQueryData(
-        policyService.readBrpRechten().queryKey,
-        fromPartial<GeneratedType<"RestBrpRechten">>({
-          canZoeken: false,
-        }),
-      );
-      await sleep();
-      fixture.detectChanges();
+      const { component } = await renderAllowedZaak();
 
-      expect(fixture.componentInstance["allowPersoon"]()).toBe(false);
+      setBrpZoeken(false);
+
+      await waitFor(() => expect(component["allowPersoon"]()).toBe(false));
     });
   });
 
   describe("what the initiator panel is wired to", () => {
-    const initiatorPanel = () => {
-      mockActivatedRoute.data.next({ zaak });
-      fixture.detectChanges();
-      return fixture.debugElement.query(
+    const renderInitiatorPanel = async () => {
+      const { fixture, openDialog, sideActions } = await renderZaak(zaak);
+      const initiatorPanel = fixture.debugElement.query(
         By.directive(ZaakInitiatorPanelComponent),
       ).componentInstance as ZaakInitiatorPanelComponent;
+      return { initiatorPanel, openDialog, sideActions };
     };
 
-    it("opens the koppel side-action when the panel asks to add or edit", () => {
-      initiatorPanel().addOrEdit.emit();
+    it("opens the koppel side-action when the panel asks to add or edit", async () => {
+      const { initiatorPanel, sideActions } = await renderInitiatorPanel();
+
+      initiatorPanel.addOrEdit.emit();
 
       expect(sideActions.activeAction()).toBe("actie.initiator.koppelen");
     });
 
-    it("asks for a reason when the panel asks to ontkoppel the initiator", () => {
-      initiatorPanel().delete.emit();
+    it("asks for a reason when the panel asks to ontkoppel the initiator", async () => {
+      const { initiatorPanel, openDialog } = await renderInitiatorPanel();
 
-      expect(jest.mocked(TestBed.inject(MatDialog).open)).toHaveBeenCalled();
+      initiatorPanel.delete.emit();
+
+      expect(openDialog).toHaveBeenCalled();
     });
   });
 
   describe("ontkoppelen met een reden", () => {
-    let httpTestingController: HttpTestingController;
-    let foutAfhandelen: jest.SpyInstance;
-
-    const confirmWithReden = () => {
-      const dialog = TestBed.inject(MatDialog);
+    const confirmWithReden = (openDialog: jest.Mock) => {
       const { data } = required(
-        jest.mocked(dialog.open).mock.calls.at(-1)?.[1],
+        openDialog.mock.calls.at(-1)?.[1],
         "dialog call",
       );
       (data as { write: DialogWrite<string> }).write
@@ -310,45 +277,49 @@ describe(ZaakViewComponent.name, () => {
     };
 
     const flushServerError = async (url: string) => {
-      await new Promise(requestAnimationFrame);
-      httpTestingController
-        .expectOne((request) => request.url.endsWith(url))
-        .flush(null, { status: 500, statusText: "Server Error" });
-      await new Promise(requestAnimationFrame);
+      const request = await waitFor(() =>
+        TestBed.inject(HttpTestingController).expectOne(({ url: requestUrl }) =>
+          requestUrl.endsWith(url),
+        ),
+      );
+      request.flush(null, { status: 500, statusText: "Server Error" });
     };
 
-    beforeEach(async () => {
-      httpTestingController = TestBed.inject(HttpTestingController);
-      foutAfhandelen = jest
+    const renderWithErrorHandler = async () => {
+      const { component, openDialog } = await renderSettledZaak(zaak);
+      const foutAfhandelen = jest
         .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
         .mockReturnValue(of());
-      mockActivatedRoute.data.next({ zaak });
-      await sleep();
-      fixture.detectChanges();
-      httpTestingController.match(() => true);
-    });
+      return { component, openDialog, foutAfhandelen };
+    };
 
     it("reports a failing initiator ontkoppelen through the error handler", async () => {
-      fixture.componentInstance["deleteInitiator"]();
-      confirmWithReden();
+      const { component, openDialog, foutAfhandelen } =
+        await renderWithErrorHandler();
+
+      component["deleteInitiator"]();
+      confirmWithReden(openDialog);
 
       await flushServerError(`/rest/zaken/${zaak.uuid}/initiator`);
 
-      expect(foutAfhandelen).toHaveBeenCalled();
+      await waitFor(() => expect(foutAfhandelen).toHaveBeenCalled());
     });
 
     it("reports a failing BAG-object ontkoppelen through the error handler", async () => {
-      fixture.componentInstance["bagObjectVerwijderen"](
+      const { component, openDialog, foutAfhandelen } =
+        await renderWithErrorHandler();
+
+      component["bagObjectVerwijderen"](
         fromPartial<GeneratedType<"RestBagObjectGegevens">>({
           uuid: "fake-bag-object-uuid",
           zaakobject: { omschrijving: "fake bag object" },
         }),
       );
-      confirmWithReden();
+      confirmWithReden(openDialog);
 
       await flushServerError("/rest/bag");
 
-      expect(foutAfhandelen).toHaveBeenCalled();
+      await waitFor(() => expect(foutAfhandelen).toHaveBeenCalled());
     });
   });
 
@@ -366,9 +337,7 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("asks for a reason before replacing an initiator the zaak already has", async () => {
-      mockActivatedRoute.data.next({ zaak });
-      await sleep();
-      fixture.detectChanges();
+      const { component } = await renderZaak(zaak);
       const zaakDialogService = TestBed.inject(ZaakDialogService);
       const openWijzigInitiator = jest
         .spyOn(zaakDialogService, "openWijzigInitiator")
@@ -377,9 +346,12 @@ describe(ZaakViewComponent.name, () => {
             afterClosed: () => of(undefined),
           }),
         );
-      const updateInitiator = jest.spyOn(zakenService, "updateInitiator");
+      const updateInitiator = jest.spyOn(
+        TestBed.inject(ZakenService),
+        "updateInitiator",
+      );
 
-      fixture.componentInstance["initiatorGeselecteerd"](initiator);
+      component["initiatorGeselecteerd"](initiator);
 
       expect(openWijzigInitiator).toHaveBeenCalledWith(
         "fakeInitiatorNaam",
@@ -389,26 +361,27 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("couples the initiator straight away when the zaak has none yet", async () => {
-      mockActivatedRoute.data.next({ zaak: zaakZonderInitiator });
-      fixture.detectChanges();
-      const httpTestingController = TestBed.inject(HttpTestingController);
-      httpTestingController.match(() => true);
+      const { component } = await renderSettledZaak(zaakZonderInitiator);
       const updatedZaak = fromPartial<GeneratedType<"RestZaak">>({
         ...zaakZonderInitiator,
         initiatorIdentificatie: fromPartial<
           GeneratedType<"BetrokkeneIdentificatie">
         >({ kvkNummer: "fakeKvkNummer" }),
       });
-      const openSnackbar = jest.spyOn(utilService, "openSnackbar");
+      const openSnackbar = jest.spyOn(
+        TestBed.inject(UtilService),
+        "openSnackbar",
+      );
 
-      fixture.componentInstance["initiatorGeselecteerd"](initiator);
-      await new Promise(requestAnimationFrame);
-      const request = httpTestingController.expectOne((httpRequest) =>
-        httpRequest.url.endsWith("/rest/zaken/initiator"),
+      component["initiatorGeselecteerd"](initiator);
+      const request = await waitFor(() =>
+        TestBed.inject(HttpTestingController).expectOne((httpRequest) =>
+          httpRequest.url.endsWith("/rest/zaken/initiator"),
+        ),
       );
       request.flush(updatedZaak);
-      await new Promise(requestAnimationFrame);
 
+      await waitFor(() => expect(openSnackbar).toHaveBeenCalled());
       expect(request.request.body).toEqual(
         expect.objectContaining({ zaakUUID: zaakZonderInitiator.uuid }),
       );
@@ -418,18 +391,16 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("forgets the active panel when the ontkoppelen dialog closes, leaving the zaak to the mutation", async () => {
-      mockActivatedRoute.data.next({ zaak });
-      await sleep();
-      fixture.detectChanges();
+      const { component, sideActions } = await renderZaak(zaak);
       const zaakDialogService = TestBed.inject(ZaakDialogService);
       jest.spyOn(zaakDialogService, "openOntkoppelInitiator").mockReturnValue(
         fromPartial<MatDialogRef<RedenDialogFormComponent>>({
           afterClosed: () => of(zaakZonderInitiator),
         }),
       );
-      const readZaak = jest.spyOn(zakenService, "readZaak");
+      const readZaak = jest.spyOn(TestBed.inject(ZakenService), "readZaak");
 
-      fixture.componentInstance["deleteInitiator"]();
+      component["deleteInitiator"]();
 
       expect(readZaak).not.toHaveBeenCalled();
       expect(sideActions.activeAction()).toBeNull();
@@ -437,18 +408,14 @@ describe(ZaakViewComponent.name, () => {
   });
 
   describe("koppelen van een betrokkene en een BAG-object", () => {
-    beforeEach(async () => {
-      mockActivatedRoute.data.next({ zaak });
-      await sleep();
-      fixture.detectChanges();
-    });
-
     it("closes the sidenav and reports the roltype when a betrokkene is coupled", async () => {
-      const httpTestingController = TestBed.inject(HttpTestingController);
-      httpTestingController.match(() => true);
-      const openSnackbar = jest.spyOn(utilService, "openSnackbar");
+      const { component } = await renderSettledZaak(zaak);
+      const openSnackbar = jest.spyOn(
+        TestBed.inject(UtilService),
+        "openSnackbar",
+      );
       const closeSideNav = jest
-        .spyOn(fixture.componentInstance.actionsSidenav(), "close")
+        .spyOn(component.actionsSidenav(), "close")
         .mockResolvedValue("close");
 
       const klantGegevens = new KlantGegevens(
@@ -464,14 +431,15 @@ describe(ZaakViewComponent.name, () => {
       >({ uuid: "fakeRoltypeUuid", naam: "fakeRoltypeNaam" });
       klantGegevens.betrokkeneToelichting = "fakeToelichting";
 
-      fixture.componentInstance["betrokkeneGeselecteerd"](klantGegevens);
-      await new Promise(requestAnimationFrame);
-      const request = httpTestingController.expectOne((httpRequest) =>
-        httpRequest.url.endsWith("/rest/zaken/betrokkene"),
+      component["betrokkeneGeselecteerd"](klantGegevens);
+      const request = await waitFor(() =>
+        TestBed.inject(HttpTestingController).expectOne((httpRequest) =>
+          httpRequest.url.endsWith("/rest/zaken/betrokkene"),
+        ),
       );
       request.flush(zaak);
-      await new Promise(requestAnimationFrame);
 
+      await waitFor(() => expect(openSnackbar).toHaveBeenCalled());
       expect(closeSideNav).toHaveBeenCalled();
       expect(request.request.body).toEqual(
         expect.objectContaining({
@@ -486,22 +454,25 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("couples an adres to the zaak", async () => {
+      const { component, bagObjectenQuery } = await renderSettledZaak(zaak);
       const bagObject = fromPartial<GeneratedType<"RestBagObject">>({
         omschrijving: "fakeBagObjectOmschrijving",
       });
-      const openSnackbar = jest.spyOn(utilService, "openSnackbar");
-      const httpTestingController = TestBed.inject(HttpTestingController);
-      httpTestingController.match(() => true);
+      const openSnackbar = jest.spyOn(
+        TestBed.inject(UtilService),
+        "openSnackbar",
+      );
       bagObjectenQuery.queryFn.mockClear();
 
-      fixture.componentInstance["adresGeselecteerd"](bagObject);
-      await new Promise(requestAnimationFrame);
-      const request = httpTestingController.expectOne((httpRequest) =>
-        httpRequest.url.endsWith("/rest/bag"),
+      component["adresGeselecteerd"](bagObject);
+      const request = await waitFor(() =>
+        TestBed.inject(HttpTestingController).expectOne((httpRequest) =>
+          httpRequest.url.endsWith("/rest/bag"),
+        ),
       );
       request.flush(null);
-      await new Promise(requestAnimationFrame);
 
+      await waitFor(() => expect(openSnackbar).toHaveBeenCalled());
       expect(request.request.method).toBe("POST");
       expect(request.request.body).toEqual({
         zaakUuid: zaak.uuid,

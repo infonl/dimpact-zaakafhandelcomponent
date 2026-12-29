@@ -14,7 +14,7 @@ import { By } from "@angular/platform-browser";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY } from "rxjs";
 import { createQueryOptions, fromPartial, required } from "src/test-helpers";
@@ -109,9 +109,12 @@ describe(ZaakLinkComponent.name, () => {
       .match(ZAAKTYPES_FOR_CREATION_URL)
       .forEach((request) => request.flush(zaaktypesForCreation));
     await sleep(10);
-    fixture.detectChanges();
+    expect(
+      await screen.findByLabelText("Zaak.koppelen.label"),
+    ).toBeInTheDocument();
 
     return {
+      rerender: view.rerender,
       zaak,
       sideNav,
       zaakLinked,
@@ -152,9 +155,14 @@ describe(ZaakLinkComponent.name, () => {
   const clickSearch = async () => {
     await user.click(screen.getByRole("button", { name: "actie.zoeken" }));
     await sleep();
-    // the results table creates the row views in one pass and binds their cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
+  };
+
+  const clickSearchAndAwaitResults = async () => {
+    await clickSearch();
+    const [firstResult] = await screen.findAllByRole("row", {
+      name: /ZAAK-2026/,
+    });
+    expect(firstResult).toBeVisible();
   };
 
   const dateRangeField = (label: string) =>
@@ -233,11 +241,13 @@ describe(ZaakLinkComponent.name, () => {
   );
 
   it("blocks the search as soon as the zaak gains deelzaken while the panel is open", async () => {
-    await setup({ isHoofdzaak: false });
+    const { rerender } = await setup({ isHoofdzaak: false });
 
     await chooseRelationType("HOOFDZAAK");
-    fixture.componentRef.setInput("zaak", makeFakeZaak({ isHoofdzaak: true }));
-    fixture.detectChanges();
+    await rerender({
+      inputs: { zaak: makeFakeZaak({ isHoofdzaak: true }) },
+      partialUpdate: true,
+    });
 
     expect(
       screen.getByText("zaak.koppelen.geblokkeerd.heeft-al-deelzaken"),
@@ -265,7 +275,7 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("GERELATEERD");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
 
     expect(search).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -293,7 +303,7 @@ describe(ZaakLinkComponent.name, () => {
     );
     await fillDateRange("Startdatum", "01-02-2026", "01-03-2026");
     await fillDateRange("Einddatum", "01-04-2026", "01-05-2026");
-    await clickSearch();
+    await clickSearchAndAwaitResults();
 
     expect(search).toHaveBeenCalledWith({
       zaakUuid: zaak.uuid,
@@ -320,7 +330,6 @@ describe(ZaakLinkComponent.name, () => {
     expect(screen.getByRole("button", { name: "actie.zoeken" })).toBeDisabled();
 
     await enterSearchCriterion();
-    fixture.detectChanges();
 
     expect(screen.getByRole("button", { name: "actie.zoeken" })).toBeEnabled();
   });
@@ -330,7 +339,6 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await fillDateRange("Startdatum", "01-01-2026", "31-01-2026");
-    fixture.detectChanges();
 
     expect(screen.getByRole("button", { name: "actie.zoeken" })).toBeEnabled();
   });
@@ -352,7 +360,7 @@ describe(ZaakLinkComponent.name, () => {
     await enterSearchCriterion();
     await clickSearch();
 
-    expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
+    expect(await screen.findByText("msg.geen.gegevens.gevonden")).toBeVisible();
     expect(screen.queryByRole("table")).toBeNull();
   });
 
@@ -362,7 +370,7 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
     findLinkableZakenSpy.mockClear();
 
     await user.click(screen.getByRole("button", { name: "actie.wissen" }));
@@ -377,17 +385,21 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
 
     expect(screen.getByRole("row", { name: /ZAAK-2026-002/ })).toBeVisible();
   });
 
   it("stops showing the loading message when the search fails", async () => {
     await setup();
+    let failSearch: (error: Error) => void = () => undefined;
     jest.spyOn(ZoekenService.prototype, "findLinkableZaken").mockReturnValue(
       fromPartial({
         queryKey: ["koppelbare zaken die falen"],
-        queryFn: () => Promise.reject(new Error("server error")),
+        queryFn: () =>
+          new Promise((_resolve, reject) => {
+            failSearch = reject;
+          }),
         retry: false,
       }),
     );
@@ -396,7 +408,11 @@ describe(ZaakLinkComponent.name, () => {
     await enterSearchCriterion();
     await clickSearch();
 
-    expect(screen.queryByText("msg.loading")).toBeNull();
+    expect(await screen.findByText("msg.loading")).toBeVisible();
+
+    failSearch(new Error("server error"));
+
+    await waitFor(() => expect(screen.queryByText("msg.loading")).toBeNull());
   });
 
   it("shows the cached results when the same criteria are searched once more, because the maps keep them current", async () => {
@@ -413,8 +429,8 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
+    await clickSearchAndAwaitResults();
 
     expect(queryFn).toHaveBeenCalledTimes(1);
   });
@@ -430,7 +446,7 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
 
     expect(
       screen.getByText("msg.zaak.koppelen.meer-dan-10-gevonden"),
@@ -443,7 +459,7 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
 
     expect(
       screen.queryByText("msg.zaak.koppelen.meer-dan-10-gevonden"),
@@ -456,11 +472,12 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
     await chooseRelationType("HOOFDZAAK");
-    fixture.detectChanges();
 
-    expect(screen.queryByRole("row", { name: /ZAAK-2026-002/ })).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByRole("row", { name: /ZAAK-2026-002/ })).toBeNull(),
+    );
   });
 
   it("drops the results and the criteria when they are cleared", async () => {
@@ -469,9 +486,8 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
     await user.click(screen.getByRole("button", { name: "actie.wissen" }));
-    fixture.detectChanges();
 
     expect(screen.queryByRole("row", { name: /ZAAK-2026-002/ })).toBeNull();
     expect(screen.getByRole("button", { name: "actie.zoeken" })).toBeDisabled();
@@ -488,7 +504,7 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
 
     expect(linkButtonOfRow("ZAAK-2026-003")).toHaveAttribute(
       "aria-disabled",
@@ -509,7 +525,7 @@ describe(ZaakLinkComponent.name, () => {
 
       await chooseRelationType("DEELZAAK");
       await enterSearchCriterion();
-      await clickSearch();
+      await clickSearchAndAwaitResults();
 
       expect(linkButtonOfRow("ZAAK-2026-003")).toHaveAccessibleDescription(
         toI18nKey(`zaak.koppelen.niet-koppelbaar.${reason}`),
@@ -523,7 +539,7 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
     await user.click(linkButtonOfRow("ZAAK-2026-002"));
     await sleep();
 
@@ -553,7 +569,7 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
     await user.click(linkButtonOfRow("ZAAK-2026-002"));
     await sleep();
     httpTestingController
@@ -580,15 +596,16 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
     await user.click(linkButtonOfRow("ZAAK-2026-002"));
     await sleep();
-    fixture.detectChanges();
 
     const request = httpTestingController.expectOne(KOPPEL_URL);
-    expect(linkButtonOfRow("ZAAK-2026-002")).toHaveAttribute(
-      "aria-disabled",
-      "true",
+    await waitFor(() =>
+      expect(linkButtonOfRow("ZAAK-2026-002")).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      ),
     );
     expect(linkButtonOfRow("ZAAK-2026-003")).not.toHaveAttribute(
       "aria-disabled",
@@ -605,7 +622,7 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await enterSearchCriterion();
-    await clickSearch();
+    await clickSearchAndAwaitResults();
     await user.click(linkButtonOfRow("ZAAK-2026-002"));
     await sleep();
 
@@ -617,7 +634,6 @@ describe(ZaakLinkComponent.name, () => {
 
     await chooseRelationType("DEELZAAK");
     await user.click(screen.getByRole("button", { name: "actie.annuleren" }));
-    fixture.detectChanges();
 
     expect(sideNav.close).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "actie.zoeken" })).toBeDisabled();
@@ -655,7 +671,6 @@ describe(ZaakLinkComponent.name, () => {
     const openNewZaakTab = async () => {
       await user.click(required(newZaakTab(), "new zaak tab"));
       await sleep();
-      fixture.detectChanges();
       expect(
         await screen.findByLabelText("Zaak.koppelen.label"),
       ).toBeInTheDocument();
@@ -665,7 +680,6 @@ describe(ZaakLinkComponent.name, () => {
       await user.click(relationTypeSelect());
       await user.click(await screen.findByRole("option", { name: relation }));
       await sleep();
-      fixture.detectChanges();
     };
 
     it("offers to link an existing zaak or to create a new zaak, with linking an existing zaak selected", async () => {
@@ -758,7 +772,6 @@ describe(ZaakLinkComponent.name, () => {
         screen.getByRole("button", { name: "actie.bag-object.koppelen" }),
       );
       await sleep();
-      fixture.detectChanges();
 
       const pickerTitle = await screen.findByRole("heading", {
         name: "actie.bag-object.koppelen",
@@ -785,10 +798,11 @@ describe(ZaakLinkComponent.name, () => {
 
       await user.click(screen.getByRole("button", { name: "actie.annuleren" }));
       await sleep();
-      fixture.detectChanges();
 
-      expect(relationTypeSelect()).toHaveTextContent(
-        "zaak.koppelen.nieuw.type.gerelateerd",
+      await waitFor(() =>
+        expect(relationTypeSelect()).toHaveTextContent(
+          "zaak.koppelen.nieuw.type.gerelateerd",
+        ),
       );
     });
 

@@ -3,46 +3,35 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatDialogModule, MatDialogRef } from "@angular/material/dialog";
-import { provideRouter } from "@angular/router";
+import { MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
-import { testQueryClient } from "../../../../../../setupJest";
-import { KlantZoekComponent } from "../../../../klanten/zoek/klanten/klant-zoek.component";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { KlantZoekDialog } from "./klant-zoek-dialog.component";
 
 describe(KlantZoekDialog.name, () => {
-  let fixture: ComponentFixture<KlantZoekDialog>;
-  const closeDialog = jest.fn();
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [KlantZoekDialog, KlantZoekComponent, MatDialogModule],
+  const renderDialog = async () => {
+    const closeDialog = jest.fn();
+    const { fixture } = await render(KlantZoekDialog, {
       providers: [
         provideTranslateService(),
-        provideHttpClient(withXhr()),
-        provideRouter([]),
-        provideQueryClient(testQueryClient),
         { provide: MatDialogRef, useValue: { close: closeDialog } },
       ],
-    }).compileComponents();
+    });
+    return { closeDialog, fixture };
+  };
 
-    fixture = TestBed.createComponent(KlantZoekDialog);
-    fixture.detectChanges();
-  });
+  it("renders the klant-zoek component", async () => {
+    await renderDialog();
 
-  it("renders the klant-zoek component", () => {
     expect(
       screen.getByRole("tab", { name: /actie\.zoeken\.bedrijf/ }),
     ).toBeInTheDocument();
   });
 
-  it("closes the dialog with the klant when klant event is emitted", () => {
+  it("closes the dialog with the klant when klant event is emitted", async () => {
+    const { closeDialog, fixture } = await renderDialog();
     const klantZoekDebugElement = fixture.debugElement.query(
       (debugElement) => debugElement.name === "zac-klant-zoek",
     );

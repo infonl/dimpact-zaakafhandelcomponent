@@ -11,7 +11,13 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import {
+  render,
+  RenderResult,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { sleep } from "../../../setupJest";
 import { fromPartial } from "../../test-helpers";
@@ -35,6 +41,7 @@ const notitie = (fields: Partial<GeneratedType<"RestNote">> = {}) =>
 
 describe(NotitiesComponent.name, () => {
   let fixture: ComponentFixture<NotitiesComponent>;
+  let rerender: RenderResult<NotitiesComponent>["rerender"];
   let httpTestingController: HttpTestingController;
   let sideNav: MatDrawer;
 
@@ -47,7 +54,7 @@ describe(NotitiesComponent.name, () => {
   } = {}) {
     sideNav = fromPartial<MatDrawer>({ close: jest.fn() });
 
-    ({ fixture } = await render(NotitiesComponent, {
+    ({ fixture, rerender } = await render(NotitiesComponent, {
       inputs: { sideNav, zaakUuid: "fakeZaakUuid", notitieRechten },
       providers: [provideTranslateService()],
     }));
@@ -64,8 +71,11 @@ describe(NotitiesComponent.name, () => {
       .expectOne("/rest/notities/zaken/fakeZaakUuid")
       .flush(notities);
     await sleep();
-    await sleep();
-    fixture.detectChanges();
+    const heading =
+      notities.length > 0 ? `notities (${notities.length})` : "notities";
+    expect(
+      await screen.findByRole("heading", { level: 3, name: heading }),
+    ).toBeVisible();
   }
 
   async function answerMutation(
@@ -74,8 +84,6 @@ describe(NotitiesComponent.name, () => {
   ) {
     request.flush(body);
     await sleep();
-    await sleep();
-    fixture.detectChanges();
   }
 
   describe("the heading", () => {
@@ -135,16 +143,18 @@ describe(NotitiesComponent.name, () => {
     it("shows the notities of the new zaak when the zaakUuid changes", async () => {
       await setup({ notitieRechten });
 
-      fixture.componentRef.setInput("zaakUuid", "fakeZaakUuid2");
-      fixture.detectChanges();
-      httpTestingController
-        .expectOne("/rest/notities/zaken/fakeZaakUuid2")
-        .flush([notitie({ zaakUUID: "fakeZaakUuid2", tekst: "fakeTekst2" })]);
-      await sleep();
-      await sleep();
-      fixture.detectChanges();
+      await rerender({
+        inputs: { zaakUuid: "fakeZaakUuid2" },
+        partialUpdate: true,
+      });
+      const request = await waitFor(() =>
+        httpTestingController.expectOne("/rest/notities/zaken/fakeZaakUuid2"),
+      );
+      request.flush([
+        notitie({ zaakUUID: "fakeZaakUuid2", tekst: "fakeTekst2" }),
+      ]);
 
-      expect(screen.getByText("fakeTekst2")).toBeInTheDocument();
+      expect(await screen.findByText("fakeTekst2")).toBeInTheDocument();
     });
 
     it("shows the notities in the order they were added, the newest last, also when they were changed on the same day", async () => {
@@ -226,7 +236,6 @@ describe(NotitiesComponent.name, () => {
           screen.getByRole("textbox", { name: "Notitie" }),
           tekst,
         );
-        fixture.detectChanges();
         return user;
       }
 
@@ -270,7 +279,6 @@ describe(NotitiesComponent.name, () => {
         const user = await typeNotitie("fakeTekst");
 
         await user.clear(screen.getByRole("textbox", { name: "Notitie" }));
-        fixture.detectChanges();
 
         expect(
           screen.getByRole("button", { name: "actie.toevoegen" }),
@@ -299,11 +307,12 @@ describe(NotitiesComponent.name, () => {
         await setup({ notitieRechten });
 
         await addNotitie("fakeNieuweTekst");
-        fixture.detectChanges();
 
-        expect(
-          screen.getByRole("button", { name: "actie.toevoegen" }),
-        ).toBeDisabled();
+        await waitFor(() =>
+          expect(
+            screen.getByRole("button", { name: "actie.toevoegen" }),
+          ).toBeDisabled(),
+        );
       });
 
       it("closes the side panel with Annuleren without saving the text", async () => {
@@ -344,6 +353,12 @@ describe(NotitiesComponent.name, () => {
         });
 
         expect(
+          await screen.findByRole("heading", {
+            level: 3,
+            name: "notities (2)",
+          }),
+        ).toBeInTheDocument();
+        expect(
           screen
             .getAllByText(/^fake.*Tekst$/)
             .map((element) => element.textContent.trim()),
@@ -351,9 +366,6 @@ describe(NotitiesComponent.name, () => {
         expect(screen.getByRole("textbox", { name: "Notitie" })).toHaveValue(
           "",
         );
-        expect(
-          screen.getByRole("heading", { level: 3, name: "notities (2)" }),
-        ).toBeInTheDocument();
       });
 
       it("scrolls only the notities to the bottom once the new notitie is shown, so it is in view while the heading and the field to add a notitie stay in place", async () => {
@@ -400,6 +412,7 @@ describe(NotitiesComponent.name, () => {
         });
         const request = await addNotitie("fakeNieuweTekst");
         await answerMutation(request, { ...request.request.body, id: 2 });
+        await waitFor(() => expect(scrollTo).toHaveBeenCalledTimes(1));
 
         TestBed.inject(QueryClient).setQueryData(
           TestBed.inject(NotitieService).listNotities("fakeZaakUuid").queryKey,
@@ -409,12 +422,12 @@ describe(NotitiesComponent.name, () => {
               id: 2,
               tekst: "fakeNieuweTekst",
               tijdstipLaatsteWijziging: "2026-11-26T00:00:00Z",
+              voornaamAchternaamMedewerker: "fakeMedewerker",
             }),
           ],
         );
-        await sleep();
-        fixture.detectChanges();
 
+        expect(await screen.findByText("fakeMedewerker")).toBeInTheDocument();
         expect(scrollTo).toHaveBeenCalledTimes(1);
       });
     });
@@ -426,7 +439,6 @@ describe(NotitiesComponent.name, () => {
         await user.click(
           screen.getByRole("button", { name: "actie.bewerken" }),
         );
-        fixture.detectChanges();
         return user;
       }
 
@@ -437,7 +449,6 @@ describe(NotitiesComponent.name, () => {
         });
         await user.clear(textbox);
         await user.type(textbox, tekst);
-        fixture.detectChanges();
         const [opslaanButton] = screen.getAllByRole("button", {
           name: "actie.opslaan",
         });
@@ -469,7 +480,9 @@ describe(NotitiesComponent.name, () => {
         });
         await answerMutation(request, request.request.body);
 
-        expect(screen.getByText("fakeGewijzigdeTekst")).toBeInTheDocument();
+        expect(
+          await screen.findByText("fakeGewijzigdeTekst"),
+        ).toBeInTheDocument();
         expect(
           screen.queryByRole("textbox", { name: "actie.notitie.wijzigen" }),
         ).not.toBeInTheDocument();
@@ -482,7 +495,6 @@ describe(NotitiesComponent.name, () => {
         await user.clear(
           screen.getByRole("textbox", { name: "actie.notitie.wijzigen" }),
         );
-        fixture.detectChanges();
 
         const [opslaanButton] = screen.getAllByRole("button", {
           name: "actie.opslaan",
@@ -501,7 +513,6 @@ describe(NotitiesComponent.name, () => {
           name: "actie.annuleren",
         });
         await user.click(annulerenEditButton);
-        fixture.detectChanges();
 
         expect(screen.getByText("fakeTekst1")).toBeInTheDocument();
         expect(
@@ -529,11 +540,11 @@ describe(NotitiesComponent.name, () => {
       expect(request.request.method).toBe("DELETE");
       await answerMutation(request, null);
 
+      expect(
+        await screen.findByRole("heading", { level: 3, name: "notities (1)" }),
+      ).toBeInTheDocument();
       expect(screen.getByText("een")).toBeInTheDocument();
       expect(screen.queryByText("twee")).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("heading", { level: 3, name: "notities (1)" }),
-      ).toBeInTheDocument();
     });
   });
 
@@ -565,11 +576,15 @@ describe(NotitiesComponent.name, () => {
     it("offers to add a notitie once the user may change notities", async () => {
       await setup({ notities: [notitie()], notitieRechten });
 
-      fixture.componentRef.setInput("notitieRechten", {
-        canLezen: true,
-        canWijzigen: true,
+      await rerender({
+        inputs: {
+          notitieRechten: {
+            canLezen: true,
+            canWijzigen: true,
+          },
+        },
+        partialUpdate: true,
       });
-      fixture.detectChanges();
 
       expect(
         screen.getByRole("textbox", { name: "Notitie" }),

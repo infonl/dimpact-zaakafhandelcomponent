@@ -3,37 +3,18 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from "@angular/common/http/testing";
-import { provideZonelessChangeDetection } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatButtonHarness } from "@angular/material/button/testing";
+import { HttpTestingController } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { MatErrorHarness } from "@angular/material/form-field/testing";
-import { MatInputHarness } from "@angular/material/input/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { screen } from "@testing-library/angular";
-import { userEvent } from "@testing-library/user-event";
+import { render, screen, waitFor } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
-import { testQueryClient } from "../../../../setupJest";
-import { provideZacDateAdapter } from "../../date-time";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenService } from "../zaken.service";
 import { ZaakVerlengenDialogComponent } from "./zaak-verlengen-dialog.component";
 
-describe("ZaakVerlengenDialogComponent", () => {
-  let component: ZaakVerlengenDialogComponent;
-  let fixture: ComponentFixture<ZaakVerlengenDialogComponent>;
-  let dialogRef: MatDialogRef<ZaakVerlengenDialogComponent>;
-  let loader: HarnessLoader;
-  let httpTestingController: HttpTestingController;
-
+describe(ZaakVerlengenDialogComponent.name, () => {
   const mockZaak = fromPartial<GeneratedType<"RestZaak">>({
     uuid: "b7e8f9a2-4c3d-11ee-bb2f-0242ac130003",
     zaaktype: { verlengingstermijn: 10 },
@@ -41,65 +22,56 @@ describe("ZaakVerlengenDialogComponent", () => {
     uiterlijkeEinddatumAfdoening: "2026-01-30",
   });
 
-  async function setup(zaak = mockZaak) {
-    await TestBed.configureTestingModule({
-      imports: [ZaakVerlengenDialogComponent],
+  const renderDialog = async (zaak = mockZaak) => {
+    const dialogRef = { close: jest.fn(), disableClose: false };
+    await render(ZaakVerlengenDialogComponent, {
       providers: [
         provideTranslateService(),
-        provideHttpClient(withXhr()),
-        provideHttpClientTesting(),
-        provideZacDateAdapter(),
-        provideZonelessChangeDetection(),
-        provideQueryClient(testQueryClient),
-        {
-          provide: MatDialogRef,
-          useValue: { close: jest.fn(), disableClose: false },
-        },
-        {
-          provide: MAT_DIALOG_DATA,
-          useValue: {
-            zaak: { ...zaak },
-          },
-        },
+        { provide: MatDialogRef, useValue: dialogRef },
+        { provide: MAT_DIALOG_DATA, useValue: { zaak: { ...zaak } } },
       ],
-    }).compileComponents();
+    });
+    return { dialogRef, user: userEvent.setup() };
+  };
 
-    fixture = TestBed.createComponent(ZaakVerlengenDialogComponent);
-    dialogRef = TestBed.inject(MatDialogRef);
-    loader = TestbedHarnessEnvironment.loader(fixture);
-    httpTestingController = TestBed.inject(HttpTestingController);
+  type User = ReturnType<typeof userEvent.setup>;
 
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  }
+  const submitButton = () =>
+    screen.getByRole("button", { name: /actie.zaak.verlengen/ });
 
-  async function verlengen(verlengduur: string) {
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/verlengduur/i), verlengduur);
-    await user.type(screen.getByLabelText(/reden/i), "Reden verlenging");
-    fixture.detectChanges();
-    await user.click(
-      screen.getByRole("button", { name: /actie.zaak.verlengen/ }),
+  const fillInForm = async (user: User, verlengduur: string) => {
+    await user.type(
+      screen.getByRole("spinbutton", { name: /verlengduur/i }),
+      verlengduur,
     );
-    await new Promise(requestAnimationFrame);
-
-    return httpTestingController.expectOne(
-      `/rest/zaken/zaak/${mockZaak.uuid}/verlenging`,
+    await user.type(
+      screen.getByRole("textbox", { name: /reden/i }),
+      "Reden verlenging",
     );
-  }
+  };
+
+  const verlengen = async (user: User) => {
+    await fillInForm(user, "5");
+    await user.click(submitButton());
+    return waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne(
+        `/rest/zaken/zaak/${mockZaak.uuid}/verlenging`,
+      ),
+    );
+  };
 
   describe("Buttons and form submission", () => {
     it("sends only the verlengduur, so the backend moves the dates of the zaak", async () => {
-      await setup(
+      const { user } = await renderDialog(
         fromPartial<GeneratedType<"RestZaak">>({
           ...mockZaak,
           einddatumGepland: "2026-01-20",
         }),
       );
 
-      const request = await verlengen("5");
+      const { request } = await verlengen(user);
 
-      expect(request.request.body).toEqual({
+      expect(request.body).toEqual({
         duurDagen: 5,
         redenVerlenging: "Reden verlenging",
         shouldTakenVerlengen: false,
@@ -107,124 +79,69 @@ describe("ZaakVerlengenDialogComponent", () => {
     });
 
     it("makes HTTP PATCH request with form payload when verlengen is called", async () => {
-      await setup();
-      component["form"].patchValue(
-        {
-          duurDagen: 5,
-          redenVerlenging: "Reden verlenging",
-        },
-        { emitEvent: false },
-      );
+      const { user } = await renderDialog();
 
-      component["verlengen"]();
-      await new Promise(requestAnimationFrame);
+      const { request } = await verlengen(user);
 
-      const req = httpTestingController.expectOne(
-        (request) =>
-          request.method === "PATCH" &&
-          request.url.includes(`/rest/zaken/zaak/${mockZaak.uuid}/verlenging`),
-      );
-      expect(req.request.method).toEqual("PATCH");
-      expect(req.request.body).toEqual(
+      expect(request.method).toEqual("PATCH");
+      expect(request.body).toEqual(
         expect.objectContaining({
           duurDagen: 5,
           redenVerlenging: "Reden verlenging",
         }),
       );
-      req.flush({});
     });
 
     it("should call close() when annuleren button is clicked", async () => {
-      await setup();
-      const dialogRefSpy = jest.spyOn(dialogRef, "close");
+      const { dialogRef, user } = await renderDialog();
 
-      const cancelButton = await loader.getHarness(
-        MatButtonHarness.with({ text: /annuleren/i }),
-      );
-      await cancelButton.click();
-      await new Promise(requestAnimationFrame);
+      await user.click(screen.getByRole("button", { name: "actie.annuleren" }));
 
-      expect(dialogRefSpy).toHaveBeenCalled();
+      expect(dialogRef.close).toHaveBeenCalled();
     });
 
     it("keeps the submit button disabled after a successful verlenging", async () => {
-      await setup();
-      component["form"].patchValue(
-        { duurDagen: 5, redenVerlenging: "Reden verlenging" },
-        { emitEvent: false },
+      const { dialogRef, user } = await renderDialog();
+
+      (await verlengen(user)).flush({});
+      await waitFor(() => expect(dialogRef.close).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "actie.annuleren" }),
+        ).toBeEnabled(),
       );
 
-      component["verlengen"]();
-      await new Promise(requestAnimationFrame);
-      httpTestingController
-        .expectOne(
-          (request) =>
-            request.method === "PATCH" &&
-            request.url.includes(
-              `/rest/zaken/zaak/${mockZaak.uuid}/verlenging`,
-            ),
-        )
-        .flush({});
-      await new Promise(requestAnimationFrame);
-      fixture.detectChanges();
-
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ selector: 'button[type="submit"]' }),
-      );
-      expect(await submitButton.isDisabled()).toBe(true);
+      expect(submitButton()).toBeDisabled();
     });
 
     it("caches the zaak returned by verlenging and closes the dialog", async () => {
-      await setup();
-      const zakenService = TestBed.inject(ZakenService);
-      const cacheZaakSpy = jest.spyOn(zakenService, "cacheZaak");
-      const dialogRefSpy = jest.spyOn(dialogRef, "close");
-      component["form"].patchValue(
-        { duurDagen: 5, redenVerlenging: "Reden verlenging" },
-        { emitEvent: false },
+      const { dialogRef, user } = await renderDialog();
+      const cacheZaakSpy = jest.spyOn(
+        TestBed.inject(ZakenService),
+        "cacheZaak",
       );
-
-      component["verlengen"]();
-      await new Promise(requestAnimationFrame);
-
       const updatedZaak = fromPartial<GeneratedType<"RestZaak">>({
         uuid: mockZaak.uuid,
         uiterlijkeEinddatumAfdoening: "2026-02-04",
       });
-      httpTestingController
-        .expectOne(
-          (request) =>
-            request.method === "PATCH" &&
-            request.url.includes(
-              `/rest/zaken/zaak/${mockZaak.uuid}/verlenging`,
-            ),
-        )
-        .flush(updatedZaak);
-      await new Promise(requestAnimationFrame);
 
+      (await verlengen(user)).flush(updatedZaak);
+
+      await waitFor(() =>
+        expect(dialogRef.close).toHaveBeenCalledWith(updatedZaak),
+      );
       expect(cacheZaakSpy).toHaveBeenCalledWith(updatedZaak);
-      expect(dialogRefSpy).toHaveBeenCalledWith(updatedZaak);
     });
   });
 
   describe("Check errors", () => {
     it("should show an error when verlengingsDuur exceeds the zaaktype limit", async () => {
-      await setup();
-      const inputs = await loader.getAllHarnesses(MatInputHarness);
-      const [verlengingsDuur, , redenVerlenging] = inputs;
+      const { user } = await renderDialog();
 
-      await verlengingsDuur.setValue("30");
-      await redenVerlenging.setValue("Reden verlenging");
+      await fillInForm(user, "30");
 
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ selector: 'button[type="submit"]' }),
-      );
-      await submitButton.click();
-      await new Promise(requestAnimationFrame);
-      const errorHarness = await loader.getHarness(MatErrorHarness);
-      const errorText = await errorHarness.getText();
-
-      expect(errorText).toContain("validators.max");
+      expect(await screen.findByText(/validators\.max/)).toBeInTheDocument();
+      expect(submitButton()).toBeDisabled();
     });
   });
 });

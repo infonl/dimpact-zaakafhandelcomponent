@@ -3,10 +3,9 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
   NotificationDialogComponent,
@@ -14,38 +13,36 @@ import {
 } from "./notification-dialog.component";
 
 describe("NotificationDialogComponent", () => {
-  let fixture: ComponentFixture<NotificationDialogComponent>;
-  let mockDialogRef: Pick<MatDialogRef<NotificationDialogComponent>, "close">;
-  let dialogData: NotificationDialogData;
-  const user = userEvent.setup();
+  const melding = "Test <b>melding</b>";
 
-  beforeEach(async () => {
-    mockDialogRef = { close: jest.fn() };
-
-    await TestBed.configureTestingModule({
-      imports: [NotificationDialogComponent],
+  async function renderDialog() {
+    const dialogRef = { close: jest.fn() };
+    await render(NotificationDialogComponent, {
       providers: [
         provideTranslateService(),
-        { provide: MatDialogRef, useValue: mockDialogRef },
+        { provide: MatDialogRef, useValue: dialogRef },
         {
           provide: MAT_DIALOG_DATA,
-          useValue: new NotificationDialogData("Test <b>melding</b>"),
+          useValue: new NotificationDialogData(melding),
         },
       ],
-    }).compileComponents();
+    });
+    return { dialogRef };
+  }
 
-    fixture = TestBed.createComponent(NotificationDialogComponent);
-    dialogData = TestBed.inject(MAT_DIALOG_DATA);
-    fixture.detectChanges();
-  });
+  it("displays the message as HTML", async () => {
+    await renderDialog();
 
-  it("displays the message as HTML", () => {
-    const paragraph = screen.getByRole("paragraph");
-    expect(paragraph.innerHTML).toBe(dialogData.melding);
+    expect(screen.getByRole("paragraph").innerHTML).toBe(melding);
   });
 
   it("closes the dialog with true when the user confirms", async () => {
-    await user.click(screen.getByRole("button", { name: "actie.ok" }));
-    expect(mockDialogRef.close).toHaveBeenCalledWith(true);
+    const { dialogRef } = await renderDialog();
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "actie.ok" }));
+
+    expect(dialogRef.close).toHaveBeenCalledWith(true);
   });
 });

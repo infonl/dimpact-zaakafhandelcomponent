@@ -4,235 +4,171 @@
  *
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { ComponentRef } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  Validators,
-} from "@angular/forms";
-import { MatErrorHarness } from "@angular/material/form-field/testing";
+import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import { Toolbar } from "ngx-editor";
 import { CustomValidators } from "../../validators/customValidators";
 import { ZacHtmlEditor } from "./html-editor";
 
 type TestForm = {
   content: FormControl<string | null>;
-  description: FormControl<string | null>;
-  body: FormControl<string | null>;
-} & Record<string, AbstractControl>;
+};
+
+const renderHtmlEditor = async (
+  control: FormControl<string | null> = new FormControl<string | null>(null),
+  inputs: { toolbar?: Toolbar; isPlainText?: boolean } = {},
+) => {
+  const { fixture } = await render(ZacHtmlEditor<TestForm, keyof TestForm>, {
+    inputs: {
+      form: new FormGroup<TestForm>({ content: control }),
+      key: "content",
+      ...inputs,
+    },
+    providers: [provideTranslateService()],
+  });
+  return { component: fixture.componentInstance, control };
+};
 
 describe(ZacHtmlEditor.name, () => {
-  let component: ZacHtmlEditor<TestForm, keyof TestForm>;
-  let componentRef: ComponentRef<typeof component>;
-  let fixture: ComponentFixture<typeof component>;
-  let loader: HarnessLoader;
-
-  const createTestForm = () => {
-    return new FormGroup<TestForm>({
-      content: new FormControl<string | null>(null, { nonNullable: true }),
-      description: new FormControl<string | null>(null, { nonNullable: true }),
-      body: new FormControl<string | null>(null, { nonNullable: true }),
-    });
-  };
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ZacHtmlEditor],
-      providers: [provideTranslateService()],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(ZacHtmlEditor<TestForm, keyof TestForm>);
-    component = fixture.componentInstance;
-    componentRef = fixture.componentRef;
-    loader = TestbedHarnessEnvironment.loader(fixture);
-  });
-
   describe("Basic functionality", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "content");
-      fixture.detectChanges();
+    it("should display the control value in the editor", async () => {
+      const { control } = await renderHtmlEditor();
+
+      control.setValue("Test content");
+
+      expect(await screen.findByText("Test content")).toBeInTheDocument();
     });
 
-    it("should display the control value in the editor", () => {
-      component.form().controls.content.setValue("Test content");
-      fixture.detectChanges();
+    it("should display the editor menu", async () => {
+      await renderHtmlEditor();
 
-      expect(screen.getByText("Test content")).toBeInTheDocument();
-    });
-
-    it("should display the editor menu", () => {
       expect(screen.getByRole("button", { name: "Bold" })).toBeInTheDocument();
     });
 
-    it("should keep a value set by code as it is, without rewriting it to HTML", () => {
-      component.form().controls.content.setValue("Test content");
-      fixture.detectChanges();
+    it("should keep a value set by code as it is, without rewriting it to HTML", async () => {
+      const { control } = await renderHtmlEditor();
 
-      expect(component.form().controls.content.value).toBe("Test content");
+      control.setValue("Test content");
+
+      expect(await screen.findByText("Test content")).toBeInTheDocument();
+      expect(control.value).toBe("Test content");
     });
   });
 
   describe("outputFormat", () => {
-    it("should output an HTML string when the user edits a control that starts as null", () => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "content");
-      fixture.detectChanges();
+    it("should output an HTML string when the user edits a control that starts as null", async () => {
+      const { component, control } = await renderHtmlEditor();
 
       component["editor"]().commands.insertText("Typed content").exec();
 
-      expect(component.form().controls.content.value).toBe(
-        "<p>Typed content</p>",
-      );
+      expect(control.value).toBe("<p>Typed content</p>");
     });
   });
 
   describe("Toolbar configuration", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "content");
-      fixture.detectChanges();
-    });
-
-    it("should use custom toolbar when provided", () => {
+    it("should use custom toolbar when provided", async () => {
       const customToolbar: Toolbar = [["bold", "italic"]];
-      componentRef.setInput("toolbar", customToolbar);
-      fixture.detectChanges();
+      const { component } = await renderHtmlEditor(undefined, {
+        toolbar: customToolbar,
+      });
 
       expect(component["computedToolbar"]()).toEqual(customToolbar);
     });
   });
 
   describe("Validation", () => {
-    it("should show a character counter for the maxlength validator", () => {
-      const form = createTestForm();
-      form.controls.content.addValidators(Validators.maxLength(100));
-      componentRef.setInput("form", form);
-      componentRef.setInput("key", "content");
-      fixture.detectChanges();
+    it("should show a character counter for the maxlength validator", async () => {
+      await renderHtmlEditor(new FormControl(null, Validators.maxLength(100)));
 
       expect(screen.getByText("0 / 100")).toBeInTheDocument();
     });
 
     it("should display required validation error when field is empty and has required validator", async () => {
-      const form = createTestForm();
-      form.controls.content.addValidators(Validators.required);
-      componentRef.setInput("form", form);
-      componentRef.setInput("key", "content");
-
-      const control = form.controls.content;
+      const control = new FormControl<string | null>(null, Validators.required);
       control.markAsTouched();
       control.markAsDirty();
-      control.updateValueAndValidity();
-      fixture.detectChanges();
+      await renderHtmlEditor(control);
 
-      const error = await loader.getHarness(
-        MatErrorHarness.with({
-          text: /required/,
-        }),
-      );
-      expect(error).toBeTruthy();
+      expect(screen.getByText("validators.required")).toBeInTheDocument();
     });
 
     it("should not display validation error when field is valid", async () => {
-      const form = createTestForm();
-      form.controls.content.addValidators(Validators.required);
-      componentRef.setInput("form", form);
-      componentRef.setInput("key", "content");
-      fixture.detectChanges();
-
-      form.controls.content.setValue("Valid content");
-      fixture.detectChanges();
-
-      const errors = await loader.getAllHarnesses(
-        MatErrorHarness.with({
-          text: /required/,
-        }),
+      const { control } = await renderHtmlEditor(
+        new FormControl<string | null>(null, Validators.required),
       );
-      expect(errors.length).toBe(0);
+
+      control.setValue("Valid content");
+
+      expect(await screen.findByText("Valid content")).toBeInTheDocument();
+      expect(screen.queryByText("validators.required")).not.toBeInTheDocument();
     });
 
     it("should display maxlength validation error when content exceeds limit", async () => {
-      const form = createTestForm();
-      form.controls.content.addValidators(Validators.maxLength(10));
-      componentRef.setInput("form", form);
-      componentRef.setInput("key", "content");
-      fixture.detectChanges();
+      const { control } = await renderHtmlEditor(
+        new FormControl<string | null>(null, Validators.maxLength(10)),
+      );
 
-      form.controls.content.setValue(
+      control.setValue(
         "This content is too long and exceeds the maximum length",
       );
-      fixture.detectChanges();
-
-      const error = await loader.getHarness(
-        MatErrorHarness.with({
-          text: /maxlength/,
-        }),
-      );
-      expect(error).toBeTruthy();
-    });
-
-    it("should add nonEmptyHtmlElement validator when field has required validator", () => {
-      const form = createTestForm();
-      form.controls.content.addValidators(Validators.required);
-      componentRef.setInput("form", form);
-      componentRef.setInput("key", "content");
-      fixture.detectChanges();
 
       expect(
-        form.controls.content.hasValidator(
-          CustomValidators.nonEmptyHtmlElement,
-        ),
-      ).toBe(true);
+        await screen.findByText("validators.maxlength"),
+      ).toBeInTheDocument();
+    });
+
+    it("should add nonEmptyHtmlElement validator when field has required validator", async () => {
+      const { control } = await renderHtmlEditor(
+        new FormControl<string | null>(null, Validators.required),
+      );
+
+      expect(control.hasValidator(CustomValidators.nonEmptyHtmlElement)).toBe(
+        true,
+      );
     });
   });
 
   describe("Plain text schema", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "content");
-      componentRef.setInput("isPlainText", true);
-      fixture.detectChanges();
-    });
+    it("should use plain text schema when isPlainText is true", async () => {
+      const { component } = await renderHtmlEditor(undefined, {
+        isPlainText: true,
+      });
 
-    it("should use plain text schema when isPlainText is true", () => {
       expect(component["computedToolbar"]()).toEqual([]);
     });
 
-    it("should strip html tags", () => {
-      component.form().controls.content.setValue("<p>Test content</p>");
-      fixture.detectChanges();
+    it("should strip html tags", async () => {
+      const { control } = await renderHtmlEditor(undefined, {
+        isPlainText: true,
+      });
 
-      expect(component.form().controls.content.value).toBe("Test content");
+      control.setValue("<p>Test content</p>");
+
+      await waitFor(() => expect(control.value).toBe("Test content"));
     });
 
     it.each([null, ""])(
       "should output plain text when the user types into a control that starts as %p",
-      (initialValue) => {
-        component.form().controls.content.setValue(initialValue);
-        fixture.detectChanges();
+      async (initialValue) => {
+        const { component, control } = await renderHtmlEditor(
+          new FormControl(initialValue),
+          { isPlainText: true },
+        );
 
         component["editor"]().commands.insertText("Typed subject").exec();
 
-        expect(component.form().controls.content.value).toBe("Typed subject");
+        expect(control.value).toBe("Typed subject");
       },
     );
   });
 
-  it("should strip html tags from a plain text value that is set before the editor renders", () => {
-    const form = createTestForm();
-    form.controls.content.setValue("<p>Test content</p>");
-    componentRef.setInput("form", form);
-    componentRef.setInput("key", "content");
-    componentRef.setInput("isPlainText", true);
-    fixture.detectChanges();
+  it("should strip html tags from a plain text value that is set before the editor renders", async () => {
+    const { control } = await renderHtmlEditor(
+      new FormControl("<p>Test content</p>"),
+      { isPlainText: true },
+    );
 
-    expect(form.controls.content.value).toBe("Test content");
+    expect(control.value).toBe("Test content");
   });
 });

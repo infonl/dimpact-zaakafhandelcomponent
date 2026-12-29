@@ -12,11 +12,11 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
@@ -38,13 +38,12 @@ const zaakOpNaam = fromPartial<GeneratedType<"RestSignaleringInstellingen">>({
 });
 
 describe(GroepSignaleringenComponent.name, () => {
-  let fixture: ComponentFixture<GroepSignaleringenComponent>;
   let httpTestingController: HttpTestingController;
 
   const user = userEvent.setup();
 
   async function setup() {
-    ({ fixture } = await render(GroepSignaleringenComponent, {
+    await render(GroepSignaleringenComponent, {
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
@@ -62,13 +61,12 @@ describe(GroepSignaleringenComponent.name, () => {
           }),
         },
       ],
-    }));
+    });
 
     httpTestingController = TestBed.inject(HttpTestingController);
     await sleep();
     httpTestingController.expectOne("/rest/identity/groups").flush([groep]);
     await sleep();
-    fixture.detectChanges();
   }
 
   async function respondWithInstellingen(
@@ -78,8 +76,12 @@ describe(GroepSignaleringenComponent.name, () => {
       .expectOne("/rest/signaleringen/group/fakeGroupId/instellingen")
       .flush(instellingen.map((instelling) => ({ ...instelling })));
     await sleep();
-    await sleep();
-    fixture.detectChanges();
+    await waitFor(() =>
+      expect(screen.getByRole("table", { hidden: true })).toHaveAttribute(
+        "aria-busy",
+        "false",
+      ),
+    );
   }
 
   async function chooseGroup() {
@@ -189,11 +191,13 @@ describe(GroepSignaleringenComponent.name, () => {
     await sleep();
     await respondWithInstellingen([zaakOpNaam]);
 
-    expect(
-      screen.getByRole("checkbox", {
-        name: "actie.signalering.mail",
-        hidden: true,
-      }),
-    ).not.toBeChecked();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", {
+          name: "actie.signalering.mail",
+          hidden: true,
+        }),
+      ).not.toBeChecked(),
+    );
   });
 });

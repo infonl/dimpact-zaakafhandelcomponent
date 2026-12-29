@@ -3,21 +3,18 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { TestBed } from "@angular/core/testing";
-import { MatButtonHarness } from "@angular/material/button/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
+import { render, screen } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { FoutDialogComponent } from "./fout-dialog.component";
 
-function setup(data: string) {
+async function setup(data: string) {
   const mockDialogRef: Pick<MatDialogRef<FoutDialogComponent>, "close"> = {
     close: jest.fn(),
   };
 
-  TestBed.configureTestingModule({
-    imports: [FoutDialogComponent],
+  await render(FoutDialogComponent, {
     providers: [
       provideTranslateService(),
       { provide: MatDialogRef, useValue: mockDialogRef },
@@ -25,35 +22,29 @@ function setup(data: string) {
     ],
   });
 
-  const fixture = TestBed.createComponent(FoutDialogComponent);
-  fixture.detectChanges();
-  const loader: HarnessLoader = TestbedHarnessEnvironment.loader(fixture);
-  return { fixture, mockDialogRef, loader };
+  return { mockDialogRef, user: userEvent.setup() };
 }
 
 describe(FoutDialogComponent.name, () => {
-  it("renders the injected data string in the dialog content", () => {
-    const { fixture } = setup("some.error.translation.key");
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      "some.error.translation.key",
-    );
+  it("renders the injected data string in the dialog content", async () => {
+    await setup("some.error.translation.key");
+
+    expect(screen.getByText("some.error.translation.key")).toBeInTheDocument();
   });
 
   it("toolbar close button calls dialogRef.close()", async () => {
-    const { loader, mockDialogRef } = setup("error.key");
-    const button = await loader.getHarness(
-      MatButtonHarness.with({ selector: "[mat-icon-button]" }),
-    );
-    await button.click();
+    const { user, mockDialogRef } = await setup("error.key");
+
+    await user.click(screen.getByText("close"));
+
     expect(mockDialogRef.close).toHaveBeenCalled();
   });
 
   it("actions close button calls dialogRef.close()", async () => {
-    const { loader, mockDialogRef } = setup("error.key");
-    const button = await loader.getHarness(
-      MatButtonHarness.with({ selector: "[mat-raised-button]" }),
-    );
-    await button.click();
+    const { user, mockDialogRef } = await setup("error.key");
+
+    await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
+
     expect(mockDialogRef.close).toHaveBeenCalled();
   });
 });

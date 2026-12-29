@@ -12,7 +12,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatDialog } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
   createQueryOptions,
@@ -54,7 +54,6 @@ describe(KlantZakenTabelComponent.name, () => {
   const user = userEvent.setup();
   const listRoltypen = jest.fn();
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
-  let detectChanges: () => void;
   let httpTestingController: HttpTestingController;
   let searches: ZoekParameters[];
 
@@ -70,18 +69,10 @@ describe(KlantZakenTabelComponent.name, () => {
       .map((element) => element.textContent.trim());
   }
 
-  async function settle() {
-    await sleep();
-    detectChanges();
-    await sleep();
-    // the table creates the row views in one pass and binds their cells in the next
-    detectChanges();
-    detectChanges();
-  }
-
   async function nextSearch() {
-    await settle();
-    const request = httpTestingController.expectOne("/rest/zoeken/list");
+    const request = await waitFor(() =>
+      httpTestingController.expectOne("/rest/zoeken/list"),
+    );
     searches.push(request.request.body as ZoekParameters);
     return request;
   }
@@ -100,7 +91,9 @@ describe(KlantZakenTabelComponent.name, () => {
         filters: {},
       }),
     );
-    await settle();
+    await sleep();
+    const text = zaken[0]?.identificatie ?? "msg.geen.gegevens.gevonden";
+    await waitFor(() => expect(screen.getByText(text)).toBeVisible());
   }
 
   async function fail(request: TestRequest) {
@@ -108,7 +101,7 @@ describe(KlantZakenTabelComponent.name, () => {
       { message: "fakeMessage", exception: "fakeException" },
       { status: 400, statusText: "Bad Request" },
     );
-    await settle();
+    await waitFor(() => expect(dialog.open).toHaveBeenCalled());
   }
 
   async function setup({
@@ -132,7 +125,7 @@ describe(KlantZakenTabelComponent.name, () => {
       queryKey: ["/rest/klanten/roltype"],
     });
 
-    const view = await render(KlantZakenTabelComponent, {
+    await render(KlantZakenTabelComponent, {
       bindings: [inputBinding("klant", () => klant)],
       providers: [
         provideTranslateService(),
@@ -147,7 +140,6 @@ describe(KlantZakenTabelComponent.name, () => {
       ],
     });
 
-    detectChanges = view.detectChanges;
     httpTestingController = TestBed.inject(HttpTestingController);
     await respondWith(await nextSearch(), zaken, totaal);
   }
@@ -193,7 +185,7 @@ describe(KlantZakenTabelComponent.name, () => {
     await fail(await nextSearch());
 
     expect(screen.getByRole("row", { name: /ZAAK-001/ })).toBeVisible();
-    expect(screen.getByText("1 – 10 of 25")).toBeVisible();
+    expect(await screen.findByText("1 – 10 of 25")).toBeVisible();
   });
 
   describe("when a search on a roltype fails", () => {
@@ -203,14 +195,21 @@ describe(KlantZakenTabelComponent.name, () => {
       await fail(await nextSearch());
     });
 
-    it("keeps the zaken it is showing", () => {
+    it("keeps the zaken it is showing", async () => {
+      await waitFor(() =>
+        expect(
+          screen.getByRole("combobox", { name: "betrokkene-roltype.kies" }),
+        ).not.toHaveTextContent("Behandelaar"),
+      );
       expect(screen.getByRole("row", { name: /ZAAK-001/ })).toBeVisible();
     });
 
-    it("puts the roltype filter back on that of the zaken it is showing", () => {
-      expect(
-        screen.getByRole("combobox", { name: "betrokkene-roltype.kies" }),
-      ).not.toHaveTextContent("Behandelaar");
+    it("puts the roltype filter back on that of the zaken it is showing", async () => {
+      await waitFor(() =>
+        expect(
+          screen.getByRole("combobox", { name: "betrokkene-roltype.kies" }),
+        ).not.toHaveTextContent("Behandelaar"),
+      );
     });
 
     it("searches on any betrokkenheid again when another filter changes next", async () => {
@@ -240,9 +239,8 @@ describe(KlantZakenTabelComponent.name, () => {
 
     await user.click(screen.getByRole("button", { name: "Next page" }));
     (await nextSearch()).error(new ProgressEvent("error"), { status: 0 });
-    await settle();
 
-    expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled();
+    await waitFor(() => expect(TestBed.inject(RELOAD_PAGE)).toHaveBeenCalled());
     expect(dialog.open).not.toHaveBeenCalled();
   });
 
@@ -254,11 +252,10 @@ describe(KlantZakenTabelComponent.name, () => {
     await user.click(
       screen.getByRole("button", { name: "actie.zoekopdracht.wissen" }),
     );
-    await settle();
 
+    expect(await screen.findByRole("row", { name: /ZAAK-001/ })).toBeVisible();
     httpTestingController.expectNone("/rest/zoeken/list");
-    expect(screen.getByRole("row", { name: /ZAAK-001/ })).toBeVisible();
-    expect(screen.getByText("1 – 10 of 25")).toBeVisible();
+    expect(await screen.findByText("1 – 10 of 25")).toBeVisible();
   });
 
   describe("the betrokkenheden of the klant in a zaak", () => {

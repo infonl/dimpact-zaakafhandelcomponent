@@ -24,12 +24,12 @@ describe(VariabelenKiesMenuComponent.name, () => {
   const setup = async (variabelen = ["fakeNaam", "fakeAdres"]) => {
     const { editor, insertText, exec } = makeEditor();
 
-    const { fixture } = await render(VariabelenKiesMenuComponent, {
+    const { rerender } = await render(VariabelenKiesMenuComponent, {
       inputs: { editor, variabelen },
       providers: [provideTranslateService()],
     });
 
-    return { fixture, insertText, exec };
+    return { rerender, insertText, exec };
   };
 
   const openMenu = () =>
@@ -77,10 +77,12 @@ describe(VariabelenKiesMenuComponent.name, () => {
   });
 
   it("offers the new variabelen once the variabelen change", async () => {
-    const { fixture } = await setup();
+    const { rerender } = await setup();
 
-    fixture.componentRef.setInput("variabelen", ["fakeZaaknummer"]);
-    fixture.detectChanges();
+    await rerender({
+      inputs: { variabelen: ["fakeZaaknummer"] },
+      partialUpdate: true,
+    });
     await openMenu();
 
     expect(screen.getAllByRole("menuitem")).toHaveLength(1);
@@ -90,11 +92,13 @@ describe(VariabelenKiesMenuComponent.name, () => {
   });
 
   it("inserts into the new editor once the editor changes", async () => {
-    const { fixture, insertText } = await setup();
+    const { rerender, insertText } = await setup();
     const otherEditor = makeEditor();
 
-    fixture.componentRef.setInput("editor", otherEditor.editor);
-    fixture.detectChanges();
+    await rerender({
+      inputs: { editor: otherEditor.editor },
+      partialUpdate: true,
+    });
     await openMenu();
     await user.click(screen.getByRole("menuitem", { name: /^fakeNaam:/ }));
 

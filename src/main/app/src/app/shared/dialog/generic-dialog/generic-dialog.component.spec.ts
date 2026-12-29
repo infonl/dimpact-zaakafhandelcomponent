@@ -3,77 +3,66 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component, signal } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen, within } from "@testing-library/angular";
+import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { GenericDialogComponent } from "./generic-dialog.component";
 
-@Component({
-  imports: [GenericDialogComponent],
-  standalone: true,
-  template: `
-    <zac-generic-dialog
-      [titleKey]="titleKey"
-      [icon]="icon"
-      [melding]="melding()"
-      [loading]="loading()"
-      (cancelled)="cancelled = cancelled + 1"
+const setup = async ({
+  melding,
+  loading = false,
+}: { melding?: string; loading?: boolean } = {}) => {
+  const onCancelled = jest.fn();
+  await render(
+    `<zac-generic-dialog
+      titleKey="actie.zaak.opschorten"
+      icon="pause"
+      [melding]="melding"
+      [loading]="loading"
+      (cancelled)="onCancelled()"
     >
       <span>projected body</span>
-    </zac-generic-dialog>
-  `,
-})
-class HostComponent {
-  titleKey = "actie.zaak.opschorten";
-  icon = "pause";
-  readonly melding = signal<string | undefined>(undefined);
-  readonly loading = signal(false);
-  cancelled = 0;
-}
-
-const setup = () => {
-  TestBed.configureTestingModule({
-    imports: [HostComponent],
-    providers: [provideTranslateService()],
-  });
-  const fixture: ComponentFixture<HostComponent> =
-    TestBed.createComponent(HostComponent);
-  fixture.detectChanges();
-  return { fixture, host: fixture.componentInstance };
+    </zac-generic-dialog>`,
+    {
+      imports: [GenericDialogComponent],
+      componentProperties: { melding, loading, onCancelled },
+      providers: [provideTranslateService()],
+    },
+  );
+  return { onCancelled };
 };
 
+const closeButton = () =>
+  within(screen.getByRole("heading")).getByRole("button");
+
 describe(GenericDialogComponent.name, () => {
-  it("renders the title and the projected content", () => {
-    setup();
+  it("renders the title and the projected content", async () => {
+    await setup();
+
     expect(screen.getByRole("heading")).toHaveTextContent(
       "actie.zaak.opschorten",
     );
     expect(screen.getByText("projected body")).toBeInTheDocument();
   });
 
-  it("renders the melding when provided", () => {
-    const { fixture, host } = setup();
-    host.melding.set("een melding");
-    fixture.detectChanges();
+  it("renders the melding when provided", async () => {
+    await setup({ melding: "een melding" });
+
     expect(screen.getByText("een melding")).toBeInTheDocument();
   });
 
   it("emits cancel when the close (X) button is clicked", async () => {
     const user = userEvent.setup();
-    const { host } = setup();
-    await user.click(within(screen.getByRole("heading")).getByRole("button"));
-    expect(host.cancelled).toBe(1);
+    const { onCancelled } = await setup();
+
+    await user.click(closeButton());
+
+    expect(onCancelled).toHaveBeenCalledTimes(1);
   });
 
-  it("disables the close (X) button while loading", () => {
-    const { fixture, host } = setup();
-    host.loading.set(true);
-    fixture.detectChanges();
+  it("disables the close (X) button while loading", async () => {
+    await setup({ loading: true });
 
-    expect(
-      within(screen.getByRole("heading")).getByRole("button"),
-    ).toBeDisabled();
+    expect(closeButton()).toBeDisabled();
   });
 });

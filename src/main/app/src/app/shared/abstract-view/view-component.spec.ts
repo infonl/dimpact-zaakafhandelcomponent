@@ -4,13 +4,8 @@
  */
 
 import { Component, signal } from "@angular/core";
-import {
-  ComponentFixture,
-  fakeAsync,
-  TestBed,
-  tick,
-} from "@angular/core/testing";
 import { MatDrawerMode, MatSidenavContainer } from "@angular/material/sidenav";
+import { render, waitFor } from "@testing-library/angular";
 import { Subscription } from "rxjs";
 import { fromPartial } from "src/test-helpers";
 import { ViewComponent } from "./view-component";
@@ -45,36 +40,39 @@ class TestViewComponent extends ViewComponent {
   }
 }
 
+const renderView = async () => {
+  const { fixture } = await render(TestViewComponent);
+  return { fixture, component: fixture.componentInstance };
+};
+
 describe(ViewComponent.name, () => {
-  let fixture: ComponentFixture<TestViewComponent>;
-  let component: TestViewComponent;
+  it("should update sideNavMode when mode changes", async () => {
+    const { component } = await renderView();
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestViewComponent],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(TestViewComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  });
-
-  it("should update sideNavMode when mode changes", () => {
     component.triggerModeChange("over");
+
     expect(component.mode).toBe("over");
   });
 
-  it("should call updateContentMargins after mode change", fakeAsync(() => {
-    component.triggerModeChange("over");
-    tick(300);
-    expect(component.updateContentMarginsMock).toHaveBeenCalled();
-  }));
+  it("should call updateContentMargins after mode change", async () => {
+    const { component } = await renderView();
 
-  it("should unsubscribe all subscriptions on destroy", () => {
-    const sub = new Subscription();
-    jest.spyOn(sub, "unsubscribe");
-    component.addSubscription(sub);
-    component.ngOnDestroy();
-    expect(sub.unsubscribe).toHaveBeenCalled();
+    component.triggerModeChange("over");
+    expect(component.updateContentMarginsMock).not.toHaveBeenCalled();
+
+    await waitFor(() =>
+      expect(component.updateContentMarginsMock).toHaveBeenCalled(),
+    );
+  });
+
+  it("should unsubscribe all subscriptions on destroy", async () => {
+    const { component, fixture } = await renderView();
+    const subscription = new Subscription();
+    jest.spyOn(subscription, "unsubscribe");
+    component.addSubscription(subscription);
+
+    fixture.destroy();
+
+    expect(subscription.unsubscribe).toHaveBeenCalled();
   });
 });

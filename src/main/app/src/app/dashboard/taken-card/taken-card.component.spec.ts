@@ -4,9 +4,9 @@
  */
 
 import { HttpTestingController } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial, receiveScreenEvent } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
@@ -27,7 +27,6 @@ const taak = (
   });
 
 describe(TakenCardComponent.name, () => {
-  let fixture: ComponentFixture<TakenCardComponent>;
   let httpTestingController: HttpTestingController;
 
   const user = userEvent.setup();
@@ -39,10 +38,10 @@ describe(TakenCardComponent.name, () => {
       "TAAK_OP_NAAM",
     ),
   ) {
-    ({ fixture } = await render(TakenCardComponent, {
+    await render(TakenCardComponent, {
       inputs: { data: card },
       providers: [provideTranslateService()],
-    }));
+    });
 
     httpTestingController = TestBed.inject(HttpTestingController);
   }
@@ -53,9 +52,11 @@ describe(TakenCardComponent.name, () => {
     httpTestingController
       .expectOne("/rest/signaleringen/taken/TAAK_OP_NAAM")
       .flush(taken);
-    await sleep();
-    await sleep();
-    fixture.detectChanges();
+    await waitFor(() =>
+      expect(takenNamen()[0]).toBe(
+        taken[0]?.naam ?? "msg.geen.gegevens.gevonden",
+      ),
+    );
   }
 
   function takenNamen() {
@@ -122,12 +123,10 @@ describe(TakenCardComponent.name, () => {
     ]);
 
     await user.click(screen.getByRole("columnheader", { name: "naam" }));
-    fixture.detectChanges();
 
     expect(takenNamen()).toEqual(["Alpha", "Bravo", "Charlie"]);
 
     await user.click(screen.getByRole("columnheader", { name: "naam" }));
-    fixture.detectChanges();
 
     expect(takenNamen()).toEqual(["Charlie", "Bravo", "Alpha"]);
   });

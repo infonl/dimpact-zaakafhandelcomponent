@@ -16,6 +16,13 @@ import { BackButtonDirective, injectCanGoBack } from "./back-button.directive";
 })
 class TestHostComponent {}
 
+@Component({
+  template: `{{ canGoBack() ? "can go back" : "cannot go back" }}`,
+})
+class CanGoBackHostComponent {
+  protected readonly canGoBack = injectCanGoBack();
+}
+
 describe(BackButtonDirective.name, () => {
   beforeEach(() => {
     jest.spyOn(history, "back").mockImplementation(() => {});
@@ -43,13 +50,13 @@ describe(BackButtonDirective.name, () => {
 });
 
 describe(injectCanGoBack.name, () => {
-  it("follows the browser history as the user navigates", () => {
-    const canGoBack = TestBed.runInInjectionContext(() => injectCanGoBack());
-    expect(canGoBack()).toBe(false);
+  it("follows the browser history as the user navigates", async () => {
+    await render(CanGoBackHostComponent);
+    expect(screen.getByText("cannot go back")).toBeInTheDocument();
 
     Object.assign(window.navigation, { canGoBack: true });
     window.navigation.dispatchEvent(new Event("currententrychange"));
 
-    expect(canGoBack()).toBe(true);
+    expect(await screen.findByText("can go back")).toBeInTheDocument();
   });
 });

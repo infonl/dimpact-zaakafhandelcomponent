@@ -3,223 +3,171 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import {
-  provideHttpClient,
-  withInterceptorsFromDi,
-  withXhr,
-} from "@angular/common/http";
-import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { booleanAttribute, Component, input, output } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatIconModule } from "@angular/material/icon";
-import { MatTabsModule } from "@angular/material/tabs";
-import { MatTabGroupHarness } from "@angular/material/tabs/testing";
-import { By } from "@angular/platform-browser";
-import { provideTranslateService, TranslatePipe } from "@ngx-translate/core";
-import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
+import { provideTranslateService } from "@ngx-translate/core";
+import { render, screen } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { PolicyService } from "../../../policy/policy.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
+import { BedrijfZoekComponent } from "../bedrijven/bedrijf-zoek.component";
+import { PersoonZoekComponent } from "../personen/persoon-zoek.component";
 import { KlantZoekComponent } from "./klant-zoek.component";
+
+const fakePersoon = fromPartial<GeneratedType<"RestPersoon">>({
+  bsn: "111111110",
+});
+const fakeBedrijf = fromPartial<GeneratedType<"RestBedrijf">>({
+  kvkNummer: "87654321",
+});
 
 @Component({
   selector: "zac-persoon-zoek",
-  standalone: true,
-  template: "",
+  template: `<button
+    [disabled]="!isSelectable()"
+    (click)="persoon.emit(fakePersoon)"
+  >
+    fakePersoon
+  </button>`,
 })
 class PersoonZoekStubComponent {
   readonly isSelectable = input(false, { transform: booleanAttribute });
   readonly persoon = output<GeneratedType<"RestPersoon">>();
+  protected readonly fakePersoon = fakePersoon;
 }
 
 @Component({
   selector: "zac-bedrijf-zoek",
-  standalone: true,
-  template: "",
+  template: `<button
+    [disabled]="!isSelectable()"
+    (click)="bedrijf.emit(fakeBedrijf)"
+  >
+    fakeBedrijf
+  </button>`,
 })
 class BedrijfZoekStubComponent {
   readonly isSelectable = input(false, { transform: booleanAttribute });
   readonly bedrijf = output<GeneratedType<"RestBedrijf">>();
+  protected readonly fakeBedrijf = fakeBedrijf;
 }
 
-const makePersoon = (
-  fields: Partial<GeneratedType<"RestPersoon">> = {},
-): GeneratedType<"RestPersoon"> =>
-  fromPartial<GeneratedType<"RestPersoon">>({ bsn: "999990408", ...fields });
-
-const makeBedrijf = (
-  fields: Partial<GeneratedType<"RestBedrijf">> = {},
-): GeneratedType<"RestBedrijf"> =>
-  fromPartial<GeneratedType<"RestBedrijf">>({
-    kvkNummer: "12345678",
-    ...fields,
-  });
-
 describe(KlantZoekComponent.name, () => {
-  let component: KlantZoekComponent;
-  let fixture: ComponentFixture<KlantZoekComponent>;
-  let loader: HarnessLoader;
-  let policyService: PolicyService;
+  const user = userEvent.setup();
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [KlantZoekComponent],
-      providers: [
-        provideTranslateService(),
-        provideHttpClient(withXhr(), withInterceptorsFromDi()),
-        provideHttpClientTesting(),
-        provideTanStackQuery(testQueryClient),
+  async function renderKlantZoek({ canZoeken = true } = {}) {
+    const onKlant = jest.fn();
+    await render(KlantZoekComponent, {
+      on: { klant: onKlant },
+      providers: [provideTranslateService()],
+      importOverrides: [
+        { replace: PersoonZoekComponent, with: PersoonZoekStubComponent },
+        { replace: BedrijfZoekComponent, with: BedrijfZoekStubComponent },
       ],
-    })
-      .overrideComponent(KlantZoekComponent, {
-        set: {
-          imports: [
-            MatTabsModule,
-            MatIconModule,
-            TranslatePipe,
-            PersoonZoekStubComponent,
-            BedrijfZoekStubComponent,
-          ],
-        },
-      })
-      .compileComponents();
+      configureTestBed: (testBed) =>
+        testQueryClient.setQueryData(
+          testBed.inject(PolicyService).readBrpRechten().queryKey,
+          fromPartial<GeneratedType<"RestBrpRechten">>({ canZoeken }),
+        ),
+    });
+    return { onKlant };
+  }
 
-    policyService = TestBed.inject(PolicyService);
-
-    testQueryClient.setQueryData(
-      policyService.readBrpRechten().queryKey,
-      fromPartial<GeneratedType<"RestBrpRechten">>({
-        canZoeken: true,
-      }),
-    );
-
-    fixture = TestBed.createComponent(KlantZoekComponent);
-    component = fixture.componentInstance;
-    loader = TestbedHarnessEnvironment.loader(fixture);
-    fixture.detectChanges();
-  });
+  const persoonTab = () =>
+    screen.getByRole("tab", { name: "actie.zoeken.persoon" });
+  const bedrijfTab = () =>
+    screen.getByRole("tab", { name: "actie.zoeken.bedrijf" });
 
   it("should render a tab group with two tabs when brpZoeken is true", async () => {
-    const tabGroup = await loader.getHarness(MatTabGroupHarness);
-    const tabs = await tabGroup.getTabs();
-    expect(tabs.length).toBe(2);
+    await renderKlantZoek();
+
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
   });
 
   it("should display the persoon tab as the first tab", async () => {
-    const tabGroup = await loader.getHarness(MatTabGroupHarness);
-    const [persoonTab] = await tabGroup.getTabs();
-    const label = await persoonTab.getLabel();
-    expect(label).toContain("actie.zoeken.persoon");
+    await renderKlantZoek();
+
+    expect(screen.getAllByRole("tab")[0]).toBe(persoonTab());
   });
 
   it("should display the bedrijf tab as the second tab", async () => {
-    const tabGroup = await loader.getHarness(MatTabGroupHarness);
-    const [, bedrijfTab] = await tabGroup.getTabs();
-    const label = await bedrijfTab.getLabel();
-    expect(label).toContain("actie.zoeken.bedrijf");
+    await renderKlantZoek();
+
+    expect(screen.getAllByRole("tab")[1]).toBe(bedrijfTab());
   });
 
   it("should select the persoon tab by default", async () => {
-    const tabGroup = await loader.getHarness(MatTabGroupHarness);
-    const [persoonTab] = await tabGroup.getTabs();
-    expect(await persoonTab.isSelected()).toBe(true);
+    await renderKlantZoek();
+
+    expect(persoonTab()).toHaveAttribute("aria-selected", "true");
   });
 
   describe("a klant selected in one of the searches", () => {
-    it("should forward persoon event from zac-persoon-zoek child to @Output klant", () => {
-      const emittedValues: GeneratedType<"RestBedrijf" | "RestPersoon">[] = [];
-      component.klant.subscribe((value) => emittedValues.push(value));
+    it("should forward persoon event from zac-persoon-zoek child to @Output klant", async () => {
+      const { onKlant } = await renderKlantZoek();
 
-      const persoonStub = fixture.debugElement.query(
-        By.directive(PersoonZoekStubComponent),
-      ).componentInstance as PersoonZoekStubComponent;
-      const persoon = makePersoon({ bsn: "111111110" });
-      persoonStub.persoon.emit(persoon);
+      await user.click(
+        await screen.findByRole("button", { name: "fakePersoon" }),
+      );
 
-      expect(emittedValues).toHaveLength(1);
-      expect(emittedValues[0]).toBe(persoon);
+      expect(onKlant).toHaveBeenCalledTimes(1);
+      expect(onKlant).toHaveBeenCalledWith(fakePersoon);
     });
 
     it("should forward bedrijf event from zac-bedrijf-zoek child to @Output klant after switching tabs", async () => {
-      const emittedValues: GeneratedType<"RestBedrijf" | "RestPersoon">[] = [];
-      component.klant.subscribe((value) => emittedValues.push(value));
+      const { onKlant } = await renderKlantZoek();
 
-      const tabGroup = await loader.getHarness(MatTabGroupHarness);
-      const [, bedrijfTab] = await tabGroup.getTabs();
-      await bedrijfTab.select();
-      fixture.detectChanges();
+      await user.click(bedrijfTab());
+      await user.click(
+        await screen.findByRole("button", { name: "fakeBedrijf" }),
+      );
 
-      const bedrijfStub = fixture.debugElement.query(
-        By.directive(BedrijfZoekStubComponent),
-      ).componentInstance as BedrijfZoekStubComponent;
-      const bedrijf = makeBedrijf({ kvkNummer: "87654321" });
-      bedrijfStub.bedrijf.emit(bedrijf);
-
-      expect(emittedValues).toHaveLength(1);
-      expect(emittedValues[0]).toBe(bedrijf);
+      expect(onKlant).toHaveBeenCalledTimes(1);
+      expect(onKlant).toHaveBeenCalledWith(fakeBedrijf);
     });
   });
 
   describe("selecting a klant", () => {
-    it("makes the persoon search selectable", () => {
-      const persoonStub = fixture.debugElement.query(
-        By.directive(PersoonZoekStubComponent),
-      ).componentInstance as PersoonZoekStubComponent;
+    it("makes the persoon search selectable", async () => {
+      await renderKlantZoek();
 
-      expect(persoonStub.isSelectable()).toBe(true);
+      expect(
+        await screen.findByRole("button", { name: "fakePersoon" }),
+      ).toBeEnabled();
     });
 
     it("makes the bedrijf search selectable", async () => {
-      const tabGroup = await loader.getHarness(MatTabGroupHarness);
-      const [, bedrijfTab] = await tabGroup.getTabs();
-      await bedrijfTab.select();
-      fixture.detectChanges();
+      await renderKlantZoek();
 
-      const bedrijfStub = fixture.debugElement.query(
-        By.directive(BedrijfZoekStubComponent),
-      ).componentInstance as BedrijfZoekStubComponent;
+      await user.click(bedrijfTab());
 
-      expect(bedrijfStub.isSelectable()).toBe(true);
+      expect(
+        await screen.findByRole("button", { name: "fakeBedrijf" }),
+      ).toBeEnabled();
     });
   });
 
   describe("brpZoeken recht", () => {
     describe("when brpZoeken is true", () => {
       it("should show the persoon tab", async () => {
-        const tabGroup = await loader.getHarness(MatTabGroupHarness);
-        const tabs = await tabGroup.getTabs();
-        expect(tabs.length).toBe(2);
-        expect(await tabs[0].getLabel()).toContain("actie.zoeken.persoon");
+        await renderKlantZoek({ canZoeken: true });
+
+        expect(persoonTab()).toBeInTheDocument();
       });
     });
 
     describe("when brpZoeken is false", () => {
-      beforeEach(() => {
-        testQueryClient.setQueryData(
-          policyService.readBrpRechten().queryKey,
-          fromPartial<GeneratedType<"RestBrpRechten">>({
-            canZoeken: false,
-          }),
-        );
-        fixture = TestBed.createComponent(KlantZoekComponent);
-        loader = TestbedHarnessEnvironment.loader(fixture);
-        fixture.detectChanges();
-      });
-
       it("should hide the persoon tab", async () => {
-        const tabGroup = await loader.getHarness(MatTabGroupHarness);
-        const tabs = await tabGroup.getTabs();
-        expect(tabs.length).toBe(1);
-        expect(await tabs[0].getLabel()).toContain("actie.zoeken.bedrijf");
+        await renderKlantZoek({ canZoeken: false });
+
+        expect(screen.getAllByRole("tab")).toEqual([bedrijfTab()]);
       });
 
       it("should show the bedrijf tab as the only tab", async () => {
-        const tabGroup = await loader.getHarness(MatTabGroupHarness);
-        const [bedrijfTab] = await tabGroup.getTabs();
-        expect(await bedrijfTab.isSelected()).toBe(true);
+        await renderKlantZoek({ canZoeken: false });
+
+        expect(screen.getAllByRole("tab")).toHaveLength(1);
+        expect(bedrijfTab()).toHaveAttribute("aria-selected", "true");
       });
     });
   });

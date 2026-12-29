@@ -4,10 +4,10 @@
  */
 
 import { HttpTestingController } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
@@ -34,21 +34,16 @@ describe(ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent.name, () => {
     naam: "fakeMedewerkerNaam",
   });
 
-  let fixture: ComponentFixture<ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent>;
   let httpTestingController: HttpTestingController;
   let sideNav: MatDrawer;
   let utilService: UtilService;
 
   async function setup() {
     sideNav = fromPartial<MatDrawer>({ close: jest.fn() });
-    const view = await render(
-      ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent,
-      {
-        providers: [provideTranslateService()],
-        inputs: { zaak, sideNav },
-      },
-    );
-    fixture = view.fixture;
+    await render(ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent, {
+      providers: [provideTranslateService()],
+      inputs: { zaak, sideNav },
+    });
     httpTestingController = TestBed.inject(HttpTestingController);
     utilService = TestBed.inject(UtilService);
     jest.spyOn(utilService, "openSnackbar").mockImplementation();
@@ -61,9 +56,7 @@ describe(ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent.name, () => {
 
   async function settle() {
     await sleep();
-    fixture.detectChanges();
     await sleep();
-    fixture.detectChanges();
   }
 
   async function chooseGroep(
@@ -159,10 +152,12 @@ describe(ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent.name, () => {
       .flush([]);
     await settle();
 
+    await waitFor(() =>
+      expect(
+        screen.getByRole("combobox", { name: /groep/i }),
+      ).not.toHaveTextContent("fakeGroepNaam"),
+    );
     expect(sideNav.close).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("combobox", { name: /groep/i }),
-    ).not.toHaveTextContent("fakeGroepNaam");
     expect(
       screen.getByRole("combobox", { name: /medewerker/i }),
     ).toHaveAttribute("aria-disabled", "true");
@@ -175,7 +170,7 @@ describe(ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent.name, () => {
     await chooseGroep(groep, []);
 
     expect(
-      screen.getByText(
+      await screen.findByText(
         "msg.zaakspecifiek-geautoriseerde-medewerker.geen-kandidaten",
       ),
     ).toBeInTheDocument();

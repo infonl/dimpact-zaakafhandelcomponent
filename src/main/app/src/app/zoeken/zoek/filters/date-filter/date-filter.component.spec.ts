@@ -3,13 +3,12 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ComponentFixture } from "@angular/core/testing";
 import {
   MAT_DATE_LOCALE,
   provideNativeDateAdapter,
 } from "@angular/material/core";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen } from "@testing-library/angular";
+import { render, RenderResult, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { DateFilterComponent } from "./date-filter.component";
@@ -25,14 +24,14 @@ const TYPED_DECEMBER_31 = "2026-12-31";
 const DECEMBER_31 = "2026-12-31";
 
 describe(DateFilterComponent.name, () => {
-  let fixture: ComponentFixture<DateFilterComponent>;
+  let rerender: RenderResult<DateFilterComponent>["rerender"];
   let changed: jest.Mock<void, [DateRange]>;
 
   const user = userEvent.setup({ delay: null });
 
   async function setup(inputs: { range?: DateRange | undefined } = {}) {
     changed = jest.fn();
-    const view = await render(DateFilterComponent, {
+    ({ rerender } = await render(DateFilterComponent, {
       inputs: { label: LABEL, ...inputs },
       on: { changed },
       providers: [
@@ -40,8 +39,7 @@ describe(DateFilterComponent.name, () => {
         provideNativeDateAdapter(),
         { provide: MAT_DATE_LOCALE, useValue: "nl-NL" },
       ],
-    });
-    fixture = view.fixture;
+    }));
   }
 
   function panelHeader() {
@@ -113,8 +111,10 @@ describe(DateFilterComponent.name, () => {
     it("keeps showing the dates it started with when the range input changes afterwards", async () => {
       await setup({ range: { from: JANUARY_15 } });
 
-      fixture.componentRef.setInput("range", { from: MARCH_31 });
-      fixture.detectChanges();
+      await rerender({
+        inputs: { range: { from: MARCH_31 } },
+        partialUpdate: true,
+      });
 
       expect(vanField()).toHaveValue("15-1-2026");
     });
@@ -122,8 +122,10 @@ describe(DateFilterComponent.name, () => {
     it("expands when the range input gets a date afterwards", async () => {
       await setup();
 
-      fixture.componentRef.setInput("range", { through: MARCH_31 });
-      fixture.detectChanges();
+      await rerender({
+        inputs: { range: { through: MARCH_31 } },
+        partialUpdate: true,
+      });
 
       expect(panelHeader()).toHaveAttribute("aria-expanded", "true");
     });

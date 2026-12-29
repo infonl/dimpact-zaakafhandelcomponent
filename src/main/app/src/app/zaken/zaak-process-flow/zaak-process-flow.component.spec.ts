@@ -3,17 +3,15 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
+import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakProcessFlowComponent } from "./zaak-process-flow.component";
 
-const ZAAK = {
+const ZAAK = fromPartial<GeneratedType<"RestZaak">>({
   uuid: "test-uuid",
   identificatie: "ZAAK-2026-001",
   bpmnProcessDefinition: {
@@ -21,25 +19,25 @@ const ZAAK = {
     processDefinitionName: "Test Process",
     processDefinitionVersion: 3,
   },
-};
+});
 
 describe(ZaakProcessFlowComponent.name, () => {
-  let fixture: ComponentFixture<ZaakProcessFlowComponent>;
-  let closeMock: jest.Mock;
-  const user = userEvent.setup();
+  const renderProcessFlow = async () => {
+    const close = jest.fn();
+    await render(ZaakProcessFlowComponent, {
+      inputs: { sideNav: fromPartial<MatDrawer>({ close }), zaak: ZAAK },
+      providers: [provideTranslateService()],
+    });
+    return { close, user: userEvent.setup() };
+  };
 
-  const getButton = (tooltip: string): HTMLButtonElement =>
-    screen.getByRole("button", { description: tooltip });
+  const findButton = (tooltip: string) =>
+    screen.findByRole("button", { description: tooltip });
 
   const getImage = (): HTMLImageElement =>
     screen.getByRole("img", { name: "Test Process - versie 3" });
 
   const getZoomTransform = (): string => getImage().style.transform;
-
-  const clickAndRender = async (element: HTMLElement) => {
-    await user.click(element);
-    fixture.detectChanges();
-  };
 
   const mockScrollBy = () => {
     const scrollByMock = jest.fn();
@@ -50,119 +48,109 @@ describe(ZaakProcessFlowComponent.name, () => {
     return scrollByMock;
   };
 
-  beforeEach(async () => {
-    closeMock = jest.fn();
-
-    await TestBed.configureTestingModule({
-      imports: [ZaakProcessFlowComponent],
-      providers: [provideTranslateService()],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(ZaakProcessFlowComponent);
-    fixture.componentRef.setInput(
-      "sideNav",
-      fromPartial<MatDrawer>({ close: closeMock }),
-    );
-    fixture.componentRef.setInput("zaak", ZAAK);
-    fixture.detectChanges();
-    await fixture.whenStable();
-  });
-
   afterEach(() => {
     delete (HTMLElement.prototype as Partial<HTMLElement>).scrollBy;
   });
 
   describe("header", () => {
-    it("shows the zaak identificatie", () => {
+    it("shows the zaak identificatie", async () => {
+      await renderProcessFlow();
       expect(
         screen.getByRole("heading", { level: 3, name: /ZAAK-2026-001/ }),
       ).toBeInTheDocument();
     });
 
     it("calls sideNav.close() when the close button is clicked", async () => {
-      const closeButton = await TestbedHarnessEnvironment.loader(
-        fixture,
-      ).getHarness(MatButtonHarness.with({ text: "close" }));
-      await closeButton.click();
-      expect(closeMock).toHaveBeenCalled();
+      const { close, user } = await renderProcessFlow();
+      await user.click(screen.getByText("close"));
+      expect(close).toHaveBeenCalled();
     });
   });
 
   describe("zoom-in button", () => {
     it("increases the zoom level when clicked", async () => {
+      const { user } = await renderProcessFlow();
       expect(getZoomTransform()).toBe("scale(1)");
-      await clickAndRender(getButton("actie.zoom.in"));
+      await user.click(await findButton("actie.zoom.in"));
       expect(getZoomTransform()).toBe("scale(1.25)");
     });
 
     it("is disabled at maximum zoom", async () => {
+      const { user } = await renderProcessFlow();
       for (let i = 0; i < 12; i++) {
-        await clickAndRender(getButton("actie.zoom.in"));
+        await user.click(await findButton("actie.zoom.in"));
       }
-      expect(getButton("actie.zoom.in")).toBeDisabled();
+      expect(await findButton("actie.zoom.in")).toBeDisabled();
     });
   });
 
   describe("zoom-out button", () => {
     it("decreases the zoom level when clicked", async () => {
-      await clickAndRender(getButton("actie.zoom.in"));
-      await clickAndRender(getButton("actie.zoom.out"));
+      const { user } = await renderProcessFlow();
+      await user.click(await findButton("actie.zoom.in"));
+      await user.click(await findButton("actie.zoom.out"));
       expect(getZoomTransform()).toBe("scale(1)");
     });
 
     it("is disabled at minimum zoom", async () => {
+      const { user } = await renderProcessFlow();
       for (let i = 0; i < 3; i++) {
-        await clickAndRender(getButton("actie.zoom.out"));
+        await user.click(await findButton("actie.zoom.out"));
       }
-      expect(getButton("actie.zoom.out")).toBeDisabled();
+      expect(await findButton("actie.zoom.out")).toBeDisabled();
     });
   });
 
   describe("reset zoom button", () => {
     it("resets zoom to 1 after zooming in", async () => {
-      await clickAndRender(getButton("actie.zoom.in"));
+      const { user } = await renderProcessFlow();
+      await user.click(await findButton("actie.zoom.in"));
       expect(getZoomTransform()).toBe("scale(1.25)");
 
-      await clickAndRender(getButton("actie.zoom.reset"));
+      await user.click(await findButton("actie.zoom.reset"));
       expect(getZoomTransform()).toBe("scale(1)");
     });
   });
 
   describe("diagram image", () => {
-    it("shows the process diagram for the given zaak", () => {
+    it("shows the process diagram for the given zaak", async () => {
+      await renderProcessFlow();
       expect(getImage().src).toContain("/rest/zaken/test-uuid/process-diagram");
     });
 
-    it("includes a cache-busting timestamp in the src", () => {
+    it("includes a cache-busting timestamp in the src", async () => {
+      await renderProcessFlow();
       expect(getImage().src).toContain("?t=");
     });
 
-    it("applies the scale transform reflecting the current zoom level", () => {
+    it("applies the scale transform reflecting the current zoom level", async () => {
+      await renderProcessFlow();
       expect(getZoomTransform()).toBe("scale(1)");
     });
 
     it("zooms in when the diagram is clicked", async () => {
-      await clickAndRender(getImage());
+      const { user } = await renderProcessFlow();
+      await user.click(getImage());
       expect(getZoomTransform()).toBe("scale(1.25)");
     });
   });
 
   describe("keyboard shortcuts", () => {
     it("zooms in on ArrowUp", async () => {
+      const { user } = await renderProcessFlow();
       await user.keyboard("{ArrowUp}");
-      fixture.detectChanges();
       expect(getZoomTransform()).toBe("scale(1.25)");
     });
 
     it("zooms out on ArrowDown", async () => {
+      const { user } = await renderProcessFlow();
       await user.keyboard("{ArrowUp}");
-      fixture.detectChanges();
       await user.keyboard("{ArrowDown}");
-      fixture.detectChanges();
       expect(getZoomTransform()).toBe("scale(1)");
     });
 
     it("scrolls the diagram container left on ArrowLeft", async () => {
+      const { user } = await renderProcessFlow();
       const scrollByMock = mockScrollBy();
 
       await user.keyboard("{ArrowLeft}");
@@ -175,6 +163,7 @@ describe(ZaakProcessFlowComponent.name, () => {
     });
 
     it("scrolls the diagram container right on ArrowRight", async () => {
+      const { user } = await renderProcessFlow();
       const scrollByMock = mockScrollBy();
 
       await user.keyboard("{ArrowRight}");
@@ -187,12 +176,12 @@ describe(ZaakProcessFlowComponent.name, () => {
     });
 
     it("does not zoom when an input element has focus", async () => {
+      const { user } = await renderProcessFlow();
       const input = document.createElement("input");
       document.body.appendChild(input);
       input.focus();
 
       await user.keyboard("{ArrowUp}");
-      fixture.detectChanges();
 
       expect(getZoomTransform()).toBe("scale(1)");
       document.body.removeChild(input);

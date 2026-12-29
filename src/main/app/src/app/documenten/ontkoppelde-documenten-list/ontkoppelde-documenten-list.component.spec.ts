@@ -17,17 +17,14 @@ import { MatDialog } from "@angular/material/dialog";
 import { MatPaginatorIntl } from "@angular/material/paginator";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import {
-  injectMutation,
-  provideQueryClient,
-} from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { PaginatorTranslator } from "src/app/shared/paginator/paginator-translator";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
-import { fromPartial, required } from "src/test-helpers";
+import { fromPartial, injectTestMutation, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { provideZacDateAdapter } from "../../date-time";
 import { OntkoppeldeDocumentenService } from "../ontkoppelde-documenten.service";
@@ -114,12 +111,19 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
     return httpTestingController.match("/rest/ontkoppeldedocumenten");
   }
 
-  async function showDocuments(
+  function nextListRequests() {
+    return waitFor(() => {
+      const requests = listRequests();
+      expect(requests).not.toHaveLength(0);
+      return requests;
+    });
+  }
+
+  async function answerListRequests(
     documents: GeneratedType<"RestDetachedDocument">[],
     totaal = documents.length,
   ) {
-    await settle();
-    listRequests().forEach((request) =>
+    (await nextListRequests()).forEach((request) =>
       request.flush({
         totaal,
         resultaten: documents,
@@ -128,22 +132,20 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
         ],
       }),
     );
-    await settle();
-    // the table creates the row views in one pass and binds their cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
+    await sleep();
   }
 
-  async function settle() {
-    await sleep();
-    fixture.detectChanges();
-    await sleep();
-    fixture.detectChanges();
+  async function showDocuments(
+    documents: GeneratedType<"RestDetachedDocument">[],
+    totaal = documents.length,
+  ) {
+    await answerListRequests(documents, totaal);
+    const text = documents[0]?.titel ?? "msg.geen.gegevens.gevonden";
+    await waitFor(() => expect(screen.getAllByText(text)[0]).toBeVisible());
   }
 
   async function lastListRequestBody() {
-    await settle();
-    const requests = listRequests();
+    const requests = await nextListRequests();
     const body = requests[requests.length - 1].request.body;
     requests.forEach((request) => request.flush({ totaal: 0, resultaten: [] }));
     await sleep();
@@ -153,6 +155,13 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
   function rememberedParameters() {
     return JSON.parse(
       required(sessionStorage.getItem(SEARCH_PARAMETERS_KEY), "stored search"),
+    );
+  }
+
+  async function closeDialogs() {
+    TestBed.inject(MatDialog).closeAll();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   }
 
@@ -218,11 +227,9 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
     );
     await setup();
     await showDocuments([detachedDocument]);
-    await sleep();
-    fixture.detectChanges();
 
     expect(
-      screen.getByRole("combobox", { name: "fakeUserName1" }),
+      await screen.findByRole("combobox", { name: "fakeUserName1" }),
     ).toBeVisible();
   });
 
@@ -233,16 +240,12 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
     await user.click(
       screen.getByRole("button", { name: "actie.pagina.volgende" }),
     );
-    await sleep();
-    fixture.detectChanges();
-    expect(screen.getByText(/11 - 20/)).toBeVisible();
+    expect(await screen.findByText(/11 - 20/)).toBeVisible();
 
     const [titelFilter] = screen.getAllByPlaceholderText("...");
     await user.type(titelFilter, "Aanvraag{Enter}");
-    await sleep();
-    fixture.detectChanges();
 
-    expect(screen.getByText(/1 - 10/)).toBeVisible();
+    expect(await screen.findByText(/1 - 10/)).toBeVisible();
   });
 
   it.each([
@@ -328,9 +331,10 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
       screen.getByRole("button", { name: "actie.pagina.volgende" }),
     );
 
-    await showDocuments([], 1);
+    expect(rememberedParameters().page).toBe(1);
+    await answerListRequests([], 1);
 
-    expect(rememberedParameters().page).toBe(0);
+    await waitFor(() => expect(rememberedParameters().page).toBe(0));
   });
 
   it("remembers the sorting column that was clicked, back on the first page", async () => {
@@ -421,7 +425,6 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
     listRequests();
 
     await user.click(screen.getByRole("combobox", { name: /filter.alle/ }));
-    await settle();
 
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
       expect.stringContaining("filter.alle"),
@@ -458,11 +461,10 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
 
   describe("when loading the list fails", () => {
     async function failListRequests() {
-      await settle();
-      listRequests().forEach((request) =>
+      (await nextListRequests()).forEach((request) =>
         request.flush(null, { status: 404, statusText: "Not Found" }),
       );
-      await settle();
+      expect(await screen.findByRole("dialog")).toBeVisible();
     }
 
     function titelFilter() {
@@ -477,10 +479,9 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
         screen.getByRole("button", { name: "actie.pagina.volgende" }),
       );
       await failListRequests();
-      TestBed.inject(MatDialog).closeAll();
-      await settle();
+      await closeDialogs();
 
-      expect(screen.getByText(/1 - 10/)).toBeVisible();
+      expect(await screen.findByText(/1 - 10/)).toBeVisible();
       expect(documentRow()).toBeVisible();
     });
 
@@ -491,7 +492,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
       await user.type(titelFilter(), "Andere titel{Enter}");
       await failListRequests();
 
-      expect(titelFilter()).toHaveValue("");
+      await waitFor(() => expect(titelFilter()).toHaveValue(""));
       expect(rememberedParameters().titel).toBeFalsy();
     });
 
@@ -500,6 +501,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
       await showDocuments([detachedDocument]);
       await user.type(titelFilter(), "Andere titel{Enter}");
       await failListRequests();
+      await waitFor(() => expect(titelFilter()).toHaveValue(""));
 
       await user.type(titelFilter(), "Weer een titel{Enter}");
 
@@ -515,13 +517,12 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
     }
 
     async function flushSearches() {
-      await settle();
       httpTestingController
         .match((request) =>
           request.url.includes("/rest/gebruikersvoorkeuren/zoekopdracht"),
         )
         .forEach((request) => request.flush([]));
-      await settle();
+      await waitFor(() => expect(clearFilterButton()).toBeEnabled());
     }
 
     beforeEach(() => {
@@ -647,10 +648,10 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
         name: "actie.document.koppelen",
       }),
     );
-    await sleep();
-    fixture.detectChanges();
 
-    expect(screen.getByText("informatieobject.koppelen.uitleg")).toBeVisible();
+    expect(
+      await screen.findByText("informatieobject.koppelen.uitleg"),
+    ).toBeVisible();
   });
 
   describe("selecting documents", () => {
@@ -759,7 +760,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
       );
       await showDocuments([detachedDocument, secondDetachedDocument], 30);
 
-      expect(selectAllCheckbox()).not.toBeChecked();
+      await waitFor(() => expect(selectAllCheckbox()).not.toBeChecked());
       expect(queryBulkButton("actie.verwijderen")).toBeNull();
     });
 
@@ -770,7 +771,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
       await user.click(screen.getByRole("columnheader", { name: "titel" }));
       await showDocuments([detachedDocument, secondDetachedDocument]);
 
-      expect(selectAllCheckbox()).not.toBeChecked();
+      await waitFor(() => expect(selectAllCheckbox()).not.toBeChecked());
     });
 
     it("clears the selection when a filter changes", async () => {
@@ -781,7 +782,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
       await user.type(titelFilter, "Aanvraag{Enter}");
       await showDocuments([detachedDocument, secondDetachedDocument]);
 
-      expect(selectAllCheckbox()).not.toBeChecked();
+      await waitFor(() => expect(selectAllCheckbox()).not.toBeChecked());
     });
 
     it("clears a selection made while the list was reloading", async () => {
@@ -793,7 +794,7 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
 
       await showDocuments([detachedDocument, secondDetachedDocument], 30);
 
-      expect(selectAllCheckbox()).not.toBeChecked();
+      await waitFor(() => expect(selectAllCheckbox()).not.toBeChecked());
       expect(queryBulkButton("actie.verwijderen")).toBeNull();
     });
 
@@ -801,17 +802,13 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
       await showTwoDocuments();
       await user.click(selectAllCheckbox());
 
-      TestBed.runInInjectionContext(() =>
-        injectMutation(() =>
-          TestBed.inject(
-            OntkoppeldeDocumentenService,
-          ).linkOntkoppeldeDocumenten(),
-        ),
+      injectTestMutation(
+        TestBed.inject(
+          OntkoppeldeDocumentenService,
+        ).linkOntkoppeldeDocumenten(),
       ).mutate({ ids: [42, 43], nieuweZaakID: "fakeZaakId", documenten: [] });
-      await sleep();
-      fixture.detectChanges();
 
-      expect(bulkButton("actie.koppelen")).toBeDisabled();
+      await waitFor(() => expect(bulkButton("actie.koppelen")).toBeDisabled());
       expect(bulkButton("actie.verwijderen")).toBeDisabled();
     });
 
@@ -940,15 +937,14 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
             { id: 43, titel: "Tweede formulier", foutcode: "VERGRENDELD" },
           ],
         });
-        await sleep();
-        fixture.detectChanges();
 
-        const dialog = screen.getByRole("dialog");
-        expect(within(dialog).getByText("Tweede formulier")).toBeVisible();
         expect(
-          within(dialog).getByText(
+          await screen.findByText(
             /ontkoppelde-documenten.bulk.foutcode.vergrendeld/,
           ),
+        ).toBeVisible();
+        expect(
+          within(screen.getByRole("dialog")).getByText("Tweede formulier"),
         ).toBeVisible();
       });
 
@@ -967,11 +963,9 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
             { id: 43, titel: "Tweede formulier", foutcode: "OPEN_ZAAK_FOUT" },
           ],
         });
-        await sleep();
-        fixture.detectChanges();
 
         expect(
-          within(screen.getByRole("dialog")).getByText(
+          await screen.findByText(
             /ontkoppelde-documenten.bulk.foutcode.verwijderen.open-zaak-fout/,
           ),
         ).toBeVisible();
@@ -984,12 +978,6 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
           }),
         );
         await sleep();
-      }
-
-      async function closeDialogs() {
-        TestBed.inject(MatDialog).closeAll();
-        await sleep();
-        fixture.detectChanges();
       }
 
       it("keeps only the documents that failed selected once the list has reloaded", async () => {
@@ -1045,17 +1033,17 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
             },
           ],
         });
-        await settle();
-        listRequests().forEach((request) =>
+        (await nextListRequests()).forEach((request) =>
           request.flush(null, { status: 404, statusText: "Not Found" }),
         );
-        await settle();
+        await sleep();
         await closeDialogs();
-        fixture.detectChanges();
 
-        expect(
-          screen.queryByRole("row", { name: /Aanvraag formulier/ }),
-        ).toBeNull();
+        await waitFor(() =>
+          expect(
+            screen.queryByRole("row", { name: /Aanvraag formulier/ }),
+          ).toBeNull(),
+        );
         expect(
           within(
             screen.getByRole("row", { name: /Tweede formulier/ }),
@@ -1085,9 +1073,11 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
         httpTestingController
           .expectOne(BULK_DELETE_URL)
           .flush({ verwerkt: [42, 43], mislukt: [] });
-        await showDocuments([{ ...detachedDocument }]);
+        await answerListRequests([{ ...detachedDocument }]);
 
-        expect(queryBulkButton("actie.verwijderen")).toBeNull();
+        await waitFor(() =>
+          expect(queryBulkButton("actie.verwijderen")).toBeNull(),
+        );
       });
     });
 
@@ -1097,11 +1087,9 @@ describe(OntkoppeldeDocumentenListComponent.name, () => {
         await user.click(selectAllCheckbox());
 
         await user.click(bulkButton("actie.koppelen"));
-        await sleep();
-        fixture.detectChanges();
 
         expect(
-          screen.getByText("informatieobject.koppelen.bulk.uitleg"),
+          await screen.findByText("informatieobject.koppelen.bulk.uitleg"),
         ).toBeVisible();
       });
     });

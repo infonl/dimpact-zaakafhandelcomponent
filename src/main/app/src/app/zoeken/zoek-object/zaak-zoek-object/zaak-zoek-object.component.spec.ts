@@ -3,11 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatSidenav } from "@angular/material/sidenav";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../../shared/utils/generated-types";
@@ -34,24 +33,17 @@ const makeZaak = (fields: Partial<GeneratedType<"RestZaakZoekObject">> = {}) =>
   });
 
 describe(ZaakZoekObjectComponent.name, () => {
-  let fixture: ComponentFixture<ZaakZoekObjectComponent>;
-  let sideNav: MatSidenav;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ZaakZoekObjectComponent],
+  const renderZaak = async () => {
+    const sideNav = fromPartial<MatSidenav>({ close: jest.fn() });
+    const { container, rerender } = await render(ZaakZoekObjectComponent, {
+      inputs: { zaak: makeZaak(), sideNav },
       providers: [
         provideTranslateService(),
         provideRouter([{ path: "**", children: [] }]),
       ],
-    }).compileComponents();
-
-    sideNav = fromPartial<MatSidenav>({ close: jest.fn() });
-    fixture = TestBed.createComponent(ZaakZoekObjectComponent);
-    fixture.componentRef.setInput("zaak", makeZaak());
-    fixture.componentRef.setInput("sideNav", sideNav);
-    fixture.detectChanges();
-  });
+    });
+    return { container, rerender, sideNav };
+  };
 
   it.each([
     ["zaaktype", "fakeZaaktypeOmschrijving"],
@@ -65,18 +57,23 @@ describe(ZaakZoekObjectComponent.name, () => {
     ["einddatum", "02/15/2026"],
     ["omschrijving", "fakeOmschrijving"],
     ["toelichting", "fakeToelichting"],
-  ])("shows the %s of the zaak under its label", (label, value) => {
+  ])("shows the %s of the zaak under its label", async (label, value) => {
+    const { container } = await renderZaak();
+
     expect(screen.getByText(label)).toBeVisible();
-    expect(fixture.nativeElement).toHaveTextContent(`${label} ${value}`);
+    expect(container).toHaveTextContent(`${label} ${value}`);
   });
 
-  it("links to the zaak", () => {
+  it("links to the zaak", async () => {
+    await renderZaak();
+
     expect(
       screen.getByRole("link", { name: "fakeZaakIdentificatie" }),
     ).toHaveAttribute("href", "/zaken/fakeZaakIdentificatie");
   });
 
   it("closes the side nav when the link to the zaak is followed", async () => {
+    const { sideNav } = await renderZaak();
     const user = userEvent.setup({ delay: null });
 
     await user.click(
@@ -86,15 +83,18 @@ describe(ZaakZoekObjectComponent.name, () => {
     expect(sideNav.close).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the zaak that replaced the previous one", () => {
-    fixture.componentRef.setInput(
-      "zaak",
-      makeZaak({
-        identificatie: "fakeZaakIdentificatie2",
-        zaaktypeOmschrijving: "fakeZaaktypeOmschrijving2",
-      }),
-    );
-    fixture.detectChanges();
+  it("shows the zaak that replaced the previous one", async () => {
+    const { rerender } = await renderZaak();
+
+    await rerender({
+      inputs: {
+        zaak: makeZaak({
+          identificatie: "fakeZaakIdentificatie2",
+          zaaktypeOmschrijving: "fakeZaaktypeOmschrijving2",
+        }),
+      },
+      partialUpdate: true,
+    });
 
     expect(screen.getByText("fakeZaaktypeOmschrijving2")).toBeVisible();
     expect(

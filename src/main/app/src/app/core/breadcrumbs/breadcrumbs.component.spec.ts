@@ -50,7 +50,7 @@ describe(BreadcrumbsComponent.name, () => {
   }
 
   async function navigateTo(...urls: string[]) {
-    const { fixture } = await render(BreadcrumbsComponent, {
+    const { navigate } = await render(BreadcrumbsComponent, {
       providers: [
         provideTranslateService(),
         provideRouter([
@@ -170,10 +170,9 @@ describe(BreadcrumbsComponent.name, () => {
     });
     TestBed.inject(TranslateService).use("nl");
     for (const url of urls) {
-      await TestBed.inject(Router).navigateByUrl(url);
+      await navigate(url);
     }
-    fixture.detectChanges();
-    return fixture;
+    return navigate;
   }
 
   function crumbs() {
@@ -360,30 +359,35 @@ describe(BreadcrumbsComponent.name, () => {
   });
 
   it("shows the lock as soon as the zaak is saved as zaakspecifiek geautoriseerd, without a navigation", async () => {
-    const fixture = await navigateTo("/zaken/mijn", "/zaken/ZAAK-1");
+    await navigateTo("/zaken/mijn", "/zaken/ZAAK-1");
 
     TestBed.inject(ZakenService).cacheZaak(zaak("ZAAK-1", true));
-    fixture.detectChanges();
 
+    expect(
+      await within(screen.getByRole("heading", { level: 1 })).findByRole(
+        "img",
+        {
+          name: "Zaakspecifiek geautoriseerd",
+        },
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("removes the lock as soon as the zaakspecifieke autorisatie of the zaak is lifted, without a navigation", async () => {
+    await navigateTo("/zaken/mijn", "/zaken/ZAAK-ZAAKSPECIFIEK");
     expect(
       within(screen.getByRole("heading", { level: 1 })).getByRole("img", {
         name: "Zaakspecifiek geautoriseerd",
       }),
     ).toBeInTheDocument();
-  });
-
-  it("removes the lock as soon as the zaakspecifieke autorisatie of the zaak is lifted, without a navigation", async () => {
-    const fixture = await navigateTo(
-      "/zaken/mijn",
-      "/zaken/ZAAK-ZAAKSPECIFIEK",
-    );
 
     TestBed.inject(ZakenService).cacheZaak(zaak("ZAAK-ZAAKSPECIFIEK", false));
-    fixture.detectChanges();
 
-    expect(
-      screen.queryByRole("img", { name: "Zaakspecifiek geautoriseerd" }),
-    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("img", { name: "Zaakspecifiek geautoriseerd" }),
+      ).not.toBeInTheDocument(),
+    );
   });
 
   it("saves the changed zaakspecifieke autorisatie in the trail of the page, for a reload", async () => {
@@ -402,11 +406,10 @@ describe(BreadcrumbsComponent.name, () => {
   });
 
   it("keeps the changed lock on the zaak crumb when a taak is opened after the save", async () => {
-    const fixture = await navigateTo("/zaken/mijn", "/zaken/ZAAK-1");
+    const navigate = await navigateTo("/zaken/mijn", "/zaken/ZAAK-1");
     TestBed.inject(ZakenService).cacheZaak(zaak("ZAAK-1", true));
 
-    await TestBed.inject(Router).navigateByUrl("/taken/1");
-    fixture.detectChanges();
+    await navigate("/taken/1");
 
     expect(
       within(screen.getByRole("link", { name: /ZAAK-1/ })).getByRole("img", {
@@ -416,26 +419,22 @@ describe(BreadcrumbsComponent.name, () => {
   });
 
   it("shows the current zaakspecifieke autorisatie of the zaak when its page is restored from the history", async () => {
-    const fixture = await navigateTo(
-      "/zaken/mijn",
-      "/zaken/ZAAK-ZAAKSPECIFIEK",
-      "/taken/1",
-    );
+    await navigateTo("/zaken/mijn", "/zaken/ZAAK-ZAAKSPECIFIEK", "/taken/1");
     zaakspecifiekGeautoriseerdeZaken = [];
 
     TestBed.inject(Location).back();
 
     await waitFor(() =>
-      expect(TestBed.inject(Router).url).toBe("/zaken/ZAAK-ZAAKSPECIFIEK"),
+      expect(crumbs()).toEqual(["Mijn zaken", "ZAAK-ZAAKSPECIFIEK"]),
     );
-    fixture.detectChanges();
+    expect(TestBed.inject(Router).url).toBe("/zaken/ZAAK-ZAAKSPECIFIEK");
     expect(
       screen.queryByRole("img", { name: "Zaakspecifiek geautoriseerd" }),
     ).not.toBeInTheDocument();
   });
 
   it("shows the lock on a page restored from the history whose saved trail has no details of its zaak", async () => {
-    const fixture = await navigateTo(
+    const navigate = await navigateTo(
       "/zaken/mijn",
       "/zaken/ZAAK-ZAAKSPECIFIEK",
     );
@@ -447,14 +446,14 @@ describe(BreadcrumbsComponent.name, () => {
         key,
       })),
     });
-    await TestBed.inject(Router).navigateByUrl("/taken/1");
+    await navigate("/taken/1");
 
     location.back();
 
     await waitFor(() =>
-      expect(TestBed.inject(Router).url).toBe("/zaken/ZAAK-ZAAKSPECIFIEK"),
+      expect(crumbs().at(-1)).toContain("ZAAK-ZAAKSPECIFIEK"),
     );
-    fixture.detectChanges();
+    expect(TestBed.inject(Router).url).toBe("/zaken/ZAAK-ZAAKSPECIFIEK");
     expect(
       within(screen.getByRole("listitem", { current: "page" })).getByRole(
         "img",

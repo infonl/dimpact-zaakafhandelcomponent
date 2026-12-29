@@ -12,12 +12,12 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import {
@@ -32,7 +32,6 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { TakenMijnComponent } from "./taken-mijn.component";
 
 describe(TakenMijnComponent.name, () => {
-  let fixture: ComponentFixture<TakenMijnComponent>;
   let httpTestingController: HttpTestingController;
 
   const user = userEvent.setup();
@@ -42,7 +41,7 @@ describe(TakenMijnComponent.name, () => {
   });
 
   async function renderTakenMijn() {
-    const { fixture: renderedFixture } = await render(TakenMijnComponent, {
+    await render(TakenMijnComponent, {
       providers: [
         provideTranslateService(),
         provideRouter([]),
@@ -68,30 +67,18 @@ describe(TakenMijnComponent.name, () => {
       ],
     });
 
-    fixture = renderedFixture;
     httpTestingController = TestBed.inject(HttpTestingController);
-  }
-
-  /** The search query starts its request, and hands over its response, in effects. */
-  async function runEffects() {
-    await sleep();
-    fixture.detectChanges();
-    await sleep();
   }
 
   async function showTaken(
     taken: Partial<GeneratedType<"RestTaakZoekObject">>[],
   ) {
-    await runEffects();
-    httpTestingController
-      .match("/rest/zoeken/list")
-      .forEach((request) =>
-        request.flush({ totaal: taken.length, resultaten: taken, filters: {} }),
-      );
-    await runEffects();
-    // the table creates the row views in one pass and binds their cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
+    const request = await waitFor(() =>
+      httpTestingController.expectOne("/rest/zoeken/list"),
+    );
+    request.flush({ totaal: taken.length, resultaten: taken, filters: {} });
+    const name = taken[0]?.naam ?? "msg.geen.gegevens.gevonden";
+    expect(await screen.findByText(name)).toBeVisible();
   }
 
   function columnHeaderNames() {
@@ -209,14 +196,12 @@ describe(TakenMijnComponent.name, () => {
       within(screen.getByRole("listbox")).getByRole("option", { name: "naam" }),
     );
     await user.click(columnPicker);
-    fixture.detectChanges();
 
     expect(columnHeaderNames()).not.toContain("naam");
 
     await user.click(
       screen.getByRole("button", { name: "actie.kolommen.reset" }),
     );
-    fixture.detectChanges();
 
     expect(columnHeaderNames()).toContain("naam");
   });

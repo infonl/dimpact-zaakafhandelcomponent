@@ -13,11 +13,11 @@ import {
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
 import { inputBinding, outputBinding } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY } from "rxjs";
 import { deepFreeze, fromPartial } from "src/test-helpers";
@@ -83,7 +83,6 @@ const contactDetails = fromPartial<GeneratedType<"RestContactDetails">>({
 });
 
 describe(MailCreateComponent.name, () => {
-  let fixture: ComponentFixture<MailCreateComponent>;
   let httpTestingController: HttpTestingController;
   let mailVerstuurd: jest.Mock;
   let openSnackbar: jest.SpyInstance;
@@ -96,7 +95,7 @@ describe(MailCreateComponent.name, () => {
   async function setup(zaak: GeneratedType<"RestZaak"> = zaakMetInitiator) {
     mailVerstuurd = jest.fn();
 
-    const view = await render(MailCreateComponent, {
+    await render(MailCreateComponent, {
       bindings: [
         inputBinding("zaak", () => zaak),
         inputBinding("sideNav", () => sideNav),
@@ -112,7 +111,6 @@ describe(MailCreateComponent.name, () => {
       ],
     });
 
-    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     openSnackbar = jest
       .spyOn(TestBed.inject(UtilService), "openSnackbar")
@@ -139,14 +137,28 @@ describe(MailCreateComponent.name, () => {
       );
     }
 
-    await settle();
+    await waitForPrefilledForm();
+    await waitFor(() =>
+      expect(verzenderSelect()).toHaveTextContent("beheerder@example.com"),
+    );
+    if (withContactDetails) {
+      expect(
+        await screen.findByRole("button", {
+          name: "actie.contact.email.toevoegen",
+        }),
+      ).toBeVisible();
+    }
   }
 
-  async function settle() {
-    for (let cycle = 0; cycle < 3; cycle++) {
-      await sleep();
-      fixture.detectChanges();
-    }
+  async function waitForPrefilledForm() {
+    expect(await screen.findByText("Geachte,")).toBeVisible();
+    expect(
+      await screen.findByRole("row", { name: /Document 1/ }),
+    ).toBeVisible();
+  }
+
+  function verzenderSelect() {
+    return screen.getByRole("combobox", { name: "Verzender" });
   }
 
   function ontvangerField() {
@@ -183,8 +195,6 @@ describe(MailCreateComponent.name, () => {
     for (const attachment of attachments) {
       await user.click(documentCheckbox(attachment));
     }
-
-    fixture.detectChanges();
   }
 
   it("closes the side navigation when the close button is clicked", async () => {
@@ -378,16 +388,14 @@ describe(MailCreateComponent.name, () => {
       { path: { uuid: ZAAK_UUID } },
     ];
 
-    function verzenderSelect() {
-      return screen.getByRole("combobox", { name: "Verzender" });
-    }
-
     async function respondToRemainingRequests() {
-      await sleep();
-      httpTestingController.expectOne(mailtemplateUrl).flush(mailtemplate);
+      const mailtemplateRequest = await waitFor(() =>
+        httpTestingController.expectOne(mailtemplateUrl),
+      );
+      mailtemplateRequest.flush(mailtemplate);
       httpTestingController.expectOne(documentsUrl).flush(documents);
       httpTestingController.expectOne(contactDetailsUrl).flush(contactDetails);
-      await settle();
+      await waitForPrefilledForm();
     }
 
     function withoutDefault(afzender: GeneratedType<"RestZaakAfzender">) {
@@ -400,7 +408,7 @@ describe(MailCreateComponent.name, () => {
       await respondToRemainingRequests();
     }
 
-    async function arriveReRead(mail: string) {
+    function arriveReRead(mail: string) {
       const nieuweDefault = fromPartial<GeneratedType<"RestZaakAfzender">>({
         isDefaultMail: true,
         mail,
@@ -409,14 +417,15 @@ describe(MailCreateComponent.name, () => {
         ...afzenders.map(withoutDefault),
         nieuweDefault,
       ]);
-      await settle();
     }
 
     it("offers the cached afzenders and preselects the default without reading them again, so that opening the form again is immediate", async () => {
       await setupOnFilledCache();
 
       httpTestingController.expectNone(afzendersUrl);
-      expect(verzenderSelect()).toHaveTextContent("beheerder@example.com");
+      await waitFor(() =>
+        expect(verzenderSelect()).toHaveTextContent("beheerder@example.com"),
+      );
 
       await user.click(verzenderSelect());
       expect(
@@ -437,7 +446,13 @@ describe(MailCreateComponent.name, () => {
       await user.click(
         screen.getByRole("option", { name: /gemeente@example.com/ }),
       );
-      await arriveReRead("nieuwe-default@example.com");
+      arriveReRead("nieuwe-default@example.com");
+      await user.click(verzenderSelect());
+      expect(
+        await screen.findByRole("option", {
+          name: /nieuwe-default@example.com/,
+        }),
+      ).toBeVisible();
 
       expect(verzenderSelect()).toHaveTextContent("gemeente@example.com");
     });
@@ -445,9 +460,13 @@ describe(MailCreateComponent.name, () => {
     it("follows a re-read of the afzenders while the user has not chosen a verzender", async () => {
       await setupOnFilledCache();
 
-      await arriveReRead("nieuwe-default@example.com");
+      arriveReRead("nieuwe-default@example.com");
 
-      expect(verzenderSelect()).toHaveTextContent("nieuwe-default@example.com");
+      await waitFor(() =>
+        expect(verzenderSelect()).toHaveTextContent(
+          "nieuwe-default@example.com",
+        ),
+      );
     });
   });
 });

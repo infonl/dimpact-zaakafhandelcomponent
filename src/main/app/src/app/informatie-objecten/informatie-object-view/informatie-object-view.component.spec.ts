@@ -4,22 +4,19 @@
  *
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { Location } from "@angular/common";
 import { HttpTestingController } from "@angular/common/http/testing";
 import { Component, input } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
-import { MatNavListItemHarness } from "@angular/material/list/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { ActivatedRoute, Router } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
-import { screen, waitFor } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of, ReplaySubject } from "rxjs";
 import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
-import { sleep } from "../../../../setupJest";
+import { sleep, testQueryClient } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { ConfirmDialogData } from "../../shared/confirm-dialog/confirm-dialog.component";
 import { RedenDialogData } from "../../shared/dialog/reden-dialog-form/reden-dialog-form.component";
@@ -46,9 +43,6 @@ class InformatieObjectEditStubComponent {
 describe(InformatieObjectViewComponent.name, () => {
   const user = userEvent.setup();
 
-  let component: InformatieObjectViewComponent;
-  let fixture: ComponentFixture<typeof component>;
-  let loader: HarnessLoader;
   let httpTestingController: HttpTestingController;
 
   const mockActivatedRoute = {
@@ -106,39 +100,56 @@ describe(InformatieObjectViewComponent.name, () => {
     });
   }
 
+  const expectRequest = (
+    match: Parameters<HttpTestingController["expectOne"]>[0],
+  ) => waitFor(() => httpTestingController.expectOne(match));
+
+  // The menu gets its header once the document and its zaak are read; a closed menu shows an icon instead.
+  const menuHeader = () =>
+    within(screen.getByRole("navigation")).getByText(
+      /^(informatieobject|more_horiz)$/,
+    );
+
   async function answerReads({
     laatsteVersie = enkelvoudigInformatieobject,
     zaakInformatieobjecten = [zaakInformatieobject],
     historie = [],
   }: Reads = {}) {
-    await sleep();
-    httpTestingController.expectOne(documentUrl).flush(laatsteVersie);
-    httpTestingController
-      .expectOne(`${documentUrl}/zaakinformatieobjecten`)
-      .flush(zaakInformatieobjecten);
-    httpTestingController.expectOne(`${documentUrl}/historie`).flush(historie);
-    await sleep();
-    TestBed.tick();
-    httpTestingController
-      .match(`/rest/zaken/zaak/id/${zaak.identificatie}`)
-      .forEach((request) => request.flush(zaak));
-    await sleep();
-    TestBed.tick();
-    fixture.detectChanges();
+    (await expectRequest(documentUrl)).flush(laatsteVersie);
+    (await expectRequest(`${documentUrl}/zaakinformatieobjecten`)).flush(
+      zaakInformatieobjecten,
+    );
+    (await expectRequest(`${documentUrl}/historie`)).flush(historie);
+    await waitFor(() => {
+      httpTestingController
+        .match(`/rest/zaken/zaak/id/${zaak.identificatie}`)
+        .forEach((request) => request.flush(zaak));
+      expect(testQueryClient.isFetching()).toBe(0);
+      expect(menuHeader()).toBeInTheDocument();
+    });
   }
 
   async function openView(
     reads: Reads = {},
     routeInformatieObject = enkelvoudigInformatieobject,
   ) {
-    fixture = TestBed.createComponent(InformatieObjectViewComponent);
-    component = fixture.componentInstance;
-    loader = TestbedHarnessEnvironment.loader(fixture);
-
     mockActivatedRoute.data.next({ informatieObject: routeInformatieObject });
-    fixture.detectChanges();
+    const { fixture } = await render(InformatieObjectViewComponent, {
+      providers: [
+        provideTranslateService(),
+        { provide: ActivatedRoute, useValue: mockActivatedRoute },
+      ],
+      importOverrides: [
+        {
+          replace: InformatieObjectEditComponent,
+          with: InformatieObjectEditStubComponent,
+        },
+      ],
+    });
+    httpTestingController = TestBed.inject(HttpTestingController);
 
     await answerReads(reads);
+    return fixture.componentInstance;
   }
 
   function sendDocumentUpdate() {
@@ -148,28 +159,8 @@ describe(InformatieObjectViewComponent.name, () => {
     );
   }
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [InformatieObjectViewComponent],
-      providers: [
-        provideTranslateService(),
-        {
-          provide: ActivatedRoute,
-          useValue: mockActivatedRoute,
-        },
-      ],
-    })
-      .overrideComponent(InformatieObjectViewComponent, {
-        remove: { imports: [InformatieObjectEditComponent] },
-        add: { imports: [InformatieObjectEditStubComponent] },
-      })
-      .compileComponents();
-
-    httpTestingController = TestBed.inject(HttpTestingController);
-  });
-
   it("resizes the content along with the menu, so that the document card does not end up behind a menu that renders after the page", async () => {
-    await openView();
+    const component = await openView();
 
     expect(component.sideNavContainer().autosize).toBe(true);
   });
@@ -190,14 +181,13 @@ describe(InformatieObjectViewComponent.name, () => {
       await user.click(
         screen.getByRole("button", { name: "actie.menu.aanpassen" }),
       );
-      fixture.detectChanges();
       await sleep(100);
 
       expect(closestInertElement()).toBeNull();
     });
 
     it("blocks the document while the actions panel is open", async () => {
-      await openView();
+      const component = await openView();
 
       await component.actionsSidenav().open();
 
@@ -206,11 +196,10 @@ describe(InformatieObjectViewComponent.name, () => {
 
     it("makes the document usable again once the actions panel closes, also with the menu in auto mode", async () => {
       SideNavUtil.store(MenuMode.CLOSED);
-      await openView();
+      const component = await openView();
       await user.click(
         screen.getByRole("button", { name: "actie.menu.aanpassen" }),
       );
-      fixture.detectChanges();
       await component.actionsSidenav().open();
       await waitFor(() => expect(closestInertElement()).not.toBeNull());
 
@@ -232,14 +221,15 @@ describe(InformatieObjectViewComponent.name, () => {
         ],
       });
 
-      expect(screen.getAllByText("fakeTitel").length).toBeGreaterThan(0);
+      expect((await screen.findAllByText("fakeTitel")).length).toBeGreaterThan(
+        0,
+      );
       await user.click(screen.getByRole("tab", { name: /historie/ }));
-      fixture.detectChanges();
       expect(await screen.findByText("fakeUserName")).toBeInTheDocument();
     });
 
     it("keeps showing the older version that the user opened", async () => {
-      await openView(
+      const component = await openView(
         { laatsteVersie: { ...enkelvoudigInformatieobject, versie: 2 } },
         { ...enkelvoudigInformatieobject, versie: 1, titel: "fakeOudeTitel" },
       );
@@ -254,6 +244,11 @@ describe(InformatieObjectViewComponent.name, () => {
         },
       });
 
+      await waitFor(() =>
+        expect(component.laatsteVersieInfoObject()?.titel).toBe(
+          "fakeNieuweTitel",
+        ),
+      );
       expect(screen.getAllByText("fakeOudeTitel").length).toBeGreaterThan(0);
     });
   });
@@ -262,21 +257,12 @@ describe(InformatieObjectViewComponent.name, () => {
     const laatsteVersie = withRechten({ canLezen: true }, { versie: 2 });
     const oudereVersie = withRechten({ canLezen: true }, { versie: 1 });
 
-    async function arriveRoute(
-      informatieObject: GeneratedType<"RestEnkelvoudigInformatieobject">,
-    ) {
-      mockActivatedRoute.data.next({ informatieObject });
-      await sleep();
-      TestBed.tick();
-      fixture.detectChanges();
-    }
-
     async function goToOlderVersionWithLatestArrivingFirst() {
+      await openView({ laatsteVersie }, laatsteVersie);
       TestBed.inject(TranslateService).setTranslation("nl", {
         "versie.x.van": "versie {{versie}} van {{laatsteVersie}}",
       });
       TestBed.inject(TranslateService).use("nl");
-      await openView({ laatsteVersie }, laatsteVersie);
 
       void receiveScreenEvent(
         "ENKELVOUDIG_INFORMATIEOBJECT",
@@ -284,25 +270,27 @@ describe(InformatieObjectViewComponent.name, () => {
       );
       await answerReads({ laatsteVersie });
 
-      await arriveRoute(oudereVersie);
+      mockActivatedRoute.data.next({ informatieObject: oudereVersie });
     }
 
     it("names that version in the label, also when the re-read of the latest version arrives before the route", async () => {
       await goToOlderVersionWithLatestArrivingFirst();
 
-      expect(screen.getByText("versie 1 van 2")).toBeInTheDocument();
+      expect(await screen.findByText("versie 1 van 2")).toBeInTheDocument();
     });
 
     it("downloads that version, also when the re-read of the latest version arrives before the route", async () => {
       await goToOlderVersionWithLatestArrivingFirst();
 
-      expect(
-        screen.getByRole("link", { name: /actie\.downloaden/ }),
-      ).toHaveAttribute(
-        "href",
-        TestBed.inject(InformatieObjectenService).getDownloadURL(
-          enkelvoudigInformatieobject.uuid,
-          1,
+      await waitFor(() =>
+        expect(
+          screen.getByRole("link", { name: /actie\.downloaden/ }),
+        ).toHaveAttribute(
+          "href",
+          TestBed.inject(InformatieObjectenService).getDownloadURL(
+            enkelvoudigInformatieobject.uuid,
+            1,
+          ),
         ),
       );
     });
@@ -310,26 +298,24 @@ describe(InformatieObjectViewComponent.name, () => {
 
   describe("actie.nieuwe.versie.toevoegen", () => {
     it("reads the current version once and answers the next click from the cache, because the maps keep it current", async () => {
-      await openView({
+      const component = await openView({
         laatsteVersie: withRechten({ canToevoegenNieuweVersie: true }),
       });
       const gegevens = fromPartial<
         GeneratedType<"RestEnkelvoudigInformatieObjectVersieGegevens">
       >({ uuid: enkelvoudigInformatieobject.uuid });
 
-      const clickNieuweVersie = async () => {
-        await user.click(
+      const clickNieuweVersie = () =>
+        user.click(
           screen.getByRole("button", { name: "actie.nieuwe.versie.toevoegen" }),
         );
-        await sleep();
-      };
 
       await clickNieuweVersie();
-      httpTestingController
-        .expectOne(`${documentUrl}/huidigeversie`)
-        .flush(gegevens);
-      await sleep();
+      (await expectRequest(`${documentUrl}/huidigeversie`)).flush(gegevens);
+      await waitFor(() => expect(component.actionsSidenav().opened).toBe(true));
+      await component.actionsSidenav().close();
       await clickNieuweVersie();
+      await waitFor(() => expect(component.actionsSidenav().opened).toBe(true));
 
       httpTestingController.expectNone(`${documentUrl}/huidigeversie`);
     });
@@ -339,23 +325,20 @@ describe(InformatieObjectViewComponent.name, () => {
         laatsteVersie: withRechten({ canToevoegenNieuweVersie: false }),
       });
 
-      const button = await loader.getHarnessOrNull(
-        MatNavListItemHarness.with({ title: "actie.nieuwe.versie.toevoegen" }),
-      );
-
-      expect(button).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "actie.nieuwe.versie.toevoegen" }),
+      ).not.toBeInTheDocument();
     });
 
     it("should open the sidebar with the current version once it is read", async () => {
-      await openView({
+      const component = await openView({
         laatsteVersie: withRechten({ canToevoegenNieuweVersie: true }),
       });
 
       await user.click(
         screen.getByRole("button", { name: "actie.nieuwe.versie.toevoegen" }),
       );
-      await sleep();
-      httpTestingController.expectOne(`${documentUrl}/huidigeversie`).flush(
+      (await expectRequest(`${documentUrl}/huidigeversie`)).flush(
         fromPartial<
           GeneratedType<"RestEnkelvoudigInformatieObjectVersieGegevens">
         >({
@@ -363,9 +346,8 @@ describe(InformatieObjectViewComponent.name, () => {
           titel: enkelvoudigInformatieobject.titel,
         }),
       );
-      await sleep();
 
-      expect(component.actionsSidenav().opened).toBe(true);
+      await waitFor(() => expect(component.actionsSidenav().opened).toBe(true));
     });
   });
 
@@ -377,13 +359,13 @@ describe(InformatieObjectViewComponent.name, () => {
       const windowOpen = jest.spyOn(window, "open").mockImplementation();
 
       await user.click(screen.getByRole("button", { name: "actie.bewerken" }));
-      await sleep();
-      httpTestingController
-        .expectOne(`${documentUrl}/edit?zaak=${zaak.uuid}`)
-        .flush("https://edit-url");
-      await sleep();
+      (await expectRequest(`${documentUrl}/edit?zaak=${zaak.uuid}`)).flush(
+        "https://edit-url",
+      );
 
-      expect(windowOpen).toHaveBeenCalledWith("https://edit-url");
+      await waitFor(() =>
+        expect(windowOpen).toHaveBeenCalledWith("https://edit-url"),
+      );
     });
   });
 
@@ -393,11 +375,9 @@ describe(InformatieObjectViewComponent.name, () => {
         laatsteVersie: withRechten({ canConverteren: true }),
       });
 
-      const button = await loader.getHarness(
-        MatNavListItemHarness.with({ title: "actie.converteren" }),
-      );
-
-      expect(button).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "actie.converteren" }),
+      ).toBeInTheDocument();
     });
 
     it("should not have a button when the document is of format DOCX and the user does not have the right to convert a document", async () => {
@@ -405,11 +385,9 @@ describe(InformatieObjectViewComponent.name, () => {
         laatsteVersie: withRechten({ canConverteren: false }),
       });
 
-      const button = await loader.getHarnessOrNull(
-        MatNavListItemHarness.with({ title: "actie.converteren" }),
-      );
-
-      expect(button).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "actie.converteren" }),
+      ).not.toBeInTheDocument();
     });
 
     it("should not have a button when the document is of format TEXT and the user has the right to convert a document", async () => {
@@ -418,11 +396,9 @@ describe(InformatieObjectViewComponent.name, () => {
         { ...enkelvoudigInformatieobject, formaat: FileFormat.TEXT },
       );
 
-      const button = await loader.getHarnessOrNull(
-        MatNavListItemHarness.with({ title: "actie.converteren" }),
-      );
-
-      expect(button).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "actie.converteren" }),
+      ).not.toBeInTheDocument();
     });
 
     it("converts the document within its zaak to PDF", async () => {
@@ -433,9 +409,7 @@ describe(InformatieObjectViewComponent.name, () => {
       await user.click(
         screen.getByRole("button", { name: "actie.converteren" }),
       );
-      await sleep();
-
-      const request = httpTestingController.expectOne(
+      const request = await expectRequest(
         `${documentUrl}/convert?zaak=${zaak.uuid}`,
       );
       expect(request.request.method).toBe("POST");
@@ -452,11 +426,9 @@ describe(InformatieObjectViewComponent.name, () => {
         ),
       });
 
-      const button = await loader.getHarnessOrNull(
-        MatNavListItemHarness.with({ title: "actie.unlock" }),
-      );
-
-      expect(button).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "actie.unlock" }),
+      ).not.toBeInTheDocument();
     });
 
     it("should not have a button when the document is locked but the user does not have the right to unlock", async () => {
@@ -467,11 +439,9 @@ describe(InformatieObjectViewComponent.name, () => {
         ),
       });
 
-      const button = await loader.getHarnessOrNull(
-        MatNavListItemHarness.with({ title: "actie.unlock" }),
-      );
-
-      expect(button).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "actie.unlock" }),
+      ).not.toBeInTheDocument();
     });
 
     it("unlocks the document within its zaak when clicked and a zaak is present", async () => {
@@ -483,9 +453,7 @@ describe(InformatieObjectViewComponent.name, () => {
       });
 
       await user.click(screen.getByRole("button", { name: "actie.unlock" }));
-      await sleep();
-
-      const request = httpTestingController.expectOne(
+      const request = await expectRequest(
         `${documentUrl}/unlock?zaak=${zaak.uuid}`,
       );
       expect(request.request.method).toBe("POST");
@@ -503,9 +471,7 @@ describe(InformatieObjectViewComponent.name, () => {
       });
 
       await user.click(screen.getByRole("button", { name: "actie.unlock" }));
-      await sleep();
-
-      const request = httpTestingController.expectOne(({ url }) =>
+      const request = await expectRequest(({ url }) =>
         url.startsWith(`${documentUrl}/unlock`),
       );
       expect(request.request.url).not.toContain("zaak=");
@@ -522,10 +488,9 @@ describe(InformatieObjectViewComponent.name, () => {
       });
 
       await user.click(screen.getByRole("button", { name: "actie.unlock" }));
-      await sleep();
-      httpTestingController
-        .expectOne(`${documentUrl}/unlock?zaak=${zaak.uuid}`)
-        .flush(null);
+      (await expectRequest(`${documentUrl}/unlock?zaak=${zaak.uuid}`)).flush(
+        null,
+      );
       await answerReads({
         laatsteVersie: withRechten(
           { canOntgrendelen: true, canVergrendelen: true },
@@ -534,36 +499,37 @@ describe(InformatieObjectViewComponent.name, () => {
       });
 
       expect(
+        await screen.findByRole("button", { name: "actie.lock" }),
+      ).toBeInTheDocument();
+      expect(
         screen.queryByRole("button", { name: "actie.unlock" }),
       ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "actie.lock" }),
-      ).toBeInTheDocument();
     });
   });
 
   describe("actie.lock", () => {
-    beforeEach(async () => {
-      await openView({
+    const openUnlockedDocument = () =>
+      openView({
         laatsteVersie: withRechten(
           { canVergrendelen: true, canOntgrendelen: true },
           { gelockedDoor: undefined },
         ),
       });
-    });
 
     it("locks the document within its zaak and keeps the button disabled until the updated document replaces it", async () => {
+      await openUnlockedDocument();
       await user.click(screen.getByRole("button", { name: "actie.lock" }));
-      await sleep();
-
-      const request = httpTestingController.expectOne(
+      const request = await expectRequest(
         `${documentUrl}/lock?zaak=${zaak.uuid}`,
       );
       expect(request.request.method).toBe("POST");
       request.flush(null);
-      fixture.detectChanges();
 
-      expect(screen.getByRole("button", { name: "actie.lock" })).toBeDisabled();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "actie.lock" }),
+        ).toBeDisabled(),
+      );
 
       await answerReads({
         laatsteVersie: withRechten(
@@ -573,46 +539,52 @@ describe(InformatieObjectViewComponent.name, () => {
       });
 
       expect(
+        await screen.findByRole("button", { name: "actie.unlock" }),
+      ).toBeInTheDocument();
+      expect(
         screen.queryByRole("button", { name: "actie.lock" }),
       ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "actie.unlock" }),
-      ).toBeInTheDocument();
     });
 
     it("enables the button again when locking fails", async () => {
+      await openUnlockedDocument();
       jest
         .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
         .mockReturnValue(of());
       await user.click(screen.getByRole("button", { name: "actie.lock" }));
-      await sleep();
+      const request = await expectRequest(
+        `${documentUrl}/lock?zaak=${zaak.uuid}`,
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "actie.lock" }),
+        ).toBeDisabled(),
+      );
+      request.flush(null, { status: 500, statusText: "Server Error" });
 
-      httpTestingController
-        .expectOne(`${documentUrl}/lock?zaak=${zaak.uuid}`)
-        .flush(null, { status: 500, statusText: "Server Error" });
-
-      await sleep();
-      fixture.detectChanges();
-
-      expect(screen.getByRole("button", { name: "actie.lock" })).toBeEnabled();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "actie.lock" }),
+        ).toBeEnabled(),
+      );
       httpTestingController.expectNone(documentUrl);
     });
   });
 
   describe("actie.ondertekenen", () => {
-    let dialog: MatDialog;
-
-    beforeEach(async () => {
-      dialog = TestBed.inject(MatDialog);
-      jest
-        .spyOn(dialog, "open")
-        .mockReturnValue(fromPartial<MatDialogRef<unknown>>({}));
+    async function openSignableDocument() {
       await openView({
         laatsteVersie: withRechten({ canOndertekenen: true }),
       });
-    });
+      const dialog = TestBed.inject(MatDialog);
+      jest
+        .spyOn(dialog, "open")
+        .mockReturnValue(fromPartial<MatDialogRef<unknown>>({}));
+      return dialog;
+    }
 
     it("does not sign the document while the confirmation dialog is still open", async () => {
+      const dialog = await openSignableDocument();
       await user.click(
         screen.getByRole("button", { name: "actie.ondertekenen" }),
       );
@@ -625,6 +597,7 @@ describe(InformatieObjectViewComponent.name, () => {
     });
 
     it("signs the document within its zaak once confirmed, so that the dialog can close", async () => {
+      const dialog = await openSignableDocument();
       await user.click(
         screen.getByRole("button", { name: "actie.ondertekenen" }),
       );
@@ -634,51 +607,56 @@ describe(InformatieObjectViewComponent.name, () => {
       ).data as ConfirmDialogData;
       const onSigned = jest.fn();
       void required(write, "write").mutateAsync(undefined).then(onSigned);
-      await sleep();
-
-      const request = httpTestingController.expectOne(
+      const request = await expectRequest(
         `${documentUrl}/onderteken?zaak=${zaak.uuid}`,
       );
       expect(request.request.method).toBe("POST");
       request.flush(null);
-      await sleep();
 
-      expect(onSigned).toHaveBeenCalled();
+      await waitFor(() => expect(onSigned).toHaveBeenCalled());
     });
   });
 
   describe("actie.verwijderen", () => {
-    let dialog: MatDialog;
-
-    beforeEach(async () => {
-      dialog = TestBed.inject(MatDialog);
+    async function openDeletableDocument(reads: Reads = {}) {
+      await openView({
+        laatsteVersie: withRechten({ canVerwijderen: true }),
+        ...reads,
+      });
+      const dialog = TestBed.inject(MatDialog);
       jest
         .spyOn(dialog, "open")
         .mockReturnValue(
           fromPartial<MatDialogRef<unknown>>({ afterClosed: () => of(false) }),
         );
-      await openView();
-    });
+      return dialog;
+    }
+
+    const clickVerwijderen = () =>
+      user.click(screen.getByRole("button", { name: "actie.verwijderen" }));
 
     describe("a document without a zaak", () => {
-      it("does not delete it while the confirmation dialog is still open", () => {
-        component.zaak.set(undefined);
+      it("does not delete it while the confirmation dialog is still open", async () => {
+        const dialog = await openDeletableDocument({
+          zaakInformatieobjecten: [],
+        });
 
-        component["openDocumentVerwijderenDialog"]();
+        await clickVerwijderen();
+        await sleep();
 
+        expect(dialog.open).toHaveBeenCalled();
         httpTestingController.expectNone(documentUrl);
       });
     });
 
     describe("a document belonging to a zaak", () => {
       it("reports a failing delete through the error handler", async () => {
+        const dialog = await openDeletableDocument();
         const foutAfhandelingService = TestBed.inject(FoutAfhandelingService);
         const foutAfhandelen = jest
           .spyOn(foutAfhandelingService, "foutAfhandelen")
           .mockReturnValue(of());
-        component.zaak.set(zaak);
-
-        component["openDocumentVerwijderenDialog"]();
+        await clickVerwijderen();
         const { write } = required(
           jest.mocked(dialog.open).mock.calls.at(-1)?.[1],
           "dialog call",
@@ -686,18 +664,18 @@ describe(InformatieObjectViewComponent.name, () => {
         required(write, "write")
           .mutateAsync("fakeReden")
           .catch(() => undefined);
-        await new Promise(requestAnimationFrame);
-        httpTestingController
-          .expectOne(documentUrl)
-          .flush(null, { status: 500, statusText: "Server Error" });
-        await new Promise(requestAnimationFrame);
+        const request = await waitFor(() =>
+          httpTestingController.expectOne(documentUrl),
+        );
+        request.flush(null, { status: 500, statusText: "Server Error" });
 
-        expect(foutAfhandelen).toHaveBeenCalled();
+        await waitFor(() => expect(foutAfhandelen).toHaveBeenCalled());
       });
     });
 
     describe("once the document is deleted", () => {
       it("leaves the page for the zaak of the document", async () => {
+        const dialog = await openDeletableDocument();
         const router = TestBed.inject(Router);
         jest.spyOn(router, "navigateByUrl").mockResolvedValue(true);
         TestBed.inject(Location).replaceState(
@@ -705,16 +683,16 @@ describe(InformatieObjectViewComponent.name, () => {
           "",
           { navigationTrail: [] },
         );
-        component.zaak.set(zaak);
-
-        component["openDocumentVerwijderenDialog"]();
+        await clickVerwijderen();
         const { write } = required(
           jest.mocked(dialog.open).mock.calls.at(-1)?.[1],
           "dialog call",
         ).data as RedenDialogData;
         const deleted = required(write, "write").mutateAsync("fakeReden");
-        await new Promise(requestAnimationFrame);
-        httpTestingController.expectOne(documentUrl).flush(null);
+        const request = await waitFor(() =>
+          httpTestingController.expectOne(documentUrl),
+        );
+        request.flush(null);
         await deleted;
 
         expect(router.navigateByUrl).toHaveBeenCalledWith(

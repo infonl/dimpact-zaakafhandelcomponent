@@ -13,7 +13,7 @@ import {
   outputBinding,
   provideZonelessChangeDetection,
 } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -72,7 +72,6 @@ describe(BesluitEditComponent.name, () => {
     user = userEvent.setup();
   });
 
-  let fixture: ComponentFixture<BesluitEditComponent>;
   let httpTestingController: HttpTestingController;
 
   const setup = async (besluit = makeBesluit()) => {
@@ -81,7 +80,7 @@ describe(BesluitEditComponent.name, () => {
       close: jest.fn().mockResolvedValue("close"),
     });
 
-    const view = await render(BesluitEditComponent, {
+    await render(BesluitEditComponent, {
       bindings: [
         inputBinding("besluit", () => besluit),
         inputBinding("zaak", () =>
@@ -100,7 +99,6 @@ describe(BesluitEditComponent.name, () => {
       ],
     });
 
-    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
 
     const utilService = TestBed.inject(UtilService);
@@ -111,11 +109,7 @@ describe(BesluitEditComponent.name, () => {
     const documentsRequest = httpTestingController.expectOne(DOCUMENTS_URL);
     documentsRequest.flush(mockDocuments);
     await sleep();
-    fixture.detectChanges();
     await sleep();
-    // the documents table creates its row views in one pass and binds the cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
 
     return {
       besluitGewijzigd,

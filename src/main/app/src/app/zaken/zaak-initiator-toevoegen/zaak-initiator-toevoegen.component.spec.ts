@@ -3,26 +3,22 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { ZaakInitiatorToevoegenComponent } from "./zaak-initiator-toevoegen.component";
 
 describe(ZaakInitiatorToevoegenComponent.name, () => {
-  let fixture: ComponentFixture<ZaakInitiatorToevoegenComponent>;
-
   const user = userEvent.setup();
 
   const setup = async (toevoegenToegestaan: boolean) => {
-    await TestBed.configureTestingModule({
-      imports: [ZaakInitiatorToevoegenComponent],
+    const add = jest.fn();
+    const { rerender } = await render(ZaakInitiatorToevoegenComponent, {
+      inputs: { toevoegenToegestaan },
+      on: { add },
       providers: [provideTranslateService()],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(ZaakInitiatorToevoegenComponent);
-    fixture.componentRef.setInput("toevoegenToegestaan", toevoegenToegestaan);
-    fixture.detectChanges();
+    });
+    return { add, rerender };
   };
 
   const addButton = () =>
@@ -47,27 +43,29 @@ describe(ZaakInitiatorToevoegenComponent.name, () => {
   });
 
   it("shows the add button once adding an initiator becomes allowed", async () => {
-    await setup(false);
+    const { rerender } = await setup(false);
 
-    fixture.componentRef.setInput("toevoegenToegestaan", true);
-    fixture.detectChanges();
+    await rerender({
+      inputs: { toevoegenToegestaan: true },
+      partialUpdate: true,
+    });
 
     expect(addButton()).toBeInTheDocument();
   });
 
   it("hides the add button once adding an initiator is no longer allowed", async () => {
-    await setup(true);
+    const { rerender } = await setup(true);
 
-    fixture.componentRef.setInput("toevoegenToegestaan", false);
-    fixture.detectChanges();
+    await rerender({
+      inputs: { toevoegenToegestaan: false },
+      partialUpdate: true,
+    });
 
     expect(addButton()).not.toBeInTheDocument();
   });
 
   it("emits add when the add button is clicked", async () => {
-    await setup(true);
-    const add = jest.fn();
-    fixture.componentInstance.add.subscribe(add);
+    const { add } = await setup(true);
 
     await user.click(
       screen.getByRole("button", { name: "actie.initiator.koppelen" }),

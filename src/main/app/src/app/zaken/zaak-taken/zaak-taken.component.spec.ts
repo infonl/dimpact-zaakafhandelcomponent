@@ -3,25 +3,13 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import {
-  provideHttpClient,
-  withInterceptorsFromDi,
-  withXhr,
-} from "@angular/common/http";
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatChipHarness } from "@angular/material/chips/testing";
-import { provideRouter } from "@angular/router";
+import { HttpTestingController } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { sleep } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { SessionStorageUtil } from "../../shared/storage/session-storage.util";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -60,7 +48,6 @@ const taak = (fields: Partial<GeneratedType<"RestTask">> = {}) =>
   });
 
 describe(ZaakTakenComponent.name, () => {
-  let fixture: ComponentFixture<ZaakTakenComponent>;
   let httpTestingController: HttpTestingController;
   let openSnackbar: jest.SpyInstance;
 
@@ -74,18 +61,11 @@ describe(ZaakTakenComponent.name, () => {
     taken: GeneratedType<"RestTask">[] = [taak()],
     zaakToShow: GeneratedType<"RestZaak"> = zaak,
   ) {
-    const view = await render(ZaakTakenComponent, {
+    await render(ZaakTakenComponent, {
       inputs: { zaak: zaakToShow },
-      providers: [
-        provideTranslateService(),
-        provideHttpClient(withXhr(), withInterceptorsFromDi()),
-        provideHttpClientTesting(),
-        provideRouter([]),
-        provideQueryClient(testQueryClient),
-      ],
+      providers: [provideTranslateService()],
     });
 
-    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     openSnackbar = jest
       .spyOn(TestBed.inject(UtilService), "openSnackbar")
@@ -95,8 +75,12 @@ describe(ZaakTakenComponent.name, () => {
       .expectOne("/rest/identity/loggedInUser")
       .flush(loggedInUser);
     await respondWithTaken(taken, zaakToShow.uuid);
-
-    return view;
+    const lopendeTaak = taken.find(({ status }) => status !== "AFGEROND");
+    expect(
+      await screen.findAllByText(
+        lopendeTaak?.naam ?? "msg.geen.gegevens.gevonden",
+      ),
+    ).not.toHaveLength(0);
   }
 
   async function respondWithTaken(
@@ -107,9 +91,6 @@ describe(ZaakTakenComponent.name, () => {
       .match(`/rest/taken/zaak/${uuid}`)
       .forEach((request) => request.flush(taken));
     await sleep();
-    // the table creates the row views in one pass and binds their cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
   }
 
   function taakRows() {
@@ -140,9 +121,6 @@ describe(ZaakTakenComponent.name, () => {
 
   async function showAfgerondeTaken() {
     await user.click(toonAfgerondeTakenToggle());
-    // the table creates the row views in one pass and binds their cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
   }
 
   it("shows the taken of the zaak it is given", async () => {
@@ -166,7 +144,9 @@ describe(ZaakTakenComponent.name, () => {
     await sleep();
     await respondWithTaken([taak({ naam: "bijgewerkteTaakNaam" })]);
 
-    expect(rowOf("bijgewerkteTaakNaam")).toBeVisible();
+    expect(
+      await screen.findByRole("row", { name: /bijgewerkteTaakNaam/ }),
+    ).toBeVisible();
   });
 
   describe("sorting", () => {
@@ -195,7 +175,6 @@ describe(ZaakTakenComponent.name, () => {
       await setup(takenInDifferentOrders);
 
       await user.click(screen.getByRole("columnheader", { name: "groep" }));
-      fixture.detectChanges();
 
       expect(taaknamenInRowOrder()).toEqual(["zTaakNaam", "aTaakNaam"]);
     });
@@ -206,7 +185,6 @@ describe(ZaakTakenComponent.name, () => {
       await user.click(
         screen.getByRole("columnheader", { name: "behandelaar" }),
       );
-      fixture.detectChanges();
 
       expect(taaknamenInRowOrder()).toEqual(["zTaakNaam", "aTaakNaam"]);
     });
@@ -215,11 +193,9 @@ describe(ZaakTakenComponent.name, () => {
       await setup(takenInDifferentOrders);
 
       await user.click(screen.getByRole("columnheader", { name: "naam" }));
-      fixture.detectChanges();
       expect(taaknamenInRowOrder()).toEqual(["aTaakNaam", "zTaakNaam"]);
 
       await user.click(screen.getByRole("columnheader", { name: "naam" }));
-      fixture.detectChanges();
       expect(taaknamenInRowOrder()).toEqual(["zTaakNaam", "aTaakNaam"]);
     });
   });
@@ -237,11 +213,9 @@ describe(ZaakTakenComponent.name, () => {
       await setup([taak({ id: "eersteTaakId" }), taak({ id: "tweedeTaakId" })]);
 
       await user.click(expandAllControl());
-      fixture.detectChanges();
       expect(collapseAllControl()).toBeVisible();
 
       await user.click(collapseAllControl());
-      fixture.detectChanges();
       expect(expandAllControl()).toBeVisible();
     });
 
@@ -249,11 +223,9 @@ describe(ZaakTakenComponent.name, () => {
       await setup();
 
       await user.click(rowOf("fakeTaakNaam"));
-      fixture.detectChanges();
       expect(rowOf("fakeTaakNaam")).toHaveAttribute("aria-expanded", "true");
 
       await user.click(rowOf("fakeTaakNaam"));
-      fixture.detectChanges();
       expect(rowOf("fakeTaakNaam")).toHaveAttribute("aria-expanded", "false");
     });
 
@@ -261,7 +233,6 @@ describe(ZaakTakenComponent.name, () => {
       await setup();
 
       await user.click(rowOf("fakeTaakNaam"));
-      fixture.detectChanges();
 
       expect(collapseAllControl()).toBeVisible();
     });
@@ -271,7 +242,9 @@ describe(ZaakTakenComponent.name, () => {
         void receiveScreenEvent("ZAAK_TAKEN", zaak.uuid);
         await sleep();
         await respondWithTaken(taken);
-        fixture.detectChanges();
+        expect(
+          await screen.findByText(toI18nKey("taak.status.NIET_TOEGEKEND")),
+        ).toBeVisible();
       }
 
       it("keeps the expanded taak expanded", async () => {
@@ -280,7 +253,6 @@ describe(ZaakTakenComponent.name, () => {
           taak({ id: "tweedeTaakId", naam: "tweedeTaak" }),
         ]);
         await user.click(rowOf("eersteTaak"));
-        fixture.detectChanges();
 
         await updateTaken([
           taak({
@@ -301,7 +273,6 @@ describe(ZaakTakenComponent.name, () => {
           taak({ id: "tweedeTaakId", naam: "tweedeTaak" }),
         ]);
         await user.click(expandAllControl());
-        fixture.detectChanges();
 
         await updateTaken([
           taak({
@@ -326,7 +297,6 @@ describe(ZaakTakenComponent.name, () => {
 
       await showAfgerondeTaken();
       await user.click(expandAllControl());
-      fixture.detectChanges();
 
       expect(collapseAllControl()).toBeVisible();
     });
@@ -395,11 +365,12 @@ describe(ZaakTakenComponent.name, () => {
   });
 
   describe("the status chip", () => {
-    async function chipHasClass(status: string, styleClass: string) {
-      const chip = await TestbedHarnessEnvironment.loader(fixture).getHarness(
-        MatChipHarness.with({ text: toI18nKey(`taak.status.${status}`) }),
+    function chip(status: string) {
+      const label: string = toI18nKey(`taak.status.${status}`);
+      return screen.getByText(
+        (_text, element) => element?.textContent.trim() === label,
+        { selector: "mat-chip" },
       );
-      return (await chip.host()).hasClass(styleClass);
     }
 
     it("marks an afgeronde taak as a success", async () => {
@@ -407,19 +378,19 @@ describe(ZaakTakenComponent.name, () => {
 
       await showAfgerondeTaken();
 
-      expect(await chipHasClass("AFGEROND", "mat-success")).toBe(true);
+      expect(chip("AFGEROND")).toHaveClass("mat-success");
     });
 
     it("highlights a toegekende taak", async () => {
       await setup([taak({ status: "TOEGEKEND" })]);
 
-      expect(await chipHasClass("TOEGEKEND", "mat-primary")).toBe(true);
+      expect(chip("TOEGEKEND")).toHaveClass("mat-primary");
     });
 
     it("leaves any other status with the default styling", async () => {
       await setup([taak({ status: "NIET_TOEGEKEND" })]);
 
-      expect(await chipHasClass("NIET_TOEGEKEND", "mat-primary")).toBe(true);
+      expect(chip("NIET_TOEGEKEND")).toHaveClass("mat-primary");
     });
   });
 
@@ -514,9 +485,8 @@ describe(ZaakTakenComponent.name, () => {
         }),
       );
       await sleep();
-      fixture.detectChanges();
 
-      expect(screen.getByText("fakeLoggedInUserNaam")).toBeVisible();
+      expect(await screen.findByText("fakeLoggedInUserNaam")).toBeVisible();
       expect(openSnackbar).toHaveBeenCalledWith("msg.taak.toegekend", {
         behandelaar: "fakeLoggedInUserNaam",
       });
@@ -535,11 +505,17 @@ describe(ZaakTakenComponent.name, () => {
         required(assignToMeButtonIn("taakNaamA"), "assign to me button"),
       );
       await sleep();
-      httpTestingController
-        .expectOne("/rest/taken/toekennen/mij")
-        .flush(taak({ id: "taakIdA", naam: "taakNaamA" }));
-      await sleep();
-      fixture.detectChanges();
+      httpTestingController.expectOne("/rest/taken/toekennen/mij").flush(
+        taak({
+          id: "taakIdA",
+          naam: "taakNaamA",
+          behandelaar: {
+            username: loggedInUser.username,
+            naam: loggedInUser.naam,
+          },
+        }),
+      );
+      expect(await screen.findByText("fakeLoggedInUserNaam")).toBeVisible();
 
       httpTestingController.expectNone("/rest/taken/zaak/fakeZaakUuid");
       expect(rowOf("taakNaamA")).toHaveAttribute("aria-expanded", "true");
@@ -578,13 +554,14 @@ describe(ZaakTakenComponent.name, () => {
           ),
         );
       await sleep();
-      fixture.detectChanges();
 
       expect(
-        within(rowOf("taakNaamA")).getByText("behandelaarVantaakIdA"),
+        await screen.findByRole("row", {
+          name: /taakNaamA.*behandelaarVantaakIdA/,
+        }),
       ).toBeVisible();
       expect(
-        within(rowOf("taakNaamB")).getByText("behandelaarVantaakIdB"),
+        screen.getByRole("row", { name: /taakNaamB.*behandelaarVantaakIdB/ }),
       ).toBeVisible();
     });
 
@@ -595,9 +572,10 @@ describe(ZaakTakenComponent.name, () => {
         required(assignToMeButtonIn("fakeTaakNaam"), "assign to me button"),
       );
       await sleep();
-      fixture.detectChanges();
 
-      expect(assignToMeButtonIn("fakeTaakNaam")).toBeDisabled();
+      await waitFor(() =>
+        expect(assignToMeButtonIn("fakeTaakNaam")).toBeDisabled(),
+      );
 
       const requests = httpTestingController.match("/rest/taken/toekennen/mij");
       expect(requests).toHaveLength(1);
@@ -619,8 +597,8 @@ describe(ZaakTakenComponent.name, () => {
         }),
       );
       await sleep();
-      fixture.detectChanges();
 
+      expect(await screen.findByText("andereNaam")).toBeVisible();
       expect(assignToMeButtonIn("fakeTaakNaam")).toBeEnabled();
     });
   });

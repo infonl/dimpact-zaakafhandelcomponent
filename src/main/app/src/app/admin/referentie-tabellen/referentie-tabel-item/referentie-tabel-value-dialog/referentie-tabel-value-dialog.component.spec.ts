@@ -17,7 +17,7 @@ import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../../setupJest";
@@ -44,7 +44,7 @@ async function setup(data: ReferentieTabelValueDialogData) {
     MatDialogRef<ReferentieTabelValueDialogComponent, boolean>
   >({ close: jest.fn(), disableClose: false });
 
-  const { fixture } = await render(ReferentieTabelValueDialogComponent, {
+  await render(ReferentieTabelValueDialogComponent, {
     providers: [
       provideTranslateService(),
       provideZonelessChangeDetection(),
@@ -61,7 +61,7 @@ async function setup(data: ReferentieTabelValueDialogData) {
     .spyOn(TestBed.inject(UtilService), "openSnackbar")
     .mockImplementation(() => undefined);
 
-  return { user, fixture, httpTestingController, dialogRef, openSnackbar };
+  return { user, httpTestingController, dialogRef, openSnackbar };
 }
 
 const valueField = () => screen.getByRole("textbox", { name: "Value" });
@@ -193,22 +193,18 @@ describe(ReferentieTabelValueDialogComponent.name, () => {
   });
 
   it("cannot be closed from outside while the value is being saved", async () => {
-    const { user, fixture, httpTestingController, dialogRef } = await setup({
+    const { user, httpTestingController, dialogRef } = await setup({
       tabel,
     });
     await user.type(valueField(), "Waarde A3");
 
     await user.click(saveButton());
     await sleep();
-    fixture.detectChanges();
 
-    expect(dialogRef.disableClose).toBe(true);
+    await waitFor(() => expect(dialogRef.disableClose).toBe(true));
 
     httpTestingController.expectOne("/rest/referentietabellen/1").flush({});
-    await sleep();
-    await sleep();
-    fixture.detectChanges();
 
-    expect(dialogRef.disableClose).toBe(false);
+    await waitFor(() => expect(dialogRef.disableClose).toBe(false));
   });
 });

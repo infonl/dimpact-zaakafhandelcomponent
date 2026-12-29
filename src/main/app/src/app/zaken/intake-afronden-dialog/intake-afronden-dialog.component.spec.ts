@@ -4,10 +4,10 @@
  */
 
 import { HttpTestingController } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { deepFreeze, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
@@ -138,7 +138,6 @@ describe(IntakeAfrondenDialogComponent.name, () => {
       .expectOne("/rest/mailtemplates/ZAAK_NIET_ONTVANKELIJK/fakeZaakUuid")
       .flush(mailtemplateNietOntvankelijk);
     await sleep();
-    view.fixture.detectChanges();
     return view;
   }
 
@@ -405,11 +404,10 @@ describe(IntakeAfrondenDialogComponent.name, () => {
     });
 
     it("disables afronden and annuleren while the intake is being afgerond", async () => {
-      const { fixture } = await setup(createZaak("BESCHIKBAAR_UIT"));
+      await setup(createZaak("BESCHIKBAAR_UIT"));
       await answerOntvankelijk("actie.ja");
 
       const request = await afronden();
-      fixture.detectChanges();
 
       expect(afrondenButton()).toBeDisabled();
       expect(
@@ -452,22 +450,17 @@ describe(IntakeAfrondenDialogComponent.name, () => {
     ) {
       const view = await setup(...setupArguments);
       await answerOntvankelijk("actie.ja");
-      await settle(view.fixture);
+      await settle();
       return view;
     }
 
-    async function settle(
-      fixture: ComponentFixture<IntakeAfrondenDialogComponent>,
-    ) {
+    async function settle() {
       for (let cycle = 0; cycle < 3; cycle++) {
         await sleep();
-        fixture.detectChanges();
       }
     }
 
-    async function arriveReRead(
-      fixture: ComponentFixture<IntakeAfrondenDialogComponent>,
-    ) {
+    async function arriveReRead() {
       const nieuweDefault = fromPartial<GeneratedType<"RestZaakAfzender">>({
         id: 3,
         isDefaultMail: true,
@@ -478,7 +471,7 @@ describe(IntakeAfrondenDialogComponent.name, () => {
         andereAfzender,
         nieuweDefault,
       ]);
-      await settle(fixture);
+      await settle();
     }
 
     it("offers the cached afzenders and preselects the default without reading them again, so that opening the dialog again is immediate", async () => {
@@ -487,7 +480,9 @@ describe(IntakeAfrondenDialogComponent.name, () => {
       httpTestingController.expectNone(
         "/rest/zaken/zaak/fakeZaakUuid/afzender",
       );
-      expect(verzenderSelect()).toHaveTextContent(afzender.mail);
+      await waitFor(() =>
+        expect(verzenderSelect()).toHaveTextContent(afzender.mail),
+      );
 
       await user.click(verzenderSelect());
       expect(
@@ -516,13 +511,18 @@ describe(IntakeAfrondenDialogComponent.name, () => {
     });
 
     it("keeps the verzender the user chose when a re-read of the afzenders arrives", async () => {
-      const { fixture } = await setupWithVerzender();
+      await setupWithVerzender();
 
       await user.click(verzenderSelect());
       await user.click(
         screen.getByRole("option", { name: /fakeAndereAfzender@example.com/ }),
       );
-      await arriveReRead(fixture);
+      await arriveReRead();
+      await user.click(verzenderSelect());
+      expect(
+        screen.getByRole("option", { name: /fakeNieuweDefault@example.com/ }),
+      ).toBeVisible();
+      await user.keyboard("{Escape}");
 
       expect(verzenderSelect()).toHaveTextContent(
         "fakeAndereAfzender@example.com",
@@ -530,12 +530,14 @@ describe(IntakeAfrondenDialogComponent.name, () => {
     });
 
     it("follows a re-read of the afzenders while the user has not chosen a verzender", async () => {
-      const { fixture } = await setupWithVerzender();
+      await setupWithVerzender();
 
-      await arriveReRead(fixture);
+      await arriveReRead();
 
-      expect(verzenderSelect()).toHaveTextContent(
-        "fakeNieuweDefault@example.com",
+      await waitFor(() =>
+        expect(verzenderSelect()).toHaveTextContent(
+          "fakeNieuweDefault@example.com",
+        ),
       );
     });
   });

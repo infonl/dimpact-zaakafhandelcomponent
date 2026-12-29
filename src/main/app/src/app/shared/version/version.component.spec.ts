@@ -3,14 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { HttpTestingController } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatCardHarness } from "@angular/material/card/testing";
-import { MatChipHarness } from "@angular/material/chips/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import { sleep } from "../../../../setupJest";
 import { GeneratedType } from "../utils/generated-types";
 import { VersionComponent, VersionLayout } from "./version.component";
@@ -18,10 +14,6 @@ import { VersionComponent, VersionLayout } from "./version.component";
 const BUILD_INFORMATIE_URL = "/rest/health-check/build-informatie";
 
 describe(VersionComponent.name, () => {
-  let fixture: ComponentFixture<VersionComponent>;
-  let loader: HarnessLoader;
-  let httpTestingController: HttpTestingController;
-
   const buildInformatie: GeneratedType<"RestBuildInformation"> = {
     versienummer: "1.2.3",
     buildId: "build-42",
@@ -29,112 +21,114 @@ describe(VersionComponent.name, () => {
     commit: "abc123",
   };
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [VersionComponent],
+  const renderVersion = (layout?: VersionLayout) =>
+    render(VersionComponent, {
+      inputs: { layout },
       providers: [provideTranslateService()],
-    }).compileComponents();
-
-    httpTestingController = TestBed.inject(HttpTestingController);
-  });
+      configureTestBed: (testBed) => {
+        const translateService = testBed.inject(TranslateService);
+        translateService.setTranslation("nl", {
+          "health-check.build-informatie.version": "Versie: {{version}}",
+          "health-check.build-informatie.build": "Build: {{build}}",
+          "health-check.build-informatie.commit": "Commit: {{commit}}",
+        });
+        translateService.use("nl");
+      },
+    });
 
   async function setup(
-    layout: VersionLayout | undefined,
+    layout?: VersionLayout,
     response: GeneratedType<"RestBuildInformation"> = buildInformatie,
   ) {
-    fixture = TestBed.createComponent(VersionComponent);
-    if (layout) fixture.componentRef.setInput("layout", layout);
-    fixture.detectChanges();
+    const view = await renderVersion(layout);
     await sleep();
-    httpTestingController.expectOne(BUILD_INFORMATIE_URL).flush(response);
-    await sleep();
-    await sleep();
-    fixture.detectChanges();
-    loader = TestbedHarnessEnvironment.loader(fixture);
+    TestBed.inject(HttpTestingController)
+      .expectOne(BUILD_INFORMATIE_URL)
+      .flush(response);
+    return view;
   }
 
-  it("should show chip and not card in normal layout by default", async () => {
-    await setup(undefined);
+  const inChip = { selector: "mat-chip *" };
+  const inCard = { selector: "mat-card *" };
 
-    await loader.getHarness(MatChipHarness);
-    expect(await loader.getAllHarnesses(MatCardHarness)).toHaveLength(0);
+  it("should show chip and not card in normal layout by default", async () => {
+    await setup();
+
+    expect(await screen.findByText("Versie: 1.2.3", inChip)).toBeVisible();
+    expect(screen.queryByText(/Versie/, inCard)).not.toBeInTheDocument();
   });
 
   it("should show card and not chip in verbose layout", async () => {
     await setup(VersionLayout.VERBOSE);
 
-    await loader.getHarness(MatCardHarness);
-    expect(await loader.getAllHarnesses(MatChipHarness)).toHaveLength(0);
+    expect(await screen.findByText("Versie: 1.2.3", inCard)).toBeVisible();
+    expect(screen.queryByText(/Versie/, inChip)).not.toBeInTheDocument();
   });
 
   it("shows the chip and not the card in NORMAL layout", async () => {
     await setup(VersionLayout.NORMAL);
 
-    await loader.getHarness(MatChipHarness);
-    expect(await loader.getAllHarnesses(MatCardHarness)).toHaveLength(0);
+    expect(await screen.findByText("Versie: 1.2.3", inChip)).toBeVisible();
+    expect(screen.queryByText(/Versie/, inCard)).not.toBeInTheDocument();
   });
 
   it("switches from the card back to the chip once the layout changes from VERBOSE to NORMAL", async () => {
-    await setup(VersionLayout.VERBOSE);
-    fixture.componentRef.setInput("layout", VersionLayout.NORMAL);
-    fixture.detectChanges();
+    const { rerender } = await setup(VersionLayout.VERBOSE);
+    expect(
+      await screen.findByText("Versie: 1.2.3", inCard),
+    ).toBeInTheDocument();
 
-    await loader.getHarness(MatChipHarness);
-    expect(await loader.getAllHarnesses(MatCardHarness)).toHaveLength(0);
+    await rerender({ inputs: { layout: VersionLayout.NORMAL } });
+
+    expect(screen.getByText("Versie: 1.2.3", inChip)).toBeVisible();
+    expect(screen.queryByText(/Versie/, inCard)).not.toBeInTheDocument();
   });
 
   it("does not read the build information again when the layout changes", async () => {
-    await setup(undefined);
+    const { rerender } = await setup();
+    expect(
+      await screen.findByText("Versie: 1.2.3", inChip),
+    ).toBeInTheDocument();
 
-    fixture.componentRef.setInput("layout", VersionLayout.VERBOSE);
-    fixture.detectChanges();
+    await rerender({ inputs: { layout: VersionLayout.VERBOSE } });
     await sleep();
 
-    httpTestingController.expectNone(BUILD_INFORMATIE_URL);
+    expect(screen.getByText("Versie: 1.2.3", inCard)).toBeVisible();
+    TestBed.inject(HttpTestingController).expectNone(BUILD_INFORMATIE_URL);
   });
 
   it("should show version, build and commit in verbose layout when all info is present", async () => {
     await setup(VersionLayout.VERBOSE);
 
-    const text = await (await loader.getHarness(MatCardHarness)).getText();
-    expect(text).toContain("health-check.build-informatie.version");
-    expect(text).toContain("health-check.build-informatie.build");
-    expect(text).toContain("health-check.build-informatie.commit");
+    expect(await screen.findByText("Versie: 1.2.3", inCard)).toBeVisible();
+    expect(screen.getByText("Build: build-42", inCard)).toBeVisible();
+    expect(screen.getByText("Commit: abc123", inCard)).toBeVisible();
   });
 
   it("should hide build info in verbose layout when buildId is absent", async () => {
     await setup(VersionLayout.VERBOSE, { ...buildInformatie, buildId: null });
 
-    const text = await (await loader.getHarness(MatCardHarness)).getText();
-    expect(text).toContain("health-check.build-informatie.version");
-    expect(text).not.toContain("health-check.build-informatie.build");
-    expect(text).toContain("health-check.build-informatie.commit");
+    expect(await screen.findByText("Versie: 1.2.3", inCard)).toBeVisible();
+    expect(screen.queryByText(/Build/)).not.toBeInTheDocument();
+    expect(screen.getByText("Commit: abc123", inCard)).toBeVisible();
   });
 
   describe("the version label", () => {
-    beforeEach(() => {
-      const translateService = TestBed.inject(TranslateService);
-      translateService.setTranslation("nl", {
-        "health-check.build-informatie.version": "Versie: {{version}}",
-      });
-      translateService.use("nl");
-    });
-
     it("shows the version number in upper case", async () => {
       await setup(undefined, { ...buildInformatie, versienummer: "v1.2.3" });
 
-      expect(screen.getByText("Versie: V1.2.3")).toBeInTheDocument();
+      expect(await screen.findByText("Versie: V1.2.3")).toBeInTheDocument();
     });
 
     it("shows no placeholder when the build information has no version number", async () => {
       await setup(undefined, { ...buildInformatie, versienummer: null });
+      expect(await screen.findByText("Build: build-42")).toBeInTheDocument();
 
       expect(screen.getByText("Versie:")).toBeInTheDocument();
     });
 
-    it("shows no placeholder while the build information is loading", () => {
-      fixture = TestBed.createComponent(VersionComponent);
-      fixture.detectChanges();
+    it("shows no placeholder while the build information is loading", async () => {
+      await renderVersion();
 
       expect(screen.getByText("Versie:")).toBeInTheDocument();
     });
@@ -143,9 +137,8 @@ describe(VersionComponent.name, () => {
   it("should hide commit info in verbose layout when commit is absent", async () => {
     await setup(VersionLayout.VERBOSE, { ...buildInformatie, commit: null });
 
-    const text = await (await loader.getHarness(MatCardHarness)).getText();
-    expect(text).toContain("health-check.build-informatie.version");
-    expect(text).toContain("health-check.build-informatie.build");
-    expect(text).not.toContain("health-check.build-informatie.commit");
+    expect(await screen.findByText("Versie: 1.2.3", inCard)).toBeVisible();
+    expect(screen.getByText("Build: build-42", inCard)).toBeVisible();
+    expect(screen.queryByText(/Commit/)).not.toBeInTheDocument();
   });
 });

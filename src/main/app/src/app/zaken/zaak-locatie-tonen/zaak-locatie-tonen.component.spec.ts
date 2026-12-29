@@ -1,12 +1,10 @@
 // SPDX-FileCopyrightText: 2026 INFO.nl
 // SPDX-License-Identifier: EUPL-1.2+
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
-import { sleep } from "../../../../setupJest";
 import {
   AddressResult,
   LocationService,
@@ -90,7 +88,6 @@ const addressLookupResult = (weergavenaam: string) =>
   of({ response: { docs: [fromPartial<AddressResult>({ weergavenaam })] } });
 
 describe(LocatieTonenComponent.name, () => {
-  let fixture: ComponentFixture<LocatieTonenComponent>;
   let setTarget: jest.SpyInstance;
   let addMarker: jest.SpyInstance;
   let clearMarkers: jest.SpyInstance;
@@ -105,28 +102,22 @@ describe(LocatieTonenComponent.name, () => {
   };
 
   const setup = async (currentLocation: GeneratedType<"RestGeometry">) => {
-    await TestBed.configureTestingModule({
-      imports: [LocatieTonenComponent],
+    const { rerender } = await render(LocatieTonenComponent, {
+      inputs: { currentLocation },
       providers: [
         provideTranslateService(),
         { provide: LocationService, useValue: locationService },
       ],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(LocatieTonenComponent);
-    fixture.componentRef.setInput("currentLocation", currentLocation);
-    fixture.detectChanges();
+    });
+    return (newLocation: GeneratedType<"RestGeometry">) =>
+      rerender({
+        inputs: { currentLocation: newLocation },
+        partialUpdate: true,
+      });
   };
 
-  const waitForTheMap = async () => {
-    await sleep();
-    fixture.detectChanges();
-  };
-
-  const changeLocation = (currentLocation: GeneratedType<"RestGeometry">) => {
-    fixture.componentRef.setInput("currentLocation", currentLocation);
-    fixture.detectChanges();
-  };
+  const waitForTheMap = () =>
+    waitFor(() => expect(setTarget).toHaveBeenCalled());
 
   beforeEach(() => {
     setTarget = jest.spyOn(OpenLayersLocationMap.prototype, "setTarget");
@@ -168,7 +159,9 @@ describe(LocatieTonenComponent.name, () => {
     await waitForTheMap();
 
     expect(locationService.coordinateToAddress).toHaveBeenCalledWith([5, 52]);
-    expect(screen.getByText("fakeStraat 1, fakeWoonplaats")).toBeVisible();
+    expect(
+      await screen.findByText("fakeStraat 1, fakeWoonplaats"),
+    ).toBeVisible();
   });
 
   it("places no marker for a location that is not a point", async () => {
@@ -182,9 +175,9 @@ describe(LocatieTonenComponent.name, () => {
   });
 
   it("places the marker on the latest location when the location changes before the map is attached", async () => {
-    await setup(makePoint(52, 5));
+    const changeLocation = await setup(makePoint(52, 5));
 
-    changeLocation(makePoint(53, 6));
+    await changeLocation(makePoint(53, 6));
     await waitForTheMap();
 
     expect(addMarker).toHaveBeenCalledTimes(1);
@@ -192,32 +185,34 @@ describe(LocatieTonenComponent.name, () => {
   });
 
   it("moves the marker to a changed location and shows its nearest address", async () => {
-    await setup(makePoint(52, 5));
+    const changeLocation = await setup(makePoint(52, 5));
     await waitForTheMap();
     locationService.coordinateToAddress.mockReturnValueOnce(
       addressLookupResult("fakeStraat 2, fakeWoonplaats"),
     );
 
-    changeLocation(makePoint(53, 6));
+    await changeLocation(makePoint(53, 6));
 
-    expect(clearMarkers).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(clearMarkers).toHaveBeenCalledTimes(2));
     expect(addMarker).toHaveBeenLastCalledWith([6, 53]);
     expect(zoomToMarker).toHaveBeenLastCalledWith([6, 53]);
     expect(locationService.coordinateToAddress).toHaveBeenLastCalledWith([
       6, 53,
     ]);
-    expect(screen.getByText("fakeStraat 2, fakeWoonplaats")).toBeVisible();
+    expect(
+      await screen.findByText("fakeStraat 2, fakeWoonplaats"),
+    ).toBeVisible();
   });
 
   it("removes the marker when the location changes to one that is not a point", async () => {
-    await setup(makePoint(52, 5));
+    const changeLocation = await setup(makePoint(52, 5));
     await waitForTheMap();
 
-    changeLocation(
+    await changeLocation(
       fromPartial<GeneratedType<"RestGeometry">>({ type: "POLYGON" }),
     );
 
-    expect(clearMarkers).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(clearMarkers).toHaveBeenCalledTimes(2));
     expect(addMarker).toHaveBeenCalledTimes(1);
   });
 });

@@ -36,7 +36,6 @@ describe(MailtemplateComponent.name, () => {
   let router: Router;
   let httpTestingController: HttpTestingController;
   let utilServiceMock: Pick<UtilService, "openSnackbar">;
-  let detectChanges: () => void;
 
   const user = userEvent.setup({ delay: null });
 
@@ -75,7 +74,7 @@ describe(MailtemplateComponent.name, () => {
   function htmlEditor(label: string) {
     // eslint-disable-next-line testing-library/no-node-access -- ngx-editor's ProseMirror editor is not associated with the field's label, so the editor container can only be reached by walking up from the label text
     const field = screen.getByText(label).closest("div");
-    // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access -- ngx-editor sets no role on its ProseMirror contenteditable element, so it is not reachable by role or label query
+    // eslint-disable-next-line testing-library/no-node-access -- ngx-editor sets no role on its ProseMirror contenteditable element, so it is not reachable by role or label query
     const element = field?.querySelector<HTMLElement>(
       "[contenteditable='true']",
     );
@@ -87,7 +86,7 @@ describe(MailtemplateComponent.name, () => {
   }
 
   async function setup(template?: GeneratedType<"RestMailtemplate">) {
-    const view = await render(MailtemplateComponent, {
+    await render(MailtemplateComponent, {
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),
@@ -111,7 +110,6 @@ describe(MailtemplateComponent.name, () => {
       ],
     });
 
-    detectChanges = view.detectChanges;
     router = TestBed.inject(Router);
     httpTestingController = TestBed.inject(HttpTestingController);
 
@@ -129,7 +127,6 @@ describe(MailtemplateComponent.name, () => {
       .expectOne(`/rest/beheer/mailtemplates/variabelen/${mail}`)
       .flush(variabelen);
     await sleep();
-    detectChanges();
   }
 
   async function editTemplateName(extra: string) {
@@ -208,7 +205,6 @@ describe(MailtemplateComponent.name, () => {
     await chooseMailType(["GEMEENTE", "ZAAK_URL"]);
     await user.click(screen.getAllByRole("button", { name: "variabelen" })[0]);
     await sleep();
-    detectChanges();
 
     expect(
       screen.getByRole("menuitem", {
@@ -251,7 +247,6 @@ describe(MailtemplateComponent.name, () => {
 
     await user.click(saveButton());
     await sleep();
-    detectChanges();
 
     expect(saveButton()).toBeDisabled();
 

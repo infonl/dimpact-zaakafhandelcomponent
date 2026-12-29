@@ -8,12 +8,12 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
 import { fromPartial, receiveScreenEvent } from "src/test-helpers";
@@ -44,14 +44,13 @@ const cardData = new DashboardCard(
 );
 
 describe(ZaakZoekenCardComponent.name, () => {
-  let fixture: ComponentFixture<ZaakZoekenCardComponent>;
   let httpTestingController: HttpTestingController;
 
   const user = userEvent.setup();
   const dialog = { open: jest.fn(), closeAll: jest.fn() };
 
   async function setup() {
-    const view = await render(ZaakZoekenCardComponent, {
+    await render(ZaakZoekenCardComponent, {
       inputs: { data: cardData },
       providers: [
         provideTranslateService(),
@@ -63,7 +62,6 @@ describe(ZaakZoekenCardComponent.name, () => {
       ],
     });
 
-    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     await sleep();
   }
@@ -71,10 +69,9 @@ describe(ZaakZoekenCardComponent.name, () => {
   async function respondWith(resultaat: ReturnType<typeof makeResultaat>) {
     const request = httpTestingController.expectOne("/rest/zoeken/list");
     request.flush(resultaat);
-    await sleep();
-    // the table creates the row views in one pass and binds their cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
+    expect(
+      await screen.findByText(new RegExp(`of ${resultaat.totaal}$`)),
+    ).toBeVisible();
     return request;
   }
 
@@ -87,7 +84,9 @@ describe(ZaakZoekenCardComponent.name, () => {
 
     await respondWith(makeResultaat(4));
 
-    expect(screen.getAllByRole("row", { name: /ZAAK-FOUND/ })).toHaveLength(4);
+    expect(
+      await screen.findAllByRole("row", { name: /ZAAK-FOUND/ }),
+    ).toHaveLength(4);
   });
 
   it("renders every row the search returned, so the paginator never slices the page client side", async () => {
@@ -95,7 +94,9 @@ describe(ZaakZoekenCardComponent.name, () => {
 
     await respondWith(makeResultaat(8));
 
-    expect(screen.getAllByRole("row", { name: /ZAAK-FOUND/ })).toHaveLength(8);
+    expect(
+      await screen.findAllByRole("row", { name: /ZAAK-FOUND/ }),
+    ).toHaveLength(8);
   });
 
   it("reports the total number of results in the paginator instead of the number of loaded rows", async () => {
@@ -103,7 +104,7 @@ describe(ZaakZoekenCardComponent.name, () => {
 
     await respondWith(makeResultaat(25, 5));
 
-    expect(screen.getByText(/of 25/)).toBeVisible();
+    expect(await screen.findByText(/of 25/)).toBeVisible();
   });
 
   it("renders the columns in display order", async () => {
@@ -143,7 +144,7 @@ describe(ZaakZoekenCardComponent.name, () => {
     const request = await respondWith(makeResultaat(25, 5));
 
     expect(request.request.body).toMatchObject({ page: 1 });
-    expect(screen.getByText(/10 of 25/)).toBeVisible();
+    expect(await screen.findByText(/10 of 25/)).toBeVisible();
   });
 
   it("sorts by the column the user clicks and returns to the first page", async () => {
@@ -185,14 +186,17 @@ describe(ZaakZoekenCardComponent.name, () => {
 
     await user.click(screen.getByRole("button", { name: "Next page" }));
     await sleep();
-    fixture.detectChanges();
 
-    expect(screen.getByRole("progressbar")).toBeVisible();
-    expect(screen.getAllByRole("row", { name: /ZAAK-FOUND/ })).toHaveLength(5);
+    expect(await screen.findByRole("progressbar")).toBeVisible();
+    expect(
+      await screen.findAllByRole("row", { name: /ZAAK-FOUND/ }),
+    ).toHaveLength(5);
 
     await respondWith(makeResultaat(25, 5));
 
-    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(),
+    );
   });
 
   describe("when the next page fails", () => {
@@ -209,8 +213,8 @@ describe(ZaakZoekenCardComponent.name, () => {
           { status: 400, statusText: "Bad Request" },
         );
       await sleep();
-      fixture.detectChanges();
-      fixture.detectChanges();
+      await waitFor(() => expect(dialog.open).toHaveBeenCalled());
+      expect(await screen.findByText("1 – 5 of 25")).toBeVisible();
     });
 
     it("keeps the page it shows and its rows", () => {
@@ -244,7 +248,7 @@ describe(ZaakZoekenCardComponent.name, () => {
       const request = await respondWith(makeResultaat(25, 5));
 
       expect(request.request.body).toMatchObject({ page: 1 });
-      expect(screen.getByText(/10 of 25/)).toBeVisible();
+      expect(await screen.findByText(/10 of 25/)).toBeVisible();
     });
   });
 });

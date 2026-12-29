@@ -20,7 +20,7 @@ import {
   provideQueryClient,
   provideTanStackQuery,
 } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY } from "rxjs";
 import { fromPartial } from "src/test-helpers";
@@ -138,7 +138,6 @@ describe(InformatieObjectCreateAttendedComponent.name, () => {
       .expectOne(TEMPLATES_URL)
       .flush([templateGroup, singleTemplateGroup]);
     await sleep();
-    fixture.detectChanges();
   }
 
   function field(label: string) {
@@ -214,10 +213,10 @@ describe(InformatieObjectCreateAttendedComponent.name, () => {
     httpTestingController
       .expectOne(TEMPLATES_URL)
       .flush([templateGroup, singleTemplateGroup]);
-    await sleep();
-    fixture.detectChanges();
 
-    expect(screen.getByRole("option", { name: "Group One" })).toBeVisible();
+    expect(
+      await screen.findByRole("option", { name: "Group One" }),
+    ).toBeVisible();
   });
 
   it("offers the templates of the chosen template group", async () => {
@@ -368,10 +367,10 @@ describe(InformatieObjectCreateAttendedComponent.name, () => {
       redirectURL: null,
       message: "Document created without redirect",
     });
-    await sleep();
-    fixture.detectChanges();
 
-    expect(screen.getByText("Document created without redirect")).toBeVisible();
+    expect(
+      await screen.findByText("Document created without redirect"),
+    ).toBeVisible();
   });
 
   it("routes a failed creation through the error handler", async () => {
@@ -395,9 +394,8 @@ describe(InformatieObjectCreateAttendedComponent.name, () => {
 
     await user.click(submitButton());
     await sleep();
-    fixture.detectChanges();
 
-    expect(submitButton()).toBeDisabled();
+    await waitFor(() => expect(submitButton()).toBeDisabled());
     httpTestingController
       .expectOne(CREATE_URL)
       .flush({ redirectURL: null, message: "done" });

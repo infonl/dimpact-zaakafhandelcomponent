@@ -12,11 +12,16 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatSidenav } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen } from "@testing-library/angular";
+import {
+  render,
+  RenderResult,
+  screen,
+  waitFor,
+} from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial, reconnectWebsocket } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
@@ -60,7 +65,7 @@ const makeTask = (fields: Partial<GeneratedType<"RestTask">> = {}) =>
 
 describe(TaakEditComponent.name, () => {
   let httpTestingController: HttpTestingController;
-  let fixture: ComponentFixture<TaakEditComponent>;
+  let rerender: RenderResult<TaakEditComponent>["rerender"];
   let sideNav: MatSidenav;
 
   const user = userEvent.setup();
@@ -79,7 +84,7 @@ describe(TaakEditComponent.name, () => {
       close: jest.fn().mockResolvedValue(true),
     });
 
-    ({ fixture } = await render(TaakEditComponent, {
+    ({ rerender } = await render(TaakEditComponent, {
       inputs: { task, sideNav },
       providers: [
         provideTranslateService(),
@@ -102,14 +107,9 @@ describe(TaakEditComponent.name, () => {
   }
 
   async function respondWith(url: string, body: unknown[]) {
+    const request = await waitFor(() => httpTestingController.expectOne(url));
+    request.flush(body);
     await sleep();
-    httpTestingController.expectOne(url).flush(body);
-    await sleep();
-    fixture.detectChanges();
-    await sleep();
-    fixture.detectChanges();
-    await sleep();
-    fixture.detectChanges();
   }
 
   const groepSelect = () => screen.getByRole("combobox", { name: /Groep/ });
@@ -165,8 +165,12 @@ describe(TaakEditComponent.name, () => {
       },
     );
 
-    expect(groepSelect()).toHaveTextContent("fakeGroupNaam42");
-    expect(behandelaarSelect()).toHaveTextContent("fakeUserNaam7");
+    await waitFor(() =>
+      expect(groepSelect()).toHaveTextContent("fakeGroupNaam42"),
+    );
+    await waitFor(() =>
+      expect(behandelaarSelect()).toHaveTextContent("fakeUserNaam7"),
+    );
   });
 
   it("offers the groep of the task even when it is not among the loaded groups", async () => {
@@ -271,11 +275,15 @@ describe(TaakEditComponent.name, () => {
 
     it("clears the behandelaar", async () => {
       await setupWithTwoGroups(makeTask({ behandelaar: makeUser() }));
-      expect(behandelaarSelect()).toHaveTextContent("fakeUserNaam");
+      await waitFor(() =>
+        expect(behandelaarSelect()).toHaveTextContent("fakeUserNaam"),
+      );
 
       await pickOtherGroup();
 
-      expect(behandelaarSelect()).not.toHaveTextContent("fakeUserNaam");
+      await waitFor(() =>
+        expect(behandelaarSelect()).not.toHaveTextContent("fakeUserNaam"),
+      );
     });
 
     it("offers the users of that groep as behandelaar", async () => {
@@ -283,7 +291,12 @@ describe(TaakEditComponent.name, () => {
 
       await pickOtherGroup();
 
-      expect(behandelaarSelect()).not.toHaveAttribute("aria-disabled", "true");
+      await waitFor(() =>
+        expect(behandelaarSelect()).not.toHaveAttribute(
+          "aria-disabled",
+          "true",
+        ),
+      );
       expect(await openOptionsOf(behandelaarSelect())).toEqual([
         "geen.generiek",
         "fakeUserNaam",
@@ -316,6 +329,7 @@ describe(TaakEditComponent.name, () => {
         ],
       );
 
+      expect(await openOptionsOf(groepSelect())).toContain("fakeNewGroupNaam");
       expect(groepSelect()).toHaveTextContent("fakeOtherGroupNaam");
     });
 
@@ -336,6 +350,9 @@ describe(TaakEditComponent.name, () => {
         makeUser({ username: "fakeNewUserId", naam: "fakeNewUserNaam" }),
       ]);
 
+      expect(await openOptionsOf(behandelaarSelect())).toContain(
+        "fakeNewUserNaam",
+      );
       expect(behandelaarSelect()).toHaveTextContent("fakeUserNaam99");
     });
   });
@@ -354,13 +371,14 @@ describe(TaakEditComponent.name, () => {
       );
       await respondWith("/rest/identity/groups/fakeOtherGroupId/users", []);
 
-      fixture.componentRef.setInput(
-        "task",
-        makeTask({ behandelaar: makeUser() }),
-      );
-      await sleep();
-      fixture.detectChanges();
+      await rerender({
+        inputs: { task: makeTask({ behandelaar: makeUser() }) },
+        partialUpdate: true,
+      });
 
+      expect(await openOptionsOf(groepSelect())).toContain(
+        "fakeOtherGroupNaam",
+      );
       expect(groepSelect()).toHaveTextContent("fakeOtherGroupNaam");
       expect(behandelaarSelect()).not.toHaveTextContent("fakeUserNaam");
     });
@@ -375,13 +393,14 @@ describe(TaakEditComponent.name, () => {
       await user.click(behandelaarSelect());
       await user.click(screen.getByRole("option", { name: "fakeUserNaam99" }));
 
-      fixture.componentRef.setInput(
-        "task",
-        makeTask({ behandelaar: makeUser() }),
-      );
-      await sleep();
-      fixture.detectChanges();
+      await rerender({
+        inputs: { task: makeTask({ behandelaar: makeUser() }) },
+        partialUpdate: true,
+      });
 
+      expect(await openOptionsOf(behandelaarSelect())).toContain(
+        "fakeUserNaam99",
+      );
       expect(behandelaarSelect()).toHaveTextContent("fakeUserNaam99");
     });
 
@@ -393,26 +412,31 @@ describe(TaakEditComponent.name, () => {
         ],
       });
 
-      fixture.componentRef.setInput(
-        "task",
-        makeTask({
-          groep: makeGroup({
-            id: "fakeOtherGroupId",
-            naam: "fakeOtherGroupNaam",
+      await rerender({
+        inputs: {
+          task: makeTask({
+            groep: makeGroup({
+              id: "fakeOtherGroupId",
+              naam: "fakeOtherGroupNaam",
+            }),
+            behandelaar: makeUser({
+              username: "fakeUserId99",
+              naam: "fakeUserNaam99",
+            }),
           }),
-          behandelaar: makeUser({
-            username: "fakeUserId99",
-            naam: "fakeUserNaam99",
-          }),
-        }),
-      );
-      fixture.detectChanges();
+        },
+        partialUpdate: true,
+      });
       await respondWith("/rest/identity/groups/fakeOtherGroupId/users", [
         makeUser({ username: "fakeUserId99", naam: "fakeUserNaam99" }),
       ]);
 
-      expect(groepSelect()).toHaveTextContent("fakeOtherGroupNaam");
-      expect(behandelaarSelect()).toHaveTextContent("fakeUserNaam99");
+      await waitFor(() =>
+        expect(groepSelect()).toHaveTextContent("fakeOtherGroupNaam"),
+      );
+      await waitFor(() =>
+        expect(behandelaarSelect()).toHaveTextContent("fakeUserNaam99"),
+      );
     });
   });
 

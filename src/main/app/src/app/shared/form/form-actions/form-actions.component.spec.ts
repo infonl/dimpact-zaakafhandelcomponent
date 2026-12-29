@@ -3,234 +3,191 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { signal } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { FormBuilder, FormGroup } from "@angular/forms";
-import { MatButtonHarness } from "@angular/material/button/testing";
+import { FormControl, FormGroup } from "@angular/forms";
 import { provideTranslateService } from "@ngx-translate/core";
-
+import { render, screen, waitFor } from "@testing-library/angular";
 import { ZacFormActions } from "./form-actions.component";
 
-describe(ZacFormActions.name, () => {
-  let fixture: ComponentFixture<ZacFormActions>;
-  let loader: HarnessLoader;
-  let form: FormGroup;
-  let isPendingSignal: ReturnType<typeof signal>;
-  let isSuccessSignal: ReturnType<typeof signal>;
+const createForm = () => {
+  const form = new FormGroup({ field: new FormControl<string | null>(null) });
+  form.markAsDirty();
+  return form;
+};
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ZacFormActions],
-      providers: [provideTranslateService()],
-    }).compileComponents();
+const createMutation = ({ isPending = false, isSuccess = false } = {}) => ({
+  isPending: signal(isPending),
+  isSuccess: signal(isSuccess),
+});
 
-    const formBuilder = TestBed.inject(FormBuilder);
-    form = formBuilder.group({ field: [null] });
-
-    fixture = TestBed.createComponent(ZacFormActions);
-    loader = TestbedHarnessEnvironment.loader(fixture);
-
-    isPendingSignal = signal(false);
-    isSuccessSignal = signal(false);
-    fixture.componentRef.setInput("form", form);
-    fixture.componentRef.setInput("mutation", {
-      isPending: () => isPendingSignal(),
-      isSuccess: () => isSuccessSignal(),
-    });
-
-    fixture.detectChanges();
-    await Promise.resolve();
+const renderFormActions = (
+  inputs: {
+    form?: FormGroup;
+    mutation?: ReturnType<typeof createMutation>;
+    loading?: boolean;
+    disableAfterSuccess?: boolean;
+  } = {},
+) =>
+  render(ZacFormActions, {
+    inputs: { form: createForm(), ...inputs },
+    providers: [provideTranslateService()],
   });
 
+const submitButton = () =>
+  screen.getByRole("button", { name: "actie.verstuur" });
+const cancelButton = () =>
+  screen.getByRole("button", { name: "actie.annuleren" });
+
+describe(ZacFormActions.name, () => {
   describe("action buttons", () => {
     it("should have two buttons", async () => {
-      const buttons = await loader.getAllHarnesses(
-        MatButtonHarness.with({
-          text: /actie./,
-        }),
-      );
+      await renderFormActions({ mutation: createMutation() });
 
-      expect(buttons.length).toBe(2);
+      expect(screen.getAllByRole("button")).toHaveLength(2);
     });
 
     it.each(["actie.verstuur", "actie.annuleren"])(
       "should have button the %s button",
       async (label) => {
-        const button = await loader.getHarness(
-          MatButtonHarness.with({ text: label }),
-        );
+        await renderFormActions({ mutation: createMutation() });
 
-        expect(button).toBeDefined();
+        expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
       },
     );
   });
 
   describe("disabling", () => {
-    describe.each([
-      [{ required: true }, true],
-      [null, false],
-    ])("with the form errors '%o'", (errors, expected) => {
-      beforeEach(() => {
-        form.setErrors(errors);
-        form.markAsDirty();
-      });
-      it("should set the submit button state", async () => {
-        const submitButton = await loader.getHarness(
-          MatButtonHarness.with({ text: "actie.verstuur" }),
-        );
+    const createInvalidForm = () => {
+      const form = createForm();
+      form.setErrors({ required: true });
+      return form;
+    };
 
-        const isSubmitDisabled = await submitButton.isDisabled();
-        expect(isSubmitDisabled).toBe(expected);
+    it("should disable only the submit button when the form has errors", async () => {
+      await renderFormActions({
+        form: createInvalidForm(),
+        mutation: createMutation(),
       });
 
-      it("should not disable the cancel button", async () => {
-        const cancelButton = await loader.getHarness(
-          MatButtonHarness.with({ text: "actie.annuleren" }),
-        );
+      expect(submitButton()).toBeDisabled();
+      expect(cancelButton()).toBeEnabled();
+    });
 
-        const isCancelDisabled = await cancelButton.isDisabled();
-        expect(isCancelDisabled).toBe(false);
-      });
+    it("should enable both buttons when the form has no errors", async () => {
+      await renderFormActions({ mutation: createMutation() });
+
+      expect(submitButton()).toBeEnabled();
+      expect(cancelButton()).toBeEnabled();
+    });
+
+    it("should disable the submit button while the form is untouched", async () => {
+      const form = createForm();
+      form.markAsPristine();
+      await renderFormActions({ form, mutation: createMutation() });
+
+      expect(submitButton()).toBeDisabled();
+      expect(cancelButton()).toBeEnabled();
     });
 
     it("should disable the submit button when the form is disabled", async () => {
-      form.markAsDirty();
+      const form = createForm();
       form.disable();
+      await renderFormActions({ form, mutation: createMutation() });
 
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.verstuur" }),
-      );
-      const isSubmitDisabled = await submitButton.isDisabled();
-      expect(isSubmitDisabled).toBe(true);
+      expect(submitButton()).toBeDisabled();
     });
   });
 
   describe("when mutation is pending", () => {
-    beforeEach(() => {
-      isPendingSignal.set(true);
-      form.markAsDirty();
-    });
-
     it("should disable the submit button", async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.verstuur" }),
-      );
-      expect(await submitButton.isDisabled()).toBe(true);
+      await renderFormActions({
+        mutation: createMutation({ isPending: true }),
+      });
+
+      expect(submitButton()).toBeDisabled();
     });
 
     it("should disable the cancel button", async () => {
-      const cancelButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.annuleren" }),
-      );
-      expect(await cancelButton.isDisabled()).toBe(true);
+      await renderFormActions({
+        mutation: createMutation({ isPending: true }),
+      });
+
+      expect(cancelButton()).toBeDisabled();
     });
 
     describe("after mutation resolves", () => {
-      beforeEach(async () => {
-        isPendingSignal.set(false); // resolve mutation
-        fixture.detectChanges();
-        await fixture.whenStable();
-      });
-
       it("should enable the submit button again", async () => {
-        const submitButton = await loader.getHarness(
-          MatButtonHarness.with({ text: "actie.verstuur" }),
-        );
-        expect(await submitButton.isDisabled()).toBe(false);
+        const mutation = createMutation({ isPending: true });
+        await renderFormActions({ mutation });
+
+        mutation.isPending.set(false);
+
+        await waitFor(() => expect(submitButton()).toBeEnabled());
       });
 
       it("should enable the cancel button again", async () => {
-        const cancelButton = await loader.getHarness(
-          MatButtonHarness.with({ text: "actie.annuleren" }),
-        );
-        expect(await cancelButton.isDisabled()).toBe(false);
+        const mutation = createMutation({ isPending: true });
+        await renderFormActions({ mutation });
+
+        mutation.isPending.set(false);
+
+        await waitFor(() => expect(cancelButton()).toBeEnabled());
       });
     });
   });
 
   describe("when the mutation has succeeded", () => {
-    beforeEach(() => {
-      form.markAsDirty();
-      isPendingSignal.set(false);
-      isSuccessSignal.set(true);
-      fixture.detectChanges();
-    });
-
     it("keeps the submit button enabled by default", async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.verstuur" }),
-      );
-      expect(await submitButton.isDisabled()).toBe(false);
+      await renderFormActions({
+        mutation: createMutation({ isSuccess: true }),
+      });
+
+      expect(submitButton()).toBeEnabled();
     });
 
     it("disables the submit button when disableAfterSuccess is set", async () => {
-      fixture.componentRef.setInput("disableAfterSuccess", true);
-      fixture.detectChanges();
+      await renderFormActions({
+        mutation: createMutation({ isSuccess: true }),
+        disableAfterSuccess: true,
+      });
 
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.verstuur" }),
-      );
-      expect(await submitButton.isDisabled()).toBe(true);
+      expect(submitButton()).toBeDisabled();
     });
 
     it("keeps the cancel button enabled even with disableAfterSuccess", async () => {
-      fixture.componentRef.setInput("disableAfterSuccess", true);
-      fixture.detectChanges();
+      await renderFormActions({
+        mutation: createMutation({ isSuccess: true }),
+        disableAfterSuccess: true,
+      });
 
-      const cancelButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.annuleren" }),
-      );
-      expect(await cancelButton.isDisabled()).toBe(false);
+      expect(cancelButton()).toBeEnabled();
     });
   });
 
   describe("when the mutation has failed", () => {
-    beforeEach(() => {
-      form.markAsDirty();
-      fixture.componentRef.setInput("disableAfterSuccess", true);
-      isPendingSignal.set(false);
-      isSuccessSignal.set(false);
-      fixture.detectChanges();
-    });
-
     it("re-enables the submit button so the action can be retried", async () => {
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.verstuur" }),
-      );
-      expect(await submitButton.isDisabled()).toBe(false);
+      const mutation = createMutation({ isPending: true });
+      await renderFormActions({ mutation, disableAfterSuccess: true });
+      expect(submitButton()).toBeDisabled();
+
+      mutation.isPending.set(false);
+
+      await waitFor(() => expect(submitButton()).toBeEnabled());
     });
   });
 
   describe("without a mutation, using the loading input", () => {
-    beforeEach(() => {
-      fixture.componentRef.setInput("mutation", undefined);
-      form.markAsDirty();
-    });
-
     it("enables the submit button when loading is false", async () => {
-      fixture.componentRef.setInput("loading", false);
-      fixture.detectChanges();
+      await renderFormActions({ loading: false });
 
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.verstuur" }),
-      );
-      expect(await submitButton.isDisabled()).toBe(false);
+      expect(submitButton()).toBeEnabled();
     });
 
     it("disables the submit and cancel buttons when loading is true", async () => {
-      fixture.componentRef.setInput("loading", true);
-      fixture.detectChanges();
+      await renderFormActions({ loading: true });
 
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.verstuur" }),
-      );
-      const cancelButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.annuleren" }),
-      );
-      expect(await submitButton.isDisabled()).toBe(true);
-      expect(await cancelButton.isDisabled()).toBe(true);
+      expect(submitButton()).toBeDisabled();
+      expect(cancelButton()).toBeDisabled();
     });
   });
 });

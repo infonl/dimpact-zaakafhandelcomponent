@@ -3,16 +3,16 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
+import { NgComponentOutlet } from "@angular/common";
 import {
   HttpTestingController,
   TestRequest,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatNativeDateModule } from "@angular/material/core";
-import { provideRouter } from "@angular/router";
+import { Component, input } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { focusManager } from "@tanstack/angular-query-experimental";
-import { screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import {
   createQueryOptions,
@@ -57,44 +57,50 @@ const fakePage = (
     ...page,
   });
 
-const configureTestingModule = () =>
-  TestBed.configureTestingModule({
-    imports: [ParametersComponent, MatNativeDateModule],
-    providers: [
-      provideTranslateService(),
-      {
-        provide: UtilService,
-        useValue: fromPartial<UtilService>({}),
-      },
-      {
-        provide: ConfiguratieService,
-        useValue: fromPartial<ConfiguratieService>({
-          readBpmnModelerEnabled: () => ({
-            ...createQueryOptions(false),
-            queryKey: ["bpmnModelerEnabled"],
-          }),
-        }),
-      },
-      provideRouter([]),
-    ],
-  }).compileComponents();
+const providers = [
+  provideTranslateService(),
+  { provide: UtilService, useValue: fromPartial<UtilService>({}) },
+  {
+    provide: ConfiguratieService,
+    useValue: fromPartial<ConfiguratieService>({
+      readBpmnModelerEnabled: () => ({
+        ...createQueryOptions(false),
+        queryKey: ["bpmnModelerEnabled"],
+      }),
+    }),
+  },
+];
+
+@Component({
+  imports: [NgComponentOutlet],
+  template: `<ng-container *ngComponentOutlet="visited() ? list : null" />`,
+})
+class VisitedListHostComponent {
+  readonly visited = input(true);
+  protected readonly list = ParametersComponent;
+}
+
+const cachedPageKey = (service: ZaakafhandelParametersService, page: number) =>
+  service.listZaakafhandelParameters(
+    toZaaktypeConfigurationListQuery({
+      ...new ZaakafhandelParametersListParameters("geldig", "desc"),
+      page,
+    }),
+  ).queryKey;
+
+const isPageRequest = ({ url }: { url: string }) =>
+  url.split("?")[0] === "/rest/zaakafhandelparameters";
+
+const renderParameters = (configureTestBed?: (testBed: TestBed) => void) =>
+  render(ParametersComponent, { providers, configureTestBed });
+
+const expectRow = async (name: RegExp) =>
+  expect(await screen.findByRole("row", { name })).toBeInTheDocument();
 
 describe(ParametersComponent.name, () => {
-  let fixture: ComponentFixture<ParametersComponent>;
-  let httpTestingController: HttpTestingController;
-
-  async function render() {
-    httpTestingController = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(ParametersComponent);
-    fixture.detectChanges();
-    await sleep();
-    fixture.detectChanges();
-  }
-
   async function expectPageRequest() {
-    await sleep();
-    const request = httpTestingController.expectOne(
-      ({ url }) => url.split("?")[0] === "/rest/zaakafhandelparameters",
+    const request = await waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne(isPageRequest),
     );
     expect(request.request.method).toBe("GET");
     return request;
@@ -107,15 +113,17 @@ describe(ParametersComponent.name, () => {
     );
   }
 
-  async function answer(
-    request: TestRequest,
-    page: Parameters<typeof fakePage>[0] = {},
-  ) {
-    request.flush(fakePage(page));
-    await sleep();
-    fixture.detectChanges();
-    await sleep();
-    fixture.detectChanges();
+  async function renderFirstPage(page: Parameters<typeof fakePage>[0] = {}) {
+    await renderParameters();
+    (await expectPageRequest()).flush(
+      fakePage({
+        resultaten: [fakeZaaktypeConfigurationOverzicht()],
+        totaal: 30,
+        ...page,
+      }),
+    );
+    await expectRow(/Fake procesmodel/);
+    return { user: userEvent.setup() };
   }
 
   function restoreStoredFilters(
@@ -127,34 +135,30 @@ describe(ParametersComponent.name, () => {
     });
   }
 
-  beforeEach(async () => {
-    await configureTestingModule();
-    sessionStorage.clear();
-  });
+  beforeEach(() => sessionStorage.clear());
 
   afterEach(() => {
-    TestBed.resetTestingModule();
     jest.restoreAllMocks();
     focusManager.setFocused(undefined);
   });
 
   it("shows the loading message while the first page is being read", async () => {
-    await render();
+    await renderParameters();
 
     expect(screen.getByText("msg.loading")).toBeVisible();
   });
 
   it("shows the no-data message when no zaaktype matches the filters", async () => {
-    await render();
+    await renderParameters();
 
-    await answer(await expectPageRequest());
+    (await expectPageRequest()).flush(fakePage({}));
 
-    expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
+    expect(await screen.findByText("msg.geen.gegevens.gevonden")).toBeVisible();
     expect(screen.queryByText("msg.loading")).not.toBeInTheDocument();
   });
 
   it("reads the first page of 25 valid zaaktypes that are valid today, sorted on geldig descending", async () => {
-    await render();
+    await renderParameters();
 
     const request = await expectPageRequest();
 
@@ -171,11 +175,7 @@ describe(ParametersComponent.name, () => {
   });
 
   it("links each row of the page to the edit page of the configuration of its zaaktype", async () => {
-    await render();
-
-    await answer(await expectPageRequest(), {
-      resultaten: [fakeZaaktypeConfigurationOverzicht()],
-    });
+    await renderFirstPage();
 
     const row = screen.getByRole("row", { name: /Fake zaaktype/ });
     expect(row).toHaveTextContent("Fake procesmodel");
@@ -185,18 +185,21 @@ describe(ParametersComponent.name, () => {
   });
 
   it("shows the cached configurations when the beheerder returns to the list, because ZAAKTYPE_CONFIGURATIES keeps them current", async () => {
-    await render();
-    await answer(await expectPageRequest(), {
-      resultaten: [fakeZaaktypeConfigurationOverzicht("Nieuwe versie")],
-    });
-    fixture.destroy();
-
-    await render();
-
-    httpTestingController.expectNone(
-      ({ url }) => url.split("?")[0] === "/rest/zaakafhandelparameters",
+    const { rerender } = await render(VisitedListHostComponent, { providers });
+    (await expectPageRequest()).flush(
+      fakePage({
+        resultaten: [fakeZaaktypeConfigurationOverzicht("Nieuwe versie")],
+      }),
     );
-    expect(screen.getByText("Fake procesmodel")).toBeVisible();
+    await expectRow(/Nieuwe versie/);
+    await rerender({ inputs: { visited: false } });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+
+    await rerender({ inputs: { visited: true } });
+
+    await expectRow(/Nieuwe versie.*Fake procesmodel/);
+    await sleep();
+    TestBed.inject(HttpTestingController).expectNone(isPageRequest);
   });
 
   it("reads the configurations again when ZAC signals ZAAKTYPE_CONFIGURATIES, keeping the shown rows meanwhile, so that a configuration that ZAC created meanwhile shows its procesmodel", async () => {
@@ -204,53 +207,42 @@ describe(ParametersComponent.name, () => {
       ...fakeZaaktypeConfigurationOverzicht("Nieuwe versie"),
       processDefinition: undefined,
     };
-    await render();
-    await answer(await expectPageRequest(), {
-      resultaten: [zaaktypeConfigurationWithoutProcessDefinition],
-    });
+    await renderParameters();
+    (await expectPageRequest()).flush(
+      fakePage({ resultaten: [zaaktypeConfigurationWithoutProcessDefinition] }),
+    );
+    await expectRow(/Nieuwe versie/);
 
     void receiveScreenEvent("ZAAKTYPE_CONFIGURATIES", "zaaktype-configuraties");
     const refreshRequest = await expectPageRequest();
-    fixture.detectChanges();
 
     expect(
       screen.getByRole("row", { name: /Nieuwe versie/ }),
     ).not.toHaveTextContent("Fake procesmodel");
 
-    await answer(refreshRequest, {
-      resultaten: [fakeZaaktypeConfigurationOverzicht("Nieuwe versie")],
-    });
+    refreshRequest.flush(
+      fakePage({
+        resultaten: [fakeZaaktypeConfigurationOverzicht("Nieuwe versie")],
+      }),
+    );
 
-    expect(
-      screen.getByRole("row", { name: /Nieuwe versie/ }),
-    ).toHaveTextContent("Fake procesmodel");
+    await expectRow(/Nieuwe versie.*Fake procesmodel/);
   });
 
   it("does not read the configurations again when the beheerder comes back to the browser tab", async () => {
-    await render();
-    await answer(await expectPageRequest(), {
-      resultaten: [fakeZaaktypeConfigurationOverzicht()],
-    });
+    await renderFirstPage();
 
     focusManager.setFocused(false);
     focusManager.setFocused(true);
     await sleep();
 
-    httpTestingController.expectNone(
-      ({ url }) => url.split("?")[0] === "/rest/zaakafhandelparameters",
-    );
+    TestBed.inject(HttpTestingController).expectNone(isPageRequest);
   });
 
   it("reads the next page when the beheerder goes to the next page", async () => {
-    await render();
-    await answer(await expectPageRequest(), {
-      resultaten: [fakeZaaktypeConfigurationOverzicht()],
-      totaal: 30,
-    });
+    const { user } = await renderFirstPage();
 
-    const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Next page" }));
-    fixture.detectChanges();
 
     expect(requestedQuery(await expectPageRequest())).toEqual(
       expect.objectContaining({ page: "1", rows: "25" }),
@@ -258,84 +250,63 @@ describe(ParametersComponent.name, () => {
   });
 
   it("keeps showing the rows of the current page while the next page is being read", async () => {
-    await render();
-    await answer(await expectPageRequest(), {
-      resultaten: [fakeZaaktypeConfigurationOverzicht()],
-      totaal: 30,
-    });
+    const { user } = await renderFirstPage();
 
-    const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Next page" }));
-    fixture.detectChanges();
     const nextPageRequest = await expectPageRequest();
-    fixture.detectChanges();
 
-    expect(
-      screen.getByRole("row", { name: /Fake zaaktype/ }),
-    ).toBeInTheDocument();
+    await expectRow(/Fake zaaktype/);
 
-    await answer(nextPageRequest, {
-      resultaten: [fakeZaaktypeConfigurationOverzicht("Volgend zaaktype")],
-      totaal: 30,
-    });
+    nextPageRequest.flush(
+      fakePage({
+        resultaten: [fakeZaaktypeConfigurationOverzicht("Volgend zaaktype")],
+        totaal: 30,
+      }),
+    );
 
-    expect(
-      screen.getByRole("row", { name: /Volgend zaaktype/ }),
-    ).toBeInTheDocument();
+    await expectRow(/Volgend zaaktype/);
   });
 
   it("shows the cached rows of a page while it reads that page again because the cache is stale", async () => {
     const sixMinutesAgo = Date.now() - 6 * 60 * 1000;
+    await renderParameters();
     testQueryClient.setQueryData(
-      TestBed.inject(ZaakafhandelParametersService).listZaakafhandelParameters(
-        toZaaktypeConfigurationListQuery({
-          ...new ZaakafhandelParametersListParameters("geldig", "desc"),
-          page: 1,
-        }),
-      ).queryKey,
+      cachedPageKey(TestBed.inject(ZaakafhandelParametersService), 1),
       fakePage({
         resultaten: [fakeZaaktypeConfigurationOverzicht("Bewaard zaaktype")],
         totaal: 30,
       }),
       { updatedAt: sixMinutesAgo },
     );
-    await render();
-    await answer(await expectPageRequest(), {
-      resultaten: [fakeZaaktypeConfigurationOverzicht()],
-      totaal: 30,
-    });
-
+    (await expectPageRequest()).flush(
+      fakePage({
+        resultaten: [fakeZaaktypeConfigurationOverzicht()],
+        totaal: 30,
+      }),
+    );
+    await expectRow(/Fake zaaktype/);
     const user = userEvent.setup();
+
     await user.click(screen.getByRole("button", { name: "Next page" }));
-    fixture.detectChanges();
     const refreshRequest = await expectPageRequest();
-    fixture.detectChanges();
 
-    expect(
-      screen.getByRole("row", { name: /Bewaard zaaktype/ }),
-    ).toBeInTheDocument();
+    await expectRow(/Bewaard zaaktype/);
 
-    await answer(refreshRequest, {
-      resultaten: [fakeZaaktypeConfigurationOverzicht("Nieuw zaaktype")],
-      totaal: 30,
-    });
+    refreshRequest.flush(
+      fakePage({
+        resultaten: [fakeZaaktypeConfigurationOverzicht("Nieuw zaaktype")],
+        totaal: 30,
+      }),
+    );
 
-    expect(
-      screen.getByRole("row", { name: /Nieuw zaaktype/ }),
-    ).toBeInTheDocument();
+    await expectRow(/Nieuw zaaktype/);
   });
 
   it("reads the first page again, sorted on omschrijving, when the beheerder sorts on omschrijving", async () => {
     restoreStoredFilters({ page: 1 });
-    await render();
-    await answer(await expectPageRequest(), {
-      resultaten: [fakeZaaktypeConfigurationOverzicht()],
-      totaal: 30,
-    });
+    const { user } = await renderFirstPage();
 
-    const user = userEvent.setup();
     await user.click(screen.getByText("zaaktype-omschrijving"));
-    fixture.detectChanges();
 
     expect(requestedQuery(await expectPageRequest())).toEqual(
       expect.objectContaining({
@@ -349,9 +320,9 @@ describe(ParametersComponent.name, () => {
   it("reads the last page that has rows, and remembers it, when the stored page lies past the last page", async () => {
     restoreStoredFilters({ page: 1 });
     const setItem = jest.spyOn(SessionStorageUtil, "setItem");
-    await render();
+    await renderParameters();
 
-    await answer(await expectPageRequest(), { resultaten: [], totaal: 25 });
+    (await expectPageRequest()).flush(fakePage({ resultaten: [], totaal: 25 }));
 
     expect(requestedQuery(await expectPageRequest())).toEqual(
       expect.objectContaining({ page: "0" }),
@@ -369,19 +340,13 @@ describe(ParametersComponent.name, () => {
     "reads the first page of the zaaktypes whose $geldigheid lies in the typed range",
     async ({ geldigheid, position }) => {
       restoreStoredFilters({ page: 1 });
-      await render();
-      await answer(await expectPageRequest(), {
-        resultaten: [fakeZaaktypeConfigurationOverzicht()],
-        totaal: 30,
-      });
+      const { user } = await renderFirstPage();
 
-      const user = userEvent.setup();
       await user.type(
         screen.getAllByPlaceholderText("zoeken.filter.van")[position],
         "01-01-2025",
       );
       await user.tab();
-      fixture.detectChanges();
 
       const query = requestedQuery(await expectPageRequest());
       expect(query).toEqual(
@@ -397,22 +362,16 @@ describe(ParametersComponent.name, () => {
   it("offers the zaaktypes of the response to filter on, and reads and remembers the first page of the chosen zaaktype", async () => {
     restoreStoredFilters({ page: 1 });
     const setItem = jest.spyOn(SessionStorageUtil, "setItem");
-    await render();
-    await answer(await expectPageRequest(), {
-      resultaten: [fakeZaaktypeConfigurationOverzicht()],
-      totaal: 30,
+    const { user } = await renderFirstPage({
       filterZaaktypes: [
         { identificatie: "fakeIdentificatie", omschrijving: "Fake zaaktype" },
       ],
     });
 
-    const user = userEvent.setup();
     await user.click(screen.getAllByRole("combobox")[0]);
-    fixture.detectChanges();
     await user.click(
       await screen.findByRole("option", { name: "Fake zaaktype" }),
     );
-    fixture.detectChanges();
 
     expect(requestedQuery(await expectPageRequest())).toEqual(
       expect.objectContaining({
@@ -434,20 +393,14 @@ describe(ParametersComponent.name, () => {
 
   it("offers the procesmodellen of the response to filter on, and reads the first page of the chosen procesmodel", async () => {
     restoreStoredFilters({ page: 1 });
-    await render();
-    await answer(await expectPageRequest(), {
-      resultaten: [fakeZaaktypeConfigurationOverzicht()],
-      totaal: 30,
+    const { user } = await renderFirstPage({
       filterProcessDefinitions: [{ key: "fakeKey", naam: "Fake procesmodel" }],
     });
 
-    const user = userEvent.setup();
     await user.click(screen.getAllByRole("combobox")[1]);
-    fixture.detectChanges();
     await user.click(
       await screen.findByRole("option", { name: "Fake procesmodel" }),
     );
-    fixture.detectChanges();
 
     expect(requestedQuery(await expectPageRequest())).toEqual(
       expect.objectContaining({ page: "0", processDefinitionKey: "fakeKey" }),
@@ -462,7 +415,7 @@ describe(ParametersComponent.name, () => {
       },
       processDefinition: { key: "fakeKey", naam: "Fake procesmodel" },
     });
-    await render();
+    await renderParameters();
 
     const request = await expectPageRequest();
     expect(requestedQuery(request)).toEqual(
@@ -471,18 +424,21 @@ describe(ParametersComponent.name, () => {
         processDefinitionKey: "fakeKey",
       }),
     );
-    await answer(request, {
-      filterZaaktypes: [
-        { identificatie: "fakeIdentificatie", omschrijving: "Fake zaaktype" },
-      ],
-      filterProcessDefinitions: [{ key: "fakeKey", naam: "Fake procesmodel" }],
-    });
-
-    await sleep();
-    fixture.detectChanges();
+    request.flush(
+      fakePage({
+        filterZaaktypes: [
+          { identificatie: "fakeIdentificatie", omschrijving: "Fake zaaktype" },
+        ],
+        filterProcessDefinitions: [
+          { key: "fakeKey", naam: "Fake procesmodel" },
+        ],
+      }),
+    );
 
     const [zaaktypeFilter, procesmodelFilter] = screen.getAllByRole("combobox");
-    expect(zaaktypeFilter).toHaveTextContent("Fake zaaktype");
+    await waitFor(() =>
+      expect(zaaktypeFilter).toHaveTextContent("Fake zaaktype"),
+    );
     expect(procesmodelFilter).toHaveTextContent("Fake procesmodel");
   });
 
@@ -493,7 +449,7 @@ describe(ParametersComponent.name, () => {
         ...new ZaakafhandelParametersListParameters("valide", "asc"),
       }),
     );
-    await render();
+    await renderParameters();
 
     expect(requestedQuery(await expectPageRequest())).toEqual(
       expect.objectContaining({ sortField: "GELDIG", sortOrder: "DESC" }),
@@ -503,25 +459,16 @@ describe(ParametersComponent.name, () => {
 
 describe(`${ParametersComponent.name} on a second visit`, () => {
   it("shows the cached rows of the page it showed before", async () => {
-    await configureTestingModule();
     sessionStorage.clear();
-    testQueryClient.setQueryData(
-      TestBed.inject(ZaakafhandelParametersService).listZaakafhandelParameters(
-        toZaaktypeConfigurationListQuery(
-          new ZaakafhandelParametersListParameters("geldig", "desc"),
-        ),
-      ).queryKey,
-      fakePage({ resultaten: [fakeZaaktypeConfigurationOverzicht()] }),
+
+    await renderParameters((testBed) =>
+      testQueryClient.setQueryData(
+        cachedPageKey(testBed.inject(ZaakafhandelParametersService), 0),
+        fakePage({ resultaten: [fakeZaaktypeConfigurationOverzicht()] }),
+      ),
     );
 
-    const fixture = TestBed.createComponent(ParametersComponent);
-    fixture.detectChanges();
-    await sleep();
-    fixture.detectChanges();
-
-    expect(
-      screen.getByRole("row", { name: /Fake zaaktype/ }),
-    ).toBeInTheDocument();
+    await expectRow(/Fake zaaktype/);
   });
 });
 

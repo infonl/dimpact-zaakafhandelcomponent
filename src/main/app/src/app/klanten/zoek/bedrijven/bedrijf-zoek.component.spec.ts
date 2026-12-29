@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatSidenav } from "@angular/material/sidenav";
 import { provideRouter, Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { Subject } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
@@ -29,7 +29,6 @@ const fakeBedrijf = fromPartial<GeneratedType<"RestBedrijf">>({
 describe(BedrijfZoekComponent.name, () => {
   const user = userEvent.setup();
 
-  let fixture: ComponentFixture<BedrijfZoekComponent>;
   let listBedrijven: jest.Mock;
   let itemSelected: Subject<{ selected: boolean; uuid: string | null }>;
   let notifyItemSelected: jest.Mock;
@@ -85,10 +84,11 @@ describe(BedrijfZoekComponent.name, () => {
       ],
     });
 
-    fixture = view.fixture;
     navigate = jest
       .spyOn(TestBed.inject(Router), "navigate")
       .mockResolvedValue(true);
+
+    return view;
   }
 
   function kvkNummerField() {
@@ -99,13 +99,16 @@ describe(BedrijfZoekComponent.name, () => {
     return screen.getByRole("button", { name: "actie.zoeken" });
   }
 
-  async function searchByKvkNummer(kvkNummer = "12345678") {
+  async function enterKvkNummerAndSearch(kvkNummer = "12345678") {
     await user.type(kvkNummerField(), kvkNummer);
-    fixture.detectChanges();
     await user.click(searchButton());
-    await sleep();
-    fixture.detectChanges();
-    fixture.detectChanges();
+  }
+
+  async function searchByKvkNummer() {
+    await enterKvkNummerAndSearch();
+    expect(
+      await screen.findByRole("row", { name: /fakeBedrijfsnaam/ }),
+    ).toBeInTheDocument();
   }
 
   function resultRow() {
@@ -129,12 +132,10 @@ describe(BedrijfZoekComponent.name, () => {
     });
 
     it("disables the search button while blockSearch is set, even when the form is valid", async () => {
-      await setup();
-      fixture.componentRef.setInput("blockSearch", true);
-      fixture.detectChanges();
+      const { rerender } = await setup();
+      await rerender({ inputs: { blockSearch: true }, partialUpdate: true });
 
       await user.type(kvkNummerField(), "12345678");
-      fixture.detectChanges();
 
       expect(searchButton()).toBeDisabled();
     });
@@ -160,7 +161,6 @@ describe(BedrijfZoekComponent.name, () => {
         screen.getByRole("spinbutton", { name: "Vestigingsnummer" }),
         "000012345678",
       );
-      fixture.detectChanges();
       await user.click(searchButton());
       await sleep();
 
@@ -181,7 +181,6 @@ describe(BedrijfZoekComponent.name, () => {
       await setup();
 
       await user.type(kvkNummerField(), "1234567");
-      fixture.detectChanges();
 
       expect(searchButton()).toBeDisabled();
     });
@@ -193,9 +192,9 @@ describe(BedrijfZoekComponent.name, () => {
         result: { resultaten: [], foutmelding: "fakeFoutmelding" },
       });
 
-      await searchByKvkNummer();
+      await enterKvkNummerAndSearch();
 
-      expect(screen.getByText("fakeFoutmelding")).toBeInTheDocument();
+      expect(await screen.findByText("fakeFoutmelding")).toBeInTheDocument();
       expect(
         screen.queryByText("msg.geen.gegevens.gevonden"),
       ).not.toBeInTheDocument();
@@ -204,10 +203,10 @@ describe(BedrijfZoekComponent.name, () => {
     it("says that nothing was found", async () => {
       await setup({ result: { resultaten: [] } });
 
-      await searchByKvkNummer();
+      await enterKvkNummerAndSearch();
 
       expect(
-        screen.getByText("msg.geen.gegevens.gevonden"),
+        await screen.findByText("msg.geen.gegevens.gevonden"),
       ).toBeInTheDocument();
     });
   });
@@ -222,7 +221,6 @@ describe(BedrijfZoekComponent.name, () => {
       await user.click(
         within(resultRow()).getByRole("button", { name: "actie.selecteren" }),
       );
-      fixture.detectChanges();
 
       expect(onBedrijf).toHaveBeenCalledWith(fakeBedrijf);
       expect(queryResultRow()).not.toBeInTheDocument();
@@ -248,9 +246,10 @@ describe(BedrijfZoekComponent.name, () => {
         await searchByKvkNummer();
 
         itemSelected.next({ selected: true, uuid: "fakeOtherFormUuid" });
-        fixture.detectChanges();
 
-        expect(resultRow()).toBeInTheDocument();
+        expect(
+          await screen.findByRole("row", { name: /fakeBedrijfsnaam/ }),
+        ).toBeInTheDocument();
       });
     });
 
@@ -273,9 +272,8 @@ describe(BedrijfZoekComponent.name, () => {
         await searchByKvkNummer();
 
         itemSelected.next({ selected: true, uuid: "fakeOtherFormUuid" });
-        fixture.detectChanges();
 
-        expect(queryResultRow()).not.toBeInTheDocument();
+        await waitFor(() => expect(queryResultRow()).not.toBeInTheDocument());
         expect(kvkNummerField()).toHaveValue(null);
       });
 
@@ -295,9 +293,10 @@ describe(BedrijfZoekComponent.name, () => {
         await searchByKvkNummer();
 
         itemSelected.next({ selected: true, uuid: ownUuid });
-        fixture.detectChanges();
 
-        expect(resultRow()).toBeInTheDocument();
+        expect(
+          await screen.findByRole("row", { name: /fakeBedrijfsnaam/ }),
+        ).toBeInTheDocument();
       });
 
       it("keeps its results when another search form clears its selection", async () => {
@@ -305,9 +304,10 @@ describe(BedrijfZoekComponent.name, () => {
         await searchByKvkNummer();
 
         itemSelected.next({ selected: false, uuid: "fakeOtherFormUuid" });
-        fixture.detectChanges();
 
-        expect(resultRow()).toBeInTheDocument();
+        expect(
+          await screen.findByRole("row", { name: /fakeBedrijfsnaam/ }),
+        ).toBeInTheDocument();
       });
     });
   });

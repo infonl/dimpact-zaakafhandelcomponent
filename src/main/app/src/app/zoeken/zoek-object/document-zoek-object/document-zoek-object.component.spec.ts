@@ -3,11 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatSidenav } from "@angular/material/sidenav";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../../shared/utils/generated-types";
@@ -34,24 +33,17 @@ const makeDocument = (
   });
 
 describe(DocumentZoekObjectComponent.name, () => {
-  let fixture: ComponentFixture<DocumentZoekObjectComponent>;
-  let sideNav: MatSidenav;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [DocumentZoekObjectComponent],
+  async function renderDocument() {
+    const sideNav = fromPartial<MatSidenav>({ close: jest.fn() });
+    const { container, rerender } = await render(DocumentZoekObjectComponent, {
+      inputs: { document: makeDocument(), sideNav },
       providers: [
         provideTranslateService(),
         provideRouter([{ path: "**", children: [] }]),
       ],
-    }).compileComponents();
-
-    sideNav = fromPartial<MatSidenav>({ close: jest.fn() });
-    fixture = TestBed.createComponent(DocumentZoekObjectComponent);
-    fixture.componentRef.setInput("document", makeDocument());
-    fixture.componentRef.setInput("sideNav", sideNav);
-    fixture.detectChanges();
-  });
+    });
+    return { container, rerender, sideNav };
+  }
 
   it.each([
     ["zaaktype", "fakeZaaktypeOmschrijving"],
@@ -63,12 +55,16 @@ describe(DocumentZoekObjectComponent.name, () => {
     ["verzenddatum", "02/10/2026"],
     ["ontvangstdatum", "02/05/2026"],
     ["beschrijving", "fakeBeschrijving"],
-  ])("shows the %s of the document under its label", (label, value) => {
+  ])("shows the %s of the document under its label", async (label, value) => {
+    const { container } = await renderDocument();
+
     expect(screen.getByText(label)).toBeVisible();
-    expect(fixture.nativeElement).toHaveTextContent(`${label} ${value}`);
+    expect(container).toHaveTextContent(`${label} ${value}`);
   });
 
-  it("links to the document", () => {
+  it("links to the document", async () => {
+    await renderDocument();
+
     expect(
       screen.getByRole("link", { name: "fakeDocumentTitel" }),
     ).toHaveAttribute("href", "/informatie-objecten/fakeDocumentUuid");
@@ -76,22 +72,26 @@ describe(DocumentZoekObjectComponent.name, () => {
 
   it("closes the side nav when the link to the document is followed", async () => {
     const user = userEvent.setup({ delay: null });
+    const { sideNav } = await renderDocument();
 
     await user.click(screen.getByRole("link", { name: "fakeDocumentTitel" }));
 
     expect(sideNav.close).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the document that replaced the previous one", () => {
-    fixture.componentRef.setInput(
-      "document",
-      makeDocument({
-        id: "fakeDocumentUuid2",
-        titel: "fakeDocumentTitel2",
-        zaaktypeOmschrijving: "fakeZaaktypeOmschrijving2",
-      }),
-    );
-    fixture.detectChanges();
+  it("shows the document that replaced the previous one", async () => {
+    const { rerender } = await renderDocument();
+
+    await rerender({
+      inputs: {
+        document: makeDocument({
+          id: "fakeDocumentUuid2",
+          titel: "fakeDocumentTitel2",
+          zaaktypeOmschrijving: "fakeZaaktypeOmschrijving2",
+        }),
+      },
+      partialUpdate: true,
+    });
 
     expect(screen.getByText("fakeZaaktypeOmschrijving2")).toBeVisible();
     expect(

@@ -4,10 +4,10 @@
  */
 
 import { HttpTestingController } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
@@ -32,7 +32,6 @@ describe(ZaakOpschortenDialogComponent.name, () => {
     disableClose: boolean;
     afterOpened: jest.Mock;
   };
-  let fixture: ComponentFixture<ZaakOpschortenDialogComponent>;
   let httpTestingController: HttpTestingController;
 
   async function setup(zaak = makeZaak()) {
@@ -42,14 +41,14 @@ describe(ZaakOpschortenDialogComponent.name, () => {
       afterOpened: jest.fn().mockReturnValue(of(undefined)),
     };
 
-    ({ fixture } = await render(ZaakOpschortenDialogComponent, {
+    await render(ZaakOpschortenDialogComponent, {
       providers: [
         provideTranslateService(),
         provideZacDateAdapter(),
         { provide: MAT_DIALOG_DATA, useValue: { zaak } },
         { provide: MatDialogRef, useValue: dialogRef },
       ],
-    }));
+    });
 
     httpTestingController = TestBed.inject(HttpTestingController);
     jest
@@ -68,10 +67,8 @@ describe(ZaakOpschortenDialogComponent.name, () => {
       numberOfDays,
     );
     await user.type(screen.getByRole("textbox", { name: /reason/i }), reason);
-    fixture.detectChanges();
     await user.click(opschortenButton());
     await sleep();
-    fixture.detectChanges();
   }
 
   it("does not ask for an einddatum gepland when the zaak has none", async () => {
@@ -99,7 +96,6 @@ describe(ZaakOpschortenDialogComponent.name, () => {
     } else {
       await user.clear(input);
     }
-    fixture.detectChanges();
   }
 
   function opschortduur() {
@@ -160,7 +156,6 @@ describe(ZaakOpschortenDialogComponent.name, () => {
 
     await user.type(opschortduur(), "5");
     await user.type(screen.getByRole("textbox", { name: /reason/i }), "Reden");
-    fixture.detectChanges();
 
     expect(
       screen.getByLabelText(/uiterlijke.?einddatum.?afdoening/i),
@@ -196,7 +191,7 @@ describe(ZaakOpschortenDialogComponent.name, () => {
 
     await opschorten("3", "Reden");
 
-    expect(opschortenButton()).toBeDisabled();
+    await waitFor(() => expect(opschortenButton()).toBeDisabled());
     httpTestingController.expectOne("/rest/zaken/zaak/zaak-uuid-1/suspend");
   });
 

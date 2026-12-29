@@ -3,11 +3,9 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { TestBed } from "@angular/core/testing";
-import { MatTooltipHarness } from "@angular/material/tooltip/testing";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { ZaakIdentificatieComponent } from "./zaak-identificatie.component";
 
 describe(ZaakIdentificatieComponent.name, () => {
@@ -15,20 +13,17 @@ describe(ZaakIdentificatieComponent.name, () => {
     identificatie: string | null,
     isZaakspecifiekGeautoriseerd: boolean,
   ) => {
-    const { fixture } = await render(ZaakIdentificatieComponent, {
+    await render(ZaakIdentificatieComponent, {
       inputs: { identificatie, isZaakspecifiekGeautoriseerd },
-
       providers: [provideTranslateService()],
+      configureTestBed: (testBed) => {
+        const translateService = testBed.inject(TranslateService);
+        translateService.setTranslation("nl", {
+          "zaak.is-zaakspecifiek-geautoriseerd": "Zaakspecifiek geautoriseerd",
+        });
+        translateService.use("nl");
+      },
     });
-
-    const translateService = TestBed.inject(TranslateService);
-    translateService.setTranslation("nl", {
-      "zaak.is-zaakspecifiek-geautoriseerd": "Zaakspecifiek geautoriseerd",
-    });
-    translateService.use("nl");
-    fixture.detectChanges();
-
-    return TestbedHarnessEnvironment.loader(fixture);
   };
 
   it("shows the zaaknummer with a lock that screen readers announce as zaakspecifiek geautoriseerd", async () => {
@@ -41,12 +36,19 @@ describe(ZaakIdentificatieComponent.name, () => {
   });
 
   it("shows a zaakspecifiek geautoriseerd tooltip when hovering the lock", async () => {
-    const loader = await setup("ZAAK-2026-0000000001", true);
-    const tooltip = await loader.getHarness(MatTooltipHarness);
+    const user = userEvent.setup();
+    await setup("ZAAK-2026-0000000001", true);
+    expect(
+      screen.queryByText("Zaakspecifiek geautoriseerd"),
+    ).not.toBeInTheDocument();
 
-    await tooltip.show();
+    await user.hover(
+      screen.getByRole("img", { name: "Zaakspecifiek geautoriseerd" }),
+    );
 
-    expect(await tooltip.getTooltipText()).toBe("Zaakspecifiek geautoriseerd");
+    expect(
+      await screen.findByText("Zaakspecifiek geautoriseerd"),
+    ).toBeInTheDocument();
   });
 
   it("shows only the zaaknummer for a zaak that is not zaakspecifiek geautoriseerd", async () => {

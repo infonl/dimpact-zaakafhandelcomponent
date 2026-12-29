@@ -6,7 +6,7 @@
 import { ComponentFixture } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { Subject } from "rxjs";
 import { fromPartial } from "src/test-helpers";
@@ -39,7 +39,7 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
     });
     fixture = view.fixture;
     await fixture.whenStable();
-    fixture.detectChanges();
+    expect(await screen.findByText(/^betrokkene-roltype/)).toBeVisible();
 
     dialogClosed = new Subject<Klant | undefined>();
     dialogOpen = jest
@@ -75,7 +75,9 @@ describe(ZaakBetrokkeneFilterComponent.name, () => {
   async function closeDialogWith(klant: Klant | undefined) {
     dialogClosed.next(klant);
     dialogClosed.complete();
-    fixture.detectChanges();
+    await waitFor(() =>
+      expect(screen.getByText("person")).not.toHaveClass("active"),
+    );
     await fixture.whenStable();
   }
 

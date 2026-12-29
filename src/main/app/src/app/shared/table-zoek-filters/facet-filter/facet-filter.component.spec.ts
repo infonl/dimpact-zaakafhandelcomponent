@@ -3,10 +3,9 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
-import userEvent from "@testing-library/user-event";
+import { render, screen, waitFor } from "@testing-library/angular";
+import userEvent, { UserEvent } from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../utils/generated-types";
 import { FacetFilterComponent } from "./facet-filter.component";
@@ -27,30 +26,21 @@ const makeOpties = (...namen: string[]) =>
   namen.map((naam) => fromPartial<FilterResultaat>({ naam, aantal: 1 }));
 
 describe(FacetFilterComponent.name, () => {
-  const user = userEvent.setup({ delay: null });
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [FacetFilterComponent],
-      providers: [provideTranslateService()],
-    }).compileComponents();
-  });
-
   const setup = async (inputs: FacetFilterInputs) => {
-    const fixture = TestBed.createComponent(FacetFilterComponent);
-    Object.entries(inputs).forEach(([name, value]) =>
-      fixture.componentRef.setInput(name, value),
-    );
     const changed = jest.fn<void, [FilterParameters]>();
-    fixture.componentInstance.changed.subscribe(changed);
-    fixture.autoDetectChanges();
-    await fixture.whenStable();
-    return { fixture, changed };
+    const { rerender } = await render(FacetFilterComponent, {
+      inputs,
+      on: { changed },
+      providers: [provideTranslateService()],
+    });
+    const bind = (changes: Partial<FacetFilterInputs>) =>
+      rerender({ inputs: changes, on: { changed }, partialUpdate: true });
+    return { bind, changed, user: userEvent.setup({ delay: null }) };
   };
 
   const select = () => screen.getByRole("combobox");
 
-  const optionNames = async () => {
+  const optionNames = async (user: UserEvent) => {
     await user.click(select());
     return screen
       .getAllByRole("option")
@@ -81,12 +71,12 @@ describe(FacetFilterComponent.name, () => {
 
   describe("the options", () => {
     it("lists 'alle' first, followed by the opties sorted by naam", async () => {
-      await setup({
+      const { user } = await setup({
         label: "status",
         opties: makeOpties("zebra", "appel", "midden"),
       });
 
-      expect(await optionNames()).toEqual([
+      expect(await optionNames(user)).toEqual([
         "filter.alle",
         "appel",
         "midden",
@@ -95,21 +85,24 @@ describe(FacetFilterComponent.name, () => {
     });
 
     it("lists only 'alle' when no opties are bound", async () => {
-      await setup({ label: "status" });
+      const { user } = await setup({ label: "status" });
 
-      expect(await optionNames()).toEqual(["filter.alle"]);
+      expect(await optionNames(user)).toEqual(["filter.alle"]);
     });
 
     it("lists only 'alle' when the parent binds undefined opties", async () => {
-      await setup({ label: "status", opties: undefined });
+      const { user } = await setup({ label: "status", opties: undefined });
 
-      expect(await optionNames()).toEqual(["filter.alle"]);
+      expect(await optionNames(user)).toEqual(["filter.alle"]);
     });
 
     it("shows the 'geen' translation of the label for the -NULL- optie", async () => {
-      await setup({ label: "status", opties: makeOpties("-NULL-") });
+      const { user } = await setup({
+        label: "status",
+        opties: makeOpties("-NULL-"),
+      });
 
-      expect(await optionNames()).toEqual(["filter.alle", "status.geen"]);
+      expect(await optionNames(user)).toEqual(["filter.alle", "status.geen"]);
     });
 
     it.each([
@@ -119,22 +112,27 @@ describe(FacetFilterComponent.name, () => {
     ])(
       "translates the optie naam with the facet prefix for label %s",
       async (label, translationKey) => {
-        await setup({ label, opties: makeOpties("VERLENGD") });
+        const { user } = await setup({ label, opties: makeOpties("VERLENGD") });
 
-        expect(await optionNames()).toEqual(["filter.alle", translationKey]);
+        expect(await optionNames(user)).toEqual([
+          "filter.alle",
+          translationKey,
+        ]);
       },
     );
 
     it("shows the new opties when the parent binds a different list", async () => {
-      const { fixture } = await setup({
+      const { bind, user } = await setup({
         label: "status",
         opties: makeOpties("oud"),
       });
+      await bind({ opties: makeOpties("nieuw", "anders") });
 
-      fixture.componentRef.setInput("opties", makeOpties("nieuw", "anders"));
-      fixture.detectChanges();
-
-      expect(await optionNames()).toEqual(["filter.alle", "anders", "nieuw"]);
+      expect(await optionNames(user)).toEqual([
+        "filter.alle",
+        "anders",
+        "nieuw",
+      ]);
     });
   });
 
@@ -146,52 +144,42 @@ describe(FacetFilterComponent.name, () => {
         opties: makeOpties("gesloten", "open"),
       });
 
-      expect(select()).toHaveTextContent("open");
+      await waitFor(() => expect(select()).toHaveTextContent("open"));
     });
 
     it("follows a different filter bound by the parent", async () => {
-      const { fixture } = await setup({
+      const { bind } = await setup({
         label: "status",
         filter: makeFilterParameters(["oud"]),
         opties: makeOpties("oud", "nieuw"),
       });
+      await bind({ filter: makeFilterParameters(["nieuw"]) });
 
-      fixture.componentRef.setInput("filter", makeFilterParameters(["nieuw"]));
-      fixture.detectChanges();
-      await fixture.whenStable();
-
-      expect(select()).toHaveTextContent("nieuw");
+      await waitFor(() => expect(select()).toHaveTextContent("nieuw"));
     });
 
     it("is cleared when the parent binds a filter without values", async () => {
-      const { fixture } = await setup({
+      const { bind } = await setup({
         label: "status",
         filter: makeFilterParameters(["open"]),
         opties: makeOpties("open"),
       });
+      await waitFor(() => expect(select()).toHaveTextContent("open"));
 
-      fixture.componentRef.setInput("filter", makeFilterParameters([]));
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await bind({ filter: makeFilterParameters([]) });
 
-      expect(select()).toHaveTextContent("filter.alle");
+      await waitFor(() => expect(select()).toHaveTextContent("filter.alle"));
     });
 
     it("keeps the chosen optie when the parent binds different opties", async () => {
-      const { fixture } = await setup({
+      const { bind, user } = await setup({
         label: "status",
         filter: makeFilterParameters(["open"]),
         opties: makeOpties("open", "gesloten"),
       });
       await user.click(select());
       await user.click(screen.getByRole("option", { name: "gesloten" }));
-
-      fixture.componentRef.setInput(
-        "opties",
-        makeOpties("open", "gesloten", "verlopen"),
-      );
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await bind({ opties: makeOpties("open", "gesloten", "verlopen") });
 
       expect(select()).toHaveTextContent("gesloten");
     });
@@ -199,7 +187,7 @@ describe(FacetFilterComponent.name, () => {
 
   describe("choosing an optie", () => {
     it("emits a filter with the chosen naam as its only value", async () => {
-      const { changed } = await setup({
+      const { changed, user } = await setup({
         label: "status",
         opties: makeOpties("open", "gesloten"),
       });
@@ -215,7 +203,7 @@ describe(FacetFilterComponent.name, () => {
     });
 
     it("emits a filter without values when 'alle' is chosen", async () => {
-      const { changed } = await setup({
+      const { changed, user } = await setup({
         label: "status",
         filter: makeFilterParameters(["open"]),
         opties: makeOpties("open"),
@@ -229,16 +217,14 @@ describe(FacetFilterComponent.name, () => {
     });
 
     it("does not emit when the parent binds a different filter", async () => {
-      const { fixture, changed } = await setup({
+      const { bind, changed } = await setup({
         label: "status",
         filter: makeFilterParameters(["oud"]),
         opties: makeOpties("oud", "nieuw"),
       });
+      await bind({ filter: makeFilterParameters(["nieuw"]) });
 
-      fixture.componentRef.setInput("filter", makeFilterParameters(["nieuw"]));
-      fixture.detectChanges();
-      await fixture.whenStable();
-
+      await waitFor(() => expect(select()).toHaveTextContent("nieuw"));
       expect(changed).not.toHaveBeenCalled();
     });
   });

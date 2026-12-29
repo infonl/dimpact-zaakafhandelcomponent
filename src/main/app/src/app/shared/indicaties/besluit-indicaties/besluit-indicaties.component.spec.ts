@@ -82,40 +82,38 @@ describe(BesluitIndicatiesComponent.name, () => {
   });
 
   it("shows INGETROKKEN once the besluit input changes to an ingetrokken besluit", async () => {
-    const { fixture } = await setup(makeBesluit({ isIngetrokken: false }));
+    const { rerender } = await setup(makeBesluit({ isIngetrokken: false }));
 
-    fixture.componentRef.setInput(
-      "besluit",
-      makeBesluit({
-        isIngetrokken: true,
-        vervalreden: "INGETROKKEN_BELANGHEBBENDE",
-      }),
-    );
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await rerender({
+      inputs: {
+        besluit: makeBesluit({
+          isIngetrokken: true,
+          vervalreden: "INGETROKKEN_BELANGHEBBENDE",
+        }),
+      },
+      partialUpdate: true,
+    });
 
+    const chip = await screen.findByRole("presentation", {
+      description: "Ingetrokken door de belanghebbende",
+    });
     expect(
-      within(chipWithTooltip("Ingetrokken door de belanghebbende")).getByRole(
-        "option",
-        { name: "indicatie.ingetrokken" },
-      ),
+      within(chip).getByRole("option", { name: "indicatie.ingetrokken" }),
     ).toBeInTheDocument();
   });
 
   it("removes INGETROKKEN when the besluit input changes to a besluit that is not ingetrokken", async () => {
-    const { fixture } = await setup(
+    const { rerender } = await setup(
       makeBesluit({
         isIngetrokken: true,
         vervalreden: "INGETROKKEN_OVERHEID",
       }),
     );
 
-    fixture.componentRef.setInput(
-      "besluit",
-      makeBesluit({ isIngetrokken: false }),
-    );
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await rerender({
+      inputs: { besluit: makeBesluit({ isIngetrokken: false }) },
+      partialUpdate: true,
+    });
 
     expect(screen.queryAllByRole("option")).toHaveLength(0);
   });

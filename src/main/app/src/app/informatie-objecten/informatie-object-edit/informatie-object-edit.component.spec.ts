@@ -4,28 +4,15 @@
  *
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { HttpEventType } from "@angular/common/http";
 import { HttpTestingController } from "@angular/common/http/testing";
-import { ComponentRef, provideZonelessChangeDetection } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { FormsModule, ReactiveFormsModule } from "@angular/forms";
-import { MatButtonHarness } from "@angular/material/button/testing";
-import { MatDatepickerInputHarness } from "@angular/material/datepicker/testing";
-import { MatFormFieldHarness } from "@angular/material/form-field/testing";
-import { MatIconModule } from "@angular/material/icon";
-import { MatInputHarness } from "@angular/material/input/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  provideTanStackQuery,
-} from "@tanstack/angular-query-experimental";
-import { screen } from "@testing-library/angular";
+import { provideTranslateService } from "@ngx-translate/core";
+import { render, screen, waitFor } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
-import { createQueryOptions, fromPartial, required } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { fromPartial, required } from "src/test-helpers";
+import { testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
 import { toApiDate, today } from "../../date-time";
@@ -35,16 +22,6 @@ import { InformatieObjectenService } from "../informatie-objecten.service";
 import { InformatieObjectEditComponent } from "./informatie-object-edit.component";
 
 describe(InformatieObjectEditComponent.name, () => {
-  let component: InformatieObjectEditComponent;
-  let componentRef: ComponentRef<InformatieObjectEditComponent>;
-  let fixture: ComponentFixture<typeof component>;
-  let loader: HarnessLoader;
-  let identityService: IdentityService;
-  let informatieObjectenService: InformatieObjectenService;
-  let configuratieService: ConfiguratieService;
-  let translateService: TranslateService;
-  let httpTestingController: HttpTestingController;
-
   const mockSideNav = fromPartial<MatDrawer>({
     close: jest.fn(),
   });
@@ -89,312 +66,273 @@ describe(InformatieObjectEditComponent.name, () => {
     type: "text/plain",
   });
 
-  // This test is sometimes cheating slightly in order to fill the form (`component['form']....`)
-  // instead of setting the fields properly through the `TestbedHarnessEnvironment`.
-  // This form contains a file field which makes it (nearly) impossible to test properly
-  // As a refactor, it would be nice to have a custom method to fill the form (via the UI elements)
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        InformatieObjectEditComponent,
-        FormsModule,
-        ReactiveFormsModule,
-        MatIconModule,
-      ],
-      providers: [
-        provideTranslateService(),
-        provideZonelessChangeDetection(),
-        provideTanStackQuery(testQueryClient),
-        provideQueryClient(testQueryClient),
-      ],
-    }).compileComponents();
+  const updateUrl = `/rest/informatieobjecten/informatieobject/${enkelvoudigInformatieObjectVersieGegevens.uuid}?zaak=test-zaak-uuid`;
 
-    fixture = TestBed.createComponent(InformatieObjectEditComponent);
-    component = fixture.componentInstance;
-    componentRef = fixture.componentRef;
-    loader = TestbedHarnessEnvironment.loader(fixture);
+  const mockFormInput = {
+    bestand: mockFile,
+    titel: "Test Title",
+    beschrijving: "Test Description",
+    taal: mockTalen[0],
+    status: { label: "In bewerking", value: "IN_BEWERKING" },
+    informatieobjectType: mockInformatieObjectTypes[0],
+    vertrouwelijkheidaanduiding: {
+      label: "vertrouwelijkheidaanduiding.intern",
+      value: "INTERN",
+    },
+    auteur: "Test Author",
+    toelichting: "Test Explanation",
+  } satisfies Parameters<
+    InformatieObjectEditComponent["form"]["patchValue"]
+  >[0];
 
-    identityService = TestBed.inject(IdentityService);
-    informatieObjectenService = TestBed.inject(InformatieObjectenService);
-    configuratieService = TestBed.inject(ConfiguratieService);
-    translateService = TestBed.inject(TranslateService);
+  const submitButton = () =>
+    screen.getByRole("button", { name: "actie.toevoegen" });
+  const cancelButton = () =>
+    screen.getByRole("button", { name: "actie.annuleren" });
+  const statusField = () => screen.getByRole("combobox", { name: /Status/ });
 
-    // Mock services
-    testQueryClient.setQueryData(identityService.readLoggedInUser().queryKey, {
-      username: "1234",
-      naam: "Test User",
+  async function renderEdit(
+    infoObject?: GeneratedType<"RestEnkelvoudigInformatieObjectVersieGegevens">,
+  ) {
+    const { fixture } = await render(InformatieObjectEditComponent, {
+      inputs: { sideNav: mockSideNav, zaakUuid: "test-zaak-uuid", infoObject },
+      providers: [provideTranslateService()],
+      configureTestBed: (testBed) => {
+        testQueryClient.setQueryData(
+          testBed.inject(IdentityService).readLoggedInUser().queryKey,
+          { username: "1234", naam: "Test User" },
+        );
+        testQueryClient.setQueryData(
+          testBed
+            .inject(InformatieObjectenService)
+            .listInformatieobjecttypesForZaak("test-zaak-uuid").queryKey,
+          mockInformatieObjectTypes,
+        );
+        testQueryClient.setQueryData(
+          testBed.inject(ConfiguratieService).listTalen().queryKey,
+          mockTalen,
+        );
+      },
     });
+    const component = fixture.componentInstance;
+    return { component, form: component["form"], user: userEvent.setup() };
+  }
 
-    testQueryClient.setQueryData(
-      informatieObjectenService.listInformatieobjecttypesForZaak(
-        "test-zaak-uuid",
-      ).queryKey,
-      mockInformatieObjectTypes,
+  async function renderEditOfDocument() {
+    const view = await renderEdit(enkelvoudigInformatieObjectVersieGegevens);
+    await waitFor(() =>
+      expect(view.form.controls.informatieobjectType.value).toEqual(
+        mockInformatieObjectTypes[0],
+      ),
     );
+    return view;
+  }
 
-    jest.spyOn(configuratieService, "listTalen").mockReturnValue({
-      ...createQueryOptions(mockTalen),
-      queryKey: ["/rest/configuratie/talen"],
-    } as never);
+  async function renderFilledIn() {
+    const view = await renderEditOfDocument();
+    view.form.patchValue(mockFormInput);
+    view.form.markAsDirty();
+    await waitFor(() => expect(submitButton()).toBeEnabled());
+    return view;
+  }
 
-    httpTestingController = TestBed.inject(HttpTestingController);
-
-    jest
-      .spyOn(translateService, "instant")
-      .mockImplementation((key: string | string[]) =>
-        typeof key === "string" ? key : key[0],
-      );
-
-    // Set required inputs
-    componentRef.setInput("sideNav", mockSideNav);
-    componentRef.setInput("zaakUuid", "test-zaak-uuid");
-
-    fixture.detectChanges();
-  });
+  async function submitDocument() {
+    const view = await renderFilledIn();
+    await view.user.click(submitButton());
+    const request = await waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne(updateUrl),
+    );
+    return {
+      ...view,
+      request,
+      formData: Object.fromEntries(
+        (request.request.body as FormData).entries(),
+      ),
+    };
+  }
 
   describe("Component initialization", () => {
     it("should display form fields", async () => {
-      const formFields = await loader.getAllHarnesses(MatFormFieldHarness);
-      expect(formFields.length).toBeGreaterThan(0);
+      await renderEdit();
+
+      for (const label of [
+        "Bestandsnaam",
+        "Titel",
+        "Beschrijving",
+        "Informatieobject-type",
+        "Vertrouwelijkheidaanduiding",
+        "Status",
+        "Auteur",
+        "Taal",
+        "Ontvangstdatum",
+        "Verzenddatum",
+        "Toelichting",
+      ]) {
+        expect(screen.getByLabelText(label)).toBeInTheDocument();
+      }
     });
 
     it("should display submit and cancel buttons", async () => {
-      const buttons = await loader.getAllHarnesses(MatButtonHarness);
-      expect(buttons.length).toBeGreaterThanOrEqual(2);
+      await renderEdit();
+
+      expect(submitButton()).toBeInTheDocument();
+      expect(cancelButton()).toBeInTheDocument();
     });
   });
 
   describe("when no `infoObject` is present", () => {
-    it("should not call `identityService.readLoggedInUser`", () => {
+    it("should not call `identityService.readLoggedInUser`", async () => {
       const query = jest.spyOn(testQueryClient, "query");
 
-      componentRef.setInput("infoObject", undefined);
-      fixture.detectChanges();
+      await renderEdit();
 
       expect(query).not.toHaveBeenCalledWith(
         expect.objectContaining({
-          queryKey: identityService.readLoggedInUser().queryKey,
+          queryKey: TestBed.inject(IdentityService).readLoggedInUser().queryKey,
         }),
       );
     });
 
     it("should display empty form fields", async () => {
-      componentRef.setInput("infoObject", undefined);
-      fixture.detectChanges();
+      await renderEdit();
 
-      const inputs = await loader.getAllHarnesses(MatInputHarness);
-      for (const input of inputs) {
-        const value = await input.getValue();
-        expect(value).toBe("");
+      for (const label of [
+        "Bestandsnaam",
+        "Titel",
+        "Beschrijving",
+        "Auteur",
+        "Ontvangstdatum",
+        "Verzenddatum",
+        "Toelichting",
+      ]) {
+        expect(screen.getByLabelText(label)).toHaveValue("");
       }
     });
   });
 
   describe("when an `infoObject` is passed", () => {
-    beforeEach(() => {
-      componentRef.setInput(
-        "infoObject",
-        enkelvoudigInformatieObjectVersieGegevens,
-      );
-      fixture.detectChanges();
-    });
-
     it("reads the logged-in user when no author is set on the infoObject", async () => {
       const query = jest.spyOn(testQueryClient, "query");
 
-      componentRef.setInput("infoObject", {
+      await renderEdit({
         ...enkelvoudigInformatieObjectVersieGegevens,
         auteur: null,
       });
-      fixture.detectChanges();
-      await fixture.whenStable();
 
+      await waitFor(() =>
+        expect(screen.getByLabelText("Auteur")).toHaveValue("Test User"),
+      );
       expect(query).toHaveBeenCalledWith(
         expect.objectContaining({
-          queryKey: identityService.readLoggedInUser().queryKey,
+          queryKey: TestBed.inject(IdentityService).readLoggedInUser().queryKey,
         }),
       );
     });
 
     it("selects the informatieobjecttype of the document", async () => {
-      await fixture.whenStable();
+      await renderEditOfDocument();
 
-      expect(component["form"].controls.informatieobjectType.value).toEqual(
-        mockInformatieObjectTypes[0],
-      );
+      expect(
+        screen.getByRole("combobox", { name: /Informatieobject-type/ }),
+      ).toHaveTextContent("Test Type");
     });
   });
 
   describe("Form interactions", () => {
-    it("should update titel input when file is selected", () => {
-      component["form"].controls.bestand.setValue(mockFile);
-      fixture.detectChanges();
+    it("should update titel input when file is selected", async () => {
+      const { form } = await renderEdit();
 
-      expect(component["form"].controls.titel.value).toBe("test-file");
+      form.controls.bestand.setValue(mockFile);
+
+      await waitFor(() =>
+        expect(screen.getByLabelText("Titel")).toHaveValue("test-file"),
+      );
     });
 
     it("should disable verzenddatum and status when ontvangstdatum is set", async () => {
-      const [ontvangstdatumInput, verzenddatumInput] =
-        await loader.getAllHarnesses(MatDatepickerInputHarness);
-      await ontvangstdatumInput.setValue(required(toApiDate(today()), "date"));
+      const { user } = await renderEdit();
+      expect(screen.getByLabelText("Verzenddatum")).toBeEnabled();
 
-      expect(await verzenddatumInput.isDisabled()).toBe(true);
+      await user.type(
+        screen.getByLabelText("Ontvangstdatum"),
+        required(toApiDate(today()), "date"),
+      );
+
+      expect(screen.getByLabelText("Verzenddatum")).toBeDisabled();
+      expect(statusField()).toHaveAttribute("aria-disabled", "true");
     });
   });
 
   describe("Submit", () => {
-    const updateUrl = `/rest/informatieobjecten/informatieobject/${enkelvoudigInformatieObjectVersieGegevens.uuid}?zaak=test-zaak-uuid`;
-
-    const mockFormInput = {
-      bestand: mockFile,
-      titel: "Test Title",
-      beschrijving: "Test Description",
-      taal: mockTalen[0],
-      status: { label: "In bewerking", value: "IN_BEWERKING" },
-      informatieobjectType: mockInformatieObjectTypes[0],
-      vertrouwelijkheidaanduiding: {
-        label: "vertrouwelijkheidaanduiding.intern",
-        value: "INTERN",
-      },
-      auteur: "Test Author",
-      toelichting: "Test Explanation",
-    } satisfies Parameters<
-      InformatieObjectEditComponent["form"]["patchValue"]
-    >[0];
-
-    const submitAndUpload = async () => {
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
-      await new Promise(requestAnimationFrame);
-
-      return httpTestingController.expectOne(updateUrl);
-    };
-
-    beforeEach(() => {
-      componentRef.setInput(
-        "infoObject",
-        enkelvoudigInformatieObjectVersieGegevens,
-      );
-      fixture.detectChanges();
-
-      component["form"].patchValue(mockFormInput);
-      component["form"].markAsDirty();
-      fixture.detectChanges();
-    });
-
     it("adds the new version with a PUT of the document naming its zaak, sending the file and the metadata", async () => {
-      const request = await submitAndUpload();
+      const { request, formData } = await submitDocument();
 
       expect(request.request.method).toBe("PUT");
-      const formData = request.request.body as FormData;
-      expect(formData).toBeInstanceOf(FormData);
-      const formDataObject = Object.fromEntries(formData.entries());
-      expect(formDataObject.titel).toBe(mockFormInput.titel);
-      expect(formDataObject.beschrijving).toBe(mockFormInput.beschrijving);
-      expect(formDataObject.auteur).toBe(mockFormInput.auteur);
-      expect(formDataObject.toelichting).toBe(mockFormInput.toelichting);
-      expect(formDataObject.status).toBe("IN_BEWERKING");
-      expect(formDataObject.bestandsnaam).toBe(mockFile.name);
-      expect(formDataObject.file).toBeInstanceOf(File);
-      expect(JSON.parse(formDataObject.taal as string)).toEqual(mockTalen[0]);
-      expect(formDataObject).not.toHaveProperty("uuid");
-      expect(formDataObject).not.toHaveProperty("zaakUuid");
+      expect(request.request.body).toBeInstanceOf(FormData);
+      expect(formData.titel).toBe(mockFormInput.titel);
+      expect(formData.beschrijving).toBe(mockFormInput.beschrijving);
+      expect(formData.auteur).toBe(mockFormInput.auteur);
+      expect(formData.toelichting).toBe(mockFormInput.toelichting);
+      expect(formData.status).toBe("IN_BEWERKING");
+      expect(formData.bestandsnaam).toBe(mockFile.name);
+      expect(formData.file).toBeInstanceOf(File);
+      expect(JSON.parse(formData.taal as string)).toEqual(mockTalen[0]);
+      expect(formData).not.toHaveProperty("uuid");
+      expect(formData).not.toHaveProperty("zaakUuid");
     });
 
     it("sends the verzenddatum and ontvangstdatum of the document on their days", async () => {
-      const request = await submitAndUpload();
+      const { formData } = await submitDocument();
 
-      const formDataObject = Object.fromEntries(
-        (request.request.body as FormData).entries(),
-      );
-      expect(formDataObject.verzenddatum).toBe("2026-01-30");
-      expect(formDataObject.ontvangstdatum).toBe("2026-01-29");
+      expect(formData.verzenddatum).toBe("2026-01-30");
+      expect(formData.ontvangstdatum).toBe("2026-01-29");
     });
 
     it("sends the status even though the status control is disabled because the document has an ontvangstdatum", async () => {
-      expect(component["form"].controls.status.disabled).toBe(true);
+      const { formData } = await submitDocument();
 
-      const request = await submitAndUpload();
-
-      const formDataObject = Object.fromEntries(
-        (request.request.body as FormData).entries(),
-      );
-      expect(formDataObject.status).toBe("IN_BEWERKING");
+      expect(statusField()).toHaveAttribute("aria-disabled", "true");
+      expect(formData.status).toBe("IN_BEWERKING");
     });
 
     it("emits the updated document after a successful update", async () => {
+      const { component, request } = await submitDocument();
       const emitSpy = jest.spyOn(component["document"], "emit");
       const updatedDocument = fromPartial<
         GeneratedType<"RestEnkelvoudigInformatieobject">
       >({ uuid: "123", versie: 2 });
 
-      const request = await submitAndUpload();
       request.flush(updatedDocument);
-      await sleep();
 
-      expect(emitSpy).toHaveBeenCalledWith(updatedDocument);
+      await waitFor(() =>
+        expect(emitSpy).toHaveBeenCalledWith(updatedDocument),
+      );
     });
 
     it("closes the side nav after a successful update", async () => {
-      const request = await submitAndUpload();
-      request.flush({});
-      await sleep();
+      const { request } = await submitDocument();
+      expect(mockSideNav.close).not.toHaveBeenCalled();
 
-      expect(mockSideNav.close).toHaveBeenCalled();
+      request.flush({});
+
+      await waitFor(() => expect(mockSideNav.close).toHaveBeenCalled());
     });
 
     it("disables the submit button while the new version is being uploaded", async () => {
-      const submitButton = screen.getByRole<HTMLButtonElement>("button", {
-        name: /actie.toevoegen/,
-      });
-      expect(submitButton.disabled).toBe(false);
+      const { user } = await renderFilledIn();
+      expect(submitButton()).toBeEnabled();
 
-      await submitAndUpload();
-      fixture.detectChanges();
+      await user.click(submitButton());
 
-      expect(submitButton.disabled).toBe(true);
+      await waitFor(() => expect(submitButton()).toBeDisabled());
+      TestBed.inject(HttpTestingController).expectOne(updateUrl);
     });
   });
 
   describe("Upload progress", () => {
-    beforeEach(() => {
-      componentRef.setInput(
-        "infoObject",
-        enkelvoudigInformatieObjectVersieGegevens,
-      );
-      fixture.detectChanges();
-
-      component["form"].patchValue({
-        bestand: mockFile,
-        titel: "Test Title",
-        taal: mockTalen[0],
-        status: { label: "In bewerking", value: "IN_BEWERKING" },
-        informatieobjectType: mockInformatieObjectTypes[0],
-        vertrouwelijkheidaanduiding: {
-          label: "vertrouwelijkheidaanduiding.intern",
-          value: "INTERN",
-        },
-        auteur: "Test Author",
-      });
-      component["form"].markAsDirty();
-      fixture.detectChanges();
-    });
-
-    const submitAndUpload = async () => {
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
-      await new Promise(requestAnimationFrame);
-
-      return httpTestingController.expectOne(
-        `/rest/informatieobjecten/informatieobject/${enkelvoudigInformatieObjectVersieGegevens.uuid}?zaak=test-zaak-uuid`,
-      );
-    };
-
     it("reports how much of the new version has been uploaded to the global progress indicator", async () => {
+      const { request } = await submitDocument();
       const utilService = TestBed.inject(UtilService);
-      const request = await submitAndUpload();
 
       expect(request.request.reportUploadProgress).toBe(true);
       expect(utilService.progress()).toEqual({
@@ -407,190 +345,143 @@ describe(InformatieObjectEditComponent.name, () => {
         loaded: 40,
         total: 100,
       });
-      await sleep();
 
-      expect(utilService.progress()).toEqual({
-        percentage: 40,
-        description: "msg.document.uploaden.voortgang",
-      });
+      await waitFor(() =>
+        expect(utilService.progress()).toEqual({
+          percentage: 40,
+          description: "msg.document.uploaden.voortgang",
+        }),
+      );
     });
 
     it("stops reporting progress once the upload has finished", async () => {
+      const { request } = await submitDocument();
       const utilService = TestBed.inject(UtilService);
-      const request = await submitAndUpload();
 
       request.event({
         type: HttpEventType.UploadProgress,
         loaded: 100,
         total: 100,
       });
+      expect(utilService.progress()).not.toBeNull();
       request.flush({});
-      await sleep();
 
-      expect(utilService.progress()).toBeNull();
+      await waitFor(() => expect(utilService.progress()).toBeNull());
     });
 
     it("stops reporting progress when the new version is refused because it is too large", async () => {
+      const { request } = await submitDocument();
       const utilService = TestBed.inject(UtilService);
-      const request = await submitAndUpload();
 
       request.event({
         type: HttpEventType.UploadProgress,
         loaded: 40,
         total: 100,
       });
+      expect(utilService.progress()).not.toBeNull();
       request.flush(
         { message: "msg.error.file.size-exceeded" },
         { status: 413, statusText: "Payload Too Large" },
       );
-      await sleep();
 
-      expect(utilService.progress()).toBeNull();
+      await waitFor(() => expect(utilService.progress()).toBeNull());
     });
   });
 
   describe("Reset", () => {
     it("should reset form and close side nav when cancel button is clicked", async () => {
-      component["form"].patchValue({
-        bestand: mockFile,
-        titel: "Test Title",
-      });
+      const { user } = await renderEdit();
+      await user.type(screen.getByLabelText("Titel"), "Test Title");
 
-      fixture.detectChanges();
+      await user.click(cancelButton());
 
-      // Find and click cancel button
-      const cancelButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.annuleren" }),
-      );
-
-      await cancelButton.click();
       expect(mockSideNav.close).toHaveBeenCalled();
+      expect(screen.getByLabelText("Titel")).toHaveValue("");
     });
   });
 
   describe("Submit button behavior", () => {
-    beforeEach(() => {
-      componentRef.setInput(
-        "infoObject",
-        enkelvoudigInformatieObjectVersieGegevens,
-      );
-      fixture.detectChanges();
-    });
+    async function selectFile(form: InformatieObjectEditComponent["form"]) {
+      form.controls.bestand.setValue(mockFile);
+      form.controls.bestand.markAsDirty();
+      await waitFor(() => expect(submitButton()).toBeEnabled());
+    }
 
     describe("when no changes are made", () => {
       it("should keep submit button disabled", async () => {
-        fixture.detectChanges();
+        await renderEditOfDocument();
 
-        const submitButton = await loader.getHarness(
-          MatButtonHarness.with({ text: "actie.toevoegen" }),
-        );
-
-        expect(await submitButton.isDisabled()).toBe(true);
+        expect(submitButton()).toBeDisabled();
       });
     });
 
     describe("when file is uploaded", () => {
       it("should enable submit button when file is selected", async () => {
-        component["form"].controls.bestand.setValue(mockFile);
-        component["form"].controls.bestand.markAsDirty();
-        fixture.detectChanges();
+        const { form } = await renderEditOfDocument();
+        expect(submitButton()).toBeDisabled();
 
-        const submitButton = await loader.getHarness(
-          MatButtonHarness.with({ text: "actie.toevoegen" }),
-        );
+        await selectFile(form);
 
-        expect(await submitButton.isDisabled()).toBe(false);
+        expect(submitButton()).toBeEnabled();
       });
 
       it("should disable submit button when file is removed", async () => {
-        component["form"].controls.bestand.setValue(mockFile);
-        component["form"].controls.bestand.markAsDirty();
-        fixture.detectChanges();
+        const { form } = await renderEditOfDocument();
+        await selectFile(form);
 
-        const submitButton = await loader.getHarness(
-          MatButtonHarness.with({ text: "actie.toevoegen" }),
-        );
-        expect(await submitButton.isDisabled()).toBe(false);
+        form.controls.bestand.setValue(null);
+        form.markAsPristine();
 
-        component["form"].controls.bestand.setValue(null);
-        component["form"].markAsPristine();
-        fixture.detectChanges();
-
-        expect(await submitButton.isDisabled()).toBe(true);
+        await waitFor(() => expect(submitButton()).toBeDisabled());
       });
     });
 
     describe("when metadata is changed", () => {
       it("should enable submit button when title is changed", async () => {
-        component["form"].controls.titel.setValue("New Title");
-        component["form"].controls.titel.markAsDirty();
-        component["form"].markAsDirty();
-        fixture.detectChanges();
+        const { user } = await renderEditOfDocument();
 
-        const submitButton = await loader.getHarness(
-          MatButtonHarness.with({ text: "actie.toevoegen" }),
-        );
+        await user.type(screen.getByLabelText("Titel"), " changed");
 
-        expect(await submitButton.isDisabled()).toBe(false);
+        expect(submitButton()).toBeEnabled();
       });
 
       it("should enable submit button when description is changed", async () => {
-        component["form"].controls.beschrijving.setValue("New Description");
-        component["form"].controls.beschrijving.markAsDirty();
-        component["form"].markAsDirty();
-        fixture.detectChanges();
+        const { user } = await renderEditOfDocument();
 
-        const submitButton = await loader.getHarness(
-          MatButtonHarness.with({ text: "actie.toevoegen" }),
-        );
+        await user.type(screen.getByLabelText("Beschrijving"), " changed");
 
-        expect(await submitButton.isDisabled()).toBe(false);
+        expect(submitButton()).toBeEnabled();
       });
 
       describe("when both file and metadata are changed", () => {
         it("should keep submit button enabled", async () => {
-          component["form"].controls.bestand.setValue(mockFile);
-          component["form"].controls.titel.setValue("New Title");
-          component["form"].controls.titel.markAsDirty();
-          component["form"].markAsDirty();
-          fixture.detectChanges();
+          const { form, user } = await renderEditOfDocument();
+          await selectFile(form);
 
-          const submitButton = await loader.getHarness(
-            MatButtonHarness.with({ text: "actie.toevoegen" }),
-          );
+          await user.type(screen.getByLabelText("Titel"), " changed");
 
-          expect(await submitButton.isDisabled()).toBe(false);
+          expect(submitButton()).toBeEnabled();
         });
       });
 
       describe("when form has validation errors", () => {
         it("should keep submit button disabled even with file selected", async () => {
-          component["form"].controls.bestand.setValue(mockFile);
-          component["form"].controls.titel.setValue("");
-          component["form"].controls.titel.markAsDirty();
-          component["form"].markAsDirty();
-          fixture.detectChanges();
+          const { form, user } = await renderEditOfDocument();
+          await selectFile(form);
 
-          const submitButton = await loader.getHarness(
-            MatButtonHarness.with({ text: "actie.toevoegen" }),
-          );
+          await user.clear(screen.getByLabelText("Titel"));
 
-          expect(await submitButton.isDisabled()).toBe(true);
+          expect(submitButton()).toBeDisabled();
         });
 
         it("should keep submit button disabled even with metadata changed", async () => {
-          component["form"].controls.beschrijving.setValue("New Description");
-          component["form"].controls.titel.setValue("");
-          component["form"].controls.titel.markAsDirty();
-          component["form"].controls.beschrijving.markAsDirty();
-          component["form"].markAsDirty();
-          fixture.detectChanges();
+          const { user } = await renderEditOfDocument();
+          await user.type(screen.getByLabelText("Beschrijving"), " changed");
+          expect(submitButton()).toBeEnabled();
 
-          const submitButton = await loader.getHarness(
-            MatButtonHarness.with({ text: "actie.toevoegen" }),
-          );
+          await user.clear(screen.getByLabelText("Titel"));
 
-          expect(await submitButton.isDisabled()).toBe(true);
+          expect(submitButton()).toBeDisabled();
         });
       });
     });

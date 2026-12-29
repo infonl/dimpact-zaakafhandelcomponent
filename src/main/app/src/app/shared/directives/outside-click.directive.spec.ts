@@ -3,71 +3,59 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component } from "@angular/core";
-import {
-  ComponentFixture,
-  TestBed,
-  fakeAsync,
-  tick,
-} from "@angular/core/testing";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
+import { sleep } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { OutsideClickDirective } from "./outside-click.directive";
 
-@Component({
-  imports: [OutsideClickDirective],
-  template: `<div zacOutsideClick (zacOutsideClick)="onOutsideClick($event)">
-    <span>inside</span>
-  </div>`,
-})
-class TestHostComponent {
-  onOutsideClick = jest.fn();
-}
-
 describe(OutsideClickDirective.name, () => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let component: TestHostComponent;
-  let utilServiceMock: Pick<UtilService, "hasEditOverlay">;
+  async function renderListening({ hasEditOverlay = false } = {}) {
+    const onOutsideClick = jest.fn();
+    await render(
+      `<div zacOutsideClick (zacOutsideClick)="onOutsideClick($event)">
+        <span>inside</span>
+      </div>`,
+      {
+        imports: [OutsideClickDirective],
+        componentProperties: { onOutsideClick },
+        providers: [
+          {
+            provide: UtilService,
+            useValue: {
+              hasEditOverlay: () => hasEditOverlay,
+            } satisfies Pick<UtilService, "hasEditOverlay">,
+          },
+        ],
+      },
+    );
+    await sleep();
+    return { onOutsideClick, user: userEvent.setup() };
+  }
 
-  beforeEach(async () => {
-    utilServiceMock = { hasEditOverlay: jest.fn().mockReturnValue(false) };
+  it("should emit outsideClick when clicking outside the host element", async () => {
+    const { onOutsideClick, user } = await renderListening();
 
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent],
-      providers: [{ provide: UtilService, useValue: utilServiceMock }],
-    }).compileComponents();
+    await user.click(document.body);
 
-    fixture = TestBed.createComponent(TestHostComponent);
-    component = fixture.componentInstance;
+    expect(onOutsideClick).toHaveBeenCalledTimes(1);
   });
 
-  it("should emit outsideClick when clicking outside the host element", fakeAsync(() => {
-    fixture.detectChanges();
-    tick(0);
+  it("should not emit when clicking inside the host element", async () => {
+    const { onOutsideClick, user } = await renderListening();
 
-    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await user.click(screen.getByText("inside"));
 
-    expect(component.onOutsideClick).toHaveBeenCalled();
-  }));
+    expect(onOutsideClick).not.toHaveBeenCalled();
+  });
 
-  it("should not emit when clicking inside the host element", fakeAsync(() => {
-    fixture.detectChanges();
-    tick(0);
+  it("should not emit when hasEditOverlay returns true", async () => {
+    const { onOutsideClick, user } = await renderListening({
+      hasEditOverlay: true,
+    });
 
-    screen
-      .getByText("inside")
-      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await user.click(document.body);
 
-    expect(component.onOutsideClick).not.toHaveBeenCalled();
-  }));
-
-  it("should not emit when hasEditOverlay returns true", fakeAsync(() => {
-    (utilServiceMock.hasEditOverlay as jest.Mock).mockReturnValue(true);
-    fixture.detectChanges();
-    tick(0);
-
-    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-
-    expect(component.onOutsideClick).not.toHaveBeenCalled();
-  }));
+    expect(onOutsideClick).not.toHaveBeenCalled();
+  });
 });

@@ -3,15 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatCardHarness } from "@angular/material/card/testing";
-import { MatListItemHarness } from "@angular/material/list/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../setupJest";
 import { GeneratedType } from "../shared/utils/generated-types";
@@ -31,76 +24,66 @@ const makeLoggedInUser = (
   });
 
 describe(IdentityComponent.name, () => {
-  let fixture: ComponentFixture<IdentityComponent>;
-  let loader: HarnessLoader;
-  let identityService: IdentityService;
+  const setup = (user: GeneratedType<"RestLoggedInUser">) =>
+    render(IdentityComponent, {
+      providers: [provideTranslateService()],
+      configureTestBed: (testBed) => {
+        testQueryClient.setQueryData(
+          testBed.inject(IdentityService).readLoggedInUser().queryKey,
+          user,
+        );
+      },
+    });
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [IdentityComponent],
-      providers: [
-        provideTranslateService(),
-        IdentityService,
-        provideHttpClient(withXhr()),
-        provideQueryClient(testQueryClient),
-      ],
-    }).compileComponents();
+  const cardTitles = () =>
+    screen
+      .getAllByText(/./, { selector: "mat-card-title" })
+      .map((title) => title.textContent);
 
-    identityService = TestBed.inject(IdentityService);
-  });
-
-  const setup = (user: GeneratedType<"RestLoggedInUser">) => {
-    testQueryClient.setQueryData(
-      identityService.readLoggedInUser().queryKey,
-      user,
-    );
-    fixture = TestBed.createComponent(IdentityComponent);
-    fixture.detectChanges();
-    loader = TestbedHarnessEnvironment.loader(fixture);
-  };
+  const listItems = (selector = "mat-list-item *") =>
+    screen
+      .queryAllByText(/./, { selector })
+      .map((listItem) => listItem.textContent);
 
   it("renders the Groepen card with one list item per group", async () => {
-    setup(makeLoggedInUser({ groupIds: ["groep-a", "groep-b"] }));
+    await setup(makeLoggedInUser({ groupIds: ["groep-a", "groep-b"] }));
 
-    const cards = await loader.getAllHarnesses(MatCardHarness);
-    const groepenCard = cards[0];
-    expect(await groepenCard.getTitleText()).toBe("Groepen");
-
-    const items = await loader.getAllHarnesses(
-      MatListItemHarness.with({ ancestor: "mat-card:first-of-type" }),
-    );
-    expect(items).toHaveLength(2);
+    expect(cardTitles()[0]).toBe("Groepen");
+    expect(listItems("mat-card:nth-of-type(1) mat-list-item *")).toEqual([
+      "groep-a",
+      "groep-b",
+    ]);
   });
 
   it("renders the Rollen card with one list item per role", async () => {
-    setup(makeLoggedInUser({ functionalRoles: ["rol-1", "rol-2", "rol-3"] }));
+    await setup(
+      makeLoggedInUser({ functionalRoles: ["rol-1", "rol-2", "rol-3"] }),
+    );
 
-    const cards = await loader.getAllHarnesses(MatCardHarness);
-    const rollenCard = cards[1];
-    expect(await rollenCard.getTitleText()).toBe("Rollen");
+    expect(cardTitles()[1]).toBe("Rollen");
+    expect(listItems("mat-card:nth-of-type(2) mat-list-item *")).toEqual([
+      "rol-1",
+      "rol-2",
+      "rol-3",
+    ]);
   });
 
   it("renders an empty Groepen card when groupIds is null", async () => {
-    setup(makeLoggedInUser({ groupIds: null }));
+    await setup(makeLoggedInUser({ groupIds: null }));
 
-    const cards = await loader.getAllHarnesses(MatCardHarness);
-    expect(await cards[0].getTitleText()).toBe("Groepen");
-
-    const allItems = await loader.getAllHarnesses(MatListItemHarness);
-    expect(allItems).toHaveLength(0);
+    expect(cardTitles()[0]).toBe("Groepen");
+    expect(listItems()).toHaveLength(0);
   });
 
   it("renders an empty Rollen card when functionalRoles is null", async () => {
-    setup(makeLoggedInUser({ functionalRoles: null }));
+    await setup(makeLoggedInUser({ functionalRoles: null }));
 
-    const cards = await loader.getAllHarnesses(MatCardHarness);
-    expect(await cards[1].getTitleText()).toBe("Rollen");
-    const allItems = await loader.getAllHarnesses(MatListItemHarness);
-    expect(allItems).toHaveLength(0);
+    expect(cardTitles()[1]).toBe("Rollen");
+    expect(listItems()).toHaveLength(0);
   });
 
   it("renders one card per zaaktype under Rollen per zaaktype", async () => {
-    setup(
+    await setup(
       makeLoggedInUser({
         applicationRoles: {
           "zaaktype-A": [],
@@ -109,46 +92,39 @@ describe(IdentityComponent.name, () => {
       }),
     );
 
-    const cards = await loader.getAllHarnesses(MatCardHarness);
-
-    const zaakTypeCards = cards.slice(2);
-    expect(zaakTypeCards).toHaveLength(2);
-    expect(await zaakTypeCards[0].getTitleText()).toBe("zaaktype-A");
-    expect(await zaakTypeCards[1].getTitleText()).toBe("zaaktype-B");
+    expect(cardTitles().slice(2)).toEqual(["zaaktype-A", "zaaktype-B"]);
   });
 
   it("renders no zaaktype cards when applicationRoles is empty", async () => {
-    setup(makeLoggedInUser({ applicationRoles: {} }));
+    await setup(makeLoggedInUser({ applicationRoles: {} }));
 
-    const cards = await loader.getAllHarnesses(MatCardHarness);
-    expect(cards).toHaveLength(2);
+    expect(cardTitles()).toEqual(["Groepen", "Rollen"]);
   });
 
   it("renders no zaaktype cards when applicationRoles is null", async () => {
-    setup(makeLoggedInUser({ applicationRoles: null }));
+    await setup(makeLoggedInUser({ applicationRoles: null }));
 
-    const cards = await loader.getAllHarnesses(MatCardHarness);
-    expect(cards).toHaveLength(2);
+    expect(cardTitles()).toEqual(["Groepen", "Rollen"]);
   });
 
-  it("renders the h1 heading for Rollen per zaaktype", () => {
-    setup(makeLoggedInUser());
+  it("renders the h1 heading for Rollen per zaaktype", async () => {
+    await setup(makeLoggedInUser());
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Rollen per zaaktype" }),
     ).toBeInTheDocument();
   });
 
-  it("renders group code elements inside the Groepen list", () => {
-    setup(makeLoggedInUser({ groupIds: ["my-group"] }));
+  it("renders group code elements inside the Groepen list", async () => {
+    await setup(makeLoggedInUser({ groupIds: ["my-group"] }));
 
     expect(
       screen.getByText("my-group", { selector: "code" }),
     ).toBeInTheDocument();
   });
 
-  it("renders role code elements inside the Rollen list", () => {
-    setup(makeLoggedInUser({ functionalRoles: ["ROLE_ADMIN"] }));
+  it("renders role code elements inside the Rollen list", async () => {
+    await setup(makeLoggedInUser({ functionalRoles: ["ROLE_ADMIN"] }));
 
     expect(
       screen.getByText("ROLE_ADMIN", { selector: "code" }),

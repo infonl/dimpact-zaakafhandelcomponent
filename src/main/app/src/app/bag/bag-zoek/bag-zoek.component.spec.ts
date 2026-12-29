@@ -17,7 +17,7 @@ import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -34,7 +34,6 @@ const makeBagObject = (
 
 describe(BagZoekComponent.name, () => {
   const user = userEvent.setup();
-  let detectChanges: () => void;
   let sideNav: MatDrawer;
   let httpTestingController: HttpTestingController;
   let foundBagObjecten: GeneratedType<"RestBagObject">[] = [];
@@ -53,7 +52,7 @@ describe(BagZoekComponent.name, () => {
     onBagObject?: (bagObject: GeneratedType<"RestBagObject">) => void;
   } = {}) {
     sideNav = fromPartial<MatDrawer>({ close: jest.fn() });
-    const view = await render(BagZoekComponent, {
+    await render(BagZoekComponent, {
       inputs: {
         sideNav,
         ...(gekoppeldeBagObjecten ? { gekoppeldeBagObjecten } : {}),
@@ -69,7 +68,6 @@ describe(BagZoekComponent.name, () => {
       ],
     });
 
-    detectChanges = view.detectChanges;
     httpTestingController = TestBed.inject(HttpTestingController);
   }
 
@@ -85,10 +83,9 @@ describe(BagZoekComponent.name, () => {
     await typeAndSearch(trefwoorden);
     const request = httpTestingController.expectOne("/rest/bag/adres");
     request.flush({ resultaten: foundBagObjecten });
-    await sleep();
-    detectChanges();
-    await sleep();
-    detectChanges();
+    expect(
+      await rowOf(required(foundBagObjecten[0].identificatie, "identificatie")),
+    ).toBeVisible();
     return request;
   }
 
@@ -113,7 +110,6 @@ describe(BagZoekComponent.name, () => {
 
     await user.click(screen.getByRole("button", { name: "actie.zoeken" }));
     await sleep();
-    detectChanges();
 
     httpTestingController.expectNone("/rest/bag/adres");
     expect(await rowOf("0363010000012345")).toBeVisible();
@@ -126,16 +122,13 @@ describe(BagZoekComponent.name, () => {
       .mockReturnValue(of());
 
     await typeAndSearch("Teststraat 1");
+    expect(await screen.findByText("msg.loading")).toBeVisible();
     httpTestingController
       .expectOne("/rest/bag/adres")
       .flush(null, { status: 400, statusText: "Bad Request" });
-    await sleep();
-    detectChanges();
-    await sleep();
-    detectChanges();
 
+    expect(await screen.findByText("msg.geen.gegevens.gevonden")).toBeVisible();
     expect(screen.queryByText("msg.loading")).toBeNull();
-    expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
   });
 
   it("does not search when no keywords are entered", async () => {
@@ -153,7 +146,6 @@ describe(BagZoekComponent.name, () => {
     await search("Teststraat");
 
     await user.click(screen.getByRole("button", { name: "actie.wissen" }));
-    detectChanges();
 
     expect(screen.getByLabelText("bag-objecten")).toHaveValue("");
     expect(screen.queryByRole("row", { name: /0363010000012345/ })).toBeNull();
@@ -173,7 +165,6 @@ describe(BagZoekComponent.name, () => {
           name: "actie.koppelen",
         }),
       );
-      detectChanges();
 
       expect(onBagObject).toHaveBeenCalledWith(bagObject);
       expect(
@@ -371,7 +362,6 @@ describe(BagZoekComponent.name, () => {
           name: "actie.gerelateerde.gegevens.tonen",
         }),
       );
-      detectChanges();
 
       expect(await rowOf("0363200000400021")).toBeVisible();
     });

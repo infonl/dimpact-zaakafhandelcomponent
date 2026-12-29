@@ -13,7 +13,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial, required } from "src/test-helpers";
 
@@ -139,20 +139,6 @@ describe(DashboardComponent.name, () => {
     cardInstellingen?: GeneratedType<"RestDashboardCardInstelling">[];
     signaleringTypen?: GeneratedType<"Type">[];
   } = {}) {
-    TestBed.overrideComponent(DashboardCardContentComponent, {
-      remove: {
-        imports: [
-          InformatieobjectenCardComponent,
-          TakenCardComponent,
-          TaakZoekenCardComponent,
-          ZakenCardComponent,
-          ZaakWaarschuwingenCardComponent,
-          ZaakZoekenCardComponent,
-        ],
-      },
-      add: { imports: [DashboardCardContentStubComponent] },
-    });
-
     const view = await render(DashboardComponent, {
       providers: [
         provideTranslateService(),
@@ -161,6 +147,21 @@ describe(DashboardComponent.name, () => {
         provideRouter([]),
         provideTanStackQuery(testQueryClient),
       ],
+      configureTestBed: (testBed) => {
+        testBed.overrideComponent(DashboardCardContentComponent, {
+          remove: {
+            imports: [
+              InformatieobjectenCardComponent,
+              TakenCardComponent,
+              TaakZoekenCardComponent,
+              ZakenCardComponent,
+              ZaakWaarschuwingenCardComponent,
+              ZaakZoekenCardComponent,
+            ],
+          },
+          add: { imports: [DashboardCardContentStubComponent] },
+        });
+      },
     });
 
     fixture = view.fixture;
@@ -172,18 +173,17 @@ describe(DashboardComponent.name, () => {
     httpTestingController
       .expectOne(SIGNALERING_TYPEN_URL)
       .flush(signaleringTypen);
-    await settle();
+    await waitFor(() =>
+      expect(screen.getAllByRole("region")).toHaveLength(
+        cardInstellingen.length,
+      ),
+    );
+    flushAnimationFrames();
 
     giveNaturalHeight(DashboardCardId.MIJN_TAKEN, 200);
     giveNaturalHeight(DashboardCardId.MIJN_ZAKEN, 350);
     giveNaturalHeight(DashboardCardId.MIJN_ZAKEN_NIEUW, 400);
     giveNaturalHeight(DashboardCardId.MIJN_DOCUMENTEN_NIEUW, 250);
-  }
-
-  async function settle() {
-    await sleep();
-    fixture.detectChanges();
-    flushAnimationFrames();
   }
 
   function flushAnimationFrames() {
@@ -235,21 +235,20 @@ describe(DashboardComponent.name, () => {
       screen.getByRole("switch", { name: "Dashboard aanpassen" }),
     );
     await sleep();
-    fixture.detectChanges();
     flushAnimationFrames();
   }
 
   async function deleteCard(cardId: DashboardCardId) {
+    const deletedCard = cardOf(cardId);
     await user.click(
-      within(cardOf(cardId)).getByRole("button", {
+      within(deletedCard).getByRole("button", {
         name: "actie.card.verwijderen",
       }),
     );
     await sleep();
     const request = httpTestingController.expectOne(DASHBOARD_CARD_URL);
     request.flush([]);
-    await sleep();
-    fixture.detectChanges();
+    await waitFor(() => expect(deletedCard).not.toBeInTheDocument());
     flushAnimationFrames();
     return request;
   }
@@ -430,8 +429,9 @@ describe(DashboardComponent.name, () => {
     await setup();
     await switchToEditMode();
 
+    const deletedCard = cardOf(DashboardCardId.MIJN_ZAKEN);
     await user.click(
-      within(cardOf(DashboardCardId.MIJN_ZAKEN)).getByRole("button", {
+      within(deletedCard).getByRole("button", {
         name: "actie.card.verwijderen",
       }),
     );
@@ -441,8 +441,7 @@ describe(DashboardComponent.name, () => {
       .flush([
         { cardId: "MIJN_TAKEN", column: 2, row: 7 },
       ] satisfies GeneratedType<"RestDashboardCardInstelling">[]);
-    await sleep();
-    fixture.detectChanges();
+    await waitFor(() => expect(deletedCard).not.toBeInTheDocument());
     flushAnimationFrames();
 
     const request = await deleteCard(DashboardCardId.MIJN_TAKEN);

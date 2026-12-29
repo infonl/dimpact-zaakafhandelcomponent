@@ -42,7 +42,7 @@ describe(SmartDocumentsFormItemComponent.name, () => {
       on: { selectionChange },
     });
     await view.fixture.whenStable();
-    view.fixture.detectChanges();
+    expect(await screen.findByText("fakeTemplateName")).toBeVisible();
 
     return { ...view, node, selectionChange };
   }
