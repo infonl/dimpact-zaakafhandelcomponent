@@ -60,11 +60,11 @@ export class BesluitIntrekkenDialogComponent {
   protected readonly vervalRedenen: VervalRedenOption[] = [
     {
       label: "besluit.vervalreden.ingetrokken-overheid",
-      value: "INGETROKKEN_OVERHEID",
+      value: "ingetrokken_overheid",
     },
     {
       label: "besluit.vervalreden.ingetrokken-belanghebbende",
-      value: "INGETROKKEN_BELANGHEBBENDE",
+      value: "ingetrokken_belanghebbende",
     },
   ];
 

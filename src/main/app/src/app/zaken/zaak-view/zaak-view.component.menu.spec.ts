@@ -443,7 +443,7 @@ describe(ZaakViewComponent.name, () => {
             // the backend returns this value in lowercase, unlike the
             // uppercase generated typescript enum type
             afleidingswijze:
-              "eigenschap" as GeneratedType<"AfleidingswijzeEnum">,
+              "eigenschap",
           }),
         }),
       }),
@@ -472,14 +472,16 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("should not show the button when the afleidingswijze is not EIGENSCHAP", async () => {
-      await renderZaak({
-        ...brondatumZettenZaak,
-        resultaat: fromPartial<GeneratedType<"RestZaakResultaat">>({
-          resultaattype: fromPartial<GeneratedType<"RestResultaattype">>({
-            bronArchiefprocedure: fromPartial<
-              GeneratedType<"BrondatumArchiefprocedure">
-            >({
-              afleidingswijze: "TERMIJN",
+      mockActivatedRoute.data.next({
+        zaak: {
+          ...brondatumZettenZaak,
+          resultaat: fromPartial<GeneratedType<"RestZaakResultaat">>({
+            resultaattype: fromPartial<GeneratedType<"RestResultaattype">>({
+              bronArchiefprocedure: fromPartial<
+                GeneratedType<"BrondatumArchiefprocedure">
+              >({
+                afleidingswijze: "termijn",
+              }),
             }),
           }),
         }),

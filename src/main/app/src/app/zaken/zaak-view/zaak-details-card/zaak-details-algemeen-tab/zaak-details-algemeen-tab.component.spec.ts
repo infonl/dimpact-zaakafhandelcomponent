@@ -212,17 +212,17 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
       }),
     });
 
-    it("should show the field when afleidingswijze is set", async () => {
-      await renderZaak(zaakWithAfleidingswijze("TERMIJN"));
+    it("should show the field when afleidingswijze is set", () => {
+      renderZaak(zaakWithAfleidingswijze("termijn"));
 
       expect(
         screen.getByText("afleidingswijze-brondatum.termijn"),
       ).toBeInTheDocument();
     });
 
-    it("should show the datumKenmerkOmschrijving when afleidingswijze is EIGENSCHAP", async () => {
-      await renderZaak(
-        zaakWithAfleidingswijze("EIGENSCHAP", "fakeDatumKenmerkOmschrijving"),
+    it("should show the datumKenmerkOmschrijving when afleidingswijze is EIGENSCHAP", () => {
+      renderZaak(
+        zaakWithAfleidingswijze("eigenschap", "fakeDatumKenmerkOmschrijving"),
       );
 
       expect(
@@ -274,7 +274,7 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
           bronArchiefprocedure: fromPartial<
             GeneratedType<"BrondatumArchiefprocedure">
           >({
-            afleidingswijze: "TERMIJN",
+            afleidingswijze: "termijn",
           }),
         }),
       }),

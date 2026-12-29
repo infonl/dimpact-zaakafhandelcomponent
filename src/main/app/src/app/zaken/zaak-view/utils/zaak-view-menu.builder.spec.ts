@@ -538,7 +538,7 @@ describe(buildZaakMenu.name, () => {
               resultaattype: fromPartial({
                 bronArchiefprocedure: fromPartial({
                   afleidingswijze:
-                    "eigenschap" as GeneratedType<"AfleidingswijzeEnum">,
+                    "eigenschap",
                 }),
               }),
             }),

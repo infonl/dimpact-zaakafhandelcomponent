@@ -65,7 +65,7 @@ function createZaak({
           resultaattype: fromPartial({
             // The backend sends this field lowercase, which the generated union does not model.
             bronArchiefprocedure: fromPartial({
-              afleidingswijze: afleidingswijze as Afleidingswijze,
+              afleidingswijze: afleidingswijze,
             }),
           }),
         })

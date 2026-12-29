@@ -121,14 +121,12 @@ export class ZaakDetailsAlgemeenTabComponent {
   ) {
     if (!afleidingswijze) return null;
     // Workaround: the value returned from the backend is lowercase and generated TypeScript types expect uppercase.
-    const afleidingswijzeBrondatum: string = afleidingswijze.toUpperCase();
-
-    if (afleidingswijzeBrondatum === "EIGENSCHAP") {
+    if (afleidingswijze === "eigenschap") {
       return zaak.resultaat?.resultaattype?.datumKenmerkOmschrijving ?? null;
     }
 
     return this.translate.instant(
-      toI18nKey(`afleidingswijze-brondatum.${afleidingswijzeBrondatum}`),
+      toI18nKey(`afleidingswijze-brondatum.${afleidingswijze}`),
     );
   }
 
