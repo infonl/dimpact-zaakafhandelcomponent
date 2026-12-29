@@ -129,8 +129,6 @@ export class ZacFile<
   }
 
   protected reset() {
-    const nativeElement = this.fileInput()?.nativeElement;
-    if (nativeElement) nativeElement.value = "";
     this.updateInputControls(null);
   }
 

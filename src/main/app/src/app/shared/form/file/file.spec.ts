@@ -316,8 +316,10 @@ describe(ZacFile.name, () => {
       componentRef.setInput("key", "document");
       await loadAllowedFileTypes();
       const user = userEvent.setup();
-      const fileInput = component["fileInput"]()
-        ?.nativeElement as HTMLInputElement;
+      const fileInput = required(
+        component["fileInput"](),
+        "file input",
+      ).nativeElement;
       const file = createMockFile("brief.txt", 1024);
       await user.upload(fileInput, file);
       expect(form.controls.document.value).toBe(file);
