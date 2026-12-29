@@ -47,7 +47,6 @@ const setup = async (
 ) => {
   clearQueryClient();
   const dialogRefMock = { close: jest.fn(), disableClose: false };
-  TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     imports: [ZakenVerdelenDialogComponent],
     providers: [

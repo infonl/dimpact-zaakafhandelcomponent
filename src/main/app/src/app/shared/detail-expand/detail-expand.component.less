@@ -19,8 +19,24 @@
   overflow: hidden;
 }
 
+:host(.expanded) .collapsible {
+  overflow: visible;
+  animation: clip-while-opening 225ms;
+}
+
+@keyframes clip-while-opening {
+  from,
+  to {
+    overflow: hidden;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :host {
     transition: none;
+  }
+
+  :host(.expanded) .collapsible {
+    animation: none;
   }
 }

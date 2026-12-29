@@ -64,7 +64,6 @@ async function setup(
     close: jest.fn(),
   });
 
-  TestBed.resetTestingModule();
   await TestBed.configureTestingModule({
     imports: [TakenVerdelenDialogComponent],
     providers: [
