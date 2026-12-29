@@ -67,8 +67,8 @@ class BagRestServiceTest : BehaviorSpec({
                           "huisnummerWeergave" : "1",
                           "omschrijving" : "1 1012JS",
                           "postcode" : "1012JS",
-                          "status" : "Naamgeving uitgegeven",
-                          "typeAdresseerbaarObject" : "Verblijfsobject"
+                          "status" : "NAAMGEVING_UITGEGEVEN",
+                          "typeAdresseerbaarObject" : "VERBLIJFSOBJECT"
                         },
                         "omschrijving" : "Dam 1, 1012JS Amsterdam",
                         "openbareRuimte" : {
@@ -78,8 +78,8 @@ class BagRestServiceTest : BehaviorSpec({
                           "bagObjectType" : "OPENBARE_RUIMTE",
                           "naam" : "Dam",
                           "omschrijving" : "Dam",
-                          "status" : "Naamgeving uitgegeven",
-                          "type" : "Weg",
+                          "status" : "NAAMGEVING_UITGEGEVEN",
+                          "type" : "WEG",
                           "typeWeergave" : "Weg",
                           "woonplaatsNaam" : "Amsterdam"
                         },
@@ -90,7 +90,7 @@ class BagRestServiceTest : BehaviorSpec({
                           "bagObjectType" : "PAND",
                           "omschrijving" : "0363100012168052",
                           "oorspronkelijkBouwjaar" : "1914",
-                          "status" : "Pand in gebruik",
+                          "status" : "PAND_IN_GEBRUIK",
                           "statusWeergave" : "Pand in gebruik"
                         } ],
                         "postcode" : "1012JS",
@@ -101,7 +101,7 @@ class BagRestServiceTest : BehaviorSpec({
                           "bagObjectType" : "WOONPLAATS",
                           "naam" : "Amsterdam",
                           "omschrijving" : "Amsterdam",
-                          "status" : "Woonplaats aangewezen"
+                          "status" : "WOONPLAATS_AANGEWEZEN"
                         },
                         "woonplaatsNaam" : "Amsterdam"
                       }, {
@@ -120,8 +120,8 @@ class BagRestServiceTest : BehaviorSpec({
                           "huisnummerWeergave" : "1",
                           "omschrijving" : "1 1012LG",
                           "postcode" : "1012LG",
-                          "status" : "Naamgeving uitgegeven",
-                          "typeAdresseerbaarObject" : "Verblijfsobject"
+                          "status" : "NAAMGEVING_UITGEGEVEN",
+                          "typeAdresseerbaarObject" : "VERBLIJFSOBJECT"
                         },
                         "omschrijving" : "Damrak 1, 1012LG Amsterdam",
                         "openbareRuimte" : {
@@ -131,8 +131,8 @@ class BagRestServiceTest : BehaviorSpec({
                           "bagObjectType" : "OPENBARE_RUIMTE",
                           "naam" : "Damrak",
                           "omschrijving" : "Damrak",
-                          "status" : "Naamgeving uitgegeven",
-                          "type" : "Weg",
+                          "status" : "NAAMGEVING_UITGEGEVEN",
+                          "type" : "WEG",
                           "typeWeergave" : "Weg",
                           "woonplaatsNaam" : "Amsterdam"
                         },
@@ -143,7 +143,7 @@ class BagRestServiceTest : BehaviorSpec({
                           "bagObjectType" : "PAND",
                           "omschrijving" : "0363100012185508",
                           "oorspronkelijkBouwjaar" : "1890",
-                          "status" : "Pand in gebruik",
+                          "status" : "PAND_IN_GEBRUIK",
                           "statusWeergave" : "Pand in gebruik"
                         } ],
                         "postcode" : "1012LG",
@@ -154,7 +154,7 @@ class BagRestServiceTest : BehaviorSpec({
                           "bagObjectType" : "WOONPLAATS",
                           "naam" : "Amsterdam",
                           "omschrijving" : "Amsterdam",
-                          "status" : "Woonplaats aangewezen"
+                          "status" : "WOONPLAATS_AANGEWEZEN"
                         },
                         "woonplaatsNaam" : "Amsterdam"
                       } ],
@@ -193,7 +193,7 @@ class BagRestServiceTest : BehaviorSpec({
                         },
                         "omschrijving" : "Verblijfsobject 0363010003761571",
                         "status" : "Verblijfsobject in gebruik",
-                        "typeAdresseerbaarObject" : "Verblijfsobject",
+                        "typeAdresseerbaarObject" : "VERBLIJFSOBJECT",
                         "vboDoel" : "winkelfunctie",
                         "vboOppervlakte" : 23820
                       },
@@ -669,8 +669,8 @@ class BagRestServiceTest : BehaviorSpec({
                         "huisnummerWeergave" : "1",
                         "omschrijving" : "1 1012JS",
                         "postcode" : "1012JS",
-                        "status" : "Naamgeving uitgegeven",
-                        "typeAdresseerbaarObject" : "Verblijfsobject"
+                        "status" : "NAAMGEVING_UITGEGEVEN",
+                        "typeAdresseerbaarObject" : "VERBLIJFSOBJECT"
                       },
                       "omschrijving" : "Dam 1, 1012JS Amsterdam",
                       "openbareRuimte" : {
@@ -680,8 +680,8 @@ class BagRestServiceTest : BehaviorSpec({
                         "bagObjectType" : "OPENBARE_RUIMTE",
                         "naam" : "Dam",
                         "omschrijving" : "Dam",
-                        "status" : "Naamgeving uitgegeven",
-                        "type" : "Weg",
+                        "status" : "NAAMGEVING_UITGEGEVEN",
+                        "type" : "WEG",
                         "typeWeergave" : "Weg",
                         "woonplaatsNaam" : "Amsterdam"
                       },
@@ -1143,7 +1143,7 @@ class BagRestServiceTest : BehaviorSpec({
                         },
                         "omschrijving" : "0363100012168052",
                         "oorspronkelijkBouwjaar" : "1914",
-                        "status" : "Pand in gebruik",
+                        "status" : "PAND_IN_GEBRUIK",
                         "statusWeergave" : "Pand in gebruik"
                       } ],
                       "postcode" : "1012JS",
@@ -1154,7 +1154,7 @@ class BagRestServiceTest : BehaviorSpec({
                         "bagObjectType" : "WOONPLAATS",
                         "naam" : "Amsterdam",
                         "omschrijving" : "Amsterdam",
-                        "status" : "Woonplaats aangewezen"
+                        "status" : "WOONPLAATS_AANGEWEZEN"
                       },
                       "woonplaatsNaam" : "Amsterdam"
                     }
@@ -1172,7 +1172,7 @@ class BagRestServiceTest : BehaviorSpec({
                     "url": "$BAG_MOCK_BASE_URI/lvbag/individuelebevragingen/v2/woonplaatsen/3594",
                     "naam": "Amsterdam",
                     "omschrijving": "Amsterdam",
-                    "status": "Woonplaats aangewezen",
+                    "status": "WOONPLAATS_AANGEWEZEN",
                     "geconstateerd": false
                 }
             """,
@@ -1182,7 +1182,7 @@ class BagRestServiceTest : BehaviorSpec({
                     "identificatie": "0363100012168052",
                     "url": "$BAG_MOCK_BASE_URI/lvbag/individuelebevragingen/v2/panden/0363100012168052",
                     "oorspronkelijkBouwjaar": "1914",
-                    "status": "Pand in gebruik",
+                    "status": "PAND_IN_GEBRUIK",
                     "statusWeergave": "Pand in gebruik",
                     "geometry": { "type": "POLYGON" }
                 }
@@ -1194,8 +1194,8 @@ class BagRestServiceTest : BehaviorSpec({
                     "url": "$BAG_MOCK_BASE_URI/lvbag/individuelebevragingen/v2/openbareruimten/0363300000003186",
                     "naam": "Dam",
                     "omschrijving": "Dam",
-                    "status": "Naamgeving uitgegeven",
-                    "type": "Weg",
+                    "status": "NAAMGEVING_UITGEGEVEN",
+                    "type": "WEG",
                     "typeWeergave": "Weg"
                 }
             """,
@@ -1208,8 +1208,8 @@ class BagRestServiceTest : BehaviorSpec({
                     "huisnummerWeergave": "1",
                     "postcode": "1012JS",
                     "omschrijving": "1 1012JS",
-                    "status": "Naamgeving uitgegeven",
-                    "typeAdresseerbaarObject": "Verblijfsobject"
+                    "status": "NAAMGEVING_UITGEGEVEN",
+                    "typeAdresseerbaarObject": "VERBLIJFSOBJECT"
                 }
             """
         ).forEach { (typeAndIdentificatie, expectedResponseBody) ->
@@ -1376,8 +1376,8 @@ class BagRestServiceTest : BehaviorSpec({
                     "huisnummer": 1,
                     "huisletter": "A",
                     "postcode": "1012JS",
-                    "status": "Naamgeving uitgegeven",
-                    "typeAdresseerbaarObject": "Verblijfsobject"
+                    "status": "NAAMGEVING_UITGEGEVEN",
+                    "typeAdresseerbaarObject": "VERBLIJFSOBJECT"
                 }
             """
         )
@@ -1434,8 +1434,8 @@ class BagRestServiceTest : BehaviorSpec({
                         "huisletter": "A",
                         "huisnummerWeergave": "1A",
                         "postcode": "1012JS",
-                        "status": "Naamgeving uitgegeven",
-                        "typeAdresseerbaarObject": "Verblijfsobject"
+                        "status": "NAAMGEVING_UITGEGEVEN",
+                        "typeAdresseerbaarObject": "VERBLIJFSOBJECT"
                     }
                 """.trimIndent()
             }

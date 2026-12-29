@@ -44,7 +44,7 @@ function createZaak({
   initiatorType?: InitiatorType;
   contactDetails?: { telephoneNumber?: string; emailAddress?: string };
   zaakdata?: Record<string, unknown>;
-  afleidingswijze?: Lowercase<NonNullable<Afleidingswijze>>;
+  afleidingswijze?: NonNullable<Afleidingswijze>;
 } = {}) {
   return fromPartial<GeneratedType<"RestZaak">>({
     zaaktype: fromPartial({
@@ -63,10 +63,7 @@ function createZaak({
     resultaat: afleidingswijze
       ? fromPartial({
           resultaattype: fromPartial({
-            // The backend sends this field lowercase, which the generated union does not model.
-            bronArchiefprocedure: fromPartial({
-              afleidingswijze: afleidingswijze,
-            }),
+            bronArchiefprocedure: fromPartial({ afleidingswijze }),
           }),
         })
       : undefined,
@@ -90,10 +87,10 @@ describe(hasZaakData.name, () => {
 });
 
 describe(hasAfleidingswijzeBrondatumEigenschap.name, () => {
-  it("matches the lowercase value the backend returns, which the generated types spell uppercase", () => {
+  it("is true when the resultaattype derives the brondatum from an eigenschap", () => {
     expect(
       hasAfleidingswijzeBrondatumEigenschap(
-        createZaak({ afleidingswijze: "eigenschap" }),
+        createZaak({ afleidingswijze: "EIGENSCHAP" }),
       ),
     ).toBe(true);
   });
@@ -101,7 +98,7 @@ describe(hasAfleidingswijzeBrondatumEigenschap.name, () => {
   it("is false for any other afleidingswijze", () => {
     expect(
       hasAfleidingswijzeBrondatumEigenschap(
-        createZaak({ afleidingswijze: "afgehandeld" }),
+        createZaak({ afleidingswijze: "AFGEHANDELD" }),
       ),
     ).toBe(false);
   });

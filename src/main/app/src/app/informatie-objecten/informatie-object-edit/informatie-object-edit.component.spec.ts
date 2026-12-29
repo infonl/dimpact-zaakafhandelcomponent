@@ -41,7 +41,7 @@ describe(InformatieObjectEditComponent.name, () => {
     ontvangstdatum: "2026-01-29",
     toelichting: "Test Explanation",
     verzenddatum: "2026-01-30",
-    status: "in_bewerking",
+    status: "IN_BEWERKING",
     file: "file",
   });
 

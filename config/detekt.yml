@@ -27,6 +27,9 @@ naming:
     # rejects all-caps acronyms of three or more letters (RESTZaak, ZAC); a regex cannot see where an acronym ends,
     # so a wrongly cased two-letter acronym (IoStream) or a lowercase word after an acronym (XMLformatter) still passes
     classPattern: '(?!.*[A-Z]{4})(?!.*[A-Z]{3}(?![a-z]))[A-Z][a-zA-Z0-9]*'
+  EnumNaming:
+    # JSON-B writes the name of the constant, and the REST API has enum values in upper case only (ADR 0042)
+    enumEntryPattern: '[A-Z][A-Z0-9]*(_[A-Z0-9]+)*'
 standard-library:
   DoubleMutabilityForCollection:
     # Hibernate replaces an entity's collections with its own persistent collections

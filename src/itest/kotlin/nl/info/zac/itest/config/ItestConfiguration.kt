@@ -185,8 +185,8 @@ object ItestConfiguration {
     const val WORD_DOCUMENT_FILE_TITLE = "fakeWordTitel"
     const val DOCUMENT_UPDATED_FILE_TITLE = "updated title with Špëcîål characters"
 
-    const val DOCUMENT_STATUS_DEFINITIEF = "definitief"
-    const val DOCUMENT_STATUS_IN_BEWERKING = "in_bewerking"
+    const val DOCUMENT_STATUS_DEFINITIEF = "DEFINITIEF"
+    const val DOCUMENT_STATUS_IN_BEWERKING = "IN_BEWERKING"
     const val TEXT_MEDIA_TYPE = "text/plain"
     const val PDF_MEDIA_TYPE = "application/pdf"
     const val DOCX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

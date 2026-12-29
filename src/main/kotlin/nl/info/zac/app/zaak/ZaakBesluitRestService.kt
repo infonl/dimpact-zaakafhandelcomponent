@@ -17,10 +17,10 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
 import nl.info.client.zgw.brc.BrcClientService
-import nl.info.client.zgw.brc.model.generated.VervalredenEnum
 import nl.info.client.zgw.zrc.ZrcClientService
 import nl.info.client.zgw.zrc.util.isOpen
 import nl.info.client.zgw.ztc.ZtcClientService
+import nl.info.zac.app.shared.toEnumWithSameName
 import nl.info.zac.app.zaak.converter.RestBesluitConverter
 import nl.info.zac.app.zaak.model.besluit.RestBesluit
 import nl.info.zac.app.zaak.model.besluit.RestBesluitChangeData
@@ -92,7 +92,7 @@ class ZaakBesluitRestService @Inject constructor(
         besluitService.readBesluit(
             besluitUuid = restBesluitWithdrawalData.besluitUuid,
             vervaldatum = restBesluitWithdrawalData.vervaldatum,
-            vervalreden = VervalredenEnum.fromValue(restBesluitWithdrawalData.vervalreden.lowercase())
+            vervalreden = restBesluitWithdrawalData.vervalreden.toEnumWithSameName()
         ).let { besluit ->
             zrcClientService.readZaak(besluit.zaak).let { zaak ->
                 assertPolicy(

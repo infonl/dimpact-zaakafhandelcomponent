@@ -56,7 +56,7 @@ describe(BesluitIndicatiesComponent.name, () => {
     await setup(
       makeBesluit({
         isIngetrokken: true,
-        vervalreden: "ingetrokken_overheid",
+        vervalreden: "INGETROKKEN_OVERHEID",
       }),
     );
 
@@ -88,7 +88,7 @@ describe(BesluitIndicatiesComponent.name, () => {
       "besluit",
       makeBesluit({
         isIngetrokken: true,
-        vervalreden: "ingetrokken_belanghebbende",
+        vervalreden: "INGETROKKEN_BELANGHEBBENDE",
       }),
     );
     fixture.detectChanges();
@@ -106,7 +106,7 @@ describe(BesluitIndicatiesComponent.name, () => {
     const { rerender } = await setup(
       makeBesluit({
         isIngetrokken: true,
-        vervalreden: "ingetrokken_overheid",
+        vervalreden: "INGETROKKEN_OVERHEID",
       }),
     );
 

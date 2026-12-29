@@ -5,6 +5,8 @@
 package nl.info.zac.app.search.model
 
 import jakarta.json.bind.annotation.JsonbProperty
+import nl.info.zac.app.informatieobjecten.model.RestInformatieobjectStatus
+import nl.info.zac.app.informatieobjecten.model.toRestInformatieobjectStatus
 import nl.info.zac.app.policy.model.RestDocumentRechten
 import nl.info.zac.app.policy.model.toRestDocumentRechten
 import nl.info.zac.policy.output.DocumentRechten
@@ -41,7 +43,7 @@ data class RestDocumentZoekObject(
     val ondertekeningDatum: LocalDate? = null,
     val vertrouwelijkheidaanduiding: String? = null,
     val auteur: String? = null,
-    val status: String? = null,
+    val status: RestInformatieobjectStatus? = null,
     val formaat: String? = null,
     val versie: Long = 0,
     val bestandsnaam: String? = null,
@@ -82,7 +84,7 @@ fun DocumentZoekObject.toRestDocumentZoekObject(documentRechten: DocumentRechten
     ondertekeningDatum = this@toRestDocumentZoekObject.ondertekeningDatum?.toLocalDate(),
     vertrouwelijkheidaanduiding = this@toRestDocumentZoekObject.vertrouwelijkheidaanduiding,
     auteur = this@toRestDocumentZoekObject.auteur,
-    status = this@toRestDocumentZoekObject.getStatus()?.toString(),
+    status = this@toRestDocumentZoekObject.getStatus()?.toRestInformatieobjectStatus(),
     formaat = this@toRestDocumentZoekObject.formaat,
     versie = this@toRestDocumentZoekObject.versie,
     bestandsnaam = this@toRestDocumentZoekObject.bestandsnaam,

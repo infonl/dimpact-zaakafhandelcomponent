@@ -192,9 +192,7 @@ export class InformatieObjectAddComponent {
           this.form.controls.verzenddatum.disable();
           this.form.controls.status.setValue(
             this.informatieobjectStatussen.find(
-              (option) =>
-                option.value.toLowerCase() ===
-                InformatieobjectStatus.DEFINITIEF,
+              (option) => option.value === InformatieobjectStatus.DEFINITIEF,
             ) ?? null,
           );
           return;
@@ -249,7 +247,8 @@ export class InformatieObjectAddComponent {
       titel: value.titel,
       beschrijving: value.beschrijving,
       informatieobjectTypeUUID: informatieobjectType.uuid,
-      status: value.status?.value as unknown as GeneratedType<"StatusEnum">,
+      status: value.status?.value as
+        GeneratedType<"RestInformatieobjectStatus"> | undefined,
       vertrouwelijkheidaanduiding: value.vertrouwelijkheidaanduiding?.value,
       creatiedatum: toApiDate(value.creatiedatum),
       verzenddatum: toApiDate(value.verzenddatum),

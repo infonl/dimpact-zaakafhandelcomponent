@@ -30,7 +30,7 @@ class RestAdresseerbaarObjectTest : BehaviorSpec({
 
             then("it should return the correct data") {
                 with(result) {
-                    typeAdresseerbaarObject shouldBe TypeAdresseerbaarObject.LIGPLAATS
+                    typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.LIGPLAATS
                     status shouldBe "Plaats aangewezen"
                     vboDoel shouldBe null
                     vboOppervlakte shouldBe 0
@@ -57,7 +57,7 @@ class RestAdresseerbaarObjectTest : BehaviorSpec({
 
             then("it should return the correct data") {
                 with(result) {
-                    typeAdresseerbaarObject shouldBe TypeAdresseerbaarObject.STANDPLAATS
+                    typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.STANDPLAATS
                     status shouldBe "Plaats aangewezen"
                     vboDoel shouldBe null
                     vboOppervlakte shouldBe 0
@@ -84,7 +84,7 @@ class RestAdresseerbaarObjectTest : BehaviorSpec({
 
             then("it should return the correct data") {
                 with(result) {
-                    typeAdresseerbaarObject shouldBe TypeAdresseerbaarObject.VERBLIJFSOBJECT
+                    typeAdresseerbaarObject shouldBe RestAdresseerbaarObjectType.VERBLIJFSOBJECT
                     status shouldBe "Verblijfsobject gevormd"
                     vboDoel shouldBe ""
                     vboOppervlakte shouldBe 0
@@ -103,7 +103,7 @@ class RestAdresseerbaarObjectTest : BehaviorSpec({
     context("The description of a REST adresseerbaar object") {
         given("An adresseerbaar object with a type and an identificatie") {
             val restAdresseerbaarObject = RestAdresseerbaarObject().apply {
-                typeAdresseerbaarObject = TypeAdresseerbaarObject.LIGPLAATS
+                typeAdresseerbaarObject = RestAdresseerbaarObjectType.LIGPLAATS
                 identificatie = "fakeIdentificatie"
             }
 

@@ -46,7 +46,7 @@ class RestPandTest : BehaviorSpec({
                         url shouldBe URI("https://example.com/panden/1")
                         identificatie shouldBe "fakePandId"
                         oorspronkelijkBouwjaar shouldBe "1990"
-                        status shouldBe StatusPand.PAND_IN_GEBRUIK
+                        status shouldBe RestPandStatus.PAND_IN_GEBRUIK
                         statusWeergave shouldBe StatusPand.PAND_IN_GEBRUIK.toString()
                         isGeconstateerd shouldBe true
                         geometry?.type shouldBe RestGeometryType.POLYGON

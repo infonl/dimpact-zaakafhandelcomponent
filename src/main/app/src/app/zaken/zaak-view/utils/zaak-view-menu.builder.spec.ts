@@ -484,15 +484,15 @@ describe(buildZaakMenu.name, () => {
     );
 
     it("offers brondatum zetten only when the resultaattype derives the brondatum from an eigenschap", () => {
-      const zaakWith = (afleidingswijze: string) =>
+      const zaakWith = (
+        afleidingswijze: GeneratedType<"RestAfleidingswijze">,
+      ) =>
         createZaak(
           {
             resultaat: fromPartial({
               resultaattype: fromPartial({
                 bronArchiefprocedure: fromPartial({
-                  // ZGW sends lowercase values; the generated union lists the uppercase enum names
-                  afleidingswijze:
-                    afleidingswijze as GeneratedType<"AfleidingswijzeEnum">,
+                  afleidingswijze,
                 }),
               }),
             }),
@@ -503,7 +503,7 @@ describe(buildZaakMenu.name, () => {
       expect(
         titles(
           buildZaakMenu(
-            zaakWith("eigenschap"),
+            zaakWith("EIGENSCHAP"),
             noPlanItems,
             handlers,
             dialogs,
@@ -516,7 +516,7 @@ describe(buildZaakMenu.name, () => {
       expect(
         titles(
           buildZaakMenu(
-            zaakWith("afgehandeld"),
+            zaakWith("AFGEHANDELD"),
             noPlanItems,
             handlers,
             dialogs,
@@ -537,7 +537,7 @@ describe(buildZaakMenu.name, () => {
             resultaat: fromPartial({
               resultaattype: fromPartial({
                 bronArchiefprocedure: fromPartial({
-                  afleidingswijze: "eigenschap",
+                  afleidingswijze: "EIGENSCHAP",
                 }),
               }),
             }),

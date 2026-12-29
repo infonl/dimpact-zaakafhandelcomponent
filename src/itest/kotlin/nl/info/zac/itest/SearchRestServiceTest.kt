@@ -388,7 +388,7 @@ class SearchRestServiceTest : BehaviorSpec({
                               "canWijzigen" : false
                             },
                             "registratiedatum" : "$today",
-                            "status" : "in_bewerking",
+                            "status" : "IN_BEWERKING",
                             "titel" : "$documentTitle",
                             "type" : "DOCUMENT",
                             "versie" : 1,

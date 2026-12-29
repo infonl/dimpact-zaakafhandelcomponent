@@ -117,11 +117,10 @@ export class ZaakDetailsAlgemeenTabComponent {
 
   private afleidingswijzeBrondatumValue(
     zaak: GeneratedType<"RestZaak">,
-    afleidingswijze?: GeneratedType<"AfleidingswijzeEnum"> | null,
+    afleidingswijze?: GeneratedType<"RestAfleidingswijze"> | null,
   ) {
     if (!afleidingswijze) return null;
-    // Workaround: the value returned from the backend is lowercase and generated TypeScript types expect uppercase.
-    if (afleidingswijze === "eigenschap") {
+    if (afleidingswijze === "EIGENSCHAP") {
       return zaak.resultaat?.resultaattype?.datumKenmerkOmschrijving ?? null;
     }
 

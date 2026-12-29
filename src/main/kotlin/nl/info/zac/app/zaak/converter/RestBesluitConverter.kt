@@ -17,6 +17,7 @@ import nl.info.zac.app.informatieobjecten.converter.RestInformatieobjectConverte
 import nl.info.zac.app.zaak.model.besluit.RestBesluit
 import nl.info.zac.app.zaak.model.besluit.RestBesluitCreateData
 import nl.info.zac.app.zaak.model.besluit.toRestBesluitType
+import nl.info.zac.app.zaak.model.besluit.toRestBesluitVervalreden
 import nl.info.zac.configuration.ConfigurationService
 import nl.info.zac.time.ZacTime
 import nl.info.zac.util.NoArgConstructor
@@ -39,7 +40,7 @@ class RestBesluitConverter @Inject constructor(
             toelichting = besluit.toelichting,
             ingangsdatum = besluit.ingangsdatum,
             vervaldatum = besluit.vervaldatum,
-            vervalreden = besluit.vervalreden,
+            vervalreden = besluit.vervalreden?.toRestBesluitVervalreden(),
             publicationDate = besluit.publicatiedatum,
             lastResponseDate = besluit.uiterlijkeReactiedatum,
             isIngetrokken = besluit.vervaldatum != null && (

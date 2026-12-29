@@ -11,7 +11,7 @@
     />
   }
   @if (
-    adresseerbaarObject().typeAdresseerbaarObject === "Verblijfsobject" &&
+    adresseerbaarObject().typeAdresseerbaarObject === "VERBLIJFSOBJECT" &&
     adresseerbaarObject().vboDoel
   ) {
     <zac-static-text
@@ -24,7 +24,7 @@
     <zac-static-text label="status" [value]="adresseerbaarObject().status" />
   }
   @if (
-    adresseerbaarObject().typeAdresseerbaarObject === "Verblijfsobject" &&
+    adresseerbaarObject().typeAdresseerbaarObject === "VERBLIJFSOBJECT" &&
     adresseerbaarObject().vboOppervlakte
   ) {
     <zac-static-text

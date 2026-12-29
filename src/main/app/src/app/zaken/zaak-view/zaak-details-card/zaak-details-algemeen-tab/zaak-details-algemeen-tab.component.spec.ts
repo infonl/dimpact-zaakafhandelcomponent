@@ -196,7 +196,7 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
 
   describe("afleidingswijzeBrondatum", () => {
     const zaakWithAfleidingswijze = (
-      afleidingswijze: GeneratedType<"AfleidingswijzeEnum">,
+      afleidingswijze: GeneratedType<"RestAfleidingswijze">,
       datumKenmerkOmschrijving?: string,
     ) => ({
       ...zaak,
@@ -204,7 +204,7 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
         resultaattype: fromPartial<GeneratedType<"RestResultaattype">>({
           datumKenmerkOmschrijving,
           bronArchiefprocedure: fromPartial<
-            GeneratedType<"BrondatumArchiefprocedure">
+            GeneratedType<"RestBrondatumArchiefprocedure">
           >({
             afleidingswijze,
           }),
@@ -213,7 +213,7 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
     });
 
     it("should show the field when afleidingswijze is set", () => {
-      renderZaak(zaakWithAfleidingswijze("termijn"));
+      renderZaak(zaakWithAfleidingswijze("TERMIJN"));
 
       expect(
         screen.getByText("afleidingswijze-brondatum.termijn"),
@@ -222,7 +222,7 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
 
     it("should show the datumKenmerkOmschrijving when afleidingswijze is EIGENSCHAP", () => {
       renderZaak(
-        zaakWithAfleidingswijze("eigenschap", "fakeDatumKenmerkOmschrijving"),
+        zaakWithAfleidingswijze("EIGENSCHAP", "fakeDatumKenmerkOmschrijving"),
       );
 
       expect(
@@ -272,9 +272,9 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
         resultaattype: fromPartial<GeneratedType<"RestResultaattype">>({
           naam: "fakeResultaattypeNaam",
           bronArchiefprocedure: fromPartial<
-            GeneratedType<"BrondatumArchiefprocedure">
+            GeneratedType<"RestBrondatumArchiefprocedure">
           >({
-            afleidingswijze: "termijn",
+            afleidingswijze: "TERMIJN",
           }),
         }),
       }),

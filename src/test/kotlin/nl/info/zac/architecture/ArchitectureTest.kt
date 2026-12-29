@@ -4,8 +4,13 @@
  */
 package nl.info.zac.architecture
 
+import com.tngtech.archunit.core.domain.JavaClass
+import com.tngtech.archunit.core.domain.JavaField
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
+import com.tngtech.archunit.lang.ArchCondition
+import com.tngtech.archunit.lang.ConditionEvents
+import com.tngtech.archunit.lang.SimpleConditionEvent
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noFields
 import com.tngtech.archunit.library.freeze.FreezingArchRule.freeze
@@ -51,6 +56,44 @@ class ArchitectureTest : BehaviorSpec({
                     noClasses()
                         .that().resideInAPackage(CLIENT_PACKAGE)
                         .should().dependOnClassesThat().resideInAPackage(REST_LAYER_PACKAGE)
+                        .check(zacClasses)
+                }
+            }
+        }
+    }
+
+    context("The enums of the REST API") {
+        given("the fields of the classes in the REST layer") {
+            `when`("the enums in their types are checked") {
+                then(
+                    "none is an enum of a generated API client, because such an enum writes the value of the " +
+                        "external API and not the name of the constant"
+                ) {
+                    noFields()
+                        .that().areDeclaredInClassesThat().resideInAPackage(REST_LAYER_PACKAGE)
+                        .should(haveAnEnumInTheirType("of a generated API client") { it.isOfAGeneratedApiClient() })
+                        .check(zacClasses)
+                }
+
+                then("none has a JSON-B serializer or adapter, so that JSON-B writes the name of the constant") {
+                    noFields()
+                        .that().areDeclaredInClassesThat().resideInAPackage(REST_LAYER_PACKAGE)
+                        .should(
+                            haveAnEnumInTheirType("with a JSON-B serializer or adapter") { enum ->
+                                !enum.isOfAGeneratedApiClient() && JSONB_TYPE_ANNOTATIONS.any(enum::isAnnotatedWith)
+                            }
+                        )
+                        .check(zacClasses)
+                }
+
+                then("none has a constant with a name that is not in upper case") {
+                    noFields()
+                        .that().areDeclaredInClassesThat().resideInAPackage(REST_LAYER_PACKAGE)
+                        .should(
+                            haveAnEnumInTheirType("with a constant that is not in upper case") { enum ->
+                                enum.enumConstants.any { !UPPER_CASE_CONSTANT.matches(it.name()) }
+                            }
+                        )
                         .check(zacClasses)
                 }
             }
@@ -139,3 +182,24 @@ class ArchitectureTest : BehaviorSpec({
         }
     }
 })
+
+private val UPPER_CASE_CONSTANT = Regex("[A-Z][A-Z0-9]*(_[A-Z0-9]+)*")
+private val JSONB_TYPE_ANNOTATIONS = listOf(
+    "jakarta.json.bind.annotation.JsonbTypeSerializer",
+    "jakarta.json.bind.annotation.JsonbTypeDeserializer",
+    "jakarta.json.bind.annotation.JsonbTypeAdapter"
+)
+
+private fun JavaClass.isOfAGeneratedApiClient() =
+    packageName.startsWith("nl.info.client.") && ".generated" in packageName
+
+private fun haveAnEnumInTheirType(description: String, isForbidden: (JavaClass) -> Boolean) =
+    object : ArchCondition<JavaField>("have an enum $description in their type") {
+        override fun check(field: JavaField, events: ConditionEvents) {
+            field.type.allInvolvedRawTypes
+                .filter { it.isEnum && isForbidden(it) }
+                .forEach { enum ->
+                    events.add(SimpleConditionEvent.satisfied(field, "${field.description} has the type ${enum.name}"))
+                }
+        }
+    }

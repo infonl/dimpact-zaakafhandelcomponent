@@ -182,7 +182,7 @@ describe(BesluitIntrekkenDialogComponent.name, () => {
         besluitUuid: "besluit-uuid-1",
         vervaldatum: "2026-12-31",
         reden: "Reden van intrekken",
-        vervalreden: "ingetrokken_overheid",
+        vervalreden: "INGETROKKEN_OVERHEID",
       }),
     );
     request.flush(null);

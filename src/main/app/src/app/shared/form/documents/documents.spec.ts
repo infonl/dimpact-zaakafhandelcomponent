@@ -32,7 +32,7 @@ describe(ZacDocuments.name, () => {
       titel: "Test Document",
       bestandsnaam: "test.pdf",
       informatieobjectTypeOmschrijving: "Bijlage",
-      status: "definitief",
+      status: "DEFINITIEF",
       versie: 1,
       auteur: "Auteur",
       creatiedatum: "2026-01-01",

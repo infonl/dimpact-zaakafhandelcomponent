@@ -7,7 +7,6 @@ package nl.info.zac.app.zaak.model
 import jakarta.json.bind.annotation.JsonbProperty
 import nl.info.client.zgw.util.extractUuid
 import nl.info.client.zgw.ztc.model.generated.AfleidingswijzeEnum
-import nl.info.client.zgw.ztc.model.generated.BrondatumArchiefprocedure
 import nl.info.client.zgw.ztc.model.generated.ResultaatType
 import nl.info.zac.time.format
 import nl.info.zac.util.AllOpen
@@ -41,7 +40,7 @@ data class RestResultaattype(
     var archiefNominatie: String? = null,
     var archiefTermijn: String? = null,
     var selectielijst: String? = null,
-    var bronArchiefprocedure: BrondatumArchiefprocedure? = null,
+    var bronArchiefprocedure: RestBrondatumArchiefprocedure? = null,
 )
 
 fun ResultaatType.toRestResultaatType() = RestResultaattype(
@@ -53,7 +52,7 @@ fun ResultaatType.toRestResultaatType() = RestResultaattype(
     archiefTermijn = this.archiefactietermijn?.let {
         Period.parse(it).format()
     },
-    bronArchiefprocedure = this.brondatumArchiefprocedure,
+    bronArchiefprocedure = this.brondatumArchiefprocedure?.toRestBrondatumArchiefprocedure(),
     isBesluitVerplicht = this.isBesluitVerplicht(),
     isVervaldatumBesluitVerplicht = this.isVervaldatumBesluitVerplicht(),
     isDatumKenmerkVerplicht = this.isDatumKenmerkVerplicht()

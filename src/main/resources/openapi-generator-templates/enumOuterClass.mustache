@@ -24,9 +24,7 @@ import java.net.URI;
   {{/-last}}{{#-last}};{{/-last}}{{/enumVars}}{{/allowableValues}}
   {{/gson}}
   {{^gson}}
-  {{! INFO.nl: SmallRye OpenAPI ignores the JSON-B serializer below and would list the constant names in the ZAC OpenAPI spec }}
   {{#allowableValues}}{{#enumVars}}
-  @com.fasterxml.jackson.annotation.JsonProperty({{{value}}})
   {{{name}}}({{{value}}}){{^-last}},
   {{/-last}}{{#-last}};{{/-last}}{{/enumVars}}{{/allowableValues}}
   {{/gson}}

@@ -233,7 +233,7 @@ class ZaakBesluitRestServiceTest : BehaviorSpec({
                     {
                         "besluitUuid":"$besluitUuid",
                         "reden":"fakeReason",
-                        "vervalreden":"ingetrokken_belanghebbende"
+                        "vervalreden":"INGETROKKEN_BELANGHEBBENDE"
                     }
                 """.trimIndent(),
                 testUser = BEHANDELAAR_1
@@ -244,7 +244,7 @@ class ZaakBesluitRestServiceTest : BehaviorSpec({
                 with(responseBody) {
                     shouldContainJsonKeyValue("isIngetrokken", true)
                     shouldContainJsonKeyValue("toelichting", "fakeBesluitUpdateToelichting")
-                    shouldContainJsonKeyValue("vervalreden", "ingetrokken_belanghebbende")
+                    shouldContainJsonKeyValue("vervalreden", "INGETROKKEN_BELANGHEBBENDE")
                 }
             }
 
@@ -261,7 +261,7 @@ class ZaakBesluitRestServiceTest : BehaviorSpec({
                     with(besluiten.getJSONObject(0).toString()) {
                         shouldContainJsonKeyValue("isIngetrokken", true)
                         shouldContainJsonKeyValue("toelichting", "fakeBesluitUpdateToelichting")
-                        shouldContainJsonKeyValue("vervalreden", "ingetrokken_belanghebbende")
+                        shouldContainJsonKeyValue("vervalreden", "INGETROKKEN_BELANGHEBBENDE")
                     }
                 }
             }

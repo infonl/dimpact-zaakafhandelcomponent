@@ -22,6 +22,6 @@ data class RestBesluitWithdrawalData(
 
     var vervaldatum: LocalDate? = null,
 
-    @field:NotBlank
-    var vervalreden: String
+    @field:NotNull
+    var vervalreden: RestBesluitVervalreden
 )

@@ -120,11 +120,11 @@ describe(BAGViewComponent.name, () => {
       fromPartial<GeneratedType<"RestBagObject">>({
         bagObjectType: "ADRESSEERBAAR_OBJECT",
         identificatie: "0363010000721374",
-        omschrijving: "Verblijfsobject",
+        omschrijving: "VERBLIJFSOBJECT",
       }),
     );
 
-    expect(screen.queryByText("Verblijfsobject")).toBeNull();
+    expect(screen.queryByText("VERBLIJFSOBJECT")).toBeNull();
     expect(zaakSearchedFor()).toBe("0363010000721374");
   });
 
@@ -175,7 +175,7 @@ describe(BAGViewComponent.name, () => {
           identificatie: "0568200000304496",
           panden: [{ identificatie: "0568100000012345" }],
           adresseerbaarObject: {
-            typeAdresseerbaarObject: "Verblijfsobject",
+            typeAdresseerbaarObject: "VERBLIJFSOBJECT",
             identificatie: "0568010000012345",
             vboOppervlakte: 0,
             vboDoel: "",
@@ -199,7 +199,7 @@ describe(BAGViewComponent.name, () => {
           bagObjectType: "ADRES",
           identificatie: "0568200000304496",
           adresseerbaarObject: {
-            typeAdresseerbaarObject: "Verblijfsobject",
+            typeAdresseerbaarObject: "VERBLIJFSOBJECT",
             identificatie: "0568010000012345",
             vboOppervlakte: 116,
             vboDoel: "woonfunctie",

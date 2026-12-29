@@ -9,7 +9,6 @@ import com.auth0.jwt.algorithms.Algorithm.HMAC256
 import io.kotest.matchers.shouldBe
 import nl.info.zac.itest.config.ItestConfiguration.BRON_ORGANISATIE
 import nl.info.zac.itest.config.ItestConfiguration.DOCUMENT_FILE_TITLE
-import nl.info.zac.itest.config.ItestConfiguration.DOCUMENT_STATUS_IN_BEWERKING
 import nl.info.zac.itest.config.ItestConfiguration.FAKE_AUTHOR_NAME
 import nl.info.zac.itest.config.ItestConfiguration.INFORMATIE_OBJECT_TYPE_BIJLAGE_UUID
 import nl.info.zac.itest.config.ItestConfiguration.OPEN_NOTIFICATIONS_API_SECRET_KEY
@@ -229,7 +228,7 @@ class OpenZaakClient(
                 "bestandsnaam" to fileName,
                 "bestandsomvang" to file.length(),
                 "vertrouwelijkheidaanduiding" to vertrouwelijkheidaanduiding,
-                "status" to DOCUMENT_STATUS_IN_BEWERKING
+                "status" to "in_bewerking"
             )
         ).toString()
         return itestHttpClient.performZgwApiPostRequest(

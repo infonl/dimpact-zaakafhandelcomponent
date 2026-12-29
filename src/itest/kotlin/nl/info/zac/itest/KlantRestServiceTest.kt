@@ -203,7 +203,7 @@ class KlantRestServiceTest : BehaviorSpec({
                         JSONArray(responseBody).length() shouldBe ROLTYPE_COUNT
                         with(JSONArray(responseBody)[0].toString()) {
                             shouldContainJsonKeyValue("naam", "Behandelaar")
-                            shouldContainJsonKeyValue("omschrijvingGeneriekEnum", "behandelaar")
+                            shouldContainJsonKeyValue("omschrijvingGeneriekEnum", "BEHANDELAAR")
                         }
                     }
                 }
@@ -1121,32 +1121,32 @@ class KlantRestServiceTest : BehaviorSpec({
                     [
                       {
                         "naam": "Belanghebbende",
-                        "omschrijvingGeneriekEnum": "belanghebbende",
+                        "omschrijvingGeneriekEnum": "BELANGHEBBENDE",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_BELANGHEBBENDE"
                       },
                       {
                         "naam": "Bewindvoerder",
-                        "omschrijvingGeneriekEnum": "belanghebbende",
+                        "omschrijvingGeneriekEnum": "BELANGHEBBENDE",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_BEWINDVOERDER"
                       },
                       {
                         "naam": "Contactpersoon",
-                        "omschrijvingGeneriekEnum": "belanghebbende",
+                        "omschrijvingGeneriekEnum": "BELANGHEBBENDE",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_CONTACTPERSOON"
                       },
                       {
                         "naam": "Gemachtigde",
-                        "omschrijvingGeneriekEnum": "belanghebbende",
+                        "omschrijvingGeneriekEnum": "BELANGHEBBENDE",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_GEMACHTIGDE"
                       },
                       {
                         "naam": "Medeaanvrager",
-                        "omschrijvingGeneriekEnum": "mede_initiator",
+                        "omschrijvingGeneriekEnum": "MEDE_INITIATOR",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_MEDEAANVRAGER"
                       },
                       {
                         "naam": "Plaatsvervanger",
-                        "omschrijvingGeneriekEnum": "belanghebbende",
+                        "omschrijvingGeneriekEnum": "BELANGHEBBENDE",
                         "uuid": "$ZAAKTYPE_CMMN_TEST_2_BETROKKENE_PLAATSVERVANGER"
                       }
                     ]

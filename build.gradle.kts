@@ -872,6 +872,8 @@ tasks {
         // E.g., the BAG API uses `2024-01-01T00:00:00` instead of `2024-01-01T00:00:00Z` for `date-time` fields.
         // See: https://github.com/lvbag/BAG-API/blob/master/Getting%20started.md
         configOptions.put("dateLibrary", "java8-localdatetime")
+        // Without this mapping the closing bracket becomes a trailing underscore in the name of the constant.
+        enumNameMappings.put("Pand in gebruik (niet ingemeten)", "PAND_IN_GEBRUIK_NIET_INGEMETEN")
     }
 
     register<GenerateTask>("generateKlantenClient") {

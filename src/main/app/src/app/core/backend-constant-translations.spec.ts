@@ -105,30 +105,30 @@ const formulierDefinities = valuesOf<GeneratedType<"FormulierDefinitie">>({
 });
 
 const bagObjectStatuses = valuesOf<
-  GeneratedType<"StatusNaamgeving"> | GeneratedType<"StatusWoonplaats">
+  GeneratedType<"RestNaamgevingStatus"> | GeneratedType<"RestWoonplaatsStatus">
 >({
-  "Naamgeving uitgegeven": true,
-  "Naamgeving ingetrokken": true,
-  "Woonplaats aangewezen": true,
-  "Woonplaats ingetrokken": true,
+  NAAMGEVING_UITGEGEVEN: true,
+  NAAMGEVING_INGETROKKEN: true,
+  WOONPLAATS_AANGEWEZEN: true,
+  WOONPLAATS_INGETROKKEN: true,
 });
 
-const pandStatuses = valuesOf<GeneratedType<"StatusPand">>({
-  "Bouwvergunning verleend": true,
-  "Niet gerealiseerd pand": true,
-  "Bouw gestart": true,
-  "Pand in gebruik (niet ingemeten)": true,
-  "Pand in gebruik": true,
-  "Verbouwing pand": true,
-  "Sloopvergunning verleend": true,
-  "Pand gesloopt": true,
-  "Pand buiten gebruik": true,
-  "Pand ten onrechte opgevoerd": true,
+const pandStatuses = valuesOf<GeneratedType<"RestPandStatus">>({
+  BOUWVERGUNNING_VERLEEND: true,
+  NIET_GEREALISEERD_PAND: true,
+  BOUW_GESTART: true,
+  PAND_IN_GEBRUIK_NIET_INGEMETEN: true,
+  PAND_IN_GEBRUIK: true,
+  VERBOUWING_PAND: true,
+  SLOOPVERGUNNING_VERLEEND: true,
+  PAND_GESLOOPT: true,
+  PAND_BUITEN_GEBRUIK: true,
+  PAND_TEN_ONRECHTE_OPGEVOERD: true,
 });
 
 const adresseerbaarObjectTypes = valuesOf<
-  GeneratedType<"TypeAdresseerbaarObject">
->({ Verblijfsobject: true, Standplaats: true, Ligplaats: true });
+  GeneratedType<"RestAdresseerbaarObjectType">
+>({ VERBLIJFSOBJECT: true, STANDPLAATS: true, LIGPLAATS: true });
 
 const bagObjectTypes = valuesOf<GeneratedType<"BagObjectType">>({
   ADRES: true,
@@ -148,21 +148,23 @@ const dashboardCardIds = valuesOf<GeneratedType<"DashboardCardId">>({
   MIJN_ZAKEN_WAARSCHUWING: true,
 });
 
-// The templates skip the empty value as falsy.
+// The ZGW client serialises EMPTY as "", which the templates skip as falsy.
 const informatieobjectStatuses = valuesOf<
-  Exclude<GeneratedType<"StatusEnum">, "">
+  Exclude<GeneratedType<"RestInformatieobjectStatus">, "EMPTY">
 >({
-  in_bewerking: true,
-  ter_vaststelling: true,
-  definitief: true,
-  gearchiveerd: true,
+  IN_BEWERKING: true,
+  TER_VASTSTELLING: true,
+  DEFINITIEF: true,
+  GEARCHIVEERD: true,
 });
 
-// The templates skip the empty value as falsy.
-const vervalredenen = valuesOf<Exclude<GeneratedType<"VervalredenEnum">, "">>({
-  tijdelijk: true,
-  ingetrokken_overheid: true,
-  ingetrokken_belanghebbende: true,
+// The ZGW client serialises EMPTY as "", which the templates skip as falsy.
+const vervalredenen = valuesOf<
+  Exclude<GeneratedType<"RestBesluitVervalreden">, "EMPTY">
+>({
+  TIJDELIJK: true,
+  INGETROKKEN_OVERHEID: true,
+  INGETROKKEN_BELANGHEBBENDE: true,
 });
 
 const historyActions = valuesOf<GeneratedType<"HistoryAction">>({
@@ -230,16 +232,16 @@ const zaakNotLinkableReasons = valuesOf<
   NOT_AUTHORISED_TO_KOPPELEN: true,
 });
 
-const afleidingswijzen = valuesOf<GeneratedType<"AfleidingswijzeEnum">>({
-  afgehandeld: true,
-  ander_datumkenmerk: true,
-  eigenschap: true,
-  gerelateerde_zaak: true,
-  hoofdzaak: true,
-  ingangsdatum_besluit: true,
-  termijn: true,
-  vervaldatum_besluit: true,
-  zaakobject: true,
+const afleidingswijzen = valuesOf<GeneratedType<"RestAfleidingswijze">>({
+  AFGEHANDELD: true,
+  ANDER_DATUMKENMERK: true,
+  EIGENSCHAP: true,
+  GERELATEERDE_ZAAK: true,
+  HOOFDZAAK: true,
+  INGANGSDATUM_BESLUIT: true,
+  TERMIJN: true,
+  VERVALDATUM_BESLUIT: true,
+  ZAAKOBJECT: true,
 });
 
 const taakStatuses = valuesOf<GeneratedType<"TaakStatus">>({

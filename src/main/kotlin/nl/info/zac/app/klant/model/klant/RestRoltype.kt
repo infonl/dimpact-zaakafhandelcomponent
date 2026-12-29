@@ -5,8 +5,8 @@
 package nl.info.zac.app.klant.model.klant
 
 import nl.info.client.zgw.util.extractUuid
-import nl.info.client.zgw.ztc.model.generated.OmschrijvingGeneriekEnum
 import nl.info.client.zgw.ztc.model.generated.RolType
+import nl.info.zac.app.shared.toEnumWithSameName
 import nl.info.zac.util.AllOpen
 import nl.info.zac.util.NoArgConstructor
 import java.util.UUID
@@ -16,7 +16,7 @@ import java.util.UUID
 data class RestRoltype(
     var uuid: UUID,
     var naam: String? = null,
-    var omschrijvingGeneriekEnum: OmschrijvingGeneriekEnum? = null
+    var omschrijvingGeneriekEnum: RestRoltypeOmschrijvingGeneriek? = null
 )
 
 fun List<RolType>.toRestRoltypes(): List<RestRoltype> = this.map { it.toRestRoltype() }
@@ -24,5 +24,5 @@ fun List<RolType>.toRestRoltypes(): List<RestRoltype> = this.map { it.toRestRolt
 fun RolType.toRestRoltype() = RestRoltype(
     uuid = this.url.extractUuid(),
     naam = this.omschrijving,
-    omschrijvingGeneriekEnum = this.omschrijvingGeneriek
+    omschrijvingGeneriekEnum = this.omschrijvingGeneriek?.toEnumWithSameName()
 )

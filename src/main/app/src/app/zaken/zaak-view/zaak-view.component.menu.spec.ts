@@ -438,11 +438,9 @@ describe(ZaakViewComponent.name, () => {
       resultaat: fromPartial<GeneratedType<"RestZaakResultaat">>({
         resultaattype: fromPartial<GeneratedType<"RestResultaattype">>({
           bronArchiefprocedure: fromPartial<
-            GeneratedType<"BrondatumArchiefprocedure">
+            GeneratedType<"RestBrondatumArchiefprocedure">
           >({
-            // the backend returns this value in lowercase, unlike the
-            // uppercase generated typescript enum type
-            afleidingswijze: "eigenschap",
+            afleidingswijze: "EIGENSCHAP",
           }),
         }),
       }),
@@ -477,9 +475,9 @@ describe(ZaakViewComponent.name, () => {
           resultaat: fromPartial<GeneratedType<"RestZaakResultaat">>({
             resultaattype: fromPartial<GeneratedType<"RestResultaattype">>({
               bronArchiefprocedure: fromPartial<
-                GeneratedType<"BrondatumArchiefprocedure">
+                GeneratedType<"RestBrondatumArchiefprocedure">
               >({
-                afleidingswijze: "termijn",
+                afleidingswijze: "TERMIJN",
               }),
             }),
           }),

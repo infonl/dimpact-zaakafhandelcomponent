@@ -7,7 +7,6 @@ package nl.info.zac.app.informatieobjecten.model
 
 import jakarta.validation.constraints.NotNull
 import jakarta.ws.rs.FormParam
-import nl.info.client.zgw.drc.model.generated.StatusEnum
 import nl.info.zac.app.configuration.model.RestTaal
 import nl.info.zac.app.shared.RestVertrouwelijkheidaanduiding
 import nl.info.zac.util.AllOpen
@@ -31,7 +30,7 @@ data class RestEnkelvoudigInformatieObjectVersieGegevens(
     var auteur: String? = null,
 
     @field:FormParam("status")
-    var status: StatusEnum? = null,
+    var status: RestInformatieobjectStatus? = null,
 
     @field:FormParam("taal")
     var taal: RestTaal? = null,
