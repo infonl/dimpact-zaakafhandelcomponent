@@ -92,8 +92,10 @@ describe(BagLocatieComponent.name, () => {
   const map = () =>
     required(jest.mocked(ol.Map).mock.results.at(-1), "created map").value;
   const geometrieSource = () =>
-    required(jest.mocked(source.Vector).mock.results.at(-1), "created map")
-      .value;
+    required(
+      jest.mocked(source.Vector).mock.results.at(-1),
+      "created vector source",
+    ).value;
   const drawnCoordinates = () =>
     geometrieSource()
       .getFeatures()

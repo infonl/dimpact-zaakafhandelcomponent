@@ -221,7 +221,7 @@ describe(DashboardComponent.name, () => {
           element.classList.contains("dashboard-card"),
         ),
       ),
-      "instances",
+      "dashboard resize observer",
     );
   }
 
