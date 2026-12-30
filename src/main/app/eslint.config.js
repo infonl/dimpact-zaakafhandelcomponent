@@ -9,12 +9,14 @@ const angular = require("angular-eslint");
 const testingLibrary = require("eslint-plugin-testing-library");
 const tseslint = require("typescript-eslint");
 const cacheInvalidation = require("./eslint-rules/cache-invalidation-only-in-maps");
+const materialAttributes = require("./eslint-rules/material-attributes-are-imported");
 const mutationCallbacks = require("./eslint-rules/mutation-callbacks-own-component-state");
 
 const zacPlugin = {
   meta: cacheInvalidation.plugin.meta,
   rules: {
     ...cacheInvalidation.plugin.rules,
+    "material-attributes-are-imported": materialAttributes.rule,
     "mutation-callbacks-own-component-state": mutationCallbacks.rule,
   },
 };
@@ -43,6 +45,42 @@ const typedMatCellDefImport = {
   message:
     "Import TypedMatCellDefDirective next to MatTableModule or MatCellDef and add it to the component's imports. Without it the dataSource of *matCellDef binds to nothing and the row is typed any.",
 };
+
+const withAttribute = (names) =>
+  `:has(> :matches(TextAttribute, BoundAttribute)[name=/^(${names})$/])`;
+const withoutName = `:not(${withAttribute("aria-label|ariaLabel|aria-labelledby|title")})`;
+const notHidden = `:not(${withAttribute("aria-hidden")})`;
+
+// The accessibility rules of angular-eslint accept a button that contains an icon and skip Angular components.
+const accessibleTemplates = [
+  {
+    selector: `Element[name=/^(a|button)$/]${withAttribute("mat-icon-button|matIconButton|mat-fab|matFab|mat-mini-fab|matMiniFab")}${withoutName}${notHidden}`,
+    message:
+      "Give a button with only an icon a name, e.g. [attr.aria-label]=\"'actie.sluiten' | translate\": a screen reader does not read the icon, and a matTooltip is only a description.",
+  },
+  {
+    selector: "Element[name='mat-icon']:has(> BoundEvent[name='click'])",
+    message:
+      'Put the icon in a <button type="button" mat-icon-button> with a name and handle the click there: an icon cannot get the keyboard focus and is hidden from a screen reader.',
+  },
+  {
+    selector: `Element[name='mat-card-title']:not(${withAttribute("role")}):not(:has(Element[name=/^h[1-6]$/]))`,
+    message:
+      'Make the card title a heading with role="heading" and aria-level: mat-card-title is a plain element for a screen reader.',
+  },
+  {
+    selector:
+      "Element[name='mat-toolbar']:has(> TextAttribute[name='role'][value='heading'])",
+    message:
+      "Put the heading role and aria-level on the title inside the toolbar: on the toolbar itself, the heading includes the text of its buttons.",
+  },
+  {
+    // A mat-icon is already hidden from a screen reader, with everything in it.
+    selector: `Element[name=/^mat-(progress-bar|progress-spinner|spinner)$/]${withoutName}${notHidden}:not(Element[name='mat-icon'] *)`,
+    message:
+      'Give the progress indicator a name, e.g. [attr.aria-label]="\'msg.loading\' | translate", or aria-hidden="true" when the text next to it already says what happens.',
+  },
+];
 
 // Date and time handling lives in src/app/date-time, see ADR-0015.
 const DATE_TIME_MODULE = "src/app/date-time/**";
@@ -207,6 +245,7 @@ module.exports = defineConfig(
     plugins: { zac: zacPlugin },
     rules: {
       [cacheInvalidation.RULE_NAME]: "error",
+      [materialAttributes.RULE_NAME]: "error",
       [mutationCallbacks.RULE_NAME]: "error",
       "@angular-eslint/component-max-inline-declarations": "error",
       "@angular-eslint/component-selector": [
@@ -530,6 +569,7 @@ module.exports = defineConfig(
           message:
             'Pass the table data source to the cell, e.g. *matCellDef="let row; dataSource: rows()", and import TypedMatCellDefDirective. Without it the row is typed any and the compiler cannot check the fields the cell reads.',
         },
+        ...accessibleTemplates,
       ],
     },
   },

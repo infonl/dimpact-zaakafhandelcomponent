@@ -34,6 +34,6 @@
   </section>
 } @else {
   <section class="flex-fill flex-row justify-center items-center">
-    <mat-spinner diameter="30" />
+    <mat-spinner diameter="30" [attr.aria-label]="'msg.loading' | translate" />
   </section>
 }
