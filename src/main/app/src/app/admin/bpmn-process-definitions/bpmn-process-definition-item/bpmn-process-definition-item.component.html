@@ -92,7 +92,11 @@
         </button>
       </div>
       @if (showMissingWarning()) {
-        <div class="explanation" @fadeSlide>
+        <div
+          class="explanation"
+          animate.enter="fade-in"
+          animate.leave="fade-out"
+        >
           <mat-icon outlined color="warn">error</mat-icon>
           {{
             "bpmn.process-definition.card.task-forms.title.tooltip" | translate

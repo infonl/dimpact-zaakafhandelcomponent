@@ -5,7 +5,6 @@
 
 import { TestBed } from "@angular/core/testing";
 import { FormControl } from "@angular/forms";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -43,7 +42,6 @@ describe(StaticTextComponent.name, () => {
     const { fixture } = await render(StaticTextComponent, {
       inputs,
       on: { iconClicked },
-      imports: [NoopAnimationsModule],
       providers: [provideTranslateService()],
     });
     await fixture.whenStable();
@@ -115,7 +113,7 @@ describe(StaticTextComponent.name, () => {
           <span position="content">fakeProjectedValue</span>
         </zac-static-text>`,
         {
-          imports: [StaticTextComponent, NoopAnimationsModule],
+          imports: [StaticTextComponent],
           providers: [provideTranslateService()],
         },
       );
@@ -145,7 +143,7 @@ describe(StaticTextComponent.name, () => {
       await render(
         `<zac-static-text value="fakeLongValue" maxLength="8"></zac-static-text>`,
         {
-          imports: [StaticTextComponent, NoopAnimationsModule],
+          imports: [StaticTextComponent],
           providers: [provideTranslateService()],
         },
       );

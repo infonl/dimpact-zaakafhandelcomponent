@@ -141,7 +141,7 @@ opa:
 
 officeConverter:
   # -- keep in sync with the office converter of charts/zac
-  image: gotenberg/gotenberg:9.16.0@sha256:bb1516dc41ef6cfdea4a38101db56613d21238c6e7bd4cc0066c054a83634c1d
+  image: gotenberg/gotenberg:9.19.0@sha256:94b3760f32d6d19b75b585c0aaf334e25aea8d9afdc0034212bc34d23a5b1078
   username: zac
 
 brpPersonenMock:
@@ -151,7 +151,7 @@ wiremock:
   image: wiremock/wiremock:3.13.3@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
 
 greenmail:
-  image: greenmail/standalone:2.1.18@sha256:11ba29c211422f2fcceeec22b963fa7cec888a6737a754bfefaf45ea5098a73a
+  image: greenmail/standalone:2.1.19@sha256:9828726bf37261e8db743800b618ec3838717ba449ed8fcea19f4f4edd47e1c1
 
 
 # -- the optional services, which the options of ./start-kind.sh switch on

@@ -17,7 +17,6 @@ import { MatInputHarness } from "@angular/material/input/testing";
 import { MatSelectHarness } from "@angular/material/select/testing";
 import { MatSidenavContainer } from "@angular/material/sidenav";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Router, RouterModule, Routes } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
@@ -117,7 +116,6 @@ describe(ZaakCreateComponent.name, () => {
       imports: [
         ZaakCreateComponent,
         RouterModule.forRoot(routes),
-        NoopAnimationsModule,
         MatHint,
         MatIcon,
         MatLabel,
@@ -941,6 +939,23 @@ describe(ZaakCreateComponent.name, () => {
         fixture.componentInstance["form"].controls.initiatorIdentificatie.value,
       ).toEqual(expect.objectContaining({ type: "BSN" }));
       expect(fixture.componentInstance["actionsSidenav"]().opened).toBe(false);
+    });
+
+    it("says why a company without any identification cannot be chosen, and keeps the side panel open to choose another", async () => {
+      await fixture.componentInstance["openSideNav"](
+        "actie.initiator.koppelen",
+      );
+      await fixture.componentInstance.initiatorSelected(
+        fromPartial<GeneratedType<"RestBedrijf">>({ naam: "fakeBedrijf" }),
+      );
+
+      expect(
+        await screen.findByText("msg.error.bedrijf.geen.identificatie"),
+      ).toBeInTheDocument();
+      expect(
+        fixture.componentInstance["form"].controls.initiatorIdentificatie.value,
+      ).toBeNull();
+      expect(fixture.componentInstance["actionsSidenav"]().opened).toBe(true);
     });
   });
 

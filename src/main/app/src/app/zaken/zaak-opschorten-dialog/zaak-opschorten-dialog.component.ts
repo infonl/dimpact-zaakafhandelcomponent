@@ -75,7 +75,7 @@ export class ZaakOpschortenDialogComponent {
       null,
       [Validators.required],
     ),
-    reason: this.formBuilder.control<string | null>(null, [
+    reason: this.formBuilder.nonNullable.control("", [
       Validators.required,
       Validators.maxLength(200),
     ]),
@@ -172,7 +172,7 @@ export class ZaakOpschortenDialogComponent {
         uiterlijkeEinddatumAfdoening: toPickedDate(
           this.data.zaak.uiterlijkeEinddatumAfdoening,
         ),
-        reason: null,
+        reason: "",
       },
       { emitEvent: false },
     );
@@ -189,7 +189,7 @@ export class ZaakOpschortenDialogComponent {
     const value = this.form.getRawValue();
 
     this.suspendZaakMutation.mutate({
-      reason: value.reason!,
+      reason: value.reason,
       numberOfDays: value.numberOfDays,
     });
   }

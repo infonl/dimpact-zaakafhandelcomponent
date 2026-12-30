@@ -33,7 +33,7 @@ import { trackControl } from "../control-state";
   styleUrl: "./form-actions.component.less",
 })
 export class ZacFormActions implements DoCheck {
-  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly submitLabel = input<string>("actie.verstuur");
   readonly cancelLabel = input<string>("actie.annuleren");
@@ -41,11 +41,9 @@ export class ZacFormActions implements DoCheck {
   /**
    * The closest form element that contains the host element (= `<zac-form-actions>`).
    */
-  private readonly hostForm = computed(() => {
-    const form = this.host.nativeElement.closest("form");
-    if (form instanceof HTMLFormElement) return form;
-    return null;
-  });
+  private hostForm() {
+    return this.host.nativeElement.closest("form");
+  }
 
   readonly form = input.required<AbstractControl>();
 

@@ -18,12 +18,12 @@ import {
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatFormFieldHarness } from "@angular/material/form-field/testing";
 import { MatInputHarness } from "@angular/material/input/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { waitFor } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { ConfiguratieService } from "src/app/configuratie/configuratie.service";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { GeneratedType } from "../../utils/generated-types";
 import { ZacFile } from "./file";
@@ -76,7 +76,7 @@ describe(ZacFile.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ZacFile, NoopAnimationsModule],
+      imports: [ZacFile],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),
@@ -309,6 +309,28 @@ describe(ZacFile.name, () => {
     });
   });
 
+  describe("when the form clears the value", () => {
+    it("accepts the same file again, so that a user can add it to a second document", async () => {
+      const form = createTestForm();
+      componentRef.setInput("form", form);
+      componentRef.setInput("key", "document");
+      await loadAllowedFileTypes();
+      const user = userEvent.setup();
+      const fileInput = required(
+        component["fileInput"](),
+        "file input",
+      ).nativeElement;
+      const file = createMockFile("brief.txt", 1024);
+      await user.upload(fileInput, file);
+      expect(form.controls.document.value).toBe(file);
+
+      form.reset();
+      await user.upload(fileInput, file);
+
+      expect(form.controls.document.value).toBe(file);
+    });
+  });
+
   describe("Button visibility", () => {
     beforeEach(() => {
       componentRef.setInput("form", createTestForm());
@@ -536,7 +558,10 @@ describe(ZacFile.name, () => {
     });
 
     it("should not open the file picker", () => {
-      const fileInput = component["fileInput"]()!.nativeElement;
+      const fileInput = required(
+        component["fileInput"](),
+        "file input",
+      ).nativeElement;
       const openPicker = jest.spyOn(fileInput, "click");
 
       component["openFilePicker"]();
@@ -632,7 +657,10 @@ describe(ZacFile.name, () => {
         .form()
         .controls.document.setValue(createMockFile("a.txt", 1024));
       fixture.detectChanges();
-      const fileInput = component["fileInput"]()!.nativeElement;
+      const fileInput = required(
+        component["fileInput"](),
+        "file input",
+      ).nativeElement;
       const openPicker = jest.spyOn(fileInput, "click");
 
       const deleteButton = await loader.getHarness(
@@ -653,7 +681,10 @@ describe(ZacFile.name, () => {
     });
 
     it("should keep the native cancel event from reaching the surrounding form", () => {
-      const fileInput = component["fileInput"]()!.nativeElement;
+      const fileInput = required(
+        component["fileInput"](),
+        "file input",
+      ).nativeElement;
       const cancelListener = jest.fn();
       fixture.nativeElement.addEventListener("cancel", cancelListener);
 

@@ -15,7 +15,7 @@ import java.util.UUID
 @AllOpen
 @NoArgConstructor
 data class RestDetachedDocument(
-    var id: Long = 0,
+    var id: Long,
     var documentUUID: UUID? = null,
     var documentID: String? = null,
     var informatieobjectTypeUUID: UUID? = null,

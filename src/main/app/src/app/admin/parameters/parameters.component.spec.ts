@@ -9,7 +9,6 @@ import {
 } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatNativeDateModule } from "@angular/material/core";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { focusManager } from "@tanstack/angular-query-experimental";
@@ -60,7 +59,7 @@ const fakePage = (
 
 const configureTestingModule = () =>
   TestBed.configureTestingModule({
-    imports: [ParametersComponent, NoopAnimationsModule, MatNativeDateModule],
+    imports: [ParametersComponent, MatNativeDateModule],
     providers: [
       provideTranslateService(),
       {

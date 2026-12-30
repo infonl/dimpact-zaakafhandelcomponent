@@ -41,11 +41,14 @@ export class OpenLayersLocationMap {
   readonly source: source.Vector;
 
   constructor(private readonly markerStyle: style.Style) {
-    const projection = proj.get(OpenLayersLocationMap.EPSG3857)!;
+    const projection = proj.get(OpenLayersLocationMap.EPSG3857);
+    if (!projection) {
+      throw new Error(`Unknown projection ${OpenLayersLocationMap.EPSG3857}`);
+    }
     const projectionExtent = projection.getExtent();
     const size = extent.getWidth(projectionExtent) / 256;
-    const resolutions = new Array(OpenLayersLocationMap.EXTENT_MATRIX);
-    const matrixIds = new Array(OpenLayersLocationMap.EXTENT_MATRIX);
+    const resolutions = new Array<number>(OpenLayersLocationMap.EXTENT_MATRIX);
+    const matrixIds = new Array<string>(OpenLayersLocationMap.EXTENT_MATRIX);
     for (let z = 0; z < OpenLayersLocationMap.EXTENT_MATRIX; ++z) {
       resolutions[z] = size / Math.pow(2, z);
       matrixIds[z] = String(z).padStart(2, "0");
@@ -111,9 +114,12 @@ export class OpenLayersLocationMap {
   }
 
   zoomToMarker(coordinate: Coordinate): void {
+    const markersExtent = this.source.getExtent();
+    if (!markersExtent) return;
+
     const mapCenter = proj.transform(coordinate, "EPSG:4326", "EPSG:3857");
     this.map.getView().setCenter(mapCenter);
-    this.map.getView().fit(this.source.getExtent()!, {
+    this.map.getView().fit(markersExtent, {
       size: this.map.getSize(),
       maxZoom: OpenLayersLocationMap.MAX_ZOOM,
     });

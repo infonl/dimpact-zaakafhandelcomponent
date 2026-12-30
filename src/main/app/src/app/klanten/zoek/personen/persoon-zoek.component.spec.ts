@@ -15,7 +15,6 @@ import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputHarness } from "@angular/material/input/testing";
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
@@ -27,7 +26,7 @@ import { UtilService } from "src/app/core/service/util.service";
 import { toPickedDate } from "src/app/date-time";
 import { PolicyService } from "src/app/policy/policy.service";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
 import { KlantenService } from "../../klanten.service";
 import { FormCommunicatieService } from "../form-communicatie-service";
@@ -59,7 +58,6 @@ describe(PersoonZoekComponent.name, () => {
         FormsModule,
         ReactiveFormsModule,
         MatIconModule,
-        NoopAnimationsModule,
       ],
       providers: [
         provideTranslateService(),
@@ -473,7 +471,10 @@ describe(PersoonZoekComponent.name, () => {
             name: "actie.selecteren",
           }),
         );
-        const [ownUuid] = notifyItemSelected.mock.lastCall!;
+        const [ownUuid] = required(
+          notifyItemSelected.mock.lastCall,
+          "last call",
+        );
         await searchByBsn();
 
         itemSelected.next({ selected: true, uuid: ownUuid });

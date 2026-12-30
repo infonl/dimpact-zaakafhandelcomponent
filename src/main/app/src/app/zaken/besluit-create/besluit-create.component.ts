@@ -90,7 +90,7 @@ export class BesluitCreateComponent {
     return {
       ...this.informatieObjectenService.listEnkelvoudigInformatieobjecten({
         zaakUUID: this.zaak().uuid,
-        besluittypeUUID: besluittypeUuid!,
+        besluittypeUUID: besluittypeUuid,
       }),
       enabled: besluittypeUuid !== undefined,
       placeholderData: keepPreviousData,
@@ -215,16 +215,15 @@ export class BesluitCreateComponent {
 
   submit() {
     const { value } = this.form;
+    if (!value.besluit) return;
 
     this.createBesluitMutation.mutate({
       ...value,
       zaakUuid: this.zaak().uuid,
-      besluittypeUuid: value.besluit!.id,
+      besluittypeUuid: value.besluit.id,
       ingangsdatum: toApiDate(value.ingangsdatum),
       vervaldatum: toApiDate(value.vervaldatum),
-      informatieobjecten: value.documenten
-        ?.map(({ uuid }) => uuid!)
-        .filter(Boolean),
+      informatieobjecten: value.documenten?.map(({ uuid }) => uuid),
       ...(value.publicationEnabled
         ? {
             publicationDate: toApiDate(value.publicatiedatum),

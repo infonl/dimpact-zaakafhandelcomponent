@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { animate, style, transition, trigger } from "@angular/animations";
 import { DatePipe } from "@angular/common";
 import {
   Component,
@@ -57,15 +56,6 @@ import { readFileContent } from "../file.helper";
   standalone: true,
   templateUrl: "./bpmn-process-definition-item.component.html",
   styleUrl: "./bpmn-process-definition-item.component.less",
-  animations: [
-    trigger("fadeSlide", [
-      transition(":enter", [
-        style({ opacity: 0 }),
-        animate("750ms ease-in", style({ opacity: 1 })),
-      ]),
-      transition(":leave", [animate("750ms ease-out", style({ opacity: 0 }))]),
-    ]),
-  ],
 })
 export class BpmnProcessDefinitionItemComponent {
   private readonly dialog = inject(MatDialog);
@@ -76,7 +66,7 @@ export class BpmnProcessDefinitionItemComponent {
     input.required<GeneratedType<"RestBpmnProcessDefinition">>();
 
   protected readonly bpmnFormFileInput =
-    viewChild.required<ElementRef>("bpmnFormFileInput");
+    viewChild.required<ElementRef<HTMLInputElement>>("bpmnFormFileInput");
 
   protected readonly columns = [
     "index",

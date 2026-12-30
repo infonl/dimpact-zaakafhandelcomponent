@@ -97,7 +97,10 @@ export class ParametersEditComponent
   private readonly queryClient = inject(QueryClient);
   protected readonly configuration = signal<
     GeneratedType<"RestZaaktypeConfiguration">
-  >(inject(ActivatedRoute).snapshot.data.parameters);
+  >(
+    inject(ActivatedRoute).snapshot.data
+      .parameters as GeneratedType<"RestZaaktypeConfiguration">,
+  );
 
   readonly sideNavContainer =
     viewChild.required<MatSidenavContainer>("sideNavContainer");
@@ -159,7 +162,8 @@ export class ParametersEditComponent
         this.showConfiguration(savedConfiguration);
       },
       onError: (error) => {
-        if (error.error?.message !== PROCESS_DEFINITION_CANNOT_CHANGE) return;
+        const serverError = error.error as { message?: string } | null;
+        if (serverError?.message !== PROCESS_DEFINITION_CANNOT_CHANGE) return;
         void this.showConfigurationIfProcessDefinitionLocked();
       },
     }),

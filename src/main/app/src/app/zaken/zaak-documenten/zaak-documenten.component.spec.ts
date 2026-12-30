@@ -7,12 +7,11 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, RenderResult, screen, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY, of } from "rxjs";
-import { fromPartial, receiveScreenEvent } from "src/test-helpers";
+import { fromPartial, receiveScreenEvent, required } from "src/test-helpers";
 import { sleep } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { DocumentDialogService } from "../../informatie-objecten/document-dialog.service";
@@ -92,7 +91,6 @@ describe(ZaakDocumentenComponent.name, () => {
     rendered = await render(ZaakDocumentenComponent, {
       inputs: { zaak },
       on: { documentMoveToCase },
-      imports: [NoopAnimationsModule],
       providers: [provideTranslateService(), provideZonelessChangeDetection()],
     });
 
@@ -153,7 +151,7 @@ describe(ZaakDocumentenComponent.name, () => {
   it("reloads the documents when one of them is updated", async () => {
     await setup();
 
-    void receiveScreenEvent("ENKELVOUDIG_INFORMATIEOBJECT", fakeDocument.uuid!);
+    void receiveScreenEvent("ENKELVOUDIG_INFORMATIEOBJECT", fakeDocument.uuid);
     await settle();
 
     expect(httpTestingController.expectOne(LIST_URL).request.body).toEqual(
@@ -397,9 +395,13 @@ describe(ZaakDocumentenComponent.name, () => {
       ];
       await setup(fakeZaakMetRelaties, documents);
 
-      await user.click(linkedDocumentsToggle()!);
+      await user.click(
+        required(linkedDocumentsToggle(), "linked documents toggle"),
+      );
       await flushList(documents);
-      await user.click(linkedDocumentsToggle()!);
+      await user.click(
+        required(linkedDocumentsToggle(), "linked documents toggle"),
+      );
       await settle();
       await sortBy("titel");
 
@@ -413,7 +415,9 @@ describe(ZaakDocumentenComponent.name, () => {
       ];
       await setup(fakeZaakMetRelaties, documents);
 
-      await user.click(linkedDocumentsToggle()!);
+      await user.click(
+        required(linkedDocumentsToggle(), "linked documents toggle"),
+      );
       await flushList(documents);
       await sortBy("titel");
 
@@ -441,7 +445,9 @@ describe(ZaakDocumentenComponent.name, () => {
   it("drops the related case columns and reloads when the toggle is switched off", async () => {
     await setup(fakeZaakMetRelaties);
 
-    await user.click(linkedDocumentsToggle()!);
+    await user.click(
+      required(linkedDocumentsToggle(), "linked documents toggle"),
+    );
     await flushList([fakeDocument]);
 
     expect(
@@ -543,7 +549,9 @@ describe(ZaakDocumentenComponent.name, () => {
       await user.click(
         screen.getByRole("checkbox", { name: "actie.alles.selecteren" }),
       );
-      await user.click(linkedDocumentsToggle()!);
+      await user.click(
+        required(linkedDocumentsToggle(), "linked documents toggle"),
+      );
       await flushList([fakeDocument, fakeEditableDocument]);
 
       expect(zipButton()).toBeDisabled();

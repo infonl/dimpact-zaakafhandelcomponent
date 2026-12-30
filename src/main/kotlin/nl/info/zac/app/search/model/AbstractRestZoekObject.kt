@@ -11,7 +11,7 @@ import nl.info.zac.util.NoArgConstructor
 
 @NoArgConstructor
 abstract class AbstractRestZoekObject(
-    open val id: String? = null,
-    open val type: ZoekObjectType? = null,
+    open val id: String,
+    open val type: ZoekObjectType,
     open val identificatie: String? = null
 )

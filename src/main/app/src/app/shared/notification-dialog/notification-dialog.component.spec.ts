@@ -5,7 +5,6 @@
 
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -24,7 +23,7 @@ describe("NotificationDialogComponent", () => {
     mockDialogRef = { close: jest.fn() };
 
     await TestBed.configureTestingModule({
-      imports: [NotificationDialogComponent, NoopAnimationsModule],
+      imports: [NotificationDialogComponent],
       providers: [
         provideTranslateService(),
         { provide: MatDialogRef, useValue: mockDialogRef },

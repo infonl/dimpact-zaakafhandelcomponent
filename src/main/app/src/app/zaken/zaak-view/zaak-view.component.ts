@@ -44,7 +44,6 @@ import { NotitieService } from "../../notities/notities.service";
 import { HumanTaskDoComponent } from "../../plan-items/human-task-do/human-task-do.component";
 import { PlanItemsService } from "../../plan-items/plan-items.service";
 import { ActionsViewComponent } from "../../shared/abstract-view/actions-view-component";
-import { detailExpand } from "../../shared/animations/animations";
 import { dialogWrite } from "../../shared/dialog/dialog-write";
 import { SideNavComponent } from "../../shared/side-nav/side-nav.component";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -111,7 +110,6 @@ import { ZaakInitiatorPanelComponent } from "./zaak-initiator-panel/zaak-initiat
     ZaakActionDialogsService,
     ZaakBetrokkenenService,
   ],
-  animations: [detailExpand],
 })
 export class ZaakViewComponent
   extends ActionsViewComponent
@@ -142,7 +140,9 @@ export class ZaakViewComponent
   });
 
   get zaak(): GeneratedType<"RestZaak"> {
-    return this.zaakQuery.data()!;
+    const zaak = this.zaakQuery.data();
+    if (!zaak) throw new Error("The zaak is not loaded yet");
+    return zaak;
   }
 
   private readonly opschortingQuery = injectQuery(() => {
@@ -190,7 +190,7 @@ export class ZaakViewComponent
       this.menuHandlers,
       this.dialogs,
       this.hasBrpSearchRight(),
-      this.zaak.isZaakdataGearchiveerd!,
+      this.zaak.isZaakdataGearchiveerd ?? false,
       this.mayViewNotities() ? (this.notitiesQuery.data()?.length ?? 0) : null,
     );
   });
@@ -215,9 +215,8 @@ export class ZaakViewComponent
   readonly teWijzigenBesluit = signal<GeneratedType<"RestBesluit"> | null>(
     null,
   );
-  readonly documentToMove = signal<Partial<
-    GeneratedType<"RestEnkelvoudigInformatieobject">
-  > | null>(null);
+  readonly documentToMove =
+    signal<GeneratedType<"RestEnkelvoudigInformatieobject"> | null>(null);
 
   viewInitialized = signal(false);
 
@@ -369,7 +368,7 @@ export class ZaakViewComponent
   }
 
   protected documentMoveToCase(
-    $event: Partial<GeneratedType<"RestEnkelvoudigInformatieobject">>,
+    $event: GeneratedType<"RestEnkelvoudigInformatieobject">,
   ) {
     this.documentToMove.set($event);
     this.sideActions.open("actie.document.verplaatsen");

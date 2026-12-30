@@ -5,7 +5,6 @@
 
 import { Component, input } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
@@ -37,7 +36,6 @@ describe(BAGViewComponent.name, () => {
     });
 
     await render(BAGViewComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         { provide: ActivatedRoute, useValue: { data: of({ bagObject }) } },

@@ -11,14 +11,13 @@ import {
 } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatPaginatorIntl } from "@angular/material/paginator";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { sleep, testQueryClient } from "../../../../setupJest";
-import { fromPartial } from "../../../test-helpers";
+import { fromPartial, required } from "../../../test-helpers";
 import { UtilService } from "../../core/service/util.service";
 import { PaginatorTranslator } from "../../shared/paginator/paginator-translator";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -108,7 +107,6 @@ describe(InrichtingscheckComponent.name, () => {
   } = {}) {
     user = userEvent.setup();
     ({ fixture } = await render(InrichtingscheckComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),
@@ -292,7 +290,9 @@ describe(InrichtingscheckComponent.name, () => {
       const filterRow = screen
         .getAllByRole("row")
         .find((row) => within(row).queryByRole("textbox", { name: "filter" }));
-      await user.click(within(filterRow!).getByRole("button"));
+      await user.click(
+        within(required(filterRow, "filter row")).getByRole("button"),
+      );
       await settle();
 
       const allZaaktypesRequest = await expectZaaktypesRequest();
@@ -304,7 +304,9 @@ describe(InrichtingscheckComponent.name, () => {
       });
       await respond(allZaaktypesRequest, []);
 
-      await user.click(within(filterRow!).getByRole("button"));
+      await user.click(
+        within(required(filterRow, "filter row")).getByRole("button"),
+      );
       await settle();
 
       const zaaktypesInOrdeRequest = await expectZaaktypesRequest();

@@ -80,9 +80,13 @@ export class ZaakBetrokkeneListComponent {
     this.setBetrokkeneGegevens(betrokkene, "LOADING");
     switch (betrokkene.type) {
       case "NATUURLIJK_PERSOON": {
+        const { temporaryPersonId } = betrokkene;
+        if (!temporaryPersonId) {
+          throw new Error("The person has no temporaryPersonId");
+        }
         const persoon = await this.queryClient.query({
           ...this.klantenService.readPersoon(
-            betrokkene.temporaryPersonId!,
+            temporaryPersonId,
             this.zaak().zaaktype.uuid,
           ),
           staleTime: "static",

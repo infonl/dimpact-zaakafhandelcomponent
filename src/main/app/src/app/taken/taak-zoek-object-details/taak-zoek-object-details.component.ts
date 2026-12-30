@@ -10,7 +10,7 @@ import { DagenPipe } from "../../shared/pipes/dagen.pipe";
 import { DatumPipe } from "../../shared/pipes/datum.pipe";
 import { I18nKeyPipe } from "../../shared/pipes/i18n-key.pipe";
 import { StaticTextComponent } from "../../shared/static-text/static-text.component";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
+import { GeneratedType } from "../../shared/utils/generated-types";
 
 @Component({
   selector: "zac-taak-zoek-object-details",
@@ -19,7 +19,7 @@ import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
   styleUrl: "./taak-zoek-object-details.component.less",
 })
 export class TaakZoekObjectDetailsComponent {
-  readonly taak = input.required<TaakZoekObject>();
+  readonly taak = input.required<GeneratedType<"RestTaakZoekObject">>();
   readonly columns = input.required<ZoekenColumn[]>();
   readonly fataledatumIcon = input<TextIcon>();
 

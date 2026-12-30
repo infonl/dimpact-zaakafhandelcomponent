@@ -18,7 +18,6 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatToolbarHarness } from "@angular/material/toolbar/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
@@ -27,11 +26,12 @@ import userEvent from "@testing-library/user-event";
 import { clearQueryClient, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZaakZoekObject } from "../../zoeken/model/zaken/zaak-zoek-object";
 import { ZakenVerdelenDialogComponent } from "./zaken-verdelen-dialog.component";
 
-const makeZaakZoekObject = (fields: Partial<ZaakZoekObject> = {}) =>
-  fromPartial<ZaakZoekObject>({
+const makeZaakZoekObject = (
+  fields: Partial<GeneratedType<"RestZaakZoekObject">> = {},
+) =>
+  fromPartial<GeneratedType<"RestZaakZoekObject">>({
     id: "uuid-1",
     identificatie: "ZAAK-001",
     zaaktypeOmschrijving: "fakeZaaktypeOmschrijving",
@@ -43,14 +43,13 @@ const mockGroups: GeneratedType<"RestGroup">[] = [
 ];
 
 const setup = async (
-  data: ZaakZoekObject[],
+  data: GeneratedType<"RestZaakZoekObject">[],
   groups: GeneratedType<"RestGroup">[] = mockGroups,
 ) => {
   clearQueryClient();
   const dialogRefMock = { close: jest.fn(), disableClose: false };
-  TestBed.resetTestingModule();
   TestBed.configureTestingModule({
-    imports: [ZakenVerdelenDialogComponent, NoopAnimationsModule],
+    imports: [ZakenVerdelenDialogComponent],
     providers: [
       provideTranslateService(),
       provideZoneChangeDetection(),

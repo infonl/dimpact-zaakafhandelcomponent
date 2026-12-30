@@ -15,7 +15,6 @@ import {
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { MatPaginatorIntl } from "@angular/material/paginator";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
@@ -24,7 +23,7 @@ import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { GeneratedType } from "src/app/shared/utils/generated-types";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { provideZacDateAdapter } from "../../date-time";
 import { PaginatorTranslator } from "../../shared/paginator/paginator-translator";
@@ -60,7 +59,6 @@ describe(InboxDocumentenListComponent.name, () => {
     const { fixture: renderedFixture } = await render(
       InboxDocumentenListComponent,
       {
-        imports: [NoopAnimationsModule],
         providers: [
           provideTranslateService(),
           provideRouter([]),
@@ -162,9 +160,14 @@ describe(InboxDocumentenListComponent.name, () => {
     await setup();
 
     expect(await lastListRequestBody()).toEqual(UNFILTERED_REQUEST_BODY);
-    expect(JSON.parse(sessionStorage.getItem(SEARCH_PARAMETERS_KEY)!)).toEqual(
-      UNFILTERED_REQUEST_BODY,
-    );
+    expect(
+      JSON.parse(
+        required(
+          sessionStorage.getItem(SEARCH_PARAMETERS_KEY),
+          "stored search",
+        ),
+      ),
+    ).toEqual(UNFILTERED_REQUEST_BODY);
   });
 
   it("reuses the filters remembered from a previous visit", async () => {
@@ -319,7 +322,12 @@ describe(InboxDocumentenListComponent.name, () => {
     fixture.destroy();
 
     expect(
-      JSON.parse(sessionStorage.getItem(SEARCH_PARAMETERS_KEY)!),
+      JSON.parse(
+        required(
+          sessionStorage.getItem(SEARCH_PARAMETERS_KEY),
+          "stored search",
+        ),
+      ),
     ).toMatchObject({ page: 0 });
   });
 

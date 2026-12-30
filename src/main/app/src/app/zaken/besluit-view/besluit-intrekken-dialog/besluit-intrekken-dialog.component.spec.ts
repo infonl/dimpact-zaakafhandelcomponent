@@ -15,7 +15,6 @@ import {
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
@@ -52,7 +51,6 @@ describe(BesluitIntrekkenDialogComponent.name, () => {
     const dialogRefMock = { close: jest.fn(), disableClose: false };
 
     await render(BesluitIntrekkenDialogComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         provideZonelessChangeDetection(),

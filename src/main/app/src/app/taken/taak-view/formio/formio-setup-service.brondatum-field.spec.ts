@@ -63,7 +63,7 @@ function isShownFor(
   component: ExtendedComponentSchema,
   chosenResultaattype: string,
 ) {
-  return jsonLogic.apply(component.conditional.json, {
+  return jsonLogic.apply(component.conditional?.json, {
     data: { ZK_Result: chosenResultaattype },
   });
 }
@@ -91,7 +91,7 @@ describe(FormioSetupService.name, () => {
     const translateService = formioSetupService["translateService"];
     jest
       .spyOn(translateService, "instant")
-      .mockImplementation((key) => `translated:${String(key)}`);
+      .mockImplementation((key) => `translated:${key}`);
   });
 
   // `testQueryClient` is shared by every test here, and the global `clearAllMocks` leaves

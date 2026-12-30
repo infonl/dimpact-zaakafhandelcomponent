@@ -93,22 +93,24 @@ export class ZaakBetrokkeneFilterComponent {
       backdropClass: "noColor",
     });
 
-    dialogRef.afterClosed().subscribe((result) => {
-      this.dialogOpen.set(false);
-      if (result === undefined) return;
+    dialogRef
+      .afterClosed()
+      .subscribe((result?: GeneratedType<"RestPersoon" | "RestBedrijf">) => {
+        this.dialogOpen.set(false);
+        if (result === undefined) return;
 
-      const zoeken = this.zoekparameters().zoeken;
-      if (zoeken) {
-        const identificatie =
-          "bsn" in result
-            ? result.bsn
-            : (result.vestigingsnummer ?? result.kvkNummer ?? "");
-        zoeken[this.roltype()] = identificatie;
-        this.klantId.set(identificatie);
-      }
+        const zoeken = this.zoekparameters().zoeken;
+        if (zoeken) {
+          const identificatie =
+            "bsn" in result
+              ? result.bsn
+              : (result.vestigingsnummer ?? result.kvkNummer ?? "");
+          zoeken[this.roltype()] = identificatie;
+          this.klantId.set(identificatie);
+        }
 
-      this.changed.emit();
-    });
+        this.changed.emit();
+      });
   }
 
   protected idChanged(): void {

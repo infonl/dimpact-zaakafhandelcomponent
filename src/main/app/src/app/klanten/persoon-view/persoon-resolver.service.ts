@@ -14,7 +14,7 @@ export class PersoonResolverService {
   private readonly klantenService = inject(KlantenService);
 
   async resolve(route: ActivatedRouteSnapshot) {
-    const temporaryPersonId = route.paramMap.get("temporaryPersonId")!;
+    const temporaryPersonId = route.paramMap.get("temporaryPersonId");
 
     if (!temporaryPersonId) {
       throw new Error(

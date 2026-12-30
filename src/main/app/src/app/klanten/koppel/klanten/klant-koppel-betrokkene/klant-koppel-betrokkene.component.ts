@@ -63,9 +63,10 @@ export class KlantKoppelBetrokkeneComponent {
 
   klantGeselecteerd(klant: GeneratedType<"RestPersoon" | "RestBedrijf">) {
     const { value } = this.form;
+    if (!value.betrokkeneRoltype) return;
     this.klantGegevens.emit({
       klant,
-      betrokkeneRoltype: value.betrokkeneRoltype!,
+      betrokkeneRoltype: value.betrokkeneRoltype,
       betrokkeneToelichting: value.toelichting ?? "",
     });
   }

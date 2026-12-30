@@ -14,7 +14,6 @@ import {
 } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
@@ -112,7 +111,6 @@ describe(InformatieObjectCreateAttendedComponent.name, () => {
       InformatieObjectCreateAttendedComponent,
       {
         inputs: { zaak, sideNav, ...inputs },
-        imports: [NoopAnimationsModule],
         providers: [
           provideTranslateService(),
           provideRouter([]),
@@ -187,7 +185,6 @@ describe(InformatieObjectCreateAttendedComponent.name, () => {
       InformatieObjectCreateAttendedComponent,
       {
         inputs: { zaak, sideNav },
-        imports: [NoopAnimationsModule],
         providers: [
           provideTranslateService(),
           provideRouter([]),

@@ -5,17 +5,16 @@
 
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
-import { TaakZoekObject } from "../../model/taken/taak-zoek-object";
+import { GeneratedType } from "../../../shared/utils/generated-types";
 import { TaakZoekObjectComponent } from "./taak-zoek-object.component";
 
-const makeTaak = (fields: Partial<TaakZoekObject> = {}) =>
-  fromPartial<TaakZoekObject>({
+const makeTaak = (fields: Partial<GeneratedType<"RestTaakZoekObject">> = {}) =>
+  fromPartial<GeneratedType<"RestTaakZoekObject">>({
     type: "TAAK",
     id: "fakeTaakId",
     naam: "fakeTaakNaam",
@@ -37,7 +36,7 @@ describe(TaakZoekObjectComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TaakZoekObjectComponent, NoopAnimationsModule],
+      imports: [TaakZoekObjectComponent],
       providers: [
         provideTranslateService(),
         provideRouter([{ path: "**", children: [] }]),

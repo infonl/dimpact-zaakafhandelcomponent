@@ -11,7 +11,6 @@ import {
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, RouterModule } from "@angular/router";
 import { ExtendedComponentSchema } from "@formio/angular";
 import { provideTranslateService } from "@ngx-translate/core";
@@ -50,26 +49,25 @@ export const medewerkerComponent: ExtendedComponentSchema = {
   },
 };
 
-export const smartDocumentsTemplateGroupsComponent: ExtendedComponentSchema = {
+export const smartDocumentsTemplateGroupsComponent = {
   type: "select",
   key: "Fake_Smart_Documents_Template_Groups",
   input: true,
   attributes: {
     [ZAC_FIELD_ATTRIBUTE]: KNOWN_ZAC_FIELDS.SMART_DOCUMENTS_TEMPLATE_GROUPS,
   },
-};
+} satisfies ExtendedComponentSchema;
 
-export const smartDocumentsTemplateGroupTemplatesComponent: ExtendedComponentSchema =
-  {
-    type: "select",
-    key: "SD_SmartDocuments_TemplateGroupTemplates",
-    input: true,
-    refreshOn: smartDocumentsTemplateGroupsComponent.key,
-    attributes: {
-      [ZAC_FIELD_ATTRIBUTE]:
-        KNOWN_ZAC_FIELDS.SMART_DOCUMENTS_TEMPLATE_GROUP_TEMPLATES,
-    },
-  };
+export const smartDocumentsTemplateGroupTemplatesComponent = {
+  type: "select",
+  key: "SD_SmartDocuments_TemplateGroupTemplates",
+  input: true,
+  refreshOn: smartDocumentsTemplateGroupsComponent.key,
+  attributes: {
+    [ZAC_FIELD_ATTRIBUTE]:
+      KNOWN_ZAC_FIELDS.SMART_DOCUMENTS_TEMPLATE_GROUP_TEMPLATES,
+  },
+} satisfies ExtendedComponentSchema;
 
 export const documentsFieldset: ExtendedComponentSchema = {
   type: "select",
@@ -170,7 +168,7 @@ export const taak: GeneratedType<"RestTask"> = {
 
 export function configureFormioSetupServiceTestBed() {
   TestBed.configureTestingModule({
-    imports: [MatSidenav, RouterModule.forRoot([]), NoopAnimationsModule],
+    imports: [MatSidenav, RouterModule.forRoot([])],
     providers: [
       UtilService,
       IdentityService,

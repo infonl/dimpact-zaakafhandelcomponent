@@ -4,7 +4,8 @@
   -->
 
 <mat-nav-list
-  [@sideNavToggle]="menuState()"
+  [class.closed]="menuState() === MenuState.CLOSED"
+  [class.open]="menuState() === MenuState.OPEN"
   (mouseenter)="mouseEnter()"
   (mouseleave)="mouseLeave()"
 >
@@ -91,7 +92,7 @@
     [title]="'actie.menu.aanpassen' | translate"
     (click)="toggleMenu()"
   >
-    <mat-icon [@rotated180]="menuMode()">{{
+    <mat-icon [class.rotated]="menuMode() === MenuMode.OPEN">{{
       menuMode() === MenuMode.AUTO ? "menu" : "menu_open"
     }}</mat-icon>
   </button>

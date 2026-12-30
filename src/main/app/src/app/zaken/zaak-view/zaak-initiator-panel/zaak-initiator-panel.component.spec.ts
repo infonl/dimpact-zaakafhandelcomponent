@@ -6,7 +6,6 @@
 import { provideHttpClient, withXhr } from "@angular/common/http";
 import { provideHttpClientTesting } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
@@ -14,7 +13,7 @@ import {
   queryOptions,
 } from "@tanstack/angular-query-experimental";
 import { within } from "@testing-library/angular";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { testQueryClient } from "../../../../../setupJest";
 import { KlantenService } from "../../../klanten/klanten.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
@@ -88,7 +87,7 @@ describe(ZaakInitiatorPanelComponent.name, () => {
     );
 
     await TestBed.configureTestingModule({
-      imports: [ZaakInitiatorPanelComponent, NoopAnimationsModule],
+      imports: [ZaakInitiatorPanelComponent],
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),
@@ -244,7 +243,7 @@ describe(ZaakInitiatorPanelComponent.name, () => {
       renderPanel(zaakWithoutInitiator());
       fixture.componentInstance.addOrEdit.subscribe(addOrEdit);
 
-      koppelButton()!.click();
+      required(koppelButton(), "link button").click();
 
       expect(addOrEdit).toHaveBeenCalled();
     });

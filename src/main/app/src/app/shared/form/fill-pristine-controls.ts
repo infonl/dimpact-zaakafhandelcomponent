@@ -17,7 +17,10 @@ export function fillPristineControls<Group extends FormGroup>(
   for (const [name, controlValue] of Object.entries(value ?? {})) {
     const control = form.get(name);
     if (control instanceof FormGroup) {
-      fillPristineControls(control, controlValue);
+      fillPristineControls(
+        control,
+        controlValue as Record<string, unknown> | null,
+      );
       continue;
     }
     if (!control || control.dirty) continue;

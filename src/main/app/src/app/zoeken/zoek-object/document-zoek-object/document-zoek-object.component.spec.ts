@@ -5,17 +5,18 @@
 
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatSidenav } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
-import { DocumentZoekObject } from "../../model/documenten/document-zoek-object";
+import { GeneratedType } from "../../../shared/utils/generated-types";
 import { DocumentZoekObjectComponent } from "./document-zoek-object.component";
 
-const makeDocument = (fields: Partial<DocumentZoekObject> = {}) =>
-  fromPartial<DocumentZoekObject>({
+const makeDocument = (
+  fields: Partial<GeneratedType<"RestDocumentZoekObject">> = {},
+) =>
+  fromPartial<GeneratedType<"RestDocumentZoekObject">>({
     type: "DOCUMENT",
     id: "fakeDocumentUuid",
     titel: "fakeDocumentTitel",
@@ -38,7 +39,7 @@ describe(DocumentZoekObjectComponent.name, () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DocumentZoekObjectComponent, NoopAnimationsModule],
+      imports: [DocumentZoekObjectComponent],
       providers: [
         provideTranslateService(),
         provideRouter([{ path: "**", children: [] }]),

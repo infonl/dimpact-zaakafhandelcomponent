@@ -57,7 +57,7 @@ export class SmartDocumentsService {
       mutationFn: (
         templateGroups: GeneratedType<"RestMappedSmartDocumentsTemplateGroup">[],
         context: MutationFunctionContext,
-      ) => store.mutationFn!(this.convertToApiFormat(templateGroups), context),
+      ) => store.mutationFn(this.convertToApiFormat(templateGroups), context),
     };
   }
 

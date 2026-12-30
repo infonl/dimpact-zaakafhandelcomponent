@@ -69,14 +69,15 @@ export class ColumnPickerComponent {
   protected selectionChanged($event: MatSelectionListChange) {
     this.changed = true;
     const columnSrc = this.columnSrc();
-    $event.options.forEach((option) =>
+    $event.options.forEach((option) => {
+      const column = option.value as ZoekenColumn;
       columnSrc.set(
-        option.value,
-        columnSrc.get(option.value) === ColumnPickerValue.VISIBLE
+        column,
+        columnSrc.get(column) === ColumnPickerValue.VISIBLE
           ? ColumnPickerValue.HIDDEN
           : ColumnPickerValue.VISIBLE,
-      ),
-    );
+      );
+    });
   }
 
   protected updateColumns() {

@@ -6,7 +6,6 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -45,7 +44,6 @@ describe(ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent.name, () => {
     const view = await render(
       ZaakspecifiekGeautoriseerdeMedewerkerToevoegenComponent,
       {
-        imports: [NoopAnimationsModule],
         providers: [provideTranslateService()],
         inputs: { zaak, sideNav },
       },

@@ -8,7 +8,6 @@ import { LOCALE_ID } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
@@ -17,7 +16,7 @@ import {
 } from "@tanstack/angular-query-experimental";
 import { of, ReplaySubject } from "rxjs";
 import { StaticTextComponent } from "src/app/shared/static-text/static-text.component";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { BagZoekComponent } from "../../bag/bag-zoek/bag-zoek.component";
 import { BAGService } from "../../bag/bag.service";
@@ -102,7 +101,6 @@ describe(ZaakViewComponent.name, () => {
         StaticTextComponent,
         ZaakProcessFlowComponent,
         VertrouwelijkaanduidingToTranslationKeyPipe,
-        NoopAnimationsModule,
         EmptyPipe,
       ],
       providers: [
@@ -361,7 +359,9 @@ describe(ZaakViewComponent.name, () => {
         }),
       );
 
-      expect(jest.mocked(dialog.open).mock.calls.at(-1)![1]).toMatchObject({
+      expect(
+        required(jest.mocked(dialog.open).mock.calls.at(-1), "dialog call")[1],
+      ).toMatchObject({
         data: {
           zaakUuid: zaak.uuid,
           gekoppeldeZaakIdentificatie: "fakeGerelateerdeZaakIdentificatie",

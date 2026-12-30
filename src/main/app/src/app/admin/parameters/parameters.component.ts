@@ -150,7 +150,12 @@ export class ParametersComponent extends AdminComponent implements OnInit {
   }
 
   protected applyFilter(options: {
-    event: ToggleSwitchOptions | MatSelectChange | string | number | undefined;
+    event:
+      | ToggleSwitchOptions
+      | MatSelectChange<string>
+      | string
+      | number
+      | undefined;
     filter: keyof ZaakafhandelParametersListParameters;
   }) {
     const { event, filter } = options;

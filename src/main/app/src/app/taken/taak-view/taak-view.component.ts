@@ -159,9 +159,8 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
   protected readonly menu = signal<MenuItem[]>([]);
   protected readonly activeSideAction = signal<string | null>(null);
-  protected readonly documentToMove = signal<
-    Partial<GeneratedType<"RestEnkelvoudigInformatieobject">>
-  >({});
+  protected readonly documentToMove =
+    signal<GeneratedType<"RestEnkelvoudigInformatieobject"> | null>(null);
 
   protected historieSrc = new MatTableDataSource<
     GeneratedType<"RestTaskHistoryLine">
@@ -212,14 +211,14 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   private readonly taakIdToReread = signal<string | null>(null);
   private routedTaak?: GeneratedType<"RestTask">;
   private readonly rereadTaakQuery = injectQuery(() => ({
-    ...this.takenService.readTaak(this.taakIdToReread()!),
+    ...this.takenService.readTaak(this.taakIdToReread() ?? ""),
     enabled: !!this.taakIdToReread(),
     staleTime: Infinity,
   }));
 
   private readonly historieTaakId = signal<string | null>(null);
   private readonly historieQuery = injectQuery(() => ({
-    ...this.takenService.listHistorieVoorTaak(this.historieTaakId()!),
+    ...this.takenService.listHistorieVoorTaak(this.historieTaakId() ?? ""),
     enabled: !!this.historieTaakId(),
   }));
   protected readonly historie = computed(() => this.historieQuery.data() ?? []);
@@ -251,15 +250,16 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
   ngOnInit() {
     this.route.data.subscribe((data) => {
-      this.createZaakFromTaak(data.taak);
-      this.init(data.taak);
+      const taak = data.taak as GeneratedType<"RestTask">;
+      this.createZaakFromTaak(taak);
+      this.init(taak);
 
-      this.followTaak(data.taak);
+      this.followTaak(taak);
 
       this.historieSrc.sortingDataAccessor = (item, property) => {
         switch (property) {
           case "datum":
-            return item.datumTijd!;
+            return item.datumTijd ?? "";
           default:
             return item[property as keyof typeof item] as string;
         }
@@ -268,7 +268,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
       this.changeDetectorRef.detectChanges();
 
-      if (data.taak.status === "AFGEROND") return;
+      if (taak.status === "AFGEROND") return;
 
       this.fataledatumIcon.set(
         new TextIcon(
@@ -492,7 +492,9 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
   }
 
   onHardCodedFormSubmit(formGroup: FormGroup, partial = false) {
-    const taak = this.taak()!;
+    const taak = this.taak();
+    if (!taak) return;
+
     const taskBody: PutBody<"/rest/taken/taakdata"> = {
       ...taak,
       taakdata: {
@@ -501,7 +503,8 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
           ignoreKeys: ["bijlagen"],
         }),
       },
-      toelichting: formGroup.get("toelichting")?.value,
+      toelichting: formGroup.get("toelichting")?.value as
+        string | null | undefined,
       taakinformatie: {
         ...taak.taakinformatie,
         ...mapTaskdataToTaskInformation(
@@ -592,7 +595,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
 
     taak.taakdocumenten ??= [];
 
-    taak.taakdocumenten.push(informatieobject.uuid!);
+    taak.taakdocumenten.push(informatieobject.uuid);
 
     const control = this.form.get("bijlagen");
     if (!control) return;
@@ -615,9 +618,7 @@ export class TaakViewComponent extends ActionsViewComponent implements OnInit {
     void this.actionsSidenav().close();
   }
 
-  documentMoveToCase(
-    $event: Partial<GeneratedType<"RestEnkelvoudigInformatieobject">>,
-  ) {
+  documentMoveToCase($event: GeneratedType<"RestEnkelvoudigInformatieobject">) {
     this.activeSideAction.set("actie.document.verplaatsen");
     this.documentToMove.set($event);
     void this.actionsSidenav().open();

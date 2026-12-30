@@ -47,11 +47,11 @@ import { injectMutation } from "@tanstack/angular-query-experimental";
 import { GebruikersvoorkeurenService } from "../../gebruikersvoorkeuren/gebruikersvoorkeuren.service";
 import { ZoekopdrachtComponent } from "../../gebruikersvoorkeuren/zoekopdracht/zoekopdracht.component";
 import { InformatieObjectenService } from "../../informatie-objecten/informatie-objecten.service";
-import { detailExpand } from "../../shared/animations/animations";
 import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from "../../shared/confirm-dialog/confirm-dialog.component";
+import { DetailExpandComponent } from "../../shared/detail-expand/detail-expand.component";
 import { TypedMatCellDefDirective } from "../../shared/directives/typed-mat-cell-def.directive";
 import { WerklijstComponent } from "../../shared/dynamic-table/datasource/werklijst-component";
 import { injectLastSuccessfulSearch } from "../../shared/http/last-successful-search";
@@ -74,6 +74,7 @@ type InboxProductaanvraagListParameters =
 
 @Component({
   imports: [
+    DetailExpandComponent,
     RouterLink,
     MatTable,
     MatColumnDef,
@@ -105,7 +106,6 @@ type InboxProductaanvraagListParameters =
   standalone: true,
   templateUrl: "./inbox-productaanvragen-list.component.html",
   styleUrl: "./inbox-productaanvragen-list.component.less",
-  animations: [detailExpand],
 })
 export class InboxProductaanvragenListComponent
   extends WerklijstComponent
@@ -205,7 +205,7 @@ export class InboxProductaanvragenListComponent
   }
 
   protected getDownloadURL(ip: GeneratedType<"RestInboxProductaanvraag">) {
-    return this.infoService.getDownloadURL(ip.aanvraagdocumentUUID!);
+    return this.infoService.getDownloadURL(ip.aanvraagdocumentUUID ?? "");
   }
 
   protected filtersChanged(
@@ -242,7 +242,9 @@ export class InboxProductaanvragenListComponent
       this.searchFirstPage(
         this.withSupportedSort({
           ...this.createDefaultParameters(),
-          ...JSON.parse(actieveZoekopdracht.json),
+          ...(JSON.parse(
+            actieveZoekopdracht.json,
+          ) as Partial<InboxProductaanvraagListParameters>),
         }),
         true,
       );
@@ -295,7 +297,7 @@ export class InboxProductaanvragenListComponent
       this.previewSrc.set(
         this.sanitizer.bypassSecurityTrustResourceUrl(
           this.inboxProductaanvragenService.pdfPreview(
-            selectedRow.aanvraagdocumentUUID!,
+            selectedRow.aanvraagdocumentUUID ?? "",
           ),
         ),
       );
@@ -322,7 +324,7 @@ export class InboxProductaanvragenListComponent
       .afterClosed()
       .subscribe((result) => {
         if (result) {
-          this.deleteMutation.mutate(inboxProductaanvraag.id ?? -1);
+          this.deleteMutation.mutate(inboxProductaanvraag.id);
         }
       });
   }

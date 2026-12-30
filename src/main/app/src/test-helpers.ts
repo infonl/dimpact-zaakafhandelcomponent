@@ -15,7 +15,6 @@ import {
 } from "@angular/common/http/testing";
 import type { Provider, Type } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import type {
@@ -214,7 +213,6 @@ async function renderWerklijst(
 ) {
   const user = userEvent.setup();
   const { fixture } = await render(component, {
-    imports: [NoopAnimationsModule],
     providers: [
       provideTranslateService(),
       provideRouter([]),
@@ -320,7 +318,9 @@ async function renderWerklijst(
         break;
       case "facet":
         await user.click(within(cell).getByRole("combobox"));
-        await user.click(screen.getAllByRole("option").at(-1)!);
+        await user.click(
+          required(screen.getAllByRole("option").at(-1), "last option"),
+        );
         break;
       case "datum":
         await user.type(
@@ -440,4 +440,15 @@ export function injectPendingTestMutation<TVariables = void>() {
     meta: { invalidate: undefined, reportErrors: false },
   });
   return { mutation, mutationFn, finish, fail };
+}
+
+/** For a value that the test itself guarantees, but its type does not. */
+export function required<Value>(
+  value: Value,
+  name: string,
+): NonNullable<Value> {
+  if (value === null || value === undefined) {
+    throw new Error(`Expected a value for "${name}"`);
+  }
+  return value;
 }

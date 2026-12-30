@@ -16,7 +16,6 @@ import {
 import { MatErrorHarness } from "@angular/material/form-field/testing";
 import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 import { MatSlideToggleHarness } from "@angular/material/slide-toggle/testing";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { CapitalizeFirstLetterPipe } from "../../pipes/capitalizeFirstLetter.pipe";
 import { ZacToggle } from "./toggle";
@@ -46,7 +45,6 @@ describe(ZacToggle.name, () => {
       imports: [
         HostComponent,
         ReactiveFormsModule,
-        NoopAnimationsModule,
         MatSlideToggleModule,
         CapitalizeFirstLetterPipe,
       ],

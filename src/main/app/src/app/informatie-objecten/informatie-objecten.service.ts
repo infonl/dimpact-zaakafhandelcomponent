@@ -106,7 +106,7 @@ export class InformatieObjectenService {
             return;
           }
           this.dialog.open(NotificationDialogComponent, {
-            data: new NotificationDialogData(message!),
+            data: new NotificationDialogData(message ?? ""),
           });
         },
       },
@@ -261,14 +261,12 @@ export class InformatieObjectenService {
     return this.zacQueryClient.withEffects(
       this.zacQueryClient.POST(
         "/rest/informatieobjecten/download/zip",
-        ({
-          uuids,
-        }: {
+        (variables: {
           uuids: PostBody<"/rest/informatieobjecten/download/zip">;
           bestandsnaam: string;
         }) => ({
           parameters: { responseType: "blob" } as never,
-          body: uuids,
+          body: variables.uuids,
         }),
       ) as unknown as CreateMutationOptions<
         Blob,

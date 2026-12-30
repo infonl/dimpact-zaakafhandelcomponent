@@ -19,20 +19,15 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatToolbarHarness } from "@angular/material/toolbar/testing";
 import { By } from "@angular/platform-browser";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  mutationOptions,
-  provideTanStackQuery,
-} from "@tanstack/angular-query-experimental";
+import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
-import { fromPartial, reconnectWebsocket } from "src/test-helpers";
+import { fromPartial, reconnectWebsocket, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { IdentityService } from "../../identity/identity.service";
 import { ZacAutoComplete } from "../../shared/form/auto-complete/auto-complete";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { TaakZoekObject } from "../../zoeken/model/taken/taak-zoek-object";
 import { TakenVerdelenDialogComponent } from "./taken-verdelen-dialog.component";
 
 const mockGroup: GeneratedType<"RestGroup"> = {
@@ -45,15 +40,15 @@ const mockUser: GeneratedType<"RestUser"> = {
   naam: "Test User",
 };
 
-const makeTaak = (id: string): TaakZoekObject =>
-  fromPartial<TaakZoekObject>({
+const makeTaak = (id: string): GeneratedType<"RestTaakZoekObject"> =>
+  fromPartial<GeneratedType<"RestTaakZoekObject">>({
     id,
     zaakUuid: `zaak-${id}`,
     zaaktypeOmschrijving: "fakeZaaktypeOmschrijving",
   });
 
 const makeDialogData = (
-  taken: TaakZoekObject[],
+  taken: GeneratedType<"RestTaakZoekObject">[],
   screenEventResourceId = "screen-event-1",
 ) => ({ taken, screenEventResourceId });
 
@@ -65,9 +60,8 @@ async function setup(
     close: jest.fn(),
   });
 
-  TestBed.resetTestingModule();
   await TestBed.configureTestingModule({
-    imports: [TakenVerdelenDialogComponent, NoopAnimationsModule],
+    imports: [TakenVerdelenDialogComponent],
     providers: [
       provideTranslateService(),
       provideZoneChangeDetection(),
@@ -82,12 +76,10 @@ async function setup(
   const identityService = TestBed.inject(IdentityService);
   jest
     .spyOn(identityService, "listBehandelaarGroupsForZaaktypesQuery")
-    .mockReturnValue(
-      mutationOptions({
-        mutationKey: ["/rest/identity/behandelaar-groups"],
-        mutationFn: () => Promise.resolve(groups),
-      }),
-    );
+    .mockReturnValue({
+      mutationKey: ["/rest/identity/behandelaar-groups"],
+      mutationFn: () => Promise.resolve(groups),
+    });
 
   const fixture = TestBed.createComponent(TakenVerdelenDialogComponent);
   const component = fixture.componentInstance;
@@ -95,7 +87,7 @@ async function setup(
   const httpTestingController = TestBed.inject(HttpTestingController);
 
   fixture.detectChanges();
-  TestBed.flushEffects();
+  TestBed.tick();
 
   if (data.taken.length > 0) {
     await sleep(); // mutation microtask fires → dispatch success → flush setTimeout scheduled
@@ -283,7 +275,9 @@ describe(TakenVerdelenDialogComponent.name, () => {
         .find((el) => el.componentInstance.key() === "groep");
 
       expect(groepAutoComplete).toBeDefined();
-      expect(groepAutoComplete!.componentInstance.readonly()).toBe(true);
+      expect(
+        required(groepAutoComplete, "group field").componentInstance.readonly(),
+      ).toBe(true);
     });
   });
 });

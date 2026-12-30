@@ -6,7 +6,6 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -121,7 +120,6 @@ describe(IntakeAfrondenDialogComponent.name, () => {
     }
 
     const view = await render(IntakeAfrondenDialogComponent, {
-      imports: [NoopAnimationsModule],
       providers: [
         provideTranslateService(),
         { provide: MAT_DIALOG_DATA, useValue: { zaak, planItem } },
@@ -489,7 +487,7 @@ describe(IntakeAfrondenDialogComponent.name, () => {
       httpTestingController.expectNone(
         "/rest/zaken/zaak/fakeZaakUuid/afzender",
       );
-      expect(verzenderSelect()).toHaveTextContent(afzender.mail!);
+      expect(verzenderSelect()).toHaveTextContent(afzender.mail);
 
       await user.click(verzenderSelect());
       expect(
@@ -514,7 +512,7 @@ describe(IntakeAfrondenDialogComponent.name, () => {
         afzenders: [{ ...afzender, isDefaultMail: false }, andereAfzender],
       });
 
-      expect(verzenderSelect()).not.toHaveTextContent(afzender.mail!);
+      expect(verzenderSelect()).not.toHaveTextContent(afzender.mail);
     });
 
     it("keeps the verzender the user chose when a re-read of the afzenders arrives", async () => {

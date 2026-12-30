@@ -17,7 +17,6 @@ import { MatFormFieldHarness } from "@angular/material/form-field/testing";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputHarness } from "@angular/material/input/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import {
   provideQueryClient,
@@ -25,7 +24,7 @@ import {
 } from "@tanstack/angular-query-experimental";
 import { screen } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
@@ -101,7 +100,6 @@ describe(InformatieObjectEditComponent.name, () => {
         FormsModule,
         ReactiveFormsModule,
         MatIconModule,
-        NoopAnimationsModule,
       ],
       providers: [
         provideTranslateService(),
@@ -238,7 +236,7 @@ describe(InformatieObjectEditComponent.name, () => {
     it("should disable verzenddatum and status when ontvangstdatum is set", async () => {
       const [ontvangstdatumInput, verzenddatumInput] =
         await loader.getAllHarnesses(MatDatepickerInputHarness);
-      await ontvangstdatumInput.setValue(toApiDate(today())!);
+      await ontvangstdatumInput.setValue(required(toApiDate(today()), "date"));
 
       expect(await verzenddatumInput.isDisabled()).toBe(true);
     });
@@ -398,7 +396,7 @@ describe(InformatieObjectEditComponent.name, () => {
       const utilService = TestBed.inject(UtilService);
       const request = await submitAndUpload();
 
-      expect(request.request.reportProgress).toBe(true);
+      expect(request.request.reportUploadProgress).toBe(true);
       expect(utilService.progress()).toEqual({
         percentage: 0,
         description: "msg.document.uploaden.voortgang",

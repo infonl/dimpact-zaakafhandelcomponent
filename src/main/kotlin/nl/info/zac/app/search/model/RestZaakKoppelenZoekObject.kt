@@ -9,8 +9,8 @@ import nl.info.zac.search.model.zoekobject.ZoekObjectType
 import nl.info.zac.zaak.model.ZaakNotLinkableReason
 
 data class RestZaakKoppelenZoekObject(
-    override val id: String? = null,
-    override val type: ZoekObjectType? = null,
+    override val id: String,
+    override val type: ZoekObjectType,
     override val identificatie: String? = null,
     val omschrijving: String? = null,
     val toelichting: String? = null,

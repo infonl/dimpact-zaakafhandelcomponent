@@ -18,7 +18,7 @@ export class DateConditionals {
     B extends ShiftTuple<Parameters<A>>,
   >(method: A, ...attributes: Exclude<B, "value">): ConditionalFn {
     return (control: FormControl): boolean => {
-      return method(control.value, ...attributes);
+      return method(control.value as DateInput | null, ...attributes);
     };
   }
 

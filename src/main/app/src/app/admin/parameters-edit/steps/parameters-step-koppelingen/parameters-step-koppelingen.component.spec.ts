@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { NoopAnimationsModule } from "@angular/platform-browser/animations";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -60,7 +59,6 @@ describe("Koppelingen step", () => {
     });
 
     await render(ParametersStepKoppelingenComponent, {
-      imports: [NoopAnimationsModule],
       inputs: { form, brpDoelbindingSetupEnabled },
       providers: [
         provideTranslateService(),
