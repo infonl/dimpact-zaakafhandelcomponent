@@ -187,7 +187,10 @@
       }
     } @else {
       <div class="flex-fill flex-row justify-center items-center">
-        <mat-spinner diameter="24" />
+        <mat-spinner
+          diameter="24"
+          [attr.aria-label]="'msg.loading' | translate"
+        />
       </div>
     }
   </mat-sidenav-content>

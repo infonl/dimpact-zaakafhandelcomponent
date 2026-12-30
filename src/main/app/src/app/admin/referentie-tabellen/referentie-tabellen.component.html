@@ -39,7 +39,10 @@
 
         @if (tabellenQuery.isLoading()) {
           <div class="loading-shade flex-row justify-center items-center">
-            <mat-spinner diameter="40" />
+            <mat-spinner
+              diameter="40"
+              [attr.aria-label]="'msg.loading' | translate"
+            />
           </div>
         } @else if (tabellen().length === 0) {
           <p class="no-data">{{ "msg.geen.gegevens.gevonden" | translate }}</p>
@@ -113,7 +116,10 @@
                     <div
                       class="loading-shade flex-row justify-center items-center"
                     >
-                      <mat-spinner diameter="30" />
+                      <mat-spinner
+                        diameter="30"
+                        [attr.aria-label]="'msg.loading' | translate"
+                      />
                     </div>
                   } @else if (getLoadedTabel(tabel); as loaded) {
                     <zac-referentie-tabel-item [tabel]="loaded" />

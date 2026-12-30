@@ -42,7 +42,7 @@
           "laden.generiek"
             | translate: { label: (labelKey() | translate | lowercase) }
         }}
-        <mat-spinner diameter="15" matPrefix />
+        <mat-spinner diameter="15" matPrefix aria-hidden="true" />
       </mat-option>
     }
     @for (option of filteredOptions(); track option) {
