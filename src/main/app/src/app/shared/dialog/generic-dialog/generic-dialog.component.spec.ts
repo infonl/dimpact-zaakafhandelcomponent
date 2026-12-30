@@ -3,10 +3,19 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
+import { Component } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
+import { MatDialog } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { GenericDialogComponent } from "./generic-dialog.component";
+
+@Component({
+  imports: [GenericDialogComponent],
+  template: `<zac-generic-dialog titleKey="actie.zaak.opschorten" />`,
+})
+class DialogHostComponent {}
 
 const setup = async ({
   melding,
@@ -63,5 +72,24 @@ describe(GenericDialogComponent.name, () => {
     await setup({ loading: true });
 
     expect(closeButton()).toBeDisabled();
+  });
+
+  it("names the dialog that it is opened in after its title", async () => {
+    await render("", { providers: [provideTranslateService()] });
+
+    TestBed.inject(MatDialog).open(DialogHostComponent);
+
+    const title = await screen.findByRole("heading", {
+      name: "actie.zaak.opschorten",
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("dialog")).toHaveAttribute(
+        "aria-labelledby",
+        title.id,
+      ),
+    );
+    expect(screen.getByRole("dialog")).toHaveAccessibleName(
+      "actie.zaak.opschorten",
+    );
   });
 });
