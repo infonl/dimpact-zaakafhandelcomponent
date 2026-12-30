@@ -9,9 +9,9 @@ import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, waitFor } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { createQueryOptions, fromPartial } from "src/test-helpers";
+import { createQueryOptions, fromPartial, required } from "src/test-helpers";
 import { IdentityService } from "../../identity/identity.service";
 import { KlantenService } from "../../klanten/klanten.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -49,9 +49,11 @@ const testUser: GeneratedType<"RestUser"> = {
   naam: "test user",
 };
 
-const bsnInitiator = fromPartial<GeneratedType<"BetrokkeneIdentificatie">>({
-  type: "BSN",
-  bsn: "123456789",
+const fakePersoon = fromPartial<GeneratedType<"RestPersoon">>({
+  identificatieType: "BSN",
+  bsn: "999993896",
+  temporaryPersonId: "fake-temporary-person-id",
+  naam: "fakePersoonNaam",
 });
 
 describe(ZaakCreateComponent.name, () => {
@@ -101,6 +103,27 @@ describe(ZaakCreateComponent.name, () => {
             groups,
           );
         }
+        const klantenService = testBed.inject(KlantenService);
+        queryClient.setQueryData(
+          klantenService.getPersonenParameters().queryKey,
+          [
+            {
+              bsn: "REQ",
+              geboortedatum: "NON",
+              gemeenteVanInschrijving: "NON",
+              geslachtsnaam: "NON",
+              huisnummer: "NON",
+              postcode: "NON",
+              straat: "NON",
+              voornamen: "NON",
+              voorvoegsel: "NON",
+            },
+          ],
+        );
+        queryClient.setQueryData(
+          klantenService.listAuthorisedBrpGemeenten().queryKey,
+          [],
+        );
         for (const groupId of cachedGroupIds) {
           queryClient.setQueryData(
             identityService.listUsersInGroup(groupId).queryKey,
@@ -178,6 +201,12 @@ describe(ZaakCreateComponent.name, () => {
     screen.getByRole("textbox", { name: /initiator/i });
   const linkInitiatorButton = () =>
     screen.getByRole("button", { name: "actie.initiator.koppelen" });
+  const unlinkInitiatorButton = () =>
+    screen.getByRole("button", { name: "actie.initiator.ontkoppelen" });
+  const linkBagObjectButton = () =>
+    screen.getByRole("button", { name: "actie.bag-object.koppelen" });
+  const sidePanelTitle = (name: string) =>
+    screen.queryByRole("heading", { name });
   const submitButton = () =>
     screen.getByRole("button", { name: "actie.aanmaken" });
 
@@ -209,6 +238,61 @@ describe(ZaakCreateComponent.name, () => {
     await user.click(communicatiekanaalField());
     await user.click(
       await screen.findByRole("option", { name: "Rooksignalen" }),
+    );
+  };
+
+  const answerSearch = async (url: string, resultaten: unknown[]) => {
+    const request = await waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne(url),
+    );
+    request.flush({ resultaten });
+  };
+
+  const chooseSearchResult = async (rowName: RegExp, buttonName: string) => {
+    const row = await screen.findByRole("row", { name: rowName });
+    await user.click(within(row).getByRole("button", { name: buttonName }));
+  };
+
+  const linkPersoon = async () => {
+    await user.click(linkInitiatorButton());
+    await user.type(
+      await screen.findByRole("spinbutton", { name: "Bsn" }),
+      "999993896",
+    );
+    await user.click(screen.getByRole("button", { name: "actie.zoeken" }));
+    await answerSearch("/rest/klanten/personen", [fakePersoon]);
+    await chooseSearchResult(/999993896/, "actie.selecteren");
+    await waitFor(() =>
+      expect(sidePanelTitle("actie.initiator.koppelen")).toBeNull(),
+    );
+  };
+
+  const createBagObject = (identificatie: string, omschrijving: string) =>
+    fromPartial<GeneratedType<"RestBagObject">>({
+      identificatie,
+      omschrijving,
+      bagObjectType: "WOONPLAATS",
+    });
+
+  const linkBagObjecten = async (
+    ...bagObjecten: GeneratedType<"RestBagObject">[]
+  ) => {
+    await user.click(linkBagObjectButton());
+    await user.type(
+      await screen.findByRole("textbox", { name: "bag-objecten" }),
+      "fakeTrefwoord",
+    );
+    await user.click(screen.getByRole("button", { name: "actie.zoeken" }));
+    await answerSearch("/rest/bag/adres", bagObjecten);
+    for (const { identificatie } of bagObjecten) {
+      await chooseSearchResult(
+        new RegExp(required(identificatie, "identificatie")),
+        "actie.koppelen",
+      );
+    }
+    await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
+    await waitFor(() =>
+      expect(sidePanelTitle("actie.bag-object.koppelen")).toBeNull(),
     );
   };
 
@@ -351,7 +435,7 @@ describe(ZaakCreateComponent.name, () => {
       });
 
       it("should keep the groep and behandelaar that the user picked when they are read again", async () => {
-        const { fixture } = await renderZaakCreate();
+        await renderZaakCreate();
         await chooseZaaktype("test-cmmn-description-1");
         await waitFor(() =>
           expect(behandelaarField()).toHaveValue("test user"),
@@ -375,9 +459,10 @@ describe(ZaakCreateComponent.name, () => {
           [testUser, { username: "test-new-user-id", naam: "test new user" }],
         );
 
-        await waitFor(() =>
-          expect(fixture.componentInstance["groups"]()).toHaveLength(3),
-        );
+        await user.click(groepField());
+        expect(
+          await screen.findByRole("option", { name: "test new group" }),
+        ).toBeInTheDocument();
         await user.click(behandelaarField());
         expect(
           await screen.findByRole("option", { name: "test new user" }),
@@ -510,19 +595,21 @@ describe(ZaakCreateComponent.name, () => {
       );
     });
 
-    it("leaves the channel empty when the default channel is not in the list", async () => {
-      const { fixture } = await renderZaakCreate({
-        communicatiekanalen: ["Telefoon"],
-      });
+    it("leaves the channel empty when the default channel is not in the list, so that the user has to pick one before submitting", async () => {
+      await renderZaakCreate({ communicatiekanalen: ["Telefoon"] });
+      await chooseZaaktype("test-cmmn-description-1");
+      await waitFor(() => expect(groepField()).toHaveValue("test group CMMN"));
+      await user.type(omschrijvingField(), "fakeOmschrijving");
 
       await user.click(communicatiekanaalField());
+      const telefoonOption = await screen.findByRole("option", {
+        name: "Telefoon",
+      });
+      expect(telefoonOption).toHaveAttribute("aria-selected", "false");
+      expect(submitButton()).toBeDisabled();
 
-      expect(
-        await screen.findByRole("option", { name: "Telefoon" }),
-      ).toHaveAttribute("aria-selected", "false");
-      expect(
-        fixture.componentInstance["form"].controls.communicatiekanaal.value,
-      ).toBe("");
+      await user.click(telefoonOption);
+      expect(submitButton()).toBeEnabled();
     });
   });
 
@@ -561,172 +648,106 @@ describe(ZaakCreateComponent.name, () => {
     });
 
     it("is named after unlinking the initiator once an initiator is set", async () => {
-      const { fixture } = await renderWithInitiatorAllowed();
+      await renderWithInitiatorAllowed();
 
-      fixture.componentInstance[
-        "form"
-      ].controls.initiatorIdentificatie.setValue(bsnInitiator);
+      await linkPersoon();
 
-      expect(
-        await screen.findByRole("button", {
-          name: "actie.initiator.ontkoppelen",
-        }),
-      ).toBeEnabled();
-    });
-
-    it("hasInitiator() returns false when no initiator is set", async () => {
-      const { fixture } = await renderZaakCreate();
-
-      expect(fixture.componentInstance.hasInitiator()).toBe(false);
-    });
-
-    it("hasInitiator() returns true when an initiator is set", async () => {
-      const { fixture } = await renderZaakCreate();
-
-      fixture.componentInstance[
-        "form"
-      ].controls.initiatorIdentificatie.setValue(bsnInitiator);
-
-      expect(fixture.componentInstance.hasInitiator()).toBe(true);
+      expect(unlinkInitiatorButton()).toBeEnabled();
     });
 
     it("clears the initiator when the user unlinks it", async () => {
-      const { fixture } = await renderWithInitiatorAllowed();
-      const { initiatorIdentificatie } =
-        fixture.componentInstance["form"].controls;
-      initiatorIdentificatie.setValue(bsnInitiator);
+      await renderWithInitiatorAllowed();
+      await linkPersoon();
+      expect(screen.getByText("fakePersoonNaam")).toBeInTheDocument();
 
-      await user.click(
-        await screen.findByRole("button", {
-          name: "actie.initiator.ontkoppelen",
-        }),
-      );
+      await user.click(unlinkInitiatorButton());
 
-      expect(initiatorIdentificatie.value).toBeNull();
       expect(linkInitiatorButton()).toBeEnabled();
+      expect(screen.queryByText("fakePersoonNaam")).not.toBeInTheDocument();
+    });
+
+    it("opens the side panel to choose an initiator", async () => {
+      await renderWithInitiatorAllowed();
+      expect(sidePanelTitle("actie.initiator.koppelen")).toBeNull();
+
+      await user.click(linkInitiatorButton());
+
+      await waitFor(() =>
+        expect(sidePanelTitle("actie.initiator.koppelen")).toBeVisible(),
+      );
+    });
+
+    it("closes the side panel once a person is chosen, and creates the zaak with that person as initiator", async () => {
+      const { createZaak } = await renderWithInitiatorAllowed();
+
+      await linkPersoon();
+      expect(screen.getByText("fakePersoonNaam")).toBeInTheDocument();
+      await fillOtherRequiredFields();
+      await user.click(submitButton());
+
+      await waitFor(() =>
+        expect(createZaak).toHaveBeenCalledWith(
+          expect.objectContaining({
+            zaak: expect.objectContaining({
+              initiatorIdentificatie: expect.objectContaining({
+                type: "BSN",
+                bsn: "999993896",
+                temporaryPersonId: "fake-temporary-person-id",
+              }),
+            }),
+          }),
+          expect.anything(),
+        ),
+      );
+    });
+
+    it("says why a company without any identification cannot be chosen, and keeps the side panel open to choose another", async () => {
+      await renderWithInitiatorAllowed();
+      await user.click(linkInitiatorButton());
+      await user.click(
+        await screen.findByRole("tab", { name: /betrokkene\.bedrijf/ }),
+      );
+      await user.type(
+        await screen.findByRole("spinbutton", { name: "Kvknummer" }),
+        "12345678",
+      );
+      await user.click(screen.getByRole("button", { name: "actie.zoeken" }));
+      await answerSearch("/rest/klanten/bedrijven", [
+        fromPartial<GeneratedType<"RestBedrijf">>({
+          naam: "fakeBedrijfNaam",
+          kvkNummer: "12345678",
+        }),
+      ]);
+
+      await chooseSearchResult(/fakeBedrijfNaam/, "actie.selecteren");
+
+      expect(
+        await screen.findByText("msg.error.bedrijf.geen.identificatie"),
+      ).toBeInTheDocument();
+      expect(linkInitiatorButton()).toBeEnabled();
+      expect(sidePanelTitle("actie.initiator.koppelen")).toBeVisible();
     });
   });
 
   describe("BAG object button", () => {
-    const bagObject = (omschrijving: string) =>
-      fromPartial<GeneratedType<"RestBagObject">>({ omschrijving });
-
-    it("hasBagObject() returns false when no BAG objects are linked", async () => {
-      const { fixture } = await renderZaakCreate();
-
-      expect(fixture.componentInstance.hasBagObject()).toBe(false);
-    });
-
-    it("hasBagObject() returns true when BAG objects are linked", async () => {
-      const { fixture } = await renderZaakCreate();
-
-      fixture.componentInstance["form"].controls.bagObjecten.setValue([
-        bagObject("Teststraat 1"),
-      ]);
-
-      expect(fixture.componentInstance.hasBagObject()).toBe(true);
-    });
-
-    it("clears the BAG objects when the user removes them", async () => {
-      const { fixture } = await renderZaakCreate();
-      const { bagObjecten } = fixture.componentInstance["form"].controls;
-      bagObjecten.setValue([bagObject("Teststraat 1")]);
-
-      await user.click(
-        await screen.findByRole("button", { name: "actie.wissen" }),
-      );
-
-      expect(bagObjecten.value).toEqual([]);
-    });
-
-    it("bagDisplayValue() joins omschrijving values when total length ≤ 100", async () => {
-      const { fixture } = await renderZaakCreate();
-
-      expect(
-        fixture.componentInstance["bagDisplayValue"]([
-          bagObject("Straat 1"),
-          bagObject("Straat 2"),
-        ]),
-      ).toBe("Straat 1 | Straat 2");
-    });
-
-    it("bagDisplayValue() returns translated count label when total length > 100", async () => {
-      const { fixture } = await renderZaakCreate();
-      const longOmschrijving = "A".repeat(60);
-
-      expect(
-        fixture.componentInstance["bagDisplayValue"]([
-          bagObject(longOmschrijving),
-          bagObject(longOmschrijving),
-        ]),
-      ).toBe("msg.aantal.bag-objecten.geselecteerd");
-    });
-  });
-
-  describe("sidenav", () => {
-    it("sets activeSideAction and opens sidenav for initiator action", async () => {
-      const { fixture } = await renderZaakCreate();
-
-      await fixture.componentInstance["openSideNav"](
-        "actie.initiator.koppelen",
-      );
-
-      expect(fixture.componentInstance["activeSideAction"]()).toBe(
-        "actie.initiator.koppelen",
-      );
-      expect(fixture.componentInstance["actionsSidenav"]().opened).toBe(true);
-    });
-
-    it("sets activeSideAction and opens sidenav for BAG action", async () => {
-      const { fixture } = await renderZaakCreate();
-
-      await user.click(
-        screen.getByRole("button", { name: "actie.bag-object.koppelen" }),
-      );
-
-      expect(fixture.componentInstance["activeSideAction"]()).toBe(
-        "actie.bag-object.koppelen",
-      );
-      expect(fixture.componentInstance["actionsSidenav"]().opened).toBe(true);
-    });
-
-    it("renders zac-klant-koppel for initiator action", async () => {
-      const { fixture } = await renderZaakCreate();
-
-      await fixture.componentInstance["openSideNav"](
-        "actie.initiator.koppelen",
-      );
-
-      expect(
-        await screen.findByText("actie.initiator.koppelen"),
-      ).toBeInTheDocument();
-    });
-
-    it("renders zac-bag-zoek for BAG action", async () => {
+    it("opens the side panel to choose BAG objects", async () => {
       await renderZaakCreate();
+      expect(sidePanelTitle("actie.bag-object.koppelen")).toBeNull();
 
-      await user.click(
-        screen.getByRole("button", { name: "actie.bag-object.koppelen" }),
+      await user.click(linkBagObjectButton());
+
+      await waitFor(() =>
+        expect(sidePanelTitle("actie.bag-object.koppelen")).toBeVisible(),
       );
-
-      expect(
-        await screen.findByText("actie.bag-object.koppelen"),
-      ).toBeInTheDocument();
     });
-  });
 
-  describe("formSubmit()", () => {
-    it("includes selected BAG objects in the submit payload", async () => {
-      const bagObject = fromPartial<GeneratedType<"RestBagObject">>({
-        omschrijving: "Teststraat 1",
-      });
-      const { fixture, createZaak } = await renderZaakCreate();
+    it("creates the zaak with the linked BAG objects", async () => {
+      const bagObject = createBagObject("fakeBagId1", "Teststraat 1");
+      const { createZaak } = await renderZaakCreate();
       await chooseZaaktype("test-cmmn-description-1");
       await waitFor(() => expect(groepField()).toHaveValue("test group CMMN"));
       await fillOtherRequiredFields();
-      fixture.componentInstance["form"].controls.bagObjecten.setValue([
-        bagObject,
-      ]);
+      await linkBagObjecten(bagObject);
 
       await user.click(submitButton());
 
@@ -737,45 +758,50 @@ describe(ZaakCreateComponent.name, () => {
         ),
       );
     });
-  });
 
-  describe("initiatorSelected()", () => {
-    it("sets initiatorIdentificatie value and closes the sidenav", async () => {
-      const { fixture } = await renderZaakCreate();
-      await fixture.componentInstance["openSideNav"](
-        "actie.initiator.koppelen",
+    it("clears the BAG objects when the user removes them, and creates the zaak without them", async () => {
+      const { createZaak } = await renderZaakCreate();
+      await chooseZaaktype("test-cmmn-description-1");
+      await waitFor(() => expect(groepField()).toHaveValue("test group CMMN"));
+      await fillOtherRequiredFields();
+      await linkBagObjecten(createBagObject("fakeBagId1", "Teststraat 1"));
+      expect(screen.getByText("Teststraat 1")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "actie.wissen" }));
+
+      expect(linkBagObjectButton()).toBeEnabled();
+      expect(screen.queryByText("Teststraat 1")).not.toBeInTheDocument();
+      await user.click(submitButton());
+      await waitFor(() =>
+        expect(createZaak).toHaveBeenCalledWith(
+          expect.objectContaining({ bagObjecten: [] }),
+          expect.anything(),
+        ),
       );
-
-      await fixture.componentInstance.initiatorSelected(
-        fromPartial<GeneratedType<"RestPersoon">>({
-          identificatieType: "BSN",
-          bsn: "123456789",
-        }),
-      );
-
-      expect(
-        fixture.componentInstance["form"].controls.initiatorIdentificatie.value,
-      ).toEqual(expect.objectContaining({ type: "BSN" }));
-      expect(fixture.componentInstance["actionsSidenav"]().opened).toBe(false);
     });
 
-    it("says why a company without any identification cannot be chosen, and keeps the side panel open to choose another", async () => {
-      const { fixture } = await renderZaakCreate();
-      await fixture.componentInstance["openSideNav"](
-        "actie.initiator.koppelen",
+    it("shows the omschrijving of every linked BAG object when they fit in 100 characters", async () => {
+      await renderZaakCreate();
+
+      await linkBagObjecten(
+        createBagObject("fakeBagId1", "Straat 1"),
+        createBagObject("fakeBagId2", "Straat 2"),
       );
 
-      await fixture.componentInstance.initiatorSelected(
-        fromPartial<GeneratedType<"RestBedrijf">>({ naam: "fakeBedrijf" }),
+      expect(screen.getByText("Straat 1 | Straat 2")).toBeInTheDocument();
+    });
+
+    it("shows how many BAG objects are linked when their omschrijvingen do not fit in 100 characters", async () => {
+      await renderZaakCreate();
+
+      await linkBagObjecten(
+        createBagObject("fakeBagId1", "A".repeat(60)),
+        createBagObject("fakeBagId2", "A".repeat(60)),
       );
 
       expect(
-        await screen.findByText("msg.error.bedrijf.geen.identificatie"),
+        screen.getByText("msg.aantal.bag-objecten.geselecteerd"),
       ).toBeInTheDocument();
-      expect(
-        fixture.componentInstance["form"].controls.initiatorIdentificatie.value,
-      ).toBeNull();
-      expect(fixture.componentInstance["actionsSidenav"]().opened).toBe(true);
     });
   });
 
@@ -923,30 +949,36 @@ describe(ZaakCreateComponent.name, () => {
     });
 
     it("removes the initiator and does not let the user add one when the new zaaktype has neither the KVK nor the BRP koppeling", async () => {
-      const { fixture } = await renderWithSettingsFromServer();
+      const settingsWithoutKoppelingen: ZaaktypeSettings = {
+        ...bpmnSettings,
+        omschrijving: "test-cmmn-description-1 without koppelingen",
+      };
+      await renderZaakCreate({
+        zaaktypen: [cmmnSettings, settingsWithoutKoppelingen],
+        areSettingsReadFromServer: true,
+      });
       await chooseZaaktype("test-cmmn-description-1");
       await answer("test-cmmn-zaaktype-1", cmmnSettings);
       await zaaktypeSettingsAreApplied();
-      await fixture.componentInstance.initiatorSelected(
-        fromPartial<GeneratedType<"RestPersoon">>({
-          identificatieType: "BSN",
-          bsn: "999993896",
-          naam: "fakeInitiatorNaam",
-        }),
-      );
-      expect(await screen.findByText("fakeInitiatorNaam")).toBeInTheDocument();
+      await linkPersoon();
+      expect(screen.getByText("fakePersoonNaam")).toBeInTheDocument();
       expect(initiatorField()).toBeEnabled();
 
-      fixture.componentInstance["form"].controls.zaaktype.setValue({
-        uuid: "test-bpmn-zaaktype-1",
-        omschrijving: "test-bpmn-description-1",
-      });
-      await answer("test-bpmn-zaaktype-1", bpmnSettings);
+      await user.click(zaaktypeField());
+      await user.click(
+        await screen.findByRole("option", {
+          name: "test-cmmn-description-1 without koppelingen",
+        }),
+      );
+      const request = await settingsRequest("test-bpmn-zaaktype-1");
+      expect(screen.getByText("fakePersoonNaam")).toBeInTheDocument();
+      request.flush(settingsWithoutKoppelingen);
 
       await waitFor(() =>
-        expect(screen.queryByText("fakeInitiatorNaam")).not.toBeInTheDocument(),
+        expect(screen.queryByText("fakePersoonNaam")).not.toBeInTheDocument(),
       );
       expect(initiatorField()).toBeDisabled();
+      expect(linkInitiatorButton()).toBeDisabled();
     });
 
     it("creates the zaak with only the uuid of the chosen zaaktype", async () => {
@@ -1032,7 +1064,7 @@ describe(ZaakCreateComponent.name, () => {
       koppeling: ZaakCreateKoppeling,
       options: Pick<
         NonNullable<Parameters<typeof renderZaakCreate>[0]>,
-        "createZaak" | "prepare"
+        "createZaak" | "prepare" | "zaaktypen"
       > = {},
     ) =>
       renderZaakCreate({
@@ -1149,11 +1181,32 @@ describe(ZaakCreateComponent.name, () => {
     });
 
     it("keeps the chosen zaaktype when the relation changes to one that still offers it", async () => {
-      const zaak = createCurrentZaak();
-      const { fixture, rerender } = await renderLinked({
-        zaak,
-        relatieType: "GERELATEERD",
+      const zaak = createCurrentZaak({
+        zaaktype: fromPartial<GeneratedType<"RestZaaktype">>({
+          uuid: "fake-current-zaaktype-uuid",
+          zaaktypeRelaties: [
+            { zaaktypeUuid: "fake-deelzaaktype-uuid", relatieType: "DEELZAAK" },
+            {
+              zaaktypeUuid: "fake-second-deelzaaktype-uuid",
+              relatieType: "DEELZAAK",
+            },
+          ],
+        }),
       });
+      const { rerender } = await renderLinked(
+        { zaak, relatieType: "GERELATEERD" },
+        {
+          zaaktypen: [
+            deelzaaktype,
+            {
+              ...deelzaaktype,
+              uuid: "fake-second-deelzaaktype-uuid",
+              omschrijving: "fakeSecondDeelzaaktype",
+            },
+            otherZaaktype,
+          ],
+        },
+      );
       await chooseZaaktype("fakeDeelzaaktype");
       await zaaktypeSettingsAreApplied();
 
@@ -1162,7 +1215,10 @@ describe(ZaakCreateComponent.name, () => {
         partialUpdate: true,
       });
 
-      expect(fixture.componentInstance["caseTypes"]()).toHaveLength(1);
+      expect(await offeredZaaktypen()).toEqual([
+        "fakeDeelzaaktype",
+        "fakeSecondDeelzaaktype",
+      ]);
       expect(zaaktypeField()).toHaveValue("fakeDeelzaaktype");
     });
 

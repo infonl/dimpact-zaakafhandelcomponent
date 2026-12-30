@@ -28,7 +28,7 @@ const setup = async () => {
   const dialogRefMock = { close: jest.fn(), disableClose: false };
   let pending!: ReturnType<typeof injectPendingTestMutation<Reden>>;
 
-  const { fixture } = await render(ZaakAfbrekenDialogFormComponent, {
+  await render(ZaakAfbrekenDialogFormComponent, {
     providers: [
       provideTranslateService(),
       {
@@ -47,7 +47,6 @@ const setup = async () => {
 
   return {
     user: userEvent.setup(),
-    component: fixture.componentInstance,
     dialogRefMock,
     ...pending,
   };
@@ -55,6 +54,11 @@ const setup = async () => {
 
 const submitButton = () =>
   screen.getByRole("button", { name: "actie.zaak.afbreken" });
+
+const cancelButton = () =>
+  screen.getByRole("button", { name: "actie.annuleren" });
+
+const closeButton = () => screen.getByRole("button", { name: "actie.sluiten" });
 
 const redenSelect = () =>
   screen.getByRole("combobox", { name: /actie\.zaak\.afbreken\.reden/i });
@@ -94,13 +98,14 @@ describe(ZaakAfbrekenDialogFormComponent.name, () => {
   });
 
   it("cannot be closed while the mutation is pending", async () => {
-    const { user, component, dialogRefMock } = await setup();
+    const { user, dialogRefMock } = await setup();
 
     await selectReden(user);
     await user.click(submitButton());
 
     await waitFor(() => expect(dialogRefMock.disableClose).toBe(true));
-    component["close"]();
+    expect(cancelButton()).toBeDisabled();
+    expect(closeButton()).toBeDisabled();
     expect(dialogRefMock.close).not.toHaveBeenCalled();
   });
 
@@ -116,9 +121,14 @@ describe(ZaakAfbrekenDialogFormComponent.name, () => {
     );
   });
 
-  it("close() dismisses the dialog with false", async () => {
-    const { component, dialogRefMock } = await setup();
-    component["close"]();
+  it.each([
+    { name: "cancel", button: cancelButton },
+    { name: "close", button: closeButton },
+  ])("closes with false when the user clicks $name", async ({ button }) => {
+    const { user, dialogRefMock } = await setup();
+
+    await user.click(button());
+
     expect(dialogRefMock.close).toHaveBeenCalledWith(false);
   });
 });
