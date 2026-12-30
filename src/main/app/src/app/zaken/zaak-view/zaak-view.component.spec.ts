@@ -325,7 +325,7 @@ describe(ZaakViewComponent.name, () => {
         await screen.findByRole("button", { name: "notities (3)" }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("heading", { level: 3, name: "notities (3)" }),
+        screen.getByRole("heading", { level: 2, name: "notities (3)" }),
       ).toBeInTheDocument();
     });
 
@@ -343,7 +343,7 @@ describe(ZaakViewComponent.name, () => {
       expect(openSpy).toHaveBeenCalled();
       expect(
         await screen.findByRole("heading", {
-          level: 3,
+          level: 2,
           name: "notities (2)",
         }),
       ).toBeInTheDocument();
