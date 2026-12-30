@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: EUPL-1.2+
 #
 
-FROM eclipse-temurin:25.0.5.1_2-jre-ubi10-minimal@sha256:f0805a891c26729551234c2e14ee72875bbb43219667d05835b70ab1cb598dad AS runtime
+FROM eclipse-temurin:25.0.5.1_2-jre-ubi10-minimal@sha256:83294cb6709f96553833aec5bdf60057860d034e47c3ded4edf183bdd142508a AS runtime
 ARG branchName
 ARG commitHash
 ARG versionNumber
@@ -32,6 +32,16 @@ LABEL version=""
 
 # Add user to run our application
 RUN useradd -u 1001 -g users --no-log-init -s /sbin/nologin -c "Default Application User" default
+
+# Remove packages ZAC does not need at runtime to reduce the attack surface (and image scan findings).
+# shadow-utils is only needed for the useradd above. rpm and sqlite-libs go last: rpm needs sqlite-libs
+# and curl, and cannot run once they are gone.
+RUN rpm -e --nodeps \
+    shadow-utils tar cyrus-sasl-lib wget gnupg2 \
+    binutils binutils-gold \
+    elfutils-debuginfod-client elfutils-libs elfutils-libelf elfutils-default-yama-scope \
+    microdnf libdnf librepo libsolv libmodulemd librhsm \
+    curl libcurl-minimal rpm rpm-libs rpm-sequoia sqlite-libs
 
 # Copy build timestamp (used by HealthCheckService.java)
 RUN date -Iseconds > /build_timestamp.txt
