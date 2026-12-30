@@ -8,16 +8,20 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { By } from "@angular/platform-browser";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
 import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY } from "rxjs";
-import { createQueryOptions, fromPartial, required } from "src/test-helpers";
+import {
+  createQueryOptions,
+  fromPartial,
+  ownerOf,
+  required,
+} from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { provideZacDateAdapter } from "../../date-time";
@@ -67,7 +71,6 @@ const NOT_LINKABLE_REASONS: NonNullable<
 ];
 
 describe(ZaakLinkComponent.name, () => {
-  let fixture: ComponentFixture<ZaakLinkComponent>;
   let httpTestingController: HttpTestingController;
 
   const user = userEvent.setup({ delay: null });
@@ -95,7 +98,6 @@ describe(ZaakLinkComponent.name, () => {
       ],
     });
 
-    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
 
     const utilService = TestBed.inject(UtilService);
@@ -856,13 +858,13 @@ describe(ZaakLinkComponent.name, () => {
         startableZaaktype,
       ]);
       await openNewZaakTab();
-      expect(
-        await screen.findByRole("heading", { name: "actie.zaak.aanmaken" }),
-      ).toBeInTheDocument();
+      const zaakAanmakenForm = await screen.findByRole("form", {
+        name: "actie.zaak.aanmaken",
+      });
 
-      fixture.debugElement
-        .query(By.directive(ZaakCreateComponent))
-        .componentInstance.zaakCreated.emit("ZAAK-2026-003");
+      ownerOf(zaakAanmakenForm, ZaakCreateComponent).zaakCreated.emit(
+        "ZAAK-2026-003",
+      );
 
       expect(zaakLinked).toHaveBeenCalled();
       expect(sideNav.close).toHaveBeenCalled();

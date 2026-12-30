@@ -7,11 +7,11 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { LOCALE_ID } from "@angular/core";
 import { DeferBlockBehavior, TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
-import { By } from "@angular/platform-browser";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { queryOptions } from "@tanstack/angular-query-experimental";
-import { render, waitFor } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { BehaviorSubject, of } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
 import { createQueryOptions, fromPartial, required } from "src/test-helpers";
@@ -29,7 +29,6 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakDialogService } from "../zaak-dialog.service";
 import { ZakenService } from "../zaken.service";
 import { ZaakSideActionService } from "./services/zaak-side-action.service";
-import { ZaakInitiatorPanelComponent } from "./zaak-initiator-panel/zaak-initiator-panel.component";
 import { ZaakViewComponent } from "./zaak-view.component";
 
 const planItemsQuery = (planItems: GeneratedType<"RestPlanItem">[]) =>
@@ -240,26 +239,40 @@ describe(ZaakViewComponent.name, () => {
   });
 
   describe("what the initiator panel is wired to", () => {
-    const renderInitiatorPanel = async () => {
-      const { fixture, openDialog, sideActions } = await renderZaak(zaak);
-      const initiatorPanel = fixture.debugElement.query(
-        By.directive(ZaakInitiatorPanelComponent),
-      ).componentInstance as ZaakInitiatorPanelComponent;
-      return { initiatorPanel, openDialog, sideActions };
+    const clickInitiatorButton = async (name: string) => {
+      const view = await renderZaak({
+        ...zaak,
+        zaaktype: fromPartial<GeneratedType<"RestZaaktype">>({
+          ...zaak.zaaktype,
+          zaakafhandelparameters: {
+            betrokkeneKoppelingen: {
+              isBrpKoppelenEnabled: true,
+              isKvkKoppelenEnabled: true,
+            },
+          },
+        }),
+        rechten: {
+          ...zaak.rechten,
+          canToevoegenInitiatorBedrijf: true,
+          canVerwijderenInitiator: true,
+        },
+      });
+      await userEvent
+        .setup()
+        .click(await screen.findByRole("button", { name }));
+      return view;
     };
 
     it("opens the koppel side-action when the panel asks to add or edit", async () => {
-      const { initiatorPanel, sideActions } = await renderInitiatorPanel();
-
-      initiatorPanel.addOrEdit.emit();
+      const { sideActions } = await clickInitiatorButton(
+        "actie.initiator.wijzigen",
+      );
 
       expect(sideActions.activeAction()).toBe("actie.initiator.koppelen");
     });
 
     it("asks for a reason when the panel asks to ontkoppel the initiator", async () => {
-      const { initiatorPanel, openDialog } = await renderInitiatorPanel();
-
-      initiatorPanel.delete.emit();
+      const { openDialog } = await clickInitiatorButton("actie.ontkoppelen");
 
       expect(openDialog).toHaveBeenCalled();
     });

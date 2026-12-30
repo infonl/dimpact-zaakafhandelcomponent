@@ -4,10 +4,10 @@
  */
 import { AbstractControl, FormControl, FormGroup } from "@angular/forms";
 import { MatFormField } from "@angular/material/form-field";
-import { By } from "@angular/platform-browser";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { ComponentInput, render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
+import { ownerOf } from "src/test-helpers";
 import { ZacSelect } from "./select";
 
 type TestOption = {
@@ -158,11 +158,9 @@ describe(ZacSelect.name, () => {
     const subscriptSizing = async (
       inputs: Parameters<typeof renderSelect>[0] = {},
     ) => {
-      const { fixture } = await renderSelect(inputs);
-      const formField: MatFormField = fixture.debugElement.query(
-        By.directive(MatFormField),
-      ).componentInstance;
-      return formField.subscriptSizing;
+      await renderSelect(inputs);
+      return ownerOf(screen.getByRole("combobox"), MatFormField)
+        .subscriptSizing;
     };
 
     it("should keep a fixed hint height by default, so the fields of a form stay aligned", async () => {

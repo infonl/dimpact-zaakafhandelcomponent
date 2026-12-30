@@ -7,14 +7,13 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { LOCALE_ID } from "@angular/core";
 import { DeferBlockBehavior, TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
-import { By } from "@angular/platform-browser";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { queryOptions } from "@tanstack/angular-query-experimental";
-import { render, waitFor } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { BehaviorSubject, of } from "rxjs";
 import { createQueryOptions, fromPartial, required } from "src/test-helpers";
-import { BagZoekComponent } from "../../bag/bag-zoek/bag-zoek.component";
 import { BAGService } from "../../bag/bag.service";
 import { KlantenService } from "../../klanten/klanten.service";
 import { PlanItemsService } from "../../plan-items/plan-items.service";
@@ -23,7 +22,6 @@ import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakDialogService } from "../zaak-dialog.service";
 import { ZaakSideActionService } from "./services/zaak-side-action.service";
-import { ZaakDetailsCardComponent } from "./zaak-details-card/zaak-details-card.component";
 import { ZaakViewComponent } from "./zaak-view.component";
 
 const planItemsQuery = (planItems: GeneratedType<"RestPlanItem">[]) =>
@@ -34,6 +32,8 @@ const planItemsQuery = (planItems: GeneratedType<"RestPlanItem">[]) =>
   }) as ReturnType<PlanItemsService["listHumanTaskPlanItemsQuery"]>;
 
 describe(ZaakViewComponent.name, () => {
+  const user = userEvent.setup();
+
   const zaak = fromPartial<GeneratedType<"RestZaak">>({
     uuid: "1234",
     zaaktype: fromPartial<GeneratedType<"RestZaaktype">>({
@@ -146,9 +146,12 @@ describe(ZaakViewComponent.name, () => {
 
   const renderWithOpenSpy = async (
     zaakToShow: GeneratedType<"RestZaak"> = zaak,
+    options: Parameters<typeof renderZaak>[1] = {},
   ) => {
-    const { fixture, component, openDialog, sideActions } =
-      await renderZaak(zaakToShow);
+    const { fixture, component, openDialog, sideActions } = await renderZaak(
+      zaakToShow,
+      options,
+    );
     const openSideNav = jest
       .spyOn(component.actionsSidenav(), "open")
       .mockResolvedValue("open");
@@ -266,50 +269,86 @@ describe(ZaakViewComponent.name, () => {
   });
 
   describe("wiring between the zaak view and the details card", () => {
-    const renderDetailsCard = async () => {
-      const { fixture, openDialog, openSideNav, sideActions } =
-        await renderWithOpenSpy({
+    let originalResizeObserver: typeof global.ResizeObserver;
+
+    beforeEach(() => {
+      // the locatie tab renders an OpenLayers map, which observes its container
+      originalResizeObserver = global.ResizeObserver;
+      global.ResizeObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      };
+    });
+
+    afterEach(() => {
+      global.ResizeObserver = originalResizeObserver;
+    });
+
+    const renderDetailsCard = (
+      fields: Partial<GeneratedType<"RestZaak">> = {},
+      gekoppeldeBagObjecten: GeneratedType<"RestBagObjectGegevens">[] = [],
+    ) =>
+      renderWithOpenSpy(
+        {
           ...zaak,
           rechten: {
             ...zaak.rechten,
             canWijzigen: true,
             canWijzigenLocatie: true,
           },
-        });
-      const detailsCard = fixture.debugElement.query(
-        By.directive(ZaakDetailsCardComponent),
-      ).componentInstance as ZaakDetailsCardComponent;
-      return { detailsCard, openDialog, openSideNav, sideActions };
-    };
+          ...fields,
+        },
+        { gekoppeldeBagObjecten },
+      );
+
+    const openTab = async (name: RegExp) =>
+      user.click(await screen.findByRole("tab", { name }));
 
     it("opens the wijzigen side action when the card asks to edit the zaak", async () => {
-      const { sideActions, openSideNav, detailsCard } =
-        await renderDetailsCard();
+      const { sideActions, openSideNav } = await renderDetailsCard();
 
-      detailsCard.editCaseDetails.emit();
+      await user.click(
+        screen.getByRole("button", { name: "actie.zaak.wijzigen" }),
+      );
 
       expect(openSideNav).toHaveBeenCalled();
       expect(sideActions.activeAction()).toBe("actie.zaak.wijzigen");
     });
 
     it("opens the locatie side action when the card asks to edit the locatie", async () => {
-      const { sideActions, openSideNav, detailsCard } =
-        await renderDetailsCard();
+      const { sideActions, openSideNav } = await renderDetailsCard({
+        zaakgeometrie: fromPartial<GeneratedType<"RestGeometry">>({
+          type: "POINT",
+          point: { longitude: 5, latitude: 52 },
+        }),
+      });
 
-      detailsCard.editLocationDetails.emit();
+      await openTab(/locatie/);
+      await user.click(
+        await screen.findByRole("button", {
+          name: "actie.zaak.locatie.wijzigen",
+        }),
+      );
 
       expect(openSideNav).toHaveBeenCalled();
       expect(sideActions.activeAction()).toBe("actie.zaak.locatie.koppelen");
     });
 
     it("opens the ontkoppelen dialog for the gerelateerde zaak the card reports", async () => {
-      const { openDialog, detailsCard } = await renderDetailsCard();
+      const { openDialog } = await renderDetailsCard({
+        gerelateerdeZaken: [
+          fromPartial<GeneratedType<"RestGerelateerdeZaak">>({
+            identificatie: "fakeGerelateerdeZaakIdentificatie",
+            relatieType: "VERVOLG",
+            canOntkoppelen: true,
+          }),
+        ],
+      });
 
-      detailsCard.zaakOntkoppelen.emit(
-        fromPartial<GeneratedType<"RestGerelateerdeZaak">>({
-          identificatie: "fakeGerelateerdeZaakIdentificatie",
-          relatieType: "VERVOLG",
-        }),
+      await openTab(/gerelateerde-zaken/);
+      await user.click(
+        await screen.findByRole("button", { name: "actie.zaak.ontkoppelen" }),
       );
 
       expect(
@@ -324,23 +363,30 @@ describe(ZaakViewComponent.name, () => {
     });
 
     it("opens the verwijder dialog for the bag object the card reports", async () => {
-      const { detailsCard } = await renderDetailsCard();
-
-      const zaakDialogService = TestBed.inject(ZaakDialogService);
+      const bagObject = fromPartial<GeneratedType<"RestBagObject">>({
+        identificatie: "fakeBagObjectIdentificatie",
+        bagObjectType: "PAND",
+        omschrijving: "fakeBagObjectOmschrijving",
+      });
+      await renderDetailsCard({}, [
+        fromPartial<GeneratedType<"RestBagObjectGegevens">>({
+          uuid: "fakeBagObjectGegevensUuid",
+          bagObject,
+          zaakobject: bagObject,
+        }),
+      ]);
       const openVerwijderBagObject = jest
-        .spyOn(zaakDialogService, "openVerwijderBagObject")
+        .spyOn(TestBed.inject(ZaakDialogService), "openVerwijderBagObject")
         .mockReturnValue(
           fromPartial<MatDialogRef<RedenDialogFormComponent>>({
             afterClosed: () => of(undefined),
           }),
         );
 
-      detailsCard.bagObjectVerwijderen.emit(
-        fromPartial<GeneratedType<"RestBagObjectGegevens">>({
-          uuid: "fakeBagObjectGegevensUuid",
-          zaakobject: fromPartial<GeneratedType<"RestBagObject">>({
-            omschrijving: "fakeBagObjectOmschrijving",
-          }),
+      await openTab(/bag-objecten/);
+      await user.click(
+        await screen.findByRole("button", {
+          name: "actie.bag-object.ontkoppelen",
         }),
       );
 
@@ -352,46 +398,42 @@ describe(ZaakViewComponent.name, () => {
   });
 
   describe("the BAG object koppelen side action", () => {
-    const openBagZoek = async (
-      gekoppeldeBagObjecten: GeneratedType<"RestBagObjectGegevens">[] = [],
-    ) => {
-      const { fixture, sideActions } = await renderZaak(zaak, {
-        gekoppeldeBagObjecten,
-      });
-      sideActions.activeAction.set("actie.bag-object.koppelen");
-      const bagZoek = await waitFor(
-        () =>
-          required(
-            fixture.debugElement.query(By.directive(BagZoekComponent)),
-            "BAG search",
-          ).componentInstance as BagZoekComponent,
-      );
-      return { bagZoek };
-    };
-
-    it("makes the BAG search selectable", async () => {
-      const { bagZoek } = await openBagZoek();
-
-      expect(bagZoek.isSelectable()).toBe(true);
+    const bagObject = fromPartial<GeneratedType<"RestBagObject">>({
+      identificatie: "fakeBagObjectIdentificatie",
+      bagObjectType: "WOONPLAATS",
+      omschrijving: "fakeBagObjectOmschrijving",
     });
 
-    it("passes the bag objecten that are linked to the zaak to the BAG search", async () => {
-      const gekoppeldBagObject = fromPartial<GeneratedType<"RestBagObject">>({
-        identificatie: "fakeGekoppeldBagObjectIdentificatie",
-        bagObjectType: "ADRES",
-        omschrijving: "fakeGekoppeldBagObjectOmschrijving",
-      });
-      const { bagZoek } = await openBagZoek([
+    const findKoppelButton = async (
+      gekoppeldeBagObjecten: GeneratedType<"RestBagObjectGegevens">[] = [],
+    ) => {
+      const { sideActions } = await renderZaak(zaak, { gekoppeldeBagObjecten });
+      sideActions.open("actie.bag-object.koppelen");
+      await user.type(
+        await screen.findByRole("textbox", { name: "bag-objecten" }),
+        "fakeTrefwoord{Enter}",
+      );
+      const request = await waitFor(() =>
+        TestBed.inject(HttpTestingController).expectOne("/rest/bag/adres"),
+      );
+      request.flush({ resultaten: [bagObject], totaal: 1 });
+      return screen.findByRole("button", { name: "actie.koppelen" });
+    };
+
+    it("lets the employee koppel a BAG object that the search found", async () => {
+      expect(await findKoppelButton()).toBeEnabled();
+    });
+
+    it("does not let the employee koppel a BAG object that is already linked to the zaak", async () => {
+      const koppelButton = await findKoppelButton([
         fromPartial<GeneratedType<"RestBagObjectGegevens">>({
           uuid: "fakeGekoppeldBagObjectGegevensUuid",
-          bagObject: gekoppeldBagObject,
-          zaakobject: gekoppeldBagObject,
+          bagObject,
+          zaakobject: bagObject,
         }),
       ]);
 
-      await waitFor(() =>
-        expect(bagZoek.gekoppeldeBagObjecten()).toEqual([gekoppeldBagObject]),
-      );
+      await waitFor(() => expect(koppelButton).toBeDisabled());
     });
   });
 });

@@ -7,7 +7,8 @@ import {
   HttpTestingController,
   TestRequest,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { Provider } from "@angular/core";
+import { ComponentFixtureAutoDetect, TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
@@ -40,7 +41,6 @@ const notitie = (fields: Partial<GeneratedType<"RestNote">> = {}) =>
   });
 
 describe(NotitiesComponent.name, () => {
-  let fixture: ComponentFixture<NotitiesComponent>;
   let rerender: RenderResult<NotitiesComponent>["rerender"];
   let httpTestingController: HttpTestingController;
   let sideNav: MatDrawer;
@@ -48,15 +48,17 @@ describe(NotitiesComponent.name, () => {
   async function setup({
     notities = [],
     notitieRechten,
+    providers = [],
   }: {
     notities?: GeneratedType<"RestNote">[];
     notitieRechten?: GeneratedType<"RestNotitieRechten">;
+    providers?: Provider[];
   } = {}) {
     sideNav = fromPartial<MatDrawer>({ close: jest.fn() });
 
-    ({ fixture, rerender } = await render(NotitiesComponent, {
+    ({ rerender } = await render(NotitiesComponent, {
       inputs: { sideNav, zaakUuid: "fakeZaakUuid", notitieRechten },
-      providers: [provideTranslateService()],
+      providers: [provideTranslateService(), ...providers],
     }));
 
     httpTestingController = TestBed.inject(HttpTestingController);
@@ -381,8 +383,9 @@ describe(NotitiesComponent.name, () => {
         await setup({
           notities: [notitie({ id: 1, tekst: "fakeBestaandeTekst" })],
           notitieRechten,
+          // afterRenderEffect only waits for the new notitie when Angular itself renders the component, as in the app
+          providers: [{ provide: ComponentFixtureAutoDetect, useValue: true }],
         });
-        fixture.autoDetectChanges();
 
         const request = await addNotitie("fakeNieuweTekst");
         await answerMutation(request, { ...request.request.body, id: 2 });

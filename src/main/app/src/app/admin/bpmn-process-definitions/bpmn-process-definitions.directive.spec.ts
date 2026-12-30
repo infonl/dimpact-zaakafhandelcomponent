@@ -3,19 +3,21 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { By } from "@angular/platform-browser";
+import { Component, viewChild } from "@angular/core";
 import { render } from "@testing-library/angular";
 import { BpmnNodeRowDirective } from "./bpmn-process-definitions.directive";
 
+@Component({
+  imports: [BpmnNodeRowDirective],
+  template: `<div zacBpmnNodeRow="test-key"></div>`,
+})
+class HostComponent {
+  readonly directive = viewChild.required(BpmnNodeRowDirective);
+}
+
 const renderDirective = async () => {
-  const { fixture } = await render(`<div [zacBpmnNodeRow]="key"></div>`, {
-    imports: [BpmnNodeRowDirective],
-    componentProperties: { key: "test-key" },
-  });
-  const directive = fixture.debugElement
-    .query(By.directive(BpmnNodeRowDirective))
-    .injector.get(BpmnNodeRowDirective);
-  return { directive };
+  const { fixture } = await render(HostComponent);
+  return { directive: fixture.componentInstance.directive() };
 };
 
 describe(BpmnNodeRowDirective.name, () => {

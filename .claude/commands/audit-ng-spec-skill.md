@@ -20,7 +20,7 @@ You did NOT write this spec. Treat it with completely fresh eyes.
 5. From `src/main/app/`, run the check that CI applies to a touched spec, and treat every problem it reports as a FAIL:
    `npx eslint <spec path relative to src/main/app>`.
    Fix those as the message and `.claude/rules/angular-specs.md` describe; never replace one banned query with another.
-   It does not catch `debugElement.query(By.directive(…))` or `within(fixture.nativeElement)`; mark those FAIL yourself.
+   It does not catch `within(fixture.nativeElement)`; mark that FAIL yourself.
 
 **Step 2 — Audit**
 

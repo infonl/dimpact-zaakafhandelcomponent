@@ -5,10 +5,10 @@
 
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { MatFormField, SubscriptSizing } from "@angular/material/form-field";
-import { By } from "@angular/platform-browser";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
+import { ownerOf } from "src/test-helpers";
 import { ZacAutoComplete } from "./auto-complete";
 
 type TestOption = {
@@ -50,12 +50,10 @@ const renderAutoComplete = async (
       providers: [provideTranslateService()],
     },
   );
-  const formField = fixture.debugElement.query(By.directive(MatFormField))
-    .componentInstance as MatFormField;
   return {
     component: fixture.componentInstance,
     form,
-    formField,
+    formField: ownerOf(combobox(), MatFormField),
     user: userEvent.setup(),
   };
 };

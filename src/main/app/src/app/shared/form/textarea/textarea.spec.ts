@@ -5,10 +5,10 @@
 
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { MatFormField } from "@angular/material/form-field";
-import { By } from "@angular/platform-browser";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
+import { ownerOf } from "src/test-helpers";
 import { ZacTextarea } from "./textarea";
 
 type SimpleForm = { notes: FormControl<string | null> };
@@ -17,20 +17,15 @@ const renderTextarea = async (
   control: FormControl<string | null> = new FormControl(""),
   inputs: { readonly?: boolean; appearance?: "fill" | "outline" } = {},
 ) => {
-  const { fixture } = await render(
-    ZacTextarea<SimpleForm, "notes", string | null>,
-    {
-      inputs: {
-        form: new FormGroup<SimpleForm>({ notes: control }),
-        key: "notes",
-        ...inputs,
-      },
-      providers: [provideTranslateService()],
+  await render(ZacTextarea<SimpleForm, "notes", string | null>, {
+    inputs: {
+      form: new FormGroup<SimpleForm>({ notes: control }),
+      key: "notes",
+      ...inputs,
     },
-  );
-  const formField = fixture.debugElement.query(By.directive(MatFormField))
-    .componentInstance as MatFormField;
-  return { control, formField, user: userEvent.setup() };
+    providers: [provideTranslateService()],
+  });
+  return { control, user: userEvent.setup() };
 };
 
 const textarea = () => screen.getByRole("textbox", { name: "Notes" });
@@ -51,17 +46,17 @@ describe(ZacTextarea.name, () => {
   });
 
   it("uses the fill appearance by default", async () => {
-    const { formField } = await renderTextarea();
+    await renderTextarea();
 
-    expect(formField.appearance).toBe("fill");
+    expect(ownerOf(textarea(), MatFormField).appearance).toBe("fill");
   });
 
   it("uses the outline appearance when the appearance input asks for it", async () => {
-    const { formField } = await renderTextarea(undefined, {
+    await renderTextarea(undefined, {
       appearance: "outline",
     });
 
-    expect(formField.appearance).toBe("outline");
+    expect(ownerOf(textarea(), MatFormField).appearance).toBe("outline");
   });
 
   it("is readonly when the readonly input is set", async () => {

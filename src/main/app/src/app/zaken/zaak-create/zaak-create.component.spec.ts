@@ -5,10 +5,7 @@
  */
 
 import { HttpTestingController } from "@angular/common/http/testing";
-import { DebugElement } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { MatSidenavContainer } from "@angular/material/sidenav";
-import { By } from "@angular/platform-browser";
 import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { QueryClient } from "@tanstack/angular-query-experimental";
@@ -215,8 +212,9 @@ describe(ZaakCreateComponent.name, () => {
     );
   };
 
-  const sidenavContainer = (debugElement: DebugElement): HTMLElement =>
-    debugElement.query(By.directive(MatSidenavContainer)).nativeElement;
+  const sidenavContainer = () =>
+    // eslint-disable-next-line testing-library/no-node-access -- mat-sidenav-container has no role or name, so it is only reachable from the form inside it
+    omschrijvingField().closest("mat-sidenav-container");
 
   describe("choosing a zaaktype", () => {
     describe("case type selection", () => {
@@ -486,9 +484,9 @@ describe(ZaakCreateComponent.name, () => {
   });
 
   it("insets the form as a page", async () => {
-    const { fixture } = await renderZaakCreate();
+    await renderZaakCreate();
 
-    expect(sidenavContainer(fixture.debugElement)).toHaveClass("p-2");
+    expect(sidenavContainer()).toHaveClass("p-2");
   });
 
   it("does not repeat the page title, because the page header above the breadcrumbs shows it", async () => {
@@ -1072,12 +1070,12 @@ describe(ZaakCreateComponent.name, () => {
     });
 
     it("does not inset the form, so that it lines up with the fields above it in the sidebar", async () => {
-      const { fixture } = await renderLinked({
+      await renderLinked({
         zaak: createCurrentZaak(),
         relatieType: "GERELATEERD",
       });
 
-      expect(sidenavContainer(fixture.debugElement)).not.toHaveClass("p-2");
+      expect(sidenavContainer()).not.toHaveClass("p-2");
     });
 
     it("offers every zaaktype the employee may start for a gerelateerde zaak", async () => {

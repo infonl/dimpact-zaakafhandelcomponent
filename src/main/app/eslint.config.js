@@ -437,9 +437,9 @@ module.exports = defineConfig(
         noNativeDateIsoString,
         {
           selector:
-            "CallExpression[callee.object.name='By'][callee.property.name='css']",
+            "CallExpression[callee.object.name='By'][callee.property.name=/^(css|directive)$/]",
           message:
-            "Use Testing Library instead of By.css: query by role or label, e.g. screen.getByRole('button', { name: '…' }). See https://testing-library.com/docs/queries/about/#priority",
+            "Use Testing Library instead of By.css and By.directive: query by role or label, e.g. screen.getByRole('button', { name: '…' }). See https://testing-library.com/docs/queries/about/#priority",
         },
         {
           selector:
@@ -449,15 +449,21 @@ module.exports = defineConfig(
         },
         {
           selector:
-            "CallExpression:matches([callee.name='detectChanges'], [callee.property.name='detectChanges'])",
+            "CallExpression:matches([callee.name=/^(detectChanges|autoDetectChanges)$/], [callee.property.name=/^(detectChanges|autoDetectChanges)$/])",
           message:
             "render() runs change detection after user events and during findBy* and waitFor. After a request, a control or a signal changed, await screen.findBy…() or waitFor().",
         },
         {
           selector:
-            "CallExpression[callee.object.property.name='componentRef'][callee.property.name='setInput']",
+            "CallExpression[callee.property.name='setInput']:matches([callee.object.name='componentRef'], [callee.object.property.name='componentRef'])",
           message:
             "Change an input with await rerender({ inputs: { … }, partialUpdate: true }) from render().",
+        },
+        {
+          selector:
+            "Program:not(:has(ImportDeclaration[source.value=/^@testing-library/])) MemberExpression[property.name=/^querySelector(All)?$/]",
+          message:
+            "Use Testing Library instead of querySelector: query by role or label, e.g. screen.getByRole('row', { name: '…' }) with within(). See https://testing-library.com/docs/queries/about/#priority",
         },
         {
           selector:

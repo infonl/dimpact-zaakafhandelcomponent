@@ -7,18 +7,16 @@ import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { MatFormField } from "@angular/material/form-field";
 import { MatDrawer } from "@angular/material/sidenav";
-import { By } from "@angular/platform-browser";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { ReferentieTabelService } from "src/app/admin/referentie-tabel.service";
 import { toPickedDate } from "src/app/date-time";
-import { fromPartial } from "src/test-helpers";
+import { fromPartial, ownerOf } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { IdentityService } from "../../identity/identity.service";
 import { FormHelper } from "../../shared/form/helpers";
-import { ZacSelect } from "../../shared/form/select/select";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakDialogService } from "../zaak-dialog.service";
 import { ZakenService } from "../zaken.service";
@@ -1179,6 +1177,7 @@ describe(CaseDetailsEditComponent.name, () => {
 
     const behandelaarSelect = () =>
       screen.getByRole("combobox", { name: /behandelaar/i });
+    const groepSelect = () => screen.getByRole("combobox", { name: /groep/i });
     const zaakspecifiekCheckbox = () =>
       screen.getByRole("checkbox", { name: /is-zaakspecifiek-geautoriseerd/i });
 
@@ -1240,22 +1239,13 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     it("lets the explanation grow the behandelaar field, so it does not run under the next field", async () => {
-      const { fixture } = await renderZaak({
-        isZaakspecifiekGeautoriseerd: true,
-      });
+      await renderZaak({ isZaakspecifiekGeautoriseerd: true });
 
-      const subscriptSizingByKey = Object.fromEntries(
-        fixture.debugElement
-          .queryAll(By.directive(ZacSelect))
-          .map((select) => [
-            select.componentInstance.key(),
-            select.query(By.directive(MatFormField)).componentInstance
-              .subscriptSizing,
-          ]),
+      expect(ownerOf(behandelaarSelect(), MatFormField).subscriptSizing).toBe(
+        "dynamic",
       );
-
-      expect(subscriptSizingByKey).toEqual(
-        expect.objectContaining({ behandelaar: "dynamic", groep: "fixed" }),
+      expect(ownerOf(groepSelect(), MatFormField).subscriptSizing).toBe(
+        "fixed",
       );
     });
 
