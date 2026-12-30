@@ -54,15 +54,10 @@ export class WebsocketService {
     "ws",
   );
 
-  private readonly HOST: string = window.location.host.replace(
-    "localhost:4200",
-    "localhost:8080",
-  );
-
   private readonly URL: string =
     this.PROTOCOL +
     "//" +
-    this.HOST +
+    window.location.host +
     "/websocket?clientId=" +
     encodeURIComponent(this.tabId);
 
