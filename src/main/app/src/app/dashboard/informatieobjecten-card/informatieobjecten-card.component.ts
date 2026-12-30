@@ -81,7 +81,7 @@ export class InformatieobjectenCardComponent extends DashboardCardComponent<
     "url",
   ] as const;
 
-  parameters = computed(() => ({
+  readonly parameters = computed(() => ({
     signaleringType: this.data().signaleringType,
   }));
 

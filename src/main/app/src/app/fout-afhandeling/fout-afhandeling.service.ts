@@ -156,18 +156,6 @@ export class FoutAfhandelingService {
     };
   }
 
-  public getFout(e: HttpErrorResponse) {
-    if (e.error instanceof ErrorEvent) {
-      return `Er is een fout opgetreden. (${e.error.message})`;
-    } else {
-      if (e.error) {
-        return `De server heeft code ${e.status} geretourneerd. (${(e.error as ServerError).exception})`;
-      } else {
-        return e.message;
-      }
-    }
-  }
-
   public httpErrorAfhandelen(
     err: HttpErrorResponse | HttpParamsError,
     options: FoutAfhandelingOptions = {},

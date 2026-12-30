@@ -98,7 +98,7 @@ describe(TaakEditComponent.name, () => {
     httpTestingController = TestBed.inject(HttpTestingController);
 
     await respondWith(
-      `/rest/identity/zaaktype/${task.zaaktypeOmschrijving}/behandelaar-groups`,
+      `/rest/identity/zaaktype/${String(task.zaaktypeOmschrijving)}/behandelaar-groups`,
       groups,
     );
     if (task.groep) {

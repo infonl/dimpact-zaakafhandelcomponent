@@ -103,11 +103,12 @@ export class ZakenCardComponent extends DashboardCardComponent<
   ] as const;
   protected override serverSidePagination = true;
   pageSize = 5;
-  pageNumber = signal(0);
-  sortField = signal<GeneratedType<"SorteerVeld">>(DEFAULT_SORT_FIELD);
-  sortOrder = signal<GeneratedType<"SorteerRichting">>(DEFAULT_SORT_ORDER);
+  readonly pageNumber = signal(0);
+  readonly sortField = signal<GeneratedType<"SorteerVeld">>(DEFAULT_SORT_FIELD);
+  readonly sortOrder =
+    signal<GeneratedType<"SorteerRichting">>(DEFAULT_SORT_ORDER);
 
-  parameters = computed(() => ({
+  readonly parameters = computed(() => ({
     signaleringType: this.data().signaleringType,
     page: this.pageNumber(),
     pageSize: this.pageSize,

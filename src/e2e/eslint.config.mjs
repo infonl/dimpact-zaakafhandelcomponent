@@ -59,7 +59,7 @@ export default tseslint.config(
       "playwright/no-wait-for-timeout": "error",
       // saveSessionOf expects the dashboard before it saves a session.
       "playwright/expect-expect": [
-        "warn",
+        "error",
         { assertFunctionNames: ["saveSessionOf"] },
       ],
     },

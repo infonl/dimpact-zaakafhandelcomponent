@@ -44,6 +44,7 @@ import { GeneratedType } from "../../shared/utils/generated-types";
 import { AdminComponent } from "../admin/admin.component";
 import { ZaakafhandelParametersService } from "../zaakafhandel-parameters.service";
 import {
+  defaultListParameters,
   toZaaktypeConfigurationListQuery,
   ZAAKAFHANDELPARAMETERS_PAGE_SIZE,
   ZaakafhandelParametersListParameters,
@@ -85,7 +86,7 @@ export class ParametersComponent extends AdminComponent implements OnInit {
 
   protected readonly pageSize = ZAAKAFHANDELPARAMETERS_PAGE_SIZE;
   protected readonly filterParameters = signal(
-    new ZaakafhandelParametersListParameters("geldig", "desc"),
+    defaultListParameters("geldig", "desc"),
   );
   protected parameters = new MatTableDataSource<
     GeneratedType<"RestZaaktypeConfigurationOverzicht">
@@ -144,7 +145,7 @@ export class ParametersComponent extends AdminComponent implements OnInit {
     this.filterParameters.set(
       SessionStorageUtil.getItem(
         this.storedParameterFilters,
-        new ZaakafhandelParametersListParameters("geldig", "desc"),
+        defaultListParameters("geldig", "desc"),
       ),
     );
   }

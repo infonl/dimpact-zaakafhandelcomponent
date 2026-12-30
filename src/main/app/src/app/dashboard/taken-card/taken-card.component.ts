@@ -83,7 +83,7 @@ export class TakenCardComponent extends DashboardCardComponent<
     "url",
   ];
 
-  parameters = computed(() => ({
+  readonly parameters = computed(() => ({
     signaleringType: this.data().signaleringType,
   }));
 

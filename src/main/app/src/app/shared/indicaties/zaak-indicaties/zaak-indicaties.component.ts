@@ -78,15 +78,19 @@ export class ZaakIndicatiesComponent extends IndicatiesComponent {
             ).alternate(),
           );
           break;
-        case "VERLENGD":
+        case "VERLENGD": {
+          const redenVerlenging = this.getRedenVerlenging();
           indicatieItems.push(
             new IndicatieItem(
               indicatie,
               "update",
-              `${this.translateService.instant("reden")}: ${this.getRedenVerlenging()}`,
+              redenVerlenging
+                ? `${this.translateService.instant("reden")}: ${redenVerlenging}`
+                : "",
             ),
           );
           break;
+        }
         case "ONTVANGSTBEVESTIGING_NIET_VERSTUURD":
           indicatieItems.push(new IndicatieItem(indicatie, "unsubscribe"));
           break;

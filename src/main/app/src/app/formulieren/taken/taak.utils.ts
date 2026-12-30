@@ -26,7 +26,6 @@ function mapControlToTaskDataValue(
   if (isPickedDate(value)) return toApiDate(value) ?? "";
   switch (typeof value) {
     case "boolean":
-      return `${value}`;
     case "string":
     case "number":
     case "bigint":
@@ -121,7 +120,9 @@ function getToelichtingMapping(
         uitkomst: "verzonden",
       };
     default:
-      throw new Error(`Onbekend formulier: ${taak.formulierDefinitieId}`);
+      throw new Error(
+        `Onbekend formulier: ${String(taak.formulierDefinitieId)}`,
+      );
   }
 }
 

@@ -64,10 +64,11 @@ export class ZacFile<
   private readonly configuratieService = inject(ConfiguratieService);
   private readonly queryClient = inject(QueryClient);
 
-  protected maxFileSizeMB = input(0, { transform: numberAttribute });
-  protected fileInput = viewChild<ElementRef<HTMLInputElement>>("fileInput");
+  protected readonly maxFileSizeMB = input(0, { transform: numberAttribute });
+  protected readonly fileInput =
+    viewChild<ElementRef<HTMLInputElement>>("fileInput");
 
-  protected fileSize = computed(() => {
+  protected readonly fileSize = computed(() => {
     const maxFileSizeMB = this.maxFileSizeMB();
     if (maxFileSizeMB) return Promise.resolve(maxFileSizeMB);
 
@@ -80,14 +81,14 @@ export class ZacFile<
     this.configuratieService.readAllowedFileTypesQuery(),
   );
 
-  protected allowedFormats = computed(
+  protected readonly allowedFormats = computed(
     () =>
       this.allowedFileTypesQuery
         .data()
         ?.map((allowedFileType) => allowedFileType.extension) ?? [],
   );
 
-  protected isAllowedFormatsUnavailable = computed(
+  protected readonly isAllowedFormatsUnavailable = computed(
     () => !this.allowedFormats().length,
   );
 

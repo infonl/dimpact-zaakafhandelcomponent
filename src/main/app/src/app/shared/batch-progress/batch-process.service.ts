@@ -38,9 +38,9 @@ export class BatchProcessService {
   private readonly websocketService = inject(WebsocketService);
   private readonly utilService = inject(UtilService);
 
-  private state = signal(new Map<string, boolean>());
-  private values = computed(() => [...this.state().values()]);
-  private progress = computed(() => {
+  private readonly state = signal(new Map<string, boolean>());
+  private readonly values = computed(() => [...this.state().values()]);
+  private readonly progress = computed(() => {
     const v = this.values();
     return v.length
       ? Math.round((v.filter((done) => done).length / v.length) * 100)
