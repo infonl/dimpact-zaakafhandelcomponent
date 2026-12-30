@@ -81,17 +81,15 @@ describe(PersoonIndicatiesComponent.name, () => {
   });
 
   it("replaces the indicaties when the persoon input changes", async () => {
-    const { fixture } = await setup(
+    const { rerender } = await setup(
       makePersoon(["NIET_INGEZETENE"]),
       IndicatiesLayout.EXTENDED,
     );
 
-    fixture.componentRef.setInput(
-      "persoon",
-      makePersoon(["OVERLEDEN", "EMIGRATIE"]),
-    );
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await rerender({
+      inputs: { persoon: makePersoon(["OVERLEDEN", "EMIGRATIE"]) },
+      partialUpdate: true,
+    });
 
     const options = screen.getAllByRole("option");
     expect(options).toHaveLength(2);
@@ -100,14 +98,15 @@ describe(PersoonIndicatiesComponent.name, () => {
   });
 
   it("clears the indicaties when the persoon input changes to one without indicaties", async () => {
-    const { fixture } = await setup(
+    const { rerender } = await setup(
       makePersoon(["NIET_INGEZETENE"]),
       IndicatiesLayout.EXTENDED,
     );
 
-    fixture.componentRef.setInput("persoon", makePersoon([]));
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await rerender({
+      inputs: { persoon: makePersoon([]) },
+      partialUpdate: true,
+    });
 
     expect(screen.queryAllByRole("option")).toHaveLength(0);
   });
@@ -136,14 +135,15 @@ describe(PersoonIndicatiesComponent.name, () => {
     );
 
     it("switches from EXTENDED to COMPACT when the layout input changes, keeping the indicaties", async () => {
-      const { fixture } = await setup(
+      const { rerender } = await setup(
         makePersoon(["OVERLEDEN", "EMIGRATIE", "IN_ONDERZOEK"]),
         IndicatiesLayout.EXTENDED,
       );
 
-      fixture.componentRef.setInput("layout", IndicatiesLayout.COMPACT);
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await rerender({
+        inputs: { layout: IndicatiesLayout.COMPACT },
+        partialUpdate: true,
+      });
 
       const options = screen.getAllByRole("option");
       expect(options).toHaveLength(3);

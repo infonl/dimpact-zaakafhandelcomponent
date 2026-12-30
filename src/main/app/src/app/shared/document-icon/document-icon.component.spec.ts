@@ -3,27 +3,26 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestBed } from "@angular/core/testing";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import { DocumentIconComponent } from "./document-icon.component";
 
 describe(DocumentIconComponent.name, () => {
   const setup = async (bestandsnaam?: string) => {
-    const { fixture } = await render(DocumentIconComponent, {
+    const { rerender } = await render(DocumentIconComponent, {
       inputs: { bestandsnaam },
       providers: [provideTranslateService()],
+      configureTestBed: (testBed) => {
+        const translateService = testBed.inject(TranslateService);
+        translateService.setTranslation("nl", {
+          bestandstype: "{{type}}-bestand",
+          "bestandstype.onbekend": "Onbekend bestand",
+        });
+        translateService.use("nl");
+      },
     });
 
-    const translateService = TestBed.inject(TranslateService);
-    translateService.setTranslation("nl", {
-      bestandstype: "{{type}}-bestand",
-      "bestandstype.onbekend": "Onbekend bestand",
-    });
-    translateService.use("nl");
-    fixture.detectChanges();
-
-    return { fixture };
+    return { rerender };
   };
 
   it.each([
@@ -88,10 +87,12 @@ describe(DocumentIconComponent.name, () => {
   );
 
   it("shows the icon of the new file name once the file name changes", async () => {
-    const { fixture } = await setup("fakeBestand.pdf");
+    const { rerender } = await setup("fakeBestand.pdf");
 
-    fixture.componentRef.setInput("bestandsnaam", "fakeBestand.xlsx");
-    fixture.detectChanges();
+    await rerender({
+      inputs: { bestandsnaam: "fakeBestand.xlsx" },
+      partialUpdate: true,
+    });
 
     const documentIcon = screen.getByTitle("XLSX-bestand");
     expect(documentIcon).toHaveTextContent("table");

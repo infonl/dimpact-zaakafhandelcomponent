@@ -3,22 +3,16 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { LOCALE_ID } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatIconHarness } from "@angular/material/icon/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { within } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { addDays, toApiDate, today } from "../../../../date-time";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { ZaakDetailsAlgemeenTabComponent } from "./zaak-details-algemeen-tab.component";
 
 describe(ZaakDetailsAlgemeenTabComponent.name, () => {
-  let fixture: ComponentFixture<ZaakDetailsAlgemeenTabComponent>;
-  let loader: HarnessLoader;
-
   const zaak = fromPartial<GeneratedType<"RestZaak">>({
     uuid: "1234",
     zaaktype: fromPartial<GeneratedType<"RestZaaktype">>({
@@ -32,28 +26,23 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
     vertrouwelijkheidaanduiding: "OPENBAAR",
   });
 
-  const renderZaak = (zaakToRender: GeneratedType<"RestZaak">) => {
-    fixture.componentRef.setInput("zaak", zaakToRender);
-    fixture.detectChanges();
-  };
-
-  const screen = () => within(fixture.nativeElement as HTMLElement);
-
-  const hasDetailField = (label: string) =>
-    screen().queryByText(label) !== null;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ZaakDetailsAlgemeenTabComponent],
+  const renderZaak = async (
+    zaakToRender: GeneratedType<"RestZaak">,
+    zaakOpschorting?: GeneratedType<"RestZaakOpschorting">,
+  ) => {
+    const editCaseDetails = jest.fn();
+    await render(ZaakDetailsAlgemeenTabComponent, {
+      inputs: { zaak: zaakToRender, zaakOpschorting },
+      on: { editCaseDetails },
       providers: [
         provideTranslateService(),
         { provide: LOCALE_ID, useValue: "nl-NL" },
       ],
-    }).compileComponents();
+    });
+    return { editCaseDetails };
+  };
 
-    fixture = TestBed.createComponent(ZaakDetailsAlgemeenTabComponent);
-    loader = TestbedHarnessEnvironment.loader(fixture);
-  });
+  const hasDetailField = (label: string) => screen.queryByText(label) !== null;
 
   describe("dateFieldIconMap icon logic", () => {
     const yesterdayDate = toApiDate(addDays(today(), -1));
@@ -107,39 +96,37 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
         0,
       ],
     ])("%s", async (_scenario, zaakData, expectedIcons) => {
-      renderZaak({ ...zaak, ...zaakData });
+      await renderZaak({ ...zaak, ...zaakData });
 
-      const icons = await loader.getAllHarnesses(
-        MatIconHarness.with({ name: "report_problem" }),
+      expect(screen.queryAllByText("report_problem")).toHaveLength(
+        expectedIcons,
       );
-
-      expect(icons.length).toBe(expectedIcons);
     });
   });
 
   describe("inactive group indicator", () => {
-    it("should show 'inactief' label when groep is inactive", () => {
-      renderZaak({
+    it("should show 'inactief' label when groep is inactive", async () => {
+      await renderZaak({
         ...zaak,
         groep: { id: "g1", naam: "Groep A", isActive: false },
       });
 
-      expect(screen().getByText("(inactief)")).toBeInTheDocument();
+      expect(screen.getByText("(inactief)")).toBeInTheDocument();
     });
 
-    it("should not show 'inactief' label when groep is active", () => {
-      renderZaak({
+    it("should not show 'inactief' label when groep is active", async () => {
+      await renderZaak({
         ...zaak,
         groep: { id: "g1", naam: "Groep A", isActive: true },
       });
 
-      expect(screen().queryByText("(inactief)")).toBeNull();
+      expect(screen.queryByText("(inactief)")).toBeNull();
     });
 
-    it("should not crash when groep is null", () => {
-      renderZaak({ ...zaak, groep: null });
+    it("should not crash when groep is null", async () => {
+      await renderZaak({ ...zaak, groep: null });
 
-      expect(screen().queryByText("(inactief)")).toBeNull();
+      expect(screen.queryByText("(inactief)")).toBeNull();
     });
   });
 
@@ -147,39 +134,36 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
     // the remark renders its mat-icon ligature before the translation key, so the
     // key has to match the end of the text to tell the plural key from the singular one
     const hasRemarkKey = (key: string) =>
-      screen().queryAllByText((content) => content.trim().endsWith(key))
-        .length > 0;
+      screen.queryAllByText((content) => content.trim().endsWith(key)).length >
+      0;
 
-    const renderOpschorting = (duurDagen: number) => {
-      fixture.componentRef.setInput("zaak", zaak);
-      fixture.componentRef.setInput(
-        "zaakOpschorting",
+    const renderOpschorting = (duurDagen: number) =>
+      renderZaak(
+        zaak,
         fromPartial<GeneratedType<"RestZaakOpschorting">>({ duurDagen }),
       );
-      fixture.detectChanges();
-    };
 
-    it("uses the plural translation key when the zaak is opgeschort for several days", () => {
-      renderOpschorting(5);
+    it("uses the plural translation key when the zaak is opgeschort for several days", async () => {
+      await renderOpschorting(5);
 
       expect(hasRemarkKey("duur-dagen-opschorting")).toBe(true);
       expect(hasRemarkKey("duur-dagen-opschorting.enkelvoud")).toBe(false);
     });
 
-    it("uses the singular translation key when the zaak is opgeschort for one day", () => {
-      renderOpschorting(1);
+    it("uses the singular translation key when the zaak is opgeschort for one day", async () => {
+      await renderOpschorting(1);
 
       expect(hasRemarkKey("duur-dagen-opschorting.enkelvoud")).toBe(true);
     });
 
-    it("shows the verlenging duur when the zaak has been verlengd", () => {
-      renderZaak({ ...zaak, duurVerlenging: "3" });
+    it("shows the verlenging duur when the zaak has been verlengd", async () => {
+      await renderZaak({ ...zaak, duurVerlenging: "3" });
 
       expect(hasRemarkKey("duur-verlenging")).toBe(true);
     });
 
-    it("shows no remark when the zaak is neither opgeschort nor verlengd", () => {
-      renderZaak(zaak);
+    it("shows no remark when the zaak is neither opgeschort nor verlengd", async () => {
+      await renderZaak(zaak);
 
       expect(hasRemarkKey("duur-dagen-opschorting")).toBe(false);
       expect(hasRemarkKey("duur-verlenging")).toBe(false);
@@ -187,25 +171,26 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
   });
 
   describe("zaak details edit button", () => {
-    const editButton = () => screen().queryByRole("button");
+    it("emits editCaseDetails when the user may edit the zaak", async () => {
+      const { editCaseDetails } = await renderZaak({
+        ...zaak,
+        rechten: { ...zaak.rechten, canWijzigen: true },
+      });
 
-    it("emits editCaseDetails when the user may edit the zaak", () => {
-      const editCaseDetails = jest.fn();
-      renderZaak({ ...zaak, rechten: { ...zaak.rechten, canWijzigen: true } });
-      fixture.componentInstance.editCaseDetails.subscribe(editCaseDetails);
-
-      editButton()?.click();
+      await userEvent
+        .setup()
+        .click(screen.getByRole("button", { name: "actie.zaak.wijzigen" }));
 
       expect(editCaseDetails).toHaveBeenCalled();
     });
 
-    it("renders no edit button when the user may neither wijzigen nor toekennen", () => {
-      renderZaak({
+    it("renders no edit button when the user may neither wijzigen nor toekennen", async () => {
+      await renderZaak({
         ...zaak,
         rechten: { ...zaak.rechten, canWijzigen: false, canToekennen: false },
       });
 
-      expect(editButton()).toBeNull();
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
   });
 
@@ -227,32 +212,32 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
       }),
     });
 
-    it("should show the field when afleidingswijze is set", () => {
-      renderZaak(zaakWithAfleidingswijze("TERMIJN"));
+    it("should show the field when afleidingswijze is set", async () => {
+      await renderZaak(zaakWithAfleidingswijze("TERMIJN"));
 
       expect(
-        screen().getByText("afleidingswijze-brondatum.termijn"),
+        screen.getByText("afleidingswijze-brondatum.termijn"),
       ).toBeInTheDocument();
     });
 
-    it("should show the datumKenmerkOmschrijving when afleidingswijze is EIGENSCHAP", () => {
-      renderZaak(
+    it("should show the datumKenmerkOmschrijving when afleidingswijze is EIGENSCHAP", async () => {
+      await renderZaak(
         zaakWithAfleidingswijze("EIGENSCHAP", "fakeDatumKenmerkOmschrijving"),
       );
 
       expect(
-        screen().getByText("fakeDatumKenmerkOmschrijving"),
+        screen.getByText("fakeDatumKenmerkOmschrijving"),
       ).toBeInTheDocument();
     });
 
-    it("should not show the field when resultaat is absent", () => {
-      renderZaak({ ...zaak, resultaat: null });
+    it("should not show the field when resultaat is absent", async () => {
+      await renderZaak({ ...zaak, resultaat: null });
 
       expect(hasDetailField("afleidingswijze-brondatum")).toBe(false);
     });
 
-    it("should not show the field when resultaattype is absent", () => {
-      renderZaak({
+    it("should not show the field when resultaattype is absent", async () => {
+      await renderZaak({
         ...zaak,
         resultaat: fromPartial<GeneratedType<"RestZaakResultaat">>({
           resultaattype: null,
@@ -262,8 +247,8 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
       expect(hasDetailField("afleidingswijze-brondatum")).toBe(false);
     });
 
-    it("should not show the field when bronArchiefprocedure is absent", () => {
-      renderZaak({
+    it("should not show the field when bronArchiefprocedure is absent", async () => {
+      await renderZaak({
         ...zaak,
         resultaat: fromPartial<GeneratedType<"RestZaakResultaat">>({
           resultaattype: fromPartial<GeneratedType<"RestResultaattype">>({
@@ -295,19 +280,19 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
       }),
     } satisfies GeneratedType<"RestZaak">;
 
-    it("should render date fields with the non-breaking hyphens of the datum pipe", () => {
-      renderZaak({
+    it("should render date fields with the non-breaking hyphens of the datum pipe", async () => {
+      await renderZaak({
         ...zaak,
         registratiedatum: "2026-01-15",
         einddatum: "2026-03-31",
       });
 
-      expect(screen().getByText("15‑01‑2026")).toBeInTheDocument();
-      expect(screen().getByText("31‑03‑2026")).toBeInTheDocument();
+      expect(screen.getByText("15‑01‑2026")).toBeInTheDocument();
+      expect(screen.getByText("31‑03‑2026")).toBeInTheDocument();
     });
 
-    it("should close rows three and six when all seven fields are shown", () => {
-      renderZaak(zaakWithAllDetailFields);
+    it("should close rows three and six when all seven fields are shown", async () => {
+      await renderZaak(zaakWithAllDetailFields);
 
       for (const label of [
         "status",
@@ -322,8 +307,8 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
       }
     });
 
-    it("should close only row three when the four remaining fields are shown", () => {
-      renderZaak({
+    it("should close only row three when the four remaining fields are shown", async () => {
+      await renderZaak({
         ...zaak,
         rechten: { ...zaak.rechten, canWijzigen: true },
         einddatum: null,
@@ -346,16 +331,14 @@ describe(ZaakDetailsAlgemeenTabComponent.name, () => {
     });
 
     it("offers no edit button when the user may not edit the zaak", async () => {
-      renderZaak({
+      await renderZaak({
         ...zaakWithAllDetailFields,
         rechten: { ...zaak.rechten, canWijzigen: false, canToekennen: false },
       });
 
-      const editIcon = await loader.getHarnessOrNull(
-        MatIconHarness.with({ name: "edit" }),
-      );
-
-      expect(editIcon).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: "actie.zaak.wijzigen" }),
+      ).not.toBeInTheDocument();
     });
   });
 });

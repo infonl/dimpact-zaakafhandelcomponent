@@ -4,10 +4,10 @@
  */
 
 import { Component, signal } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatSidenavContainer } from "@angular/material/sidenav";
+import { render, waitFor } from "@testing-library/angular";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
-import { sleep } from "../../../../setupJest";
+import { testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
 import { HeaderMenuItem } from "../../shared/side-nav/menu-item/header-menu-item";
@@ -39,9 +39,8 @@ class TestAdminComponent extends AdminComponent {
   }
 }
 
-async function createComponent(bpmnModelerEnabled: boolean) {
-  await TestBed.configureTestingModule({
-    imports: [TestAdminComponent],
+async function renderAdmin(bpmnModelerEnabled = false) {
+  const { fixture } = await render(TestAdminComponent, {
     providers: [
       { provide: UtilService, useValue: {} },
       {
@@ -54,13 +53,13 @@ async function createComponent(bpmnModelerEnabled: boolean) {
         }),
       },
     ],
-  }).compileComponents();
-
-  const fixture: ComponentFixture<TestAdminComponent> =
-    TestBed.createComponent(TestAdminComponent);
-  fixture.detectChanges();
-  await sleep();
-  return fixture.componentInstance;
+  });
+  await waitFor(() =>
+    expect(testQueryClient.getQueryData(["bpmnModelerEnabled"])).toBe(
+      bpmnModelerEnabled,
+    ),
+  );
+  return { component: fixture.componentInstance };
 }
 
 function menuLinkTitles(menu: MenuItem[]) {
@@ -70,18 +69,16 @@ function menuLinkTitles(menu: MenuItem[]) {
 }
 
 describe(AdminComponent.name, () => {
-  let component: TestAdminComponent;
+  it("should set activeMenu to the provided title on setupMenu", async () => {
+    const { component } = await renderAdmin();
 
-  beforeEach(async () => {
-    component = await createComponent(false);
-  });
-
-  it("should set activeMenu to the provided title on setupMenu", () => {
     component.callSetupMenu("title.parameters");
     expect(component.testActiveMenu).toBe("title.parameters");
   });
 
-  it("should populate menu with a header item followed by link items", () => {
+  it("should populate menu with a header item followed by link items", async () => {
+    const { component } = await renderAdmin();
+
     component.callSetupMenu("title.mailtemplates");
     expect(component.testMenu[0]).toBeInstanceOf(HeaderMenuItem);
     expect(
@@ -89,7 +86,9 @@ describe(AdminComponent.name, () => {
     ).toBe(true);
   });
 
-  it("should mark the active menu link as activated", () => {
+  it("should mark the active menu link as activated", async () => {
+    const { component } = await renderAdmin();
+
     component.callSetupMenu("title.mailtemplates");
     const activeLinks = component.testMenu.filter(
       (i) => i instanceof LinkMenuItem && i.activated,
@@ -101,7 +100,7 @@ describe(AdminComponent.name, () => {
 
 describe(`${AdminComponent.name} with the BPMN modeler feature flag`, () => {
   it("should show the BPMN modeler (POC) in the menu when the feature flag is on", async () => {
-    const component = await createComponent(true);
+    const { component } = await renderAdmin(true);
 
     component.callSetupMenu("title.parameters");
 
@@ -111,7 +110,7 @@ describe(`${AdminComponent.name} with the BPMN modeler feature flag`, () => {
   });
 
   it("should leave the BPMN modeler (POC) out of the menu when the feature flag is off", async () => {
-    const component = await createComponent(false);
+    const { component } = await renderAdmin(false);
 
     component.callSetupMenu("title.parameters");
 

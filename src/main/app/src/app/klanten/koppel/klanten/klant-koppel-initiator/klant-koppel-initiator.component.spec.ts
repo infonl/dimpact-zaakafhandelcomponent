@@ -4,13 +4,14 @@
  */
 
 import { booleanAttribute, Component, input, output } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideTranslateService, TranslatePipe } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { provideTranslateService } from "@ngx-translate/core";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { KlantGegevens } from "../../../model/klanten/klant-gegevens";
+import { BedrijfZoekComponent } from "../../../zoek/bedrijven/bedrijf-zoek.component";
+import { PersoonZoekComponent } from "../../../zoek/personen/persoon-zoek.component";
 import { KlantKoppelInitiator } from "./klant-koppel-initiator.component";
 
 const fakePersoon = fromPartial<GeneratedType<"RestPersoon">>({
@@ -62,39 +63,24 @@ class BedrijfZoekStubComponent {
 describe(KlantKoppelInitiator.name, () => {
   const user = userEvent.setup();
 
-  let fixture: ComponentFixture<KlantKoppelInitiator>;
-  let onKlantGegevens: jest.Mock<void, [KlantGegevens]>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [KlantKoppelInitiator],
+  const renderInitiator = async (
+    inputs: {
+      type?: "persoon" | "bedrijf";
+      zaaktypeUUID?: string | null;
+    } = {},
+  ) => {
+    const klantGegevens = jest.fn<void, [KlantGegevens]>();
+    const { rerender } = await render(KlantKoppelInitiator, {
+      inputs,
+      on: { klantGegevens },
+      importOverrides: [
+        { replace: PersoonZoekComponent, with: PersoonZoekStubComponent },
+        { replace: BedrijfZoekComponent, with: BedrijfZoekStubComponent },
+      ],
       providers: [provideTranslateService()],
-    })
-      .overrideComponent(KlantKoppelInitiator, {
-        set: {
-          imports: [
-            TranslatePipe,
-            PersoonZoekStubComponent,
-            BedrijfZoekStubComponent,
-          ],
-        },
-      })
-      .compileComponents();
-
-    fixture = TestBed.createComponent(KlantKoppelInitiator);
-    onKlantGegevens = jest.fn();
-    fixture.componentInstance.klantGegevens.subscribe(onKlantGegevens);
-  });
-
-  function initialiseWith(inputs: {
-    type?: "persoon" | "bedrijf";
-    zaaktypeUUID?: string | null;
-  }) {
-    Object.entries(inputs).forEach(([name, value]) =>
-      fixture.componentRef.setInput(name, value),
-    );
-    fixture.detectChanges();
-  }
+    });
+    return { klantGegevens, rerender };
+  };
 
   function queryPersoonZoek() {
     return screen.queryByText(/^persoon-zoek syncEnabled/);
@@ -104,58 +90,66 @@ describe(KlantKoppelInitiator.name, () => {
     return screen.queryByText(/^bedrijf-zoek syncEnabled/);
   }
 
-  it("shows the persoon search when no type is given", () => {
-    initialiseWith({});
+  it("shows the persoon search when no type is given", async () => {
+    await renderInitiator();
 
     expect(queryPersoonZoek()).toBeInTheDocument();
     expect(queryBedrijfZoek()).not.toBeInTheDocument();
   });
 
   describe('when type is "persoon"', () => {
-    it("shows only the persoon search", () => {
-      initialiseWith({ type: "persoon" });
+    it("shows only the persoon search", async () => {
+      await renderInitiator({ type: "persoon" });
 
       expect(queryPersoonZoek()).toBeInTheDocument();
       expect(queryBedrijfZoek()).not.toBeInTheDocument();
     });
 
-    it("enables the synchronisation of the persoon search", () => {
-      initialiseWith({ type: "persoon" });
+    it("enables the synchronisation of the persoon search", async () => {
+      await renderInitiator({ type: "persoon" });
 
       expect(
         screen.getByText("persoon-zoek syncEnabled: true"),
       ).toBeInTheDocument();
     });
 
-    it("makes the persoon search selectable", () => {
-      initialiseWith({ type: "persoon" });
+    it("makes the persoon search selectable", async () => {
+      await renderInitiator({ type: "persoon" });
 
       expect(
         screen.getByText("persoon-zoek isSelectable: true"),
       ).toBeInTheDocument();
     });
 
-    it("passes the zaaktypeUUID to the persoon search", () => {
-      initialiseWith({ type: "persoon", zaaktypeUUID: "fakeZaaktypeUuid" });
+    it("passes the zaaktypeUUID to the persoon search", async () => {
+      await renderInitiator({
+        type: "persoon",
+        zaaktypeUUID: "fakeZaaktypeUuid",
+      });
 
       expect(
         screen.getByText("persoon-zoek zaaktypeUUID: fakeZaaktypeUuid"),
       ).toBeInTheDocument();
     });
 
-    it("passes no zaaktypeUUID to the persoon search when none is given", () => {
-      initialiseWith({ type: "persoon" });
+    it("passes no zaaktypeUUID to the persoon search when none is given", async () => {
+      await renderInitiator({ type: "persoon" });
 
       expect(
         screen.getByText("persoon-zoek zaaktypeUUID:"),
       ).toBeInTheDocument();
     });
 
-    it("passes the new zaaktypeUUID to the persoon search when the zaaktypeUUID changes", () => {
-      initialiseWith({ type: "persoon", zaaktypeUUID: "fakeZaaktypeUuid" });
+    it("passes the new zaaktypeUUID to the persoon search when the zaaktypeUUID changes", async () => {
+      const { rerender } = await renderInitiator({
+        type: "persoon",
+        zaaktypeUUID: "fakeZaaktypeUuid",
+      });
 
-      fixture.componentRef.setInput("zaaktypeUUID", "fakeOtherZaaktypeUuid");
-      fixture.detectChanges();
+      await rerender({
+        inputs: { zaaktypeUUID: "fakeOtherZaaktypeUuid" },
+        partialUpdate: true,
+      });
 
       expect(
         screen.getByText("persoon-zoek zaaktypeUUID: fakeOtherZaaktypeUuid"),
@@ -163,37 +157,37 @@ describe(KlantKoppelInitiator.name, () => {
     });
 
     it("emits klantGegevens wrapping the persoon when a persoon is selected", async () => {
-      initialiseWith({ type: "persoon" });
+      const { klantGegevens } = await renderInitiator({ type: "persoon" });
 
       await user.click(
         screen.getByRole("button", { name: "select fake persoon" }),
       );
 
-      expect(onKlantGegevens).toHaveBeenCalledTimes(1);
-      expect(onKlantGegevens).toHaveBeenCalledWith(
+      expect(klantGegevens).toHaveBeenCalledTimes(1);
+      expect(klantGegevens).toHaveBeenCalledWith(
         new KlantGegevens(fakePersoon),
       );
     });
   });
 
   describe('when type is "bedrijf"', () => {
-    it("shows only the bedrijf search", () => {
-      initialiseWith({ type: "bedrijf" });
+    it("shows only the bedrijf search", async () => {
+      await renderInitiator({ type: "bedrijf" });
 
       expect(queryBedrijfZoek()).toBeInTheDocument();
       expect(queryPersoonZoek()).not.toBeInTheDocument();
     });
 
-    it("enables the synchronisation of the bedrijf search", () => {
-      initialiseWith({ type: "bedrijf" });
+    it("enables the synchronisation of the bedrijf search", async () => {
+      await renderInitiator({ type: "bedrijf" });
 
       expect(
         screen.getByText("bedrijf-zoek syncEnabled: true"),
       ).toBeInTheDocument();
     });
 
-    it("makes the bedrijf search selectable", () => {
-      initialiseWith({ type: "bedrijf" });
+    it("makes the bedrijf search selectable", async () => {
+      await renderInitiator({ type: "bedrijf" });
 
       expect(
         screen.getByText("bedrijf-zoek isSelectable: true"),
@@ -201,24 +195,23 @@ describe(KlantKoppelInitiator.name, () => {
     });
 
     it("emits klantGegevens wrapping the bedrijf when a bedrijf is selected", async () => {
-      initialiseWith({ type: "bedrijf" });
+      const { klantGegevens } = await renderInitiator({ type: "bedrijf" });
 
       await user.click(
         screen.getByRole("button", { name: "select fake bedrijf" }),
       );
 
-      expect(onKlantGegevens).toHaveBeenCalledTimes(1);
-      expect(onKlantGegevens).toHaveBeenCalledWith(
+      expect(klantGegevens).toHaveBeenCalledTimes(1);
+      expect(klantGegevens).toHaveBeenCalledWith(
         new KlantGegevens(fakeBedrijf),
       );
     });
   });
 
-  it("switches from the persoon search to the bedrijf search when the type changes", () => {
-    initialiseWith({ type: "persoon" });
+  it("switches from the persoon search to the bedrijf search when the type changes", async () => {
+    const { rerender } = await renderInitiator({ type: "persoon" });
 
-    fixture.componentRef.setInput("type", "bedrijf");
-    fixture.detectChanges();
+    await rerender({ inputs: { type: "bedrijf" }, partialUpdate: true });
 
     expect(queryBedrijfZoek()).toBeInTheDocument();
     expect(queryPersoonZoek()).not.toBeInTheDocument();

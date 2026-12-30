@@ -17,7 +17,13 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import {
+  render,
+  RenderResult,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { fromPartial, reconnectWebsocket } from "src/test-helpers";
@@ -53,6 +59,7 @@ const makeZoekFilters = (fields: Partial<ZoekFilters> = {}): ZoekFilters => ({
 
 describe(ZoekopdrachtComponent.name, () => {
   let fixture: ComponentFixture<ZoekopdrachtComponent>;
+  let rerender: RenderResult<ZoekopdrachtComponent>["rerender"];
   let httpTestingController: HttpTestingController;
   let filtersChanged: EventEmitter<void>;
   let dialogOpen: jest.SpyInstance;
@@ -79,7 +86,7 @@ describe(ZoekopdrachtComponent.name, () => {
       ],
     });
 
-    fixture = view.fixture;
+    ({ fixture, rerender } = view);
     httpTestingController = TestBed.inject(HttpTestingController);
     dialogOpen = jest.spyOn(TestBed.inject(MatDialog), "open").mockReturnValue(
       fromPartial<MatDialogRef<ZoekopdrachtSaveDialogComponent>>({
@@ -93,14 +100,13 @@ describe(ZoekopdrachtComponent.name, () => {
   ) {
     httpTestingController.expectOne(ZOEKOPDRACHTEN_URL).flush(zoekopdrachten);
     await sleep();
-    fixture.detectChanges();
+    await waitFor(() => expect(saveButton()).toBeVisible());
   }
 
   async function flushRemoveActief() {
     await sleep();
     httpTestingController.expectOne(REMOVE_ACTIEF_URL).flush(null);
     await sleep();
-    fixture.detectChanges();
   }
 
   function clearButton() {
@@ -297,7 +303,6 @@ describe(ZoekopdrachtComponent.name, () => {
 
       reconnectWebsocket();
       await sleep();
-      fixture.detectChanges();
       await loadZoekopdrachten([makeZoekopdracht({ id: 3, actief: true })]);
 
       expect(zoekopdrachtEmitted).not.toHaveBeenCalled();
@@ -313,7 +318,6 @@ describe(ZoekopdrachtComponent.name, () => {
 
       reconnectWebsocket();
       await sleep();
-      fixture.detectChanges();
       await loadZoekopdrachten([
         makeZoekopdracht({ id: 3 }),
         makeZoekopdracht({ id: 4, actief: true }),
@@ -333,13 +337,14 @@ describe(ZoekopdrachtComponent.name, () => {
         [makeZoekopdracht({ id: 3, actief: true })],
       );
       await setup();
-      await sleep();
-      fixture.detectChanges();
 
-      httpTestingController.expectNone(ZOEKOPDRACHTEN_URL);
-      expect(zoekopdrachtEmitted).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 3 }),
+      await waitFor(() =>
+        expect(zoekopdrachtEmitted).toHaveBeenCalledWith(
+          expect.objectContaining({ id: 3 }),
+        ),
       );
+      await sleep();
+      httpTestingController.expectNone(ZOEKOPDRACHTEN_URL);
     });
 
     it("deletes a saved search without activating it", async () => {
@@ -364,8 +369,7 @@ describe(ZoekopdrachtComponent.name, () => {
       await sleep();
 
       httpTestingController.expectOne(ZOEKOPDRACHTEN_URL).flush([]);
-      await sleep();
-      fixture.detectChanges();
+      await waitFor(() => expect(clearButton()).toBeDisabled());
     });
 
     it("clears the active saved search when the clear button is clicked", async () => {
@@ -375,7 +379,7 @@ describe(ZoekopdrachtComponent.name, () => {
       await user.click(clearButton());
       await flushRemoveActief();
 
-      expect(selectButton()).toBeVisible();
+      await waitFor(() => expect(selectButton()).toBeVisible());
     });
 
     it("offers the saved searches again once the filters are cleared", async () => {
@@ -385,7 +389,7 @@ describe(ZoekopdrachtComponent.name, () => {
       await user.click(clearButton());
       await flushRemoveActief();
 
-      expect(selectButton()).toBeVisible();
+      await waitFor(() => expect(selectButton()).toBeVisible());
     });
 
     it("clears the active saved search when the filters change", async () => {
@@ -395,7 +399,7 @@ describe(ZoekopdrachtComponent.name, () => {
       filtersChanged.emit();
       await flushRemoveActief();
 
-      expect(selectButton()).toBeVisible();
+      await waitFor(() => expect(selectButton()).toBeVisible());
     });
 
     it("tells the parent to reset its filters when the active one is cleared", async () => {
@@ -419,7 +423,7 @@ describe(ZoekopdrachtComponent.name, () => {
       filtersChanged.emit();
       await flushRemoveActief();
 
-      expect(clearButton()).toBeEnabled();
+      await waitFor(() => expect(clearButton()).toBeEnabled());
     });
 
     it("stops listening to filter changes once it is destroyed", async () => {
@@ -441,15 +445,18 @@ describe(ZoekopdrachtComponent.name, () => {
       await setup();
       await loadZoekopdrachten();
 
-      fixture.componentRef.setInput("werklijst", OTHER_WERKLIJST);
-      fixture.detectChanges();
-      await sleep();
+      await rerender({
+        inputs: { werklijst: OTHER_WERKLIJST },
+        partialUpdate: true,
+      });
 
-      httpTestingController
-        .expectOne(`/rest/gebruikersvoorkeuren/zoekopdracht/${OTHER_WERKLIJST}`)
-        .flush([makeZoekopdracht({ naam: "Andere werklijst" })]);
-      await sleep();
-      fixture.detectChanges();
+      const request = await waitFor(() =>
+        httpTestingController.expectOne(
+          `/rest/gebruikersvoorkeuren/zoekopdracht/${OTHER_WERKLIJST}`,
+        ),
+      );
+      request.flush([makeZoekopdracht({ naam: "Andere werklijst" })]);
+      await waitFor(() => expect(selectButton()).toBeVisible());
       httpTestingController.expectNone(ZOEKOPDRACHTEN_URL);
 
       await user.click(selectButton());
@@ -463,14 +470,17 @@ describe(ZoekopdrachtComponent.name, () => {
       await setup();
       await loadZoekopdrachten();
 
-      fixture.componentRef.setInput("werklijst", OTHER_WERKLIJST);
-      fixture.detectChanges();
+      await rerender({
+        inputs: { werklijst: OTHER_WERKLIJST },
+        partialUpdate: true,
+      });
+      const request = await waitFor(() =>
+        httpTestingController.expectOne(
+          `/rest/gebruikersvoorkeuren/zoekopdracht/${OTHER_WERKLIJST}`,
+        ),
+      );
+      request.flush([]);
       await sleep();
-      httpTestingController
-        .expectOne(`/rest/gebruikersvoorkeuren/zoekopdracht/${OTHER_WERKLIJST}`)
-        .flush([]);
-      await sleep();
-      fixture.detectChanges();
       await user.click(saveButton());
 
       expect(dialogOpen).toHaveBeenCalledWith(

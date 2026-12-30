@@ -13,11 +13,11 @@ import {
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
 import { inputBinding, outputBinding } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { deepFreeze, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
@@ -87,7 +87,6 @@ const contactDetails = fromPartial<GeneratedType<"RestContactDetails">>({
 });
 
 describe(OntvangstbevestigingComponent.name, () => {
-  let fixture: ComponentFixture<OntvangstbevestigingComponent>;
   let httpTestingController: HttpTestingController;
   let ontvangstBevestigd: jest.Mock;
   let openSnackbar: jest.SpyInstance;
@@ -99,7 +98,7 @@ describe(OntvangstbevestigingComponent.name, () => {
   async function setup(zaak: GeneratedType<"RestZaak"> = zaakMetInitiator) {
     ontvangstBevestigd = jest.fn();
 
-    const view = await render(OntvangstbevestigingComponent, {
+    await render(OntvangstbevestigingComponent, {
       bindings: [
         inputBinding("zaak", () => zaak),
         inputBinding("sideNav", () => sideNav),
@@ -115,7 +114,6 @@ describe(OntvangstbevestigingComponent.name, () => {
       ],
     });
 
-    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     openSnackbar = jest
       .spyOn(TestBed.inject(UtilService), "openSnackbar")
@@ -140,12 +138,12 @@ describe(OntvangstbevestigingComponent.name, () => {
     }
 
     await settle();
+    expect(await screen.findByText("Document 1")).toBeVisible();
   }
 
   async function settle() {
     for (let cycle = 0; cycle < 3; cycle++) {
       await sleep();
-      fixture.detectChanges();
     }
   }
 
@@ -166,7 +164,6 @@ describe(OntvangstbevestigingComponent.name, () => {
     await user.click(ontvangerField());
     await user.paste(recipient);
     await user.tab();
-    fixture.detectChanges();
   }
 
   it("closes the side navigation when the close button is clicked", async () => {
@@ -389,6 +386,7 @@ describe(OntvangstbevestigingComponent.name, () => {
       httpTestingController.expectOne(documentsUrl).flush(documents);
       httpTestingController.expectOne(contactDetailsUrl).flush(contactDetails);
       await settle();
+      expect(await screen.findByText("Document 1")).toBeVisible();
     }
 
     function withoutDefault(afzender: GeneratedType<"RestZaakAfzender">) {
@@ -439,6 +437,11 @@ describe(OntvangstbevestigingComponent.name, () => {
         screen.getByRole("option", { name: /gemeente@example.com/ }),
       );
       await arriveReRead("nieuwe-default@example.com");
+      await user.click(verzenderSelect());
+      expect(
+        screen.getByRole("option", { name: /nieuwe-default@example.com/ }),
+      ).toBeVisible();
+      await user.keyboard("{Escape}");
 
       expect(verzenderSelect()).toHaveTextContent("gemeente@example.com");
     });
@@ -448,7 +451,11 @@ describe(OntvangstbevestigingComponent.name, () => {
 
       await arriveReRead("nieuwe-default@example.com");
 
-      expect(verzenderSelect()).toHaveTextContent("nieuwe-default@example.com");
+      await waitFor(() =>
+        expect(verzenderSelect()).toHaveTextContent(
+          "nieuwe-default@example.com",
+        ),
+      );
     });
   });
 });

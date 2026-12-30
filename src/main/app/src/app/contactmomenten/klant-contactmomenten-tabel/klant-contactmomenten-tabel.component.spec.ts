@@ -29,11 +29,10 @@ describe(KlantContactmomentenTabelComponent.name, () => {
     ) => void;
     reject: (error: HttpErrorResponse) => void;
   }[] = [];
-  let detectChanges: () => void;
   let changeInputs: (inputs: {
     bsn?: string;
     vestigingsnummer?: string;
-  }) => void;
+  }) => Promise<void>;
 
   let searchCount = 0;
   const listContactmomenten = jest.fn(
@@ -68,15 +67,8 @@ describe(KlantContactmomentenTabelComponent.name, () => {
       ],
     });
 
-    detectChanges = view.detectChanges;
-    changeInputs = (inputs) => {
-      Object.entries(inputs).forEach(([name, value]) =>
-        view.fixture.componentRef.setInput(name, value),
-      );
-      detectChanges();
-    };
+    changeInputs = (inputs) => view.rerender({ inputs, partialUpdate: true });
     await sleep();
-    detectChanges();
   }
 
   function resolveContactmomenten(
@@ -88,25 +80,27 @@ describe(KlantContactmomentenTabelComponent.name, () => {
 
   async function settle() {
     await sleep();
-    detectChanges();
     await sleep();
-    detectChanges();
   }
 
   async function failSearch() {
+    await waitFor(() => expect(pendingSearches).not.toHaveLength(0));
     pendingSearches.forEach(({ reject }) =>
       reject(new HttpErrorResponse({ status: 400 })),
     );
     pendingSearches = [];
-    await settle();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
     TestBed.inject(MatDialog).closeAll();
-    await settle();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   }
 
   async function receive(
     resultaten: GeneratedType<"RestContactmoment">[],
     totaal = resultaten.length,
   ) {
+    await waitFor(() => expect(pendingSearches).not.toHaveLength(0));
     resolveContactmomenten(
       fromPartial<GeneratedType<"RestResultaatRestContactmoment">>({
         resultaten,
@@ -253,8 +247,10 @@ describe(KlantContactmomentenTabelComponent.name, () => {
 
       await failSearch();
 
+      expect(
+        await screen.findByText("msg.geen.gegevens.gevonden"),
+      ).toBeVisible();
       expect(screen.queryByText("msg.loading")).toBeNull();
-      expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
     });
 
     it("goes back to the page it showed and searches again when another page is chosen", async () => {
@@ -266,7 +262,7 @@ describe(KlantContactmomentenTabelComponent.name, () => {
       await sleep();
       await failSearch();
 
-      expect(screen.getByText("1 – 5 of 15")).toBeVisible();
+      expect(await screen.findByText("1 – 5 of 15")).toBeVisible();
 
       await user.click(screen.getByRole("button", { name: "Next page" }));
       await sleep();
@@ -281,10 +277,9 @@ describe(KlantContactmomentenTabelComponent.name, () => {
     await user.click(await screen.findByRole("button", { name: "Next page" }));
     await sleep();
 
-    changeInputs({ bsn: "111111111" });
-    await sleep();
+    await changeInputs({ bsn: "111111111" });
 
-    expect(lastSearch().page).toBe(0);
+    await waitFor(() => expect(lastSearch().page).toBe(0));
   });
 
   it("shows no contactmomenten of the previous klant when the search for another klant fails", async () => {
@@ -298,14 +293,13 @@ describe(KlantContactmomentenTabelComponent.name, () => {
       15,
     );
 
-    changeInputs({ bsn: "999990408" });
-    await sleep();
+    expect(await screen.findByText("Vraag van de vorige klant")).toBeVisible();
+
+    await changeInputs({ bsn: "999990408" });
     await failSearch();
 
-    expect(
-      screen.queryByRole("row", { name: /Vraag van de vorige klant/ }),
-    ).toBeNull();
-    expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
+    expect(await screen.findByText("msg.geen.gegevens.gevonden")).toBeVisible();
+    expect(screen.queryByText("Vraag van de vorige klant")).toBeNull();
     expect(lastSearch().bsn).toBe("999990408");
   });
 
@@ -313,7 +307,7 @@ describe(KlantContactmomentenTabelComponent.name, () => {
     await setup({ bsn: "999993896", vestigingsnummer: "000099998888" });
     await receive([]);
 
-    changeInputs({ bsn: "999990408", vestigingsnummer: "000099998888" });
+    await changeInputs({ bsn: "999990408", vestigingsnummer: "000099998888" });
     await receive([]);
 
     expect(listContactmomenten).toHaveBeenCalledTimes(2);
@@ -329,7 +323,7 @@ describe(KlantContactmomentenTabelComponent.name, () => {
     await setup({ bsn: "999993896", vestigingsnummer: "000099998888" });
     await receive([]);
 
-    changeInputs({ bsn: "999993896", vestigingsnummer: "000011112222" });
+    await changeInputs({ bsn: "999993896", vestigingsnummer: "000011112222" });
     await receive([]);
 
     expect(listContactmomenten).toHaveBeenCalledTimes(2);

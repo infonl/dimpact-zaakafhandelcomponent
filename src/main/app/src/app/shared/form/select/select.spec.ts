@@ -2,19 +2,12 @@
  * SPDX-FileCopyrightText: 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
-import { ComponentRef } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-} from "@angular/forms";
+import { AbstractControl, FormControl, FormGroup } from "@angular/forms";
 import { MatFormField } from "@angular/material/form-field";
-import { By } from "@angular/platform-browser";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { ComponentInput, render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
+import { ownerOf } from "src/test-helpers";
 import { ZacSelect } from "./select";
 
 type TestOption = {
@@ -29,38 +22,39 @@ type TestForm = {
 } & Record<string, AbstractControl>;
 
 describe(ZacSelect.name, () => {
-  let component: ZacSelect<
-    TestForm,
-    keyof TestForm,
-    TestOption,
-    keyof TestOption | ((option: TestOption) => string)
-  >;
-  let componentRef: ComponentRef<typeof component>;
-  let fixture: ComponentFixture<typeof component>;
-
   const createTestForm = () => {
     return new FormGroup<TestForm>({
       option: new FormControl<TestOption | null>(null, { nonNullable: true }),
     });
   };
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ZacSelect, ReactiveFormsModule],
-      providers: [provideTranslateService()],
-    }).compileComponents();
+  type OptionDisplayValue = keyof TestOption | ((option: TestOption) => string);
 
-    fixture = TestBed.createComponent(
-      ZacSelect<
-        TestForm,
-        keyof TestForm,
-        TestOption,
-        keyof TestOption | ((option: TestOption) => string)
-      >,
+  const renderSelect = (
+    inputs: Partial<
+      ComponentInput<
+        ZacSelect<TestForm, keyof TestForm, TestOption, OptionDisplayValue>
+      >
+    > = {},
+    translations: Record<string, string> = {},
+  ) =>
+    render(
+      ZacSelect<TestForm, keyof TestForm, TestOption, OptionDisplayValue>,
+      {
+        inputs: {
+          form: createTestForm(),
+          key: "option",
+          options: [],
+          ...inputs,
+        },
+        providers: [provideTranslateService()],
+        configureTestBed: (testBed) => {
+          const translateService = testBed.inject(TranslateService);
+          translateService.setTranslation("nl", translations);
+          translateService.use("nl");
+        },
+      },
     );
-    componentRef = fixture.componentRef;
-    component = fixture.componentInstance;
-  });
 
   describe("displaySuffix", () => {
     const testOption: TestOption = {
@@ -69,73 +63,53 @@ describe(ZacSelect.name, () => {
       unit: "kg",
     };
 
-    beforeEach(() => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "option");
-      componentRef.setInput("options", [testOption]);
-      fixture.detectChanges();
-    });
+    const displaySuffix = async (option: TestOption, suffix?: string) => {
+      const { fixture } = await renderSelect({ options: [testOption], suffix });
+      return fixture.componentInstance["displaySuffix"](option);
+    };
 
-    it("should return null when no suffix is provided", () => {
-      const result = component["displaySuffix"](testOption);
+    it("should return null when no suffix is provided", async () => {
+      const result = await displaySuffix(testOption);
       expect(result).toBeNull();
     });
 
-    it("should return the value of the key when suffix is a key of the option", () => {
-      componentRef.setInput("suffix", "unit");
-      fixture.detectChanges();
-
-      const result = component["displaySuffix"](testOption);
+    it("should return the value of the key when suffix is a key of the option", async () => {
+      const result = await displaySuffix(testOption, "unit");
       expect(result).toBe("kg");
     });
 
-    it("should return the value of the 'id' key when suffix is 'id'", () => {
-      componentRef.setInput("suffix", "id");
-      fixture.detectChanges();
-
-      const result = component["displaySuffix"](testOption);
+    it("should return the value of the 'id' key when suffix is 'id'", async () => {
+      const result = await displaySuffix(testOption, "id");
       expect(result).toBe(1);
     });
 
-    it("should return the value of the 'name' key when suffix is 'name'", () => {
-      componentRef.setInput("suffix", "name");
-      fixture.detectChanges();
-
-      const result = component["displaySuffix"](testOption);
+    it("should return the value of the 'name' key when suffix is 'name'", async () => {
+      const result = await displaySuffix(testOption, "name");
       expect(result).toBe("Test Option");
     });
 
-    it("should return undefined when suffix key exists but value is explicitly undefined", () => {
+    it("should return undefined when suffix key exists but value is explicitly undefined", async () => {
       const optionWithUndefinedUnit: TestOption = {
         id: 3,
         name: "Option with undefined unit",
         unit: undefined,
       };
-      componentRef.setInput("suffix", "unit");
-      fixture.detectChanges();
-
-      const result = component["displaySuffix"](optionWithUndefinedUnit);
+      const result = await displaySuffix(optionWithUndefinedUnit, "unit");
       expect(result).toBeUndefined();
     });
 
-    it("should return empty string when suffix key exists but value is empty string", () => {
+    it("should return empty string when suffix key exists but value is empty string", async () => {
       const optionWithEmptyUnit: TestOption = {
         id: 4,
         name: "Option with empty unit",
         unit: "",
       };
-      componentRef.setInput("suffix", "unit");
-      fixture.detectChanges();
-
-      const result = component["displaySuffix"](optionWithEmptyUnit);
+      const result = await displaySuffix(optionWithEmptyUnit, "unit");
       expect(result).toBe("");
     });
 
-    it("should handle numeric values correctly", () => {
-      componentRef.setInput("suffix", "id");
-      fixture.detectChanges();
-
-      const result = component["displaySuffix"](testOption);
+    it("should handle numeric values correctly", async () => {
+      const result = await displaySuffix(testOption, "id");
       expect(result).toBe(1);
       expect(typeof result).toBe("number");
     });
@@ -146,11 +120,7 @@ describe(ZacSelect.name, () => {
     const option: TestOption = { id: 1, name: "Test Option" };
     const form = createTestForm();
     form.controls.option.setValue(option);
-    componentRef.setInput("form", form);
-    componentRef.setInput("key", "option");
-    componentRef.setInput("optionDisplayValue", "name");
-    componentRef.setInput("options", [option]);
-    fixture.detectChanges();
+    await renderSelect({ form, optionDisplayValue: "name", options: [option] });
 
     await user.click(screen.getByRole("combobox"));
     await user.click(screen.getByRole("option", { name: "geen.generiek" }));
@@ -161,24 +131,20 @@ describe(ZacSelect.name, () => {
   describe("the suffix of an option", () => {
     it("should translate a suffix that the backend sends as a key with a SNAKE_CASE constant", async () => {
       const user = userEvent.setup();
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "option");
-      componentRef.setInput("optionDisplayValue", "name");
-      componentRef.setInput("suffix", "suffix");
-      componentRef.setInput("options", [
+      await renderSelect(
         {
-          id: 1,
-          name: "gemeente@example.com",
-          suffix: "gegevens.mail.afzender.GEMEENTE",
+          optionDisplayValue: "name",
+          suffix: "suffix",
+          options: [
+            {
+              id: 1,
+              name: "gemeente@example.com",
+              suffix: "gegevens.mail.afzender.GEMEENTE",
+            },
+          ],
         },
-      ]);
-      const translateService = TestBed.inject(TranslateService);
-      translateService.setTranslation("nl", {
-        "gegevens.mail.afzender.gemeente": "E-mailadres van de gemeente",
-      });
-      translateService.use("nl");
-      fixture.detectChanges();
-      await fixture.whenStable();
+        { "gegevens.mail.afzender.gemeente": "E-mailadres van de gemeente" },
+      );
 
       await user.click(screen.getByRole("combobox"));
 
@@ -189,24 +155,22 @@ describe(ZacSelect.name, () => {
   });
 
   describe("subscript sizing", () => {
-    const renderSelect = (inputs: Record<string, unknown> = {}) => {
-      componentRef.setInput("form", createTestForm());
-      componentRef.setInput("key", "option");
-      componentRef.setInput("options", []);
-      for (const [name, value] of Object.entries(inputs))
-        componentRef.setInput(name, value);
-      fixture.detectChanges();
-
-      return fixture.debugElement.query(By.directive(MatFormField))
-        .componentInstance.subscriptSizing;
+    const subscriptSizing = async (
+      inputs: Parameters<typeof renderSelect>[0] = {},
+    ) => {
+      await renderSelect(inputs);
+      return ownerOf(screen.getByRole("combobox"), MatFormField)
+        .subscriptSizing;
     };
 
-    it("should keep a fixed hint height by default, so the fields of a form stay aligned", () => {
-      expect(renderSelect()).toBe("fixed");
+    it("should keep a fixed hint height by default, so the fields of a form stay aligned", async () => {
+      expect(await subscriptSizing()).toBe("fixed");
     });
 
-    it("should let a long hint grow the field when asked, so the hint does not run under the next field", () => {
-      expect(renderSelect({ subscriptSizing: "dynamic" })).toBe("dynamic");
+    it("should let a long hint grow the field when asked, so the hint does not run under the next field", async () => {
+      expect(await subscriptSizing({ subscriptSizing: "dynamic" })).toBe(
+        "dynamic",
+      );
     });
   });
 
@@ -214,19 +178,15 @@ describe(ZacSelect.name, () => {
     it("should be shown, but cannot be selected", async () => {
       const user = userEvent.setup();
       const form = createTestForm();
-      componentRef.setInput("form", form);
-      componentRef.setInput("key", "option");
-      componentRef.setInput("optionDisplayValue", "name");
-      componentRef.setInput("options", [
-        { id: 1, name: "fakeEnabledOption" },
-        { id: 2, name: "fakeDisabledOption" },
-      ]);
-      componentRef.setInput(
-        "optionDisabled",
-        (option: TestOption) => option.id === 2,
-      );
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await renderSelect({
+        form,
+        optionDisplayValue: "name",
+        options: [
+          { id: 1, name: "fakeEnabledOption" },
+          { id: 2, name: "fakeDisabledOption" },
+        ],
+        optionDisabled: (option: TestOption) => option.id === 2,
+      });
 
       await user.click(screen.getByRole("combobox"));
 

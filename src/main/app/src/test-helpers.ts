@@ -13,7 +13,7 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
-import type { Provider, Type } from "@angular/core";
+import { getDebugNode, type Provider, type Type } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
@@ -440,6 +440,17 @@ export function injectPendingTestMutation<TVariables = void>() {
     meta: { invalidate: undefined, reportErrors: false },
   });
   return { mutation, mutationFn, finish, fail };
+}
+
+/**
+ * The component or directive around an element that a query found, for a setting or an output that the screen does not
+ * show. Click the control that causes the output wherever there is one.
+ */
+export function ownerOf<Owner>(
+  element: HTMLElement,
+  owner: Type<Owner>,
+): Owner {
+  return required(getDebugNode(element), "debug node").injector.get(owner);
 }
 
 /** For a value that the test itself guarantees, but its type does not. */

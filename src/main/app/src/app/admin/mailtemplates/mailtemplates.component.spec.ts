@@ -9,7 +9,7 @@ import { provideRouter } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { render, screen, waitFor, within } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
-import { sleep } from "../../../../setupJest";
+import { sleep, testQueryClient } from "../../../../setupJest";
 import { createQueryOptions, fromPartial } from "../../../test-helpers";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
 import { UtilService } from "../../core/service/util.service";
@@ -179,14 +179,15 @@ describe(MailtemplatesComponent.name, () => {
     });
 
     it("does not offer to delete a mailtemplate before it is known whether a zaaktype uses it", async () => {
-      const { fixture } = await renderMailtemplates();
+      await renderMailtemplates();
       await respondWithMailtemplates([mailtemplate()]);
-      for (let round = 0; round < 5; round++) {
-        await sleep();
-        fixture.detectChanges();
-        await fixture.whenStable();
-      }
+      await waitFor(() =>
+        expect(
+          testQueryClient.getQueryState(["/rest/beheer/mailtemplates"])?.status,
+        ).toBe("success"),
+      );
 
+      expect(screen.getByText("msg.loading")).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "actie.verwijderen" }),
       ).not.toBeInTheDocument();
@@ -221,7 +222,7 @@ describe(MailtemplatesComponent.name, () => {
     });
 
     it("are listed without placeholders when the zaaktype of a koppeling is unknown", async () => {
-      const { detectChanges } = await setup({
+      await setup({
         koppelingen: [{ ...koppeling, zaakafhandelParameters: null }],
       });
       const translateService = TestBed.inject(TranslateService);
@@ -230,10 +231,9 @@ describe(MailtemplatesComponent.name, () => {
           "Gekoppeld aan '{{zaaktype}}' met uuid: {{versie}}",
       });
       translateService.use("nl");
-      detectChanges();
 
       expect(
-        screen.getAllByText("Gekoppeld aan '' met uuid:"),
+        await screen.findAllByText("Gekoppeld aan '' met uuid:"),
       ).not.toHaveLength(0);
     });
 
@@ -249,22 +249,20 @@ describe(MailtemplatesComponent.name, () => {
     });
 
     it("can be expanded and collapsed by clicking the mailtemplate", async () => {
-      const { detectChanges } = await setup({ koppelingen: [koppeling] });
+      await setup({ koppelingen: [koppeling] });
 
       expect(screen.getByText("keyboard_arrow_down")).toBeInTheDocument();
 
       await user.click(screen.getByText("fakeTemplateNaam"));
-      detectChanges();
       expect(screen.getByText("keyboard_arrow_up")).toBeInTheDocument();
 
       await user.click(screen.getByText("fakeTemplateNaam"));
-      detectChanges();
       expect(screen.getByText("keyboard_arrow_down")).toBeInTheDocument();
     });
   });
 
   it("filters the mailtemplates", async () => {
-    const { detectChanges } = await setup({
+    await setup({
       mailtemplates: [
         mailtemplate({ id: 1, mailTemplateNaam: "fakeEerste" }),
         mailtemplate({ id: 2, mailTemplateNaam: "fakeTweede" }),
@@ -272,14 +270,13 @@ describe(MailtemplatesComponent.name, () => {
     });
 
     await user.type(screen.getByRole("textbox", { name: "filter" }), "tweede");
-    detectChanges();
 
     expect(screen.queryByText("fakeEerste")).not.toBeInTheDocument();
     expect(screen.getByText("fakeTweede")).toBeInTheDocument();
   });
 
   it("sorts the mailtemplates by name", async () => {
-    const { detectChanges } = await setup({
+    await setup({
       mailtemplates: [
         mailtemplate({ id: 1, mailTemplateNaam: "fakeB" }),
         mailtemplate({ id: 2, mailTemplateNaam: "fakeA" }),
@@ -287,7 +284,6 @@ describe(MailtemplatesComponent.name, () => {
     });
 
     await user.click(screen.getByText("mail-template-naam"));
-    detectChanges();
 
     expect(rowNames()).toEqual(["fakeA", "fakeB"]);
   });

@@ -12,13 +12,13 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakHistorieComponent } from "./zaak-historie.component";
 
@@ -36,7 +36,6 @@ const historieRegel = (fields: Partial<GeneratedType<"HistoryLine">> = {}) =>
   });
 
 describe(ZaakHistorieComponent.name, () => {
-  let fixture: ComponentFixture<ZaakHistorieComponent>;
   let httpTestingController: HttpTestingController;
 
   const user = userEvent.setup();
@@ -52,7 +51,6 @@ describe(ZaakHistorieComponent.name, () => {
       ],
     });
 
-    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     return view;
   }
@@ -64,10 +62,9 @@ describe(ZaakHistorieComponent.name, () => {
     httpTestingController
       .expectOne(`/rest/zaken/zaak/${uuid}/historie`)
       .flush(historie);
-    await sleep();
-    // the table creates the row views in one pass and binds their cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
+    await waitFor(() =>
+      expect(screen.queryByText("msg.loading")).not.toBeInTheDocument(),
+    );
   }
 
   function gebruikersInRowOrder() {
@@ -90,7 +87,7 @@ describe(ZaakHistorieComponent.name, () => {
 
     await respondWith([]);
 
-    expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
+    expect(await screen.findByText("msg.geen.gegevens.gevonden")).toBeVisible();
   });
 
   it("renders a row per historie regel", async () => {
@@ -102,10 +99,10 @@ describe(ZaakHistorieComponent.name, () => {
     ]);
 
     expect(
-      screen.getByRole("row", { name: /eersteToelichting/ }),
+      await screen.findByRole("row", { name: /eersteToelichting/ }),
     ).toBeVisible();
     expect(
-      screen.getByRole("row", { name: /tweedeToelichting/ }),
+      await screen.findByRole("row", { name: /tweedeToelichting/ }),
     ).toBeVisible();
   });
 
@@ -120,7 +117,7 @@ describe(ZaakHistorieComponent.name, () => {
     );
 
     expect(
-      screen.getByRole("row", { name: /andereToelichting/ }),
+      await screen.findByRole("row", { name: /andereToelichting/ }),
     ).toBeVisible();
   });
 
@@ -132,7 +129,6 @@ describe(ZaakHistorieComponent.name, () => {
     ]);
 
     await user.click(screen.getByRole("columnheader", { name: "datum" }));
-    fixture.detectChanges();
 
     expect(gebruikersInRowOrder()).toEqual(["Noot", "Aap"]);
   });
@@ -145,11 +141,9 @@ describe(ZaakHistorieComponent.name, () => {
     ]);
 
     await user.click(screen.getByRole("columnheader", { name: "door" }));
-    fixture.detectChanges();
     expect(gebruikersInRowOrder()).toEqual(["Aap", "Noot"]);
 
     await user.click(screen.getByRole("columnheader", { name: "door" }));
-    fixture.detectChanges();
     expect(gebruikersInRowOrder()).toEqual(["Noot", "Aap"]);
   });
 
@@ -164,7 +158,7 @@ describe(ZaakHistorieComponent.name, () => {
       }),
     ]);
 
-    const row = screen.getByRole("row", { name: /zaakgeometrie/ });
+    const row = await screen.findByRole("row", { name: /zaakgeometrie/ });
     expect(within(row).getByRole("cell", { name: "52.3, 4.9" })).toBeVisible();
     expect(within(row).getByRole("cell", { name: "52.1, 5.1" })).toBeVisible();
   });
@@ -180,7 +174,7 @@ describe(ZaakHistorieComponent.name, () => {
       }),
     ]);
 
-    const row = screen.getByRole("row", { name: /omschrijving/ });
+    const row = await screen.findByRole("row", { name: /omschrijving/ });
     expect(
       within(row).getByRole("cell", { name: "POINT(4.9 52.3)" }),
     ).toBeVisible();

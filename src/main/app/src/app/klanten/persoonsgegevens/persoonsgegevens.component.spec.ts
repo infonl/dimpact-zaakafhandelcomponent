@@ -3,24 +3,14 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import { provideHttpClientTesting } from "@angular/common/http/testing";
-import { outputBinding } from "@angular/core";
-import { TestBed } from "@angular/core/testing";
-import { MatExpansionPanelHarness } from "@angular/material/expansion/testing";
-import { RouterModule } from "@angular/router";
+import { inputBinding, outputBinding } from "@angular/core";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  queryOptions,
-} from "@tanstack/angular-query-experimental";
-import { within } from "@testing-library/angular";
+import { queryOptions } from "@tanstack/angular-query-experimental";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { randomUUID } from "crypto";
-import { of, throwError } from "rxjs";
 import { fromPartial } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { testQueryClient } from "../../../../setupJest";
 import { PolicyService } from "../../policy/policy.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { KlantenService } from "../klanten.service";
@@ -44,198 +34,139 @@ const testZaak = fromPartial<GeneratedType<"RestZaak">>({
 });
 
 describe(PersoonsgegevensComponent.name, () => {
-  let klantenServiceMock: Partial<KlantenService>;
+  const user = userEvent.setup();
 
-  beforeEach(async () => {
-    klantenServiceMock = {
-      readPersoon: jest.fn().mockReturnValue(of(testPerson)),
-    };
+  const panelHeader = () =>
+    screen.getByRole("button", { name: /initiator\.panel-title/ });
 
-    await TestBed.configureTestingModule({
-      imports: [PersoonsgegevensComponent, RouterModule.forRoot([])],
+  async function renderPersoonsgegevens({
+    zaak = testZaak,
+    fetchPersoon = () => Promise.resolve(testPerson),
+    canZoeken = false,
+  }: {
+    zaak?: GeneratedType<"RestZaak">;
+    fetchPersoon?: () => Promise<GeneratedType<"RestPersoon">>;
+    canZoeken?: boolean;
+  } = {}) {
+    const onDelete = jest.fn();
+    const readPersoon = jest.fn(() =>
+      queryOptions({ queryKey: ["fakePersoon"], queryFn: fetchPersoon }),
+    );
+    await render(PersoonsgegevensComponent, {
+      bindings: [
+        inputBinding("zaak", () => zaak),
+        outputBinding("delete", onDelete),
+      ],
       providers: [
         provideTranslateService(),
-        { provide: KlantenService, useValue: klantenServiceMock },
-        provideQueryClient(testQueryClient),
-        provideHttpClient(withXhr()),
-        provideHttpClientTesting(),
+        { provide: KlantenService, useValue: { readPersoon } },
       ],
-    }).compileComponents();
+      configureTestBed: (testBed) =>
+        testQueryClient.setQueryData(
+          testBed.inject(PolicyService).readBrpRechten().queryKey,
+          fromPartial<GeneratedType<"RestBrpRechten">>({ canZoeken }),
+        ),
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(),
+    );
+    return { readPersoon, onDelete };
+  }
 
-    const fixture = TestBed.createComponent(PersoonsgegevensComponent);
-    fixture.componentRef.setInput("zaak", testZaak);
-    fixture.detectChanges();
+  it("should call service method just once", async () => {
+    const { readPersoon } = await renderPersoonsgegevens();
+
+    expect(readPersoon).toHaveBeenCalledTimes(1);
   });
 
-  it("should call service method just once", () => {
-    expect(klantenServiceMock.readPersoon).toHaveBeenCalledTimes(1);
-  });
+  describe("when the persoon cannot be read", () => {
+    const fetchPersoon = () => Promise.reject(new Error("Person not found"));
 
-  it("should disable expansion panel on error", async () => {
-    klantenServiceMock.readPersoon = jest
-      .fn()
-      .mockReturnValue(throwError(() => new Error("Person not found")));
+    it("should disable expansion panel on error", async () => {
+      await renderPersoonsgegevens({ fetchPersoon });
 
-    const fixture = TestBed.createComponent(PersoonsgegevensComponent);
-    fixture.componentRef.setInput(
-      "zaak",
-      fromPartial<GeneratedType<"RestZaak">>({
-        zaaktype: { uuid: "test-zaaktype-uuid" },
-        initiatorIdentificatie: { temporaryPersonId: "invalid-id" },
-        rechten: {
-          canToevoegenInitiatorPersoon: false,
-          canVerwijderenInitiator: false,
-        },
-      }),
-    );
-    fixture.detectChanges();
+      await waitFor(() =>
+        expect(panelHeader()).toHaveAttribute("aria-disabled", "true"),
+      );
+    });
 
-    const testLoader = TestbedHarnessEnvironment.loader(fixture);
-    await fixture.whenStable();
+    it("should show warning icon on error", async () => {
+      await renderPersoonsgegevens({ fetchPersoon });
 
-    const panel = await testLoader.getHarness(MatExpansionPanelHarness);
-    expect(await panel.isDisabled()).toBe(true);
-  });
-
-  it("should show warning icon on error", async () => {
-    klantenServiceMock.readPersoon = jest.fn().mockReturnValue(
-      queryOptions({
-        queryKey: ["fakeUnknownPersoon"],
-        queryFn: () => Promise.reject(new Error("Person not found")),
-      }),
-    );
-
-    const fixture = TestBed.createComponent(PersoonsgegevensComponent);
-    fixture.componentRef.setInput(
-      "zaak",
-      fromPartial<GeneratedType<"RestZaak">>({
-        zaaktype: { uuid: "test-zaaktype-uuid" },
-        initiatorIdentificatie: { temporaryPersonId: "invalid-id" },
-        rechten: {
-          canToevoegenInitiatorPersoon: false,
-          canVerwijderenInitiator: false,
-        },
-      }),
-    );
-    fixture.detectChanges();
-    await sleep();
-    fixture.detectChanges();
-
-    expect(
-      within(fixture.nativeElement as HTMLElement).getByText("warning"),
-    ).toBeInTheDocument();
+      expect(await screen.findByText("warning")).toBeInTheDocument();
+    });
   });
 
   describe("zaakSpecificContactDetails prevails over persoon contact info", () => {
-    const personWithContactInfo: GeneratedType<"RestPersoon"> = {
-      bsn: "123456789",
-      temporaryPersonId: randomUUID(),
-      indicaties: [],
-      telefoonnummer: "0201234567",
-      emailadres: "persoon@example.com",
-    };
-
-    const personQueryKey = ["test-person-with-contact"];
-
-    beforeEach(async () => {
-      klantenServiceMock.readPersoon = jest.fn().mockReturnValue(
-        queryOptions({
-          queryKey: personQueryKey,
-          queryFn: () => Promise.resolve(personWithContactInfo),
-        }),
-      );
-      await testQueryClient.query({
-        queryKey: personQueryKey,
-        queryFn: () => Promise.resolve(personWithContactInfo),
-      });
-    });
-
-    async function createExpandedFixture(
+    async function renderExpanded(
       zaakSpecificContactDetails: GeneratedType<"ContactDetails">,
     ) {
-      const fixture = TestBed.createComponent(PersoonsgegevensComponent);
-      fixture.componentRef.setInput(
-        "zaak",
-        fromPartial<GeneratedType<"RestZaak">>({
+      await renderPersoonsgegevens({
+        zaak: fromPartial<GeneratedType<"RestZaak">>({
           ...testZaak,
           zaakSpecificContactDetails,
         }),
+        fetchPersoon: () =>
+          Promise.resolve({
+            ...testPerson,
+            telefoonnummer: "0201234567",
+            emailadres: "persoon@example.com",
+          }),
+      });
+      await waitFor(() =>
+        expect(panelHeader()).toHaveAttribute("aria-disabled", "false"),
       );
-      fixture.detectChanges();
-      await sleep();
-      fixture.detectChanges();
-
-      const loader = TestbedHarnessEnvironment.loader(fixture);
-      const panel = await loader.getHarness(MatExpansionPanelHarness);
-      await panel.expand();
-      fixture.detectChanges();
-
-      return fixture;
+      await user.click(panelHeader());
+      expect(panelHeader()).toHaveAttribute("aria-expanded", "true");
     }
 
     it("should show telephoneNumber from contact details instead of persoon telefoonnummer", async () => {
-      const fixture = await createExpandedFixture({
+      await renderExpanded({
         telephoneNumber: "0612345678",
         emailAddress: null,
       });
 
-      const content = fixture.nativeElement.textContent;
-      expect(content).toContain("0612345678");
-      expect(content).not.toContain("0201234567");
+      expect(screen.getByText("0612345678")).toBeInTheDocument();
+      expect(screen.queryByText("0201234567")).not.toBeInTheDocument();
+      expect(screen.getByText("persoon@example.com")).toBeInTheDocument();
     });
 
     it("should show hint when telephoneNumber comes from contact details", async () => {
-      const fixture = await createExpandedFixture({
+      await renderExpanded({
         telephoneNumber: "0612345678",
         emailAddress: null,
       });
 
       expect(
-        within(fixture.nativeElement as HTMLElement).getByText(
-          "initiator.aanvraagspecifiek-telefoonnummer",
-        ),
+        screen.getByText("initiator.aanvraagspecifiek-telefoonnummer"),
       ).toBeInTheDocument();
     });
 
     it("should show emailAddress from contact details instead of persoon emailadres", async () => {
-      const fixture = await createExpandedFixture({
+      await renderExpanded({
         telephoneNumber: null,
         emailAddress: "contact@example.com",
       });
 
-      const content = fixture.nativeElement.textContent;
-      expect(content).toContain("contact@example.com");
-      expect(content).not.toContain("persoon@example.com");
+      expect(screen.getByText("contact@example.com")).toBeInTheDocument();
+      expect(screen.queryByText("persoon@example.com")).not.toBeInTheDocument();
+      expect(screen.getByText("0201234567")).toBeInTheDocument();
     });
 
     it("should show hint when emailAddress comes from contact details", async () => {
-      const fixture = await createExpandedFixture({
+      await renderExpanded({
         telephoneNumber: null,
         emailAddress: "contact@example.com",
       });
 
       expect(
-        within(fixture.nativeElement as HTMLElement).getByText(
-          "initiator.aanvraagspecifiek-emailadres",
-        ),
+        screen.getByText("initiator.aanvraagspecifiek-emailadres"),
       ).toBeInTheDocument();
     });
   });
 
   describe("the actions on the initiator", () => {
-    const user = userEvent.setup();
-    const onDelete = jest.fn();
-
-    beforeEach(() => {
-      klantenServiceMock.readPersoon = jest.fn().mockReturnValue(
-        queryOptions({
-          queryKey: ["fakePersoonKey"],
-          queryFn: () => Promise.resolve(testPerson),
-        }),
-      );
-    });
-
-    async function createFixture({
+    function renderActions({
       rechten = {},
       koppelingen = { isBrpKoppelenEnabled: true },
       canZoeken = true,
@@ -244,16 +175,8 @@ describe(PersoonsgegevensComponent.name, () => {
       koppelingen?: Partial<GeneratedType<"RestBetrokkeneKoppelingen">>;
       canZoeken?: boolean;
     }) {
-      testQueryClient.setQueryData(
-        TestBed.inject(PolicyService).readBrpRechten().queryKey,
-        fromPartial<GeneratedType<"RestBrpRechten">>({ canZoeken }),
-      );
-      const fixture = TestBed.createComponent(PersoonsgegevensComponent, {
-        bindings: [outputBinding("delete", onDelete)],
-      });
-      fixture.componentRef.setInput(
-        "zaak",
-        fromPartial<GeneratedType<"RestZaak">>({
+      return renderPersoonsgegevens({
+        zaak: fromPartial<GeneratedType<"RestZaak">>({
           initiatorIdentificatie: testZaak.initiatorIdentificatie,
           zaaktype: {
             uuid: "test-zaaktype-uuid",
@@ -263,33 +186,27 @@ describe(PersoonsgegevensComponent.name, () => {
           },
           rechten,
         }),
-      );
-      fixture.detectChanges();
-      await sleep();
-      fixture.detectChanges();
-
-      return fixture.nativeElement as HTMLElement;
+        canZoeken,
+      });
     }
 
     it("offers to change the initiator to a user who may add and search a persoon", async () => {
-      const panel = await createFixture({
-        rechten: { canToevoegenInitiatorPersoon: true },
-      });
+      await renderActions({ rechten: { canToevoegenInitiatorPersoon: true } });
 
       expect(
-        within(panel).getByTitle("actie.initiator.wijzigen"),
+        screen.getByRole("button", { name: "actie.initiator.wijzigen" }),
       ).toBeInTheDocument();
     });
 
     it("offers to change the initiator to a user who may add a bedrijf but not search the BRP", async () => {
-      const panel = await createFixture({
+      await renderActions({
         rechten: { canToevoegenInitiatorBedrijf: true },
         koppelingen: { isKvkKoppelenEnabled: true },
         canZoeken: false,
       });
 
       expect(
-        within(panel).getByTitle("actie.initiator.wijzigen"),
+        screen.getByRole("button", { name: "actie.initiator.wijzigen" }),
       ).toBeInTheDocument();
     });
 
@@ -307,31 +224,33 @@ describe(PersoonsgegevensComponent.name, () => {
     ])(
       "does not offer to change the initiator to a user who $reason",
       async ({ rechten, canZoeken }) => {
-        const panel = await createFixture({ rechten, canZoeken });
+        await renderActions({ rechten, canZoeken });
 
         expect(
-          within(panel).queryByTitle("actie.initiator.wijzigen"),
+          screen.queryByRole("button", { name: "actie.initiator.wijzigen" }),
         ).not.toBeInTheDocument();
       },
     );
 
     it("emits delete when a user who may remove the initiator unlinks it", async () => {
-      const panel = await createFixture({
+      const { onDelete } = await renderActions({
         rechten: { canVerwijderenInitiator: true },
       });
+      const ontkoppelenButton = screen.getByRole("button", {
+        name: "actie.ontkoppelen",
+      });
+      await waitFor(() => expect(ontkoppelenButton).toBeEnabled());
 
-      await user.click(within(panel).getByTitle("actie.ontkoppelen"));
+      await user.click(ontkoppelenButton);
 
       expect(onDelete).toHaveBeenCalledTimes(1);
     });
 
     it("does not offer to unlink the initiator to a user who may not remove it", async () => {
-      const panel = await createFixture({
-        rechten: { canVerwijderenInitiator: false },
-      });
+      await renderActions({ rechten: { canVerwijderenInitiator: false } });
 
       expect(
-        within(panel).queryByTitle("actie.ontkoppelen"),
+        screen.queryByRole("button", { name: "actie.ontkoppelen" }),
       ).not.toBeInTheDocument();
     });
   });

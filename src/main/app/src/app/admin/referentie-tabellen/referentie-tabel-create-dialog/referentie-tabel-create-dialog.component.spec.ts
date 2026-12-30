@@ -17,7 +17,7 @@ import { TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../../setupJest";
@@ -30,7 +30,7 @@ async function setup() {
     MatDialogRef<ReferentieTabelCreateDialogComponent, number>
   >({ close: jest.fn(), disableClose: false });
 
-  const { fixture } = await render(ReferentieTabelCreateDialogComponent, {
+  await render(ReferentieTabelCreateDialogComponent, {
     providers: [
       provideTranslateService(),
       provideZonelessChangeDetection(),
@@ -46,7 +46,7 @@ async function setup() {
     .spyOn(TestBed.inject(UtilService), "openSnackbar")
     .mockImplementation(() => undefined);
 
-  return { user, fixture, httpTestingController, dialogRef, openSnackbar };
+  return { user, httpTestingController, dialogRef, openSnackbar };
 }
 
 const codeField = () => screen.getByRole("textbox", { name: "Tabel" });
@@ -135,23 +135,19 @@ describe(ReferentieTabelCreateDialogComponent.name, () => {
   });
 
   it("cannot be closed from outside while the table is being created", async () => {
-    const { user, fixture, httpTestingController, dialogRef } = await setup();
+    const { user, httpTestingController, dialogRef } = await setup();
     await user.type(codeField(), "NEW_CODE");
     await user.type(nameField(), "New name");
 
     await user.click(addButton());
     await sleep();
-    fixture.detectChanges();
 
-    expect(dialogRef.disableClose).toBe(true);
+    await waitFor(() => expect(dialogRef.disableClose).toBe(true));
 
     httpTestingController
       .expectOne("/rest/referentietabellen")
       .flush({ id: 7, code: "NEW_CODE", name: "New name" });
-    await sleep();
-    await sleep();
-    fixture.detectChanges();
 
-    expect(dialogRef.disableClose).toBe(false);
+    await waitFor(() => expect(dialogRef.disableClose).toBe(false));
   });
 });

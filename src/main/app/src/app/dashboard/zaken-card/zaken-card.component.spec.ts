@@ -8,11 +8,11 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 
 import { fromPartial } from "src/test-helpers";
@@ -45,7 +45,6 @@ const cardData = new SignaleringDashboardCard(
 );
 
 describe(ZakenCardComponent.name, () => {
-  let fixture: ComponentFixture<ZakenCardComponent>;
   let httpTestingController: HttpTestingController;
 
   const user = userEvent.setup();
@@ -59,7 +58,7 @@ describe(ZakenCardComponent.name, () => {
       }),
     );
 
-    const view = await render(ZakenCardComponent, {
+    await render(ZakenCardComponent, {
       inputs: { data: cardData },
       providers: [
         provideTranslateService(),
@@ -70,20 +69,24 @@ describe(ZakenCardComponent.name, () => {
       ],
     });
 
-    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
     await sleep();
   }
 
-  async function respondWith(resultaat: ReturnType<typeof makeResultaat>) {
-    const request = httpTestingController.expectOne(
-      "/rest/signaleringen/zaken/ZAAK_OP_NAAM",
+  async function answer(resultaat: ReturnType<typeof makeResultaat>) {
+    const request = await waitFor(() =>
+      httpTestingController.expectOne("/rest/signaleringen/zaken/ZAAK_OP_NAAM"),
     );
     request.flush(resultaat);
     await sleep();
-    // the table creates the row views in one pass and binds their cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
+    return request;
+  }
+
+  async function respondWith(resultaat: ReturnType<typeof makeResultaat>) {
+    const request = await answer(resultaat);
+    expect(
+      await screen.findByText(new RegExp(`of ${resultaat.totaal}$`)),
+    ).toBeVisible();
     return request;
   }
 
@@ -96,7 +99,9 @@ describe(ZakenCardComponent.name, () => {
 
     await respondWith(makeResultaat(4));
 
-    expect(screen.getAllByRole("row", { name: /ZAAK-FOUND/ })).toHaveLength(4);
+    expect(
+      await screen.findAllByRole("row", { name: /ZAAK-FOUND/ }),
+    ).toHaveLength(4);
   });
 
   it("renders every row the signalering returned, so the paginator never slices the page client side", async () => {
@@ -104,7 +109,9 @@ describe(ZakenCardComponent.name, () => {
 
     await respondWith(makeResultaat(8));
 
-    expect(screen.getAllByRole("row", { name: /ZAAK-FOUND/ })).toHaveLength(8);
+    expect(
+      await screen.findAllByRole("row", { name: /ZAAK-FOUND/ }),
+    ).toHaveLength(8);
   });
 
   it("reports the total number of zaken in the paginator instead of the number of loaded rows", async () => {
@@ -112,7 +119,7 @@ describe(ZakenCardComponent.name, () => {
 
     await respondWith(makeResultaat(25, 5));
 
-    expect(screen.getByText(/of 25/)).toBeVisible();
+    expect(await screen.findByText(/of 25/)).toBeVisible();
   });
 
   it("renders the columns in display order", async () => {
@@ -152,7 +159,7 @@ describe(ZakenCardComponent.name, () => {
     const request = await respondWith(makeResultaat(25, 5));
 
     expect(request.request.body).toMatchObject({ page: 1 });
-    expect(screen.getByText(/10 of 25/)).toBeVisible();
+    expect(await screen.findByText(/10 of 25/)).toBeVisible();
   });
 
   it("moves to the last page that still exists when the total shrinks below the current page", async () => {
@@ -164,14 +171,14 @@ describe(ZakenCardComponent.name, () => {
     await user.click(screen.getByRole("button", { name: "Next page" }));
     await sleep();
 
-    await respondWith(makeResultaat(4, 0));
-    fixture.detectChanges();
-    await sleep();
+    await answer(makeResultaat(4, 0));
     const request = await respondWith(makeResultaat(4));
 
     expect(request.request.body).toMatchObject({ page: 0 });
-    expect(screen.getAllByRole("row", { name: /ZAAK-FOUND/ })).toHaveLength(4);
-    expect(screen.getByText(/1 – 4 of 4/)).toBeVisible();
+    expect(
+      await screen.findAllByRole("row", { name: /ZAAK-FOUND/ }),
+    ).toHaveLength(4);
+    expect(await screen.findByText(/1 – 4 of 4/)).toBeVisible();
   });
 
   it("keeps the user on a revisited page while it refetches, so a total cached before the zaken grew does not move the user away", async () => {
@@ -182,22 +189,18 @@ describe(ZakenCardComponent.name, () => {
     await respondWith(makeResultaat(15, 5));
     await user.click(screen.getByRole("button", { name: "Next page" }));
     await sleep();
-    await respondWith(makeResultaat(4, 0));
-    fixture.detectChanges();
-    await sleep();
+    await answer(makeResultaat(4, 0));
     await respondWith(makeResultaat(15, 5));
 
     await user.click(screen.getByRole("button", { name: "Next page" }));
     await sleep();
     await respondWith(makeResultaat(15, 5));
     await user.click(screen.getByRole("button", { name: "Next page" }));
-    await sleep();
-    fixture.detectChanges();
     await sleep();
     const request = await respondWith(makeResultaat(15, 5));
 
     expect(request.request.body).toMatchObject({ page: 2 });
-    expect(screen.getByText(/11 – 15 of 15/)).toBeVisible();
+    expect(await screen.findByText(/11 – 15 of 15/)).toBeVisible();
   });
 
   it("sorts by the column the user clicks and returns to the first page", async () => {
@@ -226,19 +229,23 @@ describe(ZakenCardComponent.name, () => {
     await user.click(sortHeader("zaak.identificatie"));
     await sleep();
     await respondWith(makeResultaat(1, 1, "ZAAK-ASCENDING"));
-    expect(screen.getByRole("row", { name: /ZAAK-ASCENDING/ })).toBeVisible();
+    expect(
+      await screen.findByRole("row", { name: /ZAAK-ASCENDING/ }),
+    ).toBeVisible();
 
     await user.click(sortHeader("zaak.identificatie"));
     await sleep();
     await respondWith(makeResultaat(1, 1, "ZAAK-DESCENDING"));
-    expect(screen.getByRole("row", { name: /ZAAK-DESCENDING/ })).toBeVisible();
+    expect(
+      await screen.findByRole("row", { name: /ZAAK-DESCENDING/ }),
+    ).toBeVisible();
 
     await user.click(sortHeader("zaak.identificatie"));
     await sleep();
-    fixture.detectChanges();
-    fixture.detectChanges();
 
+    expect(
+      await screen.findByRole("row", { name: /ZAAK-DEFAULT/ }),
+    ).toBeVisible();
     httpTestingController.expectNone(() => true);
-    expect(screen.getByRole("row", { name: /ZAAK-DEFAULT/ })).toBeVisible();
   });
 });

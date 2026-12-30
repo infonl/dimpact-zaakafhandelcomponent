@@ -3,161 +3,125 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from "@angular/common/http/testing";
+import { HttpTestingController } from "@angular/common/http/testing";
 import {
   Component,
+  input,
   provideZonelessChangeDetection,
-  signal,
-  Signal,
 } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { render, waitFor } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
-import { testQueryClient } from "../../../setupJest";
+import { sleep, testQueryClient } from "../../../setupJest";
 import { GeneratedType } from "../shared/utils/generated-types";
 import { injectContactEmail } from "./inject-contact-email";
-import { KlantenService } from "./klanten.service";
 
 @Component({
-  standalone: true,
   template: "{{ contactEmail() }}",
 })
 class TestHostComponent {
-  readonly zaak = signal<GeneratedType<"RestZaak"> | undefined>(undefined);
-  readonly contactEmail: Signal<string | null> = injectContactEmail(this.zaak);
+  readonly zaak = input<GeneratedType<"RestZaak">>();
+  readonly contactEmail = injectContactEmail(this.zaak);
 }
 
 describe(injectContactEmail.name, () => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let component: TestHostComponent;
-  let httpTestingController: HttpTestingController;
-
   const contactDetailsUrl = "/rest/klanten/contactdetails/person/";
 
-  // The query resolves over several microtask + change-detection hops, so settle
-  // by flushing both a few times before reading the resulting signal.
-  const settle = async () => {
-    for (let iteration = 0; iteration < 5; iteration++) {
-      await new Promise(requestAnimationFrame);
-      fixture.detectChanges();
-    }
-  };
+  async function renderContactEmail(zaak: Partial<GeneratedType<"RestZaak">>) {
+    const { fixture } = await render(TestHostComponent, {
+      inputs: { zaak: fromPartial<GeneratedType<"RestZaak">>(zaak) },
+      providers: [provideZonelessChangeDetection(), provideTranslateService()],
+    });
+    return { contactEmail: fixture.componentInstance.contactEmail };
+  }
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent],
-      providers: [
-        provideTranslateService(),
-        provideZonelessChangeDetection(),
-        provideHttpClient(withXhr()),
-        provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
-        KlantenService,
-      ],
-    }).compileComponents();
+  const initiatorIdentificatie = fromPartial<
+    GeneratedType<"BetrokkeneIdentificatie">
+  >({ temporaryPersonId: "person-1" });
 
-    httpTestingController = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(TestHostComponent);
-    component = fixture.componentInstance;
-  });
-
-  it("returns the zaak-specific email and performs no lookup when it is present", () => {
-    component.zaak.set(
-      fromPartial<GeneratedType<"RestZaak">>({
-        zaakSpecificContactDetails: fromPartial({
-          emailAddress: "contact@example.com",
-        }),
-        initiatorIdentificatie: fromPartial({ temporaryPersonId: "person-1" }),
-      }),
+  function contactDetailsRequest() {
+    return waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne((request) =>
+        request.url.includes(`${contactDetailsUrl}person-1`),
+      ),
     );
-    fixture.detectChanges();
+  }
 
-    expect(component.contactEmail()).toBe("contact@example.com");
-    httpTestingController.expectNone((request) =>
+  async function expectNoLookup() {
+    await sleep();
+    TestBed.inject(HttpTestingController).expectNone((request) =>
       request.url.includes(contactDetailsUrl),
     );
+  }
+
+  it("returns the zaak-specific email and performs no lookup when it is present", async () => {
+    const { contactEmail } = await renderContactEmail({
+      zaakSpecificContactDetails: fromPartial({
+        emailAddress: "contact@example.com",
+      }),
+      initiatorIdentificatie,
+    });
+
+    expect(contactEmail()).toBe("contact@example.com");
+    await expectNoLookup();
   });
 
   it("falls back to the initiator email when there is no zaak-specific email", async () => {
-    component.zaak.set(
-      fromPartial<GeneratedType<"RestZaak">>({
-        initiatorIdentificatie: fromPartial({ temporaryPersonId: "person-1" }),
+    const { contactEmail } = await renderContactEmail({
+      initiatorIdentificatie,
+    });
+
+    (await contactDetailsRequest()).flush(
+      fromPartial<GeneratedType<"RestContactDetails">>({
+        emailadres: "initiator@example.com",
       }),
     );
-    fixture.detectChanges();
 
-    httpTestingController
-      .expectOne((request) =>
-        request.url.includes(`${contactDetailsUrl}person-1`),
-      )
-      .flush(
-        fromPartial<GeneratedType<"RestContactDetails">>({
-          emailadres: "initiator@example.com",
-        }),
-      );
-    await settle();
-
-    expect(component.contactEmail()).toBe("initiator@example.com");
+    await waitFor(() => expect(contactEmail()).toBe("initiator@example.com"));
   });
 
-  it("returns null when there is neither a zaak-specific email nor an initiator", () => {
-    component.zaak.set(
-      fromPartial<GeneratedType<"RestZaak">>({
-        initiatorIdentificatie: undefined,
-      }),
-    );
-    fixture.detectChanges();
+  it("returns null when there is neither a zaak-specific email nor an initiator", async () => {
+    const { contactEmail } = await renderContactEmail({
+      initiatorIdentificatie: undefined,
+    });
 
-    expect(component.contactEmail()).toBeNull();
-    httpTestingController.expectNone((request) =>
-      request.url.includes(contactDetailsUrl),
-    );
+    expect(contactEmail()).toBeNull();
+    await expectNoLookup();
   });
 
   it("returns null when the initiator has no contact email address", async () => {
-    component.zaak.set(
-      fromPartial<GeneratedType<"RestZaak">>({
-        initiatorIdentificatie: fromPartial({ temporaryPersonId: "person-1" }),
-      }),
+    const { contactEmail } = await renderContactEmail({
+      initiatorIdentificatie,
+    });
+
+    (await contactDetailsRequest()).flush(
+      fromPartial<GeneratedType<"RestContactDetails">>({}),
     );
-    fixture.detectChanges();
+    await waitFor(() => expect(testQueryClient.isFetching()).toBe(0));
+    await sleep();
 
-    httpTestingController
-      .expectOne((request) =>
-        request.url.includes(`${contactDetailsUrl}person-1`),
-      )
-      .flush(fromPartial<GeneratedType<"RestContactDetails">>({}));
-    await settle();
-
-    expect(component.contactEmail()).toBeNull();
+    expect(contactEmail()).toBeNull();
   });
 
   it("returns null and logs an error when the contact details lookup fails", async () => {
     const consoleError = jest.spyOn(console, "error").mockImplementation();
-    component.zaak.set(
-      fromPartial<GeneratedType<"RestZaak">>({
-        initiatorIdentificatie: fromPartial({ temporaryPersonId: "person-1" }),
-      }),
-    );
-    fixture.detectChanges();
+    const { contactEmail } = await renderContactEmail({
+      initiatorIdentificatie,
+    });
 
-    httpTestingController
-      .expectOne((request) =>
-        request.url.includes(`${contactDetailsUrl}person-1`),
-      )
-      .flush("Not found", { status: 404, statusText: "Not Found" });
-    await settle();
+    (await contactDetailsRequest()).flush("Not found", {
+      status: 404,
+      statusText: "Not Found",
+    });
 
-    expect(component.contactEmail()).toBeNull();
-    expect(consoleError).toHaveBeenCalledWith(
-      "Failed to resolve contact email address",
-      expect.anything(),
+    await waitFor(() =>
+      expect(consoleError).toHaveBeenCalledWith(
+        "Failed to resolve contact email address",
+        expect.anything(),
+      ),
     );
+    expect(contactEmail()).toBeNull();
 
     consoleError.mockRestore();
   });

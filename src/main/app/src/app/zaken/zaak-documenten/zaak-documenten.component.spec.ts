@@ -73,11 +73,7 @@ describe(ZaakDocumentenComponent.name, () => {
 
   const settle = async () => {
     await sleep();
-    fixture.detectChanges();
     await sleep();
-    // the table creates the row views in one pass and binds their cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
   };
 
   const setup = async (
@@ -830,12 +826,10 @@ describe(ZaakDocumentenComponent.name, () => {
       await setup();
 
       await user.click(screen.getByText("Test document"));
-      fixture.detectChanges();
 
       expect(screen.getByTitle("Test document")).toBeVisible();
 
       await user.click(screen.getByText("Test document"));
-      fixture.detectChanges();
 
       expect(screen.queryByTitle("Test document")).toBeNull();
     });
@@ -846,7 +840,6 @@ describe(ZaakDocumentenComponent.name, () => {
       await user.click(
         within(documentRow("Test document")).getByText("expand_more"),
       );
-      fixture.detectChanges();
 
       expect(screen.getByTitle("Test document")).toBeVisible();
     });
@@ -859,7 +852,6 @@ describe(ZaakDocumentenComponent.name, () => {
           name: "DOCUMENT-2026-0000000002",
         }),
       );
-      fixture.detectChanges();
 
       expect(screen.getByTitle("Test document")).toBeVisible();
     });
@@ -868,7 +860,6 @@ describe(ZaakDocumentenComponent.name, () => {
       await setup();
 
       await openRowMenu("Test document");
-      fixture.detectChanges();
 
       expect(screen.queryByTitle("Test document")).toBeNull();
     });
@@ -892,7 +883,6 @@ describe(ZaakDocumentenComponent.name, () => {
       ]);
 
       await user.click(screen.getByText("Archief"));
-      fixture.detectChanges();
 
       expect(screen.queryByTitle("Archief")).toBeNull();
     });

@@ -4,44 +4,23 @@
  *
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { HttpEventType } from "@angular/common/http";
 import { HttpTestingController } from "@angular/common/http/testing";
-import { ComponentRef, provideZonelessChangeDetection } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { FormsModule, ReactiveFormsModule } from "@angular/forms";
-import { MatButtonHarness } from "@angular/material/button/testing";
-import { MatDatepickerInputHarness } from "@angular/material/datepicker/testing";
-import { MatFormFieldHarness } from "@angular/material/form-field/testing";
-import { MatIconModule } from "@angular/material/icon";
+import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  provideTanStackQuery,
-} from "@tanstack/angular-query-experimental";
-import { screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { fromPartial, required } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { now, toApiDate, toPickedDate, today } from "../../date-time";
 import { IdentityService } from "../../identity/identity.service";
-import { VertrouwelijkaanduidingToTranslationKeyPipe } from "../../shared/pipes/vertrouwelijkaanduiding-to-translation-key.pipe";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { InformatieObjectenService } from "../informatie-objecten.service";
 import { InformatieObjectAddComponent } from "./informatie-object-add.component";
 
 describe(InformatieObjectAddComponent.name, () => {
-  let component: InformatieObjectAddComponent;
-  let componentRef: ComponentRef<InformatieObjectAddComponent>;
-  let fixture: ComponentFixture<InformatieObjectAddComponent>;
-  let loader: HarnessLoader;
-  let identityService: IdentityService;
-  let informatieObjectenService: InformatieObjectenService;
-  let httpTestingController: HttpTestingController;
-
   const mockSideNav = fromPartial<MatDrawer>({
     close: jest.fn(),
   });
@@ -104,206 +83,168 @@ describe(InformatieObjectAddComponent.name, () => {
     auteur: "Test Author",
   } satisfies Parameters<InformatieObjectAddComponent["form"]["patchValue"]>[0];
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        InformatieObjectAddComponent,
-        FormsModule,
-        ReactiveFormsModule,
-        MatIconModule,
-        VertrouwelijkaanduidingToTranslationKeyPipe,
-      ],
-      providers: [
-        provideTranslateService(),
-        provideZonelessChangeDetection(),
-        provideTanStackQuery(testQueryClient),
-        provideQueryClient(testQueryClient),
-        VertrouwelijkaanduidingToTranslationKeyPipe,
-      ],
-    }).compileComponents();
+  type FormInput = Parameters<
+    InformatieObjectAddComponent["form"]["patchValue"]
+  >[0];
 
-    identityService = TestBed.inject(IdentityService);
+  const submitButton = () =>
+    screen.getByRole("button", { name: "actie.toevoegen" });
 
-    informatieObjectenService = TestBed.inject(InformatieObjectenService);
-    testQueryClient.setQueryData(
-      informatieObjectenService.listInformatieobjecttypesForZaak(mockZaak.uuid)
-        .queryKey,
-      mockInformatieObjectTypes,
+  async function renderAdd() {
+    const { fixture } = await render(InformatieObjectAddComponent, {
+      inputs: { sideNav: mockSideNav, zaakUuid: mockZaak.uuid },
+      providers: [provideTranslateService()],
+      configureTestBed: (testBed) => {
+        testQueryClient.setQueryData(
+          testBed
+            .inject(InformatieObjectenService)
+            .listInformatieobjecttypesForZaak(mockZaak.uuid).queryKey,
+          mockInformatieObjectTypes,
+        );
+        testQueryClient.setQueryData(
+          testBed.inject(IdentityService).readLoggedInUser().queryKey,
+          mockLoggedInUser,
+        );
+      },
+    });
+    const component = fixture.componentInstance;
+    return { component, form: component["form"], user: userEvent.setup() };
+  }
+
+  async function renderFilledIn(formInput: FormInput = mockFormInput) {
+    const view = await renderAdd();
+    view.form.patchValue(formInput);
+    view.form.markAsDirty();
+    await waitFor(() => expect(submitButton()).toBeEnabled());
+    return view;
+  }
+
+  async function submitDocument(formInput?: FormInput) {
+    const view = await renderFilledIn(formInput);
+    await view.user.click(submitButton());
+    const request = await waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne(
+        `/rest/informatieobjecten/informatieobject/${mockZaak.uuid}/${mockZaak.uuid}?taakObject=false`,
+      ),
     );
-
-    httpTestingController = TestBed.inject(HttpTestingController);
-
-    testQueryClient.setQueryData(
-      identityService.readLoggedInUser().queryKey,
-      mockLoggedInUser,
-    );
-
-    fixture = TestBed.createComponent(InformatieObjectAddComponent);
-    component = fixture.componentInstance;
-    componentRef = fixture.componentRef;
-    loader = TestbedHarnessEnvironment.loader(fixture);
-
-    // Set required inputs
-    componentRef.setInput("sideNav", mockSideNav);
-    componentRef.setInput("zaakUuid", mockZaak.uuid);
-
-    fixture.detectChanges();
-  });
+    return {
+      ...view,
+      request,
+      formData: Object.fromEntries(
+        (request.request.body as FormData).entries(),
+      ),
+    };
+  }
 
   describe("Component initialization", () => {
     it("should display form fields", async () => {
-      const formFields = await loader.getAllHarnesses(MatFormFieldHarness);
-      expect(formFields.length).toBeGreaterThanOrEqual(11);
+      await renderAdd();
+
+      for (const label of [
+        "Bestandsnaam",
+        "Titel",
+        "Beschrijving",
+        "Informatieobject-type",
+        "Vertrouwelijkheidaanduiding",
+        "Status",
+        "Creatiedatum",
+        "Auteur",
+        "Taal",
+        "Ontvangstdatum",
+        "Verzenddatum",
+      ]) {
+        expect(screen.getByLabelText(label)).toBeInTheDocument();
+      }
     });
 
     it("should display submit and cancel buttons", async () => {
-      const buttons = await loader.getAllHarnesses(MatButtonHarness);
-      expect(buttons.length).toBeGreaterThanOrEqual(2);
+      await renderAdd();
+
+      expect(submitButton()).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "actie.annuleren" }),
+      ).toBeInTheDocument();
     });
   });
 
   describe("Form interactions", () => {
-    it("should have creatiedatum prefilled with today and disable verzenddatum and status when ontvangstdatum is set", async () => {
-      const [creatiedatum] = await loader.getAllHarnesses(
-        MatDatepickerInputHarness,
-      );
+    it("should have creatiedatum prefilled with today", async () => {
+      await renderAdd();
 
-      expect(await creatiedatum.getValue()).toBe(toApiDate(today()));
+      expect(screen.getByLabelText("Creatiedatum")).toHaveValue(
+        toApiDate(today()),
+      );
     });
 
     it("should disable the verzenddatum and status when ontvangstdatum is set", async () => {
-      const [, ontvangstdatumInput, verzenddatumInput] =
-        await loader.getAllHarnesses(MatDatepickerInputHarness);
+      const { user } = await renderAdd();
+      expect(screen.getByLabelText("Verzenddatum")).toBeEnabled();
 
-      await ontvangstdatumInput.setValue(required(toApiDate(today()), "date"));
-      expect(await verzenddatumInput.isDisabled()).toBe(true);
+      await user.type(
+        screen.getByLabelText("Ontvangstdatum"),
+        required(toApiDate(today()), "date"),
+      );
+
+      expect(screen.getByLabelText("Verzenddatum")).toBeDisabled();
+      expect(screen.getByRole("combobox", { name: /Status/ })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     });
   });
 
   describe("Submit adding document to a Zaak", () => {
-    beforeEach(() => {
-      component["form"].patchValue(mockFormInput);
-      component["form"].markAsDirty();
-      fixture.detectChanges();
-    });
-
     it("should call createEnkelvoudigInformatieobject when submit button is clicked", async () => {
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
-      await new Promise(requestAnimationFrame);
+      const { request, formData } = await submitDocument();
 
-      const req = httpTestingController.expectOne(
-        `/rest/informatieobjecten/informatieobject/${mockZaak.uuid}/${mockZaak.uuid}?taakObject=false`,
-      );
-
-      expect(req.request.method).toEqual("POST");
-
-      const data = req.request.body as FormData;
-      expect(data).toBeInstanceOf(FormData);
-
-      const formDataObject = Object.fromEntries(data.entries());
-      expect(formDataObject.titel).toBe(mockFormInput.titel);
-      expect(formDataObject.bestandsnaam).toBe(mockFile.name);
-      expect(formDataObject.status).toBe("IN_BEWERKING");
-      expect(formDataObject.file).toBeInstanceOf(File);
+      expect(request.request.method).toEqual("POST");
+      expect(request.request.body).toBeInstanceOf(FormData);
+      expect(formData.titel).toBe(mockFormInput.titel);
+      expect(formData.bestandsnaam).toBe(mockFile.name);
+      expect(formData.status).toBe("IN_BEWERKING");
+      expect(formData.file).toBeInstanceOf(File);
     });
 
     it("sends the creatiedatum and verzenddatum on the days that were picked", async () => {
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
-      await new Promise(requestAnimationFrame);
+      const { formData } = await submitDocument();
 
-      const request = httpTestingController.expectOne(
-        `/rest/informatieobjecten/informatieobject/${mockZaak.uuid}/${mockZaak.uuid}?taakObject=false`,
-      );
-      const formDataObject = Object.fromEntries(
-        (request.request.body as FormData).entries(),
-      );
-      expect(formDataObject.creatiedatum).toBe("2025-09-24");
-      expect(formDataObject.verzenddatum).toBe("2025-09-25");
+      expect(formData.creatiedatum).toBe("2025-09-24");
+      expect(formData.verzenddatum).toBe("2025-09-25");
     });
 
     it("sends the ontvangstdatum on the day that was picked", async () => {
-      component["form"].patchValue({
+      const { formData } = await submitDocument({
+        ...mockFormInput,
         ontvangstdatum: toPickedDate("2025-09-26"),
         verzenddatum: null,
       });
-      fixture.detectChanges();
 
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
-      await new Promise(requestAnimationFrame);
-
-      const request = httpTestingController.expectOne(
-        `/rest/informatieobjecten/informatieobject/${mockZaak.uuid}/${mockZaak.uuid}?taakObject=false`,
-      );
-      const formDataObject = Object.fromEntries(
-        (request.request.body as FormData).entries(),
-      );
-      expect(formDataObject.ontvangstdatum).toBe("2025-09-26");
+      expect(formData.ontvangstdatum).toBe("2025-09-26");
     });
 
     it("should emit document event after form add and submit", async () => {
+      const { component, request } = await submitDocument();
       const emitSpy = jest.spyOn(component["document"], "emit");
 
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
-      await new Promise(requestAnimationFrame);
+      request.flush(null);
 
-      httpTestingController
-        .expectOne(
-          `/rest/informatieobjecten/informatieobject/${mockZaak.uuid}/${mockZaak.uuid}?taakObject=false`,
-        )
-        .flush(null);
-      await sleep();
-
-      expect(emitSpy).toHaveBeenCalled();
+      await waitFor(() => expect(emitSpy).toHaveBeenCalled());
     });
 
     it("should close side nav after successful add", async () => {
-      const sideNavCloseSpy = jest.spyOn(mockSideNav, "close");
+      const { request } = await submitDocument();
+      expect(mockSideNav.close).not.toHaveBeenCalled();
 
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
-      await new Promise(requestAnimationFrame);
+      request.flush(null);
 
-      httpTestingController
-        .expectOne(
-          `/rest/informatieobjecten/informatieobject/${mockZaak.uuid}/${mockZaak.uuid}?taakObject=false`,
-        )
-        .flush(null);
-      await sleep();
-
-      expect(sideNavCloseSpy).toHaveBeenCalled();
+      await waitFor(() => expect(mockSideNav.close).toHaveBeenCalled());
     });
   });
 
   describe("Upload progress", () => {
-    beforeEach(() => {
-      component["form"].patchValue(mockFormInput);
-      component["form"].markAsDirty();
-      fixture.detectChanges();
-    });
-
-    const submitAndUpload = async () => {
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
-      await new Promise(requestAnimationFrame);
-
-      return httpTestingController.expectOne(
-        `/rest/informatieobjecten/informatieobject/${mockZaak.uuid}/${mockZaak.uuid}?taakObject=false`,
-      );
-    };
-
     it("reports how much of the document has been uploaded to the global progress indicator", async () => {
+      const { request } = await submitDocument();
       const utilService = TestBed.inject(UtilService);
-      const request = await submitAndUpload();
 
       expect(request.request.reportUploadProgress).toBe(true);
       expect(utilService.progress()).toEqual({
@@ -316,160 +257,119 @@ describe(InformatieObjectAddComponent.name, () => {
         loaded: 40,
         total: 100,
       });
-      await sleep();
 
-      expect(utilService.progress()).toEqual({
-        percentage: 40,
-        description: "msg.document.uploaden.voortgang",
-      });
+      await waitFor(() =>
+        expect(utilService.progress()).toEqual({
+          percentage: 40,
+          description: "msg.document.uploaden.voortgang",
+        }),
+      );
     });
 
     it("stops reporting progress once the upload has finished", async () => {
+      const { request } = await submitDocument();
       const utilService = TestBed.inject(UtilService);
-      const request = await submitAndUpload();
 
       request.event({
         type: HttpEventType.UploadProgress,
         loaded: 100,
         total: 100,
       });
+      expect(utilService.progress()).not.toBeNull();
       request.flush(null);
-      await sleep();
 
-      expect(utilService.progress()).toBeNull();
+      await waitFor(() => expect(utilService.progress()).toBeNull());
     });
 
     it("stops reporting progress when the upload is refused because the document is too large", async () => {
+      const { request } = await submitDocument();
       const utilService = TestBed.inject(UtilService);
-      const request = await submitAndUpload();
 
       request.event({
         type: HttpEventType.UploadProgress,
         loaded: 40,
         total: 100,
       });
+      expect(utilService.progress()).not.toBeNull();
       request.flush(
         { message: "msg.error.file.size-exceeded" },
         { status: 413, statusText: "Payload Too Large" },
       );
-      await sleep();
 
-      expect(utilService.progress()).toBeNull();
+      await waitFor(() => expect(utilService.progress()).toBeNull());
     });
   });
 
   describe("Reset", () => {
     it("should close side nav when cancel button is clicked", async () => {
-      const sideNavCloseSpy = jest.spyOn(mockSideNav, "close");
+      const { user } = await renderAdd();
 
-      const cancelButton = await loader.getHarness(
-        MatButtonHarness.with({ text: "actie.annuleren" }),
-      );
-      await cancelButton.click();
+      await user.click(screen.getByRole("button", { name: "actie.annuleren" }));
 
-      expect(sideNavCloseSpy).toHaveBeenCalled();
+      expect(mockSideNav.close).toHaveBeenCalled();
     });
   });
 
   describe("Adding multiple documents to a Zaak", () => {
-    beforeEach(() => {
-      component["form"].patchValue({
-        ...mockFormInput,
-        addOtherInfoObject: true,
-      });
-      component["form"].markAsDirty();
-      fixture.detectChanges();
-    });
+    const addAnother = { ...mockFormInput, addOtherInfoObject: true };
 
     it("should not close the side nav", async () => {
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
-      await new Promise(requestAnimationFrame);
+      const { form, request } = await submitDocument(addAnother);
 
-      httpTestingController
-        .expectOne(
-          `/rest/informatieobjecten/informatieobject/${mockZaak.uuid}/${mockZaak.uuid}?taakObject=false`,
-        )
-        .flush(null);
-      await sleep();
+      request.flush(null);
 
+      await waitFor(() => expect(form.value.bestand).toBeNull());
       expect(mockSideNav.close).not.toHaveBeenCalled();
     });
 
     it("should reset titel and bestand", async () => {
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
-      await new Promise(requestAnimationFrame);
+      const { form, request } = await submitDocument(addAnother);
 
-      httpTestingController
-        .expectOne(
-          `/rest/informatieobjecten/informatieobject/${mockZaak.uuid}/${mockZaak.uuid}?taakObject=false`,
-        )
-        .flush(null);
-      await sleep();
+      request.flush(null);
 
-      expect(component["form"].value).toEqual(
-        expect.objectContaining({
-          bestand: null,
-          titel: null,
-        }),
+      await waitFor(() =>
+        expect(form.value).toEqual(
+          expect.objectContaining({
+            bestand: null,
+            titel: null,
+          }),
+        ),
       );
     });
   });
 
   describe("Submit when status is disabled by ontvangstdatum", () => {
     it("should include DEFINITIEF status in FormData even when the status control is disabled", async () => {
-      component["form"].patchValue({
-        bestand: mockFile,
-        titel: "Test Title",
-        taal: mockTalen[0],
-        informatieobjectType: mockInformatieObjectTypes[0],
-        vertrouwelijkheidaanduiding: {
-          label: "vertrouwelijkheidaanduiding.intern",
-          value: "INTERN",
-        },
-        auteur: "Test Author",
+      const { formData } = await submitDocument({
+        ...mockFormInput,
+        verzenddatum: null,
+        ontvangstdatum: now(),
       });
-      component["form"].controls.ontvangstdatum.setValue(now());
-      component["form"].markAsDirty();
-      fixture.detectChanges();
 
-      await userEvent
-        .setup()
-        .click(screen.getByRole("button", { name: "actie.toevoegen" }));
-      await new Promise(requestAnimationFrame);
-
-      const req = httpTestingController.expectOne(
-        `/rest/informatieobjecten/informatieobject/${mockZaak.uuid}/${mockZaak.uuid}?taakObject=false`,
-      );
-      const formData = Object.fromEntries(
-        (req.request.body as FormData).entries(),
-      );
       expect(formData.status).toBe("DEFINITIEF");
     });
   });
 
   describe("Automatic vertrouwelijkheidaanduiding selection", () => {
-    it("should set vertrouwelijkheidaanduiding to 'INTERN' when informatieobjectType with INTERN is selected", () => {
-      component["form"].controls.informatieobjectType.setValue(
-        mockInformatieObjectTypes[0],
-      );
+    it.each([
+      ["Test Type", "INTERN"],
+      ["Confidential Type", "CONFIDENTIEEL"],
+    ])(
+      "should set the vertrouwelijkheidaanduiding when the informatieobjectType %s is selected to %s",
+      async (informatieobjectType, vertrouwelijkheidaanduiding) => {
+        const { form, user } = await renderAdd();
 
-      const selectedValue =
-        component["form"].controls.vertrouwelijkheidaanduiding.value;
-      expect(selectedValue?.value).toBe("INTERN");
-    });
+        await user.click(
+          screen.getByRole("combobox", { name: /Informatieobject-type/ }),
+        );
+        await user.click(
+          screen.getByRole("option", { name: informatieobjectType }),
+        );
 
-    it("should set vertrouwelijkheidaanduiding to 'confidentieel' when informatieobjectType with CONFIDENTIEEL is selected", () => {
-      component["form"].controls.informatieobjectType.setValue(
-        mockInformatieObjectTypes[1],
-      );
-
-      const selectedValue =
-        component["form"].controls.vertrouwelijkheidaanduiding.value;
-      expect(selectedValue?.value).toBe("CONFIDENTIEEL");
-    });
+        expect(form.controls.vertrouwelijkheidaanduiding.value?.value).toBe(
+          vertrouwelijkheidaanduiding,
+        );
+      },
+    );
   });
 });

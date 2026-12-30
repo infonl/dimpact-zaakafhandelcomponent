@@ -3,51 +3,26 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from "@angular/common/http/testing";
-import { provideZonelessChangeDetection } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatButtonHarness } from "@angular/material/button/testing";
-import { MatDatepickerInputHarness } from "@angular/material/datepicker/testing";
+import { HttpTestingController } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatFormField } from "@angular/material/form-field";
-import { MatSelectHarness } from "@angular/material/select/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { By } from "@angular/platform-browser";
-import { provideRouter } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { screen, waitFor } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { ReferentieTabelService } from "src/app/admin/referentie-tabel.service";
-import { UtilService } from "src/app/core/service/util.service";
-import { provideZacDateAdapter, toPickedDate } from "src/app/date-time";
-import { forgetCachedRead, fromPartial } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { toPickedDate } from "src/app/date-time";
+import { fromPartial, ownerOf } from "src/test-helpers";
+import { testQueryClient } from "../../../../setupJest";
 import { IdentityService } from "../../identity/identity.service";
 import { FormHelper } from "../../shared/form/helpers";
-import { ZacSelect } from "../../shared/form/select/select";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakDialogService } from "../zaak-dialog.service";
 import { ZakenService } from "../zaken.service";
 import { CaseDetailsEditComponent } from "./zaak-details-wijzigen.component";
 
 describe(CaseDetailsEditComponent.name, () => {
-  let fixture: ComponentFixture<CaseDetailsEditComponent>;
-  let loader: HarnessLoader;
-  let component: CaseDetailsEditComponent;
-
-  let referentieTabelService: ReferentieTabelService;
-  let utilService: UtilService;
-  let identityService: IdentityService;
-  let zakenService: ZakenService;
-  let httpTestingController: HttpTestingController;
-
   const mockSideNav = fromPartial<MatDrawer>({
     close: jest.fn(),
   });
@@ -74,47 +49,11 @@ describe(CaseDetailsEditComponent.name, () => {
     },
   });
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [CaseDetailsEditComponent],
-      providers: [
-        provideTranslateService(),
-        provideHttpClient(withXhr()),
-        provideHttpClientTesting(),
-        provideRouter([]),
-        provideQueryClient(testQueryClient),
-        provideZonelessChangeDetection(),
-        provideZacDateAdapter(),
-      ],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(CaseDetailsEditComponent);
-    loader = TestbedHarnessEnvironment.loader(fixture);
-    component = fixture.componentInstance;
-
-    referentieTabelService = TestBed.inject(ReferentieTabelService);
-    utilService = TestBed.inject(UtilService);
-    identityService = TestBed.inject(IdentityService);
-    zakenService = TestBed.inject(ZakenService);
-    httpTestingController = TestBed.inject(HttpTestingController);
-
-    seedBehandelaarGroups([]);
-    for (const groupId of ["g1", "g2", "g-inactive"])
-      seedUsersInGroup(groupId, []);
-    testQueryClient.setQueryData(
-      referentieTabelService.listCommunicatiekanalen().queryKey,
-      ["email", "telefoon", "post"],
-    );
-    jest.spyOn(utilService, "getEnumAsSelectList").mockReturnValue([
-      { label: "Openbaar", value: "openbaar" },
-      { label: "Beperkt openbaar", value: "beperkt_openbaar" },
-    ]);
-  });
-
   function seedBehandelaarGroups(groups: GeneratedType<"RestGroup">[]) {
     testQueryClient.setQueryData(
-      identityService.listBehandelaarGroupsForZaaktype("Test zaaktype")
-        .queryKey,
+      TestBed.inject(IdentityService).listBehandelaarGroupsForZaaktype(
+        "Test zaaktype",
+      ).queryKey,
       groups,
     );
   }
@@ -124,25 +63,64 @@ describe(CaseDetailsEditComponent.name, () => {
     users: GeneratedType<"RestUser">[],
   ) {
     testQueryClient.setQueryData(
-      identityService.listUsersInGroup(groupId).queryKey,
+      TestBed.inject(IdentityService).listUsersInGroup(groupId).queryKey,
       users,
     );
   }
 
-  const renderComponent = (
+  const communicationChannelsQueryKey = () =>
+    TestBed.inject(ReferentieTabelService).listCommunicatiekanalen().queryKey;
+
+  const renderComponent = async (
     zaakOverrides: Partial<GeneratedType<"RestZaak">> = {},
+    {
+      groups = [],
+      usersInGroup = {},
+      communicationChannels = ["email", "telefoon", "post"],
+    }: {
+      groups?: GeneratedType<"RestGroup">[];
+      usersInGroup?: Record<string, GeneratedType<"RestUser">[]>;
+      communicationChannels?: string[] | null;
+    } = {},
   ) => {
     const zaak = fromPartial<GeneratedType<"RestZaak">>({
       ...baseZaak,
       ...zaakOverrides,
     });
 
-    fixture.componentRef.setInput("zaak", zaak);
-    fixture.componentRef.setInput("loggedInUser", mockLoggedInUser);
-    fixture.componentRef.setInput("sideNav", mockSideNav);
+    const { fixture, rerender } = await render(CaseDetailsEditComponent, {
+      inputs: { zaak, loggedInUser: mockLoggedInUser, sideNav: mockSideNav },
+      providers: [provideTranslateService()],
+      configureTestBed: () => {
+        seedBehandelaarGroups(groups);
+        for (const groupId of ["g1", "g2", "g-inactive"])
+          seedUsersInGroup(groupId, usersInGroup[groupId] ?? []);
+        if (communicationChannels)
+          testQueryClient.setQueryData(
+            communicationChannelsQueryKey(),
+            communicationChannels,
+          );
+      },
+    });
+    const component = fixture.componentInstance;
+    const form = component["form"];
+    if (zaak.groep && groups.some(({ id }) => id === zaak.groep?.id))
+      await waitFor(() =>
+        expect(form.controls.groep.value?.id).toBe(zaak.groep?.id),
+      );
 
-    fixture.detectChanges();
+    return { fixture, component, form, rerender, user: userEvent.setup() };
   };
+
+  const httpTestingController = () => TestBed.inject(HttpTestingController);
+
+  const dateInput = (name: RegExp) =>
+    screen.getByLabelText<HTMLInputElement>(name);
+
+  const select = (name: RegExp) => screen.getByRole("combobox", { name });
+
+  const submitButton = () =>
+    screen.getByRole("button", { name: "actie.opslaan" });
 
   describe("einddatumGepland control disabling", () => {
     it.each`
@@ -160,8 +138,7 @@ describe(CaseDetailsEditComponent.name, () => {
         servicenormValue: boolean | null | undefined;
         expectedDisabled: boolean;
       }) => {
-        // Arrange
-        renderComponent({
+        await renderComponent({
           zaaktype: {
             uuid: "zaaktype-123",
             omschrijving: "Test zaaktype",
@@ -171,15 +148,9 @@ describe(CaseDetailsEditComponent.name, () => {
           > as unknown as GeneratedType<"RestZaaktype">,
         });
 
-        // Act
-        await fixture.whenStable();
-
-        // Assert
-        const dateInputs = await loader.getAllHarnesses(
-          MatDatepickerInputHarness,
+        expect(dateInput(/^einddatum-gepland/i).disabled).toBe(
+          expectedDisabled,
         );
-        const einddatumGeplandInput = dateInputs[1]; // einddatumGepland
-        expect(await einddatumGeplandInput.isDisabled()).toBe(expectedDisabled);
       },
     );
   });
@@ -188,34 +159,31 @@ describe(CaseDetailsEditComponent.name, () => {
     const communicationChannelOptions = () =>
       screen.getAllByRole("option").map((option) => option.textContent.trim());
 
-    const openCommunicationChannelSelect = async () => {
-      await userEvent
-        .setup()
-        .click(screen.getByRole("combobox", { name: /communicatiekanaal/i }));
-      fixture.detectChanges();
-    };
+    const communicationChannelSelect = () =>
+      screen.getByRole("combobox", { name: /communicatiekanaal/i });
 
     it("offers the communicatiekanalen without the e-formulier", async () => {
-      const { queryKey } = referentieTabelService.listCommunicatiekanalen();
-      forgetCachedRead(queryKey);
-      renderComponent({ communicatiekanaal: undefined });
+      const { user } = await renderComponent(
+        { communicatiekanaal: undefined },
+        { communicationChannels: null },
+      );
 
-      httpTestingController
+      httpTestingController()
         .expectOne("/rest/referentietabellen/communicatiekanaal/false")
         .flush(["email", "telefoon"]);
       await waitFor(() =>
-        expect(testQueryClient.getQueryData(queryKey)).toBeDefined(),
+        expect(
+          testQueryClient.getQueryData(communicationChannelsQueryKey()),
+        ).toBeDefined(),
       );
-      await fixture.whenStable();
-      await openCommunicationChannelSelect();
+      await user.click(communicationChannelSelect());
 
       expect(communicationChannelOptions()).toEqual(["email", "telefoon"]);
     });
 
     it("adds the communicatiekanaal of the zaak when the reference table no longer has it", async () => {
-      renderComponent({ communicatiekanaal: "duif" });
-      await fixture.whenStable();
-      await openCommunicationChannelSelect();
+      const { user } = await renderComponent({ communicatiekanaal: "duif" });
+      await user.click(communicationChannelSelect());
 
       expect(communicationChannelOptions()).toEqual([
         "email",
@@ -226,9 +194,10 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     it("lists the communicatiekanaal of the zaak once when the reference table has it", async () => {
-      renderComponent({ communicatiekanaal: "telefoon" });
-      await fixture.whenStable();
-      await openCommunicationChannelSelect();
+      const { user } = await renderComponent({
+        communicatiekanaal: "telefoon",
+      });
+      await user.click(communicationChannelSelect());
 
       expect(communicationChannelOptions()).toEqual([
         "email",
@@ -240,8 +209,7 @@ describe(CaseDetailsEditComponent.name, () => {
 
   describe("form control disabling based on permissions", () => {
     it("should disable specific controls when user lacks wijzigen permission", async () => {
-      // Arrange
-      renderComponent({
+      await renderComponent({
         rechten: {
           canWijzigen: false,
           canWijzigenDoorlooptijd: true,
@@ -251,19 +219,18 @@ describe(CaseDetailsEditComponent.name, () => {
         > as unknown as GeneratedType<"RestZaakRechten">,
       });
 
-      // Act
-      await fixture.whenStable();
-
-      // Assert
-      const selects = await loader.getAllHarnesses(MatSelectHarness);
-
-      expect(await selects[2].isDisabled()).toBe(true); // communicatiekanaal
-      expect(await selects[3].isDisabled()).toBe(true); // vertrouwelijkheidaanduiding
+      expect(select(/^communicatiekanaal/i)).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      expect(select(/^vertrouwelijkheidaanduiding/i)).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
     });
 
     it("should disable controls when user lacks toekennen permission", async () => {
-      // Arrange
-      renderComponent({
+      await renderComponent({
         rechten: {
           canWijzigen: true,
           canWijzigenDoorlooptijd: true,
@@ -273,17 +240,11 @@ describe(CaseDetailsEditComponent.name, () => {
         > as unknown as GeneratedType<"RestZaakRechten">,
       });
 
-      // Act
-      await fixture.whenStable();
-
-      // Assert
-      const selects = await loader.getAllHarnesses(MatSelectHarness);
-      expect(await selects[0].isDisabled()).toBe(true); // groep
+      expect(select(/^groep/i)).toHaveAttribute("aria-disabled", "true");
     });
 
     it("should disable date controls when date changes are not allowed", async () => {
-      // Arrange
-      renderComponent({
+      await renderComponent({
         rechten: {
           canWijzigen: true,
           canWijzigenDoorlooptijd: false,
@@ -293,20 +254,12 @@ describe(CaseDetailsEditComponent.name, () => {
         > as unknown as GeneratedType<"RestZaakRechten">,
       });
 
-      // Act
-      await fixture.whenStable();
-
-      // Assert
-      const dateInputs = await loader.getAllHarnesses(
-        MatDatepickerInputHarness,
-      );
-      expect(await dateInputs[0].isDisabled()).toBe(true); // startdatum
-      expect(await dateInputs[2].isDisabled()).toBe(true); // uiterlijkeEinddatumAfdoening
+      expect(dateInput(/^startdatum/i)).toBeDisabled();
+      expect(dateInput(/^uiterlijke-einddatum-afdoening/i)).toBeDisabled();
     });
 
     it("should not disable date controls when wijzigen and wijzigenDoorlooptijd are allowed, regardless of isProcesGestuurd", async () => {
-      // Arrange
-      renderComponent({
+      await renderComponent({
         rechten: {
           canWijzigen: true,
           canWijzigenDoorlooptijd: true,
@@ -317,15 +270,8 @@ describe(CaseDetailsEditComponent.name, () => {
         isProcesGestuurd: true,
       });
 
-      // Act
-      await fixture.whenStable();
-
-      // Assert
-      const dateInputs = await loader.getAllHarnesses(
-        MatDatepickerInputHarness,
-      );
-      expect(await dateInputs[0].isDisabled()).toBe(false); // startdatum
-      expect(await dateInputs[2].isDisabled()).toBe(false); // uiterlijkeEinddatumAfdoening
+      expect(dateInput(/^startdatum/i)).toBeEnabled();
+      expect(dateInput(/^uiterlijke-einddatum-afdoening/i)).toBeEnabled();
     });
   });
 
@@ -344,28 +290,24 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     describe("start-na-streef: startdatum after einddatumGepland", () => {
-      it("sets error on startdatum when startdatum changes to after einddatumGepland", () => {
-        renderComponent(zaakWithAllDates("2024-01-10"));
+      it("sets error on startdatum when startdatum changes to after einddatumGepland", async () => {
+        const { form } = await renderComponent(zaakWithAllDates("2024-01-10"));
 
-        component["form"].controls.startdatum.setValue(
-          toPickedDate("2024-01-25"),
-        );
+        form.controls.startdatum.setValue(toPickedDate("2024-01-25"));
 
-        expect(component["form"].controls.startdatum.errors).toEqual(
+        expect(form.controls.startdatum.errors).toEqual(
           FormHelper.CustomErrorMessage(
             "msg.error.date.invalid.datum.start-na-streef",
           ),
         );
       });
 
-      it("sets error on einddatumGepland when einddatumGepland changes to before startdatum", () => {
-        renderComponent(zaakWithAllDates("2024-01-10"));
+      it("sets error on einddatumGepland when einddatumGepland changes to before startdatum", async () => {
+        const { form } = await renderComponent(zaakWithAllDates("2024-01-10"));
 
-        component["form"].controls.einddatumGepland.setValue(
-          toPickedDate("2024-01-05"),
-        );
+        form.controls.einddatumGepland.setValue(toPickedDate("2024-01-05"));
 
-        expect(component["form"].controls.einddatumGepland.errors).toEqual(
+        expect(form.controls.einddatumGepland.errors).toEqual(
           FormHelper.CustomErrorMessage(
             "msg.error.date.invalid.datum.start-na-streef",
           ),
@@ -374,22 +316,20 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     describe("start-na-fatale: startdatum after uiterlijkeEinddatumAfdoening", () => {
-      it("sets error on startdatum when startdatum changes to after uiterlijkeEinddatumAfdoening", () => {
-        renderComponent(zaakWithAllDates("2024-01-10"));
+      it("sets error on startdatum when startdatum changes to after uiterlijkeEinddatumAfdoening", async () => {
+        const { form } = await renderComponent(zaakWithAllDates("2024-01-10"));
 
-        component["form"].controls.startdatum.setValue(
-          toPickedDate("2024-02-01"),
-        );
+        form.controls.startdatum.setValue(toPickedDate("2024-02-01"));
 
-        expect(component["form"].controls.startdatum.errors).toEqual(
+        expect(form.controls.startdatum.errors).toEqual(
           FormHelper.CustomErrorMessage(
             "msg.error.date.invalid.datum.start-na-fatale",
           ),
         );
       });
 
-      it("sets error on uiterlijkeEinddatumAfdoening when it changes to before startdatum", () => {
-        renderComponent({
+      it("sets error on uiterlijkeEinddatumAfdoening when it changes to before startdatum", async () => {
+        const { form } = await renderComponent({
           startdatum: "2024-01-20",
           uiterlijkeEinddatumAfdoening: "2024-02-01",
           zaaktype: {
@@ -401,13 +341,11 @@ describe(CaseDetailsEditComponent.name, () => {
           > as unknown as GeneratedType<"RestZaaktype">,
         });
 
-        component["form"].controls.uiterlijkeEinddatumAfdoening.setValue(
+        form.controls.uiterlijkeEinddatumAfdoening.setValue(
           toPickedDate("2024-01-15"),
         );
 
-        expect(
-          component["form"].controls.uiterlijkeEinddatumAfdoening.errors,
-        ).toEqual(
+        expect(form.controls.uiterlijkeEinddatumAfdoening.errors).toEqual(
           FormHelper.CustomErrorMessage(
             "msg.error.date.invalid.datum.start-na-fatale",
           ),
@@ -416,30 +354,26 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     describe("streef-na-fatale: einddatumGepland after uiterlijkeEinddatumAfdoening", () => {
-      it("sets error on einddatumGepland when it changes to after uiterlijkeEinddatumAfdoening", () => {
-        renderComponent(zaakWithAllDates("2024-01-01"));
+      it("sets error on einddatumGepland when it changes to after uiterlijkeEinddatumAfdoening", async () => {
+        const { form } = await renderComponent(zaakWithAllDates("2024-01-01"));
 
-        component["form"].controls.einddatumGepland.setValue(
-          toPickedDate("2024-02-01"),
-        );
+        form.controls.einddatumGepland.setValue(toPickedDate("2024-02-01"));
 
-        expect(component["form"].controls.einddatumGepland.errors).toEqual(
+        expect(form.controls.einddatumGepland.errors).toEqual(
           FormHelper.CustomErrorMessage(
             "msg.error.date.invalid.datum.streef-na-fatale",
           ),
         );
       });
 
-      it("sets error on uiterlijkeEinddatumAfdoening when it changes to before einddatumGepland", () => {
-        renderComponent(zaakWithAllDates("2024-01-01"));
+      it("sets error on uiterlijkeEinddatumAfdoening when it changes to before einddatumGepland", async () => {
+        const { form } = await renderComponent(zaakWithAllDates("2024-01-01"));
 
-        component["form"].controls.uiterlijkeEinddatumAfdoening.setValue(
+        form.controls.uiterlijkeEinddatumAfdoening.setValue(
           toPickedDate("2024-01-15"),
         );
 
-        expect(
-          component["form"].controls.uiterlijkeEinddatumAfdoening.errors,
-        ).toEqual(
+        expect(form.controls.uiterlijkeEinddatumAfdoening.errors).toEqual(
           FormHelper.CustomErrorMessage(
             "msg.error.date.invalid.datum.streef-na-fatale",
           ),
@@ -449,14 +383,15 @@ describe(CaseDetailsEditComponent.name, () => {
   });
 
   describe("current group in groep dropdown", () => {
-    it("should offer the behandelaar groups of the zaaktype of the zaak", () => {
+    it("should offer the behandelaar groups of the zaaktype of the zaak", async () => {
       const group = fromPartial<GeneratedType<"RestGroup">>({
         id: "g1",
         naam: "Group",
       });
-      seedBehandelaarGroups([group]);
-
-      renderComponent({ groep: undefined });
+      const { component } = await renderComponent(
+        { groep: undefined },
+        { groups: [group] },
+      );
 
       expect(component["groups"]()).toEqual([group]);
     });
@@ -467,12 +402,12 @@ describe(CaseDetailsEditComponent.name, () => {
         naam: "Active Group",
         isActive: true,
       });
-      seedBehandelaarGroups([activeGroup]);
-
-      renderComponent({
-        groep: { id: "g-inactive", naam: "Inactive Group", isActive: false },
-      });
-      await fixture.whenStable();
+      const { component } = await renderComponent(
+        {
+          groep: { id: "g-inactive", naam: "Inactive Group", isActive: false },
+        },
+        { groups: [activeGroup] },
+      );
 
       const groups = component["groups"]();
 
@@ -487,12 +422,12 @@ describe(CaseDetailsEditComponent.name, () => {
         naam: "Active Group",
         isActive: true,
       });
-      seedBehandelaarGroups([activeGroup]);
-
-      renderComponent({
-        groep: { id: "g1", naam: "Active Group", isActive: true },
-      });
-      await fixture.whenStable();
+      const { component } = await renderComponent(
+        {
+          groep: { id: "g1", naam: "Active Group", isActive: true },
+        },
+        { groups: [activeGroup] },
+      );
 
       const groups = component["groups"]();
 
@@ -506,10 +441,10 @@ describe(CaseDetailsEditComponent.name, () => {
         naam: "Active Group",
         isActive: true,
       });
-      seedBehandelaarGroups([activeGroup]);
-
-      renderComponent({ groep: undefined });
-      await fixture.whenStable();
+      const { component } = await renderComponent(
+        { groep: undefined },
+        { groups: [activeGroup] },
+      );
 
       const groups = component["groups"]();
 
@@ -531,54 +466,51 @@ describe(CaseDetailsEditComponent.name, () => {
       naam: "Other user",
     });
 
-    async function settle() {
-      await sleep();
-      await fixture.whenStable();
-    }
-
-    async function renderZaakWithGroupAndBehandelaar() {
-      seedBehandelaarGroups([group]);
-      seedUsersInGroup(group.id, [zaakBehandelaar]);
-      renderComponent({ groep: group, behandelaar: zaakBehandelaar });
-      await settle();
-    }
+    const renderZaakWithGroupAndBehandelaar = async () => {
+      const view = await renderComponent(
+        { groep: group, behandelaar: zaakBehandelaar },
+        { groups: [group], usersInGroup: { [group.id]: [zaakBehandelaar] } },
+      );
+      await waitFor(() =>
+        expect(view.form.controls.behandelaar.value).toEqual(zaakBehandelaar),
+      );
+      return view;
+    };
 
     it("should pre-select the groep and behandelaar of the zaak", async () => {
-      await renderZaakWithGroupAndBehandelaar();
+      const { form } = await renderZaakWithGroupAndBehandelaar();
 
-      expect(component["form"].controls.groep.value).toEqual(group);
-      expect(component["form"].controls.behandelaar.value).toEqual(
-        zaakBehandelaar,
-      );
+      expect(form.controls.groep.value).toEqual(group);
+      expect(form.controls.behandelaar.value).toEqual(zaakBehandelaar);
     });
 
     it("should keep the groep that the user cleared", async () => {
-      await renderZaakWithGroupAndBehandelaar();
-      component["form"].controls.groep.setValue(null);
+      const { component, form } = await renderZaakWithGroupAndBehandelaar();
+      form.controls.groep.setValue(null);
 
       seedBehandelaarGroups([
         group,
         fromPartial<GeneratedType<"RestGroup">>({ id: "g2", naam: "Groep 2" }),
       ]);
-      await settle();
+      await waitFor(() => expect(component["groups"]()).toHaveLength(2));
 
-      expect(component["form"].controls.groep.value).toBeNull();
+      expect(form.controls.groep.value).toBeNull();
     });
 
     it("should keep the behandelaar that the user cleared", async () => {
-      await renderZaakWithGroupAndBehandelaar();
-      component["form"].controls.behandelaar.setValue(null);
+      const { component, form } = await renderZaakWithGroupAndBehandelaar();
+      form.controls.behandelaar.setValue(null);
 
       seedUsersInGroup(group.id, [zaakBehandelaar, otherUser]);
-      await settle();
+      await waitFor(() => expect(component["users"]()).toHaveLength(2));
 
-      expect(component["form"].controls.behandelaar.value).toBeNull();
+      expect(form.controls.behandelaar.value).toBeNull();
     });
   });
 
   describe("groupDisplayValue", () => {
-    it("should append (inactief) suffix for an inactive group", () => {
-      renderComponent();
+    it("should append (inactief) suffix for an inactive group", async () => {
+      const { component } = await renderComponent();
       const group = fromPartial<GeneratedType<"RestGroup">>({
         id: "g1",
         naam: "Test Group",
@@ -589,8 +521,8 @@ describe(CaseDetailsEditComponent.name, () => {
       expect(result).toContain("inactief");
     });
 
-    it("should return just the naam for an active group", () => {
-      renderComponent();
+    it("should return just the naam for an active group", async () => {
+      const { component } = await renderComponent();
       const group = fromPartial<GeneratedType<"RestGroup">>({
         id: "g1",
         naam: "Test Group",
@@ -601,16 +533,16 @@ describe(CaseDetailsEditComponent.name, () => {
   });
 
   describe("submit button validity after date changes", () => {
-    it("form is invalid when startdatum is cleared", () => {
-      renderComponent();
+    it("form is invalid when startdatum is cleared", async () => {
+      const { form } = await renderComponent();
 
-      component["form"].controls.startdatum.reset();
+      form.controls.startdatum.reset();
 
-      expect(component["form"].valid).toBe(false);
+      expect(form.valid).toBe(false);
     });
 
-    it("form is invalid when a date violation exists", () => {
-      renderComponent({
+    it("form is invalid when a date violation exists", async () => {
+      const { form } = await renderComponent({
         startdatum: "2024-01-10",
         einddatumGepland: "2024-01-20",
         uiterlijkeEinddatumAfdoening: "2024-01-30",
@@ -623,24 +555,15 @@ describe(CaseDetailsEditComponent.name, () => {
         > as unknown as GeneratedType<"RestZaaktype">,
       });
 
-      component["form"].controls.startdatum.setValue(
-        toPickedDate("2024-01-25"),
-      );
+      form.controls.startdatum.setValue(toPickedDate("2024-01-25"));
 
-      expect(component["form"].valid).toBe(false);
+      expect(form.valid).toBe(false);
     });
   });
 
   describe("a zaak that changes elsewhere while the form is open", () => {
-    const changeElsewhere = (changes: Partial<GeneratedType<"RestZaak">>) => {
-      fixture.componentRef.setInput(
-        "zaak",
-        fromPartial<GeneratedType<"RestZaak">>({ ...baseZaak, ...changes }),
-      );
-      fixture.detectChanges();
-    };
-
-    beforeEach(() => {
+    const renderTranslated = async () => {
+      const view = await renderComponent();
       const translateService = TestBed.inject(TranslateService);
       translateService.setTranslation("nl", {
         "msg.zaak.gewijzigd.elders": "fakeGewijzigd: {{velden}}",
@@ -648,12 +571,24 @@ describe(CaseDetailsEditComponent.name, () => {
         toelichting: "fakeToelichting",
       });
       translateService.use("nl");
-    });
+
+      const changeElsewhere = (changes: Partial<GeneratedType<"RestZaak">>) =>
+        view.rerender({
+          inputs: {
+            zaak: fromPartial<GeneratedType<"RestZaak">>({
+              ...baseZaak,
+              ...changes,
+            }),
+          },
+          partialUpdate: true,
+        });
+      return { ...view, changeElsewhere };
+    };
 
     it("names the fields that changed elsewhere", async () => {
-      renderComponent();
+      const { changeElsewhere } = await renderTranslated();
 
-      changeElsewhere({
+      await changeElsewhere({
         omschrijving: "fakeOmschrijvingElders",
         toelichting: "fakeToelichtingElders",
       });
@@ -663,67 +598,68 @@ describe(CaseDetailsEditComponent.name, () => {
       );
     });
 
-    it("keeps the user's input in a field that changed elsewhere", () => {
-      renderComponent();
-      const omschrijving = component["form"].controls.omschrijving;
+    it("keeps the user's input in a field that changed elsewhere", async () => {
+      const { form, changeElsewhere } = await renderTranslated();
+      const omschrijving = form.controls.omschrijving;
       omschrijving.setValue("fakeEigenOmschrijving");
       omschrijving.markAsDirty();
 
-      changeElsewhere({ omschrijving: "fakeOmschrijvingElders" });
+      await changeElsewhere({ omschrijving: "fakeOmschrijvingElders" });
 
       expect(omschrijving.value).toBe("fakeEigenOmschrijving");
     });
 
-    it("says nothing when the zaak changed elsewhere in no field of the form", () => {
-      renderComponent();
+    it("says nothing when the zaak changed elsewhere in no field of the form", async () => {
+      const { changeElsewhere } = await renderTranslated();
 
-      changeElsewhere({ identificatie: "fakeIdentificatie" });
+      await changeElsewhere({ identificatie: "fakeIdentificatie" });
 
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
     });
   });
 
   describe("initialisation", () => {
-    it("maps vertrouwelijkheidaanduiding to the matching select option", () => {
-      renderComponent({ vertrouwelijkheidaanduiding: "OPENBAAR" });
-      expect(
-        component["form"].controls.vertrouwelijkheidaanduiding.value?.value,
-      ).toBe("OPENBAAR");
+    it("maps vertrouwelijkheidaanduiding to the matching select option", async () => {
+      const { form } = await renderComponent({
+        vertrouwelijkheidaanduiding: "OPENBAAR",
+      });
+      expect(form.controls.vertrouwelijkheidaanduiding.value?.value).toBe(
+        "OPENBAAR",
+      );
     });
 
-    it("patches toelichting from the zaak value", () => {
-      renderComponent({ toelichting: "een toelichting" });
-      expect(component["form"].controls.toelichting.value).toBe(
-        "een toelichting",
-      );
+    it("patches toelichting from the zaak value", async () => {
+      const { form } = await renderComponent({
+        toelichting: "een toelichting",
+      });
+      expect(form.controls.toelichting.value).toBe("een toelichting");
     });
   });
 
   const expectUpdateZaakRequest = () =>
-    httpTestingController.expectOne(
+    httpTestingController().expectOne(
       (request) =>
         request.method === "PATCH" &&
         request.url.includes("/rest/zaken/zaak/zaak-123"),
     );
 
   describe("reden field", () => {
-    it("is disabled on initialisation", () => {
-      renderComponent();
-      expect(component["form"].controls.reden.disabled).toBe(true);
+    it("is disabled on initialisation", async () => {
+      const { form } = await renderComponent();
+      expect(form.controls.reden.disabled).toBe(true);
     });
 
-    it("becomes enabled when the form is marked dirty via a value change", () => {
-      renderComponent();
-      component["form"].controls.omschrijving.markAsDirty();
-      component["form"].controls.omschrijving.updateValueAndValidity();
-      expect(component["form"].controls.reden.enabled).toBe(true);
+    it("becomes enabled when the form is marked dirty via a value change", async () => {
+      const { form } = await renderComponent();
+      form.controls.omschrijving.markAsDirty();
+      form.controls.omschrijving.updateValueAndValidity();
+      expect(form.controls.reden.enabled).toBe(true);
     });
   });
 
   describe("groep valueChanges", () => {
     it("loads users and enables behandelaar when a group is selected (toekennen=true)", async () => {
-      renderComponent();
-      await fixture.whenStable();
+      const { component, form } = await renderComponent();
       const group = fromPartial<GeneratedType<"RestGroup">>({
         id: "g2",
         naam: "Groep 2",
@@ -735,45 +671,39 @@ describe(CaseDetailsEditComponent.name, () => {
         }),
       ];
       seedUsersInGroup("g2", usersInGroup);
-      component["form"].controls.groep.setValue(group);
-      await fixture.whenStable();
+      form.controls.groep.setValue(group);
       expect(component["users"]()).toEqual(usersInGroup);
-      expect(component["form"].controls.behandelaar.enabled).toBe(true);
+      expect(form.controls.behandelaar.enabled).toBe(true);
     });
 
-    it("resets and disables behandelaar when groep is set to null", () => {
-      renderComponent();
-      component["form"].controls.groep.setValue(null);
-      expect(component["form"].controls.behandelaar.disabled).toBe(true);
-      expect(component["form"].controls.behandelaar.value).toBeNull();
+    it("resets and disables behandelaar when groep is set to null", async () => {
+      const { form } = await renderComponent();
+      form.controls.groep.setValue(null);
+      expect(form.controls.behandelaar.disabled).toBe(true);
+      expect(form.controls.behandelaar.value).toBeNull();
     });
   });
 
   describe("close and cancel buttons", () => {
     it("calls sideNav.close() when the close icon-button is clicked", async () => {
-      renderComponent();
-      const buttons = await loader.getAllHarnesses(MatButtonHarness);
-      await buttons[0].click();
+      const { user } = await renderComponent();
+      await user.click(
+        screen.getByRole("button", { name: "actie.paneel.sluiten" }),
+      );
       expect(mockSideNav.close).toHaveBeenCalled();
     });
 
     it("calls sideNav.close() when the cancel button is clicked", async () => {
-      renderComponent();
-      const cancelButton = await loader.getHarness(
-        MatButtonHarness.with({ text: /actie.annuleren/ }),
-      );
-      await cancelButton.click();
+      const { user } = await renderComponent();
+      await user.click(screen.getByRole("button", { name: "actie.annuleren" }));
       expect(mockSideNav.close).toHaveBeenCalled();
     });
   });
 
   describe("submit button", () => {
     it("is disabled when the form is pristine", async () => {
-      renderComponent();
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: /actie.opslaan/ }),
-      );
-      expect(await submitButton.isDisabled()).toBe(true);
+      await renderComponent();
+      expect(submitButton()).toBeDisabled();
     });
 
     it("is enabled when form is valid and dirty", async () => {
@@ -781,28 +711,26 @@ describe(CaseDetailsEditComponent.name, () => {
         id: "g1",
         naam: "G1",
       });
-      seedBehandelaarGroups([group]);
-      renderComponent({ groep: group });
-      await fixture.whenStable();
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("een reden");
-      component["form"].markAsDirty();
-      fixture.detectChanges();
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: /actie.opslaan/ }),
+      const { form } = await renderComponent(
+        { groep: group },
+        { groups: [group] },
       );
-      expect(await submitButton.isDisabled()).toBe(false);
+      form.controls.reden.enable();
+      form.controls.reden.setValue("een reden");
+      form.markAsDirty();
+
+      await waitFor(() => expect(submitButton()).toBeEnabled());
     });
 
     it("becomes enabled while the user types a new omschrijving and a reden", async () => {
-      const user = userEvent.setup();
       const group = fromPartial<GeneratedType<"RestGroup">>({
         id: "g1",
         naam: "G1",
       });
-      seedBehandelaarGroups([group]);
-      renderComponent({ groep: group });
-      await fixture.whenStable();
+      const { user } = await renderComponent(
+        { groep: group },
+        { groups: [group] },
+      );
 
       await user.type(
         screen.getByRole("textbox", { name: /^omschrijving/i }),
@@ -812,22 +740,19 @@ describe(CaseDetailsEditComponent.name, () => {
         screen.getByRole("textbox", { name: /^reden/i }),
         "een reden",
       );
-      await fixture.whenStable();
 
-      expect(
-        screen.getByRole("button", { name: /actie.opslaan/ }),
-      ).toBeEnabled();
+      expect(submitButton()).toBeEnabled();
     });
 
     it("stays disabled and shows that the reden is required when the reden consists of spaces only", async () => {
-      const user = userEvent.setup();
       const group = fromPartial<GeneratedType<"RestGroup">>({
         id: "g1",
         naam: "G1",
       });
-      seedBehandelaarGroups([group]);
-      renderComponent({ groep: group });
-      await fixture.whenStable();
+      const { user } = await renderComponent(
+        { groep: group },
+        { groups: [group] },
+      );
 
       await user.type(
         screen.getByRole("textbox", { name: /^omschrijving/i }),
@@ -835,20 +760,17 @@ describe(CaseDetailsEditComponent.name, () => {
       );
       await user.type(screen.getByRole("textbox", { name: /^reden/i }), "   ");
       await user.tab();
-      await fixture.whenStable();
 
-      expect(
-        screen.getByRole("button", { name: /actie.opslaan/ }),
-      ).toBeDisabled();
+      expect(submitButton()).toBeDisabled();
       expect(screen.getByText(/validators.required/)).toBeInTheDocument();
     });
   });
 
   describe("onSubmit()", () => {
     it("sends the zaak update and closes sideNav on success", async () => {
-      renderComponent();
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("een reden");
+      const { component, form } = await renderComponent();
+      form.controls.reden.enable();
+      form.controls.reden.setValue("een reden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -865,13 +787,13 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     it("sends the startdatum, einddatum gepland and uiterlijke einddatum afdoening as dates without a time", async () => {
-      renderComponent({
+      const { component, form } = await renderComponent({
         startdatum: "2024-01-10",
         einddatumGepland: "2024-01-20",
         uiterlijkeEinddatumAfdoening: "2024-01-30",
       });
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("een reden");
+      form.controls.reden.enable();
+      form.controls.reden.setValue("een reden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -888,17 +810,20 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     it("sends a changed behandelaar in the same request as the rest of the zaakgegevens", async () => {
-      renderComponent();
-      jest.spyOn(zakenService, "toekennenAanIngelogdeMedewerker");
-      component["form"].controls.behandelaar.enable();
-      component["form"].controls.behandelaar.setValue(
+      const { component, form } = await renderComponent();
+      jest.spyOn(
+        TestBed.inject(ZakenService),
+        "toekennenAanIngelogdeMedewerker",
+      );
+      form.controls.behandelaar.enable();
+      form.controls.behandelaar.setValue(
         fromPartial<GeneratedType<"RestUser">>({
           username: "other-user",
           naam: "Other User",
         }),
       );
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("reden");
+      form.controls.reden.enable();
+      form.controls.reden.setValue("reden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -910,23 +835,23 @@ describe(CaseDetailsEditComponent.name, () => {
         }),
       );
       expect(
-        zakenService.toekennenAanIngelogdeMedewerker,
+        TestBed.inject(ZakenService).toekennenAanIngelogdeMedewerker,
       ).not.toHaveBeenCalled();
       request.flush({});
     });
 
     it("releases a cleared behandelaar explicitly, so the update does not keep the current one", async () => {
-      renderComponent({
+      const { component, form } = await renderComponent({
         behandelaar: fromPartial<GeneratedType<"RestUser">>({
           username: "user-123",
           naam: "testuser",
         }),
       });
-      component["form"].controls.behandelaar.enable();
-      component["form"].controls.behandelaar.setValue(null);
-      component["form"].controls.behandelaar.markAsDirty();
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("reden");
+      form.controls.behandelaar.enable();
+      form.controls.behandelaar.setValue(null);
+      form.controls.behandelaar.markAsDirty();
+      form.controls.reden.enable();
+      form.controls.reden.setValue("reden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -942,17 +867,18 @@ describe(CaseDetailsEditComponent.name, () => {
         id: "g1",
         naam: "Groep 1",
       });
-      seedBehandelaarGroups([group]);
-      renderComponent({
-        groep: group,
-        behandelaar: fromPartial<GeneratedType<"RestUser">>({
-          username: "user-123",
-          naam: "testuser",
-        }),
-      });
-      await fixture.whenStable();
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("reden");
+      const { component, form } = await renderComponent(
+        {
+          groep: group,
+          behandelaar: fromPartial<GeneratedType<"RestUser">>({
+            username: "user-123",
+            naam: "testuser",
+          }),
+        },
+        { groups: [group] },
+      );
+      form.controls.reden.enable();
+      form.controls.reden.setValue("reden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -971,19 +897,19 @@ describe(CaseDetailsEditComponent.name, () => {
         id: "g2",
         naam: "Groep 2",
       });
-      seedBehandelaarGroups([currentGroup, otherGroup]);
-      renderComponent({
-        groep: currentGroup,
-        behandelaar: fromPartial<GeneratedType<"RestUser">>({
-          username: "user-123",
-          naam: "testuser",
-        }),
-      });
-      await fixture.whenStable();
-      component["form"].controls.groep.setValue(otherGroup);
-      await fixture.whenStable();
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("reden");
+      const { component, form } = await renderComponent(
+        {
+          groep: currentGroup,
+          behandelaar: fromPartial<GeneratedType<"RestUser">>({
+            username: "user-123",
+            naam: "testuser",
+          }),
+        },
+        { groups: [currentGroup, otherGroup] },
+      );
+      form.controls.groep.setValue(otherGroup);
+      form.controls.reden.enable();
+      form.controls.reden.setValue("reden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -997,21 +923,21 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     it("does not release a behandelaar that is still selected", async () => {
-      renderComponent({
+      const { component, form } = await renderComponent({
         behandelaar: fromPartial<GeneratedType<"RestUser">>({
           username: "user-123",
           naam: "testuser",
         }),
       });
-      component["form"].controls.behandelaar.enable();
-      component["form"].controls.behandelaar.setValue(
+      form.controls.behandelaar.enable();
+      form.controls.behandelaar.setValue(
         fromPartial<GeneratedType<"RestUser">>({
           username: "user-123",
           naam: "testuser",
         }),
       );
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("reden");
+      form.controls.reden.enable();
+      form.controls.reden.setValue("reden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -1022,24 +948,27 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     it("sends a single request when behandelaar and groep are unchanged", async () => {
-      renderComponent();
-      jest.spyOn(zakenService, "toekennenAanIngelogdeMedewerker");
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("reden");
+      const { component, form } = await renderComponent();
+      jest.spyOn(
+        TestBed.inject(ZakenService),
+        "toekennenAanIngelogdeMedewerker",
+      );
+      form.controls.reden.enable();
+      form.controls.reden.setValue("reden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
 
       expect(
-        zakenService.toekennenAanIngelogdeMedewerker,
+        TestBed.inject(ZakenService).toekennenAanIngelogdeMedewerker,
       ).not.toHaveBeenCalled();
       expectUpdateZaakRequest().flush({});
     });
 
     it("does not submit a second time while a submit is already in progress", async () => {
-      renderComponent();
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("reden");
+      const { component, form } = await renderComponent();
+      form.controls.reden.enable();
+      form.controls.reden.setValue("reden");
 
       component["onSubmit"](); // patch resolves → updateZaak PATCH goes in flight
       await new Promise(requestAnimationFrame);
@@ -1047,7 +976,7 @@ describe(CaseDetailsEditComponent.name, () => {
       await new Promise(requestAnimationFrame);
 
       // Leaving the PATCH unflushed keeps updateZaakMutation pending.
-      const requests = httpTestingController.match(
+      const requests = httpTestingController().match(
         (request) =>
           request.method === "PATCH" &&
           request.url.includes("/rest/zaken/zaak/zaak-123"),
@@ -1063,23 +992,21 @@ describe(CaseDetailsEditComponent.name, () => {
         id: "g1",
         naam: "G1",
       });
-      seedBehandelaarGroups([group]);
-      renderComponent({ groep: group });
-      await fixture.whenStable();
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("een reden");
-      component["form"].markAsDirty();
+      const { component, form } = await renderComponent(
+        { groep: group },
+        { groups: [group] },
+      );
+      form.controls.reden.enable();
+      form.controls.reden.setValue("een reden");
+      form.markAsDirty();
+      await waitFor(() => expect(submitButton()).toBeEnabled());
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
       expectUpdateZaakRequest().flush({});
-      await new Promise(requestAnimationFrame);
-      fixture.detectChanges();
+      await waitFor(() => expect(mockSideNav.close).toHaveBeenCalled());
 
-      const submitButton = await loader.getHarness(
-        MatButtonHarness.with({ text: /actie.opslaan/ }),
-      );
-      expect(await submitButton.isDisabled()).toBe(true);
+      await waitFor(() => expect(submitButton()).toBeDisabled());
     });
 
     it("caches the zaak returned by the save so the view updates without a refetch", async () => {
@@ -1087,10 +1014,10 @@ describe(CaseDetailsEditComponent.name, () => {
         uuid: "zaak-123",
         omschrijving: "fakeUpdatedOmschrijving",
       });
-      const cacheZaak = jest.spyOn(zakenService, "cacheZaak");
-      renderComponent();
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("fakeReden");
+      const { component, form } = await renderComponent();
+      const cacheZaak = jest.spyOn(TestBed.inject(ZakenService), "cacheZaak");
+      form.controls.reden.enable();
+      form.controls.reden.setValue("fakeReden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -1108,8 +1035,8 @@ describe(CaseDetailsEditComponent.name, () => {
       zaakafhandelparameters: { isZaakspecifiekAutoriseerbaar: true },
     };
 
-    it("is not shown for a zaaktype that is not zaakspecifiek autoriseerbaar", () => {
-      renderComponent();
+    it("is not shown for a zaaktype that is not zaakspecifiek autoriseerbaar", async () => {
+      await renderComponent();
 
       expect(
         screen.queryByRole("checkbox", {
@@ -1118,8 +1045,8 @@ describe(CaseDetailsEditComponent.name, () => {
       ).not.toBeInTheDocument();
     });
 
-    it("is shown and enabled for an eligible zaak that is not yet marked", () => {
-      renderComponent({
+    it("is shown and enabled for an eligible zaak that is not yet marked", async () => {
+      const { form } = await renderComponent({
         zaaktype: fromPartial<GeneratedType<"RestZaaktype">>(
           autoriseerbaarZaaktype,
         ),
@@ -1131,13 +1058,11 @@ describe(CaseDetailsEditComponent.name, () => {
           name: /is-zaakspecifiek-geautoriseerd/i,
         }),
       ).toBeEnabled();
-      expect(
-        component["form"].controls.isZaakspecifiekGeautoriseerd.value,
-      ).toBe(false);
+      expect(form.controls.isZaakspecifiekGeautoriseerd.value).toBe(false);
     });
 
-    it("is checked and enabled on a marked zaak, so that the marking can be lifted", () => {
-      renderComponent({
+    it("is checked and enabled on a marked zaak, so that the marking can be lifted", async () => {
+      await renderComponent({
         zaaktype: fromPartial<GeneratedType<"RestZaaktype">>(
           autoriseerbaarZaaktype,
         ),
@@ -1151,8 +1076,8 @@ describe(CaseDetailsEditComponent.name, () => {
       expect(checkbox).toBeChecked();
     });
 
-    it("is disabled on a marked zaak for an employee who may not change it", () => {
-      renderComponent({
+    it("is disabled on a marked zaak for an employee who may not change it", async () => {
+      await renderComponent({
         zaaktype: fromPartial<GeneratedType<"RestZaaktype">>(
           autoriseerbaarZaaktype,
         ),
@@ -1170,15 +1095,15 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     it("sends the marking in the update request when the control is checked", async () => {
-      renderComponent({
+      const { component, form } = await renderComponent({
         zaaktype: fromPartial<GeneratedType<"RestZaaktype">>(
           autoriseerbaarZaaktype,
         ),
         isZaakspecifiekGeautoriseerd: false,
       });
-      component["form"].controls.isZaakspecifiekGeautoriseerd.setValue(true);
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("fakeReden");
+      form.controls.isZaakspecifiekGeautoriseerd.setValue(true);
+      form.controls.reden.enable();
+      form.controls.reden.setValue("fakeReden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -1191,14 +1116,14 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     it("leaves the marking out of the update request when the control is unchecked", async () => {
-      renderComponent({
+      const { component, form } = await renderComponent({
         zaaktype: fromPartial<GeneratedType<"RestZaaktype">>(
           autoriseerbaarZaaktype,
         ),
         isZaakspecifiekGeautoriseerd: false,
       });
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("fakeReden");
+      form.controls.reden.enable();
+      form.controls.reden.setValue("fakeReden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -1235,27 +1160,24 @@ describe(CaseDetailsEditComponent.name, () => {
     const explanation =
       "zaak.zaakspecifiek-geautoriseerd.behandelaar-verplicht";
 
-    const render = async (
+    const renderZaak = (
       zaakOverrides: Partial<GeneratedType<"RestZaak">>,
       membersOfGroep: GeneratedType<"RestUser">[] = [behandelaar],
-    ) => {
-      seedBehandelaarGroups([groep, andereGroep]);
-      seedUsersInGroup(groep.id, membersOfGroep);
-      seedUsersInGroup(andereGroep.id, [groepslid]);
-      renderComponent({
-        groep,
-        zaaktype: autoriseerbaarZaaktype,
-        ...zaakOverrides,
-      });
-      await sleep();
-      await fixture.whenStable();
-      fixture.detectChanges();
-    };
+    ) =>
+      renderComponent(
+        { groep, zaaktype: autoriseerbaarZaaktype, ...zaakOverrides },
+        {
+          groups: [groep, andereGroep],
+          usersInGroup: {
+            [groep.id]: membersOfGroep,
+            [andereGroep.id]: [groepslid],
+          },
+        },
+      );
 
     const behandelaarSelect = () =>
       screen.getByRole("combobox", { name: /behandelaar/i });
-    const opslaanButton = () =>
-      screen.getByRole("button", { name: /actie.opslaan/ });
+    const groepSelect = () => screen.getByRole("combobox", { name: /groep/i });
     const zaakspecifiekCheckbox = () =>
       screen.getByRole("checkbox", { name: /is-zaakspecifiek-geautoriseerd/i });
 
@@ -1265,9 +1187,7 @@ describe(CaseDetailsEditComponent.name, () => {
       option: string,
     ) => {
       await user.click(select);
-      fixture.detectChanges();
       await user.click(screen.getByRole("option", { name: option }));
-      fixture.detectChanges();
     };
 
     const changeOmschrijvingWithReden = async (
@@ -1278,84 +1198,71 @@ describe(CaseDetailsEditComponent.name, () => {
       });
       await user.clear(omschrijving);
       await user.type(omschrijving, "fakeOmschrijving");
-      fixture.detectChanges();
       await user.type(
         screen.getByRole("textbox", { name: /reden/i }),
         "fakeReden",
       );
-      fixture.detectChanges();
     };
 
     it("is required and explained on a zaakspecifiek geautoriseerde zaak", async () => {
-      await render({ isZaakspecifiekGeautoriseerd: true });
+      await renderZaak({ isZaakspecifiekGeautoriseerd: true });
 
       expect(behandelaarSelect()).toBeRequired();
       expect(screen.getByText(explanation)).toBeInTheDocument();
     });
 
     it("keeps opslaan disabled while no behandelaar is chosen", async () => {
-      const user = userEvent.setup();
-      await render({ isZaakspecifiekGeautoriseerd: true });
+      const { user } = await renderZaak({ isZaakspecifiekGeautoriseerd: true });
 
       await changeOmschrijvingWithReden(user);
 
-      expect(opslaanButton()).toBeDisabled();
+      expect(submitButton()).toBeDisabled();
     });
 
     it("enables opslaan once a behandelaar is chosen", async () => {
-      const user = userEvent.setup();
-      await render({ isZaakspecifiekGeautoriseerd: true });
+      const { user } = await renderZaak({ isZaakspecifiekGeautoriseerd: true });
 
       await choose(user, behandelaarSelect(), "User 1");
       await changeOmschrijvingWithReden(user);
 
-      expect(opslaanButton()).toBeEnabled();
+      expect(submitButton()).toBeEnabled();
     });
 
     it("keeps the explanation visible once the empty behandelaar is flagged", async () => {
-      await render({ isZaakspecifiekGeautoriseerd: true });
+      const { form } = await renderZaak({ isZaakspecifiekGeautoriseerd: true });
 
       // jsdom does not deliver the blur that marks a mat-select as touched
-      component["form"].controls.behandelaar.markAsTouched();
-      fixture.detectChanges();
+      form.controls.behandelaar.markAsTouched();
 
-      expect(behandelaarSelect()).toBeInvalid();
+      await waitFor(() => expect(behandelaarSelect()).toBeInvalid());
       expect(screen.getByText(explanation)).toBeInTheDocument();
     });
 
     it("lets the explanation grow the behandelaar field, so it does not run under the next field", async () => {
-      await render({ isZaakspecifiekGeautoriseerd: true });
+      await renderZaak({ isZaakspecifiekGeautoriseerd: true });
 
-      const subscriptSizingByKey = Object.fromEntries(
-        fixture.debugElement
-          .queryAll(By.directive(ZacSelect))
-          .map((select) => [
-            select.componentInstance.key(),
-            select.query(By.directive(MatFormField)).componentInstance
-              .subscriptSizing,
-          ]),
+      expect(ownerOf(behandelaarSelect(), MatFormField).subscriptSizing).toBe(
+        "dynamic",
       );
-
-      expect(subscriptSizingByKey).toEqual(
-        expect.objectContaining({ behandelaar: "dynamic", groep: "fixed" }),
+      expect(ownerOf(groepSelect(), MatFormField).subscriptSizing).toBe(
+        "fixed",
       );
     });
 
     it("becomes required when the zaak is marked zaakspecifiek geautoriseerd in the form", async () => {
-      const user = userEvent.setup();
-      await render({ isZaakspecifiekGeautoriseerd: false });
+      const { user } = await renderZaak({
+        isZaakspecifiekGeautoriseerd: false,
+      });
 
       await user.click(zaakspecifiekCheckbox());
-      fixture.detectChanges();
       await changeOmschrijvingWithReden(user);
 
       expect(behandelaarSelect()).toBeRequired();
-      expect(opslaanButton()).toBeDisabled();
+      expect(submitButton()).toBeDisabled();
     });
 
     it("keeps opslaan disabled when marking a zaak without behandelaar by an employee who cannot assign one", async () => {
-      const user = userEvent.setup();
-      await render({
+      const { user } = await renderZaak({
         isZaakspecifiekGeautoriseerd: false,
         rechten: fromPartial<GeneratedType<"RestZaakRechten">>({
           canWijzigen: true,
@@ -1365,29 +1272,27 @@ describe(CaseDetailsEditComponent.name, () => {
       });
 
       await user.click(zaakspecifiekCheckbox());
-      fixture.detectChanges();
       await changeOmschrijvingWithReden(user);
 
       expect(behandelaarSelect()).toHaveAttribute("aria-disabled", "true");
       expect(screen.getByText(explanation)).toBeInTheDocument();
-      expect(opslaanButton()).toBeDisabled();
+      expect(submitButton()).toBeDisabled();
     });
 
     it("offers no behandelaar again once the zaakspecifieke autorisatie is unticked", async () => {
-      const user = userEvent.setup();
-      await render({ isZaakspecifiekGeautoriseerd: true });
+      const { user } = await renderZaak({ isZaakspecifiekGeautoriseerd: true });
 
       await user.click(behandelaarSelect());
-      fixture.detectChanges();
+      expect(
+        await screen.findByRole("option", { name: "User 1" }),
+      ).toBeInTheDocument();
       expect(
         screen.queryByRole("option", { name: "geen.generiek" }),
       ).not.toBeInTheDocument();
       await user.keyboard("{Escape}");
 
       await user.click(zaakspecifiekCheckbox());
-      fixture.detectChanges();
       await user.click(behandelaarSelect());
-      fixture.detectChanges();
 
       expect(
         screen.getByRole("option", { name: "geen.generiek" }),
@@ -1395,34 +1300,35 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     it("is optional when the zaak is not zaakspecifiek geautoriseerd", async () => {
-      const user = userEvent.setup();
-      await render({ isZaakspecifiekGeautoriseerd: false });
+      const { user } = await renderZaak({
+        isZaakspecifiekGeautoriseerd: false,
+      });
 
       await changeOmschrijvingWithReden(user);
 
       expect(behandelaarSelect()).not.toBeRequired();
       expect(screen.queryByText(explanation)).not.toBeInTheDocument();
-      expect(opslaanButton()).toBeEnabled();
+      expect(submitButton()).toBeEnabled();
     });
 
     describe("whose behandelaar is no longer a member of its group", () => {
       it("keeps that behandelaar, so that other zaakgegevens can still be saved", async () => {
-        const user = userEvent.setup();
-        await render({ isZaakspecifiekGeautoriseerd: true, behandelaar }, [
-          groepslid,
-        ]);
+        const { user } = await renderZaak(
+          { isZaakspecifiekGeautoriseerd: true, behandelaar },
+          [groepslid],
+        );
 
         await changeOmschrijvingWithReden(user);
 
         expect(behandelaarSelect()).toHaveTextContent("User 1");
-        expect(opslaanButton()).toBeEnabled();
+        expect(submitButton()).toBeEnabled();
       });
 
       it("offers only the members of another group once that group is chosen", async () => {
-        const user = userEvent.setup();
-        await render({ isZaakspecifiekGeautoriseerd: true, behandelaar }, [
-          groepslid,
-        ]);
+        const { user } = await renderZaak(
+          { isZaakspecifiekGeautoriseerd: true, behandelaar },
+          [groepslid],
+        );
 
         await choose(
           user,
@@ -1430,7 +1336,6 @@ describe(CaseDetailsEditComponent.name, () => {
           "G2",
         );
         await user.click(behandelaarSelect());
-        fixture.detectChanges();
 
         expect(
           screen.queryByRole("option", { name: "User 1" }),
@@ -1441,14 +1346,16 @@ describe(CaseDetailsEditComponent.name, () => {
       });
 
       it("is not offered on a zaak that is not zaakspecifiek geautoriseerd", async () => {
-        const user = userEvent.setup();
-        await render({ isZaakspecifiekGeautoriseerd: false, behandelaar }, [
-          groepslid,
-        ]);
+        const { user } = await renderZaak(
+          { isZaakspecifiekGeautoriseerd: false, behandelaar },
+          [groepslid],
+        );
 
         await user.click(behandelaarSelect());
-        fixture.detectChanges();
 
+        expect(
+          await screen.findByRole("option", { name: "User 2" }),
+        ).toBeInTheDocument();
         expect(
           screen.queryByRole("option", { name: "User 1" }),
         ).not.toBeInTheDocument();
@@ -1473,19 +1380,20 @@ describe(CaseDetailsEditComponent.name, () => {
         )
         .mockReturnValue(fromPartial({ afterClosed: () => of(isConfirmed) }));
 
-    const submitWithReden = async () => {
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("fakeReden");
+    const submitWithReden = async (component: CaseDetailsEditComponent) => {
+      const form = component["form"];
+      form.controls.reden.enable();
+      form.controls.reden.setValue("fakeReden");
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
     };
 
     it("asks for confirmation and then sends the lifting in the update request", async () => {
+      const { component, form } = await renderComponent(markedZaak);
       const openOpheffenDialog = mockOpheffenDialog(true);
-      renderComponent(markedZaak);
-      component["form"].controls.isZaakspecifiekGeautoriseerd.setValue(false);
+      form.controls.isZaakspecifiekGeautoriseerd.setValue(false);
 
-      await submitWithReden();
+      await submitWithReden(component);
 
       expect(openOpheffenDialog).toHaveBeenCalledTimes(1);
       const request = expectUpdateZaakRequest();
@@ -1497,13 +1405,13 @@ describe(CaseDetailsEditComponent.name, () => {
 
     it("saves nothing and keeps the form open when the dialog is closed", async () => {
       jest.mocked(mockSideNav.close).mockClear();
+      const { component, form } = await renderComponent(markedZaak);
       mockOpheffenDialog(false);
-      renderComponent(markedZaak);
-      component["form"].controls.isZaakspecifiekGeautoriseerd.setValue(false);
+      form.controls.isZaakspecifiekGeautoriseerd.setValue(false);
 
-      await submitWithReden();
+      await submitWithReden(component);
 
-      httpTestingController.expectNone(
+      httpTestingController().expectNone(
         (request) =>
           request.method === "PATCH" &&
           request.url.includes("/rest/zaken/zaak/zaak-123"),
@@ -1512,10 +1420,10 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     it("asks for no confirmation when the marking stays", async () => {
+      const { component } = await renderComponent(markedZaak);
       const openOpheffenDialog = mockOpheffenDialog(true);
-      renderComponent(markedZaak);
 
-      await submitWithReden();
+      await submitWithReden(component);
 
       expect(openOpheffenDialog).not.toHaveBeenCalled();
       const request = expectUpdateZaakRequest();
@@ -1532,16 +1440,16 @@ describe(CaseDetailsEditComponent.name, () => {
     });
 
     it("shows the missing roltype refusal on a handover, and the single request leaves the zaakgegevens unsaved", async () => {
-      renderComponent();
-      component["form"].controls.behandelaar.enable();
-      component["form"].controls.behandelaar.setValue(
+      const { component, form } = await renderComponent();
+      form.controls.behandelaar.enable();
+      form.controls.behandelaar.setValue(
         fromPartial<GeneratedType<"RestUser">>({
           username: "other-user",
           naam: "Other User",
         }),
       );
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("reden");
+      form.controls.reden.enable();
+      form.controls.reden.setValue("reden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -1551,28 +1459,27 @@ describe(CaseDetailsEditComponent.name, () => {
       );
       expectUpdateZaakRequest().flush(body, options);
       await new Promise(requestAnimationFrame);
-      fixture.detectChanges();
 
       expect(
         await screen.findByText(
           "msg.error.zaakspecifiek.geautoriseerde.medewerker.roltype.not.found",
         ),
       ).toBeInTheDocument();
-      httpTestingController.verify();
+      httpTestingController().verify();
     });
 
     it("shows the release refusal, and the single request leaves the zaakgegevens unsaved", async () => {
-      renderComponent({
+      const { component, form } = await renderComponent({
         behandelaar: fromPartial<GeneratedType<"RestUser">>({
           username: "user-123",
           naam: "testuser",
         }),
       });
-      component["form"].controls.behandelaar.enable();
-      component["form"].controls.behandelaar.setValue(null);
-      component["form"].controls.behandelaar.markAsDirty();
-      component["form"].controls.reden.enable();
-      component["form"].controls.reden.setValue("reden");
+      form.controls.behandelaar.enable();
+      form.controls.behandelaar.setValue(null);
+      form.controls.behandelaar.markAsDirty();
+      form.controls.reden.enable();
+      form.controls.reden.setValue("reden");
 
       component["onSubmit"]();
       await new Promise(requestAnimationFrame);
@@ -1582,14 +1489,13 @@ describe(CaseDetailsEditComponent.name, () => {
       );
       expectUpdateZaakRequest().flush(body, options);
       await new Promise(requestAnimationFrame);
-      fixture.detectChanges();
 
       expect(
         await screen.findByText(
           "msg.error.zaakspecifiek.geautoriseerde.zaak.cannot.be.released",
         ),
       ).toBeInTheDocument();
-      httpTestingController.verify();
+      httpTestingController().verify();
     });
   });
 });

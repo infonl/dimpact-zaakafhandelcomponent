@@ -3,18 +3,9 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import {
-  provideHttpClient,
-  withInterceptorsFromDi,
-  withXhr,
-} from "@angular/common/http";
-import { provideHttpClientTesting } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideNativeDateAdapter } from "@angular/material/core";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import { of } from "rxjs";
 import {
   expectedSearchFor,
@@ -22,19 +13,14 @@ import {
   searchThroughColumnFilter,
   WerklijstColumnFilter,
 } from "src/test-helpers";
-import { testQueryClient } from "../../../../setupJest";
 import { ColumnPickerValue } from "../../shared/dynamic-table/column-picker/column-picker-value";
 import { ZoekenColumn } from "../../shared/dynamic-table/model/zoeken-column";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZakenAfgehandeldComponent } from "./zaken-afgehandeld.component";
 
 describe(ZakenAfgehandeldComponent.name, () => {
-  let component: ZakenAfgehandeldComponent;
-  let fixture: ComponentFixture<ZakenAfgehandeldComponent>;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [ZakenAfgehandeldComponent],
+  async function renderZakenAfgehandeld() {
+    const { fixture } = await render(ZakenAfgehandeldComponent, {
       providers: [
         provideTranslateService(),
         {
@@ -52,22 +38,17 @@ describe(ZakenAfgehandeldComponent.name, () => {
             }),
           },
         },
-        provideHttpClient(withXhr(), withInterceptorsFromDi()),
-        provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
-        provideNativeDateAdapter(),
       ],
     });
-
-    fixture = TestBed.createComponent(ZakenAfgehandeldComponent);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  });
+    return { component: fixture.componentInstance };
+  }
 
   describe("the filters of the columns", () => {
     it.each(["zaak.identificatie", "omschrijving"])(
       "name the text filter of the column %s after that column, so that a screen reader user knows what it filters",
-      (column) => {
+      async (column) => {
+        await renderZakenAfgehandeld();
+
         expect(
           screen.getByRole("textbox", { name: column }),
         ).toBeInTheDocument();
@@ -76,51 +57,59 @@ describe(ZakenAfgehandeldComponent.name, () => {
   });
 
   describe("getWerklijst", () => {
-    it("returns AFGEHANDELDE_ZAKEN", () => {
+    it("returns AFGEHANDELDE_ZAKEN", async () => {
+      const { component } = await renderZakenAfgehandeld();
       expect(component.getWerklijst()).toBe("AFGEHANDELDE_ZAKEN");
     });
   });
 
   describe("defaultColumns", () => {
-    it("includes ZAAK_DOT_IDENTIFICATIE as VISIBLE", () => {
+    it("includes ZAAK_DOT_IDENTIFICATIE as VISIBLE", async () => {
+      const { component } = await renderZakenAfgehandeld();
       const columns = component["defaultColumns"]();
       expect(columns.get(ZoekenColumn.ZAAK_DOT_IDENTIFICATIE)).toBe(
         ColumnPickerValue.VISIBLE,
       );
     });
 
-    it("includes URL as STICKY", () => {
+    it("includes URL as STICKY", async () => {
+      const { component } = await renderZakenAfgehandeld();
       const columns = component["defaultColumns"]();
       expect(columns.get(ZoekenColumn.URL)).toBe(ColumnPickerValue.STICKY);
     });
 
-    it("includes EINDDATUM as VISIBLE", () => {
+    it("includes EINDDATUM as VISIBLE", async () => {
+      const { component } = await renderZakenAfgehandeld();
       const columns = component["defaultColumns"]();
       expect(columns.get(ZoekenColumn.EINDDATUM)).toBe(
         ColumnPickerValue.VISIBLE,
       );
     });
 
-    it("includes BEHANDELAAR as VISIBLE", () => {
+    it("includes BEHANDELAAR as VISIBLE", async () => {
+      const { component } = await renderZakenAfgehandeld();
       const columns = component["defaultColumns"]();
       expect(columns.get(ZoekenColumn.BEHANDELAAR)).toBe(
         ColumnPickerValue.VISIBLE,
       );
     });
 
-    it("includes RESULTAAT as VISIBLE", () => {
+    it("includes RESULTAAT as VISIBLE", async () => {
+      const { component } = await renderZakenAfgehandeld();
       const columns = component["defaultColumns"]();
       expect(columns.get(ZoekenColumn.RESULTAAT)).toBe(
         ColumnPickerValue.VISIBLE,
       );
     });
 
-    it("includes STATUS as HIDDEN", () => {
+    it("includes STATUS as HIDDEN", async () => {
+      const { component } = await renderZakenAfgehandeld();
       const columns = component["defaultColumns"]();
       expect(columns.get(ZoekenColumn.STATUS)).toBe(ColumnPickerValue.HIDDEN);
     });
 
-    it("includes INDICATIES as HIDDEN", () => {
+    it("includes INDICATIES as HIDDEN", async () => {
+      const { component } = await renderZakenAfgehandeld();
       const columns = component["defaultColumns"]();
       expect(columns.get(ZoekenColumn.INDICATIES)).toBe(
         ColumnPickerValue.HIDDEN,
@@ -129,13 +118,15 @@ describe(ZakenAfgehandeldComponent.name, () => {
   });
 
   describe("isAfterDateLimit", () => {
-    it("returns true when date exceeds the limit", () => {
+    it("returns true when date exceeds the limit", async () => {
+      const { component } = await renderZakenAfgehandeld();
       const exceededDate = "2020-01-01";
       const limitDate = "2021-01-01";
       expect(component["isAfterDateLimit"](exceededDate, limitDate)).toBe(true);
     });
 
-    it("returns false when date does not exceed the limit", () => {
+    it("returns false when date does not exceed the limit", async () => {
+      const { component } = await renderZakenAfgehandeld();
       const futureDate = "2030-01-01";
       const limitDate = "2020-01-01";
       expect(component["isAfterDateLimit"](futureDate, limitDate)).toBe(false);
@@ -143,7 +134,8 @@ describe(ZakenAfgehandeldComponent.name, () => {
   });
 
   describe("resetColumns", () => {
-    it("delegates to dataSource.resetColumns", () => {
+    it("delegates to dataSource.resetColumns", async () => {
+      const { component } = await renderZakenAfgehandeld();
       jest
         .spyOn(component["dataSource"], "resetColumns")
         .mockReturnValue(undefined);

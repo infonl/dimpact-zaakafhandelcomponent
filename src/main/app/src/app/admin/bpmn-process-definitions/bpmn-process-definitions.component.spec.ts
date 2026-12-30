@@ -3,14 +3,19 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ComponentFixture } from "@angular/core/testing";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import {
   provideTanStackQuery,
   QueryClient,
 } from "@tanstack/angular-query-experimental";
-import { fireEvent, render, screen, within } from "@testing-library/angular";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import {
@@ -55,7 +60,6 @@ const processDefinition = fromPartial<
 const detailsTitle = "bpmn.process-definition.card.details.title";
 
 describe(BpmnProcessDefinitionsComponent.name, () => {
-  let fixture: ComponentFixture<BpmnProcessDefinitionsComponent>;
   let bpmnService: Pick<
     BpmnService,
     | "listProcessDefinitionsQuery"
@@ -108,22 +112,14 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
         { provide: FoutAfhandelingService, useValue: foutAfhandelingService },
       ],
     });
-    fixture = view.fixture;
     container = view.container;
 
-    await flushRendering();
-  }
-
-  async function flushRendering() {
-    await fixture.whenStable();
-    await sleep();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    const text = definitions[0]?.name ?? "msg.geen.gegevens.gevonden";
+    expect(await screen.findByText(text)).toBeVisible();
   }
 
   function fileInput() {
-    // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access -- the file input is `display: none` and label-less by design; the upload button opens it programmatically, so it is not in the accessibility tree
+    // eslint-disable-next-line testing-library/no-node-access -- the file input is `display: none` and label-less by design; the upload button opens it programmatically, so it is not in the accessibility tree
     const element = container.querySelector<HTMLInputElement>(
       'input[accept=".bpmn"]',
     );
@@ -383,9 +379,8 @@ describe(BpmnProcessDefinitionsComponent.name, () => {
 
     dropFiles(new File([content], "different-filename.bpmn"));
     await sleep();
-    await flushRendering();
 
-    expect(screen.getByText(detailsTitle)).toBeVisible();
+    await waitFor(() => expect(screen.getByText(detailsTitle)).toBeVisible());
   });
 
   it("asks for confirmation naming the process definition to delete", async () => {

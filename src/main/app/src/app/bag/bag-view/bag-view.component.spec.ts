@@ -4,7 +4,6 @@
  */
 
 import { Component, input } from "@angular/core";
-import { TestBed } from "@angular/core/testing";
 import { ActivatedRoute } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
@@ -30,12 +29,10 @@ describe(BAGViewComponent.name, () => {
   }
 
   async function setup(bagObject: GeneratedType<"RestBagObject">) {
-    TestBed.overrideComponent(BAGViewComponent, {
-      remove: { imports: [BagZakenTabelComponent] },
-      add: { imports: [BagZakenTabelStubComponent] },
-    });
-
     await render(BAGViewComponent, {
+      importOverrides: [
+        { replace: BagZakenTabelComponent, with: BagZakenTabelStubComponent },
+      ],
       providers: [
         provideTranslateService(),
         { provide: ActivatedRoute, useValue: { data: of({ bagObject }) } },

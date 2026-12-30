@@ -35,6 +35,7 @@ describe(FormioWrapperComponent.name, () => {
         },
       };
 
+      // eslint-disable-next-line no-restricted-syntax -- these tests inject the component class as a provider and render nothing
       TestBed.configureTestingModule({
         providers: [
           FormioWrapperComponent,
@@ -375,7 +376,13 @@ describe(FormioWrapperComponent.name, () => {
       const submissionDone = jest.fn();
       const submissionError = jest.fn();
       const createDocument = jest.fn();
-      const { fixture } = await render(FormioWrapperComponent, {
+      const on = {
+        formSubmit,
+        submissionDone,
+        submissionError,
+        createDocument,
+      };
+      const { fixture, rerender } = await render(FormioWrapperComponent, {
         inputs: {
           form,
           zaak,
@@ -384,7 +391,7 @@ describe(FormioWrapperComponent.name, () => {
           submitPending: false,
           ...inputs,
         },
-        on: { formSubmit, submissionDone, submissionError, createDocument },
+        on,
         providers: [
           {
             provide: FormioCustomFunctions,
@@ -405,6 +412,9 @@ describe(FormioWrapperComponent.name, () => {
       return {
         fixture,
         formio,
+        changeInputs: (
+          changedInputs: RenderComponentOptions<FormioWrapperComponent>["inputs"],
+        ) => rerender({ inputs: changedInputs, on, partialUpdate: true }),
         user: userEvent.setup(),
         formSubmit,
         submissionDone,
@@ -430,8 +440,12 @@ describe(FormioWrapperComponent.name, () => {
       await view.user.click(
         view.formio.getByRole("button", { name: "Opslaan" }),
       );
-      view.fixture.componentRef.setInput("submitPending", true);
-      view.fixture.detectChanges();
+      await view.changeInputs({ submitPending: true });
+      await waitFor(() =>
+        expect(
+          view.formio.getByRole("button", { name: "Opslaan" }),
+        ).toBeDisabled(),
+      );
       return view;
     }
 
@@ -517,7 +531,7 @@ describe(FormioWrapperComponent.name, () => {
       function loadedScripts() {
         return Array.from(
           // Form.io adds the scripts of its widgets to the head of the document, which has no role.
-          // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access
+          // eslint-disable-next-line testing-library/no-node-access
           document.head.querySelectorAll<HTMLScriptElement>("script[src]"),
         ).map((script) => script.getAttribute("src"));
       }
@@ -600,10 +614,12 @@ describe(FormioWrapperComponent.name, () => {
 
     describe("a form or zaak that changes", () => {
       it("should rebuild the form for a new form", async () => {
-        const { fixture, formio } = await renderOpenForm();
+        const { changeInputs, formio } = await renderOpenForm();
 
-        fixture.componentRef.setInput("form", otherForm);
-        fixture.detectChanges();
+        await changeInputs({ form: otherForm });
+        await waitFor(() =>
+          expect(prepareFormContext).toHaveBeenCalledTimes(2),
+        );
 
         expect(
           await formio.findByRole("textbox", { name: "Adres" }),
@@ -615,14 +631,12 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should rebuild the form with a new eval context for a new zaak", async () => {
-        const { fixture, formio } = await renderOpenForm();
+        const { changeInputs, formio } = await renderFormioWrapper();
+        const textbox = await formio.findByDisplayValue("fakeNaam1");
 
-        fixture.componentRef.setInput("zaak", otherZaak);
-        fixture.detectChanges();
+        await changeInputs({ zaak: otherZaak });
 
-        expect(
-          formio.queryByRole("textbox", { name: "Naam" }),
-        ).not.toBeInTheDocument();
+        await waitFor(() => expect(textbox).not.toBeInTheDocument());
         expect(
           await formio.findByText(
             "Zaak fakeZaakIdentificatie2, taak fakeTaakNaam1",
@@ -638,23 +652,24 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should keep what the user entered when a new zaak rebuilds the form", async () => {
-        const { fixture, formio, user } = await renderFormioWrapper();
+        const { changeInputs, formio, user } = await renderFormioWrapper();
         const textbox = await formio.findByDisplayValue("fakeNaam1");
         await user.clear(textbox);
         await user.type(textbox, "fakeTekst");
 
-        fixture.componentRef.setInput("zaak", otherZaak);
-        fixture.detectChanges();
+        await changeInputs({ zaak: otherZaak });
+        await waitFor(() => expect(textbox).not.toBeInTheDocument());
 
         expect(await formio.findByDisplayValue("fakeTekst")).not.toBe(textbox);
       });
 
       it("should rebuild the form once when the form and the zaak change together", async () => {
-        const { fixture, formio } = await renderOpenForm();
+        const { changeInputs, formio } = await renderOpenForm();
 
-        fixture.componentRef.setInput("form", otherForm);
-        fixture.componentRef.setInput("zaak", otherZaak);
-        fixture.detectChanges();
+        await changeInputs({ form: otherForm, zaak: otherZaak });
+        await waitFor(() =>
+          expect(prepareFormContext).toHaveBeenCalledTimes(2),
+        );
 
         expect(
           await formio.findByRole("textbox", { name: "Adres" }),
@@ -669,11 +684,9 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should rebuild the form from the new taak when the zaak and the taak change together", async () => {
-        const { fixture, formio } = await renderOpenForm();
+        const { changeInputs, formio } = await renderOpenForm();
 
-        fixture.componentRef.setInput("zaak", otherZaak);
-        fixture.componentRef.setInput("taak", otherTaak);
-        fixture.detectChanges();
+        await changeInputs({ zaak: otherZaak, taak: otherTaak });
 
         expect(
           await formio.findByText(
@@ -694,34 +707,36 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should not rebuild the form when only the read-only state changes", async () => {
-        const { fixture } = await renderOpenForm();
+        const { changeInputs, formio } = await renderOpenForm();
 
-        fixture.componentRef.setInput("readOnly", true);
-        fixture.detectChanges();
-        await fixture.whenStable();
+        await changeInputs({ readOnly: true });
+        await waitFor(() =>
+          expect(formio.getByRole("textbox", { name: "Naam" })).toBeDisabled(),
+        );
 
         expect(prepareFormContext).toHaveBeenCalledTimes(1);
       });
 
       it("should not rebuild the form for a submit", async () => {
-        const { fixture } = await renderFormWithSubmitInFlight();
+        const { changeInputs, submissionDone } =
+          await renderFormWithSubmitInFlight();
 
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
-        await fixture.whenStable();
+        await changeInputs({ submitPending: false });
+        await waitFor(() => expect(submissionDone).toHaveBeenCalledTimes(1));
 
         expect(prepareFormContext).toHaveBeenCalledTimes(1);
       });
 
       it("should build the form from a taak that changed before the form arrived", async () => {
-        const { fixture, formio } = await renderFormioWrapper({
+        const { changeInputs, formio } = await renderFormioWrapper({
           form: undefined,
         });
-        fixture.componentRef.setInput("taak", otherTaak);
-        fixture.detectChanges();
+        await changeInputs({ taak: otherTaak });
+        await waitFor(() =>
+          expect(asContextValue).toHaveBeenCalledWith(otherTaak, "taak"),
+        );
 
-        fixture.componentRef.setInput("form", form);
-        fixture.detectChanges();
+        await changeInputs({ form });
 
         expect(
           await formio.findByDisplayValue("fakeNaam2"),
@@ -737,26 +752,26 @@ describe(FormioWrapperComponent.name, () => {
 
     describe("a new taak for a form that is open", () => {
       it("should show the new taak in the form without rebuilding the eval context", async () => {
-        const { fixture, formio } = await renderOpenForm();
+        const { changeInputs, formio } = await renderOpenForm();
 
-        fixture.componentRef.setInput("taak", otherTaak);
-        fixture.detectChanges();
+        await changeInputs({ taak: otherTaak });
 
         expect(
-          formio.getByText("Zaak fakeZaakIdentificatie1, taak fakeTaakNaam2"),
+          await formio.findByText(
+            "Zaak fakeZaakIdentificatie1, taak fakeTaakNaam2",
+          ),
         ).toBeInTheDocument();
         expect(asContextValue).toHaveBeenCalledWith(otherTaak, "taak");
         expect(prepareFormContext).toHaveBeenCalledTimes(1);
       });
 
       it("should replace what the user entered with the taakdata of the new taak", async () => {
-        const { fixture, formio, user } = await renderFormioWrapper();
+        const { changeInputs, formio, user } = await renderFormioWrapper();
         const textbox = await formio.findByDisplayValue("fakeNaam1");
         await user.clear(textbox);
         await user.type(textbox, "fakeTekst");
 
-        fixture.componentRef.setInput("taak", otherTaak);
-        fixture.detectChanges();
+        await changeInputs({ taak: otherTaak });
 
         expect(
           await formio.findByDisplayValue("fakeNaam2"),
@@ -764,66 +779,76 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should hold the new taak back while a submit is in flight, and show it once the submit settles", async () => {
-        const { fixture, formio } = await renderFormWithSubmitInFlight();
+        const { changeInputs, formio } = await renderFormWithSubmitInFlight();
 
-        fixture.componentRef.setInput("taak", otherTaak);
-        fixture.detectChanges();
+        await changeInputs({ taak: otherTaak });
+        await waitFor(() =>
+          expect(asContextValue).toHaveBeenCalledWith(otherTaak, "taak"),
+        );
 
         expect(
           formio.getByText("Zaak fakeZaakIdentificatie1, taak fakeTaakNaam1"),
         ).toBeInTheDocument();
 
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: false });
 
         expect(
-          formio.getByText("Zaak fakeZaakIdentificatie1, taak fakeTaakNaam2"),
+          await formio.findByText(
+            "Zaak fakeZaakIdentificatie1, taak fakeTaakNaam2",
+          ),
         ).toBeInTheDocument();
       });
 
       it("should show a new taak that arrives together with the end of the submit, and report the submit as done", async () => {
-        const { fixture, formio, submissionDone } =
+        const { changeInputs, formio, submissionDone } =
           await renderFormWithSubmitInFlight();
 
-        fixture.componentRef.setInput("taak", otherTaak);
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ taak: otherTaak, submitPending: false });
 
         expect(
-          formio.getByText("Zaak fakeZaakIdentificatie1, taak fakeTaakNaam2"),
+          await formio.findByText(
+            "Zaak fakeZaakIdentificatie1, taak fakeTaakNaam2",
+          ),
         ).toBeInTheDocument();
         expect(await formio.findByText(submitDoneMessage)).toBeInTheDocument();
         expect(submissionDone).toHaveBeenCalledTimes(1);
       });
 
       it("should show the latest of several taken that arrive while a submit is in flight", async () => {
-        const { fixture, formio } = await renderFormWithSubmitInFlight();
+        const latestTaak = fromPartial<GeneratedType<"RestTask">>({
+          naam: "fakeTaakNaam3",
+          taakdata: { naam: "fakeNaam3" },
+        });
+        const { changeInputs, formio } = await renderFormWithSubmitInFlight();
 
-        fixture.componentRef.setInput("taak", otherTaak);
-        fixture.detectChanges();
-        fixture.componentRef.setInput(
-          "taak",
-          fromPartial<GeneratedType<"RestTask">>({
-            naam: "fakeTaakNaam3",
-            taakdata: { naam: "fakeNaam3" },
-          }),
+        await changeInputs({ taak: otherTaak });
+        await waitFor(() =>
+          expect(asContextValue).toHaveBeenCalledWith(otherTaak, "taak"),
         );
-        fixture.detectChanges();
+        await changeInputs({ taak: latestTaak });
+        await waitFor(() =>
+          expect(asContextValue).toHaveBeenCalledWith(latestTaak, "taak"),
+        );
 
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: false });
 
         expect(
-          formio.getByText("Zaak fakeZaakIdentificatie1, taak fakeTaakNaam3"),
+          await formio.findByText(
+            "Zaak fakeZaakIdentificatie1, taak fakeTaakNaam3",
+          ),
         ).toBeInTheDocument();
       });
 
       it("should report nothing for a new taak that arrives without a submit", async () => {
-        const { fixture, submissionDone, submissionError } =
+        const { changeInputs, formio, submissionDone, submissionError } =
           await renderOpenForm();
 
-        fixture.componentRef.setInput("taak", otherTaak);
-        fixture.detectChanges();
+        await changeInputs({ taak: otherTaak });
+        expect(
+          await formio.findByText(
+            "Zaak fakeZaakIdentificatie1, taak fakeTaakNaam2",
+          ),
+        ).toBeInTheDocument();
 
         expect(submissionDone).not.toHaveBeenCalled();
         expect(submissionError).not.toHaveBeenCalled();
@@ -839,43 +864,46 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should disable the fields and the submit button of an open form that becomes read-only", async () => {
-        const { fixture, formio } = await renderOpenForm();
+        const { changeInputs, formio } = await renderOpenForm();
 
-        fixture.componentRef.setInput("readOnly", true);
-        fixture.detectChanges();
+        await changeInputs({ readOnly: true });
 
-        expect(formio.getByRole("textbox", { name: "Naam" })).toBeDisabled();
+        await waitFor(() =>
+          expect(formio.getByRole("textbox", { name: "Naam" })).toBeDisabled(),
+        );
         expect(formio.getByRole("button", { name: "Opslaan" })).toBeDisabled();
       });
 
       it("should enable the fields again once the form is no longer read-only", async () => {
-        const { fixture, formio } = await renderOpenForm({ readOnly: true });
+        const { changeInputs, formio } = await renderOpenForm({
+          readOnly: true,
+        });
 
-        fixture.componentRef.setInput("readOnly", false);
-        fixture.detectChanges();
+        await changeInputs({ readOnly: false });
 
-        expect(formio.getByRole("textbox", { name: "Naam" })).toBeEnabled();
+        await waitFor(() =>
+          expect(formio.getByRole("textbox", { name: "Naam" })).toBeEnabled(),
+        );
         expect(formio.getByRole("button", { name: "Opslaan" })).toBeEnabled();
       });
 
       it("should treat an empty readOnly attribute as read-only", async () => {
-        const { fixture, formio } = await renderOpenForm();
+        const { changeInputs, formio } = await renderOpenForm();
 
-        fixture.componentRef.setInput("readOnly", "");
-        fixture.detectChanges();
+        await changeInputs({ readOnly: "" });
 
-        expect(formio.getByRole("textbox", { name: "Naam" })).toBeDisabled();
+        await waitFor(() =>
+          expect(formio.getByRole("textbox", { name: "Naam" })).toBeDisabled(),
+        );
       });
 
       it("should build the form with the read-only state that holds once the form arrives", async () => {
-        const { fixture, formio } = await renderFormioWrapper({
+        const { changeInputs, formio } = await renderFormioWrapper({
           form: undefined,
         });
-        fixture.componentRef.setInput("readOnly", true);
-        fixture.detectChanges();
+        await changeInputs({ readOnly: true });
 
-        fixture.componentRef.setInput("form", form);
-        fixture.detectChanges();
+        await changeInputs({ form });
 
         expect(
           await formio.findByRole("textbox", { name: "Naam" }),
@@ -885,39 +913,42 @@ describe(FormioWrapperComponent.name, () => {
 
     describe("a submit in flight", () => {
       it("should lock the fields without redrawing the form, which would discard the spinner on the submit button", async () => {
-        const { fixture, formio, textbox } = await renderOpenForm();
+        const { changeInputs, formio } = await renderFormioWrapper();
+        const textbox = await formio.findByDisplayValue("fakeNaam1");
 
-        fixture.componentRef.setInput("submitPending", true);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: true });
+        await waitFor(() => expect(textbox).toBeDisabled());
 
         expect(formio.getByRole("textbox", { name: "Naam" })).toBe(textbox);
-        expect(textbox).toBeDisabled();
       });
 
       it("should disable the submit button without redrawing it, which would discard its spinner", async () => {
-        const { fixture, formio, user } = await renderOpenForm();
+        const { changeInputs, formio, user } = await renderOpenForm();
         await user.click(formio.getByRole("button", { name: "Opslaan" }));
         const submittingButton = formio.getByRole("button", {
           name: "Opslaan",
         });
 
-        fixture.componentRef.setInput("submitPending", true);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: true });
+        await waitFor(() => expect(submittingButton).toBeDisabled());
 
         expect(formio.getByRole("button", { name: "Opslaan" })).toBe(
           submittingButton,
         );
-        expect(submittingButton).toBeDisabled();
       });
 
       it("should keep the submit button disabled while the submit is in flight, also after Form.io reports a change", async () => {
-        const { fixture, formio, user, formSubmit, textbox } =
+        const { changeInputs, formio, user, formSubmit, textbox } =
           await renderOpenForm();
         await user.type(textbox, "fakeTekst");
         await user.click(formio.getByRole("button", { name: "Opslaan" }));
         await waitFor(() => expect(formSubmit).toHaveBeenCalledTimes(1));
-        fixture.componentRef.setInput("submitPending", true);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: true });
+        await waitFor(() =>
+          expect(
+            formio.getByRole("button", { name: "Opslaan" }),
+          ).toBeDisabled(),
+        );
 
         // Form.io reports a change shortly after a submit, debounced
         await sleep(300);
@@ -926,13 +957,17 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should not hand over a second click on the submit button while the submit is in flight", async () => {
-        const { fixture, formio, user, formSubmit, textbox } =
+        const { changeInputs, formio, user, formSubmit, textbox } =
           await renderOpenForm();
         await user.type(textbox, "fakeTekst");
         await user.click(formio.getByRole("button", { name: "Opslaan" }));
         await waitFor(() => expect(formSubmit).toHaveBeenCalledTimes(1));
-        fixture.componentRef.setInput("submitPending", true);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: true });
+        await waitFor(() =>
+          expect(
+            formio.getByRole("button", { name: "Opslaan" }),
+          ).toBeDisabled(),
+        );
         await sleep(300);
 
         await user.click(formio.getByRole("button", { name: "Opslaan" }));
@@ -942,15 +977,21 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should hand over a click on the submit button again once the submit settles", async () => {
-        const { fixture, formio, user, formSubmit, textbox } =
+        const { changeInputs, formio, user, formSubmit, textbox } =
           await renderOpenForm();
         await user.type(textbox, "fakeTekst");
         await user.click(formio.getByRole("button", { name: "Opslaan" }));
         await waitFor(() => expect(formSubmit).toHaveBeenCalledTimes(1));
-        fixture.componentRef.setInput("submitPending", true);
-        fixture.detectChanges();
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: true });
+        await waitFor(() =>
+          expect(
+            formio.getByRole("button", { name: "Opslaan" }),
+          ).toBeDisabled(),
+        );
+        await changeInputs({ submitPending: false });
+        await waitFor(() =>
+          expect(formio.getByRole("button", { name: "Opslaan" })).toBeEnabled(),
+        );
 
         await user.click(formio.getByRole("button", { name: "Opslaan" }));
 
@@ -958,12 +999,13 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should keep the submit button of a read-only form disabled after the submit settles", async () => {
-        const { fixture, formio } = await renderFormWithSubmitInFlight({
-          readOnly: true,
-        });
+        const { changeInputs, formio, submissionDone } =
+          await renderFormWithSubmitInFlight({
+            readOnly: true,
+          });
 
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: false });
+        await waitFor(() => expect(submissionDone).toHaveBeenCalledTimes(1));
 
         expect(formio.getByRole("button", { name: "Opslaan" })).toBeDisabled();
       });
@@ -986,12 +1028,16 @@ describe(FormioWrapperComponent.name, () => {
         };
 
         it("should stay disabled after the submit settles", async () => {
-          const { fixture, formio } = await renderFormWithSubmitInFlight({
+          const { changeInputs, formio } = await renderFormWithSubmitInFlight({
             form: formWithDisabledButton,
           });
 
-          fixture.componentRef.setInput("submitPending", false);
-          fixture.detectChanges();
+          await changeInputs({ submitPending: false });
+          await waitFor(() =>
+            expect(
+              formio.getByRole("button", { name: "Opslaan" }),
+            ).toBeEnabled(),
+          );
 
           expect(
             formio.getByRole("button", { name: "Document maken" }),
@@ -999,12 +1045,16 @@ describe(FormioWrapperComponent.name, () => {
         });
 
         it("should not hand over a click after the submit settles", async () => {
-          const { fixture, formio, user, createDocument } =
+          const { changeInputs, formio, user, createDocument } =
             await renderFormWithSubmitInFlight({
               form: formWithDisabledButton,
             });
-          fixture.componentRef.setInput("submitPending", false);
-          fixture.detectChanges();
+          await changeInputs({ submitPending: false });
+          await waitFor(() =>
+            expect(
+              formio.getByRole("button", { name: "Opslaan" }),
+            ).toBeEnabled(),
+          );
 
           await user.click(
             formio.getByRole("button", { name: "Document maken" }),
@@ -1015,47 +1065,46 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should unlock the fields once the submit settles", async () => {
-        const { fixture, textbox } = await renderFormWithSubmitInFlight();
+        const { changeInputs, formio } = await renderFormWithSubmitInFlight();
 
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: false });
 
-        expect(textbox).toBeEnabled();
+        await waitFor(() =>
+          expect(formio.getByRole("textbox", { name: "Naam" })).toBeEnabled(),
+        );
       });
 
       it("should keep a read-only form locked after the submit settles", async () => {
-        const { fixture, textbox } = await renderFormWithSubmitInFlight({
-          readOnly: true,
-        });
+        const { changeInputs, formio, submissionDone } =
+          await renderFormWithSubmitInFlight({
+            readOnly: true,
+          });
 
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: false });
+        await waitFor(() => expect(submissionDone).toHaveBeenCalledTimes(1));
 
-        expect(textbox).toBeDisabled();
+        expect(formio.getByRole("textbox", { name: "Naam" })).toBeDisabled();
       });
 
       it("should report a submit that settles to Form.io as done, which confirms it on the submit button", async () => {
-        const { fixture, formio, submissionDone, submissionError } =
+        const { changeInputs, formio, submissionDone, submissionError } =
           await renderFormWithSubmitInFlight();
 
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: false });
 
-        expect(formio.getByText(submitDoneMessage)).toBeInTheDocument();
+        expect(await formio.findByText(submitDoneMessage)).toBeInTheDocument();
         expect(submissionDone).toHaveBeenCalledTimes(1);
         expect(submissionDone).toHaveBeenCalledWith({});
         expect(submissionError).not.toHaveBeenCalled();
       });
 
       it("should report a submit that failed to Form.io as an error, not as done", async () => {
-        const { fixture, formio, submissionDone, submissionError } =
+        const { changeInputs, formio, submissionDone, submissionError } =
           await renderFormWithSubmitInFlight();
 
-        fixture.componentRef.setInput("submitFailed", true);
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitFailed: true, submitPending: false });
 
-        expect(formio.getByText(submitErrorMessage)).toBeInTheDocument();
+        expect(await formio.findByText(submitErrorMessage)).toBeInTheDocument();
         expect(formio.queryByText(submitDoneMessage)).not.toBeInTheDocument();
         expect(submissionError).toHaveBeenCalledWith(
           expect.objectContaining({ message: "submit failed" }),
@@ -1079,95 +1128,100 @@ describe(FormioWrapperComponent.name, () => {
       });
 
       it("should report nothing when only submitFailed changes", async () => {
-        const { fixture, submissionDone, submissionError } =
+        const { changeInputs, formio, submissionDone, submissionError } =
           await renderOpenForm();
 
-        fixture.componentRef.setInput("submitFailed", true);
-        fixture.detectChanges();
+        await changeInputs({ submitFailed: true });
+        await changeInputs({ readOnly: true });
+        await waitFor(() =>
+          expect(formio.getByRole("textbox", { name: "Naam" })).toBeDisabled(),
+        );
 
         expect(submissionDone).not.toHaveBeenCalled();
         expect(submissionError).not.toHaveBeenCalled();
       });
 
       it("should not throw when a submit settles before Form.io has built the form", async () => {
-        const { fixture, submissionDone } = await renderFormioWrapper({
-          form: undefined,
-        });
-        fixture.componentRef.setInput("submitPending", true);
-        fixture.detectChanges();
+        const { fixture, changeInputs, submissionDone } =
+          await renderFormioWrapper({
+            form: undefined,
+            submitPending: true,
+          });
 
-        fixture.componentRef.setInput("submitPending", false);
+        await changeInputs({ submitPending: false });
 
+        // eslint-disable-next-line no-restricted-syntax -- waitFor swallows an error that change detection throws, and that error is what this test guards against
         expect(() => fixture.detectChanges()).not.toThrow();
         expect(submissionDone).toHaveBeenCalledTimes(1);
       });
 
       it("should report every submit once when the form is submitted twice", async () => {
-        const { fixture, formio, user, submissionDone } =
+        const { changeInputs, formio, user, submissionDone } =
           await renderFormWithSubmitInFlight();
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: false });
+        await waitFor(() => expect(submissionDone).toHaveBeenCalledTimes(1));
 
         await user.click(formio.getByRole("button", { name: "Opslaan" }));
-        fixture.componentRef.setInput("submitPending", true);
-        fixture.detectChanges();
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: true });
+        await waitFor(() =>
+          expect(
+            formio.getByRole("button", { name: "Opslaan" }),
+          ).toBeDisabled(),
+        );
+        await changeInputs({ submitPending: false });
 
-        expect(submissionDone).toHaveBeenCalledTimes(2);
+        await waitFor(() => expect(submissionDone).toHaveBeenCalledTimes(2));
       });
 
       it("should report a successful submit as done after a failed one", async () => {
-        const { fixture, formio, user, submissionDone, submissionError } =
+        const { changeInputs, formio, user, submissionDone, submissionError } =
           await renderFormWithSubmitInFlight();
-        fixture.componentRef.setInput("submitFailed", true);
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitFailed: true, submitPending: false });
+        await waitFor(() => expect(submissionError).toHaveBeenCalledTimes(1));
 
         await user.click(formio.getByRole("button", { name: "Opslaan" }));
-        fixture.componentRef.setInput("submitFailed", false);
-        fixture.componentRef.setInput("submitPending", true);
-        fixture.detectChanges();
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitFailed: false, submitPending: true });
+        await waitFor(() =>
+          expect(
+            formio.getByRole("button", { name: "Opslaan" }),
+          ).toBeDisabled(),
+        );
+        await changeInputs({ submitPending: false });
 
+        await waitFor(() => expect(submissionDone).toHaveBeenCalledTimes(1));
         expect(submissionError).toHaveBeenCalledTimes(1);
-        expect(submissionDone).toHaveBeenCalledTimes(1);
       });
 
       it("should report a submit that started before the form was rendered", async () => {
-        const { fixture, submissionDone } = await renderOpenForm({
+        const { changeInputs, submissionDone } = await renderOpenForm({
           submitPending: true,
         });
 
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ submitPending: false });
 
-        expect(submissionDone).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(submissionDone).toHaveBeenCalledTimes(1));
       });
 
       it("should keep the fields locked when the submit settles and the form becomes read-only at the same time", async () => {
-        const { fixture, formio, submissionDone } =
+        const { changeInputs, formio, submissionDone } =
           await renderFormWithSubmitInFlight();
 
-        fixture.componentRef.setInput("readOnly", true);
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ readOnly: true, submitPending: false });
 
+        await waitFor(() => expect(submissionDone).toHaveBeenCalledTimes(1));
         expect(formio.getByRole("textbox", { name: "Naam" })).toBeDisabled();
-        expect(submissionDone).toHaveBeenCalledTimes(1);
       });
 
       it("should unlock the fields when the submit settles and the form stops being read-only at the same time", async () => {
-        const { fixture, formio } = await renderFormWithSubmitInFlight({
+        const { changeInputs, formio } = await renderFormWithSubmitInFlight({
           readOnly: true,
         });
 
-        fixture.componentRef.setInput("readOnly", false);
-        fixture.componentRef.setInput("submitPending", false);
-        fixture.detectChanges();
+        await changeInputs({ readOnly: false, submitPending: false });
 
-        expect(formio.getByRole("textbox", { name: "Naam" })).toBeEnabled();
+        await waitFor(() =>
+          expect(formio.getByRole("textbox", { name: "Naam" })).toBeEnabled(),
+        );
       });
     });
   });

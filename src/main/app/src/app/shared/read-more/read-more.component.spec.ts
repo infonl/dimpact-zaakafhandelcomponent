@@ -3,17 +3,17 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import { ReadMoreComponent } from "./read-more.component";
 
 describe(ReadMoreComponent.name, () => {
   const setup = async (inputs: { text?: string; maxLength?: number }) => {
-    const { fixture, container } = await render(ReadMoreComponent, {
+    const { fixture, container, rerender } = await render(ReadMoreComponent, {
       inputs,
     });
     await fixture.whenStable();
 
-    return { fixture, container };
+    return { container, rerender };
   };
 
   it("shows the whole text when it is exactly maxLength long", async () => {
@@ -80,40 +80,37 @@ describe(ReadMoreComponent.name, () => {
   });
 
   it("cuts the text once it changes into one longer than maxLength", async () => {
-    const { fixture } = await setup({ text: "fakeText", maxLength: 10 });
+    const { rerender } = await setup({ text: "fakeText", maxLength: 10 });
 
-    fixture.componentRef.setInput("text", "fakeLongText");
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await rerender({ inputs: { text: "fakeLongText" }, partialUpdate: true });
 
-    expect(screen.getByText("fakeLon...")).toHaveAccessibleDescription(
-      "fakeLongText",
+    await waitFor(() =>
+      expect(screen.getByText("fakeLon...")).toHaveAccessibleDescription(
+        "fakeLongText",
+      ),
     );
   });
 
   it("shows the whole text again once it changes into one that fits", async () => {
-    const { fixture } = await setup({ text: "fakeLongText", maxLength: 10 });
+    const { rerender } = await setup({ text: "fakeLongText", maxLength: 10 });
 
-    fixture.componentRef.setInput("text", "fakeText");
-    fixture.detectChanges();
+    await rerender({ inputs: { text: "fakeText" }, partialUpdate: true });
 
     expect(screen.getByText("fakeText")).not.toHaveAccessibleDescription();
   });
 
   it("cuts the text again once maxLength changes", async () => {
-    const { fixture } = await setup({ text: "fakeLongText", maxLength: 10 });
+    const { rerender } = await setup({ text: "fakeLongText", maxLength: 10 });
 
-    fixture.componentRef.setInput("maxLength", 8);
-    fixture.detectChanges();
+    await rerender({ inputs: { maxLength: 8 }, partialUpdate: true });
 
     expect(screen.getByText("fakeL...")).toBeInTheDocument();
   });
 
   it("shows the whole text once maxLength grows beyond the text length", async () => {
-    const { fixture } = await setup({ text: "fakeLongText", maxLength: 10 });
+    const { rerender } = await setup({ text: "fakeLongText", maxLength: 10 });
 
-    fixture.componentRef.setInput("maxLength", 12);
-    fixture.detectChanges();
+    await rerender({ inputs: { maxLength: 12 }, partialUpdate: true });
 
     expect(screen.getByText("fakeLongText")).toBeInTheDocument();
   });

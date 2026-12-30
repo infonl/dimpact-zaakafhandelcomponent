@@ -37,7 +37,7 @@ Decompose `zaak-view.component.ts` by extracting the details card (the left `<ma
 - **SPDX header** — new files get `2026 INFO.nl` only
 - **No `any`**, no `NO_ERRORS_SCHEMA`, no `useValue` mocks in specs
 - **Access modifiers** — `protected` for template members, `private` for internal, `public` only for `@Input`/`@Output`
-- **Specs** — `TestBed.inject` + `jest.spyOn`, harness > querySelector > By.directive, no trivial smoke tests
+- **Specs** — Testing Library `render()` + `jest.spyOn`, no trivial smoke tests
 - **Mutation pattern** — after any successful mutation, emit `zaakUpdated` (parent calls `updateZaak()`)
 - **WebSocket suspend** — child components do NOT call `websocketService.suspendListener()`; the WS reload after mutation is harmless
 

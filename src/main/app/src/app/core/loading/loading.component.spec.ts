@@ -3,60 +3,48 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { NgZone, signal } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatProgressBarHarness } from "@angular/material/progress-bar/testing";
+import { signal } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  injectMutation,
-  provideQueryClient,
-} from "@tanstack/angular-query-experimental";
-import { screen } from "@testing-library/angular";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { render, screen, waitFor } from "@testing-library/angular";
+import { injectPendingTestMutation } from "src/test-helpers";
+import { testQueryClient } from "../../../../setupJest";
 import { Progress, UtilService } from "../service/util.service";
 import { LoadingComponent } from "./loading.component";
 
 describe(LoadingComponent.name, () => {
-  let fixture: ComponentFixture<LoadingComponent>;
-  let loader: HarnessLoader;
-  let utilService: UtilService;
+  const progressBar = () => screen.getByRole("progressbar");
 
-  const progressBarMode = async () =>
-    loader.getHarness(MatProgressBarHarness).then((b) => b.getMode());
+  async function progressBarHasMode(mode: string) {
+    await waitFor(() => expect(progressBar()).toHaveAttribute("mode", mode));
+  }
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [LoadingComponent],
+  async function renderIdle() {
+    const progress = signal<Progress | null>(null);
+    await render(LoadingComponent, {
       providers: [
         provideTranslateService(),
         {
           provide: UtilService,
-          useValue: {
-            progress: signal<Progress | null>(null),
-          } satisfies Pick<UtilService, "progress">,
+          useValue: { progress } satisfies Pick<UtilService, "progress">,
         },
-        provideQueryClient(testQueryClient),
       ],
-    }).compileComponents();
-
-    utilService = TestBed.inject(UtilService);
-
-    fixture = TestBed.createComponent(LoadingComponent);
-    loader = TestbedHarnessEnvironment.loader(fixture);
-    fixture.detectChanges();
-  });
+    });
+    await progressBarHasMode("determinate");
+    return { progress };
+  }
 
   it("should show a determinate progress bar at 100% when idle", async () => {
-    const bar = await loader.getHarness(MatProgressBarHarness);
-    expect(await bar.getMode()).toBe("determinate");
-    expect(await bar.getValue()).toBe(100);
+    await renderIdle();
+
+    expect(progressBar()).toHaveAttribute("mode", "determinate");
+    expect(progressBar()).toHaveAttribute("aria-valuenow", "100");
   });
 
   describe("while the router navigates", () => {
-    beforeEach(() => {
+    it("should show a query progress bar", async () => {
+      await renderIdle();
       const router = TestBed.inject(Router);
       router.resetConfig([
         {
@@ -65,88 +53,76 @@ describe(LoadingComponent.name, () => {
           children: [],
         },
       ]);
-      void router.navigateByUrl("/slow");
-      fixture.detectChanges();
-    });
 
-    // The harness waits for the navigation to end, which this pending guard never lets happen
-    it("should show a query progress bar", () => {
-      expect(screen.getByRole("progressbar")).toHaveAttribute("mode", "query");
+      void router.navigateByUrl("/slow");
+
+      await progressBarHasMode("query");
     });
   });
 
   describe("when something reports its progress", () => {
-    beforeEach(() => {
-      utilService.progress.set({
-        percentage: 40,
-        description: "msg.document.uploaden.voortgang",
-      });
-      fixture.detectChanges();
-    });
+    const uploadProgress = {
+      percentage: 40,
+      description: "msg.document.uploaden.voortgang",
+    };
 
     it("should show how far along it is", async () => {
-      const bar = await loader.getHarness(MatProgressBarHarness);
-      expect(await bar.getMode()).toBe("determinate");
-      expect(await bar.getValue()).toBe(40);
+      const { progress } = await renderIdle();
+
+      progress.set(uploadProgress);
+
+      await waitFor(() =>
+        expect(progressBar()).toHaveAttribute("aria-valuenow", "40"),
+      );
+      expect(progressBar()).toHaveAttribute("mode", "determinate");
     });
 
     it("should name the action it is reporting on, so the bar has an accessible name", async () => {
-      const bar = await loader.getHarness(MatProgressBarHarness);
-      expect(await (await bar.host()).getAttribute("aria-label")).toBe(
-        "msg.document.uploaden.voortgang",
-      );
+      const { progress } = await renderIdle();
+
+      progress.set(uploadProgress);
+
+      expect(
+        await screen.findByRole("progressbar", {
+          name: "msg.document.uploaden.voortgang",
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it("should show the progress instead of the indeterminate bar of the mutation that carries it", async () => {
+      const { progress } = await renderIdle();
+      injectPendingTestMutation().mutation.mutate();
+      await progressBarHasMode("indeterminate");
+
+      progress.set(uploadProgress);
+
+      await progressBarHasMode("determinate");
+      expect(progressBar()).toHaveAttribute("aria-valuenow", "40");
     });
   });
 
   describe("when TanStack Query is active", () => {
-    let ngZone: NgZone;
-
-    beforeEach(() => {
-      ngZone = TestBed.inject(NgZone);
-    });
-
     it("should show an indeterminate progress bar while mutating", async () => {
-      const mutation = TestBed.runInInjectionContext(() =>
-        injectMutation(() => ({
-          mutationFn: () => new Promise<void>(() => {}),
-        })),
-      );
-      ngZone.run(() => mutation.mutate());
-      await sleep();
-      fixture.detectChanges();
+      await renderIdle();
 
-      expect(await progressBarMode()).toBe("indeterminate");
-    });
+      injectPendingTestMutation().mutation.mutate();
 
-    it("should show the progress instead of the indeterminate bar of the mutation that carries it", async () => {
-      const mutation = TestBed.runInInjectionContext(() =>
-        injectMutation(() => ({
-          mutationFn: () => new Promise<void>(() => {}),
-        })),
-      );
-      ngZone.run(() => mutation.mutate());
-      utilService.progress.set({
-        percentage: 40,
-        description: "msg.document.uploaden.voortgang",
-      });
-      fixture.detectChanges();
-
-      expect(await progressBarMode()).toBe("determinate");
+      await progressBarHasMode("indeterminate");
     });
 
     it("should show a query progress bar while fetching", async () => {
-      const fetching = {
-        queryKey: ["test-fetching"],
-        queryFn: () => new Promise<void>(() => {}),
-      };
-      testQueryClient.getQueryCache().build(testQueryClient, fetching);
+      await renderIdle();
+
       // Swallow CancelledError thrown when testQueryClient.clear() cancels
       // the in-flight query in setupJest's global afterEach.
-      ngZone.run(() => void testQueryClient.query(fetching).catch(() => {}));
-      await sleep();
-      fixture.detectChanges();
+      void testQueryClient
+        .query({
+          queryKey: ["test-fetching"],
+          queryFn: () => new Promise<void>(() => {}),
+        })
+        .catch(() => {});
 
-      expect(await progressBarMode()).toBe("query");
+      await progressBarHasMode("query");
     });
   });
 });

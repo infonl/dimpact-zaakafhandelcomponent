@@ -32,7 +32,7 @@ describe(DocumentViewerComponent.name, () => {
         `https://fake.preview/${uuid}/${versie}`,
     );
 
-    const { fixture } = await render(DocumentViewerComponent, {
+    const { rerender } = await render(DocumentViewerComponent, {
       inputs: { document },
       providers: [
         {
@@ -42,7 +42,7 @@ describe(DocumentViewerComponent.name, () => {
       ],
     });
 
-    return { fixture, getPreviewUrl };
+    return { rerender, getPreviewUrl };
   };
 
   it("embeds a PDF preview, titled with the document title", async () => {
@@ -93,17 +93,18 @@ describe(DocumentViewerComponent.name, () => {
   });
 
   it("shows the preview of the new document once the document changes", async () => {
-    const { fixture, getPreviewUrl } = await setup(makeDocument());
+    const { rerender, getPreviewUrl } = await setup(makeDocument());
 
-    fixture.componentRef.setInput(
-      "document",
-      makeDocument({
-        uuid: "fakeOtherDocumentUuid",
-        versie: 3,
-        formaat: FileFormat.PNG,
-      }),
-    );
-    fixture.detectChanges();
+    await rerender({
+      inputs: {
+        document: makeDocument({
+          uuid: "fakeOtherDocumentUuid",
+          versie: 3,
+          formaat: FileFormat.PNG,
+        }),
+      },
+      partialUpdate: true,
+    });
 
     expect(getPreviewUrl).toHaveBeenLastCalledWith("fakeOtherDocumentUuid", 3);
     expect(
@@ -113,27 +114,25 @@ describe(DocumentViewerComponent.name, () => {
   });
 
   it("removes the preview once the document changes into one without a preview", async () => {
-    const { fixture } = await setup(makeDocument({ formaat: FileFormat.PDF }));
+    const { rerender } = await setup(makeDocument({ formaat: FileFormat.PDF }));
 
-    fixture.componentRef.setInput(
-      "document",
-      makeDocument({ formaat: FileFormat.DOCX }),
-    );
-    fixture.detectChanges();
+    await rerender({
+      inputs: { document: makeDocument({ formaat: FileFormat.DOCX }) },
+      partialUpdate: true,
+    });
 
     expect(screen.queryByTitle("fakeTitel")).not.toBeInTheDocument();
   });
 
   it("shows a preview once the document changes from one without a preview into one with", async () => {
-    const { fixture, getPreviewUrl } = await setup(
+    const { rerender, getPreviewUrl } = await setup(
       makeDocument({ formaat: FileFormat.DOCX }),
     );
 
-    fixture.componentRef.setInput(
-      "document",
-      makeDocument({ formaat: FileFormat.PDF }),
-    );
-    fixture.detectChanges();
+    await rerender({
+      inputs: { document: makeDocument({ formaat: FileFormat.PDF }) },
+      partialUpdate: true,
+    });
 
     expect(getPreviewUrl).toHaveBeenCalledTimes(1);
     expect(screen.getByTitle("fakeTitel")).toHaveAttribute(

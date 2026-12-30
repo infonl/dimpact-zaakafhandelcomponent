@@ -3,8 +3,7 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestBed } from "@angular/core/testing";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { ToggleFilterComponent } from "./toggle-filter.component";
 import { ToggleSwitchOptions } from "./toggle-switch-options";
@@ -19,22 +18,15 @@ type ToggleFilterInputs = {
 describe(ToggleFilterComponent.name, () => {
   const user = userEvent.setup({ delay: null });
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ToggleFilterComponent],
-    }).compileComponents();
-  });
-
   const setup = async (inputs: ToggleFilterInputs = {}) => {
-    const fixture = TestBed.createComponent(ToggleFilterComponent);
-    Object.entries(inputs).forEach(([name, value]) =>
-      fixture.componentRef.setInput(name, value),
-    );
     const changed = jest.fn<void, [ToggleSwitchOptions]>();
-    fixture.componentInstance.changed.subscribe(changed);
-    fixture.autoDetectChanges();
-    await fixture.whenStable();
-    return { fixture, changed };
+    const { rerender } = await render(ToggleFilterComponent, {
+      inputs,
+      on: { changed },
+    });
+    const bindSelected = (selected: ToggleSwitchOptions) =>
+      rerender({ inputs: { selected }, on: { changed }, partialUpdate: true });
+    return { bindSelected, changed };
   };
 
   const toggleButton = () => screen.getByRole("button");
@@ -75,12 +67,11 @@ describe(ToggleFilterComponent.name, () => {
     );
 
     it("follows a different state bound by the parent", async () => {
-      const { fixture } = await setup({
+      const { bindSelected } = await setup({
         selected: ToggleSwitchOptions.CHECKED,
       });
 
-      fixture.componentRef.setInput("selected", ToggleSwitchOptions.UNCHECKED);
-      fixture.detectChanges();
+      await bindSelected(ToggleSwitchOptions.UNCHECKED);
 
       expect(toggleButton()).toHaveTextContent("cancel");
     });
@@ -130,16 +121,12 @@ describe(ToggleFilterComponent.name, () => {
     });
 
     it("continues from a state the parent binds after a click", async () => {
-      const { fixture, changed } = await setup({
+      const { bindSelected, changed } = await setup({
         selected: ToggleSwitchOptions.CHECKED,
       });
 
       await user.click(toggleButton());
-      fixture.componentRef.setInput(
-        "selected",
-        ToggleSwitchOptions.INDETERMINATE,
-      );
-      fixture.detectChanges();
+      await bindSelected(ToggleSwitchOptions.INDETERMINATE);
 
       expect(toggleButton()).toHaveTextContent("radio_button_unchecked");
 

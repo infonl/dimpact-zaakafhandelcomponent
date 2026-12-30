@@ -3,57 +3,50 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { TestBed } from "@angular/core/testing";
-import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
+import { render, screen } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { ActieOnmogelijkDialogComponent } from "./actie-onmogelijk-dialog.component";
 
-function setup() {
+async function setup() {
   const mockDialogRef: Pick<
     MatDialogRef<ActieOnmogelijkDialogComponent>,
     "close"
   > = { close: jest.fn() };
 
-  TestBed.configureTestingModule({
-    imports: [ActieOnmogelijkDialogComponent],
+  await render(ActieOnmogelijkDialogComponent, {
     providers: [
       provideTranslateService(),
       { provide: MatDialogRef, useValue: mockDialogRef },
     ],
   });
 
-  const fixture = TestBed.createComponent(ActieOnmogelijkDialogComponent);
-  fixture.detectChanges();
-  const loader: HarnessLoader = TestbedHarnessEnvironment.loader(fixture);
-  return { fixture, mockDialogRef, loader };
+  return { mockDialogRef, user: userEvent.setup() };
 }
 
 describe(ActieOnmogelijkDialogComponent.name, () => {
-  it("renders the onmogelijk body text in the dialog content", () => {
-    const { fixture } = setup();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      "dialoog.error.body.onmogelijk.opgeschort",
-    );
+  it("renders the onmogelijk body text in the dialog content", async () => {
+    await setup();
+
+    expect(
+      screen.getByText("dialoog.error.body.onmogelijk.opgeschort"),
+    ).toBeInTheDocument();
   });
 
   it("toolbar close button calls dialogRef.close()", async () => {
-    const { loader, mockDialogRef } = setup();
-    const button = await loader.getHarness(
-      MatButtonHarness.with({ selector: "[mat-icon-button]" }),
-    );
-    await button.click();
+    const { user, mockDialogRef } = await setup();
+
+    await user.click(screen.getByText("close"));
+
     expect(mockDialogRef.close).toHaveBeenCalled();
   });
 
   it("actions close button calls dialogRef.close()", async () => {
-    const { loader, mockDialogRef } = setup();
-    const button = await loader.getHarness(
-      MatButtonHarness.with({ selector: "[mat-raised-button]" }),
-    );
-    await button.click();
+    const { user, mockDialogRef } = await setup();
+
+    await user.click(screen.getByRole("button", { name: "actie.sluiten" }));
+
     expect(mockDialogRef.close).toHaveBeenCalled();
   });
 });

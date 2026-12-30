@@ -3,23 +3,14 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatButtonHarness } from "@angular/material/button/testing";
-import { MatSortHeaderHarness } from "@angular/material/sort/testing";
-import { MatTableHarness } from "@angular/material/table/testing";
-import { provideRouter } from "@angular/router";
+import { HttpTestingController } from "@angular/common/http/testing";
+import { signal } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
+import { render, screen, waitFor, within } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
-import { IdentityService } from "../../identity/identity.service";
+import { sleep } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { DashboardCard } from "../model/dashboard-card";
 import { DashboardCardId } from "../model/dashboard-card-id";
@@ -48,70 +39,76 @@ const makeDashboardCard = (): DashboardCard =>
   );
 
 describe(ZaakWaarschuwingenCardComponent.name, () => {
-  let fixture: ComponentFixture<ZaakWaarschuwingenCardComponent>;
-  let component: ZaakWaarschuwingenCardComponent;
-  let loader: HarnessLoader;
+  const user = userEvent.setup();
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ZaakWaarschuwingenCardComponent],
-      providers: [
-        provideTranslateService(),
-        provideHttpClient(withXhr()),
-        provideHttpClientTesting(),
-        provideRouter([]),
-        provideTanStackQuery(testQueryClient),
-      ],
-    }).compileComponents();
+  const renderCard = () =>
+    render(ZaakWaarschuwingenCardComponent, {
+      inputs: { data: makeDashboardCard() },
+      providers: [provideTranslateService()],
+    });
 
-    const identityService = TestBed.inject(IdentityService);
-    testQueryClient.setQueryData(
-      identityService.readLoggedInUser().queryKey,
-      fromPartial<GeneratedType<"RestUser">>({
-        username: "user",
-        naam: "Test",
-      }),
+  async function renderDashboard() {
+    const visited = signal(true);
+    await render(
+      `@if (visited()) { <zac-zaak-waarschuwingen-card [data]="data" /> }`,
+      {
+        imports: [ZaakWaarschuwingenCardComponent],
+        providers: [provideTranslateService()],
+        componentProperties: { visited, data: makeDashboardCard() },
+      },
     );
+    return {
+      visitAgain: async () => {
+        visited.set(false);
+        await waitFor(() =>
+          expect(screen.queryByRole("table")).not.toBeInTheDocument(),
+        );
+        visited.set(true);
+        expect(await screen.findByRole("table")).toBeInTheDocument();
+      },
+    };
+  }
 
-    fixture = TestBed.createComponent(ZaakWaarschuwingenCardComponent);
-    component = fixture.componentInstance;
-    loader = TestbedHarnessEnvironment.loader(fixture);
-    fixture.componentRef.setInput("data", makeDashboardCard());
-    fixture.detectChanges();
-  });
+  function waarschuwingenRequest() {
+    return waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne(
+        "/rest/zaken/waarschuwing",
+      ),
+    );
+  }
 
   async function answerWaarschuwingen(
     zaken: GeneratedType<"RestZaakOverzicht">[],
   ) {
-    await sleep();
-    TestBed.inject(HttpTestingController)
-      .match("/rest/zaken/waarschuwing")
-      .forEach((request) => request.flush(zaken));
-    await sleep();
-    TestBed.tick();
-    fixture.detectChanges();
+    (await waarschuwingenRequest()).flush(zaken);
+    expect(
+      await screen.findByText(
+        zaken[0]?.identificatie ?? "msg.geen.gegevens.gevonden",
+      ),
+    ).toBeInTheDocument();
   }
 
-  afterEach(async () => {
-    await answerWaarschuwingen([]);
-  });
+  function identificaties() {
+    const [, ...zaakRows] = screen.getAllByRole("row");
+    return zaakRows.map((row) =>
+      within(row).getAllByRole("cell")[0].textContent.trim(),
+    );
+  }
 
   it("reads the zaak waarschuwingen again on the next visit, so that a cached list is refreshed", async () => {
+    const { visitAgain } = await renderDashboard();
     await answerWaarschuwingen([]);
-    await sleep(1);
 
-    const nextVisit = TestBed.createComponent(ZaakWaarschuwingenCardComponent);
-    nextVisit.componentRef.setInput("data", makeDashboardCard());
-    nextVisit.detectChanges();
-    await sleep();
+    await visitAgain();
 
-    TestBed.inject(HttpTestingController).expectOne("/rest/zaken/waarschuwing");
+    expect(await waarschuwingenRequest()).toBeDefined();
   });
 
   it("does not read the zaak waarschuwingen again within the same visit", async () => {
+    const { rerender } = await renderCard();
     await answerWaarschuwingen([]);
 
-    fixture.detectChanges();
+    await rerender({ inputs: { data: makeDashboardCard() } });
     await sleep();
 
     TestBed.inject(HttpTestingController).expectNone(
@@ -124,62 +121,55 @@ describe(ZaakWaarschuwingenCardComponent.name, () => {
       makeZaak({ identificatie: "ZAAK-A" }),
       makeZaak({ identificatie: "ZAAK-B" }),
     ];
+    const { fixture } = await renderCard();
 
     await answerWaarschuwingen(zaken);
 
-    expect(component.dataSource.data).toEqual(zaken);
+    expect(fixture.componentInstance.dataSource.data).toEqual(zaken);
   });
 
   it("shows the cached zaken at once on a second mount, so that the dashboard does not wait for the server", async () => {
-    const zaken = [makeZaak({ identificatie: "ZAAK-CACHED" })];
-    await answerWaarschuwingen(zaken);
+    const { visitAgain } = await renderDashboard();
+    await answerWaarschuwingen([makeZaak({ identificatie: "ZAAK-CACHED" })]);
 
-    const secondFixture = TestBed.createComponent(
-      ZaakWaarschuwingenCardComponent,
-    );
-    secondFixture.componentRef.setInput("data", makeDashboardCard());
-    secondFixture.detectChanges();
+    await visitAgain();
 
-    expect(secondFixture.componentInstance.dataSource.data).toEqual(zaken);
+    await waitFor(() => expect(identificaties()).toEqual(["ZAAK-CACHED"]));
+    expect(await waarschuwingenRequest()).toBeDefined();
   });
 
-  it("wires up sort and paginator on the dataSource after view init", () => {
-    expect(component.dataSource.sort).toBe(component.sort());
-    expect(component.dataSource.paginator).toBe(component.paginator());
+  it("wires up sort and paginator on the dataSource after view init", async () => {
+    const { fixture } = await renderCard();
+    const { dataSource, sort, paginator } = fixture.componentInstance;
+
+    expect(dataSource.sort).toBeTruthy();
+    expect(dataSource.sort).toBe(sort());
+    expect(dataSource.paginator).toBeTruthy();
+    expect(dataSource.paginator).toBe(paginator());
   });
 
   it("reorders rows ascending then descending when the identificatie sort header is clicked", async () => {
-    const zaken = [
+    await renderCard();
+    await answerWaarschuwingen([
       makeZaak({ identificatie: "ZAAK-C" }),
       makeZaak({ identificatie: "ZAAK-A" }),
       makeZaak({ identificatie: "ZAAK-B" }),
-    ];
-    await answerWaarschuwingen(zaken);
+    ]);
+    const sortHeader = screen.getByRole("button", {
+      name: "zaak.identificatie",
+    });
 
-    const sortHeader = await loader.getHarness(
-      MatSortHeaderHarness.with({ label: "zaak.identificatie" }),
-    );
-    const table = await loader.getHarness(MatTableHarness);
+    await user.click(sortHeader);
+    expect(identificaties()).toEqual(["ZAAK-A", "ZAAK-B", "ZAAK-C"]);
 
-    await sortHeader.click();
-    const ascending = await Promise.all(
-      (await table.getRows()).map(
-        async (row) => (await row.getCellTextByColumnName()).identificatie,
-      ),
-    );
-    expect(ascending).toEqual(["ZAAK-A", "ZAAK-B", "ZAAK-C"]);
-
-    await sortHeader.click();
-    const descending = await Promise.all(
-      (await table.getRows()).map(
-        async (row) => (await row.getCellTextByColumnName()).identificatie,
-      ),
-    );
-    expect(descending).toEqual(["ZAAK-C", "ZAAK-B", "ZAAK-A"]);
+    await user.click(sortHeader);
+    expect(identificaties()).toEqual(["ZAAK-C", "ZAAK-B", "ZAAK-A"]);
   });
 
-  it("exposes the expected column definitions", () => {
-    expect(component.columns).toEqual([
+  it("exposes the expected column definitions", async () => {
+    const { fixture } = await renderCard();
+
+    expect(fixture.componentInstance.columns).toEqual([
       "identificatie",
       "streefdatum",
       "dagenTotStreefdatum",
@@ -190,68 +180,74 @@ describe(ZaakWaarschuwingenCardComponent.name, () => {
   });
 
   it("renders a table row for each zaak in dataSource", async () => {
-    const zaken = [
+    await renderCard();
+    await answerWaarschuwingen([
       makeZaak({ identificatie: "ZAAK-X" }),
       makeZaak({ identificatie: "ZAAK-Y" }),
-    ];
-    await answerWaarschuwingen(zaken);
+    ]);
 
-    const table = await loader.getHarness(MatTableHarness);
-    const rows = await table.getRows();
-    expect(rows.length).toBe(2);
+    expect(identificaties()).toEqual(["ZAAK-X", "ZAAK-Y"]);
   });
 
   it("renders empty state row when dataSource is empty", async () => {
+    await renderCard();
     await answerWaarschuwingen([]);
 
-    const table = await loader.getHarness(MatTableHarness);
-    const rows = await table.getRows();
-    expect(rows.length).toBe(0);
+    expect(identificaties()).toEqual(["msg.geen.gegevens.gevonden"]);
   });
 
   it("renders a view button when zaak.rechten.lezen is true", async () => {
-    const zaken = [
+    await renderCard();
+    await answerWaarschuwingen([
       makeZaak({
         rechten: fromPartial<GeneratedType<"RestZaakOverzicht">["rechten"]>({
           canLezen: true,
         }),
       }),
-    ];
-    await answerWaarschuwingen(zaken);
+    ]);
 
-    const buttons = await loader.getAllHarnesses(
-      MatButtonHarness.with({ selector: '[id^="zaakBekijken_"]' }),
-    );
-    expect(buttons.length).toBe(1);
+    expect(
+      screen.getByRole("link", { name: "actie.zaak.bekijken" }),
+    ).toBeInTheDocument();
   });
 
   it("does not render a view button when zaak.rechten.lezen is false", async () => {
-    const zaken = [
+    await renderCard();
+    await answerWaarschuwingen([
       makeZaak({
         rechten: fromPartial<GeneratedType<"RestZaakOverzicht">["rechten"]>({
           canLezen: false,
         }),
       }),
-    ];
-    await answerWaarschuwingen(zaken);
+    ]);
 
-    const buttons = await loader.getAllHarnesses(
-      MatButtonHarness.with({ selector: '[id^="zaakBekijken_"]' }),
-    );
-    expect(buttons.length).toBe(0);
+    expect(identificaties()).toEqual(["ZAAK-001"]);
+    expect(
+      screen.queryByRole("link", { name: "actie.zaak.bekijken" }),
+    ).not.toBeInTheDocument();
   });
 
   describe("isAfterDate", () => {
-    it("returns false when datum is null", () => {
-      expect(component.isAfterDate(null, null)).toBe(false);
+    it("returns false when datum is null", async () => {
+      const { fixture } = await renderCard();
+
+      expect(fixture.componentInstance.isAfterDate(null, null)).toBe(false);
     });
 
-    it("returns true when datum is before the actual date", () => {
-      expect(component.isAfterDate("2020-01-01", "2024-01-01")).toBe(true);
+    it("returns true when datum is before the actual date", async () => {
+      const { fixture } = await renderCard();
+
+      expect(
+        fixture.componentInstance.isAfterDate("2020-01-01", "2024-01-01"),
+      ).toBe(true);
     });
 
-    it("returns false when datum is after the actual date", () => {
-      expect(component.isAfterDate("2030-01-01", "2024-01-01")).toBe(false);
+    it("returns false when datum is after the actual date", async () => {
+      const { fixture } = await renderCard();
+
+      expect(
+        fixture.componentInstance.isAfterDate("2030-01-01", "2024-01-01"),
+      ).toBe(false);
     });
   });
 });

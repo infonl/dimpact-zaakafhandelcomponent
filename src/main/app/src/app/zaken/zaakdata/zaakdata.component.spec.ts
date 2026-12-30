@@ -4,26 +4,11 @@
  */
 
 import { Clipboard } from "@angular/cdk/clipboard";
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { ReactiveFormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatButtonHarness } from "@angular/material/button/testing";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatExpansionModule } from "@angular/material/expansion";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatIconModule } from "@angular/material/icon";
-import { MatIconHarness } from "@angular/material/icon/testing";
-import { MatInputModule } from "@angular/material/input";
+import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
-import { MatToolbarModule } from "@angular/material/toolbar";
-import { MatToolbarHarness } from "@angular/material/toolbar/testing";
-import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { screen, within } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
@@ -39,135 +24,86 @@ const makeZaak = (
     ...fields,
   });
 
-const makeSideNav = (): MatDrawer =>
-  fromPartial<MatDrawer>({ close: jest.fn() });
-
 describe(ZaakdataComponent.name, () => {
-  let fixture: ComponentFixture<ZaakdataComponent>;
-  let loader: HarnessLoader;
-  let zakenService: ZakenService;
-
-  const setup = (
-    zaak: GeneratedType<"RestZaak"> = makeZaak(),
-    sideNav: MatDrawer = makeSideNav(),
-  ) => {
-    fixture = TestBed.createComponent(ZaakdataComponent);
-    fixture.componentRef.setInput("zaak", zaak);
-    fixture.componentRef.setInput("sideNav", sideNav);
-    fixture.detectChanges();
-    loader = TestbedHarnessEnvironment.loader(fixture);
-    return { fixture, component: fixture.componentInstance, sideNav };
+  const setup = async (zaak: GeneratedType<"RestZaak"> = makeZaak()) => {
+    const sideNav = fromPartial<MatDrawer>({ close: jest.fn() });
+    const { rerender } = await render(ZaakdataComponent, {
+      inputs: { zaak, sideNav },
+      providers: [provideTranslateService()],
+      configureTestBed: (testBed) =>
+        testQueryClient.setQueryData(
+          testBed.inject(ZakenService).listProcesVariabelen().queryKey,
+          [],
+        ),
+    });
+    const reload = (reloadedZaak: GeneratedType<"RestZaak">) =>
+      rerender({ inputs: { zaak: reloadedZaak }, partialUpdate: true });
+    return { reload, sideNav, user: userEvent.setup() };
   };
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        ZaakdataComponent,
-        ReactiveFormsModule,
-        MatToolbarModule,
-        MatButtonModule,
-        MatIconModule,
-        MatDividerModule,
-        MatExpansionModule,
-        MatFormFieldModule,
-        MatInputModule,
-      ],
-      providers: [
-        provideTranslateService(),
-        provideHttpClient(withXhr()),
-        provideRouter([]),
-        provideQueryClient(testQueryClient),
-      ],
-    }).compileComponents();
-
-    zakenService = TestBed.inject(ZakenService);
-    jest.spyOn(zakenService, "listProcesVariabelen").mockReturnValue({
-      queryKey: ["procesvariabelen"],
-      queryFn: () => Promise.resolve([]),
-    } as never);
-  });
-
   it("shows bekijken title", async () => {
-    setup();
-    const toolbar = await loader.getHarness(MatToolbarHarness);
-    expect(await (await toolbar.host()).text()).toContain(
-      "actie.zaakdata.bekijken",
-    );
-  });
-
-  it("shows archief title when the zaakdata is archived", async () => {
-    setup(makeZaak({ isZaakdataGearchiveerd: true }));
-    const toolbar = await loader.getHarness(MatToolbarHarness);
-    expect(await (await toolbar.host()).text()).toContain(
-      "actie.zaakdata.archief",
-    );
-  });
-
-  it("shows the archief toelichting when the zaakdata is archived", () => {
-    setup(makeZaak({ isZaakdataGearchiveerd: true }));
-
+    await setup();
     expect(
-      within(fixture.nativeElement as HTMLElement).getByText(
-        "msg.zaakdata.archief.toelichting",
-      ),
+      screen.getByRole("heading", {
+        level: 3,
+        name: "actie.zaakdata.bekijken",
+      }),
     ).toBeInTheDocument();
   });
 
-  it("does not show the archief toelichting when the zaakdata is not archived", () => {
-    setup();
+  it("shows archief title when the zaakdata is archived", async () => {
+    await setup(makeZaak({ isZaakdataGearchiveerd: true }));
+    expect(
+      screen.getByRole("heading", { level: 3, name: "actie.zaakdata.archief" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the archief toelichting when the zaakdata is archived", async () => {
+    await setup(makeZaak({ isZaakdataGearchiveerd: true }));
 
     expect(
-      within(fixture.nativeElement as HTMLElement).queryByText(
-        "msg.zaakdata.archief.toelichting",
-      ),
+      screen.getByText("msg.zaakdata.archief.toelichting"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not show the archief toelichting when the zaakdata is not archived", async () => {
+    await setup();
+
+    expect(
+      screen.queryByText("msg.zaakdata.archief.toelichting"),
     ).not.toBeInTheDocument();
   });
 
   it("calls sideNav close when close button is clicked", async () => {
-    const sideNav = makeSideNav();
-    setup(makeZaak(), sideNav);
-    const closeButton = await loader.getHarness(
-      MatButtonHarness.with({ selector: "mat-toolbar button" }),
-    );
-    await closeButton.click();
+    const { sideNav, user } = await setup();
+    await user.click(screen.getByText("close"));
     expect(sideNav.close).toHaveBeenCalled();
   });
 
   it("has no save/cancel buttons", async () => {
-    setup();
-    const buttons = await loader.getAllHarnesses(
-      MatButtonHarness.with({ selector: "mat-action-row button" }),
-    );
-    expect(buttons).toHaveLength(0);
+    await setup();
+    expect(screen.getByRole("button")).toHaveTextContent("close");
   });
 
-  const setupWithForm = (zaak: GeneratedType<"RestZaak">) => {
-    testQueryClient.setQueryData(["procesvariabelen"], []);
-    const result = setup(zaak);
-    fixture.detectChanges();
-    return result;
-  };
-
   describe("when the zaak reloads while the panel is open", () => {
-    const reload = (zaak: GeneratedType<"RestZaak">) => {
-      fixture.componentRef.setInput("zaak", zaak);
-      fixture.detectChanges();
-    };
+    it("shows the new value of a field the panel already shows", async () => {
+      const { reload } = await setup(
+        makeZaak({ zaakdata: { zaakBehandelaar: "user1" } }),
+      );
 
-    it("shows the new value of a field the panel already shows", () => {
-      setupWithForm(makeZaak({ zaakdata: { zaakBehandelaar: "user1" } }));
-
-      reload(makeZaak({ zaakdata: { zaakBehandelaar: "user2" } }));
+      await reload(makeZaak({ zaakdata: { zaakBehandelaar: "user2" } }));
 
       expect(
         screen.getByRole("textbox", { name: /zaakBehandelaar/ }),
       ).toHaveValue("user2");
     });
 
-    it("shows a field the reloaded zaak adds", () => {
-      setupWithForm(makeZaak({ zaakdata: { zaakGroep: "group1" } }));
+    it("shows a field the reloaded zaak adds", async () => {
+      const { reload } = await setup(
+        makeZaak({ zaakdata: { zaakGroep: "group1" } }),
+      );
 
-      reload(
+      await reload(
         makeZaak({
           zaakdata: { zaakGroep: "group1", zaakBehandelaar: "user1" },
         }),
@@ -178,14 +114,14 @@ describe(ZaakdataComponent.name, () => {
       ).toHaveValue("user1");
     });
 
-    it("no longer shows a field the reloaded zaak removes", () => {
-      setupWithForm(
+    it("no longer shows a field the reloaded zaak removes", async () => {
+      const { reload } = await setup(
         makeZaak({
           zaakdata: { zaakGroep: "group1", zaakBehandelaar: "user1" },
         }),
       );
 
-      reload(makeZaak({ zaakdata: { zaakGroep: "group1" } }));
+      await reload(makeZaak({ zaakdata: { zaakGroep: "group1" } }));
 
       expect(
         screen.queryByRole("textbox", { name: /zaakBehandelaar/ }),
@@ -195,34 +131,26 @@ describe(ZaakdataComponent.name, () => {
 
   describe("clipboard copy icons", () => {
     it("copies the field name to clipboard when icon is clicked", async () => {
-      setupWithForm(makeZaak({ zaakdata: { myField: "someValue" } }));
+      const { user } = await setup(
+        makeZaak({ zaakdata: { myField: "someValue" } }),
+      );
       const clipboard = TestBed.inject(Clipboard);
       jest.spyOn(clipboard, "copy");
-      const icon = await loader.getHarness(
-        MatIconHarness.with({ name: "content_copy" }),
-      );
-      await (await icon.host()).click();
+      await user.click(screen.getByText("content_copy"));
       expect(clipboard.copy).toHaveBeenCalledWith("myField");
     });
 
     it("applies copy-icon--sm class only when control value is null/undefined/empty string", async () => {
-      setupWithForm(
+      await setup(
         makeZaak({
           zaakdata: { emptyField: "", filledField: "hello", zeroField: 0 },
         }),
       );
-      const icons = await loader.getAllHarnesses(
-        MatIconHarness.with({ name: "content_copy" }),
-      );
-      expect(await (await icons[0].host()).hasClass("copy-icon--sm")).toBe(
-        true,
-      );
-      expect(await (await icons[1].host()).hasClass("copy-icon--sm")).toBe(
-        false,
-      );
-      expect(await (await icons[2].host()).hasClass("copy-icon--sm")).toBe(
-        false,
-      );
+      const [emptyFieldIcon, filledFieldIcon, zeroFieldIcon] =
+        screen.getAllByText("content_copy");
+      expect(emptyFieldIcon).toHaveClass("copy-icon--sm");
+      expect(filledFieldIcon).not.toHaveClass("copy-icon--sm");
+      expect(zeroFieldIcon).not.toHaveClass("copy-icon--sm");
     });
   });
 });

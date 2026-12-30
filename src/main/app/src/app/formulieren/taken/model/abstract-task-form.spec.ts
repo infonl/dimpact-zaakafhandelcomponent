@@ -3,25 +3,11 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { ComponentRef } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import {
-  AbstractControl,
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-} from "@angular/forms";
-import { MatAutocompleteHarness } from "@angular/material/autocomplete/testing";
-import { MatCheckboxHarness } from "@angular/material/checkbox/testing";
-import { MatDatepickerInputHarness } from "@angular/material/datepicker/testing";
-import { MatInputHarness } from "@angular/material/input/testing";
-import { MatRadioGroupHarness } from "@angular/material/radio/testing";
-import { MatSelectHarness } from "@angular/material/select/testing";
-import { RouterModule } from "@angular/router";
+import { Component } from "@angular/core";
+import { DeferBlockBehavior } from "@angular/core/testing";
+import { FormBuilder, FormGroup } from "@angular/forms";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen, within } from "@testing-library/angular";
 import { of } from "rxjs";
 import { fromPartial } from "../../../../test-helpers";
 import { ZacComposedForm } from "../../../shared/form/composed-form/composed-form.component";
@@ -30,9 +16,7 @@ import { GeneratedType } from "../../../shared/utils/generated-types";
 import { AbstractTaskForm } from "./abstract-task-form";
 
 class TestForm extends AbstractTaskForm {
-  requestForm(
-    _zaak: GeneratedType<"RestZaak">,
-  ): Promise<FormField[]> | FormField[] {
+  requestForm(_zaak: GeneratedType<"RestZaak">): FormField[] {
     return [
       {
         type: "input",
@@ -115,109 +99,118 @@ class TestForm extends AbstractTaskForm {
   }
 }
 
+@Component({
+  imports: [ZacComposedForm],
+  template: `<zac-composed-form [form]="form" [fields]="fields" />`,
+})
+class TestFormHostComponent {
+  protected readonly fields = new TestForm().requestForm(
+    fromPartial<GeneratedType<"RestZaak">>({ uuid: "zaak-uuid" }),
+  );
+  protected readonly form = new FormGroup(
+    Object.fromEntries(
+      this.fields.map(({ key, control }) => [
+        key,
+        control ?? new FormBuilder().control(null),
+      ]),
+    ),
+  );
+}
+
 describe(AbstractTaskForm.name, () => {
-  let formulier: TestForm;
-  let fixture: ComponentFixture<
-    ZacComposedForm<Record<string, AbstractControl<unknown, unknown>>>
-  >;
-  let componentRef: ComponentRef<
-    ZacComposedForm<Record<string, AbstractControl<unknown, unknown>>>
-  >;
-  let loader: HarnessLoader;
-  let formGroup: FormGroup;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ReactiveFormsModule, RouterModule.forRoot([])],
+  const renderRequestForm = () =>
+    render(TestFormHostComponent, {
       providers: [provideTranslateService()],
-    }).compileComponents();
-
-    formulier = TestBed.runInInjectionContext(() => new TestForm());
-  });
-
-  describe("requestForm rendering", () => {
-    beforeEach(async () => {
-      const fields = await formulier.requestForm(
-        fromPartial<GeneratedType<"RestZaak">>({ uuid: "zaak-uuid" }),
-      );
-
-      formGroup = new FormGroup({});
-      for (const field of fields) {
-        formGroup.addControl(
-          field.key,
-          field.control ?? new FormBuilder().control(null),
-        );
-      }
-
-      fixture = TestBed.createComponent(ZacComposedForm);
-      componentRef = fixture.componentRef;
-      componentRef.setInput("fields", fields);
-      componentRef.setInput("form", formGroup);
-      fixture.detectChanges();
-
-      loader = TestbedHarnessEnvironment.loader(fixture);
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
     });
 
+  describe("requestForm rendering", () => {
     it("should render an input field", async () => {
-      const inputs = await loader.getAllHarnesses(MatInputHarness);
-      // textarea also resolves as MatInputHarness — filter to type=text only
-      const textInputs = await Promise.all(
-        inputs.map(async (h) => ({ h, type: await h.getType() })),
-      );
-      expect(textInputs.some(({ type }) => type === "text")).toBe(true);
+      await renderRequestForm();
+
+      expect(
+        screen.getByRole("textbox", { name: "Input-label" }),
+      ).toHaveAttribute("type", "text");
     });
 
     it("should render a textarea field", async () => {
-      const inputs = await loader.getAllHarnesses(MatInputHarness);
-      const types = await Promise.all(inputs.map((h) => h.getType()));
-      expect(types).toContain("textarea");
+      await renderRequestForm();
+
+      expect(
+        screen.getByRole("textbox", { name: "Textarea-label" }),
+      ).toBeInstanceOf(HTMLTextAreaElement);
     });
 
     it("should render a date field", async () => {
-      const datepicker = await loader.getHarnessOrNull(
-        MatDatepickerInputHarness,
+      await renderRequestForm();
+
+      expect(screen.getByLabelText("Date-label")).toHaveAttribute(
+        "type",
+        "date",
       );
-      expect(datepicker).not.toBeNull();
     });
 
     it("should render a select field", async () => {
-      const select = await loader.getHarnessOrNull(MatSelectHarness);
-      expect(select).not.toBeNull();
+      await renderRequestForm();
+
+      expect(
+        screen.getByRole("combobox", { name: /Select-label/ }),
+      ).toBeInTheDocument();
     });
 
     it("should render a radio group", async () => {
-      const radioGroup = await loader.getHarnessOrNull(MatRadioGroupHarness);
-      expect(radioGroup).not.toBeNull();
+      await renderRequestForm();
+
+      const radioGroup = screen.getByRole("radiogroup");
+
+      expect(
+        within(radioGroup).getByRole("radio", { name: "option-1" }),
+      ).toBeInTheDocument();
+      expect(
+        within(radioGroup).getByRole("radio", { name: "option-2" }),
+      ).toBeInTheDocument();
     });
 
     it("should render a checkbox", async () => {
-      const checkbox = await loader.getHarnessOrNull(MatCheckboxHarness);
-      expect(checkbox).not.toBeNull();
+      await renderRequestForm();
+
+      expect(
+        screen.getByRole("checkbox", { name: "Checkbox-label" }),
+      ).toBeInTheDocument();
     });
 
     it("should render an auto-complete field", async () => {
-      const autocomplete = await loader.getHarnessOrNull(
-        MatAutocompleteHarness,
-      );
-      expect(autocomplete).not.toBeNull();
+      await renderRequestForm();
+
+      expect(
+        screen.getByRole("combobox", { name: "Auto-complete-label" }),
+      ).toHaveAttribute("aria-autocomplete", "list");
     });
 
-    it("should render a documents field", () => {
+    it("should render a documents field", async () => {
+      await renderRequestForm();
+
       expect(screen.getByText("documents-label")).toBeInTheDocument();
       expect(screen.getByRole("table")).toBeInTheDocument();
     });
 
-    it("should render an html-editor field", () => {
-      expect(screen.getByText("Html-editor-label")).toBeInTheDocument();
+    it("should render an html-editor field", async () => {
+      await renderRequestForm();
+
+      expect(await screen.findByText("Html-editor-label")).toBeInTheDocument();
       expect(screen.getByText("some html")).toBeInTheDocument();
     });
 
-    it("should render a plain-text field", () => {
+    it("should render a plain-text field", async () => {
+      await renderRequestForm();
+
       expect(screen.getByText("plain-text-label")).toBeInTheDocument();
       expect(screen.getByText("some text")).toBeInTheDocument();
     });
 
-    it("should not render hidden fields", () => {
+    it("should not render hidden fields", async () => {
+      await renderRequestForm();
+
       expect(screen.queryByText(/hidden-label/i)).not.toBeInTheDocument();
       expect(
         screen.queryByDisplayValue("hidden-value"),

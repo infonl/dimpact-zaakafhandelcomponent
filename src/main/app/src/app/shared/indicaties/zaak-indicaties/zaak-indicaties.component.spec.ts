@@ -230,25 +230,29 @@ describe(ZaakIndicatiesComponent.name, () => {
     });
 
     it("replaces the indicaties when the zaak input changes", async () => {
-      const { fixture } = await setup({
+      const { rerender } = await setup({
         layout: IndicatiesLayout.EXTENDED,
         zaak: makeZaak({ indicaties: ["OPSCHORTING"] }),
       });
 
-      fixture.componentRef.setInput(
-        "zaak",
-        makeZaak({
-          indicaties: ["VERLENGD"],
-          redenVerlenging: "fakeRedenVerlenging",
-        }),
-      );
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await rerender({
+        inputs: {
+          zaak: makeZaak({
+            indicaties: ["VERLENGD"],
+            redenVerlenging: "fakeRedenVerlenging",
+          }),
+        },
+        partialUpdate: true,
+      });
 
       const options = screen.getAllByRole("option");
       expect(options).toHaveLength(1);
       expect(options[0]).toHaveAccessibleName("indicatie.verlengd");
-      expect(chipWithTooltip("Reden: fakeRedenVerlenging")).toBeInTheDocument();
+      expect(
+        await screen.findByRole("presentation", {
+          description: "Reden: fakeRedenVerlenging",
+        }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -297,23 +301,25 @@ describe(ZaakIndicatiesComponent.name, () => {
     });
 
     it("replaces the indicaties when the zaakZoekObject input changes", async () => {
-      const { fixture } = await setup({
+      const { rerender } = await setup({
         layout: IndicatiesLayout.COMPACT,
         zaakZoekObject: makeZaakZoekObject({ indicaties: ["OPSCHORTING"] }),
       });
 
-      fixture.componentRef.setInput(
-        "zaakZoekObject",
-        makeZaakZoekObject({
-          indicaties: ["ONTVANGSTBEVESTIGING_NIET_VERSTUURD"],
-        }),
-      );
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await rerender({
+        inputs: {
+          zaakZoekObject: makeZaakZoekObject({
+            indicaties: ["ONTVANGSTBEVESTIGING_NIET_VERSTUURD"],
+          }),
+        },
+        partialUpdate: true,
+      });
 
       expect(screen.getAllByRole("option")).toHaveLength(1);
       expect(
-        chipWithTooltip("indicatie.ontvangstbevestiging-niet-verstuurd"),
+        await screen.findByRole("presentation", {
+          description: "indicatie.ontvangstbevestiging-niet-verstuurd",
+        }),
       ).toBeInTheDocument();
     });
   });

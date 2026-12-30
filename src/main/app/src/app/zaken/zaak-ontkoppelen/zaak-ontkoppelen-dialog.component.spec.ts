@@ -4,10 +4,10 @@
  */
 
 import { HttpTestingController } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import { userEvent } from "@testing-library/user-event";
 import { sleep } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
@@ -23,18 +23,17 @@ const dialogData: Omit<GeneratedType<"RestZaakUnlinkData">, "reden"> = {
 describe(ZaakOntkoppelenDialogComponent.name, () => {
   let dialogRef: { close: jest.Mock; disableClose: boolean };
   let httpTestingController: HttpTestingController;
-  let fixture: ComponentFixture<ZaakOntkoppelenDialogComponent>;
 
   async function setup() {
     dialogRef = { close: jest.fn(), disableClose: false };
 
-    ({ fixture } = await render(ZaakOntkoppelenDialogComponent, {
+    await render(ZaakOntkoppelenDialogComponent, {
       providers: [
         provideTranslateService(),
         { provide: MAT_DIALOG_DATA, useValue: dialogData },
         { provide: MatDialogRef, useValue: dialogRef },
       ],
-    }));
+    });
 
     httpTestingController = TestBed.inject(HttpTestingController);
     jest
@@ -51,7 +50,6 @@ describe(ZaakOntkoppelenDialogComponent.name, () => {
     await user.type(screen.getByRole("textbox"), reden);
     await user.click(ontkoppelenButton());
     await sleep();
-    fixture.detectChanges();
   }
 
   it("renders the dialog title", async () => {
@@ -121,12 +119,9 @@ describe(ZaakOntkoppelenDialogComponent.name, () => {
     httpTestingController
       .expectOne("/rest/zaken/zaak/ontkoppel")
       .flush(null, { status: 500, statusText: "Server Error" });
-    await sleep();
-    await fixture.whenStable();
-    fixture.detectChanges();
 
+    await waitFor(() => expect(dialogRef.disableClose).toBe(false));
     expect(dialogRef.close).not.toHaveBeenCalled();
-    expect(dialogRef.disableClose).toBe(false);
   });
 
   it("closes the dialog when cancel is clicked", async () => {

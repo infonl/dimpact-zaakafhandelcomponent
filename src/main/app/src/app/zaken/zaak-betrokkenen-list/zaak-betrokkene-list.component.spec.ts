@@ -3,25 +3,14 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import {
-  provideHttpClient,
-  withInterceptorsFromDi,
-  withXhr,
-} from "@angular/common/http";
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { HttpTestingController } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatDialogRef } from "@angular/material/dialog";
-import { MatTableHarness } from "@angular/material/table/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
-import { clearQueryClient, fromPartial, required } from "src/test-helpers";
+import { fromPartial, required } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
@@ -61,251 +50,247 @@ const makeBetrokkene = (
   });
 
 describe(ZaakBetrokkeneListComponent.name, () => {
-  let fixture: ComponentFixture<ZaakBetrokkeneListComponent>;
-  let component: ZaakBetrokkeneListComponent;
-  let loader: HarnessLoader;
-  let zakenService: ZakenService;
-  let klantenService: KlantenService;
-  let utilService: UtilService;
-  let dialogRef: MatDialogRef<unknown>;
-  let openOntkoppelBetrokkeneSpy: jest.Mock;
-
+  const user = userEvent.setup();
   const fakeZaak = makeZaak();
 
-  afterEach(() => {
-    clearQueryClient();
-    jest.clearAllMocks();
-  });
-
-  beforeEach(async () => {
-    dialogRef = fromPartial<MatDialogRef<unknown>>({
-      afterClosed: jest.fn().mockReturnValue(of(undefined)),
-    });
-    openOntkoppelBetrokkeneSpy = jest.fn().mockReturnValue(dialogRef);
-
-    await TestBed.configureTestingModule({
-      imports: [ZaakBetrokkeneListComponent],
-      providers: [
-        provideTranslateService(),
-        provideHttpClient(withXhr(), withInterceptorsFromDi()),
-        provideHttpClientTesting(),
-        provideQueryClient(testQueryClient),
-        {
-          provide: ZaakDialogService,
-          useValue: { openOntkoppelBetrokkene: openOntkoppelBetrokkeneSpy },
-        },
-      ],
-    }).compileComponents();
-
-    zakenService = TestBed.inject(ZakenService);
-    klantenService = TestBed.inject(KlantenService);
-    utilService = TestBed.inject(UtilService);
-    jest.spyOn(utilService, "openSnackbar").mockImplementation();
-
-    testQueryClient.setQueryData(
-      zakenService.listBetrokkenenVoorZaakQuery(fakeZaak.uuid).queryKey,
-      [makeBetrokkene()],
+  async function renderBetrokkenen({
+    betrokkene = makeBetrokkene(),
+    persoon,
+    bedrijf,
+    dialogResult,
+  }: {
+    betrokkene?: GeneratedType<"RestZaakBetrokkene">;
+    persoon?: Partial<GeneratedType<"RestPersoon">>;
+    bedrijf?: Partial<GeneratedType<"RestBedrijf">>;
+    dialogResult?: GeneratedType<"RestZaak">;
+  } = {}) {
+    const openOntkoppelBetrokkene = jest.fn().mockReturnValue(
+      fromPartial<MatDialogRef<unknown>>({
+        afterClosed: () => of(dialogResult),
+      }),
     );
 
-    fixture = TestBed.createComponent(ZaakBetrokkeneListComponent);
-    fixture.componentRef.setInput("zaak", fakeZaak);
-    fixture.detectChanges();
-    component = fixture.componentInstance;
-    loader = TestbedHarnessEnvironment.loader(fixture);
-  });
+    await render(ZaakBetrokkeneListComponent, {
+      inputs: { zaak: fakeZaak },
+      providers: [
+        provideTranslateService(),
+        { provide: ZaakDialogService, useValue: { openOntkoppelBetrokkene } },
+      ],
+      configureTestBed: (testBed) => {
+        const klantenService = testBed.inject(KlantenService);
+        jest
+          .spyOn(testBed.inject(UtilService), "openSnackbar")
+          .mockImplementation();
+        testQueryClient.setQueryData(
+          testBed
+            .inject(ZakenService)
+            .listBetrokkenenVoorZaakQuery(fakeZaak.uuid).queryKey,
+          [betrokkene],
+        );
+        if (persoon) {
+          testQueryClient.setQueryData(
+            klantenService.readPersoon(
+              required(betrokkene.temporaryPersonId, "temporaryPersonId"),
+              fakeZaak.zaaktype.uuid,
+            ).queryKey,
+            fromPartial<GeneratedType<"RestPersoon">>(persoon),
+          );
+        }
+        if (bedrijf) {
+          testQueryClient.setQueryData(
+            klantenService.readBedrijf(new BetrokkeneIdentificatie(betrokkene))
+              .queryKey,
+            fromPartial<GeneratedType<"RestBedrijf">>(bedrijf),
+          );
+        }
+      },
+    });
+
+    return { openOntkoppelBetrokkene };
+  }
+
+  const gegevensOphalenButton = () =>
+    screen.getByRole("button", { name: "actie.betrokkene.gegevens.ophalen" });
 
   describe("table rendering", () => {
     it("renders the betrokkenen fetched for the zaak", async () => {
-      const table = await loader.getHarness(MatTableHarness);
-      const rows = await table.getRows();
-      expect(rows.length).toBe(1);
+      await renderBetrokkenen();
+
+      const [, ...betrokkeneRows] = screen.getAllByRole("row");
+      expect(betrokkeneRows).toHaveLength(1);
+      expect(betrokkeneRows[0]).toHaveTextContent("123456789");
     });
 
     it("renders the roltype of the fetched betrokkene", async () => {
-      const table = await loader.getHarness(MatTableHarness);
-      const rows = await table.getRows();
-      const cellText = await rows[0].getCellTextByColumnName();
-      expect(cellText.roltype).toBe("fakeRoltype");
+      await renderBetrokkenen();
+
+      expect(
+        screen.getByRole("cell", { name: "fakeRoltype" }),
+      ).toBeInTheDocument();
     });
   });
 
   describe("gegevens ophalen button", () => {
-    it("is enabled for a company betrokkene with a kvk nummer", () => {
-      testQueryClient.setQueryData(
-        zakenService.listBetrokkenenVoorZaakQuery(fakeZaak.uuid).queryKey,
-        [
-          makeBetrokkene({
-            type: "NIET_NATUURLIJK_PERSOON",
-            identificatieType: "VN",
-            vestigingsnummer: "11112222",
-            kvkNummer: "87654321",
-          }),
-        ],
-      );
-      fixture.detectChanges();
-
-      expect(
-        screen.getByRole("button", {
-          name: "actie.betrokkene.gegevens.ophalen",
+    it("is enabled for a company betrokkene with a kvk nummer", async () => {
+      await renderBetrokkenen({
+        betrokkene: makeBetrokkene({
+          type: "NIET_NATUURLIJK_PERSOON",
+          identificatieType: "VN",
+          vestigingsnummer: "11112222",
+          kvkNummer: "87654321",
         }),
-      ).toBeEnabled();
+      });
+
+      expect(gegevensOphalenButton()).toBeEnabled();
     });
   });
 
   describe("betrokkeneGegevensOphalen", () => {
     it("fetches and formats the naam and geboortedatum for a natuurlijk persoon", async () => {
-      const betrokkene = makeBetrokkene({
-        type: "NATUURLIJK_PERSOON",
-        temporaryPersonId: "fake-temporary-person-id",
-      });
-      testQueryClient.setQueryData(
-        klantenService.readPersoon(
-          required(betrokkene.temporaryPersonId, "temporaryPersonId"),
-          fakeZaak.zaaktype.uuid,
-        ).queryKey,
-        fromPartial<GeneratedType<"RestPersoon">>({
-          naam: "fakeNaam",
-          geboortedatum: "2000-01-01",
+      await renderBetrokkenen({
+        betrokkene: makeBetrokkene({
+          type: "NATUURLIJK_PERSOON",
+          temporaryPersonId: "fake-temporary-person-id",
         }),
-      );
+        persoon: { naam: "fakeNaam", geboortedatum: "2000-01-01" },
+      });
 
-      await component["betrokkeneGegevensOphalen"](betrokkene);
+      await user.click(gegevensOphalenButton());
 
-      expect(component["betrokkeneGegevens"]().get(betrokkene)).toContain(
-        "fakeNaam",
-      );
+      expect(
+        await screen.findByText("fakeNaam, 01/01/2000"),
+      ).toBeInTheDocument();
     });
 
     it("sets a placeholder for organisatorische eenheid and medewerker betrokkenen", async () => {
-      const betrokkene = makeBetrokkene({ type: "MEDEWERKER" });
+      await renderBetrokkenen({
+        betrokkene: makeBetrokkene({ type: "MEDEWERKER" }),
+      });
 
-      await component["betrokkeneGegevensOphalen"](betrokkene);
+      await user.click(gegevensOphalenButton());
 
-      expect(component["betrokkeneGegevens"]().get(betrokkene)).toBe("-");
+      expect(await screen.findByText("-")).toBeInTheDocument();
     });
 
     it.each(["NIET_NATUURLIJK_PERSOON", "VESTIGING"] as const)(
       "fetches and formats the naam and adres for a %s",
       async (type) => {
-        const betrokkene = makeBetrokkene({
-          type,
-          identificatieType: "VN",
-          vestigingsnummer: "11112222",
-          kvkNummer: "87654321",
-        });
-        testQueryClient.setQueryData(
-          klantenService.readBedrijf(new BetrokkeneIdentificatie(betrokkene))
-            .queryKey,
-          fromPartial<GeneratedType<"RestBedrijf">>({
+        await renderBetrokkenen({
+          betrokkene: makeBetrokkene({
+            type,
+            identificatieType: "VN",
+            vestigingsnummer: "11112222",
+            kvkNummer: "87654321",
+          }),
+          bedrijf: {
             naam: "fakeBedrijfNaam",
             adres: fromPartial<GeneratedType<"RestBedrijfAdres">>({
               volledigAdres: "fakeStraat 1, 1234AB fakePlaats",
             }),
-          }),
-        );
+          },
+        });
 
-        await component["betrokkeneGegevensOphalen"](betrokkene);
+        await user.click(gegevensOphalenButton());
 
-        expect(component["betrokkeneGegevens"]().get(betrokkene)).toContain(
-          "fakeBedrijfNaam",
-        );
-        expect(component["betrokkeneGegevens"]().get(betrokkene)).toContain(
-          "fakeStraat 1, 1234AB fakePlaats",
-        );
+        expect(
+          await screen.findByText(
+            "fakeBedrijfNaam, fakeStraat 1, 1234AB fakePlaats",
+          ),
+        ).toBeInTheDocument();
       },
     );
 
     it("does not append an adres when the bedrijf has none", async () => {
-      const betrokkene = makeBetrokkene({
-        type: "NIET_NATUURLIJK_PERSOON",
-        identificatieType: "VN",
-        vestigingsnummer: "11112222",
-        kvkNummer: "87654321",
-      });
-      testQueryClient.setQueryData(
-        klantenService.readBedrijf(new BetrokkeneIdentificatie(betrokkene))
-          .queryKey,
-        fromPartial<GeneratedType<"RestBedrijf">>({
-          naam: "fakeBedrijfNaam",
-          adres: null,
+      await renderBetrokkenen({
+        betrokkene: makeBetrokkene({
+          type: "NIET_NATUURLIJK_PERSOON",
+          identificatieType: "VN",
+          vestigingsnummer: "11112222",
+          kvkNummer: "87654321",
         }),
-      );
+        bedrijf: { naam: "fakeBedrijfNaam", adres: null },
+      });
 
-      await component["betrokkeneGegevensOphalen"](betrokkene);
+      await user.click(gegevensOphalenButton());
 
-      expect(component["betrokkeneGegevens"]().get(betrokkene)).toBe(
-        "fakeBedrijfNaam",
-      );
+      expect(await screen.findByText("fakeBedrijfNaam")).toBeInTheDocument();
     });
   });
 
   describe("deleteBetrokkene", () => {
-    function ontkoppelenWithReden(reden: string) {
-      component["deleteBetrokkene"](makeBetrokkene({ rolid: "fake-rol-id" }));
+    async function openOntkoppelen(dialogResult?: GeneratedType<"RestZaak">) {
+      const { openOntkoppelBetrokkene } = await renderBetrokkenen({
+        dialogResult,
+      });
+      await user.click(
+        screen.getByRole("button", { name: "actie.betrokkene.ontkoppelen" }),
+      );
+      expect(openOntkoppelBetrokkene).toHaveBeenCalledTimes(1);
       const write = required(
-        openOntkoppelBetrokkeneSpy.mock.calls.at(-1),
+        openOntkoppelBetrokkene.mock.lastCall,
         "dialog call",
       )[1] as DialogWrite<string>;
-      return write.mutateAsync(reden);
+      return { write };
+    }
+
+    function ontkoppelRequest() {
+      return waitFor(() =>
+        TestBed.inject(HttpTestingController).expectOne(
+          "/rest/zaken/betrokkene/fake-rol-id",
+        ),
+      );
     }
 
     it("ontkoppelt the betrokkene by its rol with the entered reden", async () => {
-      void ontkoppelenWithReden("fake-reden");
-      await new Promise(requestAnimationFrame);
+      const { write } = await openOntkoppelen();
 
-      const request = TestBed.inject(HttpTestingController).expectOne(
-        "/rest/zaken/betrokkene/fake-rol-id",
-      );
-      expect(request.request.method).toBe("DELETE");
-      expect(request.request.body).toEqual({ reden: "fake-reden" });
-      request.flush(fakeZaak);
+      void write.mutateAsync("fake-reden");
+
+      const { request } = await ontkoppelRequest();
+      expect(request.method).toBe("DELETE");
+      expect(request.body).toEqual({ reden: "fake-reden" });
     });
 
     it("confirms the ontkoppelen to the user once the server is done", async () => {
-      const ontkoppeld = ontkoppelenWithReden("fake-reden");
-      await new Promise(requestAnimationFrame);
-      TestBed.inject(HttpTestingController)
-        .expectOne("/rest/zaken/betrokkene/fake-rol-id")
-        .flush(fakeZaak);
+      const { write } = await openOntkoppelen();
+
+      const ontkoppeld = write.mutateAsync("fake-reden");
+      (await ontkoppelRequest()).flush(fakeZaak);
       await ontkoppeld;
 
-      expect(utilService.openSnackbar).toHaveBeenCalledWith(
+      expect(TestBed.inject(UtilService).openSnackbar).toHaveBeenCalledWith(
         "msg.betrokkene.ontkoppelen.uitgevoerd",
         expect.anything(),
       );
     });
 
-    it("leaves the cached zaak to the mutation, which answers with it", () => {
-      const cacheZaakSpy = jest.spyOn(zakenService, "cacheZaak");
-      jest
-        .spyOn(dialogRef, "afterClosed")
-        .mockReturnValue(
-          of(fromPartial<GeneratedType<"RestZaak">>({ uuid: fakeZaak.uuid })),
-        );
+    it("leaves the cached zaak to the mutation, which answers with it", async () => {
+      const cacheZaak = jest.spyOn(ZakenService.prototype, "cacheZaak");
 
-      component["deleteBetrokkene"](makeBetrokkene());
+      await openOntkoppelen(
+        fromPartial<GeneratedType<"RestZaak">>({ uuid: fakeZaak.uuid }),
+      );
 
-      expect(cacheZaakSpy).not.toHaveBeenCalled();
+      expect(cacheZaak).not.toHaveBeenCalled();
     });
 
-    it("does nothing when the dialog is cancelled", () => {
-      jest.spyOn(dialogRef, "afterClosed").mockReturnValue(of(undefined));
+    it("does nothing when the dialog is cancelled", async () => {
+      await openOntkoppelen(undefined);
 
-      component["deleteBetrokkene"](makeBetrokkene());
-
-      expect(utilService.openSnackbar).not.toHaveBeenCalled();
+      expect(TestBed.inject(UtilService).openSnackbar).not.toHaveBeenCalled();
     });
 
     it("reports a failing ontkoppelen and keeps the dialog from confirming it", async () => {
+      const { write } = await openOntkoppelen();
       const foutAfhandelen = jest
         .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
         .mockImplementation();
 
-      const ontkoppelen = ontkoppelenWithReden("fake-reden");
-      await new Promise(requestAnimationFrame);
-      TestBed.inject(HttpTestingController)
-        .expectOne("/rest/zaken/betrokkene/fake-rol-id")
-        .flush(null, { status: 400, statusText: "Bad Request" });
+      const ontkoppelen = write.mutateAsync("fake-reden");
+      (await ontkoppelRequest()).flush(null, {
+        status: 400,
+        statusText: "Bad Request",
+      });
 
       await expect(ontkoppelen).rejects.toBeDefined();
       expect(foutAfhandelen).toHaveBeenCalled();

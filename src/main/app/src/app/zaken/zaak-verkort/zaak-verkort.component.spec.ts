@@ -3,12 +3,9 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { provideHttpClient, withXhr } from "@angular/common/http";
 import { LOCALE_ID } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZaakVerkortComponent } from "./zaak-verkort.component";
@@ -27,34 +24,29 @@ const makeZaak = (fields: Partial<GeneratedType<"RestZaak">> = {}) =>
     ...fields,
   });
 
-const setup = (zaak = makeZaak()) => {
-  TestBed.configureTestingModule({
-    imports: [ZaakVerkortComponent],
+const setup = async (zaak = makeZaak()) => {
+  const { rerender } = await render(ZaakVerkortComponent, {
+    inputs: { zaak },
     providers: [
       provideTranslateService(),
-      provideHttpClient(withXhr()),
-      provideRouter([]),
       { provide: LOCALE_ID, useValue: "nl" },
     ],
   });
-  const fixture: ComponentFixture<ZaakVerkortComponent> =
-    TestBed.createComponent(ZaakVerkortComponent);
-  fixture.componentRef.setInput("zaak", zaak);
-  fixture.detectChanges();
-  return { fixture };
+  return (changedZaak: GeneratedType<"RestZaak">) =>
+    rerender({ inputs: { zaak: changedZaak }, partialUpdate: true });
 };
 
 const exceededWarning = () => screen.queryByTitle("msg.datum.overschreden");
 
 describe(ZaakVerkortComponent.name, () => {
-  it("renders the zaak identificatie in the card title", () => {
-    setup(makeZaak({ identificatie: "ZAAK-2026-001" }));
+  it("renders the zaak identificatie in the card title", async () => {
+    await setup(makeZaak({ identificatie: "ZAAK-2026-001" }));
 
     expect(screen.getByText("ZAAK-2026-001")).toBeVisible();
   });
 
-  it("renders zaaktype omschrijving as subtitle", () => {
-    setup(
+  it("renders zaaktype omschrijving as subtitle", async () => {
+    await setup(
       makeZaak({
         zaaktype: fromPartial<GeneratedType<"RestZaaktype">>({
           omschrijving: "Bijzonder type",
@@ -65,16 +57,16 @@ describe(ZaakVerkortComponent.name, () => {
     expect(screen.getByText("Bijzonder type")).toBeVisible();
   });
 
-  it("renders link to zaak detail page", () => {
-    setup(makeZaak({ identificatie: "ZAAK-999" }));
+  it("renders link to zaak detail page", async () => {
+    await setup(makeZaak({ identificatie: "ZAAK-999" }));
 
     expect(
       screen.getByRole("link", { name: "ZAAK-999 openen" }),
     ).toHaveAttribute("href", "/zaken/ZAAK-999");
   });
 
-  it("renders status naam via empty pipe", () => {
-    setup(
+  it("renders status naam via empty pipe", async () => {
+    await setup(
       makeZaak({
         status: fromPartial<GeneratedType<"RestZaakStatus">>({
           naam: "In behandeling",
@@ -85,68 +77,64 @@ describe(ZaakVerkortComponent.name, () => {
     expect(screen.getByText("In behandeling")).toBeVisible();
   });
 
-  it("renders startdatum via datum pipe", () => {
-    setup(makeZaak({ startdatum: "2026-03-15" }));
+  it("renders startdatum via datum pipe", async () => {
+    await setup(makeZaak({ startdatum: "2026-03-15" }));
 
     expect(screen.getByText("15‑03‑2026")).toBeVisible();
   });
 
-  it("renders toelichting value", () => {
-    setup(makeZaak({ toelichting: "Mijn toelichting" }));
+  it("renders toelichting value", async () => {
+    await setup(makeZaak({ toelichting: "Mijn toelichting" }));
 
     expect(screen.getByText("Mijn toelichting")).toBeVisible();
   });
 
-  it("warns that the planned end date has passed for an open zaak", () => {
-    setup(makeZaak({ einddatumGepland: "2020-01-01", einddatum: null }));
+  it("warns that the planned end date has passed for an open zaak", async () => {
+    await setup(makeZaak({ einddatumGepland: "2020-01-01", einddatum: null }));
 
     expect(exceededWarning()).toBeInTheDocument();
   });
 
-  it("does not warn about a planned end date that is still ahead", () => {
-    setup(makeZaak({ einddatumGepland: "2999-01-01", einddatum: null }));
+  it("does not warn about a planned end date that is still ahead", async () => {
+    await setup(makeZaak({ einddatumGepland: "2999-01-01", einddatum: null }));
 
     expect(exceededWarning()).not.toBeInTheDocument();
   });
 
-  it("warns that the zaak was closed after its planned end date", () => {
-    setup(
+  it("warns that the zaak was closed after its planned end date", async () => {
+    await setup(
       makeZaak({ einddatumGepland: "2020-01-01", einddatum: "2020-06-01" }),
     );
 
     expect(exceededWarning()).toBeInTheDocument();
   });
 
-  it("does not warn when the zaak was closed before its planned end date", () => {
-    setup(
+  it("does not warn when the zaak was closed before its planned end date", async () => {
+    await setup(
       makeZaak({ einddatumGepland: "2020-06-01", einddatum: "2020-01-01" }),
     );
 
     expect(exceededWarning()).not.toBeInTheDocument();
   });
 
-  it("re-evaluates the warning against the einddatum of a changed zaak", () => {
-    const { fixture } = setup(
+  it("re-evaluates the warning against the einddatum of a changed zaak", async () => {
+    const changeZaak = await setup(
       makeZaak({ einddatumGepland: "2020-06-01", einddatum: "2020-01-01" }),
     );
 
-    fixture.componentRef.setInput(
-      "zaak",
+    await changeZaak(
       makeZaak({ einddatumGepland: "2020-06-01", einddatum: "2020-12-01" }),
     );
-    fixture.detectChanges();
 
     expect(exceededWarning()).toBeInTheDocument();
   });
 
-  it("shows the identificatie of a changed zaak", () => {
-    const { fixture } = setup(makeZaak({ identificatie: "ZAAK-2026-001" }));
-
-    fixture.componentRef.setInput(
-      "zaak",
-      makeZaak({ identificatie: "ZAAK-2026-002" }),
+  it("shows the identificatie of a changed zaak", async () => {
+    const changeZaak = await setup(
+      makeZaak({ identificatie: "ZAAK-2026-001" }),
     );
-    fixture.detectChanges();
+
+    await changeZaak(makeZaak({ identificatie: "ZAAK-2026-002" }));
 
     expect(screen.getByText("ZAAK-2026-002")).toBeVisible();
   });

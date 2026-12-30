@@ -9,7 +9,7 @@ import {
   provideHttpClientTesting,
   TestRequest,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatPaginatorIntl } from "@angular/material/paginator";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService, TranslateService } from "@ngx-translate/core";
@@ -93,20 +93,12 @@ function createZaaktypesThatNeedAttention(count: number, prefix = "fake") {
 describe(InrichtingscheckComponent.name, () => {
   let httpTestingController: HttpTestingController;
   let user: ReturnType<typeof userEvent.setup>;
-  let fixture: ComponentFixture<InrichtingscheckComponent>;
-
-  async function settle(ms = 0) {
-    await sleep(ms);
-    fixture.detectChanges();
-    await sleep();
-    fixture.detectChanges();
-  }
 
   async function renderComponent({
     isCommunicatiekanaalEformulierAanwezig = true,
   } = {}) {
     user = userEvent.setup();
-    ({ fixture } = await render(InrichtingscheckComponent, {
+    await render(InrichtingscheckComponent, {
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr()),
@@ -124,14 +116,13 @@ describe(InrichtingscheckComponent.name, () => {
           useValue: fromPartial<UtilService>({ openSnackbar: jest.fn() }),
         },
       ],
-    }));
+    });
     httpTestingController = TestBed.inject(HttpTestingController);
     (await expectRequest(REFERENTIETABELLEN_URL)).flush({
       isCommunicatiekanaalEformulierAanwezig,
     });
     (await expectRequest(BUILD_INFORMATIE_URL)).flush({});
     (await expectRequest(BPMN_MODELER_FLAG_URL)).flush(false);
-    await settle();
   }
 
   function expectRequest(url: string) {
@@ -156,7 +147,6 @@ describe(InrichtingscheckComponent.name, () => {
     totaal = resultaten.length,
   ) {
     testRequest.flush({ resultaten, totaal, foutmelding: "" });
-    await settle();
     await waitFor(() => expect(zaaktypeRows()).toHaveLength(resultaten.length));
   }
 
@@ -203,7 +193,6 @@ describe(InrichtingscheckComponent.name, () => {
       await user.click(
         screen.getByRole("button", { name: "actie.pagina.volgende" }),
       );
-      await settle();
 
       const testRequest = await expectZaaktypesRequest();
       expect(queryParametersOf(testRequest)).toMatchObject({ page: "1" });
@@ -223,7 +212,6 @@ describe(InrichtingscheckComponent.name, () => {
       await user.click(
         screen.getByRole("button", { name: "actie.pagina.volgende" }),
       );
-      await settle();
       await respond(
         await expectZaaktypesRequest(),
         zaaktypesThatNeedAttention.slice(25),
@@ -232,7 +220,7 @@ describe(InrichtingscheckComponent.name, () => {
 
       const filterInput = screen.getByRole("textbox", { name: "filter" });
       await user.type(filterInput, "melding");
-      await settle(INRICHTINGSCHECK_FILTER_DEBOUNCE_MS + 50);
+      await sleep(INRICHTINGSCHECK_FILTER_DEBOUNCE_MS + 50);
       httpTestingController
         .match(
           (request) =>
@@ -280,7 +268,6 @@ describe(InrichtingscheckComponent.name, () => {
       await user.click(
         screen.getByRole("button", { name: "actie.pagina.volgende" }),
       );
-      await settle();
       await respond(
         await expectZaaktypesRequest(),
         createZaaktypesThatNeedAttention(5),
@@ -293,7 +280,6 @@ describe(InrichtingscheckComponent.name, () => {
       await user.click(
         within(required(filterRow, "filter row")).getByRole("button"),
       );
-      await settle();
 
       const allZaaktypesRequest = await expectZaaktypesRequest();
       expect(queryParametersOf(allZaaktypesRequest)).toEqual({
@@ -307,7 +293,6 @@ describe(InrichtingscheckComponent.name, () => {
       await user.click(
         within(required(filterRow, "filter row")).getByRole("button"),
       );
-      await settle();
 
       const zaaktypesInOrdeRequest = await expectZaaktypesRequest();
       expect(queryParametersOf(zaaktypesInOrdeRequest)).toMatchObject({
@@ -327,7 +312,6 @@ describe(InrichtingscheckComponent.name, () => {
       await user.click(
         screen.getByRole("button", { name: "actie.pagina.volgende" }),
       );
-      await settle();
       await respond(
         await expectZaaktypesRequest(),
         createZaaktypesThatNeedAttention(5),
@@ -335,7 +319,6 @@ describe(InrichtingscheckComponent.name, () => {
       );
 
       await user.click(screen.getByRole("button", { name: /^doel/ }));
-      await settle();
 
       const testRequest = await expectZaaktypesRequest();
       expect(queryParametersOf(testRequest)).toMatchObject({
@@ -389,7 +372,6 @@ describe(InrichtingscheckComponent.name, () => {
 
     async function expandedBevinding(omschrijving: string, message: string) {
       await user.click(zaaktypeRow(omschrijving));
-      await settle();
       return within(
         await screen.findByRole("table", { name: BEVINDINGEN_TABLE_NAME }),
       ).getByRole("row", { name: new RegExp(message) });
@@ -402,7 +384,6 @@ describe(InrichtingscheckComponent.name, () => {
       ).not.toBeInTheDocument();
 
       await user.click(zaaktypeRow("fake zaaktype 01"));
-      await settle();
 
       const bevindingen = await screen.findByRole("table", {
         name: BEVINDINGEN_TABLE_NAME,
@@ -420,15 +401,18 @@ describe(InrichtingscheckComponent.name, () => {
     it("collapses an expanded zaaktype on a second click", async () => {
       await renderPage();
       await user.click(zaaktypeRow("fake zaaktype 01"));
-      await settle();
+      expect(
+        await screen.findByRole("table", { name: BEVINDINGEN_TABLE_NAME }),
+      ).toBeInTheDocument();
       await user.click(
         screen.getAllByRole("row", { name: /fake zaaktype 01/ })[0],
       );
-      await settle();
 
-      expect(
-        screen.queryByRole("table", { name: BEVINDINGEN_TABLE_NAME }),
-      ).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("table", { name: BEVINDINGEN_TABLE_NAME }),
+        ).not.toBeInTheDocument(),
+      );
     });
 
     it("shows the waarschuwing icon for a valide zaaktype without the roltype and reveals that the roltype is missing", async () => {
@@ -440,7 +424,6 @@ describe(InrichtingscheckComponent.name, () => {
       expect(row).toHaveClass("warning");
 
       await user.click(row);
-      await settle();
 
       expect(
         within(
@@ -479,7 +462,6 @@ describe(InrichtingscheckComponent.name, () => {
     it("shows no brondatum error for a zaaktype without resultaattypen whose brondatum afleidingswijze is not supported", async () => {
       await renderPage();
       await user.click(zaaktypeRow("fake zaaktype 01"));
-      await settle();
 
       expect(
         within(
@@ -497,7 +479,6 @@ describe(InrichtingscheckComponent.name, () => {
       expect(row).toHaveClass("ok");
 
       await user.click(row);
-      await settle();
 
       expect(
         screen.queryByRole("table", { name: BEVINDINGEN_TABLE_NAME }),
@@ -509,7 +490,9 @@ describe(InrichtingscheckComponent.name, () => {
     await renderComponent();
     await respond(await expectZaaktypesRequest(), []);
 
-    expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeInTheDocument();
+    expect(
+      await screen.findByText("msg.geen.gegevens.gevonden"),
+    ).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "filter" })).toBeInTheDocument();
   });
 
@@ -528,7 +511,7 @@ describe(InrichtingscheckComponent.name, () => {
       await respond(await expectZaaktypesRequest(), []);
 
       expect(
-        screen.getByText(
+        await screen.findByText(
           "health-check.communicatiekanaal.e-formulier.beschikbaar",
         ),
       ).toBeInTheDocument();
@@ -539,7 +522,7 @@ describe(InrichtingscheckComponent.name, () => {
       await respond(await expectZaaktypesRequest(), []);
 
       expect(
-        screen.getByText(
+        await screen.findByText(
           "health-check.communicatiekanaal.e-formulier.niet.beschikbaar",
         ),
       ).toBeInTheDocument();

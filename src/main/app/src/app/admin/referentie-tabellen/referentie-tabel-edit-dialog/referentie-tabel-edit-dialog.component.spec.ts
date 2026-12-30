@@ -38,7 +38,7 @@ async function setup() {
     MatDialogRef<ReferentieTabelEditDialogComponent, boolean>
   >({ close: jest.fn(), disableClose: false });
 
-  const { fixture } = await render(ReferentieTabelEditDialogComponent, {
+  await render(ReferentieTabelEditDialogComponent, {
     providers: [
       provideTranslateService(),
       provideZonelessChangeDetection(),
@@ -55,7 +55,7 @@ async function setup() {
     .spyOn(TestBed.inject(UtilService), "openSnackbar")
     .mockImplementation(() => undefined);
 
-  return { user, fixture, httpTestingController, dialogRef, openSnackbar };
+  return { user, httpTestingController, dialogRef, openSnackbar };
 }
 
 const codeField = () => screen.getByRole("textbox", { name: "Tabel" });
@@ -139,19 +139,17 @@ describe(ReferentieTabelEditDialogComponent.name, () => {
   });
 
   it("cannot be closed from outside while the name is being saved", async () => {
-    const { user, fixture, httpTestingController, dialogRef } = await setup();
+    const { user, httpTestingController, dialogRef } = await setup();
     await user.type(nameField(), " gewijzigd");
 
     await user.click(saveButton());
     await sleep();
-    fixture.detectChanges();
 
     expect(dialogRef.disableClose).toBe(true);
 
     httpTestingController.expectOne("/rest/referentietabellen/1").flush({});
     await sleep();
     await sleep();
-    fixture.detectChanges();
 
     expect(dialogRef.disableClose).toBe(false);
   });

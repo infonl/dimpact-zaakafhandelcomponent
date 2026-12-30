@@ -3,19 +3,14 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatButtonHarness } from "@angular/material/button/testing";
+import { HttpTestingController } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { MatToolbarHarness } from "@angular/material/toolbar/testing";
-import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { render, screen, waitFor, within } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
 import { GeneratedType } from "../../shared/utils/generated-types";
-import { ZakenService } from "../zaken.service";
 import { ZakenVrijgevenDialogComponent } from "./zaken-vrijgeven-dialog.component";
 
 const makeZaakZoekObject = (
@@ -28,119 +23,119 @@ const makeZaakZoekObject = (
     ...fields,
   });
 
-const setup = (data: GeneratedType<"RestZaakZoekObject">[]) => {
-  const dialogRefMock = { close: jest.fn(), disableClose: false };
-  const mutationFn = jest.fn().mockResolvedValue(undefined);
-  TestBed.configureTestingModule({
-    imports: [ZakenVrijgevenDialogComponent],
+const renderDialog = async (zaken: GeneratedType<"RestZaakZoekObject">[]) => {
+  const dialogRef = { close: jest.fn(), disableClose: false };
+  await render(ZakenVrijgevenDialogComponent, {
     providers: [
       provideTranslateService(),
-      provideHttpClient(withXhr()),
-      provideRouter([]),
-      provideQueryClient(testQueryClient),
       {
         provide: MAT_DIALOG_DATA,
-        useValue: { zaken: data, screenEventResourceId: "screen-event-1" },
+        useValue: { zaken, screenEventResourceId: "screen-event-1" },
       },
-      { provide: MatDialogRef, useValue: dialogRefMock },
+      { provide: MatDialogRef, useValue: dialogRef },
     ],
   });
-  const zakenService = TestBed.inject(ZakenService);
-  jest.spyOn(zakenService, "vrijgevenVanuitLijst").mockReturnValue({
-    mutationKey: ["vrijgeven"],
-    mutationFn,
-  });
-  const fixture: ComponentFixture<ZakenVrijgevenDialogComponent> =
-    TestBed.createComponent(ZakenVrijgevenDialogComponent);
-  fixture.detectChanges();
-  return { fixture, component: fixture.componentInstance, dialogRefMock };
+  return { dialogRef, user: userEvent.setup() };
+};
+
+const closeButton = () =>
+  within(screen.getByRole("heading")).getByRole("button");
+const redenField = () => screen.getByRole("textbox", { name: /reden/i });
+const vrijgevenButton = () =>
+  screen.getByRole("button", { name: "actie.vrijgeven" });
+
+const vrijgeven = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.type(redenField(), "fakeReden");
+  await user.click(vrijgevenButton());
+  return waitFor(() =>
+    TestBed.inject(HttpTestingController).expectOne(
+      "/rest/zaken/lijst/vrijgeven",
+    ),
+  );
 };
 
 describe(ZakenVrijgevenDialogComponent.name, () => {
   it("shows singular title when one zaak is selected", async () => {
-    const { fixture } = setup([makeZaakZoekObject()]);
-    const loader = TestbedHarnessEnvironment.loader(fixture);
-    const toolbar = await loader.getHarness(MatToolbarHarness);
-    expect(await (await toolbar.host()).text()).toContain(
-      "title.zaak.vrijgeven",
-    );
+    await renderDialog([makeZaakZoekObject()]);
+
+    expect(
+      screen.getByRole("heading", { name: "title.zaak.vrijgeven" }),
+    ).toBeInTheDocument();
   });
 
   it("shows plural title when multiple zaken are selected", async () => {
-    const { fixture } = setup([
+    await renderDialog([
       makeZaakZoekObject({ id: "a" }),
       makeZaakZoekObject({ id: "b" }),
     ]);
-    const loader = TestbedHarnessEnvironment.loader(fixture);
-    const toolbar = await loader.getHarness(MatToolbarHarness);
-    expect(await (await toolbar.host()).text()).toContain(
-      "title.zaken.vrijgeven",
-    );
+
+    expect(
+      screen.getByRole("heading", { name: "title.zaken.vrijgeven" }),
+    ).toBeInTheDocument();
   });
 
   it("renders the close button as a Material icon button", async () => {
-    const { fixture } = setup([makeZaakZoekObject()]);
-    const loader = TestbedHarnessEnvironment.loader(fixture);
-    const closeButton = await loader.getHarness(
-      MatButtonHarness.with({ text: "close" }),
-    );
-    expect(
-      await (await closeButton.host()).hasClass("mat-mdc-icon-button"),
-    ).toBe(true);
+    await renderDialog([makeZaakZoekObject()]);
+
+    expect(closeButton()).toHaveTextContent("close");
+    expect(closeButton()).toHaveClass("mat-mdc-icon-button");
   });
 
-  it("closes dialog with false when close is called", () => {
-    const { component, dialogRefMock } = setup([makeZaakZoekObject()]);
-    component["close"]();
-    expect(dialogRefMock.close).toHaveBeenCalledWith(false);
+  it("closes dialog with false when the close button is clicked", async () => {
+    const { dialogRef, user } = await renderDialog([makeZaakZoekObject()]);
+
+    await user.click(closeButton());
+
+    expect(dialogRef.close).toHaveBeenCalledWith(false);
   });
 
-  it("disables the form when no zaken are provided", () => {
-    const { component } = setup([]);
-    expect(component["form"].disabled).toBe(true);
+  it("disables the form when no zaken are provided", async () => {
+    await renderDialog([]);
+
+    expect(redenField()).toBeDisabled();
   });
 
-  it("shows singular info message when one zaak is selected", () => {
-    const { fixture } = setup([makeZaakZoekObject()]);
-    expect(fixture.nativeElement.textContent).toContain("msg.vrijgeven.zaak");
+  it("shows singular info message when one zaak is selected", async () => {
+    await renderDialog([makeZaakZoekObject()]);
+
+    expect(screen.getByText("msg.vrijgeven.zaak")).toBeInTheDocument();
   });
 
-  it("shows plural info message when multiple zaken are selected", () => {
-    const { fixture } = setup([
+  it("shows plural info message when multiple zaken are selected", async () => {
+    await renderDialog([
       makeZaakZoekObject({ id: "a" }),
       makeZaakZoekObject({ id: "b" }),
     ]);
-    expect(fixture.nativeElement.textContent).toContain("msg.vrijgeven.zaken");
+
+    expect(screen.getByText("msg.vrijgeven.zaken")).toBeInTheDocument();
   });
 
-  describe("with no taken", () => {
-    it("disables the form", () => {
-      const { component } = setup([]);
-      expect(component["form"].disabled).toBe(true);
+  describe("with no zaken", () => {
+    it("does not let the user submit", async () => {
+      await renderDialog([]);
+
+      expect(vrijgevenButton()).toBeDisabled();
     });
   });
 
   it("vrijgeven filters zaken without behandelaar", async () => {
-    const { component } = setup([
+    const { user } = await renderDialog([
       makeZaakZoekObject({ id: "a", behandelaarGebruikersnaam: "user1" }),
       makeZaakZoekObject({ id: "b", behandelaarGebruikersnaam: undefined }),
     ]);
-    component["vrijgeven"]();
-    await sleep();
-    const variables = (
-      component["mutation"] as unknown as { variables: () => unknown }
-    ).variables();
-    expect(variables).toMatchObject({ uuids: ["a"] });
+
+    const { request } = await vrijgeven(user);
+
+    expect(request.method).toBe("PUT");
+    expect(request.body).toMatchObject({ uuids: ["a"], reden: "fakeReden" });
   });
 
   it("vrijgeven sends the screen event resource ID it receives", async () => {
-    const { component } = setup([makeZaakZoekObject()]);
-    component["vrijgeven"]();
-    await sleep();
-    const variables = (
-      component["mutation"] as unknown as { variables: () => unknown }
-    ).variables();
-    expect(variables).toMatchObject({
+    const { user } = await renderDialog([makeZaakZoekObject()]);
+
+    const { request } = await vrijgeven(user);
+
+    expect(request.body).toMatchObject({
       screenEventResourceId: "screen-event-1",
     });
   });

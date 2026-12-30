@@ -2,25 +2,11 @@
  * SPDX-FileCopyrightText: 2026 INFO.nl
  * SPDX-License-Identifier: EUPL-1.2+
  */
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { ComponentRef } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import { MatErrorHarness } from "@angular/material/form-field/testing";
-import { MatRadioModule } from "@angular/material/radio";
-import {
-  MatRadioButtonHarness,
-  MatRadioGroupHarness,
-} from "@angular/material/radio/testing";
+
+import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen, within } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { ZacRadio } from "./radio";
 
 type TestOption = {
@@ -30,97 +16,86 @@ type TestOption = {
 
 type TestForm = {
   choice: FormControl<TestOption | null>;
-} & Record<string, AbstractControl>;
+};
 
-type TestZacRadio = ZacRadio<
-  TestForm,
-  keyof TestForm,
-  TestOption,
-  keyof TestOption | ((option: TestOption) => string)
->;
+type DisplayValue = keyof TestOption | ((option: TestOption) => string);
 
 const optionA: TestOption = { id: 1, label: "Option A" };
 const optionB: TestOption = { id: 2, label: "Option B" };
 
-const makeForm = (initialValue: TestOption | null = null, required = false) => {
-  const validators = required ? [Validators.required] : [];
-  return new FormGroup<TestForm>({
-    choice: new FormControl<TestOption | null>(initialValue, validators),
+const makeForm = (initialValue: TestOption | null = null, required = false) =>
+  new FormGroup<TestForm>({
+    choice: new FormControl<TestOption | null>(
+      initialValue,
+      required ? [Validators.required] : [],
+    ),
   });
+
+const renderRadio = async (
+  inputs: {
+    form?: FormGroup<TestForm>;
+    options?: TestOption[];
+    optionDisplayValue?: DisplayValue;
+    compare?: (option: TestOption, otherOption?: TestOption | null) => boolean;
+    readonly?: boolean;
+  } = {},
+) => {
+  const form = inputs.form ?? makeForm();
+  const { fixture } = await render(
+    ZacRadio<TestForm, keyof TestForm, TestOption, DisplayValue>,
+    {
+      inputs: { key: "choice", options: [optionA, optionB], ...inputs, form },
+      providers: [provideTranslateService()],
+    },
+  );
+  return { form, component: fixture.componentInstance };
 };
 
 describe(ZacRadio.name, () => {
-  let component: TestZacRadio;
-  let componentRef: ComponentRef<TestZacRadio>;
-  let fixture: ComponentFixture<TestZacRadio>;
-  let loader: HarnessLoader;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ZacRadio, ReactiveFormsModule, MatRadioModule],
-      providers: [provideTranslateService()],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(
-      ZacRadio<
-        TestForm,
-        keyof TestForm,
-        TestOption,
-        keyof TestOption | ((option: TestOption) => string)
-      >,
-    );
-    componentRef = fixture.componentRef;
-    component = fixture.componentInstance;
-    loader = TestbedHarnessEnvironment.loader(fixture);
-  });
-
   describe("radio group rendering", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", makeForm());
-      componentRef.setInput("key", "choice");
-      componentRef.setInput("options", [optionA, optionB]);
-      fixture.detectChanges();
+    it("renders a radio group bound to the form control", async () => {
+      const { form } = await renderRadio({ optionDisplayValue: "label" });
+
+      await userEvent.setup().click(
+        within(screen.getByRole("radiogroup")).getByRole("radio", {
+          name: "Option B",
+        }),
+      );
+
+      expect(form.controls.choice.value).toBe(optionB);
     });
 
-    it("renders a mat-radio-group bound to the form control", async () => {
-      const radioGroup = await loader.getHarness(MatRadioGroupHarness);
-      expect(radioGroup).not.toBeNull();
-    });
+    it("renders one radio button per option", async () => {
+      await renderRadio();
 
-    it("renders one mat-radio-button per option", async () => {
-      const buttons = await loader.getAllHarnesses(MatRadioButtonHarness);
-      expect(buttons.length).toBe(2);
+      expect(screen.getAllByRole("radio")).toHaveLength(2);
     });
 
     it("displays option labels via displayWith", async () => {
-      componentRef.setInput("optionDisplayValue", "label");
-      fixture.detectChanges();
+      await renderRadio({ optionDisplayValue: "label" });
 
-      const buttons = await loader.getAllHarnesses(MatRadioButtonHarness);
-      expect(await buttons[0].getLabelText()).toBe("Option A");
-      expect(await buttons[1].getLabelText()).toBe("Option B");
+      const [firstRadioButton, secondRadioButton] =
+        screen.getAllByRole("radio");
+      expect(firstRadioButton).toHaveAccessibleName("Option A");
+      expect(secondRadioButton).toHaveAccessibleName("Option B");
     });
 
-    it("renders a label for the group", () => {
+    it("renders a label for the group", async () => {
+      await renderRadio();
+
       expect(screen.getByText(/choice/i)).toBeInTheDocument();
     });
   });
 
   describe("required indicator", () => {
-    it("shows asterisk when control has required validator", () => {
-      componentRef.setInput("form", makeForm(null, true));
-      componentRef.setInput("key", "choice");
-      componentRef.setInput("options", [optionA]);
-      fixture.detectChanges();
+    it("shows asterisk when control has required validator", async () => {
+      await renderRadio({ form: makeForm(null, true) });
 
       expect(screen.getByText(/choice/i)).toHaveTextContent("*");
     });
 
-    it("does not show asterisk when control is not required", () => {
-      componentRef.setInput("form", makeForm(null, false));
-      componentRef.setInput("key", "choice");
-      componentRef.setInput("options", [optionA]);
-      fixture.detectChanges();
+    it("does not show asterisk when control is not required", async () => {
+      await renderRadio({ form: makeForm(null, false) });
 
       expect(screen.getByText(/choice/i)).not.toHaveTextContent("*");
     });
@@ -128,105 +103,79 @@ describe(ZacRadio.name, () => {
 
   describe("form control binding", () => {
     it("marks option as checked when form control has that value", async () => {
-      componentRef.setInput("form", makeForm(optionA));
-      componentRef.setInput("key", "choice");
-      componentRef.setInput("options", [optionA, optionB]);
-      fixture.detectChanges();
+      await renderRadio({
+        form: makeForm(optionA),
+        optionDisplayValue: "label",
+      });
 
-      const checkedButtons = await loader.getAllHarnesses(
-        MatRadioButtonHarness.with({ checked: true }),
+      expect(screen.getByRole("radio", { checked: true })).toHaveAccessibleName(
+        "Option A",
       );
-      expect(checkedButtons.length).toBeGreaterThan(0);
     });
 
     it("reflects no checked state when form control value is null", async () => {
-      componentRef.setInput("form", makeForm(null));
-      componentRef.setInput("key", "choice");
-      componentRef.setInput("options", [optionA, optionB]);
-      fixture.detectChanges();
+      await renderRadio();
 
-      const checkedButtons = await loader.getAllHarnesses(
-        MatRadioButtonHarness.with({ checked: true }),
-      );
-      expect(checkedButtons.length).toBe(0);
+      expect(screen.getAllByRole("radio", { checked: false })).toHaveLength(2);
     });
   });
 
   describe("disabled state", () => {
-    it("disables the form control when readonly input is true", () => {
-      const form = makeForm();
-      componentRef.setInput("form", form);
-      componentRef.setInput("key", "choice");
-      componentRef.setInput("options", [optionA]);
-      componentRef.setInput("readonly", true);
-      fixture.detectChanges();
+    it("disables the form control when readonly input is true", async () => {
+      const { form } = await renderRadio({ readonly: true });
 
       expect(form.controls.choice.disabled).toBe(true);
     });
   });
 
   describe("displayWith", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", makeForm());
-      componentRef.setInput("key", "choice");
-      componentRef.setInput("options", [optionA, optionB]);
-      fixture.detectChanges();
+    it("returns string representation when no optionDisplayValue is given", async () => {
+      const { component } = await renderRadio();
+
+      expect(typeof component["displayWith"](optionA)).toBe("string");
     });
 
-    it("returns string representation when no optionDisplayValue is given", () => {
-      const result = component["displayWith"](optionA);
-      expect(typeof result).toBe("string");
-    });
-
-    it("returns key property when optionDisplayValue is a key", () => {
-      componentRef.setInput("optionDisplayValue", "label");
-      fixture.detectChanges();
+    it("returns key property when optionDisplayValue is a key", async () => {
+      const { component } = await renderRadio({ optionDisplayValue: "label" });
 
       expect(component["displayWith"](optionA)).toBe("Option A");
     });
 
-    it("returns empty string for null/undefined option", () => {
+    it("returns empty string for null/undefined option", async () => {
+      const { component } = await renderRadio();
+
       expect(component["displayWith"](null)).toBe("");
       expect(component["displayWith"](undefined)).toBe("");
     });
 
-    it("returns function result when optionDisplayValue is a function", () => {
-      const displayFn = (option: TestOption) => `#${option.id}`;
-      componentRef.setInput("optionDisplayValue", displayFn);
-      fixture.detectChanges();
+    it("returns function result when optionDisplayValue is a function", async () => {
+      const { component } = await renderRadio({
+        optionDisplayValue: (option) => `#${option.id}`,
+      });
 
       expect(component["displayWith"](optionA)).toBe("#1");
     });
   });
 
   describe("compareWith", () => {
-    beforeEach(() => {
-      componentRef.setInput("form", makeForm());
-      componentRef.setInput("key", "choice");
-      componentRef.setInput("options", [optionA, optionB]);
-      fixture.detectChanges();
-    });
+    it("uses reference equality by default", async () => {
+      const { component } = await renderRadio();
 
-    it("uses reference equality by default", () => {
       expect(component["compareWith"](optionA, optionA)).toBe(true);
       expect(component["compareWith"](optionA, optionB)).toBe(false);
     });
 
-    it("uses displayWith equality when optionDisplayValue is set", () => {
-      componentRef.setInput("optionDisplayValue", "label");
-      fixture.detectChanges();
+    it("uses displayWith equality when optionDisplayValue is set", async () => {
+      const { component } = await renderRadio({ optionDisplayValue: "label" });
 
       const sameLabel: TestOption = { id: 99, label: "Option A" };
       expect(component["compareWith"](optionA, sameLabel)).toBe(true);
     });
 
-    it("uses custom compare function when provided", () => {
-      const compareFn = (
-        option: TestOption | null,
-        otherOption: TestOption | null,
-      ) => option !== null && option.id === otherOption?.id;
-      componentRef.setInput("compare", compareFn);
-      fixture.detectChanges();
+    it("uses custom compare function when provided", async () => {
+      const { component } = await renderRadio({
+        compare: (option, otherOption) => option.id === otherOption?.id,
+      });
 
       const sameId: TestOption = { id: 1, label: "Different" };
       expect(component["compareWith"](optionA, sameId)).toBe(true);
@@ -235,20 +184,15 @@ describe(ZacRadio.name, () => {
   });
 
   describe("error display", () => {
-    it("shows mat-error when control is invalid and touched", async () => {
-      const form = makeForm(null, true);
-      componentRef.setInput("form", form);
-      componentRef.setInput("key", "choice");
-      componentRef.setInput("options", [optionA]);
-      fixture.detectChanges();
+    it("shows the error when control is invalid and touched", async () => {
+      const { form } = await renderRadio({ form: makeForm(null, true) });
 
       form.controls.choice.markAsTouched();
       form.controls.choice.updateValueAndValidity();
-      await fixture.whenStable();
-      fixture.detectChanges();
 
-      const errors = await loader.getAllHarnesses(MatErrorHarness);
-      expect(errors.length).toBeGreaterThan(0);
+      expect(
+        await screen.findByText("validators.required"),
+      ).toBeInTheDocument();
     });
   });
 });

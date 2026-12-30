@@ -51,14 +51,14 @@ describe(ZoekObjectLinkComponent.name, () => {
   const setup = async (zoekObject: ZoekObject) => {
     const user = userEvent.setup({ delay: null });
     const sideNav = fromPartial<MatSidenav>({ close: jest.fn() });
-    const { fixture } = await render(ZoekObjectLinkComponent, {
+    const { rerender } = await render(ZoekObjectLinkComponent, {
       inputs: { zoekObject, sideNav },
       providers: [
         provideTranslateService(),
         provideRouter([{ path: "**", children: [] }]),
       ],
     });
-    return { fixture, sideNav, user };
+    return { rerender, sideNav, user };
   };
 
   describe.each([
@@ -98,10 +98,12 @@ describe(ZoekObjectLinkComponent.name, () => {
   });
 
   it("follows the zoekObject when it is replaced", async () => {
-    const { fixture } = await setup(makeZaakZoekObject());
+    const { rerender } = await setup(makeZaakZoekObject());
 
-    fixture.componentRef.setInput("zoekObject", makeTaakZoekObject());
-    fixture.detectChanges();
+    await rerender({
+      inputs: { zoekObject: makeTaakZoekObject() },
+      partialUpdate: true,
+    });
 
     expect(screen.getByRole("link", { name: "fakeTaakNaam" })).toHaveAttribute(
       "href",
@@ -180,11 +182,13 @@ describe(ZoekObjectLinkComponent.name, () => {
     });
 
     it("that replaced the previous one is the one that is closed", async () => {
-      const { fixture, sideNav, user } = await setup(makeZaakZoekObject());
+      const { rerender, sideNav, user } = await setup(makeZaakZoekObject());
       const replacingSideNav = fromPartial<MatSidenav>({ close: jest.fn() });
 
-      fixture.componentRef.setInput("sideNav", replacingSideNav);
-      fixture.detectChanges();
+      await rerender({
+        inputs: { sideNav: replacingSideNav },
+        partialUpdate: true,
+      });
       await user.click(
         screen.getByRole("link", { name: "fakeZaakIdentificatie" }),
       );

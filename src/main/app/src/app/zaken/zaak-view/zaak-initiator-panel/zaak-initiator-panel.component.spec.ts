@@ -3,27 +3,16 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import { provideHttpClientTesting } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import {
-  provideQueryClient,
-  queryOptions,
-} from "@tanstack/angular-query-experimental";
-import { within } from "@testing-library/angular";
+import { queryOptions } from "@tanstack/angular-query-experimental";
+import { render, screen } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { fromPartial, required } from "src/test-helpers";
-import { testQueryClient } from "../../../../../setupJest";
 import { KlantenService } from "../../../klanten/klanten.service";
 import { GeneratedType } from "../../../shared/utils/generated-types";
 import { ZaakInitiatorPanelComponent } from "./zaak-initiator-panel.component";
 
 describe(ZaakInitiatorPanelComponent.name, () => {
-  let fixture: ComponentFixture<ZaakInitiatorPanelComponent>;
-
-  const screen = () => within(fixture.nativeElement as HTMLElement);
-
   const koppelingen = fromPartial<GeneratedType<"RestBetrokkeneKoppelingen">>({
     isBrpKoppelenEnabled: true,
     isKvkKoppelenEnabled: true,
@@ -49,16 +38,20 @@ describe(ZaakInitiatorPanelComponent.name, () => {
       ...overrides,
     });
 
-  const renderPanel = (
+  const renderPanel = async (
     zaak: GeneratedType<"RestZaak">,
     hasBrpSearchRight = true,
   ) => {
-    fixture.componentRef.setInput("zaak", zaak);
-    fixture.componentRef.setInput("hasBrpSearchRight", hasBrpSearchRight);
-    fixture.detectChanges();
+    const onAddOrEdit = jest.fn();
+    await render(ZaakInitiatorPanelComponent, {
+      inputs: { zaak, hasBrpSearchRight },
+      on: { addOrEdit: onAddOrEdit },
+      providers: [provideTranslateService()],
+    });
+    return { onAddOrEdit };
   };
 
-  beforeEach(async () => {
+  beforeEach(() => {
     jest.spyOn(KlantenService.prototype, "readPersoon").mockReturnValue(
       queryOptions({
         queryKey: ["fakePersoon"],
@@ -85,24 +78,11 @@ describe(ZaakInitiatorPanelComponent.name, () => {
           ),
       }) as ReturnType<KlantenService["readBedrijf"]>,
     );
-
-    await TestBed.configureTestingModule({
-      imports: [ZaakInitiatorPanelComponent],
-      providers: [
-        provideTranslateService(),
-        provideHttpClient(withXhr()),
-        provideHttpClientTesting(),
-        provideRouter([]),
-        provideQueryClient(testQueryClient),
-      ],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(ZaakInitiatorPanelComponent);
   });
 
   describe("which initiator view is shown", () => {
-    it("offers to add an initiator when no type matches and there are no contact details", () => {
-      renderPanel(
+    it("offers to add an initiator when no type matches and there are no contact details", async () => {
+      await renderPanel(
         zaakWith({
           initiatorIdentificatie: null,
           zaakSpecificContactDetails: null,
@@ -110,12 +90,12 @@ describe(ZaakInitiatorPanelComponent.name, () => {
       );
 
       expect(
-        screen().getByRole("button", { name: /msg.zaak.geen.initiator/ }),
+        screen.getByRole("button", { name: /msg.zaak.geen.initiator/ }),
       ).toBeInTheDocument();
     });
 
     it("shows the persoonsgegevens when the initiator is identified by BSN", async () => {
-      renderPanel(
+      await renderPanel(
         zaakWith({
           initiatorIdentificatie: fromPartial({
             type: "BSN",
@@ -125,18 +105,13 @@ describe(ZaakInitiatorPanelComponent.name, () => {
         }),
       );
 
-      await fixture.whenStable();
-      fixture.detectChanges();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      fixture.detectChanges();
-
       expect(
-        screen().getByRole("button", { name: /fakePersoonNaam/ }),
+        await screen.findByRole("button", { name: /fakePersoonNaam/ }),
       ).toBeInTheDocument();
     });
 
     it("shows the bedrijfsgegevens when the initiator is identified by vestigingsnummer", async () => {
-      renderPanel(
+      await renderPanel(
         zaakWith({
           initiatorIdentificatie: fromPartial({
             type: "VN",
@@ -147,18 +122,13 @@ describe(ZaakInitiatorPanelComponent.name, () => {
         }),
       );
 
-      await fixture.whenStable();
-      fixture.detectChanges();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      fixture.detectChanges();
-
       expect(
-        screen().getByRole("button", { name: /fakeBedrijfNaam/ }),
+        await screen.findByRole("button", { name: /fakeBedrijfNaam/ }),
       ).toBeInTheDocument();
     });
 
-    it("shows the zaakspecifieke contactgegevens when the zaak has them", () => {
-      renderPanel(
+    it("shows the zaakspecifieke contactgegevens when the zaak has them", async () => {
+      await renderPanel(
         zaakWith({
           initiatorIdentificatie: null,
           zaakSpecificContactDetails: fromPartial<
@@ -171,14 +141,14 @@ describe(ZaakInitiatorPanelComponent.name, () => {
       );
 
       expect(
-        screen().getByRole("button", {
+        screen.getByRole("button", {
           name: /initiator.aanvraagspecifieke-contactgegevens/,
         }),
       ).toBeInTheDocument();
     });
 
-    it("falls back to adding an initiator when the contactgegevens are all empty", () => {
-      renderPanel(
+    it("falls back to adding an initiator when the contactgegevens are all empty", async () => {
+      await renderPanel(
         zaakWith({
           initiatorIdentificatie: null,
           zaakSpecificContactDetails: fromPartial<
@@ -188,17 +158,17 @@ describe(ZaakInitiatorPanelComponent.name, () => {
       );
 
       expect(
-        screen().queryByRole("button", {
+        screen.queryByRole("button", {
           name: /initiator.aanvraagspecifieke-contactgegevens/,
         }),
-      ).toBeNull();
+      ).not.toBeInTheDocument();
       expect(
-        screen().getByRole("button", { name: /msg.zaak.geen.initiator/ }),
+        screen.getByRole("button", { name: /msg.zaak.geen.initiator/ }),
       ).toBeInTheDocument();
     });
 
-    it("renders nothing when no koppelingen are configured and the contactgegevens are all empty", () => {
-      renderPanel(
+    it("renders nothing when no koppelingen are configured and the contactgegevens are all empty", async () => {
+      await renderPanel(
         zaakWith(
           {
             initiatorIdentificatie: null,
@@ -214,13 +184,13 @@ describe(ZaakInitiatorPanelComponent.name, () => {
       );
 
       expect(
-        screen().queryByRole("button", {
+        screen.queryByRole("button", {
           name: /initiator.aanvraagspecifieke-contactgegevens/,
         }),
-      ).toBeNull();
+      ).not.toBeInTheDocument();
       expect(
-        screen().queryByRole("button", { name: /msg.zaak.geen.initiator/ }),
-      ).toBeNull();
+        screen.queryByRole("button", { name: /msg.zaak.geen.initiator/ }),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -236,20 +206,19 @@ describe(ZaakInitiatorPanelComponent.name, () => {
       });
 
     const koppelButton = () =>
-      screen().queryByRole("button", { name: "actie.initiator.koppelen" });
+      screen.queryByRole("button", { name: "actie.initiator.koppelen" });
 
-    it("asks the parent to add an initiator when the koppel button is pressed", () => {
-      const addOrEdit = jest.fn();
-      renderPanel(zaakWithoutInitiator());
-      fixture.componentInstance.addOrEdit.subscribe(addOrEdit);
+    it("asks the parent to add an initiator when the koppel button is pressed", async () => {
+      const user = userEvent.setup();
+      const { onAddOrEdit } = await renderPanel(zaakWithoutInitiator());
 
-      required(koppelButton(), "link button").click();
+      await user.click(required(koppelButton(), "link button"));
 
-      expect(addOrEdit).toHaveBeenCalled();
+      expect(onAddOrEdit).toHaveBeenCalledTimes(1);
     });
 
-    it("offers no koppel button without the right to search the BRP", () => {
-      renderPanel(
+    it("offers no koppel button without the right to search the BRP", async () => {
+      await renderPanel(
         zaakWith({
           initiatorIdentificatie: null,
           zaakSpecificContactDetails: null,
@@ -261,7 +230,7 @@ describe(ZaakInitiatorPanelComponent.name, () => {
         false,
       );
 
-      expect(koppelButton()).toBeNull();
+      expect(koppelButton()).not.toBeInTheDocument();
     });
   });
 });

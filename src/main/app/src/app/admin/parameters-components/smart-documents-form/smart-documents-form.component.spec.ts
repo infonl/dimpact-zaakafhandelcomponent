@@ -6,7 +6,7 @@
 import { HttpTestingController } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep } from "../../../../../setupJest";
@@ -95,10 +95,6 @@ describe(SmartDocumentsFormComponent.name, () => {
       .expectOne(INFORMATIEOBJECTTYPES_URL)
       .flush(informatieobjecttypes);
     await sleep();
-    await sleep();
-    view.fixture.detectChanges();
-    await view.fixture.whenStable();
-    view.fixture.detectChanges();
 
     return { ...view, httpTestingController };
   }
@@ -113,7 +109,7 @@ describe(SmartDocumentsFormComponent.name, () => {
 
   async function toggleGroup(groupName: string) {
     await user.click(
-      screen.getByRole("button", { name: `Toggle ${groupName}` }),
+      await screen.findByRole("button", { name: `Toggle ${groupName}` }),
     );
   }
 
@@ -153,13 +149,12 @@ describe(SmartDocumentsFormComponent.name, () => {
   });
 
   it("renders the card once enabledGlobally changes to true", async () => {
-    const { fixture } = await setup({
+    const { fixture, rerender } = await setup({
       enabledGlobally: false,
       enabledForZaaktype: true,
     });
 
-    fixture.componentRef.setInput("enabledGlobally", true);
-    fixture.detectChanges();
+    await rerender({ inputs: { enabledGlobally: true }, partialUpdate: true });
 
     expect(
       screen.getByRole("heading", { name: "title.smartdocuments.form" }),
@@ -219,15 +214,17 @@ describe(SmartDocumentsFormComponent.name, () => {
     });
 
     it("turns the switch on and shows the tree once enabledForZaaktype changes to true", async () => {
-      const { fixture } = await setup({
+      const { rerender } = await setup({
         enabledGlobally: true,
         enabledForZaaktype: false,
       });
 
-      fixture.componentRef.setInput("enabledForZaaktype", true);
-      fixture.detectChanges();
+      await rerender({
+        inputs: { enabledForZaaktype: true },
+        partialUpdate: true,
+      });
 
-      expect(enabledForZaaktypeSwitch()).toBeChecked();
+      await waitFor(() => expect(enabledForZaaktypeSwitch()).toBeChecked());
       expect(screen.getByRole("tree")).toBeVisible();
       expect(
         screen.queryByText("msg.smartdocuments.form.disabled"),
@@ -266,21 +263,26 @@ describe(SmartDocumentsFormComponent.name, () => {
     });
 
     it("turns the switch off and hides the tree once enabledForZaaktype changes to false", async () => {
-      const { fixture } = await setup({
+      const { fixture, rerender } = await setup({
         enabledGlobally: true,
         enabledForZaaktype: true,
       });
 
-      fixture.componentRef.setInput("enabledForZaaktype", false);
-      fixture.detectChanges();
+      await rerender({
+        inputs: { enabledForZaaktype: false },
+        partialUpdate: true,
+      });
 
-      expect(enabledForZaaktypeSwitch()).not.toBeChecked();
+      await waitFor(() => expect(enabledForZaaktypeSwitch()).not.toBeChecked());
       expect(screen.queryByRole("tree")).not.toBeInTheDocument();
       expect(fixture.componentInstance.enabledForZaaktypeValue).toBe(false);
     });
 
     it("marks a template group active when one of its templates is mapped", async () => {
       await setup({ enabledGlobally: true, enabledForZaaktype: true });
+      expect(
+        await screen.findByRole("treeitem", { name: /fakeGroupName1/ }),
+      ).toBeVisible();
 
       expect(
         within(groupNode("fakeGroupName1")).getByText("actief"),

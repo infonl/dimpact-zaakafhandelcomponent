@@ -9,7 +9,7 @@ import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter, Router } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { waitFor } from "@testing-library/angular";
+import { render, waitFor } from "@testing-library/angular";
 import { BreadcrumbsComponent } from "../../core/breadcrumbs/breadcrumbs.component";
 import {
   BREADCRUMB_DETAIL,
@@ -27,11 +27,8 @@ import {
 class EmptyComponent {}
 
 describe(findOrigin.name, () => {
-  let router: Router;
-  let location: Location;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
+  async function renderBreadcrumbs() {
+    await render(BreadcrumbsComponent, {
       providers: [
         provideTranslateService(),
         provideRouter([
@@ -97,16 +94,15 @@ describe(findOrigin.name, () => {
         provideLocationMocks(),
       ],
     });
-    TestBed.createComponent(BreadcrumbsComponent);
-    router = TestBed.inject(Router);
-    location = TestBed.inject(Location);
-  });
-
-  async function navigate(...urls: string[]) {
-    for (const url of urls) await router.navigateByUrl(url);
+    const router = TestBed.inject(Router);
+    const navigate = async (...urls: string[]) => {
+      for (const url of urls) await router.navigateByUrl(url);
+    };
+    return { router, location: TestBed.inject(Location), navigate };
   }
 
   it("is the page the current page was opened from", async () => {
+    const { location, navigate } = await renderBreadcrumbs();
     await navigate("/zaken/mijn", "/zaken/ZAAK-1", "/taken/1");
 
     expect(findOrigin(location)?.url).toBe("/zaken/ZAAK-1");
@@ -118,18 +114,21 @@ describe(findOrigin.name, () => {
   });
 
   it("keeps the query string of the page the current page was opened from", async () => {
+    const { location, navigate } = await renderBreadcrumbs();
     await navigate("/zaken/mijn?sort=startdatum", "/zaken/ZAAK-1");
 
     expect(findOrigin(location)?.url).toBe("/zaken/mijn?sort=startdatum");
   });
 
   it("is the parent page when the current page was opened directly", async () => {
+    const { location, navigate } = await renderBreadcrumbs();
     await navigate("/taken/1");
 
     expect(findOrigin(location)?.url).toBe("/taken");
   });
 
   it("is the parent page when the current page was opened from search, because search overlays an unrelated page", async () => {
+    const { location, navigate, router } = await renderBreadcrumbs();
     await navigate("/zaken/ZAAK-1");
     await router.navigateByUrl("/taken/1", { state: openedFromSearchState });
 
@@ -137,18 +136,21 @@ describe(findOrigin.name, () => {
   });
 
   it("is the parent page when the current page was opened from a page that is no origin", async () => {
+    const { location, navigate } = await renderBreadcrumbs();
     await navigate("/admin", "/zaken/ZAAK-1");
 
     expect(findOrigin(location)?.url).toBe("/zaken");
   });
 
   it("is the page before the current page when the current page was already in the trail", async () => {
+    const { location, navigate } = await renderBreadcrumbs();
     await navigate("/zaken/mijn", "/zaken/ZAAK-1", "/taken/1", "/zaken/ZAAK-1");
 
     expect(findOrigin(location)?.url).toBe("/zaken/mijn");
   });
 
   it("skips other versions of the current page, so it never returns to the page itself", async () => {
+    const { location, navigate } = await renderBreadcrumbs();
     await navigate(
       "/zaken/ZAAK-1",
       "/informatie-objecten/document-1",
@@ -159,12 +161,14 @@ describe(findOrigin.name, () => {
   });
 
   it("is absent on a page without a parent page", async () => {
+    const { location, navigate } = await renderBreadcrumbs();
     await navigate("/");
 
     expect(findOrigin(location)).toBeNull();
   });
 
   it("is restored with the page when the page is reached through the browser history", async () => {
+    const { location, navigate } = await renderBreadcrumbs();
     await navigate("/zaken/mijn", "/zaken/ZAAK-1", "/taken/1", "/admin");
 
     location.back();

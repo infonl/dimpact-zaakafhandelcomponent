@@ -9,11 +9,11 @@ import {
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial, required } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
@@ -105,7 +105,6 @@ const besluit = fromPartial<GeneratedType<"RestBesluit">>({
 });
 
 describe(ZaakAfhandelenDialogComponent.name, () => {
-  let fixture: ComponentFixture<ZaakAfhandelenDialogComponent>;
   let httpTestingController: HttpTestingController;
   let dialogRef: MatDialogRef<ZaakAfhandelenDialogComponent>;
 
@@ -146,7 +145,6 @@ describe(ZaakAfhandelenDialogComponent.name, () => {
       ],
     });
 
-    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
 
     return view;
@@ -427,10 +425,8 @@ describe(ZaakAfhandelenDialogComponent.name, () => {
       httpTestingController
         .expectOne("/rest/planitems/doUserEventListenerPlanItem")
         .flush({});
-      await sleep();
-      fixture.detectChanges();
 
-      expect(submitButton()).toBeDisabled();
+      await waitFor(() => expect(submitButton()).toBeDisabled());
     });
   });
 
@@ -703,8 +699,12 @@ describe(ZaakAfhandelenDialogComponent.name, () => {
         { ...defaultAfzender, mail: "fakeNieuweDefault@example.com" },
         andereAfzender,
       ]);
-      await sleep();
-      fixture.detectChanges();
+      await openVerzenderOptions();
+      expect(
+        await screen.findByRole("option", {
+          name: /fakeNieuweDefault@example.com/,
+        }),
+      ).toBeVisible();
 
       expect(verzenderSelect()).toHaveTextContent(
         required(andereAfzender.mail, "mail"),

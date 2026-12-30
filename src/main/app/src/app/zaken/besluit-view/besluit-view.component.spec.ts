@@ -63,7 +63,7 @@ describe(BesluitViewComponent.name, () => {
     );
     const besluitWijzigen = jest.fn();
 
-    const { fixture } = await render(BesluitViewComponent, {
+    const { rerender } = await render(BesluitViewComponent, {
       inputs: { besluiten, readonly },
       on: { besluitWijzigen },
       providers: [
@@ -78,10 +78,7 @@ describe(BesluitViewComponent.name, () => {
     httpTestingController = TestBed.inject(HttpTestingController);
     await respondWithHistorie(besluiten[0].uuid, []);
 
-    // the documents table creates its row views in one pass and binds the cells in the next
-    fixture.detectChanges();
-
-    return { fixture, besluitWijzigen };
+    return { rerender, besluitWijzigen };
   };
 
   const respondWithHistorie = async (
@@ -95,14 +92,8 @@ describe(BesluitViewComponent.name, () => {
     await sleep();
   };
 
-  const showHistorieTab = async (
-    fixture: Awaited<ReturnType<typeof setup>>["fixture"],
-  ) => {
-    await user.click(screen.getByRole("tab", { name: /historie/ }));
-    // the historie table creates its row views in one pass and binds the cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
-  };
+  const showHistorieTab = () =>
+    user.click(screen.getByRole("tab", { name: /historie/ }));
 
   const panelHeader = (identificatie: string) =>
     screen.getByRole("button", { name: new RegExp(identificatie) });
@@ -127,7 +118,9 @@ describe(BesluitViewComponent.name, () => {
       }),
     ]);
 
-    expect(screen.getByRole("row", { name: /Document 1/ })).toBeVisible();
+    expect(
+      await screen.findByRole("row", { name: /Document 1/ }),
+    ).toBeVisible();
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
@@ -191,15 +184,19 @@ describe(BesluitViewComponent.name, () => {
   });
 
   it("shows the besluiten of a changed list", async () => {
-    const { fixture } = await setup([
+    const { rerender } = await setup([
       makeBesluit({ uuid: "besluit-uuid-1", identificatie: "BESLUIT-001" }),
     ]);
 
-    fixture.componentRef.setInput("besluiten", [
-      makeBesluit({ uuid: "besluit-uuid-1", identificatie: "BESLUIT-001" }),
-      makeBesluit({ uuid: "besluit-uuid-2", identificatie: "BESLUIT-002" }),
-    ]);
-    fixture.detectChanges();
+    await rerender({
+      inputs: {
+        besluiten: [
+          makeBesluit({ uuid: "besluit-uuid-1", identificatie: "BESLUIT-001" }),
+          makeBesluit({ uuid: "besluit-uuid-2", identificatie: "BESLUIT-002" }),
+        ],
+      },
+      partialUpdate: true,
+    });
 
     expect(panelHeader("BESLUIT-002")).toBeVisible();
   });
@@ -226,15 +223,15 @@ describe(BesluitViewComponent.name, () => {
   });
 
   it("reads the history of an opened besluit again when the besluit changes elsewhere", async () => {
-    const { fixture } = await setup();
+    await setup();
 
     void receiveScreenEvent("BESLUIT", "besluit-uuid-1");
     await sleep();
     await respondWithHistorie("besluit-uuid-1", [historieRegel]);
-    await showHistorieTab(fixture);
+    await showHistorieTab();
 
     expect(
-      screen.getByRole("row", { name: /fakeAttribuutLabel/ }),
+      await screen.findByRole("row", { name: /fakeAttribuutLabel/ }),
     ).toBeVisible();
   });
 
@@ -243,32 +240,32 @@ describe(BesluitViewComponent.name, () => {
       makeBesluit({ uuid: "besluit-uuid-a", identificatie: "BESLUIT-A" });
     const besluitB = () =>
       makeBesluit({ uuid: "besluit-uuid-b", identificatie: "BESLUIT-B" });
-    const { fixture } = await setup([besluitA(), besluitB()]);
+    const { rerender } = await setup([besluitA(), besluitB()]);
     await user.click(panelHeader("BESLUIT-B"));
     await respondWithHistorie("besluit-uuid-b", [historieRegel]);
 
-    fixture.componentRef.setInput("besluiten", [besluitA(), besluitB()]);
-    fixture.detectChanges();
+    await rerender({
+      inputs: { besluiten: [besluitA(), besluitB()] },
+      partialUpdate: true,
+    });
     await sleep();
-    fixture.detectChanges();
 
     httpTestingController.expectNone(historieUrl("besluit-uuid-a"));
     httpTestingController.expectNone(historieUrl("besluit-uuid-b"));
   });
 
   it("says there is no history for a besluit without history lines", async () => {
-    const { fixture } = await setup();
+    await setup();
 
-    await showHistorieTab(fixture);
+    await showHistorieTab();
 
-    expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
+    expect(await screen.findByText("msg.geen.gegevens.gevonden")).toBeVisible();
   });
 
   it("hides the edit and withdraw actions once the view becomes read-only", async () => {
-    const { fixture } = await setup([makeBesluit()], false);
+    const { rerender } = await setup([makeBesluit()], false);
 
-    fixture.componentRef.setInput("readonly", true);
-    fixture.detectChanges();
+    await rerender({ inputs: { readonly: true }, partialUpdate: true });
 
     expect(
       screen.queryByRole("button", { name: "actie.besluit.wijzigen" }),
@@ -279,10 +276,9 @@ describe(BesluitViewComponent.name, () => {
   });
 
   it("offers the edit and withdraw actions once the view is no longer read-only", async () => {
-    const { fixture } = await setup([makeBesluit()], true);
+    const { rerender } = await setup([makeBesluit()], true);
 
-    fixture.componentRef.setInput("readonly", false);
-    fixture.detectChanges();
+    await rerender({ inputs: { readonly: false }, partialUpdate: true });
 
     expect(
       screen.getByRole("button", { name: "actie.besluit.wijzigen" }),

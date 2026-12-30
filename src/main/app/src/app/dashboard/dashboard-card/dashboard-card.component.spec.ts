@@ -4,10 +4,9 @@
  */
 
 import { Component } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
+import { render } from "@testing-library/angular";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { sleep } from "../../../../setupJest";
 import { IdentityService } from "../../identity/identity.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { DashboardCard } from "../model/dashboard-card";
@@ -30,13 +29,16 @@ class TestDashboardCardComponent extends DashboardCardComponent {
 }
 
 describe(DashboardCardComponent.name, () => {
-  let fixture: ComponentFixture<TestDashboardCardComponent>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestDashboardCardComponent],
+  async function renderCard(signaleringType?: GeneratedType<"Type">) {
+    await render(TestDashboardCardComponent, {
+      inputs: {
+        data: new DashboardCard(
+          DashboardCardId.MIJN_TAKEN_NIEUW,
+          DashboardCardType.TAKEN,
+          signaleringType,
+        ),
+      },
       providers: [
-        provideQueryClient(testQueryClient),
         {
           provide: IdentityService,
           useValue: fromPartial<IdentityService>({
@@ -49,25 +51,12 @@ describe(DashboardCardComponent.name, () => {
           }),
         },
       ],
-    }).compileComponents();
-  });
-
-  async function createCard(signaleringType?: GeneratedType<"Type">) {
-    fixture = TestBed.createComponent(TestDashboardCardComponent);
-    fixture.componentRef.setInput(
-      "data",
-      new DashboardCard(
-        DashboardCardId.MIJN_TAKEN_NIEUW,
-        DashboardCardType.TAKEN,
-        signaleringType,
-      ),
-    );
-    fixture.detectChanges();
+    });
     await sleep();
   }
 
   it("loads its content once when it is shown", async () => {
-    await createCard("TAAK_OP_NAAM");
+    await renderCard("TAAK_OP_NAAM");
 
     expect(onLoad).toHaveBeenCalledTimes(1);
   });

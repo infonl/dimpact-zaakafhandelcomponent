@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ComponentFixture } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
@@ -19,7 +18,6 @@ const OPTIES: FilterResultaat[] = [
 ];
 
 describe(MultiFacetFilterComponent.name, () => {
-  let fixture: ComponentFixture<MultiFacetFilterComponent>;
   let changed: jest.Mock<void, [FilterParameters]>;
 
   const user = userEvent.setup({ delay: null });
@@ -34,12 +32,11 @@ describe(MultiFacetFilterComponent.name, () => {
     opties?: FilterResultaat[];
   } = {}) {
     changed = jest.fn();
-    const view = await render(MultiFacetFilterComponent, {
+    return render(MultiFacetFilterComponent, {
       inputs: { label, filter, opties },
       on: { changed },
       providers: [provideTranslateService()],
     });
-    fixture = view.fixture;
   }
 
   function checkbox(name: string) {
@@ -114,13 +111,17 @@ describe(MultiFacetFilterComponent.name, () => {
     );
 
     it("updates the counts but keeps the checked opties when the opties change afterwards", async () => {
-      await setup({ filter: { values: ["TAAK"] } });
+      const { rerender } = await setup({ filter: { values: ["TAAK"] } });
 
-      fixture.componentRef.setInput("opties", [
-        { naam: "ZAAK", aantal: 3 },
-        { naam: "TAAK", aantal: 1 },
-      ]);
-      fixture.detectChanges();
+      await rerender({
+        inputs: {
+          opties: [
+            { naam: "ZAAK", aantal: 3 },
+            { naam: "TAAK", aantal: 1 },
+          ],
+        },
+        partialUpdate: true,
+      });
 
       expect(screen.getByText("3")).toBeVisible();
       expect(screen.getByText("1")).toBeVisible();
@@ -128,13 +129,17 @@ describe(MultiFacetFilterComponent.name, () => {
     });
 
     it("keeps the checked opties it started with when the filter input changes afterwards", async () => {
-      await setup({ filter: { values: ["TAAK"] } });
+      const { rerender } = await setup({ filter: { values: ["TAAK"] } });
 
-      fixture.componentRef.setInput("filter", {
-        values: ["ZAAK"],
-        inverse: true,
+      await rerender({
+        inputs: {
+          filter: {
+            values: ["ZAAK"],
+            inverse: true,
+          },
+        },
+        partialUpdate: true,
       });
-      fixture.detectChanges();
 
       expect(checkbox("type.zaak")).not.toBeChecked();
       expect(checkbox("type.taak")).toBeChecked();

@@ -7,7 +7,7 @@ import {
   HttpTestingController,
   TestRequest,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatDialogRef } from "@angular/material/dialog";
 import { ActivatedRoute, Data } from "@angular/router";
@@ -35,7 +35,6 @@ import { ZakenWerkvoorraadComponent } from "./zaken-werkvoorraad.component";
 
 describe(ZakenWerkvoorraadComponent.name, () => {
   let component: ZakenWerkvoorraadComponent;
-  let fixture: ComponentFixture<ZakenWerkvoorraadComponent>;
   let identityService: IdentityService;
   let httpTestingController: HttpTestingController;
 
@@ -57,53 +56,53 @@ describe(ZakenWerkvoorraadComponent.name, () => {
   });
 
   async function setup() {
-    const { fixture: renderedFixture } = await render(
-      ZakenWerkvoorraadComponent,
-      {
-        providers: [
-          provideTranslateService(),
+    const { fixture } = await render(ZakenWerkvoorraadComponent, {
+      configureTestBed: (testBed) => {
+        identityService = testBed.inject(IdentityService);
+        testQueryClient.setQueryData(
+          identityService.readLoggedInUser().queryKey,
           {
-            provide: ActivatedRoute,
-            useValue: mockActivatedRoute,
+            username: "user1",
+            naam: "testuser-1",
+            groupIds: ["groupA", "groupB"],
           },
-          provideNativeDateAdapter(),
-        ],
+        );
       },
-    );
-
-    fixture = renderedFixture;
-    component = fixture.componentInstance;
-
-    identityService = TestBed.inject(IdentityService);
-    httpTestingController = TestBed.inject(HttpTestingController);
-
-    testQueryClient.setQueryData(identityService.readLoggedInUser().queryKey, {
-      username: "user1",
-      naam: "testuser-1",
-      groupIds: ["groupA", "groupB"],
+      providers: [
+        provideTranslateService(),
+        {
+          provide: ActivatedRoute,
+          useValue: mockActivatedRoute,
+        },
+        provideNativeDateAdapter(),
+      ],
     });
-    fixture.detectChanges();
+
+    component = fixture.componentInstance;
+    httpTestingController = TestBed.inject(HttpTestingController);
+  }
+
+  function openSearches() {
+    return waitFor(() => {
+      const requests = httpTestingController.match("/rest/zoeken/list");
+      expect(requests).not.toHaveLength(0);
+      return requests;
+    });
   }
 
   async function showZaken(...zaken: GeneratedType<"RestZaakZoekObject">[]) {
-    await sleep();
-    // the search query starts its request when change detection runs its effects
-    fixture.detectChanges();
-    await sleep();
-    httpTestingController.match("/rest/zoeken/list").forEach((request) =>
+    (await openSearches()).forEach((request) =>
       request.flush({
         totaal: zaken.length,
         resultaten: zaken,
         filters: {},
       }),
     );
-    await sleep();
-    // an effect hands the response to the table
-    fixture.detectChanges();
-    await sleep();
-    // the table creates the row views in one pass and binds their cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
+    expect(
+      await screen.findByRole("row", {
+        name: new RegExp(zaken[0].identificatie ?? ""),
+      }),
+    ).toBeVisible();
   }
 
   describe("the filters of the columns", () => {
@@ -229,10 +228,8 @@ describe(ZakenWerkvoorraadComponent.name, () => {
           behandelaar: { username: "user1", naam: "testuser-1" },
         }),
       );
-      await sleep();
-      fixture.detectChanges();
 
-      expect(screen.getByText("testuser-1")).toBeVisible();
+      expect(await screen.findByText("testuser-1")).toBeVisible();
       expect(assignToMeButton()).toBeNull();
     });
 
@@ -241,11 +238,11 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       await showZaken(zaakZoekObject());
 
       await clickAssignToMe();
+      await waitFor(() => expect(assignToMeButton()).toBeDisabled());
       httpTestingController
         .expectOne("/rest/zaken/lijst/toekennen/mij")
         .flush(fromPartial<GeneratedType<"RestZaakOverzicht">>({}));
-      await sleep();
-      fixture.detectChanges();
+      await waitFor(() => expect(assignToMeButton()).toBeEnabled());
 
       expect(screen.queryByText("testuser-1")).toBeNull();
       expect(assignToMeButton()).toBeVisible();
@@ -267,10 +264,8 @@ describe(ZakenWerkvoorraadComponent.name, () => {
 
       const user = userEvent.setup();
       await user.click(buttonA);
-      await sleep();
-      fixture.detectChanges();
 
-      expect(buttonA).toBeDisabled();
+      await waitFor(() => expect(buttonA).toBeDisabled());
       expect(buttonB).toBeEnabled();
     });
 
@@ -301,18 +296,17 @@ describe(ZakenWerkvoorraadComponent.name, () => {
           behandelaar: { username: "user1", naam: "testuser-1" },
         }),
       );
-      await sleep();
-      await sleep();
-      fixture.detectChanges();
 
-      expect(screen.getByText("testuser-1")).toBeInTheDocument();
+      expect(await screen.findByText("testuser-1")).toBeInTheDocument();
       // the error dialog of the failed request hides the page behind it
-      expect(
-        screen.getByRole("button", {
-          name: "actie.mij.toekennen",
-          hidden: true,
-        }),
-      ).toBeEnabled();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", {
+            name: "actie.mij.toekennen",
+            hidden: true,
+          }),
+        ).toBeEnabled(),
+      );
     });
   });
 
@@ -340,7 +334,6 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       await user.click(
         screen.getByRole("checkbox", { name: "actie.selecteren" }),
       );
-      fixture.detectChanges();
       expect(screen.getByText("fakeOudeBehandelaar")).toBeVisible();
     }
 
@@ -374,10 +367,8 @@ describe(ZakenWerkvoorraadComponent.name, () => {
         "fakeZaakUuid",
         fromPartial<GeneratedType<"ScreenEvent">>({ opcode: "UPDATED" }),
       );
-      fixture.detectChanges();
-      fixture.detectChanges();
 
-      expect(screen.getByText("fakeNieuweGroep")).toBeVisible();
+      expect(await screen.findByText("fakeNieuweGroep")).toBeVisible();
       expect(screen.getByText("fakeNieuweBehandelaar")).toBeVisible();
       expectRowStillExpandedAndSelected();
     });
@@ -394,11 +385,8 @@ describe(ZakenWerkvoorraadComponent.name, () => {
           behandelaar: { username: "user1", naam: "testuser-1" },
         }),
       );
-      await sleep();
-      fixture.detectChanges();
-      fixture.detectChanges();
 
-      expect(screen.getByText("testuser-1")).toBeVisible();
+      expect(await screen.findByText("testuser-1")).toBeVisible();
       expectRowStillExpandedAndSelected();
     });
   });
@@ -886,15 +874,11 @@ describe(ZakenWerkvoorraadComponent.name, () => {
 
   describe("when the search index shows a change to zaken", () => {
     async function answerSearches() {
-      await sleep();
-      fixture.detectChanges();
-      await sleep();
-      const requests = httpTestingController.match("/rest/zoeken/list");
+      const requests = await openSearches();
       requests.forEach((request) =>
         request.flush({ totaal: 0, resultaten: [], filters: {} }),
       );
       await sleep();
-      fixture.detectChanges();
       return requests;
     }
 
@@ -914,14 +898,8 @@ describe(ZakenWerkvoorraadComponent.name, () => {
 
   describe("a text filter when a search fails", () => {
     async function answerSearches(answer: (request: TestRequest) => void) {
+      (await openSearches()).forEach(answer);
       await sleep();
-      fixture.detectChanges();
-      await sleep();
-      httpTestingController.match("/rest/zoeken/list").forEach(answer);
-      await sleep();
-      fixture.detectChanges();
-      await sleep();
-      fixture.detectChanges();
     }
 
     const succeed = (request: TestRequest) =>
@@ -949,7 +927,7 @@ describe(ZakenWerkvoorraadComponent.name, () => {
       await user.tab();
       await answerSearches(fail);
 
-      expect(textFilter).toHaveValue("fakeFoundText");
+      await waitFor(() => expect(textFilter).toHaveValue("fakeFoundText"));
     });
   });
 });

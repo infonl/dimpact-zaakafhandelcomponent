@@ -3,108 +3,85 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { Component, signal } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import { MatErrorHarness } from "@angular/material/form-field/testing";
-import { MatSlideToggleModule } from "@angular/material/slide-toggle";
-import { MatSlideToggleHarness } from "@angular/material/slide-toggle/testing";
+import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { provideTranslateService } from "@ngx-translate/core";
-import { CapitalizeFirstLetterPipe } from "../../pipes/capitalizeFirstLetter.pipe";
+import { render, screen, waitFor } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { ZacToggle } from "./toggle";
 
 type SimpleForm = { enabled: FormControl<boolean | null> };
 
-const makeForm = (
+const setup = async (
   control: FormControl<boolean | null> = new FormControl(false),
-): FormGroup<SimpleForm> => new FormGroup<SimpleForm>({ enabled: control });
+) => {
+  await render(`<zac-toggle [form]="form" key="enabled" />`, {
+    imports: [ZacToggle],
+    componentProperties: {
+      form: new FormGroup<SimpleForm>({ enabled: control }),
+    },
+    providers: [provideTranslateService()],
+  });
+  return { control, user: userEvent.setup() };
+};
 
-@Component({
-  imports: [ZacToggle],
-  template: `<zac-toggle [form]="form()" key="enabled" [label]="label()" />`,
-})
-class HostComponent {
-  readonly form = signal(makeForm());
-  readonly label = signal<string | undefined>(undefined);
-}
+const toggle = () => screen.getByRole("switch", { name: "Enabled" });
 
 describe(ZacToggle.name, () => {
-  let fixture: ComponentFixture<HostComponent>;
-  let host: HostComponent;
-  let loader: HarnessLoader;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [
-        HostComponent,
-        ReactiveFormsModule,
-        MatSlideToggleModule,
-        CapitalizeFirstLetterPipe,
-      ],
-      providers: [provideTranslateService()],
-    }).compileComponents();
-
-    fixture = TestBed.createComponent(HostComponent);
-    host = fixture.componentInstance;
-    loader = TestbedHarnessEnvironment.loader(fixture);
-    fixture.detectChanges();
-  });
-
   it("reflects form control value — off when false", async () => {
-    host.form().controls.enabled.setValue(false);
-    fixture.detectChanges();
-    const toggle = await loader.getHarness(MatSlideToggleHarness);
-    expect(await toggle.isChecked()).toBe(false);
+    await setup(new FormControl(false));
+
+    expect(toggle()).not.toBeChecked();
   });
 
   it("reflects form control value — on when true", async () => {
-    host.form().controls.enabled.setValue(true);
-    fixture.detectChanges();
-    const toggle = await loader.getHarness(MatSlideToggleHarness);
-    expect(await toggle.isChecked()).toBe(true);
+    await setup(new FormControl(true));
+
+    expect(toggle()).toBeChecked();
+  });
+
+  it("follows a value that is set on the form control later", async () => {
+    const { control } = await setup();
+
+    control.setValue(true);
+
+    await waitFor(() => expect(toggle()).toBeChecked());
   });
 
   it("updates the form control when the user toggles", async () => {
-    const toggle = await loader.getHarness(MatSlideToggleHarness);
-    await toggle.check();
-    expect(host.form().controls.enabled.value).toBe(true);
+    const { control, user } = await setup();
+
+    await user.click(toggle());
+
+    expect(control.value).toBe(true);
   });
 
   it("is disabled when the form control is disabled", async () => {
-    host.form().controls.enabled.disable();
-    fixture.detectChanges();
-    const toggle = await loader.getHarness(MatSlideToggleHarness);
-    expect(await toggle.isDisabled()).toBe(true);
+    const { control } = await setup();
+
+    control.disable();
+
+    await waitFor(() => expect(toggle()).toBeDisabled());
   });
 
-  it("shows mat-error when the control has a validation error", async () => {
-    const control = new FormControl<boolean | null>(null, Validators.required);
-    host.form.set(new FormGroup<SimpleForm>({ enabled: control }));
-    fixture.detectChanges();
-    control.setErrors({ required: true });
-    fixture.detectChanges();
-    const errors = await loader.getAllHarnesses(MatErrorHarness);
-    expect(errors.length).toBeGreaterThan(0);
+  it("shows the error when the control has a validation error", async () => {
+    const { control } = await setup(
+      new FormControl<boolean | null>(null, Validators.required),
+    );
+
+    control.markAsTouched();
+
+    expect(await screen.findByText("validators.required")).toBeInTheDocument();
   });
 
-  it("hides mat-error when the control has no errors", async () => {
-    fixture.detectChanges();
-    const errors = await loader.getAllHarnesses(MatErrorHarness);
-    expect(errors.length).toBe(0);
+  it("shows no error when the control has no errors", async () => {
+    await setup();
+
+    expect(screen.queryByText("validators.required")).not.toBeInTheDocument();
   });
 
   it("is required when the control has the required validator", async () => {
-    const control = new FormControl<boolean | null>(null, Validators.required);
-    host.form.set(new FormGroup<SimpleForm>({ enabled: control }));
-    fixture.detectChanges();
-    const toggle = await loader.getHarness(MatSlideToggleHarness);
-    expect(await toggle.isRequired()).toBe(true);
+    await setup(new FormControl<boolean | null>(null, Validators.required));
+
+    expect(toggle()).toHaveAttribute("aria-required", "true");
   });
 });

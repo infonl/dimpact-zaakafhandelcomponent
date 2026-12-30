@@ -18,7 +18,7 @@ import { MatPaginatorIntl } from "@angular/material/paginator";
 import { ActivatedRoute, provideRouter } from "@angular/router";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { UtilService } from "src/app/core/service/util.service";
@@ -103,9 +103,14 @@ describe(InboxDocumentenListComponent.name, () => {
 
   async function settle() {
     await sleep();
-    fixture.detectChanges();
     await sleep();
-    fixture.detectChanges();
+  }
+
+  async function waitUntilLoaded() {
+    await settle();
+    await waitFor(() =>
+      expect(screen.queryByText("msg.loading")).not.toBeInTheDocument(),
+    );
   }
 
   async function showDocuments(
@@ -116,15 +121,19 @@ describe(InboxDocumentenListComponent.name, () => {
     listRequests().forEach((request) =>
       request.flush({ totaal, resultaten: documents }),
     );
-    await settle();
+    await waitUntilLoaded();
   }
 
   async function lastListRequestBody() {
     await settle();
-    const requests = listRequests();
+    const requests = await waitFor(() => {
+      const pendingRequests = listRequests();
+      expect(pendingRequests).not.toHaveLength(0);
+      return pendingRequests;
+    });
     const body = requests[requests.length - 1].request.body;
     requests.forEach((request) => request.flush({ totaal: 0, resultaten: [] }));
-    await settle();
+    await waitUntilLoaded();
     return body;
   }
 
@@ -257,9 +266,11 @@ describe(InboxDocumentenListComponent.name, () => {
       listRequests().forEach((request) =>
         request.flush(null, { status: 400, statusText: "Bad Request" }),
       );
-      await settle();
+      expect(await screen.findByRole("dialog")).toBeInTheDocument();
       TestBed.inject(MatDialog).closeAll();
-      await settle();
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
     }
 
     it("stops announcing that it is loading", async () => {
@@ -267,8 +278,10 @@ describe(InboxDocumentenListComponent.name, () => {
 
       await failSearch();
 
+      expect(
+        await screen.findByText("msg.geen.gegevens.gevonden"),
+      ).toBeVisible();
       expect(screen.queryByText("msg.loading")).toBeNull();
-      expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
     });
 
     it("searches again when the sorting changes", async () => {
@@ -291,7 +304,7 @@ describe(InboxDocumentenListComponent.name, () => {
       );
       await failSearch();
 
-      expect(screen.getByText("1 - 10 msg.pagina 30")).toBeVisible();
+      expect(await screen.findByText("1 - 10 msg.pagina 30")).toBeVisible();
 
       await user.click(
         screen.getByRole("button", { name: "actie.pagina.volgende" }),
@@ -482,7 +495,6 @@ describe(InboxDocumentenListComponent.name, () => {
       }),
     );
     await sleep();
-    fixture.detectChanges();
 
     expect(screen.getByText("informatieobject.koppelen.uitleg")).toBeVisible();
   });

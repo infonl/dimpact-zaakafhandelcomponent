@@ -106,7 +106,6 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
   >;
   let dialogOpen: jest.SpyInstance;
   let container: HTMLElement;
-  let detectChanges: () => void;
 
   const user = userEvent.setup({ delay: null });
 
@@ -120,13 +119,10 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
       ],
     });
     container = view.container;
-    detectChanges = () => view.detectChanges();
-    // the mat-table creates its row views in one pass and binds the cells in the next
-    view.detectChanges();
   }
 
   function fileInput() {
-    // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access -- the file input is `display: none` and label-less by design; the upload button opens it programmatically, so it is not in the accessibility tree
+    // eslint-disable-next-line testing-library/no-node-access -- the file input is `display: none` and label-less by design; the upload button opens it programmatically, so it is not in the accessibility tree
     const input = container.querySelector<HTMLElement>('input[type="file"]');
     return required(input, "file input");
   }
@@ -192,7 +188,7 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
     expect(screen.getByText("test-key")).toBeVisible();
     expect(screen.getByText("Test documentation")).toBeVisible();
     expect(
-      // eslint-disable-next-line no-restricted-syntax, testing-library/no-node-access -- zac-static-text renders a <label> that is not associated with a form control, so its value cannot be reached by role or label query
+      // eslint-disable-next-line testing-library/no-node-access -- zac-static-text renders a <label> that is not associated with a form control, so its value cannot be reached by role or label query
       container.querySelector('zac-static-text[label="versie"]'),
     ).toHaveTextContent("2");
   });
@@ -228,15 +224,12 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
 
       await user.click(downloadButton());
       await sleep();
-      detectChanges();
 
       expect(downloadButton()).toBeDisabled();
 
       finishDownload({});
-      await sleep();
-      detectChanges();
 
-      expect(downloadButton()).toBeEnabled();
+      await waitFor(() => expect(downloadButton()).toBeEnabled());
     });
   });
 
@@ -354,7 +347,6 @@ describe(BpmnProcessDefinitionItemComponent.name, () => {
 
     await user.upload(fileInput(), new File(["{}"], "form-missing.json"));
     await sleep();
-    detectChanges();
 
     await waitFor(() =>
       expect(

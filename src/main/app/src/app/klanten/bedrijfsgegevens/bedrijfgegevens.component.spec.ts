@@ -3,20 +3,16 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { HarnessLoader } from "@angular/cdk/testing";
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { HttpTestingController } from "@angular/common/http/testing";
-import { ComponentRef } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatButtonHarness } from "@angular/material/button/testing";
-import { MatIconHarness } from "@angular/material/icon/testing";
-import { MatProgressSpinnerHarness } from "@angular/material/progress-spinner/testing";
+import {
+  HttpTestingController,
+  TestRequest,
+} from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { EMPTY } from "rxjs";
 import { fromPartial, reconnectWebsocket } from "src/test-helpers";
-import { sleep } from "../../../../setupJest";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { BetrokkeneIdentificatie } from "../../zaken/model/betrokkeneIdentificatie";
@@ -40,13 +36,6 @@ function makeBedrijfsprofiel(
 
 describe(BedrijfsgegevensComponent.name, () => {
   const user = userEvent.setup();
-  let fixture: ComponentFixture<BedrijfsgegevensComponent>;
-  let componentRef: ComponentRef<BedrijfsgegevensComponent>;
-  let loader: HarnessLoader;
-  let httpController: HttpTestingController;
-
-  let klantenService: KlantenService;
-  let foutAfhandelen: jest.SpyInstance;
 
   const betrokkeneIdentificatie = fromPartial<BetrokkeneIdentificatie>({
     type: "VN",
@@ -70,113 +59,106 @@ describe(BedrijfsgegevensComponent.name, () => {
     identificatieType: betrokkeneIdentificatie.type,
   });
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      imports: [BedrijfsgegevensComponent],
-      providers: [provideTranslateService(), KlantenService],
+  async function renderBedrijfsgegevens(
+    zaak: Partial<GeneratedType<"RestZaak">> = {},
+  ) {
+    const foutAfhandelen = jest.fn().mockReturnValue(EMPTY);
+    const { rerender } = await render(BedrijfsgegevensComponent, {
+      inputs: { zaak: { ...testZaak, ...zaak } },
+      providers: [provideTranslateService()],
+      configureTestBed: (testBed) => {
+        jest
+          .spyOn(testBed.inject(FoutAfhandelingService), "foutAfhandelen")
+          .mockImplementation(foutAfhandelen);
+        const klantenService = testBed.inject(KlantenService);
+        jest.spyOn(klantenService, "readBedrijf").mockReturnValue({
+          ...klantenService.readBedrijf(betrokkeneIdentificatie),
+          retry: false,
+        });
+      },
     });
+    return { rerender, foutAfhandelen };
+  }
 
-    foutAfhandelen = jest
-      .spyOn(TestBed.inject(FoutAfhandelingService), "foutAfhandelen")
-      .mockReturnValue(EMPTY);
+  function requestTo(url: string): Promise<TestRequest> {
+    return waitFor(() => TestBed.inject(HttpTestingController).expectOne(url));
+  }
 
-    klantenService = TestBed.inject(KlantenService);
-    jest.spyOn(klantenService, "readBedrijf").mockReturnValue({
-      ...klantenService.readBedrijf(betrokkeneIdentificatie),
-      retry: false,
-    });
-
-    fixture = TestBed.createComponent(BedrijfsgegevensComponent);
-
-    componentRef = fixture.componentRef;
-    componentRef.setInput("zaak", testZaak);
-
-    loader = TestbedHarnessEnvironment.loader(fixture);
-    httpController = TestBed.inject(HttpTestingController);
-
-    fixture.detectChanges();
-  });
+  async function answerBedrijf(
+    bedrijf: Partial<GeneratedType<"RestBedrijf">> = {},
+  ) {
+    (await requestTo(vestigingUrl)).flush({ ...testBedrijf, ...bedrijf });
+    expect(
+      await screen.findByRole("link", { name: "actie.bedrijf.bekijken" }),
+    ).toBeInTheDocument();
+  }
 
   describe("while loading", () => {
     it("should show a spinner", async () => {
-      const spinner = await loader.getHarnessOrNull(MatProgressSpinnerHarness);
-      expect(spinner).toBeTruthy();
+      await renderBedrijfsgegevens();
+
+      expect(screen.getByRole("progressbar")).toBeInTheDocument();
     });
   });
 
   describe("rechten", () => {
     it("should show the edit button when toevoegenInitiatorBedrijf is true", async () => {
-      componentRef.setInput(
-        "zaak",
-        fromPartial<GeneratedType<"RestZaak">>({
-          ...testZaak,
-          rechten: {
-            canToevoegenInitiatorBedrijf: true,
-            canVerwijderenInitiator: false,
-          },
+      await renderBedrijfsgegevens({
+        rechten: fromPartial({
+          canToevoegenInitiatorBedrijf: true,
+          canVerwijderenInitiator: false,
         }),
-      );
-      fixture.detectChanges();
+      });
 
-      const button = await loader.getHarnessOrNull(
-        MatButtonHarness.with({
-          selector: '[title="actie.initiator.wijzigen"]',
-        }),
-      );
-      expect(button).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "actie.initiator.wijzigen" }),
+      ).toBeInTheDocument();
     });
 
     it("should not show the edit button when toevoegenInitiatorBedrijf is false", async () => {
-      const button = await loader.getHarnessOrNull(
-        MatButtonHarness.with({
-          selector: '[title="actie.initiator.wijzigen"]',
-        }),
-      );
-      expect(button).toBeNull();
+      await renderBedrijfsgegevens();
+
+      expect(
+        screen.queryByRole("button", { name: "actie.initiator.wijzigen" }),
+      ).not.toBeInTheDocument();
     });
 
     it("should show the delete button when verwijderenInitiator is true", async () => {
-      componentRef.setInput(
-        "zaak",
-        fromPartial<GeneratedType<"RestZaak">>({
-          ...testZaak,
-          rechten: {
-            canToevoegenInitiatorBedrijf: false,
-            canVerwijderenInitiator: true,
-          },
+      await renderBedrijfsgegevens({
+        rechten: fromPartial({
+          canToevoegenInitiatorBedrijf: false,
+          canVerwijderenInitiator: true,
         }),
-      );
-      fixture.detectChanges();
+      });
 
-      const button = await loader.getHarnessOrNull(
-        MatButtonHarness.with({ selector: '[title="actie.ontkoppelen"]' }),
-      );
-      expect(button).toBeTruthy();
+      expect(
+        screen.getByRole("button", { name: "actie.ontkoppelen" }),
+      ).toBeInTheDocument();
     });
 
     it("should not show the delete button when verwijderenInitiator is false", async () => {
-      const button = await loader.getHarnessOrNull(
-        MatButtonHarness.with({ selector: '[title="actie.ontkoppelen"]' }),
-      );
-      expect(button).toBeNull();
+      await renderBedrijfsgegevens();
+
+      expect(
+        screen.queryByRole("button", { name: "actie.ontkoppelen" }),
+      ).not.toBeInTheDocument();
     });
   });
 
   describe("on successful load", () => {
-    beforeEach(async () => {
-      const request = httpController.expectOne(vestigingUrl);
-      request.flush(testBedrijf);
-      await sleep();
-      fixture.detectChanges();
-    });
+    it("should expand the panel", async () => {
+      await renderBedrijfsgegevens();
+      await answerBedrijf();
 
-    it("should expand the panel", () => {
       expect(
         screen.getByRole("button", { expanded: true }),
       ).toBeInTheDocument();
     });
 
-    it("should show the visit link", () => {
+    it("should show the visit link", async () => {
+      await renderBedrijfsgegevens();
+      await answerBedrijf();
+
       expect(
         screen.getByRole("link", { name: "actie.bedrijf.bekijken" }),
       ).toBeInTheDocument();
@@ -184,116 +166,80 @@ describe(BedrijfsgegevensComponent.name, () => {
   });
 
   describe("type display", () => {
-    beforeEach(async () => {
-      const request = httpController.expectOne(vestigingUrl);
-      request.flush({ ...testBedrijf, type: "fakeType1" });
-      await sleep();
-      fixture.detectChanges();
-    });
+    it("renders the bedrijf type from bedrijfQuery data, not the identificatieType", async () => {
+      await renderBedrijfsgegevens();
+      await answerBedrijf({ type: "fakeType1" });
 
-    it("renders the bedrijf type from bedrijfQuery data, not the identificatieType", () => {
       expect(screen.getByText("fake-type1")).toBeInTheDocument();
     });
   });
 
   describe("zaakSpecificContactDetails", () => {
     it("renders the zaak-specific telephoneNumber when set, overriding the bedrijf telefoonnummer", async () => {
-      componentRef.setInput(
-        "zaak",
-        fromPartial<GeneratedType<"RestZaak">>({
-          ...testZaak,
-          zaakSpecificContactDetails: {
-            telephoneNumber: "0612345678",
-            emailAddress: null,
-          },
-        }),
-      );
+      await renderBedrijfsgegevens({
+        zaakSpecificContactDetails: {
+          telephoneNumber: "0612345678",
+          emailAddress: null,
+        },
+      });
 
-      const request = httpController.expectOne(vestigingUrl);
-      request.flush({ ...testBedrijf, telefoonnummer: "0299123456" });
-      await sleep();
-      fixture.detectChanges();
+      await answerBedrijf({ telefoonnummer: "0299123456" });
 
       expect(screen.getByText("0612345678")).toBeInTheDocument();
       expect(screen.queryByText("0299123456")).not.toBeInTheDocument();
     });
 
     it("renders the zaak-specific emailAddress when set, overriding the bedrijf emailadres", async () => {
-      componentRef.setInput(
-        "zaak",
-        fromPartial<GeneratedType<"RestZaak">>({
-          ...testZaak,
-          zaakSpecificContactDetails: {
-            telephoneNumber: null,
-            emailAddress: "zaak@example.com",
-          },
-        }),
-      );
+      await renderBedrijfsgegevens({
+        zaakSpecificContactDetails: {
+          telephoneNumber: null,
+          emailAddress: "zaak@example.com",
+        },
+      });
 
-      const request = httpController.expectOne(vestigingUrl);
-      request.flush({ ...testBedrijf, emailadres: "bedrijf@example.com" });
-      await sleep();
-      fixture.detectChanges();
+      await answerBedrijf({ emailadres: "bedrijf@example.com" });
 
       expect(screen.getByText("zaak@example.com")).toBeInTheDocument();
       expect(screen.queryByText("bedrijf@example.com")).not.toBeInTheDocument();
     });
 
     it("falls back to the bedrijf telefoonnummer and emailadres when zaakSpecificContactDetails is absent", async () => {
-      const request = httpController.expectOne(vestigingUrl);
-      request.flush({
-        ...testBedrijf,
+      await renderBedrijfsgegevens();
+      await answerBedrijf({
         telefoonnummer: "0299123456",
         emailadres: "bedrijf@example.com",
       });
-      await sleep();
-      fixture.detectChanges();
 
       expect(screen.getByText("0299123456")).toBeInTheDocument();
       expect(screen.getByText("bedrijf@example.com")).toBeInTheDocument();
     });
 
     it("falls back per-field to bedrijf data when only one zaak-specific contact value is set", async () => {
-      componentRef.setInput(
-        "zaak",
-        fromPartial<GeneratedType<"RestZaak">>({
-          ...testZaak,
-          zaakSpecificContactDetails: {
-            telephoneNumber: "0612345678",
-            emailAddress: null,
-          },
-        }),
-      );
+      await renderBedrijfsgegevens({
+        zaakSpecificContactDetails: {
+          telephoneNumber: "0612345678",
+          emailAddress: null,
+        },
+      });
 
-      const request = httpController.expectOne(vestigingUrl);
-      request.flush({
-        ...testBedrijf,
+      await answerBedrijf({
         telefoonnummer: "0299123456",
         emailadres: "bedrijf@example.com",
       });
-      await sleep();
-      fixture.detectChanges();
 
       expect(screen.getByText("0612345678")).toBeInTheDocument();
       expect(screen.getByText("bedrijf@example.com")).toBeInTheDocument();
     });
 
     it("shows the aanvraagspecifiek hint when telephoneNumber comes from contact details", async () => {
-      componentRef.setInput(
-        "zaak",
-        fromPartial<GeneratedType<"RestZaak">>({
-          ...testZaak,
-          zaakSpecificContactDetails: {
-            telephoneNumber: "0612345678",
-            emailAddress: null,
-          },
-        }),
-      );
+      await renderBedrijfsgegevens({
+        zaakSpecificContactDetails: {
+          telephoneNumber: "0612345678",
+          emailAddress: null,
+        },
+      });
 
-      const request = httpController.expectOne(vestigingUrl);
-      request.flush({ ...testBedrijf, telefoonnummer: "0299123456" });
-      await sleep();
-      fixture.detectChanges();
+      await answerBedrijf({ telefoonnummer: "0299123456" });
 
       expect(
         screen.getByText("initiator.aanvraagspecifiek-telefoonnummer"),
@@ -301,21 +247,14 @@ describe(BedrijfsgegevensComponent.name, () => {
     });
 
     it("shows the aanvraagspecifiek hint when emailAddress comes from contact details", async () => {
-      componentRef.setInput(
-        "zaak",
-        fromPartial<GeneratedType<"RestZaak">>({
-          ...testZaak,
-          zaakSpecificContactDetails: {
-            telephoneNumber: null,
-            emailAddress: "zaak@example.com",
-          },
-        }),
-      );
+      await renderBedrijfsgegevens({
+        zaakSpecificContactDetails: {
+          telephoneNumber: null,
+          emailAddress: "zaak@example.com",
+        },
+      });
 
-      const request = httpController.expectOne(vestigingUrl);
-      request.flush({ ...testBedrijf, emailadres: "bedrijf@example.com" });
-      await sleep();
-      fixture.detectChanges();
+      await answerBedrijf({ emailadres: "bedrijf@example.com" });
 
       expect(
         screen.getByText("initiator.aanvraagspecifiek-emailadres"),
@@ -323,14 +262,11 @@ describe(BedrijfsgegevensComponent.name, () => {
     });
 
     it("does not show any aanvraagspecifiek hint when no zaak-specific contact details are set", async () => {
-      const request = httpController.expectOne(vestigingUrl);
-      request.flush({
-        ...testBedrijf,
+      await renderBedrijfsgegevens();
+      await answerBedrijf({
         telefoonnummer: "0299123456",
         emailadres: "bedrijf@example.com",
       });
-      await sleep();
-      fixture.detectChanges();
 
       expect(
         screen.queryByText("initiator.aanvraagspecifiek-telefoonnummer"),
@@ -355,17 +291,12 @@ describe(BedrijfsgegevensComponent.name, () => {
   ])(
     "Error handling fetching vestiging",
     ({ status, iconName, statusText }) => {
-      beforeEach(() => {
-        const request = httpController.expectOne(vestigingUrl);
-        request.flush(null, { status, statusText });
-      });
-
       it("should display the icon", async () => {
-        await sleep();
-        const icon = await loader.getHarnessOrNull(
-          MatIconHarness.with({ name: iconName }),
-        );
-        expect(icon).toBeTruthy();
+        await renderBedrijfsgegevens();
+
+        (await requestTo(vestigingUrl)).flush(null, { status, statusText });
+
+        expect(await screen.findByText(iconName)).toBeInTheDocument();
       });
     },
   );
@@ -378,56 +309,59 @@ describe(BedrijfsgegevensComponent.name, () => {
       await user.click(
         screen.getByRole("button", { name: "bedrijf.profiel.ophalen" }),
       );
-      fixture.detectChanges();
-      await sleep();
     }
 
-    async function flushProfiel(
+    async function answerProfiel(
       url: string,
-      profiel: GeneratedType<"RestBedrijfsprofiel">,
+      profiel: Partial<GeneratedType<"RestBedrijfsprofiel">> = {},
     ) {
-      httpController.expectOne(url).flush(profiel);
-      await sleep();
-      fixture.detectChanges();
+      (await requestTo(url)).flush(makeBedrijfsprofiel(profiel));
+    }
+
+    async function failProfiel(
+      url: string,
+      status: number,
+      statusText: string,
+    ) {
+      (await requestTo(url)).flush(null, { status, statusText });
     }
 
     describe("for a vestiging", () => {
-      beforeEach(async () => {
-        const request = httpController.expectOne(vestigingUrl);
-        request.flush(
-          fromPartial<GeneratedType<"RestBedrijf">>({
-            ...testBedrijf,
-            vestigingsnummer: "12345678",
-            kvkNummer: "12345678",
-          }),
-        );
-        await sleep();
-        fixture.detectChanges();
-      });
+      async function renderVestiging() {
+        const { foutAfhandelen } = await renderBedrijfsgegevens();
+        await answerBedrijf({
+          vestigingsnummer: "12345678",
+          kvkNummer: "12345678",
+        });
+        return { foutAfhandelen };
+      }
 
-      it("fetches the vestigingsprofiel and not the basisprofiel without clicking the button", () => {
-        httpController.expectOne(vestigingsprofielUrl);
-        httpController.expectNone(basisprofielUrl);
+      it("fetches the vestigingsprofiel and not the basisprofiel without clicking the button", async () => {
+        await renderVestiging();
+
+        expect(await requestTo(vestigingsprofielUrl)).toBeDefined();
+        TestBed.inject(HttpTestingController).expectNone(basisprofielUrl);
       });
 
       it("renders the bezoekadres and correspondentieadres from the vestigingsprofiel without clicking the button", async () => {
-        await flushProfiel(
-          vestigingsprofielUrl,
-          makeBedrijfsprofiel({
-            adressen: [
-              {
-                type: "correspondentieadres",
-                volledigAdres: "Piersonstraat 7, 7103HA Winterswijk",
-              },
-              {
-                type: "bezoekadres",
-                volledigAdres: "Jaspersweg 11, 7103AV Winterswijk",
-              },
-            ],
-          }),
-        );
+        await renderVestiging();
 
-        expect(screen.getByText("correspondentieadres")).toBeInTheDocument();
+        await answerProfiel(vestigingsprofielUrl, {
+          adressen: [
+            {
+              type: "correspondentieadres",
+              volledigAdres: "Piersonstraat 7, 7103HA Winterswijk",
+            },
+            {
+              type: "bezoekadres",
+              volledigAdres: "Jaspersweg 11, 7103AV Winterswijk",
+            },
+          ],
+        });
+
+        expect(
+          await screen.findByText("correspondentieadres"),
+        ).toBeInTheDocument();
         expect(
           screen.getByText("Piersonstraat 7, 7103HA Winterswijk"),
         ).toBeInTheDocument();
@@ -438,66 +372,71 @@ describe(BedrijfsgegevensComponent.name, () => {
       });
 
       it("does not render the other profiel details before the button is clicked", async () => {
-        await flushProfiel(
-          vestigingsprofielUrl,
-          makeBedrijfsprofiel({
-            website: "https://test.nl",
-            rsin: "123456789",
-          }),
-        );
+        await renderVestiging();
 
+        await answerProfiel(vestigingsprofielUrl, {
+          website: "https://test.nl",
+          rsin: "123456789",
+        });
+
+        expect(await screen.findByText("bezoekadres")).toBeInTheDocument();
         expect(screen.queryByText("https://test.nl")).not.toBeInTheDocument();
         expect(screen.queryByText("123456789")).not.toBeInTheDocument();
       });
 
       it("shows that the bedrijf is no longer known at the KvK instead of the adressen when the vestigingsprofiel is not found", async () => {
-        httpController
-          .expectOne(vestigingsprofielUrl)
-          .flush(null, { status: 404, statusText: "fakeNotFound" });
-        await sleep();
-        fixture.detectChanges();
+        await renderVestiging();
 
+        await failProfiel(vestigingsprofielUrl, 404, "fakeNotFound");
+
+        expect(
+          await screen.findByText("msg.hint.kvk.outdated"),
+        ).toBeInTheDocument();
         expect(screen.getByText("adres")).toBeInTheDocument();
-        expect(screen.getByText("msg.hint.kvk.outdated")).toBeInTheDocument();
       });
 
       it("shows a KvK error instead of the adressen when fetching the vestigingsprofiel fails otherwise", async () => {
-        httpController
-          .expectOne(vestigingsprofielUrl)
-          .flush(null, { status: 403, statusText: "fakeForbidden" });
-        await sleep();
-        fixture.detectChanges();
+        await renderVestiging();
 
-        expect(screen.getByText("adres")).toBeInTheDocument();
+        await failProfiel(vestigingsprofielUrl, 403, "fakeForbidden");
+
         expect(
-          screen.getByText("msg.hint.kvk.other-error"),
+          await screen.findByText("msg.hint.kvk.other-error"),
         ).toBeInTheDocument();
+        expect(screen.getByText("adres")).toBeInTheDocument();
       });
 
-      it("shows that the adressen are being fetched while fetching the vestigingsprofiel", () => {
+      it("shows that the adressen are being fetched while fetching the vestigingsprofiel", async () => {
+        await renderVestiging();
+
         expect(
-          screen.getByRole("progressbar", { name: "bedrijf.adressen.laden" }),
+          await screen.findByRole("progressbar", {
+            name: "bedrijf.adressen.laden",
+          }),
         ).toBeInTheDocument();
       });
 
       it("does not show that the adressen are being fetched once the vestigingsprofiel is fetched", async () => {
-        await flushProfiel(vestigingsprofielUrl, makeBedrijfsprofiel());
+        await renderVestiging();
 
+        await answerProfiel(vestigingsprofielUrl);
+
+        expect(await screen.findByText("bezoekadres")).toBeInTheDocument();
         expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
       });
 
       it("fetches the vestigingsprofiel again when the button is clicked after fetching the vestigingsprofiel failed", async () => {
-        httpController
-          .expectOne(vestigingsprofielUrl)
-          .flush(null, { status: 404, statusText: "fakeNotFound" });
-        await sleep();
-        fixture.detectChanges();
+        await renderVestiging();
+        await failProfiel(vestigingsprofielUrl, 404, "fakeNotFound");
+        expect(
+          await screen.findByText("msg.hint.kvk.outdated"),
+        ).toBeInTheDocument();
 
         await clickProfielOphalen();
-        await flushProfiel(vestigingsprofielUrl, makeBedrijfsprofiel());
+        await answerProfiel(vestigingsprofielUrl);
 
         expect(
-          screen.getByText("Teststraat 1, 1234AB Amsterdam"),
+          await screen.findByText("Teststraat 1, 1234AB Amsterdam"),
         ).toBeInTheDocument();
         expect(
           screen.queryByText("msg.hint.kvk.outdated"),
@@ -505,17 +444,16 @@ describe(BedrijfsgegevensComponent.name, () => {
       });
 
       it("shows the KvK error instead of the earlier fetched adressen when refetching the vestigingsprofiel fails", async () => {
-        await flushProfiel(vestigingsprofielUrl, makeBedrijfsprofiel());
+        await renderVestiging();
+        await answerProfiel(vestigingsprofielUrl);
+        expect(await screen.findByText("bezoekadres")).toBeInTheDocument();
 
         reconnectWebsocket();
-        await sleep();
-        httpController
-          .expectOne(vestigingsprofielUrl)
-          .flush(null, { status: 404, statusText: "fakeNotFound" });
-        await sleep();
-        fixture.detectChanges();
+        await failProfiel(vestigingsprofielUrl, 404, "fakeNotFound");
 
-        expect(screen.getByText("msg.hint.kvk.outdated")).toBeInTheDocument();
+        expect(
+          await screen.findByText("msg.hint.kvk.outdated"),
+        ).toBeInTheDocument();
         expect(screen.queryByText("bezoekadres")).not.toBeInTheDocument();
         expect(
           screen.queryByText("Teststraat 1, 1234AB Amsterdam"),
@@ -523,192 +461,197 @@ describe(BedrijfsgegevensComponent.name, () => {
       });
 
       it("does not open the error dialog when fetching the vestigingsprofiel fails, so that it does not close open dialogs", async () => {
-        httpController
-          .expectOne(vestigingsprofielUrl)
-          .flush(null, { status: 404, statusText: "fakeNotFound" });
-        await sleep();
+        const { foutAfhandelen } = await renderVestiging();
 
+        await failProfiel(vestigingsprofielUrl, 404, "fakeNotFound");
+
+        expect(
+          await screen.findByText("msg.hint.kvk.outdated"),
+        ).toBeInTheDocument();
         expect(foutAfhandelen).not.toHaveBeenCalled();
       });
 
       it("renders the adressen once after the button is clicked", async () => {
-        await flushProfiel(vestigingsprofielUrl, makeBedrijfsprofiel());
+        await renderVestiging();
+        await answerProfiel(vestigingsprofielUrl);
+        expect(await screen.findByText("bezoekadres")).toBeInTheDocument();
+
         await clickProfielOphalen();
 
+        expect(screen.getByText("website")).toBeInTheDocument();
         expect(
           screen.getAllByText("Teststraat 1, 1234AB Amsterdam"),
         ).toHaveLength(1);
       });
 
       it("renders totaalWerkzamePersonen after profiel is loaded", async () => {
+        await renderVestiging();
         await clickProfielOphalen();
-        await flushProfiel(
-          vestigingsprofielUrl,
-          makeBedrijfsprofiel({ totaalWerkzamePersonen: 25 }),
-        );
+
+        await answerProfiel(vestigingsprofielUrl, {
+          totaalWerkzamePersonen: 25,
+        });
 
         expect(
-          screen.getByText("totaal-werkzame-personen"),
+          await screen.findByText("totaal-werkzame-personen"),
         ).toBeInTheDocument();
         expect(screen.getByText("25")).toBeInTheDocument();
       });
 
       it("renders hoofdactiviteit after profiel is loaded", async () => {
+        await renderVestiging();
         await clickProfielOphalen();
-        await flushProfiel(
-          vestigingsprofielUrl,
-          makeBedrijfsprofiel({ sbiHoofdActiviteit: "Software" }),
-        );
 
-        expect(screen.getByText("hoofdactiviteit")).toBeInTheDocument();
+        await answerProfiel(vestigingsprofielUrl, {
+          sbiHoofdActiviteit: "Software",
+        });
+
+        expect(await screen.findByText("hoofdactiviteit")).toBeInTheDocument();
         expect(screen.getByText("Software")).toBeInTheDocument();
       });
 
       it("renders website after profiel is loaded", async () => {
+        await renderVestiging();
         await clickProfielOphalen();
-        await flushProfiel(
-          vestigingsprofielUrl,
-          makeBedrijfsprofiel({ website: "https://test.nl" }),
-        );
 
-        expect(screen.getByText("website")).toBeInTheDocument();
+        await answerProfiel(vestigingsprofielUrl, {
+          website: "https://test.nl",
+        });
+
+        expect(await screen.findByText("website")).toBeInTheDocument();
         expect(screen.getByText("https://test.nl")).toBeInTheDocument();
       });
     });
 
     describe("for a rechtspersoon", () => {
-      beforeEach(async () => {
-        const request = httpController.expectOne(vestigingUrl);
-        request.flush(
-          fromPartial<GeneratedType<"RestBedrijf">>({
-            type: "RECHTSPERSOON",
-            kvkNummer: "12345678",
-            naam: "Test Rechtspersoon BV",
-          }),
-        );
-        await sleep();
-        fixture.detectChanges();
-      });
+      async function renderRechtspersoon() {
+        const { foutAfhandelen } = await renderBedrijfsgegevens();
+        await answerBedrijf({
+          type: "RECHTSPERSOON",
+          identificatieType: "RSIN",
+          kvkNummer: "12345678",
+          vestigingsnummer: null,
+          naam: "Test Rechtspersoon BV",
+        });
+        return { foutAfhandelen };
+      }
 
-      it("fetches the basisprofiel and not the vestigingsprofiel without clicking the button", () => {
-        httpController.expectOne(basisprofielUrl);
-        httpController.expectNone(vestigingsprofielUrl);
+      it("fetches the basisprofiel and not the vestigingsprofiel without clicking the button", async () => {
+        await renderRechtspersoon();
+
+        expect(await requestTo(basisprofielUrl)).toBeDefined();
+        TestBed.inject(HttpTestingController).expectNone(vestigingsprofielUrl);
       });
 
       it("shows that the bedrijf is no longer known at the KvK instead of the adressen when the basisprofiel is not found", async () => {
-        httpController
-          .expectOne(basisprofielUrl)
-          .flush(null, { status: 404, statusText: "fakeNotFound" });
-        await sleep();
-        fixture.detectChanges();
+        await renderRechtspersoon();
 
-        expect(screen.getByText("msg.hint.kvk.outdated")).toBeInTheDocument();
+        await failProfiel(basisprofielUrl, 404, "fakeNotFound");
+
+        expect(
+          await screen.findByText("msg.hint.kvk.outdated"),
+        ).toBeInTheDocument();
       });
 
       it("shows a KvK error instead of the adressen when fetching the basisprofiel fails otherwise", async () => {
-        httpController
-          .expectOne(basisprofielUrl)
-          .flush(null, { status: 403, statusText: "fakeForbidden" });
-        await sleep();
-        fixture.detectChanges();
+        await renderRechtspersoon();
+
+        await failProfiel(basisprofielUrl, 403, "fakeForbidden");
 
         expect(
-          screen.getByText("msg.hint.kvk.other-error"),
+          await screen.findByText("msg.hint.kvk.other-error"),
         ).toBeInTheDocument();
       });
 
       it("does not open the error dialog when fetching the basisprofiel fails, so that it does not close open dialogs", async () => {
-        httpController
-          .expectOne(basisprofielUrl)
-          .flush(null, { status: 404, statusText: "fakeNotFound" });
-        await sleep();
+        const { foutAfhandelen } = await renderRechtspersoon();
 
+        await failProfiel(basisprofielUrl, 404, "fakeNotFound");
+
+        expect(
+          await screen.findByText("msg.hint.kvk.outdated"),
+        ).toBeInTheDocument();
         expect(foutAfhandelen).not.toHaveBeenCalled();
       });
 
       it("renders the adressen from the basisprofiel without clicking the button", async () => {
-        await flushProfiel(
-          basisprofielUrl,
-          makeBedrijfsprofiel({
-            adressen: [
-              {
-                type: "bezoekadres",
-                volledigAdres: "Jaspersweg 11, 7103AV Winterswijk",
-              },
-            ],
-          }),
-        );
+        await renderRechtspersoon();
 
-        expect(screen.getByText("bezoekadres")).toBeInTheDocument();
+        await answerProfiel(basisprofielUrl, {
+          adressen: [
+            {
+              type: "bezoekadres",
+              volledigAdres: "Jaspersweg 11, 7103AV Winterswijk",
+            },
+          ],
+        });
+
+        expect(await screen.findByText("bezoekadres")).toBeInTheDocument();
         expect(
           screen.getByText("Jaspersweg 11, 7103AV Winterswijk"),
         ).toBeInTheDocument();
       });
 
       it("renders rechtsvorm after profiel is loaded", async () => {
+        await renderRechtspersoon();
         await clickProfielOphalen();
-        await flushProfiel(
-          basisprofielUrl,
-          makeBedrijfsprofiel({ rechtsvorm: "BV" }),
-        );
 
-        expect(screen.getByText("rechtsvorm")).toBeInTheDocument();
+        await answerProfiel(basisprofielUrl, { rechtsvorm: "BV" });
+
+        expect(await screen.findByText("rechtsvorm")).toBeInTheDocument();
         expect(screen.getByText("BV")).toBeInTheDocument();
       });
 
       it("renders uitgebreideRechtsvorm after profiel is loaded", async () => {
+        await renderRechtspersoon();
         await clickProfielOphalen();
-        await flushProfiel(
-          basisprofielUrl,
-          makeBedrijfsprofiel({
-            uitgebreideRechtsvorm: "Besloten Vennootschap",
-          }),
-        );
 
-        expect(screen.getByText("uitgebreide-rechtsvorm")).toBeInTheDocument();
+        await answerProfiel(basisprofielUrl, {
+          uitgebreideRechtsvorm: "Besloten Vennootschap",
+        });
+
+        expect(
+          await screen.findByText("uitgebreide-rechtsvorm"),
+        ).toBeInTheDocument();
         expect(screen.getByText("Besloten Vennootschap")).toBeInTheDocument();
       });
 
       it("renders statutaireNaam after profiel is loaded", async () => {
+        await renderRechtspersoon();
         await clickProfielOphalen();
-        await flushProfiel(
-          basisprofielUrl,
-          makeBedrijfsprofiel({ statutaireNaam: "Test BV Statutair" }),
-        );
 
-        expect(screen.getByText("statutaire-naam")).toBeInTheDocument();
+        await answerProfiel(basisprofielUrl, {
+          statutaireNaam: "Test BV Statutair",
+        });
+
+        expect(await screen.findByText("statutaire-naam")).toBeInTheDocument();
         expect(screen.getByText("Test BV Statutair")).toBeInTheDocument();
       });
     });
 
     describe("when initiatorIdentificatie changes after profiel is loaded", () => {
-      beforeEach(async () => {
-        httpController.expectOne(vestigingUrl).flush(testBedrijf);
-        await sleep();
-        fixture.detectChanges();
-
+      it("hides the profiel of the previous initiator", async () => {
+        const { rerender } = await renderBedrijfsgegevens();
+        await answerBedrijf();
         await clickProfielOphalen();
-        await flushProfiel(
-          vestigingsprofielUrl,
-          makeBedrijfsprofiel({ website: "https://test.nl" }),
-        );
-      });
+        await answerProfiel(vestigingsprofielUrl, {
+          website: "https://test.nl",
+        });
+        expect(await screen.findByText("https://test.nl")).toBeInTheDocument();
 
-      it("hides the profiel of the previous initiator", () => {
-        expect(screen.getByText("https://test.nl")).toBeInTheDocument();
-
-        componentRef.setInput(
-          "zaak",
-          fromPartial<GeneratedType<"RestZaak">>({
-            ...testZaak,
-            initiatorIdentificatie: fromPartial<BetrokkeneIdentificatie>({
-              type: "VN",
-              kvkNummer: "99999999",
-              vestigingsnummer: "99999999",
+        await rerender({
+          inputs: {
+            zaak: fromPartial<GeneratedType<"RestZaak">>({
+              ...testZaak,
+              initiatorIdentificatie: fromPartial<BetrokkeneIdentificatie>({
+                type: "VN",
+                kvkNummer: "99999999",
+                vestigingsnummer: "99999999",
+              }),
             }),
-          }),
-        );
-        fixture.detectChanges();
+          },
+          partialUpdate: true,
+        });
 
         expect(screen.queryByText("https://test.nl")).not.toBeInTheDocument();
       });

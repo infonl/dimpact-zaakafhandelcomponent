@@ -3,25 +3,16 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { provideHttpClient, withXhr } from "@angular/common/http";
-import { ComponentRef } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { DeferBlockBehavior } from "@angular/core/testing";
 import {
   AbstractControl,
   FormControl,
   FormGroup,
   Validators,
 } from "@angular/forms";
-import { provideNativeDateAdapter } from "@angular/material/core";
-import { By } from "@angular/platform-browser";
-import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
-import { ZacHtmlEditor } from "../html-editor/html-editor";
-import { ZacInput } from "../input/input";
-import { ZacSelect } from "../select/select";
-import { ZacTextarea } from "../textarea/textarea";
 import { ZacComposedForm } from "./composed-form.component";
 import { FormConfig, FormField } from "./form-field.types";
 
@@ -32,8 +23,6 @@ type TestForm = {
 
 describe(ZacComposedForm.name, () => {
   const user = userEvent.setup();
-  let fixture: ComponentFixture<ZacComposedForm<TestForm>>;
-  let componentRef: ComponentRef<ZacComposedForm<TestForm>>;
 
   const createTestForm = () =>
     new FormGroup<TestForm>({
@@ -41,130 +30,127 @@ describe(ZacComposedForm.name, () => {
       description: new FormControl<string | null>(null),
     });
 
-  const createComponent = (
+  const renderForm = async (
     form: FormGroup<TestForm>,
     fields: FormField[],
-    config?: FormConfig,
+    inputs: { config?: FormConfig } = {},
   ) => {
-    fixture = TestBed.createComponent(ZacComposedForm<TestForm>);
-    componentRef = fixture.componentRef;
-    componentRef.setInput("form", form);
-    componentRef.setInput("fields", fields);
-    if (config) componentRef.setInput("config", config);
-    fixture.detectChanges();
+    const { fixture, rerender } = await render(ZacComposedForm<TestForm>, {
+      deferBlockBehavior: DeferBlockBehavior.Playthrough,
+      inputs: { form, fields, ...inputs },
+      providers: [provideTranslateService()],
+    });
+    return { component: fixture.componentInstance, rerender };
   };
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ZacComposedForm],
-      providers: [
-        provideTranslateService(),
-        provideHttpClient(withXhr()),
-        provideRouter([]),
-        provideNativeDateAdapter(),
-      ],
-    }).compileComponents();
-  });
-
   describe("field rendering", () => {
-    it("should not render hidden fields", () => {
+    it("should not render hidden fields", async () => {
       const form = createTestForm();
       const fields: FormField[] = [
         { type: "input", key: "name", hidden: true },
       ];
-      createComponent(form, fields);
+      await renderForm(form, fields);
 
-      const input = fixture.debugElement.query(By.directive(ZacInput));
-      expect(input).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "actie.verstuur" }),
+      ).toBeVisible();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
 
-    it("should render zac-input for type input", () => {
-      createComponent(createTestForm(), [{ type: "input", key: "name" }]);
+    it("should render zac-input for type input", async () => {
+      await renderForm(createTestForm(), [{ type: "input", key: "name" }]);
 
-      expect(fixture.debugElement.query(By.directive(ZacInput))).toBeTruthy();
+      expect(screen.getByRole("textbox", { name: "Name" })).toBeInstanceOf(
+        HTMLInputElement,
+      );
     });
 
-    it("should render zac-select for type select", () => {
-      createComponent(createTestForm(), [
+    it("should render zac-select for type select", async () => {
+      await renderForm(createTestForm(), [
         { type: "select", key: "name", options: [] },
       ]);
 
-      expect(fixture.debugElement.query(By.directive(ZacSelect))).toBeTruthy();
+      expect(
+        screen.getByRole("combobox", { name: "Name" }),
+      ).toBeInTheDocument();
     });
 
-    it("should render zac-textarea for type textarea", () => {
-      createComponent(createTestForm(), [{ type: "textarea", key: "name" }]);
+    it("should render zac-textarea for type textarea", async () => {
+      await renderForm(createTestForm(), [{ type: "textarea", key: "name" }]);
 
-      expect(
-        fixture.debugElement.query(By.directive(ZacTextarea)),
-      ).toBeTruthy();
+      expect(screen.getByRole("textbox", { name: "Name" })).toBeInstanceOf(
+        HTMLTextAreaElement,
+      );
     });
 
     it("should render zac-html-editor for type html-editor", async () => {
-      createComponent(createTestForm(), [{ type: "html-editor", key: "name" }]);
-      await fixture.whenStable();
+      await renderForm(createTestForm(), [
+        { type: "html-editor", key: "name" },
+      ]);
 
       expect(
-        fixture.debugElement.query(By.directive(ZacHtmlEditor)),
-      ).toBeTruthy();
+        await screen.findByRole("button", { name: "Bold" }),
+      ).toBeInTheDocument();
     });
   });
 
   describe("readonly effect", () => {
-    it("should disable form group when readonly is true", () => {
+    it("should disable form group when readonly is true", async () => {
       const form = createTestForm();
-      createComponent(form, [{ type: "input", key: "name" }]);
+      const { rerender } = await renderForm(form, [
+        { type: "input", key: "name" },
+      ]);
 
-      componentRef.setInput("readonly", true);
-      fixture.detectChanges();
+      await rerender({ inputs: { readonly: true }, partialUpdate: true });
 
-      expect(form.disabled).toBe(true);
+      await waitFor(() => expect(form.disabled).toBe(true));
     });
 
-    it("should re-enable form group when readonly switches to false", () => {
+    it("should re-enable form group when readonly switches to false", async () => {
       const form = createTestForm();
-      createComponent(form, [{ type: "input", key: "name" }]);
+      const { rerender } = await renderForm(form, [
+        { type: "input", key: "name" },
+      ]);
 
-      componentRef.setInput("readonly", true);
-      fixture.detectChanges();
-      componentRef.setInput("readonly", false);
-      fixture.detectChanges();
+      await rerender({ inputs: { readonly: true }, partialUpdate: true });
+      await waitFor(() => expect(form.disabled).toBe(true));
+      await rerender({ inputs: { readonly: false }, partialUpdate: true });
 
-      expect(form.enabled).toBe(true);
+      await waitFor(() => expect(form.enabled).toBe(true));
     });
 
-    it("should keep field.readonly controls disabled when readonly switches to false", () => {
+    it("should keep field.readonly controls disabled when readonly switches to false", async () => {
       const form = createTestForm();
-      createComponent(form, [
+      const { rerender } = await renderForm(form, [
         { type: "input", key: "name", readonly: true },
         { type: "input", key: "description" },
       ]);
 
-      componentRef.setInput("readonly", true);
-      fixture.detectChanges();
-      componentRef.setInput("readonly", false);
-      fixture.detectChanges();
+      await rerender({ inputs: { readonly: true }, partialUpdate: true });
+      await waitFor(() => expect(form.disabled).toBe(true));
+      await rerender({ inputs: { readonly: false }, partialUpdate: true });
 
+      await waitFor(() => expect(form.controls.description.enabled).toBe(true));
       expect(form.controls.name.disabled).toBe(true);
-      expect(form.controls.description.enabled).toBe(true);
     });
 
-    it("should hide the form buttons when readonly is true", () => {
-      createComponent(createTestForm(), [{ type: "input", key: "name" }]);
+    it("should hide the form buttons when readonly is true", async () => {
+      const { rerender } = await renderForm(createTestForm(), [
+        { type: "input", key: "name" },
+      ]);
 
-      componentRef.setInput("readonly", true);
-      fixture.detectChanges();
+      await rerender({ inputs: { readonly: true }, partialUpdate: true });
 
       expect(screen.queryByRole("button")).toBeNull();
     });
   });
 
   describe("submit button", () => {
-    it("should be disabled when form is invalid", () => {
+    it("should be disabled when form is invalid", async () => {
       const form = createTestForm();
       form.controls.name.addValidators(Validators.required);
       form.controls.name.updateValueAndValidity();
-      createComponent(form, [{ type: "input", key: "name" }]);
+      await renderForm(form, [{ type: "input", key: "name" }]);
 
       const submitButton = screen.getByRole("button", {
         name: "actie.verstuur",
@@ -172,12 +158,13 @@ describe(ZacComposedForm.name, () => {
       expect(submitButton).toBeDisabled();
     });
 
-    it("should be disabled when loading is true", () => {
+    it("should be disabled when loading is true", async () => {
       const form = createTestForm();
-      createComponent(form, [{ type: "input", key: "name" }]);
+      const { rerender } = await renderForm(form, [
+        { type: "input", key: "name" },
+      ]);
 
-      componentRef.setInput("loading", true);
-      fixture.detectChanges();
+      await rerender({ inputs: { loading: true }, partialUpdate: true });
 
       const submitButton = screen.getByRole("button", {
         name: "actie.verstuur",
@@ -185,12 +172,13 @@ describe(ZacComposedForm.name, () => {
       expect(submitButton).toBeDisabled();
     });
 
-    it("should stay enabled on success by default", () => {
+    it("should stay enabled on success by default", async () => {
       const form = createTestForm();
-      createComponent(form, [{ type: "input", key: "name" }]);
+      const { rerender } = await renderForm(form, [
+        { type: "input", key: "name" },
+      ]);
 
-      componentRef.setInput("success", true);
-      fixture.detectChanges();
+      await rerender({ inputs: { success: true }, partialUpdate: true });
 
       const submitButton = screen.getByRole("button", {
         name: "actie.verstuur",
@@ -198,13 +186,16 @@ describe(ZacComposedForm.name, () => {
       expect(submitButton).toBeEnabled();
     });
 
-    it("should be disabled on success when disableAfterSuccess is set", () => {
+    it("should be disabled on success when disableAfterSuccess is set", async () => {
       const form = createTestForm();
-      createComponent(form, [{ type: "input", key: "name" }]);
+      const { rerender } = await renderForm(form, [
+        { type: "input", key: "name" },
+      ]);
 
-      componentRef.setInput("disableAfterSuccess", true);
-      componentRef.setInput("success", true);
-      fixture.detectChanges();
+      await rerender({
+        inputs: { disableAfterSuccess: true, success: true },
+        partialUpdate: true,
+      });
 
       const submitButton = screen.getByRole("button", {
         name: "actie.verstuur",
@@ -216,10 +207,12 @@ describe(ZacComposedForm.name, () => {
   describe("outputs", () => {
     it("should emit formSubmitted with form group when submitted", async () => {
       const form = createTestForm();
-      createComponent(form, [{ type: "input", key: "name" }]);
+      const { component } = await renderForm(form, [
+        { type: "input", key: "name" },
+      ]);
 
       let emitted: FormGroup<TestForm> | undefined;
-      componentRef.instance["formSubmitted"].subscribe(
+      component["formSubmitted"].subscribe(
         (value: FormGroup<TestForm>) => (emitted = value),
       );
 
@@ -231,10 +224,12 @@ describe(ZacComposedForm.name, () => {
     it("should emit formCancelled and reset form when cancel is clicked", async () => {
       const form = createTestForm();
       form.controls.name.setValue("test");
-      createComponent(form, [{ type: "input", key: "name" }]);
+      const { component } = await renderForm(form, [
+        { type: "input", key: "name" },
+      ]);
 
       let emitted = false;
-      componentRef.instance["formCancelled"].subscribe(() => (emitted = true));
+      component["formCancelled"].subscribe(() => (emitted = true));
 
       await user.click(screen.getByRole("button", { name: "actie.annuleren" }));
 
@@ -244,13 +239,19 @@ describe(ZacComposedForm.name, () => {
 
     it("should emit formPartiallySubmitted when partial submit is clicked", async () => {
       const form = createTestForm();
-      createComponent(form, [{ type: "input", key: "name" }], {
-        partialSubmitLabel: "save",
-        hideCancelButton: true,
-      });
+      const { component } = await renderForm(
+        form,
+        [{ type: "input", key: "name" }],
+        {
+          config: {
+            partialSubmitLabel: "save",
+            hideCancelButton: true,
+          },
+        },
+      );
 
       let emitted: FormGroup<TestForm> | undefined;
-      componentRef.instance["formPartiallySubmitted"].subscribe(
+      component["formPartiallySubmitted"].subscribe(
         (value: FormGroup<TestForm>) => (emitted = value),
       );
 
@@ -261,18 +262,20 @@ describe(ZacComposedForm.name, () => {
   });
 
   describe("config", () => {
-    it("should show cancel button by default", () => {
-      createComponent(createTestForm(), [{ type: "input", key: "name" }]);
+    it("should show cancel button by default", async () => {
+      await renderForm(createTestForm(), [{ type: "input", key: "name" }]);
 
       expect(
         screen.getByRole("button", { name: "actie.annuleren" }),
       ).toBeInTheDocument();
     });
 
-    it("should hide cancel button when hideCancelButton is true", () => {
-      createComponent(createTestForm(), [{ type: "input", key: "name" }], {
-        partialSubmitLabel: "save",
-        hideCancelButton: true,
+    it("should hide cancel button when hideCancelButton is true", async () => {
+      await renderForm(createTestForm(), [{ type: "input", key: "name" }], {
+        config: {
+          partialSubmitLabel: "save",
+          hideCancelButton: true,
+        },
       });
 
       expect(
@@ -280,10 +283,12 @@ describe(ZacComposedForm.name, () => {
       ).not.toBeInTheDocument();
     });
 
-    it("should show partial submit button when hideCancelButton is true", () => {
-      createComponent(createTestForm(), [{ type: "input", key: "name" }], {
-        partialSubmitLabel: "save",
-        hideCancelButton: true,
+    it("should show partial submit button when hideCancelButton is true", async () => {
+      await renderForm(createTestForm(), [{ type: "input", key: "name" }], {
+        config: {
+          partialSubmitLabel: "save",
+          hideCancelButton: true,
+        },
       });
 
       expect(screen.getByRole("button", { name: "save" })).toBeInTheDocument();

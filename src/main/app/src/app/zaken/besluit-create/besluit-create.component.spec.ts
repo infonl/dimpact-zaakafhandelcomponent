@@ -13,7 +13,7 @@ import { MatDrawer } from "@angular/material/sidenav";
 import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { createQueryOptions, fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
@@ -78,7 +78,7 @@ describe(BesluitCreateComponent.name, () => {
 
     const sideNav = fromPartial<MatDrawer>({ close: jest.fn() });
 
-    const { rerender, fixture } = await render(BesluitCreateComponent, {
+    const { rerender } = await render(BesluitCreateComponent, {
       inputs: { zaak: fakeZaak, sideNav },
       providers: [
         provideTranslateService(),
@@ -98,7 +98,6 @@ describe(BesluitCreateComponent.name, () => {
 
     const showZaak = async (zaak: GeneratedType<"RestZaak">) => {
       await rerender({ inputs: { zaak, sideNav }, partialUpdate: true });
-      fixture.detectChanges();
     };
 
     return {
@@ -115,13 +114,13 @@ describe(BesluitCreateComponent.name, () => {
     zaaktypeUuid: string,
     besluittypes: GeneratedType<"RestBesluitType">[],
   ) => {
-    await sleep();
-    httpTestingController
-      .expectOne({
+    const request = await waitFor(() =>
+      httpTestingController.expectOne({
         method: "GET",
         url: `/rest/zaken/besluittypes/${zaaktypeUuid}`,
-      })
-      .flush(besluittypes);
+      }),
+    );
+    request.flush(besluittypes);
     await sleep();
   };
 

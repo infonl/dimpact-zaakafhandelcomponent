@@ -3,39 +3,32 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { Component } from "@angular/core";
-import { TestBed } from "@angular/core/testing";
-import { By } from "@angular/platform-browser";
+import { Component, viewChild } from "@angular/core";
+import { render } from "@testing-library/angular";
 import { BpmnNodeRowDirective } from "./bpmn-process-definitions.directive";
 
 @Component({
   imports: [BpmnNodeRowDirective],
-  standalone: true,
-  template: `<div [zacBpmnNodeRow]="key"></div>`,
+  template: `<div zacBpmnNodeRow="test-key"></div>`,
 })
-class TestHostComponent {
-  key = "test-key";
+class HostComponent {
+  readonly directive = viewChild.required(BpmnNodeRowDirective);
 }
 
-describe(BpmnNodeRowDirective.name, () => {
-  it("should expose the bound key via the key signal", () => {
-    const fixture = TestBed.createComponent(TestHostComponent);
-    fixture.detectChanges();
+const renderDirective = async () => {
+  const { fixture } = await render(HostComponent);
+  return { directive: fixture.componentInstance.directive() };
+};
 
-    const directive = fixture.debugElement
-      .query(By.directive(BpmnNodeRowDirective))
-      .injector.get(BpmnNodeRowDirective);
+describe(BpmnNodeRowDirective.name, () => {
+  it("should expose the bound key via the key signal", async () => {
+    const { directive } = await renderDirective();
 
     expect(directive.key()).toBe("test-key");
   });
 
-  it("should expose the host element via el", () => {
-    const fixture = TestBed.createComponent(TestHostComponent);
-    fixture.detectChanges();
-
-    const directive = fixture.debugElement
-      .query(By.directive(BpmnNodeRowDirective))
-      .injector.get(BpmnNodeRowDirective);
+  it("should expose the host element via el", async () => {
+    const { directive } = await renderDirective();
 
     expect(directive.el.nativeElement).toBeInstanceOf(HTMLDivElement);
   });

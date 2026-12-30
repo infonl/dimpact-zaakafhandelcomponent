@@ -3,16 +3,14 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { By } from "@angular/platform-browser";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen, waitFor } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
+import userEvent, { UserEvent } from "@testing-library/user-event";
 import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
 import { injectPendingTestMutation } from "../../../test-helpers";
 import { dialogWrite } from "../../shared/dialog/dialog-write";
-import { ZacSelect } from "../../shared/form/select/select";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import {
   ZaakAfbrekenDialogData,
@@ -26,12 +24,11 @@ const reden = fromPartial<GeneratedType<"RestZaakbeeindigReden">>({
 
 type Reden = GeneratedType<"RestZaakbeeindigReden">;
 
-const setup = () => {
+const setup = async () => {
   const dialogRefMock = { close: jest.fn(), disableClose: false };
   let pending!: ReturnType<typeof injectPendingTestMutation<Reden>>;
 
-  TestBed.configureTestingModule({
-    imports: [ZaakAfbrekenDialogFormComponent],
+  const { fixture } = await render(ZaakAfbrekenDialogFormComponent, {
     providers: [
       provideTranslateService(),
       {
@@ -48,12 +45,8 @@ const setup = () => {
     ],
   });
 
-  const fixture: ComponentFixture<ZaakAfbrekenDialogFormComponent> =
-    TestBed.createComponent(ZaakAfbrekenDialogFormComponent);
-  fixture.detectChanges();
-
   return {
-    fixture,
+    user: userEvent.setup(),
     component: fixture.componentInstance,
     dialogRefMock,
     ...pending,
@@ -63,29 +56,35 @@ const setup = () => {
 const submitButton = () =>
   screen.getByRole("button", { name: "actie.zaak.afbreken" });
 
+const redenSelect = () =>
+  screen.getByRole("combobox", { name: /actie\.zaak\.afbreken\.reden/i });
+
+const selectReden = async (user: UserEvent) => {
+  await user.click(redenSelect());
+  await user.click(screen.getByRole("option", { name: "Ingetrokken" }));
+};
+
 describe(ZaakAfbrekenDialogFormComponent.name, () => {
-  it("renders a select for the reden", () => {
-    const { fixture } = setup();
-    expect(fixture.debugElement.query(By.directive(ZacSelect))).toBeTruthy();
+  it("renders a select for the reden", async () => {
+    await setup();
+
+    expect(redenSelect()).toBeInTheDocument();
   });
 
-  it("disables submit until a reden is selected", () => {
-    const { fixture, component } = setup();
+  it("disables submit until a reden is selected", async () => {
+    const { user } = await setup();
     expect(submitButton()).toBeDisabled();
 
-    component["form"].controls.reden.setValue(reden);
-    component["form"].controls.reden.markAsDirty();
-    fixture.detectChanges();
+    await selectReden(user);
 
-    expect(submitButton()).not.toBeDisabled();
+    expect(submitButton()).toBeEnabled();
   });
 
   it("runs the mutation with the selected reden and closes with true when it succeeds", async () => {
-    const { component, dialogRefMock, mutationFn, finish } = setup();
+    const { user, dialogRefMock, mutationFn, finish } = await setup();
 
-    component["form"].controls.reden.setValue(reden);
-    component["form"].controls.reden.markAsDirty();
-    component["submit"]();
+    await selectReden(user);
+    await user.click(submitButton());
     await waitFor(() =>
       expect(mutationFn).toHaveBeenCalledWith(reden, expect.anything()),
     );
@@ -95,26 +94,21 @@ describe(ZaakAfbrekenDialogFormComponent.name, () => {
   });
 
   it("cannot be closed while the mutation is pending", async () => {
-    const { fixture, component, dialogRefMock } = setup();
+    const { user, component, dialogRefMock } = await setup();
 
-    component["form"].controls.reden.setValue(reden);
-    component["form"].controls.reden.markAsDirty();
-    component["submit"]();
+    await selectReden(user);
+    await user.click(submitButton());
 
-    await waitFor(() => {
-      fixture.detectChanges();
-      expect(dialogRefMock.disableClose).toBe(true);
-    });
+    await waitFor(() => expect(dialogRefMock.disableClose).toBe(true));
     component["close"]();
     expect(dialogRefMock.close).not.toHaveBeenCalled();
   });
 
   it("closes with false when the mutation fails", async () => {
-    const { component, dialogRefMock, fail } = setup();
+    const { user, dialogRefMock, fail } = await setup();
 
-    component["form"].controls.reden.setValue(reden);
-    component["form"].controls.reden.markAsDirty();
-    component["submit"]();
+    await selectReden(user);
+    await user.click(submitButton());
     fail(new Error("x"));
 
     await waitFor(() =>
@@ -122,8 +116,8 @@ describe(ZaakAfbrekenDialogFormComponent.name, () => {
     );
   });
 
-  it("close() dismisses the dialog with false", () => {
-    const { component, dialogRefMock } = setup();
+  it("close() dismisses the dialog with false", async () => {
+    const { component, dialogRefMock } = await setup();
     component["close"]();
     expect(dialogRefMock.close).toHaveBeenCalledWith(false);
   });

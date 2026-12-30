@@ -12,10 +12,10 @@ import {
   HttpTestingController,
   provideHttpClientTesting,
 } from "@angular/common/http/testing";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { sleep, testQueryClient } from "../../../../setupJest";
@@ -32,13 +32,12 @@ const zaakOpNaam = fromPartial<GeneratedType<"RestSignaleringInstellingen">>({
 });
 
 describe(SignaleringenSettingsComponent.name, () => {
-  let fixture: ComponentFixture<SignaleringenSettingsComponent>;
   let httpTestingController: HttpTestingController;
 
   const user = userEvent.setup();
 
   async function renderComponent() {
-    const view = await render(SignaleringenSettingsComponent, {
+    await render(SignaleringenSettingsComponent, {
       providers: [
         provideTranslateService(),
         provideHttpClient(withXhr(), withInterceptorsFromDi()),
@@ -47,7 +46,6 @@ describe(SignaleringenSettingsComponent.name, () => {
       ],
     });
 
-    fixture = view.fixture;
     httpTestingController = TestBed.inject(HttpTestingController);
   }
 
@@ -58,8 +56,12 @@ describe(SignaleringenSettingsComponent.name, () => {
       .expectOne("/rest/signaleringen/instellingen")
       .flush(instellingen.map((instelling) => ({ ...instelling })));
     await sleep();
-    await sleep();
-    fixture.detectChanges();
+    await waitFor(() =>
+      expect(screen.getByRole("table", { hidden: true })).toHaveAttribute(
+        "aria-busy",
+        "false",
+      ),
+    );
   }
 
   function checkbox(name: string) {
@@ -207,12 +209,14 @@ describe(SignaleringenSettingsComponent.name, () => {
     await sleep();
     await respondWith([zaakOpNaam]);
 
-    expect(
-      screen.getByRole("checkbox", {
-        name: "actie.signalering.mail",
-        hidden: true,
-      }),
-    ).not.toBeChecked();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", {
+          name: "actie.signalering.mail",
+          hidden: true,
+        }),
+      ).not.toBeChecked(),
+    );
   });
 
   it("has the dashboard read its signalering types again once a setting is saved", async () => {

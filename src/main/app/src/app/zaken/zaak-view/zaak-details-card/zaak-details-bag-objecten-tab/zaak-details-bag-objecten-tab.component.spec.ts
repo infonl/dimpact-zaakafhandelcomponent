@@ -3,16 +3,15 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
 import { provideTranslateService } from "@ngx-translate/core";
-import { within } from "@testing-library/angular";
+import { render, screen, within } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../../../shared/utils/generated-types";
 import { ZaakDetailsBagObjectenTabComponent } from "./zaak-details-bag-objecten-tab.component";
 
 describe(ZaakDetailsBagObjectenTabComponent.name, () => {
-  let fixture: ComponentFixture<ZaakDetailsBagObjectenTabComponent>;
+  const user = userEvent.setup();
 
   const bagObjectGegevens = (
     overrides: Partial<GeneratedType<"RestBagObject">> = {},
@@ -26,95 +25,84 @@ describe(ZaakDetailsBagObjectenTabComponent.name, () => {
       }),
     });
 
-  const screen = () => within(fixture.nativeElement as HTMLElement);
-
-  const renderBagObjecten = (
+  const renderBagObjecten = async (
     bagObjecten: GeneratedType<"RestBagObjectGegevens">[],
     isOntkoppelenToegestaan = true,
   ) => {
-    fixture.componentRef.setInput("bagObjecten", bagObjecten);
-    fixture.componentRef.setInput(
-      "isOntkoppelenToegestaan",
-      isOntkoppelenToegestaan,
-    );
-    fixture.detectChanges();
+    const onBagObjectVerwijderen = jest.fn();
+    await render(ZaakDetailsBagObjectenTabComponent, {
+      inputs: { bagObjecten, isOntkoppelenToegestaan },
+      on: { bagObjectVerwijderen: onBagObjectVerwijderen },
+      providers: [provideTranslateService()],
+    });
+    return { onBagObjectVerwijderen };
   };
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ZaakDetailsBagObjectenTabComponent],
-      providers: [provideTranslateService(), provideRouter([])],
-    }).compileComponents();
+  const omschrijvingHeader = () =>
+    screen.getByRole("button", { name: "omschrijving" });
 
-    fixture = TestBed.createComponent(ZaakDetailsBagObjectenTabComponent);
-  });
-
-  it("sorts the rows by omschrijving when the user clicks that column header", () => {
-    renderBagObjecten([
+  it("sorts the rows by omschrijving when the user clicks that column header", async () => {
+    await renderBagObjecten([
       bagObjectGegevens({ omschrijving: "zeeweg" }),
       bagObjectGegevens({ omschrijving: "akkerlaan" }),
       bagObjectGegevens({ omschrijving: "molenpad" }),
     ]);
 
-    screen().getByText("omschrijving").click();
-    fixture.detectChanges();
+    await user.click(omschrijvingHeader());
 
-    const [, ...dataRows] = screen().getAllByRole("row");
+    const [, ...dataRows] = screen.getAllByRole("row");
     expect(within(dataRows[0]).getByText("akkerlaan")).toBeInTheDocument();
     expect(within(dataRows[1]).getByText("molenpad")).toBeInTheDocument();
     expect(within(dataRows[2]).getByText("zeeweg")).toBeInTheDocument();
   });
 
-  it("reverses the omschrijving order when the user clicks that column header twice", () => {
-    renderBagObjecten([
+  it("reverses the omschrijving order when the user clicks that column header twice", async () => {
+    await renderBagObjecten([
       bagObjectGegevens({ omschrijving: "akkerlaan" }),
       bagObjectGegevens({ omschrijving: "zeeweg" }),
     ]);
 
-    screen().getByText("omschrijving").click();
-    screen().getByText("omschrijving").click();
-    fixture.detectChanges();
+    await user.click(omschrijvingHeader());
+    await user.click(omschrijvingHeader());
 
-    const [, ...dataRows] = screen().getAllByRole("row");
+    const [, ...dataRows] = screen.getAllByRole("row");
     expect(within(dataRows[0]).getByText("zeeweg")).toBeInTheDocument();
     expect(within(dataRows[1]).getByText("akkerlaan")).toBeInTheDocument();
   });
 
-  it("renders a row per gekoppeld bag object", () => {
-    renderBagObjecten([bagObjectGegevens()]);
+  it("renders a row per gekoppeld bag object", async () => {
+    await renderBagObjecten([bagObjectGegevens()]);
 
-    expect(screen().getByText("fakeBagOmschrijving")).toBeInTheDocument();
-    expect(screen().getByText("objecttype.adres")).toBeInTheDocument();
+    expect(screen.getByText("fakeBagOmschrijving")).toBeInTheDocument();
+    expect(screen.getByText("objecttype.adres")).toBeInTheDocument();
   });
 
-  it("links to the bag object by its lowercased type and identificatie", () => {
-    renderBagObjecten([bagObjectGegevens()]);
+  it("links to the bag object by its lowercased type and identificatie", async () => {
+    await renderBagObjecten([bagObjectGegevens()]);
 
     expect(
-      screen().getByRole("link", { name: "actie.bag-object.bekijken" }),
+      screen.getByRole("link", { name: "actie.bag-object.bekijken" }),
     ).toHaveAttribute("href", "/bag-objecten/adres/fakeBagIdentificatie");
   });
 
-  it("emits bagObjectVerwijderen when the user ontkoppelt a bag object", () => {
-    const bagObjectVerwijderen = jest.fn();
+  it("emits bagObjectVerwijderen when the user ontkoppelt a bag object", async () => {
     const gekoppeldBagObject = bagObjectGegevens();
-    renderBagObjecten([gekoppeldBagObject]);
-    fixture.componentInstance.bagObjectVerwijderen.subscribe(
-      bagObjectVerwijderen,
+    const { onBagObjectVerwijderen } = await renderBagObjecten([
+      gekoppeldBagObject,
+    ]);
+
+    await user.click(
+      screen.getByRole("button", { name: "actie.bag-object.ontkoppelen" }),
     );
 
-    screen()
-      .getByRole("button", { name: "actie.bag-object.ontkoppelen" })
-      .click();
-
-    expect(bagObjectVerwijderen).toHaveBeenCalledWith(gekoppeldBagObject);
+    expect(onBagObjectVerwijderen).toHaveBeenCalledWith(gekoppeldBagObject);
   });
 
-  it("offers no ontkoppelen button when the user may not behandelen", () => {
-    renderBagObjecten([bagObjectGegevens()], false);
+  it("offers no ontkoppelen button when the user may not behandelen", async () => {
+    await renderBagObjecten([bagObjectGegevens()], false);
 
     expect(
-      screen().queryByRole("button", { name: "actie.bag-object.ontkoppelen" }),
-    ).toBeNull();
+      screen.queryByRole("button", { name: "actie.bag-object.ontkoppelen" }),
+    ).not.toBeInTheDocument();
   });
 });

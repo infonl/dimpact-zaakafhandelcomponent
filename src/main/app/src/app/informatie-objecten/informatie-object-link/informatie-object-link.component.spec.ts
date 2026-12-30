@@ -15,9 +15,15 @@ import {
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideRouter } from "@angular/router";
-import { TranslateService, provideTranslateService } from "@ngx-translate/core";
+import { provideTranslateService, TranslateService } from "@ngx-translate/core";
 import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import {
+  render,
+  RenderResult,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { of } from "rxjs";
 import { fromPartial } from "src/test-helpers";
@@ -77,6 +83,7 @@ const koppelbareZaken = [
 
 describe(InformatieObjectLinkComponent.name, () => {
   let fixture: ComponentFixture<InformatieObjectLinkComponent>;
+  let rerender: RenderResult<InformatieObjectLinkComponent>["rerender"];
   let httpTestingController: HttpTestingController;
   let sideNav: MatDrawer;
   let bulkLinkFinished: jest.Mock;
@@ -108,21 +115,17 @@ describe(InformatieObjectLinkComponent.name, () => {
       actionLabel,
     };
 
-    const { fixture: renderedFixture, rerender } = await render(
-      InformatieObjectLinkComponent,
-      {
-        inputs: { ...inputs, infoObject: null },
-        providers: [
-          provideTranslateService(),
-          provideRouter([]),
-          provideHttpClient(withXhr(), withInterceptorsFromDi()),
-          provideHttpClientTesting(),
-          provideQueryClient(testQueryClient),
-        ],
-      },
-    );
+    ({ fixture, rerender } = await render(InformatieObjectLinkComponent, {
+      inputs: { ...inputs, infoObject: null },
+      providers: [
+        provideTranslateService(),
+        provideRouter([]),
+        provideHttpClient(withXhr(), withInterceptorsFromDi()),
+        provideHttpClientTesting(),
+        provideQueryClient(testQueryClient),
+      ],
+    }));
 
-    fixture = renderedFixture;
     fixture.componentInstance.bulkLinkFinished.subscribe(bulkLinkFinished);
     httpTestingController = TestBed.inject(HttpTestingController);
     openSnackbar = jest
@@ -140,7 +143,6 @@ describe(InformatieObjectLinkComponent.name, () => {
       );
 
     await rerender({ inputs: { ...inputs, infoObject } });
-    fixture.detectChanges();
   }
 
   function searchField() {
@@ -162,12 +164,7 @@ describe(InformatieObjectLinkComponent.name, () => {
     httpTestingController
       .expectOne("/rest/zoeken/zaken")
       .flush({ totaal, resultaten: koppelbareZaken, filters: {} });
-    await sleep();
-    fixture.detectChanges();
-    await sleep();
-    // the table creates the row views in one pass and binds their cells in the next
-    fixture.detectChanges();
-    fixture.detectChanges();
+    expect(await screen.findByRole("row", { name: /ZAAK-001/ })).toBeVisible();
   }
 
   function koppelButtonInRowOf(
@@ -243,8 +240,10 @@ describe(InformatieObjectLinkComponent.name, () => {
     it("names the new document in the introduction", async () => {
       await setup();
 
-      fixture.componentRef.setInput("infoObject", inboxDocument);
-      fixture.detectChanges();
+      await rerender({
+        inputs: { infoObject: inboxDocument },
+        partialUpdate: true,
+      });
 
       expect(
         screen.getByText("informatieobject.koppelen.uitleg INBOX-001"),
@@ -255,25 +254,30 @@ describe(InformatieObjectLinkComponent.name, () => {
       await setup();
       await showKoppelbareZaken();
 
-      fixture.componentRef.setInput("infoObject", inboxDocument);
-      fixture.detectChanges();
+      await rerender({
+        inputs: { infoObject: inboxDocument },
+        partialUpdate: true,
+      });
 
+      await waitFor(() =>
+        expect(screen.queryByRole("row", { name: /ZAAK-001/ })).toBeNull(),
+      );
       expect(searchField()).toHaveValue("");
-      expect(screen.queryByRole("row", { name: /ZAAK-001/ })).toBeNull();
       expect(screen.getByText("msg.geen.gegevens.gevonden")).toBeVisible();
     });
 
     it("searches the zaken for the informatieobjecttype of the new document", async () => {
       await setup();
 
-      fixture.componentRef.setInput(
-        "infoObject",
-        fromPartial<GeneratedType<"RestInboxDocument">>({
-          ...inboxDocument,
-          informatieobjectTypeUUID: "fakeOtherInformatieobjectTypeUuid",
-        }),
-      );
-      fixture.detectChanges();
+      await rerender({
+        inputs: {
+          infoObject: fromPartial<GeneratedType<"RestInboxDocument">>({
+            ...inboxDocument,
+            informatieobjectTypeUUID: "fakeOtherInformatieobjectTypeUuid",
+          }),
+        },
+        partialUpdate: true,
+      });
       await search("ZAAK-001");
 
       const request = httpTestingController.expectOne("/rest/zoeken/zaken");
@@ -286,8 +290,7 @@ describe(InformatieObjectLinkComponent.name, () => {
     it("hides the search when the document is taken away", async () => {
       await setup();
 
-      fixture.componentRef.setInput("infoObject", null);
-      fixture.detectChanges();
+      await rerender({ inputs: { infoObject: null }, partialUpdate: true });
 
       expect(
         screen.queryByRole("button", { name: "actie.zoeken" }),
@@ -299,8 +302,10 @@ describe(InformatieObjectLinkComponent.name, () => {
     await setup();
     await showKoppelbareZaken();
 
-    fixture.componentRef.setInput("actionLabel", "actie.document.verplaatsen");
-    fixture.detectChanges();
+    await rerender({
+      inputs: { actionLabel: "actie.document.verplaatsen" },
+      partialUpdate: true,
+    });
 
     expect(searchField()).toHaveValue("ZAAK");
     expect(screen.getByRole("row", { name: /ZAAK-001/ })).toBeVisible();
@@ -492,9 +497,8 @@ describe(InformatieObjectLinkComponent.name, () => {
 
     await user.click(koppelButtonInRowOf("ZAAK-001"));
     await sleep();
-    fixture.detectChanges();
 
-    expect(koppelButtonInRowOf("ZAAK-001")).toBeDisabled();
+    await waitFor(() => expect(koppelButtonInRowOf("ZAAK-001")).toBeDisabled());
     httpTestingController.expectOne(LINK_URL).flush(null);
   });
 
@@ -503,7 +507,6 @@ describe(InformatieObjectLinkComponent.name, () => {
     await showKoppelbareZaken();
 
     await user.click(screen.getByRole("button", { name: "actie.wissen" }));
-    fixture.detectChanges();
 
     expect(searchField()).toHaveValue("");
     expect(screen.queryByRole("row", { name: /ZAAK-001/ })).toBeNull();
@@ -531,14 +534,18 @@ describe(InformatieObjectLinkComponent.name, () => {
           id: 7,
         }),
       );
-      fixture.componentRef.setInput("bulkDocuments", [
-        fromPartial<GeneratedType<"RestDetachedDocument">>({
-          ...detachedDocument,
-          id: 7,
-        }),
-        secondDetachedDocument,
-      ]);
-      fixture.detectChanges();
+      await rerender({
+        inputs: {
+          bulkDocuments: [
+            fromPartial<GeneratedType<"RestDetachedDocument">>({
+              ...detachedDocument,
+              id: 7,
+            }),
+            secondDetachedDocument,
+          ],
+        },
+        partialUpdate: true,
+      });
     }
 
     it("introduces the link of all selected documents instead of one", async () => {
@@ -553,37 +560,46 @@ describe(InformatieObjectLinkComponent.name, () => {
       await setupBulk();
       await showKoppelbareZaken();
 
-      fixture.componentRef.setInput("bulkDocuments", [
-        fromPartial<GeneratedType<"RestDetachedDocument">>({
-          ...detachedDocument,
-          id: 7,
-        }),
-        fromPartial<GeneratedType<"RestDetachedDocument">>({ id: 9 }),
-      ]);
-      fixture.detectChanges();
+      await rerender({
+        inputs: {
+          bulkDocuments: [
+            fromPartial<GeneratedType<"RestDetachedDocument">>({
+              ...detachedDocument,
+              id: 7,
+            }),
+            fromPartial<GeneratedType<"RestDetachedDocument">>({ id: 9 }),
+          ],
+        },
+        partialUpdate: true,
+      });
 
+      await waitFor(() =>
+        expect(screen.queryByRole("row", { name: /ZAAK-001/ })).toBeNull(),
+      );
       expect(searchField()).toHaveValue("");
-      expect(screen.queryByRole("row", { name: /ZAAK-001/ })).toBeNull();
     });
 
     it("clears the search and its results when a per-row search on the first document becomes a bulk link", async () => {
       await setup();
       await showKoppelbareZaken();
 
-      fixture.componentRef.setInput("bulkDocuments", [
-        detachedDocument,
-        secondDetachedDocument,
-      ]);
-      fixture.detectChanges();
+      await rerender({
+        inputs: { bulkDocuments: [detachedDocument, secondDetachedDocument] },
+        partialUpdate: true,
+      });
 
+      await waitFor(() =>
+        expect(screen.queryByRole("row", { name: /ZAAK-001/ })).toBeNull(),
+      );
       expect(searchField()).toHaveValue("");
-      expect(screen.queryByRole("row", { name: /ZAAK-001/ })).toBeNull();
     });
 
     it("uses the singular introduction when one document is selected", async () => {
       await setupBulk();
-      fixture.componentRef.setInput("bulkDocuments", [secondDetachedDocument]);
-      fixture.detectChanges();
+      await rerender({
+        inputs: { bulkDocuments: [secondDetachedDocument] },
+        partialUpdate: true,
+      });
 
       expect(
         screen.getByText("informatieobject.koppelen.bulk.uitleg.enkelvoud"),
@@ -592,21 +608,25 @@ describe(InformatieObjectLinkComponent.name, () => {
 
     it("searches the zaken that fit the type of any selected document", async () => {
       await setupBulk();
-      fixture.componentRef.setInput("bulkDocuments", [
-        fromPartial<GeneratedType<"RestDetachedDocument">>({
-          id: 7,
-          informatieobjectTypeUUID: "fakeInformatieobjectTypeUuid",
-        }),
-        fromPartial<GeneratedType<"RestDetachedDocument">>({
-          id: 8,
-          informatieobjectTypeUUID: "fakeOtherInformatieobjectTypeUuid",
-        }),
-        fromPartial<GeneratedType<"RestDetachedDocument">>({
-          id: 9,
-          informatieobjectTypeUUID: "fakeInformatieobjectTypeUuid",
-        }),
-      ]);
-      fixture.detectChanges();
+      await rerender({
+        inputs: {
+          bulkDocuments: [
+            fromPartial<GeneratedType<"RestDetachedDocument">>({
+              id: 7,
+              informatieobjectTypeUUID: "fakeInformatieobjectTypeUuid",
+            }),
+            fromPartial<GeneratedType<"RestDetachedDocument">>({
+              id: 8,
+              informatieobjectTypeUUID: "fakeOtherInformatieobjectTypeUuid",
+            }),
+            fromPartial<GeneratedType<"RestDetachedDocument">>({
+              id: 9,
+              informatieobjectTypeUUID: "fakeInformatieobjectTypeUuid",
+            }),
+          ],
+        },
+        partialUpdate: true,
+      });
 
       await search("ZAAK-001");
 

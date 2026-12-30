@@ -3,23 +3,13 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import {
-  provideHttpClient,
-  withInterceptorsFromDi,
-  withXhr,
-} from "@angular/common/http";
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from "@angular/common/http/testing";
+import { HttpTestingController } from "@angular/common/http/testing";
 import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { MatButtonHarness } from "@angular/material/button/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideTanStackQuery } from "@tanstack/angular-query-experimental";
-import { sleep, testQueryClient } from "../../../../setupJest";
+import { render, screen, waitFor } from "@testing-library/angular";
+import userEvent from "@testing-library/user-event";
 import { fromPartial } from "../../../test-helpers";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { ZoekopdrachtSaveDialogComponent } from "./zoekopdracht-save-dialog.component";
@@ -40,14 +30,10 @@ async function setup(zoekopdrachten: GeneratedType<"RestZoekopdracht">[] = []) {
     disableClose: false,
   });
 
-  await TestBed.configureTestingModule({
-    imports: [ZoekopdrachtSaveDialogComponent],
+  await render(ZoekopdrachtSaveDialogComponent, {
     providers: [
       provideTranslateService(),
       provideZonelessChangeDetection(),
-      provideHttpClient(withXhr(), withInterceptorsFromDi()),
-      provideHttpClientTesting(),
-      provideTanStackQuery(testQueryClient),
       {
         provide: MAT_DIALOG_DATA,
         useValue: {
@@ -58,152 +44,137 @@ async function setup(zoekopdrachten: GeneratedType<"RestZoekopdracht">[] = []) {
       },
       { provide: MatDialogRef, useValue: dialogRef },
     ],
-  }).compileComponents();
+  });
 
-  const fixture = TestBed.createComponent(ZoekopdrachtSaveDialogComponent);
-  const component = fixture.componentInstance;
-  const loader = TestbedHarnessEnvironment.loader(fixture);
-  const httpTestingController = TestBed.inject(HttpTestingController);
+  const user = userEvent.setup();
+  const enterNaam = (naam: string) =>
+    user.type(screen.getByRole("combobox", { name: "Naam" }), naam);
 
-  fixture.detectChanges();
-
-  return { fixture, component, loader, httpTestingController, dialogRef };
+  return { dialogRef, user, enterNaam };
 }
 
 describe(ZoekopdrachtSaveDialogComponent.name, () => {
+  const toevoegenButton = () =>
+    screen.getByRole("button", { name: "actie.toevoegen" });
+  const wijzigenButton = () =>
+    screen.getByRole("button", { name: "actie.wijzigen" });
+
+  function saveRequest() {
+    return waitFor(() =>
+      TestBed.inject(HttpTestingController).expectOne(
+        "/rest/gebruikersvoorkeuren/zoekopdracht",
+      ),
+    );
+  }
+
   describe("close()", () => {
     it("closes the dialog", async () => {
-      const { component, dialogRef } = await setup();
-      component["close"]();
-      expect(dialogRef.close).toHaveBeenCalled();
-    });
-  });
+      const { dialogRef, user } = await setup();
 
-  describe("submit button", () => {
-    it("is disabled when form is empty", async () => {
-      const { loader } = await setup();
-      const button = await loader.getHarness(
-        MatButtonHarness.with({ text: /actie.toevoegen/i }),
-      );
-      expect(await button.isDisabled()).toBe(true);
-    });
-
-    it("shows the 'toevoegen' label when the name does not match an existing zoekopdracht", async () => {
-      const { component, loader } = await setup([
-        makeZoekopdracht("bestaande zoekopdracht"),
-      ]);
-      component["form"].patchValue({ naam: "nieuwe naam" });
-
-      const button = await loader.getHarness(
-        MatButtonHarness.with({ text: /actie.toevoegen/i }),
-      );
-      expect(button).toBeTruthy();
-    });
-
-    it("shows the 'wijzigen' label when the name matches an existing zoekopdracht", async () => {
-      const { component, loader } = await setup([
-        makeZoekopdracht("bestaande zoekopdracht"),
-      ]);
-      component["form"].patchValue({ naam: "bestaande zoekopdracht" });
-
-      const button = await loader.getHarness(
-        MatButtonHarness.with({ text: /actie.wijzigen/i }),
-      );
-      expect(button).toBeTruthy();
-    });
-
-    it("stays disabled after a successful save", async () => {
-      const { component, loader, httpTestingController } = await setup();
-      component["form"].patchValue({ naam: "nieuwe naam" });
-      component["form"].markAsDirty();
-
-      component["opslaan"]();
-      await new Promise(requestAnimationFrame);
-      httpTestingController
-        .expectOne("/rest/gebruikersvoorkeuren/zoekopdracht")
-        .flush({});
-      await sleep();
-
-      const button = await loader.getHarness(
-        MatButtonHarness.with({ text: /actie.toevoegen/i }),
-      );
-      expect(await button.isDisabled()).toBe(true);
-    });
-  });
-
-  describe("opslaan() — new zoekopdracht", () => {
-    it("posts a new zoekopdracht and closes the dialog with true", async () => {
-      const { component, httpTestingController, dialogRef } = await setup();
-      component["form"].patchValue({ naam: "nieuwe naam" });
-      component["form"].markAsDirty();
-
-      component["opslaan"]();
-      await new Promise(requestAnimationFrame);
-
-      const req = httpTestingController.expectOne(
-        "/rest/gebruikersvoorkeuren/zoekopdracht",
-      );
-      expect(req.request.method).toBe("POST");
-      expect(req.request.body).toEqual(
-        expect.objectContaining({
-          naam: "nieuwe naam",
-          lijstID: "TAKEN_WERKVOORRAAD",
-        }),
-      );
-      req.flush({});
-      await sleep();
-
-      expect(dialogRef.close).toHaveBeenCalledWith(true);
-    });
-  });
-
-  describe("opslaan() — request error", () => {
-    it("closes the dialog without a result when the request fails", async () => {
-      const { component, httpTestingController, dialogRef } = await setup();
-      component["form"].patchValue({ naam: "nieuwe naam" });
-      component["form"].markAsDirty();
-
-      component["opslaan"]();
-      await new Promise(requestAnimationFrame);
-
-      httpTestingController
-        .expectOne("/rest/gebruikersvoorkeuren/zoekopdracht")
-        .flush(null, { status: 500, statusText: "Server Error" });
-      await sleep();
+      await user.click(screen.getByRole("button", { name: "actie.annuleren" }));
 
       expect(dialogRef.close).toHaveBeenCalledWith();
     });
   });
 
+  describe("submit button", () => {
+    it("is disabled when form is empty", async () => {
+      await setup();
+
+      expect(toevoegenButton()).toBeDisabled();
+    });
+
+    it("shows the 'toevoegen' label when the name does not match an existing zoekopdracht", async () => {
+      const { enterNaam } = await setup([
+        makeZoekopdracht("bestaande zoekopdracht"),
+      ]);
+
+      await enterNaam("nieuwe naam");
+
+      expect(toevoegenButton()).toBeEnabled();
+    });
+
+    it("shows the 'wijzigen' label when the name matches an existing zoekopdracht", async () => {
+      const { enterNaam } = await setup([
+        makeZoekopdracht("bestaande zoekopdracht"),
+      ]);
+
+      await enterNaam("bestaande zoekopdracht");
+
+      expect(wijzigenButton()).toBeEnabled();
+    });
+
+    it("stays disabled after a successful save", async () => {
+      const { dialogRef, user, enterNaam } = await setup();
+      await enterNaam("nieuwe naam");
+      expect(toevoegenButton()).toBeEnabled();
+
+      await user.click(toevoegenButton());
+      (await saveRequest()).flush({});
+
+      await waitFor(() => expect(dialogRef.close).toHaveBeenCalled());
+      await waitFor(() => expect(toevoegenButton()).toBeDisabled());
+    });
+  });
+
+  describe("opslaan() — new zoekopdracht", () => {
+    it("posts a new zoekopdracht and closes the dialog with true", async () => {
+      const { dialogRef, user, enterNaam } = await setup();
+      await enterNaam("nieuwe naam");
+
+      await user.click(toevoegenButton());
+
+      const testRequest = await saveRequest();
+      expect(testRequest.request.method).toBe("POST");
+      expect(testRequest.request.body).toEqual(
+        expect.objectContaining({
+          naam: "nieuwe naam",
+          lijstID: "TAKEN_WERKVOORRAAD",
+        }),
+      );
+      testRequest.flush({});
+
+      await waitFor(() => expect(dialogRef.close).toHaveBeenCalledWith(true));
+    });
+  });
+
+  describe("opslaan() — request error", () => {
+    it("closes the dialog without a result when the request fails", async () => {
+      const { dialogRef, user, enterNaam } = await setup();
+      await enterNaam("nieuwe naam");
+
+      await user.click(toevoegenButton());
+      (await saveRequest()).flush(null, {
+        status: 500,
+        statusText: "Server Error",
+      });
+
+      await waitFor(() => expect(dialogRef.close).toHaveBeenCalledWith());
+    });
+  });
+
   describe("opslaan() — existing zoekopdracht", () => {
     it("posts the existing entry with updated json and closes the dialog with true", async () => {
-      const existing = makeZoekopdracht("bestaande zoekopdracht", {
-        id: 42,
-      });
-      const { component, httpTestingController, dialogRef } = await setup([
-        existing,
+      const { dialogRef, user, enterNaam } = await setup([
+        makeZoekopdracht("bestaande zoekopdracht", { id: 42 }),
       ]);
-      component["form"].patchValue({ naam: "bestaande zoekopdracht" });
-      component["form"].markAsDirty();
+      await enterNaam("bestaande zoekopdracht");
 
-      component["opslaan"]();
-      await new Promise(requestAnimationFrame);
+      await user.click(wijzigenButton());
 
-      const req = httpTestingController.expectOne(
-        "/rest/gebruikersvoorkeuren/zoekopdracht",
-      );
-      expect(req.request.method).toBe("POST");
-      expect(req.request.body).toEqual(
+      const testRequest = await saveRequest();
+      expect(testRequest.request.method).toBe("POST");
+      expect(testRequest.request.body).toEqual(
         expect.objectContaining({
           id: 42,
           naam: "bestaande zoekopdracht",
           lijstID: "TAKEN_WERKVOORRAAD",
+          json: JSON.stringify({ filters: {} }),
         }),
       );
-      req.flush({});
-      await sleep();
+      testRequest.flush({});
 
-      expect(dialogRef.close).toHaveBeenCalledWith(true);
+      await waitFor(() => expect(dialogRef.close).toHaveBeenCalledWith(true));
     });
   });
 });

@@ -3,29 +3,15 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import {
-  provideHttpClient,
-  withInterceptorsFromDi,
-  withXhr,
-} from "@angular/common/http";
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from "@angular/common/http/testing";
-import { provideZonelessChangeDetection } from "@angular/core";
-import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatButtonHarness } from "@angular/material/button/testing";
+import { HttpTestingController } from "@angular/common/http/testing";
+import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
-import { provideQueryClient } from "@tanstack/angular-query-experimental";
-import { render, screen, within } from "@testing-library/angular";
+import { render, screen, waitFor, within } from "@testing-library/angular";
 import userEvent, { UserEvent } from "@testing-library/user-event";
 import { EMPTY } from "rxjs";
 import { fromPartial } from "src/test-helpers";
-import { sleep, testQueryClient } from "../../../../setupJest";
 import { UtilService } from "../../core/service/util.service";
-import { provideZacDateAdapter } from "../../date-time";
 import { FoutAfhandelingService } from "../../fout-afhandeling/fout-afhandeling.service";
 import { GeneratedType } from "../../shared/utils/generated-types";
 import { InformatieObjectVerzendenComponent } from "./informatie-object-verzenden.component";
@@ -48,7 +34,6 @@ const documents = [
 const zaak = fromPartial<GeneratedType<"RestZaak">>({ uuid: "fakeZaakUuid1" });
 
 describe(InformatieObjectVerzendenComponent.name, () => {
-  let fixture: ComponentFixture<InformatieObjectVerzendenComponent>;
   let rerenderWithZaak: (zaak: GeneratedType<"RestZaak">) => Promise<void>;
   let httpTestingController: HttpTestingController;
   let sideNav: MatDrawer;
@@ -67,28 +52,14 @@ describe(InformatieObjectVerzendenComponent.name, () => {
     });
     documentSent = jest.fn();
 
-    const {
-      fixture: renderedFixture,
-      rerender,
-      detectChanges,
-    } = await render(InformatieObjectVerzendenComponent, {
+    const { rerender } = await render(InformatieObjectVerzendenComponent, {
       inputs: { zaak, sideNav },
       on: { documentSent },
-      providers: [
-        provideTranslateService(),
-        provideZonelessChangeDetection(),
-        provideHttpClient(withXhr(), withInterceptorsFromDi()),
-        provideHttpClientTesting(),
-        provideZacDateAdapter(),
-        provideQueryClient(testQueryClient),
-      ],
+      providers: [provideTranslateService()],
     });
 
-    fixture = renderedFixture;
-    rerenderWithZaak = async (newZaak) => {
-      await rerender({ inputs: { zaak: newZaak, sideNav } });
-      detectChanges();
-    };
+    rerenderWithZaak = (newZaak) =>
+      rerender({ inputs: { zaak: newZaak }, partialUpdate: true });
     httpTestingController = TestBed.inject(HttpTestingController);
     openSnackbar = jest
       .spyOn(TestBed.inject(UtilService), "openSnackbar")
@@ -99,17 +70,22 @@ describe(InformatieObjectVerzendenComponent.name, () => {
   }
 
   function documentsRequest(zaakUuid: string) {
-    return httpTestingController.expectOne(
-      `/rest/informatieobjecten/informatieobjecten/zaak/${zaakUuid}/teVerzenden`,
+    return waitFor(() =>
+      httpTestingController.expectOne(
+        `/rest/informatieobjecten/informatieobjecten/zaak/${zaakUuid}/teVerzenden`,
+      ),
     );
   }
 
   async function showDocuments(zaakUuid = "fakeZaakUuid1") {
-    await sleep();
-    documentsRequest(zaakUuid).flush(documents);
-    await sleep();
-    fixture.componentRef.changeDetectorRef.markForCheck();
-    await fixture.whenStable();
+    (await documentsRequest(zaakUuid)).flush(documents);
+    expect(
+      await screen.findByRole("row", { name: /Document 1/ }),
+    ).toBeInTheDocument();
+  }
+
+  function sendRequest() {
+    return waitFor(() => httpTestingController.expectOne(VERZENDEN_URL));
   }
 
   function field(label: string) {
@@ -156,9 +132,9 @@ describe(InformatieObjectVerzendenComponent.name, () => {
     await rerenderWithZaak(
       fromPartial<GeneratedType<"RestZaak">>({ uuid: "fakeZaakUuid2" }),
     );
-    await sleep();
 
-    expect(documentsRequest("fakeZaakUuid2").request.method).toBe("GET");
+    const { request } = await documentsRequest("fakeZaakUuid2");
+    expect(request.method).toBe("GET");
   });
 
   it("keeps the sending disabled until a document is chosen", async () => {
@@ -177,14 +153,11 @@ describe(InformatieObjectVerzendenComponent.name, () => {
     await showDocuments();
 
     await selectDocument("Document 1");
-    const clearVerzenddatumButton = await TestbedHarnessEnvironment.loader(
-      fixture,
-    ).getHarness(
-      MatButtonHarness.with({ ancestor: "zac-date", text: "clear" }),
-    );
-    await clearVerzenddatumButton.click();
-    await fixture.whenStable();
+    expect(submitButton()).toBeEnabled();
 
+    await user.click(screen.getByText("clear"));
+
+    expect(field("verzenddatum")).toHaveValue("");
     expect(submitButton()).toBeDisabled();
   });
 
@@ -195,18 +168,14 @@ describe(InformatieObjectVerzendenComponent.name, () => {
     await selectDocument("Document 1");
     await user.type(field("toelichting"), "Ter kennisgeving");
     await user.click(submitButton());
-    await sleep();
 
-    const request = httpTestingController.expectOne(VERZENDEN_URL);
+    const request = await sendRequest();
     expect(request.request.method).toBe("POST");
     expect(request.request.body).toMatchObject({
       zaakUuid: "fakeZaakUuid1",
       informatieobjecten: ["fakeDocumentUuid1"],
       toelichting: "Ter kennisgeving",
     });
-
-    request.flush(null);
-    await sleep();
   });
 
   it("sends the chosen verzenddatum as a date without a time", async () => {
@@ -217,12 +186,9 @@ describe(InformatieObjectVerzendenComponent.name, () => {
     await user.clear(field("verzenddatum"));
     await user.type(field("verzenddatum"), "2026-01-30");
     await user.click(submitButton());
-    await sleep();
 
-    const request = httpTestingController.expectOne(VERZENDEN_URL);
+    const request = await sendRequest();
     expect(request.request.body).toMatchObject({ verzenddatum: "2026-01-30" });
-    request.flush(null);
-    await sleep();
   });
 
   it("reports the document that was sent", async () => {
@@ -231,12 +197,12 @@ describe(InformatieObjectVerzendenComponent.name, () => {
 
     await selectDocument("Document 1");
     await user.click(submitButton());
-    await sleep();
-    httpTestingController.expectOne(VERZENDEN_URL).flush(null);
-    await sleep();
+    (await sendRequest()).flush(null);
 
-    expect(openSnackbar).toHaveBeenCalledWith(
-      "msg.document.verzenden.uitgevoerd",
+    await waitFor(() =>
+      expect(openSnackbar).toHaveBeenCalledWith(
+        "msg.document.verzenden.uitgevoerd",
+      ),
     );
     expect(documentSent).toHaveBeenCalled();
   });
@@ -248,12 +214,12 @@ describe(InformatieObjectVerzendenComponent.name, () => {
     await selectDocument("Document 1");
     await selectDocument("Document 2");
     await user.click(submitButton());
-    await sleep();
-    httpTestingController.expectOne(VERZENDEN_URL).flush(null);
-    await sleep();
+    (await sendRequest()).flush(null);
 
-    expect(openSnackbar).toHaveBeenCalledWith(
-      "msg.documenten.verzenden.uitgevoerd",
+    await waitFor(() =>
+      expect(openSnackbar).toHaveBeenCalledWith(
+        "msg.documenten.verzenden.uitgevoerd",
+      ),
     );
   });
 
@@ -263,13 +229,12 @@ describe(InformatieObjectVerzendenComponent.name, () => {
 
     await selectDocument("Document 1");
     await user.click(submitButton());
-    await sleep();
-    httpTestingController
-      .expectOne(VERZENDEN_URL)
-      .flush(null, { status: 500, statusText: "Internal Server Error" });
-    await sleep();
+    (await sendRequest()).flush(null, {
+      status: 500,
+      statusText: "Internal Server Error",
+    });
 
-    expect(foutAfhandelen).toHaveBeenCalled();
+    await waitFor(() => expect(foutAfhandelen).toHaveBeenCalled());
     expect(documentSent).not.toHaveBeenCalled();
     expect(sideNav.close).not.toHaveBeenCalled();
   });

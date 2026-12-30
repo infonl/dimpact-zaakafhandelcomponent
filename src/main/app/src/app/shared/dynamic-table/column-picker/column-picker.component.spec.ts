@@ -3,9 +3,8 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestBed } from "@angular/core/testing";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { ZoekenColumn } from "../model/zoeken-column";
 import { ColumnPickerValue } from "./column-picker-value";
@@ -16,29 +15,29 @@ type Columns = Map<ZoekenColumn, ColumnPickerValue>;
 describe(ColumnPickerComponent.name, () => {
   const user = userEvent.setup({ delay: null });
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [ColumnPickerComponent],
-      providers: [provideTranslateService()],
-    }).compileComponents();
-
-    const translateService = TestBed.inject(TranslateService);
-    translateService.setTranslation("nl", {
-      [ZoekenColumn.NAAM]: "Zaaknaam",
-      [ZoekenColumn.CREATIEDATUM]: "Aangemaakt op",
-      [ZoekenColumn.STARTDATUM]: "Startdatum",
-    });
-    translateService.use("nl");
-  });
-
   const setup = async (columnSrc: Columns) => {
-    const fixture = TestBed.createComponent(ColumnPickerComponent);
-    fixture.componentRef.setInput("columnSrc", columnSrc);
     const columnsChanged = jest.fn<void, [Columns]>();
-    fixture.componentInstance.columnsChanged.subscribe(columnsChanged);
-    fixture.autoDetectChanges();
-    await fixture.whenStable();
-    return { fixture, columnsChanged };
+    const { rerender } = await render(ColumnPickerComponent, {
+      inputs: { columnSrc },
+      on: { columnsChanged },
+      providers: [provideTranslateService()],
+      configureTestBed: (testBed) => {
+        const translateService = testBed.inject(TranslateService);
+        translateService.setTranslation("nl", {
+          [ZoekenColumn.NAAM]: "Zaaknaam",
+          [ZoekenColumn.CREATIEDATUM]: "Aangemaakt op",
+          [ZoekenColumn.STARTDATUM]: "Startdatum",
+        });
+        translateService.use("nl");
+      },
+    });
+    const bindColumns = (newColumnSrc: Columns) =>
+      rerender({
+        inputs: { columnSrc: newColumnSrc },
+        on: { columnsChanged },
+        partialUpdate: true,
+      });
+    return { bindColumns, columnsChanged };
   };
 
   const menuButton = () =>
@@ -96,22 +95,20 @@ describe(ColumnPickerComponent.name, () => {
     });
 
     it("shows the columns and visible columns of a different map bound by the parent", async () => {
-      const { fixture } = await setup(
+      const { bindColumns } = await setup(
         new Map([
           [ZoekenColumn.NAAM, ColumnPickerValue.HIDDEN],
           [ZoekenColumn.CREATIEDATUM, ColumnPickerValue.VISIBLE],
         ]),
       );
 
-      fixture.componentRef.setInput(
-        "columnSrc",
+      await bindColumns(
         new Map([
           [ZoekenColumn.NAAM, ColumnPickerValue.VISIBLE],
           [ZoekenColumn.STARTDATUM, ColumnPickerValue.HIDDEN],
           [ZoekenColumn.CREATIEDATUM, ColumnPickerValue.VISIBLE],
         ]),
       );
-      fixture.detectChanges();
       await openMenu();
 
       expect(optionNames()).toEqual([
@@ -164,15 +161,14 @@ describe(ColumnPickerComponent.name, () => {
     });
 
     it("writes toggles into, and emits, the map the parent bound most recently", async () => {
-      const { fixture, columnsChanged } = await setup(
+      const { bindColumns, columnsChanged } = await setup(
         new Map([[ZoekenColumn.NAAM, ColumnPickerValue.VISIBLE]]),
       );
       const newColumns = new Map([
         [ZoekenColumn.STARTDATUM, ColumnPickerValue.HIDDEN],
       ]);
 
-      fixture.componentRef.setInput("columnSrc", newColumns);
-      fixture.detectChanges();
+      await bindColumns(newColumns);
       await openMenu();
       await user.click(screen.getByRole("option", { name: "Startdatum" }));
       await closeMenu();

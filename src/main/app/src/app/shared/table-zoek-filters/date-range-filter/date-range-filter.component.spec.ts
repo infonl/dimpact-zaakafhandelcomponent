@@ -3,12 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
-import { TestBed } from "@angular/core/testing";
 import { provideTranslateService } from "@ngx-translate/core";
-import { screen } from "@testing-library/angular";
+import { render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { required } from "src/test-helpers";
-import { provideZacDateAdapter } from "../../../date-time";
 import { GeneratedType } from "../../utils/generated-types";
 import { DateRangeFilterComponent } from "./date-range-filter.component";
 
@@ -23,25 +21,18 @@ type DateRangeFilterInputs = {
 describe(DateRangeFilterComponent.name, () => {
   const user = userEvent.setup({ delay: null });
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [DateRangeFilterComponent],
-      providers: [provideTranslateService(), provideZacDateAdapter()],
-    }).compileComponents();
-  });
-
   const setup = async (inputs: DateRangeFilterInputs) => {
-    const fixture = TestBed.createComponent(DateRangeFilterComponent);
-    Object.entries({ label: "creatiedatum", ...inputs }).forEach(
-      ([name, value]) => fixture.componentRef.setInput(name, value),
-    );
     const changed = jest.fn<void, [DateRange]>();
-    fixture.componentInstance.changed.subscribe(changed);
     const rangeChange = jest.fn<void, [DateRange | null | undefined]>();
-    fixture.componentInstance.range.subscribe(rangeChange);
-    fixture.autoDetectChanges();
-    await fixture.whenStable();
-    return { fixture, changed, rangeChange };
+    const on = { changed, range: rangeChange };
+    const { rerender } = await render(DateRangeFilterComponent, {
+      inputs: { label: "creatiedatum", ...inputs },
+      on,
+      providers: [provideTranslateService()],
+    });
+    const bindRange = (range: DateRange | null | undefined) =>
+      rerender({ inputs: { range }, on, partialUpdate: true });
+    return { bindRange, changed, rangeChange };
   };
 
   const startInput = () => screen.getByPlaceholderText("zoeken.filter.van");
@@ -89,34 +80,30 @@ describe(DateRangeFilterComponent.name, () => {
     );
 
     it("shows the dates of a different range bound by the parent", async () => {
-      const { fixture } = await setup({
+      const { bindRange } = await setup({
         range: { from: "2024-01-01T00:00:00.000+01:00", through: null },
       });
 
-      fixture.componentRef.setInput("range", {
+      await bindRange({
         from: "2025-06-10T00:00:00.000+02:00",
         through: "2025-06-20T00:00:00.000+02:00",
       });
-      fixture.detectChanges();
-      await fixture.whenStable();
 
-      expect(startInput()).toHaveValue("10-06-2025");
+      await waitFor(() => expect(startInput()).toHaveValue("10-06-2025"));
       expect(endInput()).toHaveValue("20-06-2025");
     });
 
     it("empties the date inputs when the parent binds null after a range", async () => {
-      const { fixture } = await setup({
+      const { bindRange } = await setup({
         range: {
           from: "2024-01-01T00:00:00.000+01:00",
           through: "2024-01-31T00:00:00.000+01:00",
         },
       });
 
-      fixture.componentRef.setInput("range", null);
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await bindRange(null);
 
-      expect(startInput()).toHaveValue("");
+      await waitFor(() => expect(startInput()).toHaveValue(""));
       expect(endInput()).toHaveValue("");
       expect(clearIcon()).not.toBeInTheDocument();
     });
@@ -282,18 +269,14 @@ describe(DateRangeFilterComponent.name, () => {
     });
 
     it("shows the typed dates again when the parent binds null and then the same range back", async () => {
-      const { fixture, rangeChange } = await setup({
+      const { bindRange, rangeChange } = await setup({
         range: { from: null, through: null },
       });
       await typeDate(startInput(), "01-01-2024");
       const typedRange = rangeChange.mock.calls[0][0];
 
-      fixture.componentRef.setInput("range", null);
-      fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.componentRef.setInput("range", typedRange);
-      fixture.detectChanges();
-      await fixture.whenStable();
+      await bindRange(null);
+      await bindRange(typedRange);
 
       expect(startInput()).toHaveValue("01-01-2024");
     });
