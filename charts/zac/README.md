@@ -1,6 +1,6 @@
 # zaakafhandelcomponent
 
-![Version: 1.0.449](https://img.shields.io/badge/Version-1.0.449-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
+![Version: 1.0.450](https://img.shields.io/badge/Version-1.0.450-informational?style=flat-square) ![AppVersion: 5.14](https://img.shields.io/badge/AppVersion-5.14-informational?style=flat-square)
 
 A Helm chart for installing Zaakafhandelcomponent
 
@@ -427,7 +427,7 @@ git worktree remove ../zac-main
 | office_converter.env.LIBREOFFICE_DENY_PRIVATE_IPS | string | `"true"` |  |
 | office_converter.image.pullPolicy | string | `"IfNotPresent"` |  |
 | office_converter.image.repository | string | `"docker.io/gotenberg/gotenberg"` |  |
-| office_converter.image.tag | string | `"9.18.0@sha256:6073304b61e6d264ba82e7f4efb0f419f866a15c6986662a0bc6606dd807ac78"` |  |
+| office_converter.image.tag | string | `"9.18.1@sha256:b3bb460eec075dc80f5d53275954cc56f0ea4e108672b6249141e7b6ea53003c"` |  |
 | office_converter.imagePullSecrets | list | `[]` |  |
 | office_converter.livenessProbe.enabled | bool | `true` | Set to `false` for an image without a health endpoint. |
 | office_converter.livenessProbe.failureThreshold | int | `3` |  |
