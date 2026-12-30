@@ -78,7 +78,7 @@ export class InformatieObjectAddComponent {
   readonly zaakUuid = input.required<string>();
   readonly taakId = input<string | null>();
 
-  protected readonly document =
+  readonly document =
     output<GeneratedType<"RestEnkelvoudigInformatieobject">>();
 
   private readonly defaultTaalQuery = injectQuery(() =>

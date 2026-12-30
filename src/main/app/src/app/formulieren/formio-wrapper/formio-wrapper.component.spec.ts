@@ -92,9 +92,7 @@ describe(FormioWrapperComponent.name, () => {
     describe("Bootstrap CSS loading", () => {
       async function initialise() {
         component.ngOnInit();
-        for (let turn = 0; turn < 5 && !component["stylesLoaded"](); turn++) {
-          await flushMicrotasks();
-        }
+        for (let turn = 0; turn < 5; turn++) await flushMicrotasks();
       }
 
       it("should load Bootstrap CSS on init", async () => {
@@ -116,20 +114,12 @@ describe(FormioWrapperComponent.name, () => {
         ).toContain(mockSheet);
       });
 
-      it("should not throw error when shadowRoot is null", async () => {
+      it("should not load the stylesheet when there is no shadow DOM to put it in", async () => {
         mockElementRef.nativeElement.shadowRoot = null;
 
         await initialise();
 
-        expect(component["stylesLoaded"]()).toBe(true);
-      });
-
-      it("should set stylesLoaded to true after initialization", async () => {
-        expect(component["stylesLoaded"]()).toBe(false);
-
-        await initialise();
-
-        expect(component["stylesLoaded"]()).toBe(true);
+        expect(bootstrapLoader.getBootstrapStyleSheet).not.toHaveBeenCalled();
       });
 
       it("should handle errors gracefully", async () => {
@@ -265,39 +255,6 @@ describe(FormioWrapperComponent.name, () => {
         ).not.toThrow();
       });
     });
-
-    describe("ngAfterViewInit should patch document.activeElement correctly", () => {
-      let originalActiveElement: PropertyDescriptor | undefined;
-
-      beforeEach(() => {
-        originalActiveElement = Object.getOwnPropertyDescriptor(
-          Document.prototype,
-          "activeElement",
-        );
-
-        FormioWrapperComponent["activeElementPatched"] = false;
-      });
-
-      afterEach(() => {
-        if (originalActiveElement) {
-          Object.defineProperty(
-            document,
-            "activeElement",
-            originalActiveElement,
-          );
-        }
-        FormioWrapperComponent["activeElementPatched"] = false;
-      });
-
-      it("should patch document.activeElement only once", () => {
-        component.ngAfterViewInit();
-        expect(FormioWrapperComponent["activeElementPatched"]).toBe(true);
-
-        const spy = jest.spyOn(Object, "defineProperty");
-        component.ngAfterViewInit();
-        expect(spy).not.toHaveBeenCalled();
-      });
-    });
   });
 
   describe("rendering a Form.io form", () => {
@@ -346,6 +303,7 @@ describe(FormioWrapperComponent.name, () => {
 
     let prepareFormContext: jest.Mock;
     let asContextValue: jest.Mock;
+    let getBootstrapStyleSheet: jest.Mock;
 
     // Testing Library prints the container into the message of a failed query, and cannot print
     // the shadow root that holds the form - that would replace every failure with a TypeError.
@@ -367,6 +325,7 @@ describe(FormioWrapperComponent.name, () => {
         ) => Promise.resolve({ zaak: contextZaak, taak: contextTaak }),
       );
       asContextValue = jest.fn((value: unknown) => value);
+      getBootstrapStyleSheet = jest.fn().mockResolvedValue(new CSSStyleSheet());
     });
 
     async function renderFormioWrapper(
@@ -399,11 +358,7 @@ describe(FormioWrapperComponent.name, () => {
           },
           {
             provide: FormioBootstrapLoaderService,
-            useValue: {
-              getBootstrapStyleSheet: jest
-                .fn()
-                .mockResolvedValue(new CSSStyleSheet()),
-            },
+            useValue: { getBootstrapStyleSheet },
           },
         ],
       });
@@ -427,9 +382,8 @@ describe(FormioWrapperComponent.name, () => {
       inputs: RenderComponentOptions<FormioWrapperComponent>["inputs"] = {},
     ) {
       const view = await renderFormioWrapper(inputs);
-      const textbox = await view.formio.findByRole("textbox", {
-        name: "Naam",
-      });
+      // Form.io draws the form again to fill in the taakdata, and loses a click on the form that it replaces
+      const textbox = await view.formio.findByDisplayValue("fakeNaam1");
       return { ...view, textbox };
     }
 
@@ -440,6 +394,8 @@ describe(FormioWrapperComponent.name, () => {
       await view.user.click(
         view.formio.getByRole("button", { name: "Opslaan" }),
       );
+      if (!inputs.readOnly)
+        await waitFor(() => expect(view.formSubmit).toHaveBeenCalledTimes(1));
       await view.changeInputs({ submitPending: true });
       await waitFor(() =>
         expect(
@@ -449,7 +405,40 @@ describe(FormioWrapperComponent.name, () => {
       return view;
     }
 
+    describe("the active element of the document", () => {
+      it("should be the focused field inside the shadow DOM, on which the date fields of Form.io rely", async () => {
+        const { user, textbox } = await renderOpenForm();
+
+        await user.click(textbox);
+
+        expect(textbox).toHaveFocus();
+      });
+    });
+
     describe("a form that is built", () => {
+      it("should wait for the Bootstrap styles, so that the user never sees the form without them", async () => {
+        let finishLoading!: (styleSheet: CSSStyleSheet) => void;
+        getBootstrapStyleSheet.mockReturnValue(
+          new Promise<CSSStyleSheet>((resolve) => (finishLoading = resolve)),
+        );
+        const { formio } = await renderFormioWrapper();
+        await sleep();
+        expect(formio.queryByRole("textbox")).not.toBeInTheDocument();
+
+        finishLoading(new CSSStyleSheet());
+
+        expect(await formio.findByRole("textbox")).toBeInTheDocument();
+      });
+
+      it("should be shown without the Bootstrap styles when these cannot be loaded", async () => {
+        jest.spyOn(console, "error").mockImplementation();
+        getBootstrapStyleSheet.mockRejectedValue(new Error("Failed to load"));
+
+        const { formio } = await renderFormioWrapper();
+
+        expect(await formio.findByRole("textbox")).toBeInTheDocument();
+      });
+
       it("should render nothing while there is no form", async () => {
         const { fixture, formio } = await renderFormioWrapper({
           form: undefined,
@@ -473,9 +462,13 @@ describe(FormioWrapperComponent.name, () => {
           taakdata: null,
         });
 
-        const { textbox } = await renderOpenForm({ taak: taakWithoutTaakdata });
+        const { formio } = await renderFormioWrapper({
+          taak: taakWithoutTaakdata,
+        });
 
-        expect(textbox).toHaveValue("");
+        expect(
+          await formio.findByRole("textbox", { name: "Naam" }),
+        ).toHaveValue("");
         expect(prepareFormContext).toHaveBeenCalledWith(
           form,
           {},

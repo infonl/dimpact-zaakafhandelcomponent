@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: EUPL-1.2+
  */
 
+import { TestBed } from "@angular/core/testing";
 import { ExtendedComponentSchema } from "@formio/angular";
 import { jsonLogic } from "@formio/core";
+import { TranslateService } from "@ngx-translate/core";
 import { testQueryClient } from "../../../../../setupJest";
 import { fromPartial } from "../../../../test-helpers";
 import { toApiDate, today } from "../../../date-time";
@@ -88,7 +90,7 @@ describe(FormioSetupService.name, () => {
 
   beforeEach(() => {
     ({ formioSetupService } = configureFormioSetupServiceTestBed());
-    const translateService = formioSetupService["translateService"];
+    const translateService = TestBed.inject(TranslateService);
     jest
       .spyOn(translateService, "instant")
       .mockImplementation((key) => `translated:${key}`);
@@ -105,98 +107,92 @@ describe(FormioSetupService.name, () => {
     );
   }
 
-  describe(
-    (FormioSetupService.prototype as unknown as Record<string, () => unknown>)
-      .initializeBrondatumField.name,
-    () => {
-      it("should keep the date field and offer no date before today", async () => {
-        const component = brondatumComponent();
+  describe("the brondatum field", () => {
+    it("should keep the date field and offer no date before today", async () => {
+      const component = brondatumComponent();
 
-        await setUp(component);
+      await setUp(component);
 
-        expect(component.type).toBe("datetime");
-        expect(component.datePicker.minDate).toBe(toApiDate(today()));
-      });
+      expect(component.type).toBe("datetime");
+      expect(component.datePicker.minDate).toBe(toApiDate(today()));
+    });
 
-      it("should show the field with the fallback label and read no resultaattypes without ZAC_TOON_BRONDATUM", async () => {
-        const querySpy = jest.spyOn(testQueryClient, "query");
-        const component = brondatumComponent();
+    it("should show the field with the fallback label and read no resultaattypes without ZAC_TOON_BRONDATUM", async () => {
+      const querySpy = jest.spyOn(testQueryClient, "query");
+      const component = brondatumComponent();
 
-        await setUp(component);
+      await setUp(component);
 
-        expect(component.label).toBe(FALLBACK_LABEL);
-        expect(component.conditional).toBeUndefined();
-        expect(querySpy).not.toHaveBeenCalled();
-      });
+      expect(component.label).toBe(FALLBACK_LABEL);
+      expect(component.conditional).toBeUndefined();
+      expect(querySpy).not.toHaveBeenCalled();
+    });
 
-      describe("with a resultaattype chosen in the same form", () => {
-        let component: ExtendedComponentSchema;
+    describe("with a resultaattype chosen in the same form", () => {
+      let component: ExtendedComponentSchema;
 
-        beforeEach(async () => {
-          jest
-            .spyOn(testQueryClient, "query")
-            .mockResolvedValue(resultaattypes);
-          component = brondatumComponent({
-            [ZAC_TOON_BRONDATUM_ATTRIBUTE]: "ZK_Result",
-          });
-          await setUp(component);
-        });
-
-        it("should hide the field while no resultaattype is chosen", () => {
-          expect(isShownFor(component, "")).toBe(false);
-        });
-
-        it("should show the field with the definitie as label for a resultaattype with 'Eigenschap'", () => {
-          expect(isShownFor(component, "Opgelegd - Eigenschap")).toBe(true);
-          expect(labelFor(component, "Opgelegd - Eigenschap")).toBe(
-            "Einddatum gebiedsverbod",
-          );
-        });
-
-        it("should show the field with the fallback label for a resultaattype with 'Eigenschap' without a definitie", () => {
-          expect(
-            isShownFor(component, "Opgelegd - Eigenschap zonder definitie"),
-          ).toBe(true);
-          expect(
-            labelFor(component, "Opgelegd - Eigenschap zonder definitie"),
-          ).toBe(FALLBACK_LABEL);
-        });
-
-        it("should hide the field for a resultaattype with another afleidingswijze", () => {
-          expect(isShownFor(component, "Niet opgelegd")).toBe(false);
-        });
-      });
-
-      it("should replace the form's own clearOnHide and custom conditional, so that a hidden field sends no brondatum", async () => {
+      beforeEach(async () => {
         jest.spyOn(testQueryClient, "query").mockResolvedValue(resultaattypes);
-        const component = {
-          ...brondatumComponent({
-            [ZAC_TOON_BRONDATUM_ATTRIBUTE]: "ZK_Result",
-          }),
-          clearOnHide: false,
-          customConditional: "show = true;",
-        };
-
-        await setUp(component);
-
-        expect(component.clearOnHide).toBe(true);
-        expect(component.customConditional).toBe("");
-      });
-
-      it("should still show the field with the fallback label and minimum date when the resultaattypes cannot be loaded", async () => {
-        jest
-          .spyOn(testQueryClient, "query")
-          .mockRejectedValue(new Error("fakeOpenZaakUnavailable"));
-        const component = brondatumComponent({
+        component = brondatumComponent({
           [ZAC_TOON_BRONDATUM_ATTRIBUTE]: "ZK_Result",
         });
-
         await setUp(component);
-
-        expect(component.label).toBe(FALLBACK_LABEL);
-        expect(component.datePicker.minDate).toBe(toApiDate(today()));
-        expect(component.conditional).toBeUndefined();
       });
-    },
-  );
+
+      it("should hide the field while no resultaattype is chosen", () => {
+        expect(isShownFor(component, "")).toBe(false);
+      });
+
+      it("should show the field with the definitie as label for a resultaattype with 'Eigenschap'", () => {
+        expect(isShownFor(component, "Opgelegd - Eigenschap")).toBe(true);
+        expect(labelFor(component, "Opgelegd - Eigenschap")).toBe(
+          "Einddatum gebiedsverbod",
+        );
+      });
+
+      it("should show the field with the fallback label for a resultaattype with 'Eigenschap' without a definitie", () => {
+        expect(
+          isShownFor(component, "Opgelegd - Eigenschap zonder definitie"),
+        ).toBe(true);
+        expect(
+          labelFor(component, "Opgelegd - Eigenschap zonder definitie"),
+        ).toBe(FALLBACK_LABEL);
+      });
+
+      it("should hide the field for a resultaattype with another afleidingswijze", () => {
+        expect(isShownFor(component, "Niet opgelegd")).toBe(false);
+      });
+    });
+
+    it("should replace the form's own clearOnHide and custom conditional, so that a hidden field sends no brondatum", async () => {
+      jest.spyOn(testQueryClient, "query").mockResolvedValue(resultaattypes);
+      const component = {
+        ...brondatumComponent({
+          [ZAC_TOON_BRONDATUM_ATTRIBUTE]: "ZK_Result",
+        }),
+        clearOnHide: false,
+        customConditional: "show = true;",
+      };
+
+      await setUp(component);
+
+      expect(component.clearOnHide).toBe(true);
+      expect(component.customConditional).toBe("");
+    });
+
+    it("should still show the field with the fallback label and minimum date when the resultaattypes cannot be loaded", async () => {
+      jest
+        .spyOn(testQueryClient, "query")
+        .mockRejectedValue(new Error("fakeOpenZaakUnavailable"));
+      const component = brondatumComponent({
+        [ZAC_TOON_BRONDATUM_ATTRIBUTE]: "ZK_Result",
+      });
+
+      await setUp(component);
+
+      expect(component.label).toBe(FALLBACK_LABEL);
+      expect(component.datePicker.minDate).toBe(toApiDate(today()));
+      expect(component.conditional).toBeUndefined();
+    });
+  });
 });

@@ -10,7 +10,7 @@ import { TestBed } from "@angular/core/testing";
 import { MatDrawer } from "@angular/material/sidenav";
 import { provideTranslateService } from "@ngx-translate/core";
 import { render, screen, waitFor } from "@testing-library/angular";
-import { userEvent } from "@testing-library/user-event";
+import { UserEvent, userEvent } from "@testing-library/user-event";
 import { fromPartial, required } from "src/test-helpers";
 import { testQueryClient } from "../../../../setupJest";
 import { ConfiguratieService } from "../../configuratie/configuratie.service";
@@ -26,6 +26,16 @@ describe(InformatieObjectEditComponent.name, () => {
     close: jest.fn(),
   });
 
+  const mockTalen = [
+    fromPartial<GeneratedType<"RestTaal">>({
+      id: "nl",
+      naam: "Nederlands",
+      code: "dut",
+      name: "Dutch",
+      local: "Nederlands",
+    }),
+  ];
+
   const enkelvoudigInformatieObjectVersieGegevens = fromPartial<
     GeneratedType<"RestEnkelvoudigInformatieObjectVersieGegevens">
   >({
@@ -37,7 +47,7 @@ describe(InformatieObjectEditComponent.name, () => {
     auteur: "Test Author",
     bestandsnaam: "Test File Name",
     formaat: "Test Format",
-    taal: fromPartial<GeneratedType<"RestTaal">>({ naam: "Nederlands" }),
+    taal: mockTalen[0],
     ontvangstdatum: "2026-01-29",
     toelichting: "Test Explanation",
     verzenddatum: "2026-01-30",
@@ -52,38 +62,18 @@ describe(InformatieObjectEditComponent.name, () => {
     }),
   ];
 
-  const mockTalen = [
-    fromPartial<GeneratedType<"RestTaal">>({
-      id: "nl",
-      naam: "Nederlands",
-      code: "dut",
-      name: "Dutch",
-      local: "Nederlands",
-    }),
-  ];
-
   const mockFile = new File(["test content"], "test-file.txt", {
     type: "text/plain",
   });
 
   const updateUrl = `/rest/informatieobjecten/informatieobject/${String(enkelvoudigInformatieObjectVersieGegevens.uuid)}?zaak=test-zaak-uuid`;
 
-  const mockFormInput = {
-    bestand: mockFile,
-    titel: "Test Title",
-    beschrijving: "Test Description",
-    taal: mockTalen[0],
-    status: { label: "In bewerking", value: "IN_BEWERKING" },
-    informatieobjectType: mockInformatieObjectTypes[0],
-    vertrouwelijkheidaanduiding: {
-      label: "vertrouwelijkheidaanduiding.intern",
-      value: "INTERN",
-    },
-    auteur: "Test Author",
-    toelichting: "Test Explanation",
-  } satisfies Parameters<
-    InformatieObjectEditComponent["form"]["patchValue"]
-  >[0];
+  const newMetadata = {
+    titel: "fakeNewTitle",
+    beschrijving: "fakeNewDescription",
+    auteur: "fakeNewAuthor",
+    toelichting: "fakeNewExplanation",
+  };
 
   const submitButton = () =>
     screen.getByRole("button", { name: "actie.toevoegen" });
@@ -91,11 +81,26 @@ describe(InformatieObjectEditComponent.name, () => {
     screen.getByRole("button", { name: "actie.annuleren" });
   const statusField = () => screen.getByRole("combobox", { name: /Status/ });
 
+  const filePicker = () =>
+    screen.getByLabelText("actie.bestand.kiezen", { selector: "input" });
+
+  const fillField = async (user: UserEvent, label: string, text: string) => {
+    await user.clear(screen.getByLabelText(label));
+    await user.type(screen.getByLabelText(label), text);
+  };
+
+  const selectFile = async (user: UserEvent) => {
+    await user.upload(filePicker(), mockFile);
+    await waitFor(() => expect(submitButton()).toBeEnabled());
+  };
+
   async function renderEdit(
     infoObject?: GeneratedType<"RestEnkelvoudigInformatieObjectVersieGegevens">,
   ) {
-    const { fixture } = await render(InformatieObjectEditComponent, {
+    const documentUpdated = jest.fn();
+    await render(InformatieObjectEditComponent, {
       inputs: { sideNav: mockSideNav, zaakUuid: "test-zaak-uuid", infoObject },
+      on: { document: documentUpdated },
       providers: [provideTranslateService()],
       configureTestBed: (testBed) => {
         testQueryClient.setQueryData(
@@ -112,27 +117,37 @@ describe(InformatieObjectEditComponent.name, () => {
           testBed.inject(ConfiguratieService).listTalen().queryKey,
           mockTalen,
         );
+        const configuratieService = testBed.inject(ConfiguratieService);
+        testQueryClient.setQueryData(
+          configuratieService.readAllowedFileTypesQuery().queryKey,
+          [{ extension: ".txt", mediaType: "text/plain" }],
+        );
+        testQueryClient.setQueryData(
+          configuratieService.readMaxFileSizeMB().queryKey,
+          10,
+        );
       },
     });
-    const component = fixture.componentInstance;
-    return { component, form: component["form"], user: userEvent.setup() };
+    return { documentUpdated, user: userEvent.setup() };
   }
 
   async function renderEditOfDocument() {
     const view = await renderEdit(enkelvoudigInformatieObjectVersieGegevens);
     await waitFor(() =>
-      expect(view.form.controls.informatieobjectType.value).toEqual(
-        mockInformatieObjectTypes[0],
-      ),
+      expect(
+        screen.getByRole("combobox", { name: /Informatieobject-type/ }),
+      ).toHaveTextContent("Test Type"),
     );
     return view;
   }
 
   async function renderFilledIn() {
     const view = await renderEditOfDocument();
-    view.form.patchValue(mockFormInput);
-    view.form.markAsDirty();
-    await waitFor(() => expect(submitButton()).toBeEnabled());
+    await selectFile(view.user);
+    await fillField(view.user, "Titel", newMetadata.titel);
+    await fillField(view.user, "Beschrijving", newMetadata.beschrijving);
+    await fillField(view.user, "Auteur", newMetadata.auteur);
+    await fillField(view.user, "Toelichting", newMetadata.toelichting);
     return view;
   }
 
@@ -240,9 +255,9 @@ describe(InformatieObjectEditComponent.name, () => {
 
   describe("Form interactions", () => {
     it("should update titel input when file is selected", async () => {
-      const { form } = await renderEdit();
+      const { user } = await renderEdit();
 
-      form.controls.bestand.setValue(mockFile);
+      await user.upload(filePicker(), mockFile);
 
       await waitFor(() =>
         expect(screen.getByLabelText("Titel")).toHaveValue("test-file"),
@@ -269,10 +284,7 @@ describe(InformatieObjectEditComponent.name, () => {
 
       expect(request.request.method).toBe("PUT");
       expect(request.request.body).toBeInstanceOf(FormData);
-      expect(formData.titel).toBe(mockFormInput.titel);
-      expect(formData.beschrijving).toBe(mockFormInput.beschrijving);
-      expect(formData.auteur).toBe(mockFormInput.auteur);
-      expect(formData.toelichting).toBe(mockFormInput.toelichting);
+      expect(formData).toMatchObject(newMetadata);
       expect(formData.status).toBe("IN_BEWERKING");
       expect(formData.bestandsnaam).toBe(mockFile.name);
       expect(formData.file).toBeInstanceOf(File);
@@ -296,8 +308,7 @@ describe(InformatieObjectEditComponent.name, () => {
     });
 
     it("emits the updated document after a successful update", async () => {
-      const { component, request } = await submitDocument();
-      const emitSpy = jest.spyOn(component["document"], "emit");
+      const { documentUpdated, request } = await submitDocument();
       const updatedDocument = fromPartial<
         GeneratedType<"RestEnkelvoudigInformatieobject">
       >({ uuid: "123", versie: 2 });
@@ -305,7 +316,7 @@ describe(InformatieObjectEditComponent.name, () => {
       request.flush(updatedDocument);
 
       await waitFor(() =>
-        expect(emitSpy).toHaveBeenCalledWith(updatedDocument),
+        expect(documentUpdated).toHaveBeenCalledWith(updatedDocument),
       );
     });
 
@@ -401,12 +412,6 @@ describe(InformatieObjectEditComponent.name, () => {
   });
 
   describe("Submit button behavior", () => {
-    async function selectFile(form: InformatieObjectEditComponent["form"]) {
-      form.controls.bestand.setValue(mockFile);
-      form.controls.bestand.markAsDirty();
-      await waitFor(() => expect(submitButton()).toBeEnabled());
-    }
-
     describe("when no changes are made", () => {
       it("should keep submit button disabled", async () => {
         await renderEditOfDocument();
@@ -417,20 +422,21 @@ describe(InformatieObjectEditComponent.name, () => {
 
     describe("when file is uploaded", () => {
       it("should enable submit button when file is selected", async () => {
-        const { form } = await renderEditOfDocument();
+        const { user } = await renderEditOfDocument();
         expect(submitButton()).toBeDisabled();
 
-        await selectFile(form);
+        await selectFile(user);
 
         expect(submitButton()).toBeEnabled();
       });
 
       it("should disable submit button when file is removed", async () => {
-        const { form } = await renderEditOfDocument();
-        await selectFile(form);
+        const { user } = await renderEditOfDocument();
+        await selectFile(user);
 
-        form.controls.bestand.setValue(null);
-        form.markAsPristine();
+        await user.click(
+          screen.getByRole("button", { name: "actie.verwijderen" }),
+        );
 
         await waitFor(() => expect(submitButton()).toBeDisabled());
       });
@@ -455,8 +461,8 @@ describe(InformatieObjectEditComponent.name, () => {
 
       describe("when both file and metadata are changed", () => {
         it("should keep submit button enabled", async () => {
-          const { form, user } = await renderEditOfDocument();
-          await selectFile(form);
+          const { user } = await renderEditOfDocument();
+          await selectFile(user);
 
           await user.type(screen.getByLabelText("Titel"), " changed");
 
@@ -466,8 +472,8 @@ describe(InformatieObjectEditComponent.name, () => {
 
       describe("when form has validation errors", () => {
         it("should keep submit button disabled even with file selected", async () => {
-          const { form, user } = await renderEditOfDocument();
-          await selectFile(form);
+          const { user } = await renderEditOfDocument();
+          await selectFile(user);
 
           await user.clear(screen.getByLabelText("Titel"));
 

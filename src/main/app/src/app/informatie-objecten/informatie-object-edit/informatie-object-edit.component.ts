@@ -79,7 +79,7 @@ export class InformatieObjectEditComponent {
   readonly sideNav = input.required<MatDrawer>();
   readonly zaakUuid = input.required<string>();
 
-  protected readonly document =
+  readonly document =
     output<GeneratedType<"RestEnkelvoudigInformatieobject">>();
 
   protected readonly updateDocumentMutation = injectMutation(() => ({
