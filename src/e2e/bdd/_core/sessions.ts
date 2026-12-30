@@ -49,18 +49,26 @@ export function sessionOf(role: Role, testInfo: TestInfo) {
   return path.join(SESSIONS_DIRECTORY, ENV.target, `${role}.json`);
 }
 
+/** A probe that gets no answer within this time is dropped and repeated, so that one stalled connection costs little. */
+const ZAC_PROBE_TIMEOUT_MILLISECONDS = 5_000;
+
 /**
  * Waits until ZAC answers without a server error. ZAC of a shared environment can be unreachable for a moment, for
- * example while it restarts, and then the connection is refused. Reading the start page is safe to repeat.
+ * example while it restarts or before the firewall rule of the runner is in effect. Then the connection is refused or
+ * gets no answer at all. Every probe has its own short timeout, so that a stalled connection does not use up the whole
+ * wait. Reading the start page is safe to repeat.
  */
 export async function waitUntilZacIsReachable(page: Page) {
   // expect.poll does not retry when the request itself fails, such as on a refused connection.
   await expect(async () => {
-    const response = await page.request.get("/", { maxRedirects: 0 });
+    const response = await page.request.get("/", {
+      maxRedirects: 0,
+      timeout: ZAC_PROBE_TIMEOUT_MILLISECONDS,
+    });
     expect(response.status(), "ZAC does not answer").toBeLessThan(500);
   }).toPass({
     intervals: [1_000, 2_000, 5_000],
-    timeout: ENV.timeouts.expectMilliseconds,
+    timeout: ENV.timeouts.testMilliseconds / 2,
   });
 }
 
