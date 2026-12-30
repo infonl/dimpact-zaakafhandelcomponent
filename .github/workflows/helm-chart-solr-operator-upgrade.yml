@@ -48,9 +48,9 @@ jobs:
           echo "CHART_BEFORE=$RUNNER_TEMP/before/charts/zac" >> "$GITHUB_ENV"
 
       - name: Set up Helm
-        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
-          version: v4.3.3 # helm version updated by renovate
+          install_args: helm
 
       - name: Build the chart dependencies
         run: |
