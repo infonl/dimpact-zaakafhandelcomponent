@@ -6,10 +6,10 @@
 
 import { FormControl, FormGroup, Validators } from "@angular/forms";
 import { TranslateService, provideTranslateService } from "@ngx-translate/core";
-import { render, screen, waitFor } from "@testing-library/angular";
+import { fireEvent, render, screen, waitFor } from "@testing-library/angular";
 import userEvent from "@testing-library/user-event";
 import { ConfiguratieService } from "src/app/configuratie/configuratie.service";
-import { fromPartial, required } from "src/test-helpers";
+import { fromPartial } from "src/test-helpers";
 import { GeneratedType } from "../../utils/generated-types";
 import { ZacFile } from "./file";
 
@@ -28,13 +28,6 @@ const createMockFile = (
   Object.defineProperty(file, "size", { value: size });
   return file;
 };
-
-const selectionOf = (file: File) =>
-  fromPartial<Event>({
-    target: fromPartial<HTMLInputElement>({ files: [file] }),
-  });
-
-const fileListOf = (...files: File[]) => files as unknown as FileList;
 
 const renderFile = async ({
   control = new FormControl<File | null>(null),
@@ -84,11 +77,17 @@ const renderFile = async ({
     component: fixture.componentInstance,
     hostElement: fixture.nativeElement as HTMLElement,
     control,
-    user: userEvent.setup(),
+    user: userEvent.setup({ applyAccept: false }),
   };
 };
 
 const fileNameInput = () => screen.getByRole("textbox");
+const filePicker = () =>
+  screen.getByLabelText<HTMLInputElement>("actie.bestand.kiezen", {
+    selector: "input",
+  });
+const drop = (...files: File[]) =>
+  fireEvent.drop(fileNameInput(), { dataTransfer: { files } });
 
 const renderFileOnceTypesLoaded = async (
   options: Parameters<typeof renderFile>[0] = {},
@@ -98,8 +97,6 @@ const renderFileOnceTypesLoaded = async (
   return view;
 };
 
-// These tests are not perfect as they are calling internal (protected) methods -- e.g., `component['selectedFile']`
-// It is (near) impossible to mock the actual file uploading so we fake it in these tests
 describe(ZacFile.name, () => {
   describe("Basic functionality", () => {
     it("should name the field after its key", async () => {
@@ -142,30 +139,30 @@ describe(ZacFile.name, () => {
 
   describe("File selection", () => {
     it("should handle file selection via input change event", async () => {
-      const { component, control } = await renderFileOnceTypesLoaded();
+      const { control, user } = await renderFileOnceTypesLoaded();
       const file = createMockFile("test.txt", 1024);
 
-      await component["selectedFile"](selectionOf(file));
+      await user.upload(filePicker(), file);
 
       expect(control.value).toBe(file);
     });
 
     it("should handle file drop", async () => {
-      const { component, control } = await renderFileOnceTypesLoaded();
+      const { control } = await renderFileOnceTypesLoaded();
       const file = createMockFile("test.txt", 1024);
 
-      await component["droppedFile"](fileListOf(file));
+      drop(file);
 
       expect(control.value).toBe(file);
     });
 
     it("should not process empty file list", async () => {
       const file = createMockFile("test.txt", 1024);
-      const { component, control } = await renderFileOnceTypesLoaded({
+      const { control } = await renderFileOnceTypesLoaded({
         control: new FormControl<File | null>(file),
       });
 
-      await component["droppedFile"](fileListOf());
+      drop();
 
       expect(control.value).toBe(file);
     });
@@ -173,44 +170,43 @@ describe(ZacFile.name, () => {
 
   describe("File validation", () => {
     it("should validate file type", async () => {
-      const { component, control } = await renderFileOnceTypesLoaded();
+      const { control, user } = await renderFileOnceTypesLoaded();
 
-      await component["selectedFile"](
-        selectionOf(createMockFile("test.doc", 1024)),
-      );
+      await user.upload(filePicker(), createMockFile("test.doc", 1024));
 
       expect(control.errors).toEqual({ fileTypeInvalid: { type: "doc" } });
     });
 
     it("should validate file size", async () => {
-      const { component, control } = await renderFileOnceTypesLoaded({
+      const { control, user } = await renderFileOnceTypesLoaded({
         inputs: { maxFileSizeMB: 1 },
       });
 
-      await component["selectedFile"](
-        selectionOf(createMockFile("test.txt", 2 * 1024 * 1024)),
+      await user.upload(
+        filePicker(),
+        createMockFile("test.txt", 2 * 1024 * 1024),
       );
 
-      expect(control.errors).toEqual({ fileTooLarge: { size: 2 } });
+      await waitFor(() =>
+        expect(control.errors).toEqual({ fileTooLarge: { size: 2 } }),
+      );
     });
 
     it("should validate empty file", async () => {
-      const { component, control } = await renderFileOnceTypesLoaded();
+      const { control, user } = await renderFileOnceTypesLoaded();
 
-      await component["selectedFile"](
-        selectionOf(createMockFile("test.txt", 0)),
-      );
+      await user.upload(filePicker(), createMockFile("test.txt", 0));
 
       expect(control.errors).toEqual({ fileEmpty: true });
     });
 
     it("should accept valid file", async () => {
-      const { component, control } = await renderFileOnceTypesLoaded({
+      const { control, user } = await renderFileOnceTypesLoaded({
         inputs: { maxFileSizeMB: 5 },
       });
       const file = createMockFile("test.txt", 1024);
 
-      await component["selectedFile"](selectionOf(file));
+      await user.upload(filePicker(), file);
 
       expect(control.value).toBe(file);
       expect(control.errors).toBeNull();
@@ -229,10 +225,8 @@ describe(ZacFile.name, () => {
     });
 
     it("should clear the file name when file is reset", async () => {
-      const { component, user } = await renderFileOnceTypesLoaded();
-      await component["selectedFile"](
-        selectionOf(createMockFile("test.txt", 1024)),
-      );
+      const { user } = await renderFileOnceTypesLoaded();
+      await user.upload(filePicker(), createMockFile("test.txt", 1024));
       expect(fileNameInput()).toHaveValue("test");
 
       await user.click(screen.getByRole("button"));
@@ -243,17 +237,13 @@ describe(ZacFile.name, () => {
 
   describe("when the form clears the value", () => {
     it("accepts the same file again, so that a user can add it to a second document", async () => {
-      const { component, control, user } = await renderFileOnceTypesLoaded();
-      const fileInput = required(
-        component["fileInput"](),
-        "file input",
-      ).nativeElement;
+      const { control, user } = await renderFileOnceTypesLoaded();
       const file = createMockFile("brief.txt", 1024);
-      await user.upload(fileInput, file);
+      await user.upload(filePicker(), file);
       expect(control.value).toBe(file);
 
       control.reset();
-      await user.upload(fileInput, file);
+      await user.upload(filePicker(), file);
 
       expect(control.value).toBe(file);
     });
@@ -276,14 +266,6 @@ describe(ZacFile.name, () => {
   });
 
   describe("Required field validation", () => {
-    it("should indicate required field", async () => {
-      const { component } = await renderFile({
-        control: new FormControl<File | null>(null, Validators.required),
-      });
-
-      expect(component["isRequired"]()).toBe(true);
-    });
-
     it("should show required attribute on input", async () => {
       await renderFile({
         control: new FormControl<File | null>(null, Validators.required),
@@ -295,10 +277,10 @@ describe(ZacFile.name, () => {
 
   describe("File type restrictions", () => {
     it("should accept file with allowed extension", async () => {
-      const { component, control } = await renderFileOnceTypesLoaded();
+      const { control, user } = await renderFileOnceTypesLoaded();
       const file = createMockFile("document.pdf", 1024, "application/pdf");
 
-      await component["selectedFile"](selectionOf(file));
+      await user.upload(filePicker(), file);
 
       expect(control.value).toBe(file);
       expect(control.errors).toBeNull();
@@ -307,12 +289,12 @@ describe(ZacFile.name, () => {
 
   describe("File size restrictions", () => {
     it("should accept file within size limit", async () => {
-      const { component, control } = await renderFileOnceTypesLoaded({
+      const { control, user } = await renderFileOnceTypesLoaded({
         inputs: { maxFileSizeMB: 2 },
       });
       const file = createMockFile("test.txt", 1024 * 1024);
 
-      await component["selectedFile"](selectionOf(file));
+      await user.upload(filePicker(), file);
 
       expect(control.value).toBe(file);
       expect(control.errors).toBeNull();
@@ -321,20 +303,19 @@ describe(ZacFile.name, () => {
 
   describe("Display control updates", () => {
     it("should show the file name without extension", async () => {
-      const { component } = await renderFileOnceTypesLoaded();
+      const { user } = await renderFileOnceTypesLoaded();
 
-      await component["selectedFile"](
-        selectionOf(createMockFile("test-document.txt", 1024)),
+      await user.upload(
+        filePicker(),
+        createMockFile("test-document.txt", 1024),
       );
 
       expect(fileNameInput()).toHaveValue("test-document");
     });
 
     it("should clear the file name when the form control is emptied", async () => {
-      const { component, control } = await renderFileOnceTypesLoaded();
-      await component["selectedFile"](
-        selectionOf(createMockFile("test.txt", 1024)),
-      );
+      const { control, user } = await renderFileOnceTypesLoaded();
+      await user.upload(filePicker(), createMockFile("test.txt", 1024));
       expect(fileNameInput()).toHaveValue("test");
 
       control.reset();
@@ -400,19 +381,16 @@ describe(ZacFile.name, () => {
     });
 
     it("should ignore a dropped file", async () => {
-      const { component, control } = await renderWhileLoading();
+      const { control } = await renderWhileLoading();
 
-      await component["droppedFile"](
-        fileListOf(createMockFile("test.txt", 1024)),
-      );
+      drop(createMockFile("test.txt", 1024));
 
       expect(control.value).toBeNull();
     });
 
     it("should not open the file picker", async () => {
-      const { component, user } = await renderWhileLoading();
-      const fileInput = required(component["fileInput"](), "file input");
-      const openPicker = jest.spyOn(fileInput.nativeElement, "click");
+      const { user } = await renderWhileLoading();
+      const openPicker = jest.spyOn(filePicker(), "click");
 
       await user.click(screen.getByRole("button"));
 
@@ -449,11 +427,9 @@ describe(ZacFile.name, () => {
     });
 
     it("should ignore a dropped file", async () => {
-      const { component, control } = await renderAfterFailure();
+      const { control } = await renderAfterFailure();
 
-      await component["droppedFile"](
-        fileListOf(createMockFile("test.txt", 1024)),
-      );
+      drop(createMockFile("test.txt", 1024));
 
       expect(control.value).toBeNull();
     });
@@ -461,9 +437,8 @@ describe(ZacFile.name, () => {
 
   describe("Once the allowed file types have loaded", () => {
     it("should enable the field and open the file picker", async () => {
-      const { component, user } = await renderFileOnceTypesLoaded();
-      const fileInput = required(component["fileInput"](), "file input");
-      const openPicker = jest.spyOn(fileInput.nativeElement, "click");
+      const { user } = await renderFileOnceTypesLoaded();
+      const openPicker = jest.spyOn(filePicker(), "click");
 
       await user.click(screen.getByRole("button"));
 
@@ -472,15 +447,13 @@ describe(ZacFile.name, () => {
     });
 
     it("should show an error for a dropped file of a disallowed type", async () => {
-      const { component } = await renderFileOnceTypesLoaded({
+      await renderFileOnceTypesLoaded({
         translations: {
           "validators.file-type-invalid": "Type {{type}} is not allowed",
         },
       });
 
-      await component["droppedFile"](
-        fileListOf(createMockFile("test.exe", 1024)),
-      );
+      drop(createMockFile("test.exe", 1024));
 
       expect(
         await screen.findByText("Type exe is not allowed"),
@@ -490,11 +463,10 @@ describe(ZacFile.name, () => {
 
   describe("Removing the chosen file", () => {
     it("should not reopen the file picker", async () => {
-      const { component, control, user } = await renderFileOnceTypesLoaded({
+      const { control, user } = await renderFileOnceTypesLoaded({
         control: new FormControl<File | null>(createMockFile("a.txt", 1024)),
       });
-      const fileInput = required(component["fileInput"](), "file input");
-      const openPicker = jest.spyOn(fileInput.nativeElement, "click");
+      const openPicker = jest.spyOn(filePicker(), "click");
 
       await user.click(screen.getByRole("button"));
 
@@ -505,14 +477,11 @@ describe(ZacFile.name, () => {
 
   describe("Dismissing the operating system file picker", () => {
     it("should keep the native cancel event from reaching the surrounding form", async () => {
-      const { component, hostElement } = await renderFile();
-      const fileInput = required(component["fileInput"](), "file input");
+      const { hostElement } = await renderFile();
       const cancelListener = jest.fn();
       hostElement.addEventListener("cancel", cancelListener);
 
-      fileInput.nativeElement.dispatchEvent(
-        new Event("cancel", { bubbles: true }),
-      );
+      filePicker().dispatchEvent(new Event("cancel", { bubbles: true }));
 
       expect(cancelListener).not.toHaveBeenCalled();
     });

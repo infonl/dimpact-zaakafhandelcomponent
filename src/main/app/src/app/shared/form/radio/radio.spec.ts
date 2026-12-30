@@ -41,14 +41,11 @@ const renderRadio = async (
   } = {},
 ) => {
   const form = inputs.form ?? makeForm();
-  const { fixture } = await render(
-    ZacRadio<TestForm, keyof TestForm, TestOption, DisplayValue>,
-    {
-      inputs: { key: "choice", options: [optionA, optionB], ...inputs, form },
-      providers: [provideTranslateService()],
-    },
-  );
-  return { form, component: fixture.componentInstance };
+  await render(ZacRadio<TestForm, keyof TestForm, TestOption, DisplayValue>, {
+    inputs: { key: "choice", options: [optionA, optionB], ...inputs, form },
+    providers: [provideTranslateService()],
+  });
+  return { form };
 };
 
 describe(ZacRadio.name, () => {
@@ -134,58 +131,51 @@ describe(ZacRadio.name, () => {
     });
   });
 
-  describe("displayWith", () => {
-    it("returns string representation when no optionDisplayValue is given", async () => {
-      const { component } = await renderRadio();
+  describe("the text of an option", () => {
+    it("is the option as text when no optionDisplayValue is given", async () => {
+      await renderRadio({ options: [optionA] });
 
-      expect(typeof component["displayWith"](optionA)).toBe("string");
+      expect(screen.getByRole("radio")).toHaveAccessibleName(String(optionA));
     });
 
-    it("returns key property when optionDisplayValue is a key", async () => {
-      const { component } = await renderRadio({ optionDisplayValue: "label" });
+    it("is the result of optionDisplayValue when that is a function", async () => {
+      await renderRadio({ optionDisplayValue: (option) => `#${option.id}` });
 
-      expect(component["displayWith"](optionA)).toBe("Option A");
-    });
-
-    it("returns empty string for null/undefined option", async () => {
-      const { component } = await renderRadio();
-
-      expect(component["displayWith"](null)).toBe("");
-      expect(component["displayWith"](undefined)).toBe("");
-    });
-
-    it("returns function result when optionDisplayValue is a function", async () => {
-      const { component } = await renderRadio({
-        optionDisplayValue: (option) => `#${option.id}`,
-      });
-
-      expect(component["displayWith"](optionA)).toBe("#1");
+      expect(screen.getByRole("radio", { name: "#1" })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "#2" })).toBeInTheDocument();
     });
   });
 
-  describe("compareWith", () => {
-    it("uses reference equality by default", async () => {
-      const { component } = await renderRadio();
+  describe("the checked option", () => {
+    it("is the same object as the value by default", async () => {
+      await renderRadio({ form: makeForm({ ...optionA }) });
 
-      expect(component["compareWith"](optionA, optionA)).toBe(true);
-      expect(component["compareWith"](optionA, optionB)).toBe(false);
+      expect(
+        screen.queryByRole("radio", { checked: true }),
+      ).not.toBeInTheDocument();
     });
 
-    it("uses displayWith equality when optionDisplayValue is set", async () => {
-      const { component } = await renderRadio({ optionDisplayValue: "label" });
+    it("has the same text as the value when optionDisplayValue is set", async () => {
+      await renderRadio({
+        form: makeForm({ id: 99, label: "Option A" }),
+        optionDisplayValue: "label",
+      });
 
-      const sameLabel: TestOption = { id: 99, label: "Option A" };
-      expect(component["compareWith"](optionA, sameLabel)).toBe(true);
+      expect(screen.getByRole("radio", { checked: true })).toHaveAccessibleName(
+        "Option A",
+      );
     });
 
-    it("uses custom compare function when provided", async () => {
-      const { component } = await renderRadio({
+    it("equals the value according to the compare function when provided", async () => {
+      await renderRadio({
+        form: makeForm({ id: 2, label: "Different" }),
+        optionDisplayValue: "label",
         compare: (option, otherOption) => option.id === otherOption?.id,
       });
 
-      const sameId: TestOption = { id: 1, label: "Different" };
-      expect(component["compareWith"](optionA, sameId)).toBe(true);
-      expect(component["compareWith"](optionA, optionB)).toBe(false);
+      expect(screen.getByRole("radio", { checked: true })).toHaveAccessibleName(
+        "Option B",
+      );
     });
   });
 

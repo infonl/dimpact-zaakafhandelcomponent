@@ -47,9 +47,9 @@ export class ZacComposedForm<F extends Form> implements DoCheck {
     transform: booleanAttribute,
   });
 
-  protected readonly formSubmitted = output<FormGroup<F>>();
-  protected readonly formPartiallySubmitted = output<FormGroup<F>>();
-  protected readonly formCancelled = output();
+  readonly formSubmitted = output<FormGroup<F>>();
+  readonly formPartiallySubmitted = output<FormGroup<F>>();
+  readonly formCancelled = output();
 
   private readonly readForm = trackControl(this.form);
   private readonly formInvalid = this.readForm((form) => form.invalid);
